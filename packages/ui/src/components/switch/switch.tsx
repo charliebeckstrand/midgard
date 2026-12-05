@@ -62,12 +62,13 @@ export type SwitchProps = SwitchVariants & {
  * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
  * after the label of the enclosing Field, and it wins over `aria-label`.
  *
- * The thumb is a `Mark` at the stop of the state. A press on the thumb that
- * moves across the track drags the thumb, and the release sets the state of
- * the end that the thumb is nearer to. The change fires as a click of the input, so
- * `onClick` and `onChange` see it as they see a click. A press that moves
- * less is a click. A swipe along the block axis, or a swipe that starts off
- * the thumb, scrolls the page or the box around the switch.
+ * The thumb is a `Mark` at the stop of the state. A press on the switch that
+ * moves more across the track than along the block axis drags the thumb, and
+ * the release sets the state of the end that the thumb is nearer to. The
+ * change fires as a click of the input, so `onClick` and `onChange` see it as
+ * they see a click. A press that moves less is a click, and a swipe along the
+ * block axis scrolls the page. In a box that scrolls sideways, a finger drags
+ * only from the thumb, so a sideways swipe off the thumb scrolls the box.
  */
 export function Switch({
 	className,
@@ -142,10 +143,12 @@ export function Switch({
 	// A drag sets its end through a click of the input, so the change is the
 	// change of a click: the read-only undo, a canceled click, and the bound
 	// field each apply.
-	const { markRef, markKey, handlers } = useSwitchDrag({
+	const live = !resolvedDisabled && !resolvedReadOnly
+
+	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
 		stop: on ? 1 : 0,
 		stops: 2,
-		live: !resolvedDisabled && !resolvedReadOnly,
+		live,
 		onDrop: (stop) => {
 			if (stop !== (on ? 1 : 0)) inputRef.current?.click()
 		},
@@ -182,8 +185,8 @@ export function Switch({
 			data-mark-group=""
 			hidden={hidden}
 			style={style}
-			className={cn(k({ color }).base, className)}
-			{...handlers}
+			className={cn(k({ color, swipe }).base, className)}
+			{...hostProps}
 		>
 			<TouchTarget>
 				<input
@@ -211,7 +214,11 @@ export function Switch({
 				<MarkScope orientation="horizontal" animate={animate}>
 					<span data-slot="switch-stops" className={k().stops.base}>
 						{[false, true].map((at) => (
-							<span key={String(at)} data-grip={dataAttr(on === at)} className={k().stops.stop}>
+							<span
+								key={String(at)}
+								data-grip={dataAttr(on === at)}
+								className={k({ grip: live && on === at }).stops.stop}
+							>
 								{on === at && (
 									<Mark
 										key={markKey}

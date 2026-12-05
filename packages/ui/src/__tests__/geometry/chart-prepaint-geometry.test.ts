@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { coord } from '../../modules/chart/engine/chart-coords'
 import {
 	cssLength,
+	type DrawingLength,
 	lengthAt,
 	PREPAINT_SEARCH_LIMIT,
 	type PrepaintSource,
@@ -175,6 +175,19 @@ describe('prepaintSteps', () => {
 	})
 })
 
+/** The edge that the CSS of `length` gives on a drawing box of `width` by `height` px. */
+function cssEdge(length: DrawingLength, width: number, height: number): number {
+	const css = cssLength(length)
+
+	const term = (pattern: RegExp) => Number(css.match(pattern)?.[1] ?? 0)
+
+	return (
+		term(/(-?[\d.]+)px/) +
+		term(/(-?[\d.]+) \* var\(--chart-drawing-width\)/) * width +
+		term(/(-?[\d.]+) \* var\(--chart-drawing-height\)/) * height
+	)
+}
+
 describe('cssLength', () => {
 	it('writes the px alone when the length does not follow the box', () => {
 		expect(cssLength({ px: 4, width: 0, height: 0 })).toBe('4px')
@@ -186,18 +199,31 @@ describe('cssLength', () => {
 		)
 	})
 
-	it('writes the px of a length as the measured path writes the coordinate', () => {
-		// Chromium shades a curved edge in rows of a quarter pixel, so a small move
-		// of an edge can change the shade of a row. Two decimals move this edge
-		// 0.0049 px, ten times the error that the prepaint allows.
-		const edge = 12.2549
-
-		expect(cssLength({ px: edge, width: 0, height: 0 })).toBe(`${coord(edge)}px`)
-
-		expect(Number(coord(edge))).toBeNear(edge, 0.0005)
+	it('puts an edge on the float of the measured edge', () => {
+		// Chromium keeps SVG geometry in 32-bit floats, and shades a curved edge in
+		// rows of a quarter pixel. On a drawing 84 px high, six rows put the top of
+		// the second row on a half pixel, so a share that misses the float moves
+		// the shade of each round corner on that edge.
+		expect(Math.fround(cssEdge({ px: 9.5, width: 0, height: 1 / 6 }, 0, 84))).toBe(23.5)
 	})
 
-	it('drops a share below the precision of a pixel', () => {
-		expect(cssLength({ px: 2, width: FLOAT / 10, height: 0 })).toBe('2px')
+	it('puts an edge on its float when the px of the fit is not round', () => {
+		// Seven rows under 33 px of pads: the top of the second row is at
+		// 11 - 33 / 7 px plus a seventh of the height, which is 21 px at 103 px.
+		const top = { px: 11 - 33 / 7, width: 0, height: 1 / 7 }
+
+		expect(Math.fround(cssEdge(top, 0, 103))).toBe(21)
+	})
+
+	it('keeps an edge on its float at the widest box that the search reads', () => {
+		const edge = { px: 2, width: 1 / 24, height: 0 }
+
+		expect(Math.fround(cssEdge(edge, PREPAINT_SEARCH_LIMIT, 0))).toBe(
+			Math.fround(lengthAt(edge, PREPAINT_SEARCH_LIMIT, 0)),
+		)
+	})
+
+	it('drops a share that moves no edge at the widest box', () => {
+		expect(cssLength({ px: 2, width: FLOAT / 1e4, height: 0 })).toBe('2px')
 	})
 })

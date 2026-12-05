@@ -9,6 +9,7 @@ import { active } from './active'
 import { busy } from './busy'
 import { cursor, grab, press } from './cursor'
 import { disabled } from './disabled'
+import { drag } from './drag'
 import { fg } from './fg'
 import { tint } from './tint'
 import { turn } from './turn'
@@ -22,6 +23,8 @@ export const hannou = {
 	cursor,
 	/** A surface the reader drags: the grab cursors, and the touch and selection rules a drag needs (`default`), and the look of a drag grip (`grip`). */
 	grab,
+	/** The touch rule of a surface that a finger drags along one axis: it keeps the pan of the other axis. */
+	drag,
 	/** A press target: a long press does not select the label or the text of a child. */
 	press,
 	/** Hover/focus tint and its forms. */

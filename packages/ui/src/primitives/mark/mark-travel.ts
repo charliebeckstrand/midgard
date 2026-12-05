@@ -1,5 +1,6 @@
 import { dissolveMark, shownColor } from './mark-dissolve'
 import { takeInput } from './mark-input'
+import { carriesRing, rideRing } from './mark-ring'
 import { splitInk } from './mark-split'
 import {
 	type Box,
@@ -37,6 +38,8 @@ export type MarkHandoff = {
 	/** The size of the mark at rest, with no travel: the base of the stretch limit. */
 	rest: { width: number; height: number }
 	corners: MarkCorners
+	/** Whether the mark carried the focus ring of its item (`rideRing`). */
+	ring: boolean
 }
 
 /**
@@ -92,6 +95,7 @@ export function leaveMark(marker: HTMLElement, scope: MarkScopeState): void {
 		// leaves mid-travel gives its size at rest, not its stretch.
 		rest: { width: marker.offsetWidth, height: marker.offsetHeight },
 		corners: travelCorners.get(marker) ?? measureCorners(marker, painted),
+		ring: carriesRing(marker),
 	}
 
 	scope.handoffs.push(handoff)
@@ -228,13 +232,21 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
  * layer in WebKit, and the label of its item stays above it. The corners are
  * scaled back in each frame, so they keep their radius on the screen. In a
  * scope with an `ink` id, the ink of each label of the scope splits at the
- * edge of the mark in the same frame (`splitInk`).
+ * edge of the mark in the same frame (`splitInk`). When the key that moves the
+ * mark also moves the focus to its item, the mark carries the focus ring of
+ * the item in the same frame (`rideRing`).
  */
 function travelMark(
 	marker: HTMLElement,
 	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
-	handoff: Pick<MarkHandoff, 'rest' | 'corners'>,
+	handoff: MarkHandoff,
 ): () => void {
+	const toCorners = measureCorners(marker, to)
+
+	// The ring hides the outline of the focused label before the split copies
+	// the label, so no copy draws a second ring.
+	const ring = rideRing(marker, handoff, to, toCorners)
+
 	const split = ink === undefined ? undefined : splitInk(marker, ink, from, to)
 
 	function paint(frame: TravelFrame) {
@@ -251,6 +263,8 @@ function travelMark(
 		marker.style.borderRadius = scaledRadius(corners, sx, sy)
 
 		split?.paint(frame)
+
+		ring?.paint(frame)
 	}
 
 	let stop = () => {}
@@ -259,6 +273,8 @@ function travelMark(
 		stop()
 
 		split?.rest()
+
+		ring?.rest()
 
 		travelCorners.delete(marker)
 
@@ -282,7 +298,7 @@ function travelMark(
 			to,
 			rest: handoff.rest,
 			corners: handoff.corners,
-			toCorners: measureCorners(marker, to),
+			toCorners,
 		},
 		paint,
 		rest,
