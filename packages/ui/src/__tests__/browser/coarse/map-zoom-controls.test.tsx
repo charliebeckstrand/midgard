@@ -9,9 +9,9 @@ import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
  * The zoom buttons of a map on a coarse pointer. The buttons touch, so their
  * group has the touch pitch: each cell is 44 px on each axis, and the hit area
  * of each button fills its cell. A hit area that went past the group was
- * scrollable overflow. A map at the full width of a scroll box, such as the
- * body of a Drawer on a phone, put the group on the edge of the box, and the
- * box scrolled sideways by 3 px.
+ * scrollable overflow. The body of a Drawer on a phone holds a map at its full
+ * width, so the group is on the edge of the box. The box scrolled sideways by
+ * 3 px.
  *
  * The page has a touch screen, so the real `(pointer: coarse)` rules of the CSS
  * lay out each case. `floating-ui/map-zoom-controls.test.tsx` holds the presses

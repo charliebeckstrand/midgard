@@ -7,14 +7,15 @@
  * A hit area can only grow into free space. When the cells of a grid touch and
  * are smaller than the floor, a finger hits the next cell. On a fine pointer,
  * the utility sets each touch gap to zero, so each hit area keeps to its host.
- * On a coarse pointer, each row is at least 44 px tall, and each implicit
- * column is at least 44 px wide: the coarse floor of `TouchTarget`. Each host
- * keeps its size in the middle of its cell, and each touch gap goes back to the
- * floor. So a host under the floor has a hit area of 44 px, which fills a cell
- * of 44 px. A host at the floor or over it keeps its own box as its hit area.
- * The hit areas thus stay in the grid. A hit area that goes past the edge of
- * the grid is scrollable overflow, so a scroll box with the grid at its edge
- * scrolls sideways by that part.
+ * On a coarse pointer, each row and each implicit column is at least 44 px:
+ * the coarse floor of `TouchTarget`. Each host keeps its size in the middle of
+ * its cell, and each touch gap goes back to the floor. So a host under the
+ * floor has a hit area of 44 px, which fills a cell of 44 px. A host at the
+ * floor or over it keeps its own box as its hit area.
+ *
+ * Thus each hit area stays in the grid. A hit area past an edge of the grid is
+ * scrollable overflow. A scroll box with the grid on that edge then scrolls on
+ * the axis of the edge by that part.
  *
  * A grid with explicit columns gives each column the floor. A grid with a fixed
  * width gets it from that width. A grid with no fixed width uses

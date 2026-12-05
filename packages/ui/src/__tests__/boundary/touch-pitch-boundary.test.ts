@@ -39,8 +39,8 @@ const squeeze = (text: string) => text.replaceAll(/\s+/g, ' ')
 /**
  * A touch pitch sets the touch gaps to zero on a fine pointer. On a coarse
  * pointer, it gives each row and each implicit column the coarse floor of
- * `TouchTarget`, puts each host in the middle of its cell, and lets each hit
- * area take the floor (`core/touch/pitch.ts`).
+ * `TouchTarget`. It puts each host in the middle of its cell, and lets each
+ * hit area take the floor (`core/touch/pitch.ts`).
  */
 describe('the touch pitch utility', () => {
 	it('keeps each hit area to its host on a fine pointer', async () => {
