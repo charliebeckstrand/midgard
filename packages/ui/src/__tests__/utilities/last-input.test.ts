@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { __resetLastInput, lastInput, lastInputEvent } from '../../utilities/last-input'
+import {
+	__resetLastInput,
+	lastInput,
+	lastInputEvent,
+	lastKeyTarget,
+} from '../../utilities/last-input'
 
 afterEach(__resetLastInput)
 
@@ -189,5 +194,31 @@ describe('lastInputEvent', () => {
 		document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))
 
 		expect(lastInputEvent().event).toBeNull()
+	})
+})
+
+describe('lastKeyTarget', () => {
+	it('keeps the target of the key through the click that its handler gives, until a press', () => {
+		const from = document.createElement('button')
+
+		const to = document.createElement('button')
+
+		document.body.append(from, to)
+
+		expect(lastKeyTarget()).toBeNull()
+
+		from.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+
+		to.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+
+		expect(lastKeyTarget()).toBe(from)
+
+		to.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+		expect(lastKeyTarget()).toBeNull()
+
+		from.remove()
+
+		to.remove()
 	})
 })

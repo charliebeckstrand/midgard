@@ -3,6 +3,17 @@ import { kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
+
+/**
+ * The focus ring that a mark carries while it travels (`rideRing`). The travel
+ * gives its box, its widths, and its corners in each frame. It has the colors
+ * of each focus ring, and it turns its hue with the `halo` Focus setting.
+ */
+const ring = [
+	'pointer-events-none absolute border-solid',
+	...mode('border-focus-600', 'dark:border-focus-500'),
+	'focus-hue',
+]
 const { spring, duration } = ugoki
 
 export const k = defineKata(
@@ -10,6 +21,7 @@ export const k = defineKata(
 		// The default shape is a rounded box. A host gives its own shape with a class.
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
+		slots: { ring },
 	},
 	{
 		/**

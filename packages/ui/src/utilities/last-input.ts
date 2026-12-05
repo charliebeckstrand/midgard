@@ -14,6 +14,13 @@ let currentEvent: Event | null = null
  */
 let pressPath: readonly EventTarget[] = []
 
+/**
+ * The target of the last key: the element that had the focus when the reader
+ * pressed it. A press clears it, so it names only the key of the last input,
+ * also after the click that a handler of that key gives.
+ */
+let keyTarget: EventTarget | null = null
+
 /** Whether the press of {@link currentEvent} is still down. */
 let held = false
 
@@ -30,6 +37,8 @@ function recordPress(event: PointerEvent) {
 
 	pressPath = event.composedPath()
 
+	keyTarget = null
+
 	held = true
 
 	repeat = false
@@ -43,6 +52,8 @@ function recordKey(event: KeyboardEvent) {
 	current = 'keyboard'
 
 	currentEvent = event
+
+	keyTarget = event.target
 
 	repeat = event.repeat
 }
@@ -139,6 +150,18 @@ export function lastInputEvent(): { event: Event | null; held: boolean; repeat: 
 }
 
 /**
+ * The element that had the focus at the key of the last input, or `null` when
+ * the last input is a press, or before the first input. A click that a
+ * handler of the key gives, such as a list that selects its focused item,
+ * keeps the target of the key.
+ *
+ * @internal
+ */
+export function lastKeyTarget(): EventTarget | null {
+	return keyTarget
+}
+
+/**
  * Test-only: forgets the last input, so the next case starts as a page with no
  * input since the module loaded.
  *
@@ -150,6 +173,8 @@ export function __resetLastInput(): void {
 	currentEvent = null
 
 	pressPath = []
+
+	keyTarget = null
 
 	held = false
 

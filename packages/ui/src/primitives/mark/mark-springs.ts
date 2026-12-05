@@ -260,3 +260,14 @@ export function runTravel(
 
 	return () => control.stop()
 }
+
+/** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. @internal */
+export function scaledRadius(corners: readonly number[], sx: number, sy: number): string {
+	if (sx === 0 || sy === 0) return '0'
+
+	const across = corners.map((corner) => `${corner / sx}px`).join(' ')
+
+	const down = corners.map((corner) => `${corner / sy}px`).join(' ')
+
+	return `${across} / ${down}`
+}

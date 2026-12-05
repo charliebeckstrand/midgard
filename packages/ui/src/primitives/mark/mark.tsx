@@ -93,6 +93,17 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * each label fades with the mark under it, and no label splits.
  * Decorative (`pointer-events-none`): it never takes a press.
  *
+ * The focus ring of each item stays native, and moves at once with the focus.
+ * One focus is different: the key that moves the mark also moves the focus
+ * from the item that the mark leaves to the item of this mark, as an arrow key
+ * in a Segment does. While the mark travels, it then carries the focus ring of
+ * its item, so the ring and the mark arrive together. The ring keeps the
+ * width, the gap, and the colors of the outline of the item, also with the
+ * `halo` Focus setting. At rest, the outline of the item shows again at the
+ * same place. A focus that came to the item before the mark keeps its ring at
+ * the item. A mark that does not travel, such as a mark that dissolves, and
+ * each mark under forced colors, carries no ring.
+ *
  * The mark is `absolute` and fills its item, so the item is `relative`. Give
  * the label of each item `relative z-1`, so that it paints over a mark that
  * travels across it.
