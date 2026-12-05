@@ -6,11 +6,12 @@ import { subsetBytes, textSubset } from '../../../scripts/fonts/build'
 import { faceFeatures, TEXT_FACES } from '../../../scripts/fonts/text-metrics'
 import { type TextFace, textExtent } from '../../utilities/text-extent'
 
-// `textExtent` reads a table of advances, ink, and pair kerning. HarfBuzz
-// shapes the text in the browser, so the table must give the advance that
-// HarfBuzz gives for the whole text, in the basic and latin subsets that
-// the browser loads (`textSubset`). A table that keeps only pairs could miss a rule of the font that
-// reads more than two characters.
+// `textExtent` reads a table of the substitutions, advances, ink, and pair
+// kerning of the glyphs of the font. HarfBuzz shapes the text in the browser,
+// so the table must give the advance that HarfBuzz gives for the whole text,
+// in the basic and latin subsets that the browser loads (`textSubset`). A
+// rule of the font can read more than two characters, so the test shapes the
+// whole text and not each pair.
 
 // The subset loads at collection, which runs under no time limit.
 const font = new Face(new Blob(await subsetBytes(await textSubset(), 'sfnt')))
@@ -67,6 +68,30 @@ describe('textExtent', () => {
 		expect(textExtent(text, face)?.advance).toBeCloseTo(shapedAdvance(text, face), 2)
 	})
 
+	// A rule of the font that reads three characters or more, which a table of pairs cannot hold.
+	it.each([
+		// The font raises a colon between two figures (`calt`), and a pair sees one figure only.
+		['6:7 ', 'sm-semibold-proportional'],
+		['12:30', 'sm-semibold-proportional'],
+		// The ligatures of `liga` join up to three letters, and the ligature kerns as one glyph.
+		['ffi', 'sm'],
+		['fff', 'sm'],
+		['ffff', 'sm-medium'],
+		['ttt', 'xs-semibold'],
+		// A colon and a tilde join, and each next tilde joins the line (`calt`).
+		[':~~~', 'sm-semibold-proportional'],
+		// HarfBuzz skips an ignorable character when it matches a rule.
+		['f­i', 'sm'],
+		['6­:7', 'sm-semibold-proportional'],
+		// HarfBuzz composes `i` and the acute into `í`, so `fí` is no ligature.
+		['fi\u0301', 'sm'],
+	] satisfies [string, TextFace][])(
+		'gives the advance that HarfBuzz gives for %j in %s',
+		(text, face) => {
+			expect(textExtent(text, face)?.advance).toBeCloseTo(shapedAdvance(text, face), 2)
+		},
+	)
+
 	it('kerns a pair', () => {
 		const pair = textExtent('AV', 'sm')?.advance ?? 0
 
@@ -94,10 +119,12 @@ describe('textExtent', () => {
 		expect(extent?.width).toBeGreaterThan(extent?.advance ?? 0)
 	})
 
-	it('adds no advance for a combining mark or a soft hyphen', () => {
-		expect(textExtent('é', 'sm')?.advance).toBe(textExtent('e', 'sm')?.advance)
+	it('composes a letter and a combining mark into one letter, as HarfBuzz does', () => {
+		expect(textExtent('Cafe\u0301', 'sm')).toEqual(textExtent('Caf\u00e9', 'sm'))
+	})
 
-		expect(textExtent('co­op', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
+	it('adds no advance for a soft hyphen', () => {
+		expect(textExtent('co\u00adop', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
 	})
 
 	it('gives null for a character outside the basic and latin subsets', () => {
@@ -105,6 +132,9 @@ describe('textExtent', () => {
 
 		// A mark that the subset does not hold draws in another font too.
 		expect(textExtent('a\u0331', 'sm')).toBeNull()
+
+		// The font applies rules to a mark that makes no letter of the subset, and the table does not hold them.
+		expect(textExtent('fi\u0303', 'sm')).toBeNull()
 
 		expect(textExtent('Sales 📈', 'sm')).toBeNull()
 	})
