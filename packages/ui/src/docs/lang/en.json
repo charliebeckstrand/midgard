@@ -2313,7 +2313,7 @@
 	},
 	"docs.demo.49c266baaaa7": {
 		"defaultMessage": "Search",
-		"description": "Text of a demo in the docs as aria-label, placeholder, in components/sidebar/with-suffix-slot.tsx, modules/form/filters/controlled.tsx, modules/form/filters/custom-control.tsx and 4 more."
+		"description": "Text of a demo in the docs as placeholder, in components/sidebar/with-suffix-slot.tsx, modules/form/filters/controlled.tsx, modules/form/filters/custom-control.tsx and 3 more."
 	},
 	"docs.demo.49d4549cd292": {
 		"defaultMessage": "Click a bar",
@@ -3401,7 +3401,7 @@
 	},
 	"docs.demo.83b12c2216ef": {
 		"defaultMessage": "Clear",
-		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx, modules/chat/citations/pane.tsx, modules/form/controlled-values.tsx and 7 more."
+		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx, modules/chat/citations/pane.tsx, modules/form/controlled-values.tsx and 8 more."
 	},
 	"docs.demo.83c46be8fbce": {
 		"defaultMessage": "You own the files that you upload. You let the service store them, copy them for backups, and show them to the people that you share them with.",
@@ -5045,7 +5045,7 @@
 	},
 	"docs.demo.d6eafe823591": {
 		"defaultMessage": "Download",
-		"description": "Text of a demo in the docs as aria-label, label, in components/context-menu/playground.tsx, components/menu/with-descriptions.tsx, components/signature-pad/preview-and-download.tsx and 2 more."
+		"description": "Text of a demo in the docs as label, in components/context-menu/playground.tsx, components/menu/with-descriptions.tsx, components/signature-pad/preview-and-download.tsx and 1 more."
 	},
 	"docs.demo.d71f2e312d16": {
 		"defaultMessage": "Mia Chen closed three tasks this week.",
