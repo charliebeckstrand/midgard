@@ -213,7 +213,12 @@ describe('Mark travel (real Motion)', () => {
 			},
 			(transform) => samples.length > 0 && transform === '',
 			{
-				during: async () => rerender(<Steps value={2} />),
+				// The reader presses the step, and the owner of the value moves it.
+				during: async () => {
+					screen.getByText('Payment').click()
+
+					rerender(<Steps value={2} />)
+				},
 			},
 		)
 

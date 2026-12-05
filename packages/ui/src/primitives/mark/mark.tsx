@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/mark'
 import type { Orientation } from '../../types/orientation'
 import { MarkScopeContext, useMarkMotionReader, useMarkScope } from './context'
+import { watchInput } from './mark-input'
 import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
 
 /** Props for {@link MarkScope}: the group whose marks travel to each other. */
@@ -62,8 +63,13 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * fills its item, behind the label, and takes its shape from CSS: the kata of
  * the host gives its radius, its color, and its form with `className`.
  *
- * @remarks The mark moves only when the active item changes: when a mark of
- * its {@link MarkScope} leaves and this mark arrives in the same commit. It then
+ * @remarks The mark moves only when the reader changes the active item: when
+ * a mark of its {@link MarkScope} leaves and this mark arrives in the same
+ * commit, and the last press or key of the reader was in the group of the two
+ * items. A change that the page makes, such as a new route from a search or
+ * from a link outside the group, paints the mark at its new item at once.
+ * Each press or key moves the mark one time, so a later change with no new
+ * input, such as a step of the history, also paints at once. The mark then
  * travels from the box of the mark that left, and fits the shape of its item.
  * It stretches a little at the middle of the travel, to at most a tenth longer
  * than the longer of the two boxes, and arrives at the size of its item in the
@@ -101,12 +107,16 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 		(marker: HTMLSpanElement | null) => {
 			if (marker === null) return undefined
 
+			const unwatch = watchInput(marker.ownerDocument)
+
 			const stop = arriveMark(marker, state, axis, motion())
 
 			return () => {
 				leaveMark(marker, state)
 
 				stop?.()
+
+				unwatch()
 			}
 		},
 		[state, axis, motion],

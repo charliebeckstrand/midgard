@@ -1,3 +1,4 @@
+import { takeInput } from './mark-input'
 import { splitInk } from './mark-split'
 import {
 	type Box,
@@ -114,6 +115,30 @@ function departure(handoff: MarkHandoff): Box | null {
 	}
 }
 
+/** The nearest element that holds both `item` and `other`, or `null` when they are in two trees. */
+function commonAncestor(item: Element, other: Element): Element | null {
+	let group: Element | null = item
+
+	while (group !== null && !group.contains(other)) group = group.parentElement
+
+	return group
+}
+
+/**
+ * Whether the mark that arrives from `handoff` travels on an action of the
+ * reader. The mark of a new item travels only when the last input of the
+ * reader acted on the group of the two items (`takeInput`). The group is the
+ * nearest element that holds the two items. A mark that takes its own handoff,
+ * as under StrictMode, goes on with its travel.
+ */
+function travelsOnInput(marker: HTMLElement, handoff: MarkHandoff, scope: MarkScopeState): boolean {
+	if (handoff.marker === marker) return true
+
+	const group = commonAncestor(handoff.item, marker)
+
+	return group !== null && takeInput(scope, group)
+}
+
 /** `from`, with the axis that the travel does not use set to `to`. */
 function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
 	if (axis === 'x') return { ...from, top: to.top, height: to.height }
@@ -127,7 +152,9 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * Starts the travel of `marker` from the mark that left its scope in the same
  * commit. Call it when the ref of the mark attaches. The mark travels only when
  * a mark of its scope left in that commit, so a move of the page, a resize, or
- * an exit never moves it. With the `'none'` motion, the mark paints at its item
+ * an exit never moves it. The last press or key of the reader must also be in
+ * the group of the two items (`travelsOnInput`), so a change that the page
+ * makes paints the mark at its item with no travel. With the `'none'` motion, the mark paints at its item
  * with no travel. With `'reduced'`, it glides with no stretch.
  * {@link useMarkMotionReader} gives the motion.
  *
@@ -154,6 +181,8 @@ export function arriveMark(
 	scope.handoffs = []
 
 	if (handoff === undefined || motion === 'none') return undefined
+
+	if (!travelsOnInput(marker, handoff, scope)) return undefined
 
 	const start = departure(handoff)
 

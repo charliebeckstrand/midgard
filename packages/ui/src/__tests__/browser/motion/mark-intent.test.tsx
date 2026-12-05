@@ -285,6 +285,100 @@ describe('Mark moves only when the active item changes (real Motion)', () => {
 
 		expect(transforms.filter((value) => value !== '')).toEqual([])
 	})
+	it('paints at the new item at once when a press outside the group changes it', async () => {
+		// A search or a link moves the current page. The reader did not act on
+		// the group, so the mark does not travel.
+		function Paged() {
+			const [current, setCurrent] = useState<'a' | 'b'>('a')
+
+			return (
+				<>
+					<button type="button" onClick={() => setCurrent('b')}>
+						Go to b
+					</button>
+					<div>
+						<Items current={current} />
+					</div>
+				</>
+			)
+		}
+
+		renderUI(<Paged />)
+
+		await nextPaint()
+
+		const samples: Sample[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const sample = readMark(screen.getByTestId('b'))
+
+				if (sample !== null) samples.push(sample)
+
+				return samples
+			},
+			(read) => read.length >= 10,
+			{ during: async () => screen.getByRole('button', { name: 'Go to b' }).click() },
+		)
+
+		expectStill(samples)
+	})
+
+	it('travels one time on a press in the group, and not again on a later change', async () => {
+		// The owner of the value moves the current item; a press only reaches the item.
+		function Pressed({ current }: { current: 'a' | 'b' }) {
+			return (
+				<MarkScope>
+					{(['a', 'b'] as const).map((id) => (
+						<button key={id} type="button" data-testid={id} className="relative block h-10 w-40">
+							{current === id && <Mark />}
+							{id}
+						</button>
+					))}
+				</MarkScope>
+			)
+		}
+
+		const { rerender } = renderUI(<Pressed current="a" />)
+
+		await nextPaint()
+
+		const press: string[] = []
+
+		await sampleMotionFrames(
+			() => {
+				press.push(readMark(screen.getByTestId('b'))?.transform ?? '')
+
+				return press
+			},
+			(read) => read.some((transform) => transform !== '') && read.at(-1) === '',
+			{
+				during: async () => {
+					screen.getByTestId('b').click()
+
+					rerender(<Pressed current="b" />)
+				},
+			},
+		)
+
+		// A step of the history moves the current item back with no new input.
+		const later: Sample[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const sample = readMark(screen.getByTestId('a'))
+
+				if (sample !== null) later.push(sample)
+
+				return later
+			},
+			(read) => read.length >= 10,
+			{ during: async () => rerender(<Pressed current="a" />) },
+		)
+
+		expectStill(later)
+	})
+
 	it('does not travel from a mark that stays in the document', async () => {
 		// A change of the axis attaches the ref of each mark of the scope again.
 		// The two marks detach and attach in one commit, but neither left, so
