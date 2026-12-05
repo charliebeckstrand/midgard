@@ -57,6 +57,8 @@ export type PlotTextFrame = ChartReferenceFrame &
 		| 'callouts'
 		| 'listedReferences'
 		| 'hidden'
+		| 'axes'
+		| 'valueAxisLabels'
 	>
 
 /**
@@ -226,6 +228,11 @@ export function plotText(
 			categories: !spark,
 			withValue: (references ?? REFERENCE_LABEL_DEFAULTS).value,
 			listed: frame.listedReferences,
+			// A value axis that draws no tick labels, where the axes draw.
+			bare: {
+				y: frame.axes && !spark && !frame.valueAxisLabels.y,
+				y2: frame.axes && !spark && !frame.valueAxisLabels.y2,
+			},
 		},
 		called,
 	)

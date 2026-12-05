@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-moti
 import { MotionRoot } from '../../../primitives/motion'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
+import type { ChartValueAxisId } from './chart-axes/schema'
 import {
 	type ChartPaint,
 	inkClass,
@@ -172,6 +173,19 @@ export type ReferenceLabelModes = {
 	 * either mode.
 	 */
 	listed: ReadonlySet<number>
+	/**
+	 * The value axes that draw no tick labels. Outside the `values` mode, a
+	 * value rule on such an axis shows its value alone, because no tick reads it.
+	 */
+	bare: Readonly<Record<ChartValueAxisId, boolean>>
+}
+
+/** Whether a rule shows its value because its axis draws no tick labels ({@link ReferenceLabelModes.bare}). @internal */
+function showsBareValue(
+	line: ChartReferenceLine,
+	modes: ReferenceLabelModes,
+): line is ChartReferenceValue {
+	return !modes.values && !isCategoryReference(line) && modes.bare[line.axis ?? 'y']
 }
 
 /**
@@ -192,7 +206,8 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
 /**
  * Places the standing reference labels, aligned with `reference`, or none when
  * there is no rule. Each label sits on its rule, which breaks for it. A value
- * rule takes a label only under the `labels.references` mode. A category rule
+ * rule takes a label under the `labels.references` mode, or its value alone
+ * where its axis draws no tick labels (`modes.bare`). A category rule
  * takes one whenever it has a label, because the plot label is its one visible
  * name. A rule that the legend names takes none
  * (`modes.listed`). The caller turns both off at the spark tier,
@@ -216,15 +231,21 @@ export function placeReferenceLabels(
 ): (StandingReferenceLabel | null)[] | undefined {
 	if (!reference || reference.length === 0) return undefined
 
-	if (!modes.values && !(modes.categories && reference.some(isCategoryReference))) return undefined
+	const categories = modes.categories && reference.some(isCategoryReference)
 
-	const parts = reference.map((line) =>
-		referenceLabelParts(
-			line,
-			(value) => chart.formatAxisValue(value, line.axis ?? 'y'),
-			modes.withValue,
-		),
-	)
+	const bare = reference.some((line) => showsBareValue(line, modes))
+
+	if (!modes.values && !categories && !bare) return undefined
+
+	const parts = reference.map((line) => {
+		const format = (value: number) => chart.formatAxisValue(value, line.axis ?? 'y')
+
+		// A bare value stands in for the tick that the axis does not draw, so it
+		// shows the value alone, not the label of the rule.
+		return showsBareValue(line, modes)
+			? { lead: format(line.value), tail: '' }
+			: referenceLabelParts(line, format, modes.withValue)
+	})
 
 	const placed = referenceLabels(
 		reference.map((line, index) => {
@@ -236,7 +257,9 @@ export function placeReferenceLabels(
 			const shown =
 				!modes.listed.has(index) &&
 				!isCallout(line) &&
-				(category ? modes.categories && text.lead !== '' : modes.values)
+				(category
+					? modes.categories && text.lead !== ''
+					: modes.values || showsBareValue(line, modes))
 
 			return {
 				at: rulePosition(chart, line, index),
@@ -263,13 +286,15 @@ export function placeReferenceLabels(
 		const line = reference[index]
 
 		// A cut label draws the cut that its width holds. A value rule then keeps
-		// its tooltip and its keyboard stop, which read the whole label.
+		// its tooltip and its keyboard stop, which read the whole label. A bare
+		// value stands in for a tick, so its rule keeps them too: they read the
+		// label and the description of the rule.
+		const cut = Boolean(label.cut) && line !== undefined && !isCategoryReference(line)
+
 		return {
 			...label,
 			parts: (label.cut && chart.referenceLabelCut(text, label.width)) || text,
-			hover:
-				hoversValue(line) ||
-				(Boolean(label.cut) && line !== undefined && !isCategoryReference(line)),
+			hover: hoversValue(line) || cut || (line !== undefined && showsBareValue(line, modes)),
 		}
 	})
 }
