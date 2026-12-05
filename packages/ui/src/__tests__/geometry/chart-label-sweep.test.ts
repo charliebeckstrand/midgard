@@ -21,6 +21,10 @@ import {
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
 import { chartPolicy, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import {
+	scatterDrawing,
+	scatterMetas,
+} from '../../modules/chart/scatter-chart/scatter-chart-layout'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**
@@ -198,10 +202,11 @@ function nameProblems(drawn: readonly string[], names: readonly string[]): strin
 
 /** The layout of the labels of a drawing: the axes that show labels. */
 function labeledAxes(drawing: CartesianDrawing): ChartLabelAxes {
-	const x = drawing.bandTicks.length > 0
+	return labeledPair({ x: drawing.bandTicks.length > 0, y: drawing.valueAxisLabels.y })
+}
 
-	const y = drawing.valueAxisLabels.y
-
+/** The layout of the labels of a pair of axes that each show labels or not. */
+function labeledPair({ x, y }: { x: boolean; y: boolean }): ChartLabelAxes {
 	if (x && y) return 'both'
 
 	return x ? 'x' : 'y'
@@ -276,4 +281,62 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 			expect(problems.slice(0, 12)).toEqual([])
 		},
 	)
+})
+
+describe('point chart label sweep', () => {
+	// Spend against revenue: thousands on x, tens of thousands on y.
+	const points = Array.from({ length: 40 }, (_, index) => ({
+		spend: 1000 + ((index * 7919) % 97) * 530,
+		revenue: 12_000 + ((index * 104_729) % 89) * 4100,
+	}))
+
+	const chart = {
+		visible: scatterMetas(points, [{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]),
+		draw: true,
+		axes: {},
+		formatValue: undefined,
+		locale: 'en-US',
+	}
+
+	it.each([
+		['the ratio', heightAt],
+		['a tall', () => 320],
+		['a short', () => 120],
+	])('draws usable labels at each width of %s box', (_, boxHeight) => {
+		const problems: string[] = []
+
+		let rank = Number.POSITIVE_INFINITY
+
+		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
+			const height = boxHeight(width)
+
+			const drawing = scatterDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+
+			const x = drawing.labels.x ? drawing.xTicks : []
+
+			const y = drawing.labels.y ? drawing.yTicks : []
+
+			const clipped = y.filter((tick) => tickWidth(tick.label) > drawing.plot.x - GUTTER_GAP)
+
+			for (const problem of [
+				...rowProblems(x, width),
+				...clipped.map((tick) => `clips ${tick.label}`),
+			]) {
+				problems.push(`${width}px: ${problem}`)
+			}
+
+			// A row of labels takes height, and a gutter takes width.
+			const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width })
+
+			const labeled = labeledPair(drawing.labels)
+
+			const at = order.indexOf(labeled)
+
+			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
+
+			rank = Math.min(rank, at)
+		}
+
+		expect(problems.slice(0, 12)).toEqual([])
+	})
 })

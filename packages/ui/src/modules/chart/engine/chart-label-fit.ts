@@ -10,10 +10,12 @@
  * each cut must stay legible and distinct.
  *
  * Each step is pure and reads only the widths that the cut gives. Thus the
- * same widths give the same answer on the server and in the browser. More room never takes labels away: a fit that holds at one
- * length holds at each greater length.
+ * same widths give the same answer on the server and in the browser. More
+ * room never takes labels away: a fit that holds at one length holds at each
+ * greater length.
  */
 
+import type { ChartAxisTick } from './chart-axes/axis'
 import {
 	BAND_LABEL_HEIGHT,
 	GUTTER_GAP,
@@ -235,4 +237,51 @@ export function labelAxes(
 	}
 
 	return found
+}
+
+/**
+ * The fit of the labels of a value axis whose ticks keep the gap of their
+ * axis: each tick, whole. A vertical value axis drops ticks until its labels
+ * clear each other, so its labels always fit.
+ *
+ * @internal
+ */
+export const VALUE_FIT: ChartLabelFit = { step: 1, width: Number.POSITIVE_INFINITY }
+
+/**
+ * The fit of a row of ordered labels that the scale already placed, such as
+ * the value ticks of a horizontal axis, or `undefined` where two labels come
+ * closer than {@link GUTTER_GAP}. One label alone does not show the scale, so
+ * it does not fit either. A row with no ticks has nothing to clear, so it
+ * fits. A tick centers its label, or starts or ends it at its `anchor`.
+ *
+ * @param width - The width of a label as it draws.
+ * @internal
+ */
+export function rowFit(
+	ticks: readonly ChartAxisTick[],
+	width: (label: string) => number,
+): ChartLabelFit | undefined {
+	if (ticks.length === 0) return { step: 1, width: 0 }
+
+	const spans = ticks.map((tick) => labelSpan(tick, width(tick.label)))
+
+	const clear = spans.every((span, index) => {
+		const prev = spans[index - 1]
+
+		return !prev || prev[1] + GUTTER_GAP <= span[0]
+	})
+
+	const widest = spans.reduce((max, [start, end]) => Math.max(max, end - start), 0)
+
+	return clear && ticks.length >= 2 ? { step: 1, width: widest } : undefined
+}
+
+/** The span, in px, of the label of a tick along its row. @internal */
+function labelSpan(tick: ChartAxisTick, width: number): [number, number] {
+	if (tick.anchor === 'start') return [tick.at, tick.at + width]
+
+	if (tick.anchor === 'end') return [tick.at - width, tick.at]
+
+	return [tick.at - width / 2, tick.at + width / 2]
 }

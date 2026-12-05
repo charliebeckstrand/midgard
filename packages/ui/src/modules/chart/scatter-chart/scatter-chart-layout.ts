@@ -6,6 +6,8 @@
  */
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
+import { getOrCompute } from '../../../utilities/get-or-compute'
+import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
@@ -17,6 +19,7 @@ import {
 	MARKER_RADIUS,
 	MARKER_RING_WIDTH,
 	PLOT_TOP_PAD,
+	TICK_CHAR_WIDTH,
 	X_AXIS_HEIGHT,
 } from '../engine/chart-constants'
 import {
@@ -31,17 +34,20 @@ import {
 	sizePeak,
 	sizeRadius,
 } from '../engine/chart-geometry/scatter'
+import {
+	type ChartLabelAxes,
+	labelAxes,
+	labelOrder,
+	rowFit,
+	VALUE_FIT,
+} from '../engine/chart-label-fit'
 import { axisTitles, buildValueTicks, plotRect, valueAxisRange } from '../engine/chart-layout'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'
-import {
-	type ChartAxisLabels,
-	type ChartPolicy,
-	tickHeight,
-	valueTickTarget,
-} from '../engine/chart-tier'
+import { TICK_TEXT_STYLE, tableTextWidth } from '../engine/chart-text-width'
+import { type ChartPolicy, tickHeight, valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */
@@ -284,7 +290,10 @@ function scatterAxisText(
  * Both scales resolved, y from the frame height first, so its tick labels can
  * size the left gutter. Then x fills the plot width the labels leave, inset so
  * its extreme discs and end labels clear the frame. The end ticks are then
- * anchored inward, so those labels don't crowd the corner they sit in.
+ * anchored inward, so those labels don't crowd the corner they sit in, and
+ * the x axis takes fewer ticks until its labels clear each other. As on the y
+ * axis, fewer ticks take a larger step, so the domain can grow to the next
+ * step. Where no count of ticks clears, the x axis draws no labels.
  *
  * @internal
  */
@@ -304,7 +313,8 @@ export function scatterScales(args: {
 	 */
 	labelAxis?: 'x' | 'y'
 	/**
-	 * The policy of the frame. The x axis aims for its `tickTarget`. The y axis
+	 * The policy of the frame. The x axis aims for its `tickTarget`, and takes
+	 * fewer ticks where their labels do not clear ({@link rowFit}). The y axis
 	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
 	 * taller than the `height` of the policy ({@link tickHeight}).
 	 */
@@ -432,23 +442,37 @@ export function scatterScales(args: {
 		frameWidth,
 	)
 
-	const xScale = valueScale(spacing.x, { values: xValues, range: xRange, ...xOptions })
+	const xAt = (tickTarget: number) => {
+		const scale = valueScale(spacing.x, { values: xValues, range: xRange, ...xOptions, tickTarget })
 
-	const xTicks = buildValueTicks(xScale, formatX)
+		const ticks = buildValueTicks(scale, formatX)
+
+		return { scale, ticks: labels.x ? anchorEndTicks(ticks, xRange[0], xRange[1]) : ticks }
+	}
+
+	// The x labels thin to fewer ticks until they clear each other in their row,
+	// as the y axis drops ticks until they keep their gap. Where no count clears,
+	// the x axis keeps the ticks of its target and draws no labels, and its row
+	// stays empty.
+	const cleared = labels.x ? clearTicks(xAt, scaleTicks) : undefined
+
+	const x = cleared ?? xAt(scaleTicks)
+
+	const xLabels = cleared !== undefined
 
 	return {
 		plot,
-		xScale,
+		xScale: x.scale,
 		yScale,
-		xTicks: labels.x ? anchorEndTicks(xTicks, xRange[0], xRange[1]) : xTicks,
+		xTicks: x.ticks,
 		yTicks,
-		labels,
+		labels: { x: xLabels, y: labels.y },
 		// The y title rotated in the left gutter, and the x title under the x labels,
 		// each in the band that `scatterScales` reserved.
 		titles: axisTitles(
 			[
 				['left', yTitle],
-				['bottom', xTitle],
+				['bottom', xLabels ? xTitle : undefined],
 			],
 			plot,
 			frameWidth,
@@ -456,25 +480,57 @@ export function scatterScales(args: {
 	}
 }
 
+/** The widths of the tick labels as they draw, from the table of text widths. @internal */
+const tickWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
 /**
- * The axis of a point chart that keeps its tick labels where the box has room
- * for one axis only, or `undefined` where both axes label. Both axes are value
- * axes, and neither names the marks, so the room decides. In a narrow box the
- * y gutter gives its width to the plot, and the x axis keeps its labels. In a
- * short box the x band row gives its height, and the y axis keeps them. A
- * `priority` of `'x'` or `'y'` from the caller wins.
+ * The ticks of the largest target, from `target` down to 1, whose labels clear
+ * each other in their row ({@link rowFit}), or `undefined` where no target
+ * clears.
  *
  * @internal
  */
-export function scatterLabelAxis(
-	axisLabels: ChartAxisLabels,
-	priority: 'auto' | 'x' | 'y' | undefined,
-): 'x' | 'y' | undefined {
-	if (axisLabels === 'both') return undefined
+function clearTicks<T extends { ticks: readonly ChartAxisTick[] }>(
+	ticksAt: (target: number) => T,
+	target: number,
+): T | undefined {
+	for (let next = target; next >= 1; next--) {
+		const placed = ticksAt(next)
 
-	if (priority === 'x' || priority === 'y') return priority
+		if (rowFit(placed.ticks, tickWidth)) return placed
+	}
 
-	return axisLabels === 'narrow' ? 'x' : 'y'
+	return undefined
+}
+
+/**
+ * The scales of a point chart whose labels show where they fit
+ * ({@link labelAxes}). Both axes are value axes, and the y axis drops ticks
+ * until its labels clear, so the y labels always fit. The x labels fit where
+ * they clear each other in their row ({@link rowFit}). Where both axes do not
+ * fit, the `priority` axis takes the labels, else the axis whose labels take
+ * room from the longer side of the plot.
+ *
+ * @internal
+ */
+function labeledScales(
+	scalesAt: (labeled: ChartLabelAxes) => ScatterScales,
+	{ width, height }: { width: number; height: number },
+	priority: 'x' | 'y' | false | undefined,
+): ScatterScales {
+	const layouts = new Map<ChartLabelAxes, ScatterScales>()
+
+	const at = (labeled: ChartLabelAxes) => getOrCompute(layouts, labeled, scalesAt)
+
+	// The x labels take a row of the height, and the y labels a gutter of the width.
+	const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width }, priority)
+
+	const fits = (labeled: ChartLabelAxes) => ({
+		x: rowFit(at(labeled).xTicks, tickWidth),
+		y: VALUE_FIT,
+	})
+
+	return at(labelAxes(order, fits).axes)
 }
 
 /**
@@ -521,24 +577,28 @@ export function scatterDrawing(
 	// range in a large frame. A resize therefore changes the radii.
 	const ceiling = bubbleCeiling(width, height)
 
-	const scales = scatterScales({
-		visible,
-		frameWidth: width,
-		frameHeight: height,
-		ceiling,
-		axes: draw,
-		spark,
-		labelAxis: scatterLabelAxis(policy.axisLabels, axes.priority),
-		policy,
-		pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
-		format: tickFormat,
-		formatX: tickFormatX,
-		// Titles resolve only when the tier affords a title band, the same gate the
-		// cartesian value titles pass through.
-		xTitle: policy.axisTitles ? axes.x?.title : undefined,
-		yTitle: policy.axisTitles ? axes.y?.title : undefined,
-		spacing: { x: axes.x?.scale, y: axes.y?.scale },
-	})
+	const scalesAt = (labeled: ChartLabelAxes) =>
+		scatterScales({
+			visible,
+			frameWidth: width,
+			frameHeight: height,
+			ceiling,
+			axes: draw,
+			spark,
+			labelAxis: labeled === 'both' ? undefined : labeled,
+			policy,
+			pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
+			format: tickFormat,
+			formatX: tickFormatX,
+			// Titles resolve only when the tier affords a title band, the same gate the
+			// cartesian value titles pass through.
+			xTitle: policy.axisTitles ? axes.x?.title : undefined,
+			yTitle: policy.axisTitles ? axes.y?.title : undefined,
+			spacing: { x: axes.x?.scale, y: axes.y?.scale },
+		})
+
+	const scales =
+		draw && !spark ? labeledScales(scalesAt, { width, height }, axes.priority) : scalesAt('both')
 
 	const { xScale, yScale } = scales
 
