@@ -13,8 +13,10 @@
  * `under` is the class of an item whose mark is a fill under the content of the
  * item. The item is a stacking context, so its mark paints under its content.
  * While the mark travels, the item goes under the other items, so their content
- * paints over the mark. Without it, the mark of an item after the last item in
- * the DOM paints over the content of the last item.
+ * paints over the mark. Without it, when the next item comes after the last
+ * item in the DOM, its mark paints over the content of the last item. The item
+ * is a child of the group. A box between the two paints over an item that goes
+ * under, and takes its hover and its press while the mark travels.
  *
  * `over` is the class of a mark that is a ring outside its item. While the ring
  * travels, it paints over the items that it crosses. Without it, an item after
