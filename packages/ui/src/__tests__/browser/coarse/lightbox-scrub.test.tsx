@@ -13,7 +13,7 @@ import { centerAlt, fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../
  * pipeline of the browser reads `touch-action` and can start a pan.
  */
 
-const ROW = '[data-slot="lightbox-controls"] div:has(> button > img)'
+const ROW = '[data-slot="lightbox-controls"] div:has(> button img)'
 
 describe('Lightbox thumbnail scrub with a finger (real browser)', () => {
 	it('shows the photo of each thumbnail that the finger comes to, and does not pan the row', async () => {
