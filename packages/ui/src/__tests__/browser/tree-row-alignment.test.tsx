@@ -48,7 +48,10 @@ describe('Tree row alignment (real browser)', () => {
 	/** The box of the icon of a row. */
 	const iconBox = (name: string) =>
 		present(
-			screen.getByText(name).closest('[role="treeitem"]')?.querySelector(':scope > svg'),
+			screen
+				.getByText(name)
+				.closest('[role="treeitem"]')
+				?.querySelector('[data-slot="tree-item-body"] > svg'),
 			`${name} icon`,
 		).getBoundingClientRect()
 

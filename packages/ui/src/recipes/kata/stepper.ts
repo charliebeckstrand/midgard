@@ -195,7 +195,8 @@ export const k = defineKata(
 			/**
 			 * The marker of a step. It reads the `data-state` of its step: a completed
 			 * step fills green, so it does not read as the current step or an upcoming
-			 * step, and the current step paints its content in white on the blue fill.
+			 * step, and the content of the current step paints in white on the blue
+			 * fill (`glyph`).
 			 * Forced colors remove each fill, so the marker keeps a 1 px outline there,
 			 * and an upcoming step does not disappear.
 			 */
@@ -220,7 +221,6 @@ export const k = defineKata(
 					'group-data-[state=completed]:text-white',
 					// Like a solid fill, the hover goes one step darker, so the check gains contrast.
 					'group-enabled:group-hover:group-data-[state=completed]:bg-green-700',
-					'group-data-[state=current]:text-white',
 					// An invalid step (`data-invalid`): the error color in each state, and on hover. Each class has one
 					// more variant than the state class that it overrides.
 					...mode(
@@ -257,13 +257,16 @@ export const k = defineKata(
 					],
 					/**
 					 * The content of the indicator, a number or a glyph. It comes after the fill
-					 * in the DOM at the same `z-10`, so it paints above the fill. Under forced
-					 * colors, the content of the current step sits on `Highlight`, so it takes
+					 * in the DOM at the same `z-10`, so it paints above the fill. On the fill
+					 * (`data-marked`), it paints in white, so its ink splits at the edge of a
+					 * fill that travels across it (`useMarkLabel`). Under forced colors, the
+					 * content of the current step sits on `Highlight`, so it takes
 					 * `HighlightText`. It does not adjust, so the browser paints no `Canvas`
 					 * plate behind it.
 					 */
 					glyph: [
 						'relative z-10 inline-flex',
+						'not-forced-colors:data-marked:text-white',
 						'forced-colors:group-data-[state=current]:forced-color-adjust-none',
 						'forced-colors:group-data-[state=current]:text-[HighlightText]',
 					],

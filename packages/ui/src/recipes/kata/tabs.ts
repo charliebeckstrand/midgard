@@ -62,9 +62,9 @@ const segment = {
 		// `on.wash.muted`, not `muted`: an item sits on the wash track of the box,
 		// which `muted` is not legal over. See `iro/ramp.ts`.
 		...on.wash.muted,
-		// The selected ink is `--mark-ink`. While the mark travels, the ink of each
-		// label changes at the edge of the mark (`fg.mark`).
-		...fg.mark,
+		// The selected ink is the `marked` rung. While the mark travels, the ink of
+		// each label changes at the edge of the mark (`useMarkLabel`).
+		fg.marked,
 		// The ring alone marks focus. The `::after` marker of a tab has no position
 		// here, so it becomes a flex item, and the gap widens the focused item.
 		focus.ring,

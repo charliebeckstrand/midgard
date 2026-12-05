@@ -495,25 +495,13 @@ describe('segment archetype contrast', () => {
 	}
 
 	/** The ink the selected item steps to; it steps up from the shared `MUTED` rung. */
-	const SELECTED = byMode(hannou.fg.current)
-
-	/** The color token of a class, such as `zinc-950` of `dark:data-current:text-zinc-950`. */
-	const token = (className: string) => /(?:white|black|[a-z]+-\d+)\)?\]?$/.exec(className)?.[0]
-
-	/** The class of `hannou.fg.mark` that sets `--mark-ink`, the selected ink, in `mode`. */
-	const markInk = (mode: Mode) =>
-		hannou.fg.mark.find(
-			(className) =>
-				className.includes('[--mark-ink:') && className.startsWith('dark:') === (mode === 'dark'),
-		) ?? ''
+	const SELECTED = byMode(hannou.fg.marked)
 
 	const SEPARATION = 2
 
 	it.each(MODES)('selected item clears text AA on the %s pill', (mode) => {
-		// The selected ink is `--mark-ink`: the `current` rung of `hannou.fg`.
-		for (const className of hannou.fg.mark) expect(segment.item).toContain(className)
-
-		expect(markInk(mode)).toContain(`--color-${token(SELECTED[mode])}`)
+		// The selected ink is the `marked` rung of `hannou.fg`.
+		expect(segment.item).toContain(hannou.fg.marked)
 
 		expect(getContrast(SELECTED[mode], PILL[mode])).toBeGreaterThanOrEqual(TEXT_AA)
 	})

@@ -9,8 +9,8 @@ const OUTSIDE = 'M-100000,-100000 H100000 V100000 H-100000 Z'
 
 /**
  * One label that a travel crosses, and its two copies: `rest` paints the ink
- * of the label at rest outside the mark, and `mark` paints `--mark-ink`
- * inside it.
+ * of a label that is not current outside the mark, and `mark` paints the ink
+ * of the current label inside it.
  */
 type Split = {
 	label: HTMLElement
@@ -100,10 +100,11 @@ function reach(from: Box, to: Box): Box {
 /**
  * A copy of `label` that paints over it: `inert`, hidden from the
  * accessibility tree, and with no `id`. Its slot is not the slot of the label,
- * so a selector of the items of a host does not find it. The `rest` copy has
- * `data-mark-split`, so the host gives it the ink of the label at rest. The
- * `mark` copy paints in `--mark-ink`. Each copy takes the inline `opacity`
- * that the label had before the split.
+ * so a selector of the items of a host does not find it. The `mark` copy has
+ * `data-marked`, so it paints in the ink of the label on the mark. The
+ * `rest` copy has no `data-marked`, so it paints in the ink of a label that
+ * is not current. Each copy takes the inline `opacity` that the label had
+ * before the split.
  */
 function inkCopy(label: HTMLElement, ink: 'rest' | 'mark', opacity: string): HTMLElement {
 	const copy = label.cloneNode(true) as HTMLElement
@@ -127,12 +128,12 @@ function inkCopy(label: HTMLElement, ink: 'rest' | 'mark', opacity: string): HTM
 	copy.style.pointerEvents = 'none'
 
 	if (ink === 'mark') {
-		copy.style.color = 'var(--mark-ink)'
+		copy.setAttribute('data-marked', '')
 
 		return copy
 	}
 
-	copy.dataset.markSplit = ''
+	copy.removeAttribute('data-marked')
 
 	// The label hides during the split, so the copy of its ink at rest draws
 	// the focus ring of the label.
@@ -195,17 +196,17 @@ function changedSplits(splits: readonly Split[], records: readonly MutationRecor
 /**
  * Splits the ink of each label of the mark scope `scope` that a travel of
  * `marker` crosses, at the edge of the mark. The travel goes from the box
- * `from` to the box `to` of the mark at rest. A host opts a label in with
- * `data-mark-ink`, which holds the id of its scope, and gives the ink of the
- * label on the mark as `--mark-ink`.
+ * `from` to the box `to` of the mark at rest. A label of the scope has
+ * `data-mark-ink`, which holds the id of its scope (`useMarkLabel`), and
+ * takes its ink on the mark from `data-marked`.
  *
  * Each label near the route gets two copies over it, and hides while they
- * show. In each frame, the copy in the ink of the label at rest shows only
- * outside the mark, and the copy in `--mark-ink` only inside it. Thus each
+ * show. In each frame, the copy with no `data-marked` shows only outside the
+ * mark, and the copy with `data-marked` only inside it. Thus each
  * glyph changes its ink at the edge of the mark, with the corners of the
  * mark, in the same frame. The label still takes each press and hover. When
  * React changes a label, or the focus moves to it or from it, its copies
- * follow. The copies take the inline `opacity` of the label, and the label
+ * follow. When React removes a label, its copies go with it. The copies take the inline `opacity` of the label, and the label
  * gets it back at rest.
  *
  * Under forced colors, the mark has no fill, so no label splits.
@@ -344,15 +345,35 @@ function splitLabels(
 		})
 	}
 
-	const observer = new MutationObserver((records) => copyAgain(changedSplits(splits, records)))
+	// React can remove a label during the travel, and keep its parent, as a
+	// stepper does with the glyph of a step that turns invalid. Its copies then
+	// go with it. A removed parent takes the copies with it.
+	function dropRemoved() {
+		for (const split of splits.filter(({ label }) => !label.isConnected)) {
+			split.rest.remove()
 
-	for (const { label } of splits)
+			split.mark.remove()
+
+			splits.splice(splits.indexOf(split), 1)
+		}
+	}
+
+	const observer = new MutationObserver((records) => {
+		dropRemoved()
+
+		copyAgain(changedSplits(splits, records))
+	})
+
+	for (const { label } of splits) {
 		observer.observe(label, {
 			subtree: true,
 			childList: true,
 			characterData: true,
 			attributes: true,
 		})
+
+		if (label.parentNode) observer.observe(label.parentNode, { childList: true })
+	}
 
 	// The focus moves to its target before `focusin`, so the copies of the
 	// label that takes it and of the label that loses it read the new state.

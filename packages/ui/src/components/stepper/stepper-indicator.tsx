@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { hasContent } from '../../utilities/children'
 import { useStepper, useStepperStep } from './context'
 
@@ -33,10 +34,18 @@ export function StepperIndicator({ className, children, ...props }: StepperIndic
 
 	if (invalid) content = null
 
+	// The fill is a wash, so the content takes its ink on the fill from
+	// `data-marked`, and splits while the fill travels across it.
+	const markLabel = useMarkLabel(state === 'current')
+
 	return (
 		<span data-slot="stepper-indicator" className={cn(slots.indicator.base, className)} {...props}>
 			{state === 'current' && <Mark className={slots.indicator.fill} />}
-			{hasContent(content) && <span className={slots.indicator.glyph}>{content}</span>}
+			{hasContent(content) && (
+				<span {...markLabel} className={slots.indicator.glyph}>
+					{content}
+				</span>
+			)}
 			{invalid && (
 				<span
 					aria-hidden="true"
