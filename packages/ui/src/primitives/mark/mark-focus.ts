@@ -1,4 +1,5 @@
 import { ROOT_FOCUS_HALO_CLASS } from '../../core/focus/root'
+import { rovesBetween } from '../../hooks/a11y/roving-root'
 import { k } from '../../recipes/kata/mark'
 import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
@@ -44,12 +45,18 @@ type Start = { frame: TravelFrame; rest: Size }
 
 /**
  * The state of the focus mark of one document: the ring that shows at rest,
- * the travel, if one runs, and whether the last input of the reader was a
- * press of a pointer.
+ * the travel, if one runs, the element that has the focus, and whether the
+ * last input of the reader was a key that roves. Such a key is a key press
+ * that is not Tab and does not repeat. A press of a pointer is not such a key.
  *
  * @internal
  */
-export type MarkFocusState = { ring: Ring | null; travel: Travel | null; pointer: boolean }
+export type MarkFocusState = {
+	ring: Ring | null
+	travel: Travel | null
+	focus: Element | null
+	roving: boolean
+}
 
 /** The offset in px that the painter of a ring gives, or `null` when `el` paints no ring. */
 function ringOffset(el: Element): number | null {
@@ -291,9 +298,13 @@ function travelRing(
  * Moves the focus ring to `target`, which took the focus. The ring travels
  * from the ring of the last keyboard focus when each of these holds:
  *
- * - The focus came from the keyboard, or from a script after a key press,
- *   not from a press of a pointer. A text field shows its ring after a click
- *   too, but a click is not a move of the keyboard focus.
+ * - A key that roves moved the focus: a key press that is not Tab and does
+ *   not repeat, such as an arrow, or a script after such a key. A Tab, a held
+ *   key, and a press of a pointer do not rove. A text field shows its ring
+ *   after a click too, but a click is not a move of the keyboard focus.
+ * - The last focus and `target` are in one roving widget (`rovesBetween`),
+ *   such as two tabs of a tab list. Thus a move into a widget, out of it, or
+ *   between two controls of a page does not travel.
  * - The target shows a ring that gives its offset: a `sen.focus` ring, or the
  *   ring of a field frame.
  * - The Mark motion (`motion`) is not `'none'`, and the platform does not
@@ -307,10 +318,16 @@ function travelRing(
  * @internal
  */
 export function moveFocusMark(state: MarkFocusState, target: Element, motion: MarkMotion): void {
+	const last = state.focus
+
+	state.focus = target
+
 	const next = findRing(target)
 
+	const roves = state.roving && last !== null && rovesBetween(last, target)
+
 	const way =
-		motion === 'none' || state.pointer || matchesMediaQuery(FORCED_COLORS_QUERY)
+		motion === 'none' || !roves || matchesMediaQuery(FORCED_COLORS_QUERY)
 			? null
 			: travelMotion(motion)
 
@@ -337,6 +354,8 @@ export function moveFocusMark(state: MarkFocusState, target: Element, motion: Ma
  */
 export function clearFocusMark(state: MarkFocusState): void {
 	state.ring = null
+
+	state.focus = null
 
 	endTravel(state)
 }

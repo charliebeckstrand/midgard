@@ -1059,6 +1059,10 @@
 		"defaultMessage": "Design",
 		"description": "Text of a demo in the docs as label, in components/sidebar/sections.tsx, modules/form/filters/with-date-picker.tsx, structure/flex/wrap.tsx and 1 more."
 	},
+	"docs.demo.007dac1c1da3": {
+		"defaultMessage": "Order actions",
+		"description": "Text of a demo in the docs as aria-label, in primitives/mark/focus.tsx."
+	},
 	"docs.demo.00a990c1638a": {
 		"defaultMessage": "Last result:",
 		"description": "Text of a demo in the docs, in components/confirm/ask-with-a-hook.tsx, components/confirm/cancel-or-close.tsx."
@@ -1446,6 +1450,10 @@
 	"docs.demo.182385477078": {
 		"defaultMessage": "Tap a state to show its counties.",
 		"description": "Text of a demo in the docs as touchText, in modules/map/county/drill-into-counties.tsx."
+	},
+	"docs.demo.184d9750e0d5": {
+		"defaultMessage": "Press Tab to move between the field and the toolbar, and the arrow keys to move in the toolbar.",
+		"description": "Text of a demo in the docs, in primitives/mark/focus.tsx."
 	},
 	"docs.demo.186b373fff17": {
 		"defaultMessage": "Load profile",
@@ -2305,7 +2313,7 @@
 	},
 	"docs.demo.49c266baaaa7": {
 		"defaultMessage": "Search",
-		"description": "Text of a demo in the docs as placeholder, in components/sidebar/with-suffix-slot.tsx, modules/form/filters/controlled.tsx, modules/form/filters/custom-control.tsx and 3 more."
+		"description": "Text of a demo in the docs as aria-label, placeholder, in components/sidebar/with-suffix-slot.tsx, modules/form/filters/controlled.tsx, modules/form/filters/custom-control.tsx and 4 more."
 	},
 	"docs.demo.49d4549cd292": {
 		"defaultMessage": "Click a bar",
@@ -3393,7 +3401,7 @@
 	},
 	"docs.demo.83b12c2216ef": {
 		"defaultMessage": "Clear",
-		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx, modules/chat/citations/pane.tsx, modules/form/controlled-values.tsx and 8 more."
+		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx, modules/chat/citations/pane.tsx, modules/form/controlled-values.tsx and 7 more."
 	},
 	"docs.demo.83c46be8fbce": {
 		"defaultMessage": "You own the files that you upload. You let the service store them, copy them for backups, and show them to the people that you share them with.",
@@ -3462,10 +3470,6 @@
 	"docs.demo.87e7176a7ce7": {
 		"defaultMessage": "Delete message",
 		"description": "Text of a demo in the docs, in components/toast/with-action.tsx."
-	},
-	"docs.demo.87ea6fdea8b1": {
-		"defaultMessage": "Press Tab to move the focus.",
-		"description": "Text of a demo in the docs, in primitives/mark/focus.tsx."
 	},
 	"docs.demo.87fbe4fb79b1": {
 		"defaultMessage": "Attach file",
@@ -5041,7 +5045,7 @@
 	},
 	"docs.demo.d6eafe823591": {
 		"defaultMessage": "Download",
-		"description": "Text of a demo in the docs as label, in components/context-menu/playground.tsx, components/menu/with-descriptions.tsx, components/signature-pad/preview-and-download.tsx and 1 more."
+		"description": "Text of a demo in the docs as aria-label, label, in components/context-menu/playground.tsx, components/menu/with-descriptions.tsx, components/signature-pad/preview-and-download.tsx and 2 more."
 	},
 	"docs.demo.d71f2e312d16": {
 		"defaultMessage": "Mia Chen closed three tasks this week.",

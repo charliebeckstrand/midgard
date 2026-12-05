@@ -10,6 +10,7 @@ import {
 	ListLabel,
 	type ListProps,
 } from '../../components/list'
+import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
@@ -69,6 +70,24 @@ describe('List', () => {
 		)
 
 		expect(allBySlot(reorderable.container, 'list-handle')).toHaveLength(items.length)
+	})
+
+	it('marks the list as a roving container only while its arrow keys move the focus', () => {
+		const readOnly = renderUI(
+			<List items={items} getKey={(i) => i.id}>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		expect(bySlot(readOnly.container, 'list')).not.toHaveAttribute(ROVING_ROOT)
+
+		const reorderable = renderUI(
+			<List items={items} getKey={(i) => i.id} onReorder={() => {}}>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>,
+		)
+
+		expect(bySlot(reorderable.container, 'list')).toHaveAttribute(ROVING_ROOT)
 	})
 
 	it('inserts no handle under `handle={false}`, and keeps the one that an item places', () => {

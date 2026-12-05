@@ -14,16 +14,18 @@ const listeners = new WeakMap<Document, { count: number; stop: () => void }>()
 
 /** Starts the listeners of the focus mark in `doc`, and returns the function that stops them. */
 function listen(doc: Document, motion: () => MarkMotion): () => void {
-	const state: MarkFocusState = { ring: null, travel: null, pointer: false }
+	const state: MarkFocusState = { ring: null, travel: null, focus: null, roving: false }
 
 	// The last input decides where a focus came from: a press of a pointer comes
-	// before the focus that it moves, and so does a key press.
+	// before the focus that it moves, and so does a key press. Tab moves the
+	// focus between the widgets of the page, and a held key repeats faster than
+	// a travel can follow, so neither roves.
 	const handlePointerDown = () => {
-		state.pointer = true
+		state.roving = false
 	}
 
-	const handleKeyDown = () => {
-		state.pointer = false
+	const handleKeyDown = (event: KeyboardEvent) => {
+		state.roving = event.key !== 'Tab' && !event.repeat
 	}
 
 	const handleFocusIn = (event: FocusEvent) => {
@@ -71,7 +73,9 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
 
 /**
  * Makes the focus ring of the document travel from the element that had the
- * keyboard focus to the element that has it. At rest, each element paints its
+ * keyboard focus to the element that has it, for a key that roves the focus in
+ * one widget, such as an arrow in a tab list (`moveFocusMark`). Tab, a held
+ * key, and a pointer move the CSS ring at once. At rest, each element paints its
  * own focus ring in CSS. While the ring travels, the CSS ring of the new
  * element stays clear, and a ring of the same width travels on the spring of
  * `Mark` (`moveFocusMark`). Thus with no script, before hydration, under

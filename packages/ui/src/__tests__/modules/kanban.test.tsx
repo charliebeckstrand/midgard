@@ -1,5 +1,6 @@
 import { createRef, Fragment, type ReactNode, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import {
 	Kanban,
 	KanbanCard,
@@ -197,6 +198,16 @@ describe('Kanban', () => {
 		)
 
 		expect(ref.current).toBe(bySlot(container, 'kanban'))
+	})
+
+	it('marks the board as a roving container only while its arrow keys move the focus between cards', () => {
+		const readOnly = renderUI(<Board />)
+
+		expect(bySlot(readOnly.container, 'kanban')).not.toHaveAttribute(ROVING_ROOT)
+
+		const sortable = renderUI(<Board onReorder={vi.fn()} />)
+
+		expect(bySlot(sortable.container, 'kanban')).toHaveAttribute(ROVING_ROOT)
 	})
 })
 

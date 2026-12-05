@@ -5,6 +5,7 @@ import {
 	ColumnPickerLayout,
 	type ColumnPickerProps,
 } from '../../components/column-picker'
+import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 type Node = { id: string; label: string; children?: Node[] }
@@ -91,6 +92,12 @@ describe('ColumnPicker', () => {
 		expect(second).toHaveTextContent('Select a row in the previous column.')
 
 		expect(third).toHaveTextContent('Select a row in the previous column.')
+	})
+
+	it('marks the picker as a roving container, whose arrow keys move the focus between rows and columns', () => {
+		const { container } = renderPicker()
+
+		expect(bySlot(container, 'column-picker')).toHaveAttribute(ROVING_ROOT)
 	})
 
 	it("shows a level's own prompt while no parent is open", () => {

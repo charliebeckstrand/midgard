@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Slider } from '../../../components/slider'
+import { Toolbar } from '../../../components/toolbar'
 import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
@@ -98,10 +99,10 @@ describe('the halo focus ring (real Motion)', () => {
 
 		renderUI(
 			<UIProvider>
-				<div style={{ display: 'flex', gap: 240 }}>
+				<Toolbar aria-label="Tools" style={{ gap: 240 }}>
 					<Button>First</Button>
 					<Button>Second</Button>
-				</div>
+				</Toolbar>
 			</UIProvider>,
 		)
 
@@ -109,7 +110,7 @@ describe('the halo focus ring (real Motion)', () => {
 
 		await nextPaint()
 
-		await userEvent.keyboard('{Tab}')
+		await userEvent.keyboard('{ArrowRight}')
 
 		const ring = document.querySelector('[data-slot="focus-mark"]')
 

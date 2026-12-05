@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 
 import { DatePicker, type DatePickerRelativeValue } from '../../components/date-picker'
+import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 import { it } from '../helpers/fake-clock'
@@ -82,6 +83,16 @@ describe('DatePicker (relative)', () => {
 		expect(screen.queryByRole('button', { name: 'Last 14 days' })).not.toBeInTheDocument()
 
 		expect(screen.getByRole('button', { name: 'Custom range' })).toBeInTheDocument()
+	})
+
+	it('marks the preset list as a roving container, whose arrow keys move the focus', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(<DatePicker relative aria-label="Range" />)
+
+		await user.click(getSlot<HTMLButtonElement>(container, 'datepicker-button'))
+
+		expect(screen.getByRole('button', { name: 'Today' }).parentElement).toHaveAttribute(ROVING_ROOT)
 	})
 
 	it('selects a preset, shows a chip, and keeps the popover open', async () => {

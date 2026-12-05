@@ -18,6 +18,7 @@ import { type MenuMoveItem, placeMoveItems } from '../../../components/menu/menu
 import { announce } from '../../../core/announcer'
 import { dataAttr } from '../../../core/data-attr'
 import { logicalArrowKey } from '../../../hooks/a11y/logical-arrow'
+import { rovingRootProps } from '../../../hooks/a11y/roving-root'
 import { travelHeight } from '../../../hooks/travel-height'
 import { useKeyboardReorder } from '../../../hooks/use-keyboard-reorder'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
@@ -529,6 +530,7 @@ export function QueryBuilderSortable({
 					onReorder={onDraft}
 					data-slot="query-sortable-list"
 					data-sorting={dataAttr(sorting)}
+					{...rovingRootProps(enabled)}
 					className={slots.sortable.list}
 				>
 					{order.flatMap((id, index) => {

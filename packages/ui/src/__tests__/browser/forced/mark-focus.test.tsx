@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
+import { Toolbar } from '../../../components/toolbar'
 import { UIProvider } from '../../../providers/ui'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
@@ -13,13 +14,13 @@ import { eachAuthorScheme } from '../helpers/forced-colors'
  */
 describe('the focus ring of the document under forced colors (real browser)', () => {
 	eachAuthorScheme(() => {
-		it('does not travel when the keyboard focus moves', async () => {
+		it('does not travel on an arrow key in a roving container', async () => {
 			renderUI(
 				<UIProvider>
-					<div style={{ display: 'flex', gap: 240 }}>
+					<Toolbar aria-label="Tools" style={{ gap: 240 }}>
 						<Button>First</Button>
 						<Button>Second</Button>
-					</div>
+					</Toolbar>
 				</UIProvider>,
 			)
 
@@ -27,7 +28,7 @@ describe('the focus ring of the document under forced colors (real browser)', ()
 
 			await nextPaint()
 
-			await userEvent.keyboard('{Tab}')
+			await userEvent.keyboard('{ArrowRight}')
 
 			const second = screen.getByRole('button', { name: 'Second' })
 

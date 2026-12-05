@@ -107,9 +107,10 @@ const [UIProviderContext] = createContext<boolean>('UIProvider', { default: fals
  * reads the contexts above the provider. It loads the Motion features of the
  * `MotionRoot` elements at idle after hydration, so the first dialog, menu, or
  * popover that opens animates in its first frame.
- * The outermost provider also moves the focus ring of the document: when the
- * keyboard focus moves, the ring travels from the last element to the new one
- * on the springs of `Mark` (`useMarkFocus`).
+ * The outermost provider also moves the focus ring of the document: when a
+ * key roves the focus in one widget, such as an arrow in a tab list, the ring
+ * travels from the last element to the new one on the springs of `Mark`
+ * (`useMarkFocus`). Tab shows the ring of the new element at once.
  *
  * Each binding is independent and optional: the provider broadcasts a binding
  * only when its prop is provided. A nested `<UIProvider>` overrides one
