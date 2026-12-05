@@ -137,4 +137,44 @@ describe('pdf viewer highlight press (real browser)', () => {
 
 		expect(onActiveHighlightIdChange).toHaveBeenLastCalledWith(null)
 	})
+
+	it('clears the selection on a click on the selected region', async () => {
+		const { onActiveHighlightIdChange, onHighlightClick } = setup()
+
+		const total = await screen.findByLabelText('Total charges')
+
+		await userEvent.click(total)
+
+		expect(total).toHaveAttribute('aria-current', 'true')
+
+		await userEvent.click(total)
+
+		expect(total).not.toHaveAttribute('aria-current')
+
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], [null]])
+
+		expect(onHighlightClick.mock.calls).toEqual([['total'], ['total']])
+	})
+
+	/*
+	 * `Enter` on a focused region is one native click, so one key press changes the selection
+	 * one time. A second path to the same click would select and clear in one press.
+	 */
+	it('toggles the selection one time for each Enter on a region', async () => {
+		const { onActiveHighlightIdChange } = setup()
+
+		const total = await screen.findByLabelText('Total charges')
+
+		total.focus()
+
+		await userEvent.keyboard('{Enter}')
+
+		expect(total).toHaveAttribute('aria-current', 'true')
+
+		await userEvent.keyboard('{Enter}')
+
+		expect(total).not.toHaveAttribute('aria-current')
+
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], [null]])
+	})
 })
