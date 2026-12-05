@@ -231,8 +231,10 @@ export type HeatmapSides = {
 /**
  * The prepaint scenes of a heatmap: the plane at each size of the plot, with
  * the axes on the framed side where `axes` draw them, and with none on the
- * spark side. The framed side shows only at the spark width or wider, so a
- * narrower box draws no labels there, and takes no steps of its own.
+ * spark side. The framed side shows only where the chart is at the spark width
+ * or wider. A side rail then takes a part of that width, so the plot of the
+ * framed side can be narrower than the spark width, and it draws its labels at
+ * each plot width.
  *
  * @internal
  */
@@ -252,7 +254,7 @@ function heatmapSides(
 						width,
 						height,
 						fit: ladderBox(sizing, width, height),
-						axes: content.axes && !spark && width >= sparkWidth,
+						axes: content.axes && !spark,
 					}),
 			},
 			content,
