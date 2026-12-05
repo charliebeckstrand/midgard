@@ -78,7 +78,9 @@ export type AppearanceSettingsProps = {
  * The button is `bare` by default. `variant` sets another fill style.
  *
  * A segment at the top of the dialog switches between the "UI" tab of the
- * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
+ * pickers, the "Mark" tab of the Mark motion and Focus pickers, and each tab
+ * of `tabs`. The Mark motion picker offers only the modes that the `animate`
+ * of `mark` allows, and does not show when it allows one mode.
  * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
  * fade by default, or a slide. The dialog takes the height of the active tab,
  * and its body scrolls only when the screen has no more room for it.

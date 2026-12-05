@@ -35,7 +35,7 @@ The integration point that an app mounts once in its client providers.
 | `AppearanceFocusOptions` *(type)* | The `focus` of `mark`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
 | `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `halo`, a preset name, or a CSS color. |
 | `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `halo`, a preset name, or a `name` and a CSS `color`. |
-| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows, and the Focus picker. |
+| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows and does not show when the app allows one mode, and the Focus picker. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
 | `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |
