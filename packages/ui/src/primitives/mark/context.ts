@@ -69,13 +69,13 @@ export type MarkLabelProps = {
 }
 
 /**
- * The attributes of the label of an item of the nearest `MarkScope`: the id of
- * the scope as `data-mark-ink`, and `data-marked` while the item is
- * `marked`, that is, while it holds the mark. Each host of a `Mark` with a wash gives them to the label of each
- * item, and gives the ink of the label on the mark with `data-marked`. While
- * a mark of the scope travels, the ink of each label near its route splits at
- * the edge of the mark (`splitInk`). Outside a `MarkScope`, no label splits,
- * so `data-mark-ink` is `undefined`.
+ * The attributes of the label of an item of the nearest `MarkScope`. The
+ * attributes are the id of the scope as `data-mark-ink`, and `data-marked`
+ * while the item holds the mark. A host gives them to each label whose ink
+ * changes on the wash of its mark. The host gives that ink with
+ * `data-marked`. While a mark of the scope travels, the ink of each label
+ * near its route splits at the edge of the mark (`splitInk`). Outside a
+ * `MarkScope`, no label splits, so `data-mark-ink` is `undefined`.
  *
  * @internal
  */

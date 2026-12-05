@@ -202,12 +202,12 @@ function changedSplits(splits: readonly Split[], records: readonly MutationRecor
  *
  * Each label near the route gets two copies over it, and hides while they
  * show. In each frame, the copy with no `data-marked` shows only outside the
- * mark, and the copy with `data-marked` only inside it. Thus each
- * glyph changes its ink at the edge of the mark, with the corners of the
- * mark, in the same frame. The label still takes each press and hover. When
- * React changes a label, or the focus moves to it or from it, its copies
- * follow. When React removes a label, its copies go with it. The copies take the inline `opacity` of the label, and the label
- * gets it back at rest.
+ * mark, and the copy with `data-marked` only inside it. Thus each glyph
+ * changes its ink at the edge of the mark, with the corners of the mark, in
+ * the same frame. The label still takes each press and hover. When React
+ * changes a label, or the focus moves to it or from it, its copies follow.
+ * When React removes a label, its copies go with it. The copies take the
+ * inline `opacity` of the label, and the label gets it back at rest.
  *
  * Under forced colors, the mark has no fill, so no label splits.
  *

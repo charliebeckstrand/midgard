@@ -80,9 +80,9 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * the label of each item `relative z-1`, so that it paints over a mark that
  * travels across it.
  *
- * A mark with a wash changes the ink of each label that it covers. Each host
- * of the library gives the label of each item the id of its scope as
- * `data-mark-ink`, and `data-marked` while the item holds the mark, and gives
+ * A label can take a different ink on the wash of a mark. A host of the
+ * library then gives each label the attributes of `useMarkLabel`: the id of
+ * its scope, and `data-marked` while its item holds the mark. The host gives
  * the ink of the label on the mark with `data-marked`. While the mark
  * travels, each label near its route splits at the edge of the mark. The
  * label hides, and two copies paint over it: inside the mark, a copy with
