@@ -1,5 +1,5 @@
 diff --git a/dist/floating-ui.react.esm.js b/dist/floating-ui.react.esm.js
-index 781983439884ff775a36b8d4368609f9a7d88644..d44cbe9fda7942b93d40ce82e94209f8553f3cf0 100644
+index 781983439884ff775a36b8d4368609f9a7d88644..5e888c4f53482e1dc0af6fd05759ced634da0ed7 100644
 --- a/dist/floating-ui.react.esm.js
 +++ b/dist/floating-ui.react.esm.js
 @@ -1532,12 +1532,11 @@ function useFloatingPortalNode(props) {
@@ -66,8 +66,34 @@ index 781983439884ff775a36b8d4368609f9a7d88644..d44cbe9fda7942b93d40ce82e94209f8
      container = idWrapper || container;
      container.appendChild(subRoot);
      portalNodeRef.current = subRoot;
+@@ -2140,7 +2147,12 @@ function FloatingFocusManager(props) {
+       onFocus: event => {
+         if (modal) {
+           const els = getTabbableElements();
+-          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1]);
++          // Move the focus in the keystroke that focused the guard, not in a later
++          // frame. A second Tab before that frame starts from the guard, and it
++          // leaves the surface.
++          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           preventReturnFocusRef.current = false;
+           if (isOutsideEvent(event, portalContext.portalNode)) {
+@@ -2157,7 +2169,10 @@ function FloatingFocusManager(props) {
+       ref: mergedAfterGuardRef,
+       onFocus: event => {
+         if (modal) {
+-          enqueueFocus(getTabbableElements()[0]);
++          // Move the focus in the keystroke, as the guard before the content does.
++          enqueueFocus(getTabbableElements()[0], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           if (closeOnFocusOut) {
+             preventReturnFocusRef.current = true;
 diff --git a/dist/floating-ui.react.mjs b/dist/floating-ui.react.mjs
-index 781983439884ff775a36b8d4368609f9a7d88644..d44cbe9fda7942b93d40ce82e94209f8553f3cf0 100644
+index 781983439884ff775a36b8d4368609f9a7d88644..5e888c4f53482e1dc0af6fd05759ced634da0ed7 100644
 --- a/dist/floating-ui.react.mjs
 +++ b/dist/floating-ui.react.mjs
 @@ -1532,12 +1532,11 @@ function useFloatingPortalNode(props) {
@@ -134,8 +160,34 @@ index 781983439884ff775a36b8d4368609f9a7d88644..d44cbe9fda7942b93d40ce82e94209f8
      container = idWrapper || container;
      container.appendChild(subRoot);
      portalNodeRef.current = subRoot;
+@@ -2140,7 +2147,12 @@ function FloatingFocusManager(props) {
+       onFocus: event => {
+         if (modal) {
+           const els = getTabbableElements();
+-          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1]);
++          // Move the focus in the keystroke that focused the guard, not in a later
++          // frame. A second Tab before that frame starts from the guard, and it
++          // leaves the surface.
++          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           preventReturnFocusRef.current = false;
+           if (isOutsideEvent(event, portalContext.portalNode)) {
+@@ -2157,7 +2169,10 @@ function FloatingFocusManager(props) {
+       ref: mergedAfterGuardRef,
+       onFocus: event => {
+         if (modal) {
+-          enqueueFocus(getTabbableElements()[0]);
++          // Move the focus in the keystroke, as the guard before the content does.
++          enqueueFocus(getTabbableElements()[0], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           if (closeOnFocusOut) {
+             preventReturnFocusRef.current = true;
 diff --git a/dist/floating-ui.react.umd.js b/dist/floating-ui.react.umd.js
-index 20e45b4d2735c54805180d45a8890e7c0e1190db..f65f46c674252425fc89a32f4ad7b7ffab0a3ede 100644
+index 20e45b4d2735c54805180d45a8890e7c0e1190db..612861604083fbac4155b2212f44976cb2eade2e 100644
 --- a/dist/floating-ui.react.umd.js
 +++ b/dist/floating-ui.react.umd.js
 @@ -2730,12 +2730,11 @@
@@ -202,3 +254,29 @@ index 20e45b4d2735c54805180d45a8890e7c0e1190db..f65f46c674252425fc89a32f4ad7b7ff
        container = idWrapper || container;
        container.appendChild(subRoot);
        portalNodeRef.current = subRoot;
+@@ -3334,7 +3341,12 @@
+       onFocus: event => {
+         if (modal) {
+           const els = getTabbableElements();
+-          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1]);
++          // Move the focus in the keystroke that focused the guard, not in a later
++          // frame. A second Tab before that frame starts from the guard, and it
++          // leaves the surface.
++          enqueueFocus(order[0] === 'reference' ? els[0] : els[els.length - 1], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           preventReturnFocusRef.current = false;
+           if (isOutsideEvent(event, portalContext.portalNode)) {
+@@ -3351,7 +3363,10 @@
+       ref: mergedAfterGuardRef,
+       onFocus: event => {
+         if (modal) {
+-          enqueueFocus(getTabbableElements()[0]);
++          // Move the focus in the keystroke, as the guard before the content does.
++          enqueueFocus(getTabbableElements()[0], {
++            sync: true
++          });
+         } else if (portalContext != null && portalContext.preserveTabOrder && portalContext.portalNode) {
+           if (closeOnFocusOut) {
+             preventReturnFocusRef.current = true;
