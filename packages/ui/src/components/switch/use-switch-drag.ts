@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { axisIntent } from '../../primitives/touch/touch-axis-intent'
+import { type AxisGate, createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { clamp } from '../../utilities/clamp'
 import { getScroller } from '../../utilities/get-scroller'
@@ -67,16 +67,14 @@ function inInlineScroller(start: HTMLElement | null): boolean {
 }
 
 /**
- * A press on the switch: where it started, the stop of the thumb at the press,
- * whether the thumb follows it, whether it is a drag, and the mark that it moved.
+ * A press on the switch: its gate, which holds where it started, the stop of
+ * the thumb at the press, whether the thumb follows it, whether it is a drag,
+ * and the mark that it moved.
  */
 type Press = {
-	x: number
-	y: number
+	gate: AxisGate
 	stop: number
 	rtl: boolean
-	mouse: boolean
-	slop: number
 	following: boolean
 	dragging: boolean
 	moved: HTMLElement | null
@@ -108,7 +106,7 @@ export type SwitchDragProps = {
  * The thumb is a `Mark` in the box of its stop. The stops are one thumb wide
  * and touch, so the thumb moves by its own width from one stop to the next.
  *
- * A press anywhere on the host can drag. Its intent comes from `axisIntent`:
+ * A press anywhere on the host can drag. Its intent comes from `createAxisGate`:
  * it is a drag when it moves along the inline axis more than along the block
  * axis, past {@link TOUCH_TAP_THRESHOLD}. A press that stays in that distance
  * is a tap, and a press that moves more along the block axis is not a drag.
@@ -202,7 +200,9 @@ export function useSwitchDrag({
 	function follow(press: Press, clientX: number) {
 		const width = markRef.current?.offsetWidth ?? 0
 
-		const delta = press.rtl ? press.x - clientX : clientX - press.x
+		const { x } = press.gate.origin
+
+		const delta = press.rtl ? x - clientX : clientX - x
 
 		const at = clamp(press.stop * width + delta, 0, (stops - 1) * width)
 
@@ -254,12 +254,9 @@ export function useSwitchDrag({
 		holdTextSelection(event)
 
 		pressRef.current = {
-			x: event.clientX,
-			y: event.clientY,
+			gate: createAxisGate(event, 'horizontal', { mouseSlop: MOUSE_SLOP }),
 			stop,
 			rtl: isRtl(event.currentTarget),
-			mouse,
-			slop: mouse ? MOUSE_SLOP : TOUCH_TAP_THRESHOLD,
 			following: false,
 			dragging: false,
 			moved: null,
@@ -273,17 +270,12 @@ export function useSwitchDrag({
 	 * for a move along the inline axis. Whether the thumb follows the press now.
 	 */
 	function startFollow(press: Press, event: ReactPointerEvent<HTMLElement>): boolean {
-		const intent = axisIntent(
-			press,
-			{ x: event.clientX, y: event.clientY },
-			'horizontal',
-			press.slop,
-		)
+		const intent = press.gate.read({ x: event.clientX, y: event.clientY })
 
 		if (intent === 'press') return false
 
 		if (intent === 'pan') {
-			if (!press.mouse) end()
+			end()
 
 			return false
 		}
@@ -316,7 +308,7 @@ export function useSwitchDrag({
 
 		// A tap keeps its click, so the capture, which can move the click to the
 		// host, waits for the drag.
-		if (!press.dragging && Math.abs(event.clientX - press.x) > TOUCH_TAP_THRESHOLD) {
+		if (!press.dragging && Math.abs(event.clientX - press.gate.origin.x) > TOUCH_TAP_THRESHOLD) {
 			press.dragging = true
 
 			event.currentTarget.setPointerCapture(event.pointerId)
