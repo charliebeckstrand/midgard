@@ -2267,14 +2267,6 @@
 		"defaultMessage": "Focus",
 		"description": "The label of the picker for the look of the focus ring: the default color, a ring whose color turns, or a color."
 	},
-	"ui.settings.mark.focus.blue": {
-		"defaultMessage": "Blue",
-		"description": "A Focus setting: the focus ring is blue."
-	},
-	"ui.settings.mark.focus.cyan": {
-		"defaultMessage": "Cyan",
-		"description": "A Focus setting: the focus ring is cyan."
-	},
 	"ui.settings.mark.focus.default": {
 		"defaultMessage": "Default",
 		"description": "A Focus setting: the focus ring of the app, blue unless the app sets another."
@@ -2283,29 +2275,13 @@
 		"defaultMessage": "Emerald",
 		"description": "A Focus setting: the focus ring is emerald."
 	},
-	"ui.settings.mark.focus.fuchsia": {
-		"defaultMessage": "Fuchsia",
-		"description": "A Focus setting: the focus ring is fuchsia."
-	},
 	"ui.settings.mark.focus.halo": {
 		"defaultMessage": "Halo",
 		"description": "A Focus setting: the color of the focus ring turns through the spectrum."
 	},
-	"ui.settings.mark.focus.orange": {
-		"defaultMessage": "Orange",
-		"description": "A Focus setting: the focus ring is orange."
-	},
-	"ui.settings.mark.focus.pink": {
-		"defaultMessage": "Pink",
-		"description": "A Focus setting: the focus ring is pink."
-	},
-	"ui.settings.mark.focus.purple": {
-		"defaultMessage": "Purple",
-		"description": "A Focus setting: the focus ring is purple."
-	},
-	"ui.settings.mark.focus.red": {
-		"defaultMessage": "Red",
-		"description": "A Focus setting: the focus ring is red."
+	"ui.settings.mark.focus.lime": {
+		"defaultMessage": "Lime",
+		"description": "A Focus setting: the focus ring is lime."
 	},
 	"ui.settings.mark.focus.rose": {
 		"defaultMessage": "Rose",
@@ -2315,13 +2291,9 @@
 		"defaultMessage": "Sky",
 		"description": "A Focus setting: the focus ring is sky."
 	},
-	"ui.settings.mark.focus.teal": {
-		"defaultMessage": "Teal",
-		"description": "A Focus setting: the focus ring is teal."
-	},
-	"ui.settings.mark.focus.violet": {
-		"defaultMessage": "Violet",
-		"description": "A Focus setting: the focus ring is violet."
+	"ui.settings.mark.focus.stone": {
+		"defaultMessage": "Stone",
+		"description": "A Focus setting: the focus ring is stone."
 	},
 	"ui.settings.mark.motion": {
 		"defaultMessage": "Animate",

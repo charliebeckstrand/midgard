@@ -2,16 +2,16 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { FOCUS_HUES } from '../../core/focus/root'
+import { FOCUS_DEFAULT, FOCUS_PRESETS } from '../../core/focus/root'
 import { contrastRatio, type Srgb, WCAG_NON_TEXT } from '../../utilities/contrast'
 import { SURFACE, themeColor, tinted } from '../helpers/contrast'
 import { srcDir } from '../helpers/walk-source'
 
 /**
  * The colors of the focus ring keep 3:1 against each ground that carries a
- * ring (WCAG 1.4.11): each hue of the Focus setting, and each hue of the turn
- * of the `halo` setting. The light ring paints the 600 step, and the dark ring
- * paints the 500 step (`sen.focus`). The colors come from the theme of
+ * ring (WCAG 1.4.11): the default blue, each preset of the Focus setting, and
+ * each hue of the turn of the `halo` setting. Each color takes the first step
+ * from 600 on light, and from 500 on dark, that keeps 3:1. The colors come from the theme of
  * Tailwind and from `core/focus/base.ts`, so a change to either one runs the
  * check again.
  */
@@ -34,33 +34,14 @@ function least(color: string, grounds: readonly Srgb[]): number {
 	return Math.min(...grounds.map((ground) => contrastRatio(color, ground)))
 }
 
-/** Whether the 600 step of `hue` keeps 3:1 on each light ground, and its 500 step on each dark ground. */
-function meetsRule(hue: string): boolean {
-	return (
-		least(themeColor(`${hue}-600`), LIGHT) >= WCAG_NON_TEXT &&
-		least(themeColor(`${hue}-500`), DARK) >= WCAG_NON_TEXT
-	)
+/** The first step of `steps` of `hue` that keeps 3:1 on each of `grounds`. */
+function firstStep(
+	hue: string,
+	steps: readonly number[],
+	grounds: readonly Srgb[],
+): number | undefined {
+	return steps.find((step) => least(themeColor(`${hue}-${step}`), grounds) >= WCAG_NON_TEXT)
 }
-
-const TAILWIND_HUES = [
-	'red',
-	'orange',
-	'amber',
-	'yellow',
-	'lime',
-	'green',
-	'emerald',
-	'teal',
-	'cyan',
-	'sky',
-	'blue',
-	'indigo',
-	'violet',
-	'purple',
-	'fuchsia',
-	'pink',
-	'rose',
-]
 
 /** The lightness and the chroma of a halo color in the `focus-hue` utility. */
 function halo(name: string): [number, number] {
@@ -74,9 +55,14 @@ function halo(name: string): [number, number] {
 }
 
 describe('the colors of the focus ring', () => {
-	it('offers each hue of Tailwind that keeps 3:1 on each ground, and no other', () => {
-		expect([...FOCUS_HUES]).toEqual(TAILWIND_HUES.filter(meetsRule))
-	})
+	it.for([FOCUS_DEFAULT, ...Object.values(FOCUS_PRESETS)])(
+		'gives $hue the first steps that keep 3:1 on each ground',
+		({ hue, light, dark }) => {
+			expect(light).toBe(firstStep(hue, [600, 700, 800], LIGHT))
+
+			expect(dark).toBe(firstStep(hue, [500, 400, 300], DARK))
+		},
+	)
 
 	it('keeps 3:1 on each ground at each hue of the turn of the halo', () => {
 		const [lightL, lightC] = halo('--focus-halo-600')

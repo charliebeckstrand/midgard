@@ -50,9 +50,21 @@ describe('the color of the focus ring (real browser)', () => {
 		expect(await ringColor()).toBe(themeColor('blue-600'))
 	})
 
-	it('is the 600 step of the hue of the Focus class on the root', async () => {
-		document.documentElement.classList.add('focus-red')
+	it('is the light step of the preset of the Focus class on the root', async () => {
+		document.documentElement.classList.add('focus-lime')
 
-		expect(await ringColor()).toBe(themeColor('red-600'))
+		expect(await ringColor()).toBe(themeColor('lime-700'))
+	})
+
+	it('is a CSS color of the app in the focus variables of the root', async () => {
+		const root = document.documentElement
+
+		root.style.setProperty('--focus-600', 'rgb(225, 29, 72)')
+
+		try {
+			expect(await ringColor()).toBe('rgb(225, 29, 72)')
+		} finally {
+			root.style.removeProperty('--focus-600')
+		}
 	})
 })

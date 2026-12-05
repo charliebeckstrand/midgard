@@ -1,35 +1,47 @@
-/**
- * The hues that a reader can give to the focus ring (the Focus setting of
- * `AppearanceProvider`). Each hue meets one rule, the rule of the blue ring:
- * its 600 step is at least 3:1 against each light ground of a ring, and its
- * 500 step is at least 3:1 against each dark ground (WCAG 1.4.11). The
- * hardest grounds are the wash of a row on light and the soft fill on dark.
- * Amber, yellow, lime, and green miss the rule on light, and indigo misses it
- * on dark, so they are not here. `focus-hues.test.ts` holds the rule.
- */
-export const FOCUS_HUES = [
-	'red',
-	'orange',
-	'emerald',
-	'teal',
-	'cyan',
-	'sky',
-	'blue',
-	'violet',
-	'purple',
-	'fuchsia',
-	'pink',
-	'rose',
-] as const
+/** The 600 and 500 steps of a Tailwind hue, and the other steps that a focus color can take. */
+type FocusStep = 300 | 400 | 500 | 600 | 700 | 800
 
-/** A hue of the focus ring. */
-export type FocusHue = (typeof FOCUS_HUES)[number]
+/** The Tailwind hue and the two steps of one look of the focus ring: `light` paints on light, and `dark` on dark. */
+export type FocusColors = { hue: string; light: FocusStep; dark: FocusStep }
 
 /**
- * The look of the focus ring: `'default'`, the blue ring; `'halo'`, a ring
- * whose hue turns; or a hue of {@link FOCUS_HUES}.
+ * The colors of the `'default'` look of the focus ring, when the app gives no
+ * look of its own: blue-600 on light and blue-500 on dark.
  */
-export type FocusTone = 'default' | 'halo' | FocusHue
+export const FOCUS_DEFAULT: FocusColors = { hue: 'blue', light: 600, dark: 500 }
+
+/**
+ * The preset colors of the focus ring that a reader can pick (the Focus
+ * setting of `AppearanceProvider`). Each preset takes one rule, the rule of
+ * the blue ring: the light color is the first of the 600, 700, and 800 steps
+ * that keeps 3:1 against each light ground of a ring, and the dark color is the
+ * first of the 500, 400, and 300 steps that keeps 3:1 against each dark ground
+ * (WCAG 1.4.11). Lime-600 is 2.75:1 on the wash of a row, so Lime takes 700 on
+ * light. Stone-500 is 2.78:1 on the dark soft fill, so Stone takes 400 on dark.
+ * `focus-hues.test.ts` holds the rule.
+ */
+export const FOCUS_PRESETS = {
+	lime: { hue: 'lime', light: 700, dark: 500 },
+	emerald: { hue: 'emerald', light: 600, dark: 500 },
+	sky: { hue: 'sky', light: 600, dark: 500 },
+	rose: { hue: 'rose', light: 600, dark: 500 },
+	stone: { hue: 'stone', light: 600, dark: 400 },
+} as const satisfies Record<string, FocusColors>
+
+/** The name of a preset color of the focus ring. */
+export type FocusPreset = keyof typeof FOCUS_PRESETS
+
+/** Whether `value` is the name of a preset color of the focus ring. */
+export function isFocusPreset(value: string): value is FocusPreset {
+	return Object.hasOwn(FOCUS_PRESETS, value)
+}
+
+/**
+ * A look of the focus ring that a class gives: `'default'`, the colors of
+ * {@link FOCUS_DEFAULT}; `'halo'`, a ring whose hue turns; or a preset of
+ * {@link FOCUS_PRESETS}.
+ */
+export type FocusTone = 'default' | 'halo' | FocusPreset
 
 /**
  * The class that marks the root element when the Focus setting is `'halo'`.
@@ -39,20 +51,28 @@ export type FocusTone = 'default' | 'halo' | FocusHue
 export const ROOT_FOCUS_HALO_CLASS = 'focus-halo'
 
 /**
- * The class of the root element for `tone`, or `undefined` for `'default'`.
- * The server adds it before the first paint, and `AppearanceProvider` keeps it
- * in step with the stored choice.
+ * The class of the root element for `tone`, or `undefined` for `'default'`,
+ * whose colors the root has with no class. The server adds it before the
+ * first paint, and `AppearanceProvider` keeps it in step with the stored
+ * choice.
  */
 export function focusRootClass(tone: FocusTone): string | undefined {
 	if (tone === 'default') return undefined
 
-	if (tone === 'halo') return ROOT_FOCUS_HALO_CLASS
+	return focusToneClass(tone)
+}
 
-	return `focus-${tone}`
+/**
+ * The class that gives an element and its contents the colors of `tone`,
+ * such as the swatch of a tone in a picker. `'default'` gives the colors of
+ * {@link FOCUS_DEFAULT}, also while the root has another tone.
+ */
+export function focusToneClass(tone: FocusTone): string {
+	return tone === 'halo' ? ROOT_FOCUS_HALO_CLASS : `focus-${tone}`
 }
 
 /** Each class of the root element for a tone of the focus ring. */
 export const FOCUS_ROOT_CLASSES: readonly string[] = [
 	ROOT_FOCUS_HALO_CLASS,
-	...FOCUS_HUES.map((hue) => `focus-${hue}`),
+	...Object.keys(FOCUS_PRESETS).map((preset) => `focus-${preset}`),
 ]

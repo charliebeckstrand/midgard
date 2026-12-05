@@ -29,9 +29,12 @@ describe('rootMarks', () => {
 		// The Focus setting: the halo, or a hue.
 		expect(rootMarks('focus=halo')).toEqual({ classes: ['focus-halo'] })
 
-		expect(rootMarks('focus=red; theme=dark')).toEqual({ classes: ['dark', 'focus-red'] })
+		expect(rootMarks('focus=rose; theme=dark')).toEqual({ classes: ['dark', 'focus-rose'] })
 
 		expect(rootMarks('focus=default')).toEqual({ classes: [] })
+
+		// A preset of an app has no class: its color applies at hydration.
+		expect(rootMarks('focus=Brand')).toEqual({ classes: [] })
 
 		// A value that is not one of the values of a setting reads as the default.
 		expect(rootMarks('theme=%3Cscript%3E; density=__proto__')).toEqual({ classes: [] })

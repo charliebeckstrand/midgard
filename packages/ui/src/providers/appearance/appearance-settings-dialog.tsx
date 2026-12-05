@@ -13,15 +13,9 @@ import { UIProvider } from '../ui'
 import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
-import { useAppearance, useMarkMotionLimit } from './context'
-import {
-	focusModes,
-	holdMarkMotion,
-	markMotionModes,
-	motionModes,
-	surfaceModes,
-	themeModes,
-} from './modes'
+import { useAppearance, useFocusScope, useMarkMotionLimit } from './context'
+import { FocusSwatch } from './focus-swatch'
+import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
 type AppearanceSettingsDialogProps = {
@@ -92,6 +86,14 @@ export function AppearanceSettingsDialog({
 	const choices = <T extends string>(options: { message: MessageDescriptor; value: T }[]) =>
 		options.map(({ message, value }) => ({ value, label: intl.formatMessage(message) }))
 
+	// The Focus options of the app, each with its swatch. A built-in look has a
+	// translated name, and a preset of the app has the name that the app gives.
+	const focusOptions = useFocusScope().options.map((option) => ({
+		value: option.value,
+		label: option.message ? intl.formatMessage(option.message) : (option.name ?? option.value),
+		swatch: <FocusSwatch look={option.look} />,
+	}))
+
 	const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
 
 	// The pickers, and the fields of `children` below them: the content of the
@@ -147,7 +149,7 @@ export function AppearanceSettingsDialog({
 					</Field>
 					<Field>
 						<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
-						<ChoiceListbox options={choices(focusModes)} value={focus} onValueChange={setFocus} />
+						<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
 					</Field>
 				</Stack>
 			),

@@ -20,7 +20,8 @@ import { DENSITY, FOCUS, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-s
  * step other than `md` gives its class. Motion: `'reduced'` gives
  * `reduced-motion`. Sidebar: `'offcanvas'` gives `sidebar-offcanvas`.
  * Surfaces: `'glass'` gives `surfaces-glass`. Focus: `'halo'` gives
- * `focus-halo`, and a hue gives `focus-<hue>`, such as `focus-red`.
+ * `focus-halo`, and a built-in preset gives its class, such as `focus-rose`.
+ * A preset of an app gives no class, so its color applies at hydration.
  * `'default'` gives no class, so the look that the app gives (`mark.focus`)
  * applies at hydration.
  *

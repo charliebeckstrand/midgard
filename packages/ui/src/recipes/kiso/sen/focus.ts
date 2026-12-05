@@ -67,8 +67,8 @@
  * Focus is the `focus-600` color on light and `focus-500` on dark. A part
  * that paints its own focus, such as the resize grip (`grip.ts`) and the range
  * thumb (`ring.thumb`), uses the same pair. The two colors are blue-600 and
- * blue-500, or the 600 and 500 steps of the hue of the Focus setting of the
- * reader (`core/focus`). Blue-600 on dark is below 3:1 against a dark popover
+ * blue-500, the two colors of the preset of the Focus setting of the reader,
+ * or a color of the app (`core/focus`). Blue-600 on dark is below 3:1 against a dark popover
  * (2.97:1), a dark field (2.96:1), and a dark soft fill. Blue-500 clears 3:1
  * against each of them (WCAG 1.4.11).
  *
