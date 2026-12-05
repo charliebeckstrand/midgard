@@ -214,6 +214,22 @@ describe('useRangePointer', () => {
 		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(0)
 	})
 
+	it('ends a mouse drag that holds a thumb when the slider turns disabled', () => {
+		const { api, latest, rerender, setRange, onDragEnd } = setup({ current: [20, 80] })
+
+		api.onPointerDown(makeEvent({ clientX: 30 }))
+
+		setRange.mockClear()
+
+		rerender({ disabled: true })
+
+		latest().onPointerMove(makeEvent({ clientX: 40 }))
+
+		expect(setRange).not.toHaveBeenCalled()
+
+		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(0)
+	})
+
 	it.each<[string, (api: ReturnType<typeof setup>['api']) => void]>([
 		['onPointerUp', (api) => api.onPointerUp(makeEvent())],
 		['onPointerCancel', (api) => api.onPointerCancel(makeEvent())],
@@ -608,6 +624,20 @@ describe('useRangePointer', () => {
 			rerender({ disabled: true })
 
 			latest().onPointerUp(makeEvent({ ...touch, clientX: 90 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			expect(onDragStart).not.toHaveBeenCalled()
+		})
+
+		it('moves no thumb on a swipe along the track after the slider turns disabled', () => {
+			const { api, latest, rerender, setRange, onDragStart } = setup({ current: [20, 80] })
+
+			api.onPointerDown(makeEvent({ ...touch, clientX: 30 }))
+
+			rerender({ disabled: true })
+
+			latest().onPointerMove(makeEvent({ ...touch, clientX: 50 }))
 
 			expect(setRange).not.toHaveBeenCalled()
 
