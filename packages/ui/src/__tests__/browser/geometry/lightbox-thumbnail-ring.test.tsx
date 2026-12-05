@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { getSlot, present, renderUI } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 
 /** Opens the viewer of the first photo, with its row of thumbnails. */
@@ -20,7 +21,7 @@ async function open() {
  * so it does not sit under the ring of the current thumbnail.
  */
 describe('Lightbox thumbnail ring (real browser)', () => {
-	it('keeps a gap between the ring and the image, and holds the ring in the row', async () => {
+	it('keeps the same space on each side of the ring, and holds the ring in the row', async () => {
 		await open()
 
 		const row = thumbnailRow()
@@ -41,8 +42,9 @@ describe('Lightbox thumbnail ring (real browser)', () => {
 
 		expect(first.bottom + reach).toBeLessThanOrEqual(box.bottom)
 
-		// The ring does not touch the next thumbnail.
-		expect(first.right + reach).toBeLessThan(next.left)
+		// The space between the ring and the next thumbnail is equal to the gap
+		// between the ring and its own thumbnail.
+		expect(next.left - (first.right + reach)).toBeNear(gap, HALF_PIXEL)
 	})
 
 	it('shows the focus of the current thumbnail inside its image', async () => {

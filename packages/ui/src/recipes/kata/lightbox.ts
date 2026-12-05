@@ -186,13 +186,14 @@ export const k = defineKata(
 			 * thumbnails do not fit, and the edge with more thumbnails behind it fades.
 			 * The padding and the gap hold the ring of the current thumbnail
 			 * (`thumbnail.mark`), which extends 4 px past the thumbnail. The scroll box
-			 * would clip it at the first and the last thumbnail, and the gap keeps it
-			 * apart from the next thumbnail.
+			 * would clip it at the first and the last thumbnail. The gap is three
+			 * times the width of the ring, so the space between the ring and the next
+			 * thumbnail is equal to the space between the ring and its own thumbnail.
 			 */
 			thumbnails: {
 				base: [
 					...rail,
-					'flex max-w-full gap-2 scroll-smooth p-1 motion-reduce:scroll-auto',
+					'flex max-w-full gap-1.5 scroll-smooth p-1 motion-reduce:scroll-auto',
 					...scrollbar.hidden,
 				],
 				/**
