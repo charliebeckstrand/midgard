@@ -84,7 +84,13 @@ describe('horizontal band labels (real browser)', () => {
 		})
 	}
 
-	it('keeps the category labels in a short frame', async () => {
+	// A short frame labels one axis. The value axis keeps its labels by default,
+	// as its ticks thin and names only cut, and a caller that wants the names
+	// gives them the priority.
+	it.for([
+		{ priority: undefined, names: false },
+		{ priority: 'x' as const, names: true },
+	])('labels one axis in a short frame at a priority of $priority', async ({ priority, names }) => {
 		const { container } = renderUI(
 			<div style={{ width: 640, fontFamily: '"Google Sans Flex"' }}>
 				<BarChart
@@ -93,6 +99,7 @@ describe('horizontal band labels (real browser)', () => {
 					series={[{ xKey: 'source', yKey: 'visits' }]}
 					orientation="horizontal"
 					height={112}
+					axes={{ priority }}
 					animate={false}
 				/>
 			</div>,
@@ -104,6 +111,11 @@ describe('horizontal band labels (real browser)', () => {
 			expect(svg?.getBoundingClientRect().height).toBeGreaterThan(0)
 		})
 
-		expect(getSlot(container, 'chart-axis-y').querySelectorAll('text').length).toBeGreaterThan(0)
+		const shown = (slot: string) =>
+			(container.querySelector(`[data-slot="${slot}"]`)?.querySelectorAll('text').length ?? 0) > 0
+
+		expect(shown('chart-axis-y')).toBe(names)
+
+		expect(shown('chart-axis-x')).toBe(!names)
 	})
 })
