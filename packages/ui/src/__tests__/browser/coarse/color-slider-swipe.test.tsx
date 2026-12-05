@@ -13,6 +13,15 @@ import { frames, renderUI, screen } from '../../helpers'
  * Rides the coarse instance because only a real touch through the input pipeline of the browser
  * reads `touch-action`, and can cancel the pointer.
  */
+/**
+ * The slack of a hue, in degrees. The touch point is a whole CSS px on the track, and the input
+ * rounds the hue to a whole degree, so the value can miss the fraction of the track by a step.
+ */
+const HUE_SLACK = 2
+
+/** The slack of an alpha: the same rounding, on the step of 0.01 that the input keeps. */
+const ALPHA_SLACK = 0.02
+
 describe('ColorPanel tracks under a finger (real browser)', () => {
 	const HUE = '[data-slot="color-slider"][data-channel="hue"]'
 
@@ -49,7 +58,7 @@ describe('ColorPanel tracks under a finger (real browser)', () => {
 
 		await frames()
 
-		expect(Number(input('hue')?.value)).toBeCloseTo(180, -1)
+		expect(Number(input('hue')?.value)).toBeNear(180, HUE_SLACK)
 	})
 
 	it('sets the alpha with a sideways swipe that starts on the wash of the track', async () => {
@@ -63,7 +72,7 @@ describe('ColorPanel tracks under a finger (real browser)', () => {
 
 		await frames()
 
-		expect(Number(input('alpha')?.value)).toBeCloseTo(0.25, 1)
+		expect(Number(input('alpha')?.value)).toBeNear(0.25, ALPHA_SLACK)
 	})
 
 	it('keeps dragging a swipe that starts sideways and then turns along the block axis', async () => {
@@ -77,7 +86,7 @@ describe('ColorPanel tracks under a finger (real browser)', () => {
 
 		await frames()
 
-		expect(Number(input('hue')?.value)).toBeCloseTo(180, -1)
+		expect(Number(input('hue')?.value)).toBeNear(180, HUE_SLACK)
 
 		expect(scroller.scrollTop).toBe(0)
 	})
@@ -89,7 +98,7 @@ describe('ColorPanel tracks under a finger (real browser)', () => {
 
 		await frames()
 
-		expect(Number(input('hue')?.value)).toBeCloseTo(180, -1)
+		expect(Number(input('hue')?.value)).toBeNear(180, HUE_SLACK)
 
 		expect(document.activeElement).toBe(input('hue'))
 	})
