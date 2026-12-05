@@ -25,7 +25,7 @@ import { DENSITY, FOCUS, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-s
  * applies at hydration. The server does not know the presets of the app, so
  * a preset of an app with a built-in name paints the built-in color until
  * hydration.
- * `'default'` gives no class, so the look that the app gives (`mark.focus`)
+ * `'default'` gives no class, so the look that the app gives (`focus`)
  * applies at hydration.
  *
  * @internal

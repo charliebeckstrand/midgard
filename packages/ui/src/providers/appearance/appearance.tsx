@@ -43,12 +43,19 @@ export type AppearanceMarkOptions = {
 	 * The most motion that a mark of the app takes. The Mark motion choice of
 	 * the reader can reduce it, but not raise it: with `'reduced'`, a reader
 	 * who chooses `'default'` gets `'reduced'`. Give `'none'` to move each mark
-	 * at once for each reader. `AppearanceSettings` then shows no Mark motion
-	 * picker, because one mode remains.
+	 * at once for each reader. One mode then remains, so the settings dialog
+	 * of `AppearanceSettings` has no "Mark" tab.
 	 *
 	 * @defaultValue 'default'
 	 */
 	animate?: MarkMotionMode
+}
+
+/** Props for {@link AppearanceProvider}: the `children` that take the appearance, the settings of the marks, and the focus ring. */
+export type AppearanceProviderProps = {
+	children: ReactNode
+	/** The settings of the app for each `Mark`, such as the most motion that it takes. */
+	mark?: AppearanceMarkOptions
 	/**
 	 * The focus ring of the app: the color of the Focus choice "Default", and
 	 * the presets of the Focus picker. A string gives the color alone: `'halo'`,
@@ -60,20 +67,13 @@ export type AppearanceMarkOptions = {
 	focus?: AppearanceFocusColor | AppearanceFocusOptions
 }
 
-/** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the settings of the marks. */
-export type AppearanceProviderProps = {
-	children: ReactNode
-	/** The settings of the app for each `Mark`, such as the most motion that it takes, and for the look of the focus ring. */
-	mark?: AppearanceMarkOptions
-}
-
 /** The choices of the provider. */
 const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION]
 
-/** Whether two values of the `focus` of `mark` give the same focus ring. */
+/** Whether two values of the `focus` prop give the same focus ring. */
 function sameFocus(
-	prev: AppearanceMarkOptions['focus'],
-	next: AppearanceMarkOptions['focus'],
+	prev: AppearanceProviderProps['focus'],
+	next: AppearanceProviderProps['focus'],
 ): boolean {
 	return JSON.stringify(prev) === JSON.stringify(next)
 }
@@ -171,7 +171,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The Focus choice sets the look of each focus ring: `'halo'` gives the root
  * the `focus-halo` class, and a preset gives its class, such as `focus-rose`
  * (`core/focus`). A CSS color of the app goes in the focus variables of the
- * root. The `focus` of `mark` gives the look of the choice `'default'`, and
+ * root. The `focus` prop gives the look of the choice `'default'`, and
  * can replace the presets of the picker ({@link AppearanceFocusOptions}).
  *
  * @remarks The contexts of the provider carry stores, not values
@@ -187,14 +187,14 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * mounts, so its hydration render reads the root mark
  * (`useReducedMotionSetting`).
  */
-export function AppearanceProvider({ children, mark }: AppearanceProviderProps) {
+export function AppearanceProvider({ children, mark, focus: appFocus }: AppearanceProviderProps) {
 	const markLimit = mark?.animate ?? 'default'
 
 	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
 
-	// An app writes `mark` inline, so the focus of the app is held by its
+	// An app writes `focus` inline, so the focus of the app is held by its
 	// content, and the stored choice keeps one identity while it stays.
-	const focusProp = useStableValue(mark?.focus, sameFocus)
+	const focusProp = useStableValue(appFocus, sameFocus)
 
 	const focus = useMemo(() => resolveFocus(focusProp), [focusProp])
 

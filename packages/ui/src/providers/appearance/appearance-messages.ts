@@ -49,7 +49,7 @@ export const appearanceMessages = defineMessages({
 		description:
 			'The label of the picker for how the mark of the active item, such as the current tab, moves to the next item.',
 	},
-	markFocus: {
+	focus: {
 		id: 'ui.settings.mark.focus',
 		defaultMessage: 'Focus',
 		description:

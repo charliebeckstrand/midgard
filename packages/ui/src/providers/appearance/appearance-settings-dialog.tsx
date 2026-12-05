@@ -31,7 +31,7 @@ type AppearanceSettingsDialogProps = {
 
 /**
  * The dialog of `AppearanceSettings`, with the appearance, surfaces, density,
- * and motion pickers. `AppearanceSettings` loads this module on the
+ * motion, and Focus pickers. `AppearanceSettings` loads this module on the
  * first press of its button.
  *
  * The listbox panels portal into a node inside the dialog (through the
@@ -45,9 +45,10 @@ type AppearanceSettingsDialogProps = {
  * target on the first mount.
  *
  * A `Segment` switches the tab of the pickers ("UI"), the tab of the Mark
- * motion and Focus pickers ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
+ * motion picker ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
  * tab, because only the active panel mounts. When the Mark motion limit of the
- * app leaves one choice, the "Mark" tab has only the Focus picker.
+ * app leaves one choice, the dialog has no "Mark" tab. With one tab, the
+ * dialog shows its fields with no `Segment`.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
  * height of each tab, and it grows up to the top edge of the screen before its
@@ -79,7 +80,7 @@ export function AppearanceSettingsDialog({
 
 	// The app can limit the Mark motion, so the picker offers only the choices
 	// that have an effect, and shows the mode that the marks use. A limit that
-	// leaves one choice leaves nothing to pick, so the picker does not show.
+	// leaves one choice leaves nothing to pick, so the dialog has no "Mark" tab.
 	const markLimit = useMarkMotionLimit()
 
 	const markMotionChoices = markMotionModes.filter(
@@ -130,36 +131,36 @@ export function AppearanceSettingsDialog({
 				<Label>{intl.formatMessage(appearanceMessages.motion)}</Label>
 				<ChoiceListbox options={choices(motionModes)} value={motion} onValueChange={setMotion} />
 			</Field>
+			<Field>
+				<Label>{intl.formatMessage(appearanceMessages.focus)}</Label>
+				<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
+			</Field>
 			{children}
 		</Stack>
 	)
 
-	// The tabs of the dialog: the pickers ("UI"), the settings of the mark of
-	// the active item ("Mark"), and each tab of the app.
+	// The tabs of the dialog: the pickers ("UI"), the Mark motion picker
+	// ("Mark") when it has a choice, and each tab of the app.
 	const panels = [
 		{ value: 'ui', label: intl.formatMessage(appearanceMessages.interface), content: fields },
-		{
-			value: 'mark',
-			label: intl.formatMessage(appearanceMessages.mark),
-			content: (
-				<Stack gap="lg">
-					{markMotionChoices.length > 1 && (
-						<Field>
-							<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
-							<ChoiceListbox
-								options={choices(markMotionChoices)}
-								value={holdMarkMotion(markMotion, markLimit)}
-								onValueChange={setMarkMotion}
-							/>
-						</Field>
-					)}
-					<Field>
-						<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
-						<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
-					</Field>
-				</Stack>
-			),
-		},
+		...(markMotionChoices.length > 1
+			? [
+					{
+						value: 'mark',
+						label: intl.formatMessage(appearanceMessages.mark),
+						content: (
+							<Field>
+								<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
+								<ChoiceListbox
+									options={choices(markMotionChoices)}
+									value={holdMarkMotion(markMotion, markLimit)}
+									onValueChange={setMarkMotion}
+								/>
+							</Field>
+						),
+					},
+				]
+			: []),
 		...(tabs ?? []).map((tab, index) => ({
 			value: `tab-${index}`,
 			label: tab.label,
@@ -176,24 +177,28 @@ export function AppearanceSettingsDialog({
 				<DialogBody>
 					{portalRoot && (
 						<UIProvider portalContainer={portalRoot}>
-							<Segment activation="manual" defaultValue="ui">
-								<Stack gap="lg">
-									<SegmentControl aria-label={intl.formatMessage(appearanceMessages.settings)}>
-										{panels.map((panel) => (
-											<SegmentItem key={panel.value} value={panel.value}>
-												{panel.label}
-											</SegmentItem>
-										))}
-									</SegmentControl>
-									<TabContents animate={animate}>
-										{panels.map((panel) => (
-											<TabContent key={panel.value} value={panel.value}>
-												{panel.content}
-											</TabContent>
-										))}
-									</TabContents>
-								</Stack>
-							</Segment>
+							{panels.length === 1 ? (
+								fields
+							) : (
+								<Segment activation="manual" defaultValue="ui">
+									<Stack gap="lg">
+										<SegmentControl aria-label={intl.formatMessage(appearanceMessages.settings)}>
+											{panels.map((panel) => (
+												<SegmentItem key={panel.value} value={panel.value}>
+													{panel.label}
+												</SegmentItem>
+											))}
+										</SegmentControl>
+										<TabContents animate={animate}>
+											{panels.map((panel) => (
+												<TabContent key={panel.value} value={panel.value}>
+													{panel.content}
+												</TabContent>
+											))}
+										</TabContents>
+									</Stack>
+								</Segment>
+							)}
 						</UIProvider>
 					)}
 					{/* The portal target of the listbox panels. See the note above. */}

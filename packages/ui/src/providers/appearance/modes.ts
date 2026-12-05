@@ -192,7 +192,7 @@ export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): M
 
 /**
  * Focus preference an `<AppearanceProvider>` holds: the look of the focus
- * ring. `'default'` takes the look that the app gives (`mark.focus`), the
+ * ring. `'default'` takes the look that the app gives (`focus`), the
  * blue ring unless the app sets another. `'halo'` turns the color of the ring
  * through the spectrum. A preset paints the ring in its color. Each preset
  * keeps 3:1 against each ground of a ring, as the blue ring does. With presets

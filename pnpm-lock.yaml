@@ -276,7 +276,7 @@ overrides:
   undici: '>=7.30.1 <8'
 
 patchedDependencies:
-  '@floating-ui/react@0.27.20': e2a747e5b14995aad08feac62372adbf3525063b086d6f9567c293eaaaa6b745
+  '@floating-ui/react@0.27.20': 4ba144347c571c6f9587c402e762aaa26aa59e71cea7d8de7f662c6f9b00ee4a
   next@16.4.6: b2b63c202930e5554c4e26e22b28db4402cee0bb6128a9b602e561bb8017aaac
   prosemirror-view@1.43.0: db47051a522a2cf92b54a39e5b73abd1a83baf5cee690c26218142eea1cf4325
   react-dom@19.3.1: b608c7382c3acf3ca97ce0ab0ef03f306b2ab0629c7b2b150eb276aa0168280e
@@ -749,7 +749,7 @@ importers:
         version: 3.2.2(react@19.3.1)
       '@floating-ui/react':
         specifier: 0.27.20
-        version: 0.27.20(patch_hash=e2a747e5b14995aad08feac62372adbf3525063b086d6f9567c293eaaaa6b745)(react-dom@19.3.1)(react@19.3.1)
+        version: 0.27.20(patch_hash=4ba144347c571c6f9587c402e762aaa26aa59e71cea7d8de7f662c6f9b00ee4a)(react-dom@19.3.1)(react@19.3.1)
       '@formatjs/intl':
         specifier: ^6.1.3
         version: 6.2.1
@@ -5530,7 +5530,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(patch_hash=b608c7382c3acf3ca97ce0ab0ef03f306b2ab0629c7b2b150eb276aa0168280e)(react@19.3.1)
 
-  '@floating-ui/react@0.27.20(patch_hash=e2a747e5b14995aad08feac62372adbf3525063b086d6f9567c293eaaaa6b745)(react-dom@19.3.1)(react@19.3.1)':
+  '@floating-ui/react@0.27.20(patch_hash=4ba144347c571c6f9587c402e762aaa26aa59e71cea7d8de7f662c6f9b00ee4a)(react-dom@19.3.1)(react@19.3.1)':
     dependencies:
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1)(react@19.3.1)
       '@floating-ui/utils': 0.2.12

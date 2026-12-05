@@ -22,7 +22,7 @@ export type AppearanceFocusColor = 'halo' | FocusPreset | (string & {})
 export type AppearanceFocusPreset = 'halo' | FocusPreset | { name: string; color: string }
 
 /**
- * The focus ring of an app: the `focus` of the `mark` of `AppearanceProvider`.
+ * The focus ring of an app: the `focus` of `AppearanceProvider`.
  */
 export type AppearanceFocusOptions = {
 	/**
@@ -81,7 +81,7 @@ function toLook(color: AppearanceFocusColor | undefined): FocusLook {
 }
 
 /**
- * Resolves the `focus` of the `mark` of `AppearanceProvider`: the look of
+ * Resolves the `focus` of `AppearanceProvider`: the look of
  * "Default", the options of the Focus picker, and the stored choice that holds
  * one of them. Without presets, the choice is the built-in `FOCUS`, whose
  * cookie the server reads (`appearanceRootClasses`). With presets, a value
