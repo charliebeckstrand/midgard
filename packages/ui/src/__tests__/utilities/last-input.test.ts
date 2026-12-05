@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { __resetLastInput, lastInput } from '../../utilities/last-input'
+import { __resetLastInput, lastInput, lastInputEvent } from '../../utilities/last-input'
 
 afterEach(__resetLastInput)
 
@@ -32,5 +32,50 @@ describe('lastInput', () => {
 		document.body.removeEventListener('pointerdown', stop)
 
 		expect(lastInput()).toBe('pen')
+	})
+})
+
+describe('lastInputEvent', () => {
+	it('is null before the first input', () => {
+		// A hook of the suite can give an input before the case starts.
+		__resetLastInput()
+
+		expect(lastInputEvent()).toEqual({ event: null, held: false })
+	})
+
+	it('holds a press until its pointer comes up', () => {
+		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+
+		document.body.dispatchEvent(press)
+
+		expect(lastInputEvent()).toEqual({ event: press, held: true })
+
+		document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+
+		expect(lastInputEvent()).toEqual({ event: press, held: false })
+	})
+
+	it('keeps the press as the input of its click, and records a click with no press', () => {
+		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+
+		document.body.dispatchEvent(press)
+
+		document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		expect(lastInputEvent().event).toBe(press)
+
+		const activation = new MouseEvent('click', { bubbles: true, detail: 0 })
+
+		document.body.dispatchEvent(activation)
+
+		expect(lastInputEvent().event).toBe(activation)
+	})
+
+	it('forgets the input on a step of the history', () => {
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+
+		window.dispatchEvent(new PopStateEvent('popstate'))
+
+		expect(lastInputEvent()).toEqual({ event: null, held: false })
 	})
 })

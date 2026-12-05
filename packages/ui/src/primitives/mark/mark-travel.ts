@@ -115,26 +115,30 @@ function departure(handoff: MarkHandoff): Box | null {
 	}
 }
 
-/** The nearest element that holds both `item` and `other`, or `null` when they are in two trees. */
-function commonAncestor(item: Element, other: Element): Element | null {
+/**
+ * The group of a travel from `item` to `other`: the nearest element that holds
+ * the two items, or the nearest element around it with `data-mark-group`, the
+ * root of a host whose controls sit outside the items. `null` when the two
+ * items are in two trees.
+ */
+function markGroup(item: Element, other: Element): Element | null {
 	let group: Element | null = item
 
 	while (group !== null && !group.contains(other)) group = group.parentElement
 
-	return group
+	return group?.closest('[data-mark-group]') ?? group
 }
 
 /**
  * Whether the mark that arrives from `handoff` travels on an action of the
- * reader. The mark of a new item travels only when the last input of the
- * reader acted on the group of the two items (`takeInput`). The group is the
- * nearest element that holds the two items. A mark that takes its own handoff,
- * as under StrictMode, goes on with its travel.
+ * reader: the last press or key of the reader acted on the group of the two
+ * items (`markGroup`, `takeInput`). A mark that takes its own handoff, as
+ * under StrictMode, goes on with its travel.
  */
 function travelsOnInput(marker: HTMLElement, handoff: MarkHandoff, scope: MarkScopeState): boolean {
 	if (handoff.marker === marker) return true
 
-	const group = commonAncestor(handoff.item, marker)
+	const group = markGroup(handoff.item, marker)
 
 	return group !== null && takeInput(scope, group)
 }

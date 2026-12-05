@@ -1,12 +1,47 @@
 /** The last input on the page: the pointer type of a press, or `keyboard`. */
 let current: string | null = null
 
+/**
+ * The event of the last press or key on the page, or `null` before the first
+ * one and after a step of the history.
+ */
+let currentEvent: Event | null = null
+
+/** Whether the press of {@link currentEvent} is still down. */
+let held = false
+
 function recordPress(event: PointerEvent) {
 	current = event.pointerType
+
+	currentEvent = event
+
+	held = true
 }
 
-function recordKey() {
+function recordRelease() {
+	held = false
+}
+
+function recordKey(event: KeyboardEvent) {
 	current = 'keyboard'
+
+	currentEvent = event
+}
+
+/**
+ * Records a click that no press started: the click of `Enter` on a link, or
+ * the `click()` of a script, such as a list that activates its active row. The
+ * click of a press is the same input as the press.
+ */
+function recordClick(event: MouseEvent) {
+	if (event.detail === 0) currentEvent = event
+}
+
+/** Forgets the event of the last input: the history moved, not the reader on the page. */
+function recordHistory() {
+	currentEvent = null
+
+	held = false
 }
 
 /**
@@ -19,9 +54,19 @@ function recordKey() {
 function watchInput() {
 	if (typeof window === 'undefined') return
 
-	window.addEventListener('pointerdown', recordPress, { capture: true, passive: true })
+	const options = { capture: true, passive: true }
 
-	window.addEventListener('keydown', recordKey, { capture: true, passive: true })
+	window.addEventListener('pointerdown', recordPress, options)
+
+	window.addEventListener('pointerup', recordRelease, options)
+
+	window.addEventListener('pointercancel', recordRelease, options)
+
+	window.addEventListener('keydown', recordKey, options)
+
+	window.addEventListener('click', recordClick, options)
+
+	window.addEventListener('popstate', recordHistory, options)
 }
 
 watchInput()
@@ -37,6 +82,18 @@ export function lastInput(): string | null {
 }
 
 /**
+ * The event of the last press or key on the page, and whether its press is
+ * still down. A click with no press, such as `Enter` on a link, is a key
+ * input. The event is `null` before the first input, and after a step of the
+ * history (`popstate`).
+ *
+ * @internal
+ */
+export function lastInputEvent(): { event: Event | null; held: boolean } {
+	return { event: currentEvent, held }
+}
+
+/**
  * Test-only: forgets the last input, so the next case starts as a page with no
  * input since the module loaded.
  *
@@ -44,4 +101,8 @@ export function lastInput(): string | null {
  */
 export function __resetLastInput(): void {
 	current = null
+
+	currentEvent = null
+
+	held = false
 }

@@ -269,7 +269,8 @@ export function Stepper({
 				{panelsChildren.length === 0 ? (
 					row
 				) : (
-					<Stack gap="xl" data-slot="stepper-root">
+					// The Back and Next buttons of a panel move the mark of the current step.
+					<Stack gap="xl" data-slot="stepper-root" data-mark-group="">
 						{row}
 						{panelsChildren}
 					</Stack>

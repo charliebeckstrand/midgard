@@ -236,7 +236,7 @@ describe('Mark travel (real Motion)', () => {
 			return (
 				<MarkScope orientation="vertical">
 					{ROWS.map((row, index) => (
-						<span key={row} className="relative block h-10 w-40">
+						<span key={row} data-row={index} className="relative block h-10 w-40">
 							{current === index && <Mark />}
 						</span>
 					))}
@@ -250,26 +250,41 @@ describe('Mark travel (real Motion)', () => {
 
 		const heights: number[] = []
 
+		const transforms: string[] = []
+
 		let turned = false
+
+		/** Presses row `index`, and moves the mark there, as the owner of the value does. */
+		const press = (index: number) => {
+			container.querySelector<HTMLElement>(`[data-row="${index}"]`)?.click()
+
+			rerender(<Rows current={index} />)
+		}
 
 		await sampleMotionFrames(
 			() => {
 				const mark = markIn(container)
 
-				if (mark !== null) heights.push(mark.getBoundingClientRect().height)
+				if (mark !== null) {
+					heights.push(mark.getBoundingClientRect().height)
+
+					transforms.push(mark.style.transform)
+				}
 
 				// Mid-travel, a press sends the mark back to the first row.
 				if (!turned && heights.length === 8) {
 					turned = true
 
-					rerender(<Rows current={0} />)
+					press(0)
 				}
 
 				return mark?.style.transform ?? ''
 			},
 			(transform) => turned && transform === '',
-			{ deadline: budget(3000), during: async () => rerender(<Rows current={29} />) },
+			{ deadline: budget(3000), during: async () => press(29) },
 		)
+
+		expect(transforms.filter((transform) => transform !== '').length).toBeGreaterThan(1)
 
 		// Along the travel, the mark is at most `k.pace.stretch` times a row. The
 		// second travel starts from a stretched box, and does not stretch more.

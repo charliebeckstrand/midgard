@@ -44,6 +44,8 @@ export function Pagination({ size, className, children, ...props }: PaginationPr
 		<PolymorphicStatic
 			as="nav"
 			data-slot="pagination"
+			// Previous and Next move the mark of the current page from outside the list.
+			data-mark-group=""
 			density={size}
 			aria-label={intl.formatMessage(paginationMessages.label)}
 			className={cn(k().base, className)}
