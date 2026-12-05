@@ -150,7 +150,7 @@ describe('framePolicy', () => {
 	// legend.
 	const layout = chartFrameLayout(chartFrameSizing(undefined, 16 / 9), false)
 
-	const chrome = { headerLines: 1, legend: true }
+	const chrome = { headerLines: 1, legend: true } as const
 
 	/** The policy at `width`, in a figure `figure` px high with `chromePx` of measured chrome. */
 	const at = (width: number, figure: number, chromePx: number) =>
@@ -189,12 +189,12 @@ describe('framePolicy', () => {
 		// than the estimate. The fit keeps the measured chrome at each width.
 		const ratio = 16 / 9
 
-		const fits = [896, 960, 1023].map(
-			(width) => at(width, Math.round(width / ratio), 112).fitHeight,
+		const fits = [896, 960, 1023].map((width) =>
+			Math.round(at(width, Math.round(width / ratio), 112).fitHeight ?? 0),
 		)
 
-		expect(new Set(fits.map(Math.round)).size).toBe(1)
+		expect(new Set(fits).size).toBe(1)
 
-		expect(Math.round(fits[0] ?? 0)).toBe(Math.round(896 / ratio - 112))
+		expect(fits[0]).toBe(Math.round(896 / ratio - 112))
 	})
 })

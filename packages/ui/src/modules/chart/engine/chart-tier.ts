@@ -118,6 +118,9 @@ export const CHART_LADDER = [
 	160, 192, 224, 256, 288, 320, 384, 448, 512, 576, 672, 768, 896, 1024, 1152, 1280,
 ] as const
 
+/** The last step of the {@link CHART_LADDER}. @internal */
+const LADDER_TOP = 1280 satisfies (typeof CHART_LADDER)[number]
+
 /** The px between two steps of the ladder past the last {@link CHART_LADDER} step. @internal */
 export const LADDER_STRIDE = 128
 
@@ -129,9 +132,9 @@ export const LADDER_STRIDE = 128
  * @internal
  */
 export function ladderFloor(width: number): number {
-	const top = CHART_LADDER[CHART_LADDER.length - 1]
-
-	if (width >= top) return top + Math.floor((width - top) / LADDER_STRIDE) * LADDER_STRIDE
+	if (width >= LADDER_TOP) {
+		return LADDER_TOP + Math.floor((width - LADDER_TOP) / LADDER_STRIDE) * LADDER_STRIDE
+	}
 
 	return CHART_LADDER.findLast((step) => step <= width) ?? width
 }

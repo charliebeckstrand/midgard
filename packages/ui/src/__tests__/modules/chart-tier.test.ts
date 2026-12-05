@@ -388,7 +388,7 @@ describe('ladderFloor', () => {
 	})
 
 	it('continues the steps past the last step of the ladder', () => {
-		const top = CHART_LADDER[CHART_LADDER.length - 1]
+		const top = CHART_LADDER[CHART_LADDER.length - 1] ?? 0
 
 		expect(ladderFloor(top + LADDER_STRIDE - 1)).toBe(top)
 
