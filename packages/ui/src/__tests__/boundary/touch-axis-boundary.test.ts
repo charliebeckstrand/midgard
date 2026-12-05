@@ -43,8 +43,7 @@ const EXEMPT: Record<string, string> = {
 	'recipes/kata/signature-pad.ts': 'A signature is a stroke along both axes.',
 	'primitives/overlay/overlay.tsx':
 		'Not a drag: a modal overlay stops the pan of the page under it.',
-	'recipes/kata/color-panel.ts':
-		'The area drags along both axes. The hue and alpha tracks drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/color-panel.ts': 'The area drags along both axes.',
 	'recipes/kata/lightbox.ts':
 		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
 	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
