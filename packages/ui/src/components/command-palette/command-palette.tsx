@@ -314,6 +314,7 @@ export function CommandPalette({
 								role="listbox"
 								aria-label={placeholder}
 								data-slot="command-palette-list"
+								className={results.list}
 							>
 								<VirtualItemSourceContext value={virtualSources}>
 									{children}

@@ -279,3 +279,17 @@ export function moveMark(
 
 	return stop
 }
+
+/**
+ * Stops the travel of the cursor mark `marker` that {@link moveMark} started,
+ * and removes the mark from the document.
+ *
+ * @internal
+ */
+export function dropMark(marker: HTMLElement): void {
+	cursorTravels.get(marker)?.()
+
+	cursorTravels.delete(marker)
+
+	marker.remove()
+}

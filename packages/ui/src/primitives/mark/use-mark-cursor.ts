@@ -3,7 +3,7 @@
 import { useCallback } from 'react'
 import { k } from '../../recipes/kata/mark'
 import { useMarkMotionReader } from './context'
-import { moveMark } from './mark-travel'
+import { dropMark, moveMark } from './mark-travel'
 
 /**
  * The cursor mark of a list whose roving code marks the active row with
@@ -11,8 +11,10 @@ import { moveMark } from './mark-travel'
  * mark moves to the active row, and travels from the row that was active, so a
  * move of the cursor renders no row. When no row is active, the mark leaves
  * the list. The mark paints the wash and the outline of the cursor
- * (`k.cursor` of the mark kata). The active row is `relative` and `isolate`
- * (`hannou.active`), so the mark fills it and paints under its content.
+ * (`k.cursor` of the mark kata). Each row is `relative` and `isolate`
+ * (`hannou.active`), so the mark fills its row and paints under its content.
+ * The mark follows only an option (`[role="option"]`), because other elements
+ * in a row can use `data-active` for other states.
  *
  * @remarks The mark is an element that the hook makes, not one that React
  * renders. A `MutationObserver` reads each change of `data-active` in the list.
@@ -38,9 +40,9 @@ export function useMarkCursor() {
 			marker.className = k().cursor
 
 			const follow = () => {
-				const row = list.querySelector('[data-active]')
+				const row = list.querySelector('[role="option"][data-active]')
 
-				if (row === null) marker.remove()
+				if (row === null) dropMark(marker)
 				else moveMark(marker, row, 'y', motion())
 			}
 
@@ -53,7 +55,7 @@ export function useMarkCursor() {
 			return () => {
 				observer.disconnect()
 
-				marker.remove()
+				dropMark(marker)
 			}
 		},
 		[motion],

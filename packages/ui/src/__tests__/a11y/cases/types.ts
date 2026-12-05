@@ -281,4 +281,10 @@ export type TrapCase = Scenario & {
 export type RovedCase = Scenario & {
 	/** The `data-slot` the recipe inks, stated beside the fixture that renders it. */
 	descriptionSlot: string
+	/**
+	 * How the list roves: `focus` moves the real focus to the row, and its focus
+	 * wash grounds it. `cursor` marks the row `data-active`, and the cursor mark
+	 * of the list grounds it.
+	 */
+	roves: 'focus' | 'cursor'
 }

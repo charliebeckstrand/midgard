@@ -5,8 +5,11 @@ import { k } from '../../../recipes/kata/mark'
 import { getSlot, renderUI, screen } from '../../helpers'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
-/** One frame of the cursor mark: its row, its painted height, and whether it travels. */
-type Sample = { row: string | undefined; height: number; traveling: boolean }
+/**
+ * One frame of the cursor mark: its row, the `z-index` of that row, the
+ * painted height of the mark, and whether it travels.
+ */
+type Sample = { row: string | undefined; layer: string; height: number; traveling: boolean }
 
 /** Subpixel rounding of a painted box. */
 const HALF_PIXEL = 0.5
@@ -53,8 +56,11 @@ describe('Combobox cursor mark (real browser)', () => {
 			() => {
 				const marker = list.querySelector<HTMLElement>('[data-slot="mark"]')
 
+				const row = marker?.parentElement
+
 				samples.push({
-					row: marker?.parentElement?.textContent ?? undefined,
+					row: row?.textContent ?? undefined,
+					layer: row ? getComputedStyle(row).zIndex : '',
 					height: marker?.getBoundingClientRect().height ?? 0,
 					traveling: marker?.dataset.traveling !== undefined,
 				})
@@ -70,6 +76,16 @@ describe('Combobox cursor mark (real browser)', () => {
 		expect(active).toHaveAttribute('data-active')
 
 		expect(samples.filter(({ traveling }) => traveling).length).toBeGreaterThan(1)
+
+		// The mark moves to the next row in the commit of the key, and travels
+		// there from the box of the old row.
+		expect(new Set(samples.map(({ row }) => row))).toEqual(new Set([STATES[1]]))
+
+		// The row of a mark that travels goes under the other rows, so the labels
+		// of the rows that the mark crosses paint over it.
+		for (const { traveling, layer } of samples) {
+			expect(layer).toBe(traveling ? '-1' : 'auto')
+		}
 
 		// The mark travels from the box of the row that it left. A row that
 		// loses `data-active` keeps the box of the mark, so the mark stretches

@@ -5,27 +5,25 @@ import { rovedMenuRow, rovedPaletteRow } from './helpers/roved-rows'
 
 /**
  * The wash of a roved row (real paint). A command palette roves by
- * `data-active`, and the row never takes focus. `hannou.active` is the only
- * rule that marks that row, so it must have the glass form and the
- * forced-colors form that the hover and focus washes have. A dropdown menu
- * roves by real focus, and the focus wash marks its row. jsdom compiles no
- * Tailwind and paints nothing, so only a real browser reads the fill back off
- * the row. The forced half is `forced/active-row-wash.test.tsx`.
+ * `data-active`, and the row never takes focus. The cursor mark of the list
+ * paints the wash of that row (`hannou.tint.cursor`), so the mark must have
+ * the glass form that the hover and focus washes have. The hover wash of the
+ * row stacks over the mark. A dropdown menu roves by real focus, and the
+ * focus wash marks its row. jsdom compiles no Tailwind and paints nothing, so
+ * only a real browser reads the fill back. The forced half is
+ * `forced/active-row-wash.test.tsx`.
  */
 
-/** `hannou.active`: the wash of a roved row on a plain surface. */
+/** `hannou.tint.cursor`: the wash of a roved row on a plain surface. */
 const ACTIVE = 0.05
 
 /** The wash of a roved row inside a glass parent, the glass step of {@link ACTIVE}. */
 const GLASS_ACTIVE = 0.1
 
-/** The wash of a roved palette row under the pointer inside a glass parent, one glass step deeper. */
-const GLASS_ACTIVE_HOVER = 0.2
-
 /**
  * Alpha of an element's painted background. Chromium resolves the recipe's
- * `bg-zinc-950/5`, `/10`, and `/20` to the same `oklab()` color and separates
- * them only by alpha, which is the difference under test.
+ * `bg-zinc-950/5` and `/10` to the same `oklab()` color and separates them
+ * only by alpha, which is the difference under test.
  */
 function readWash(element: Element): number {
 	const painted = getComputedStyle(element).backgroundColor
@@ -41,15 +39,17 @@ describe('roved row wash in a glass parent (real browser)', () => {
 	it('deepens a roved command-palette row to the glass step', async () => {
 		const row = await rovedPaletteRow(true)
 
-		expect(readWash(row)).toBeCloseTo(GLASS_ACTIVE, 3)
+		expect(readWash(getSlot(row, 'mark'))).toBeCloseTo(GLASS_ACTIVE, 3)
 	})
 
-	it('keeps a roved command-palette row one glass step deeper under the pointer', async () => {
+	it('stacks the hover wash of a roved command-palette row over its cursor mark', async () => {
 		const row = await rovedPaletteRow(true)
 
 		await userEvent.hover(row)
 
-		expect(readWash(row)).toBeCloseTo(GLASS_ACTIVE_HOVER, 3)
+		expect(readWash(row)).toBeCloseTo(GLASS_ACTIVE, 3)
+
+		expect(readWash(getSlot(row, 'mark'))).toBeCloseTo(GLASS_ACTIVE, 3)
 	})
 
 	// The pointer that leaves the rows takes the cursor with it, so the pointer
@@ -77,6 +77,6 @@ describe('roved row wash in a glass parent (real browser)', () => {
 	it('leaves a roved command-palette row on the plain wash outside a glass dialog', async () => {
 		const row = await rovedPaletteRow(false)
 
-		expect(readWash(row)).toBeCloseTo(ACTIVE, 3)
+		expect(readWash(getSlot(row, 'mark'))).toBeCloseTo(ACTIVE, 3)
 	})
 })
