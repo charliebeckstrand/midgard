@@ -67,9 +67,7 @@ export type ChartAxisProps = {
  * for a horizontal chart's category baseline. It otherwise leaves the rule to
  * the gridlines, and keeps the chrome recessive. The `position` flips either to
  * the plot's far side, for a dual-axis chart's secondary scale. Labels are then
- * left-aligned in the right gutter, or hung above the top edge. An x tick carrying
- * `rotate` draws end-anchored and pivots about its own position instead of
- * hanging centered under it.
+ * left-aligned in the right gutter, or hung above the top edge.
  *
  * @internal
  */

@@ -18,9 +18,8 @@ import type { Binning } from '../../../utilities/color-scale'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import { sameElements } from '../../../utilities/same-elements'
-import { orderedValues } from '../engine/chart-cartesian/categories'
+import { labelKind } from '../engine/chart-cartesian/categories'
 import type { HeatmapGrid } from '../engine/chart-geometry/heatmap'
-import type { ChartLabelKind } from '../engine/chart-label-fit'
 import type { ChartRangeLegendOptions } from '../engine/chart-legend/range'
 import type { ChartLegendPlacement } from '../engine/chart-legend/schema'
 import type { ChartBaseProps, ChartPress, DataKey } from '../engine/types'
@@ -294,7 +293,7 @@ export function resolveMatrix<T>(
 /**
  * One axis of the matrix from the raw value of each row: the distinct keys in
  * first-seen order, the index of each key, the label of each key, and the kind
- * of the labels, which the raw values give ({@link orderedValues}).
+ * of the labels, which the raw values give ({@link labelKind}).
  *
  * @internal
  */
@@ -315,9 +314,7 @@ function bandAxis(raws: unknown[], format: (value: unknown) => string = String) 
 		})
 	}
 
-	const kind: ChartLabelKind = orderedValues(raws) ? 'ordered' : 'names'
-
-	return { index, keys, labels, kind }
+	return { index, keys, labels, kind: labelKind(raws) }
 }
 
 /**

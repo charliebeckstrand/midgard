@@ -4,12 +4,12 @@ import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'reac
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { textExtent } from '../../../utilities/text-extent'
 import {
+	type ChartTextMeasure,
 	type ChartTextStyle,
 	ELLIPSIS,
 	estimateTextFit,
 	graphemeEnds,
 	type TextFit,
-	type TextWidth,
 	tableTextFit,
 } from './chart-text-width'
 
@@ -247,18 +247,15 @@ const NO_WIDTHS: ReadonlyMap<string, number> = new Map()
 
 const NO_CUTS: ReadonlyMap<string, TextFit> = new Map()
 
-/** What {@link useChartTextWidth} returns. @internal */
-export type ChartTextWidth = {
-	/** The drawn width of a text, cut to its room: from the table, from the DOM, or the estimate for a text not measured yet. */
-	width: TextWidth
-	/** The text as it draws: whole, or cut with an ellipsis to fit `maxWidth`. */
-	fit: (text: string) => string
-	/**
-	 * The fit of a text in any room. A room other than `maxWidth` that the
-	 * table does not give is not measured, so the cut there is an estimate at
-	 * the mean advance of the text.
-	 */
-	cut: (text: string, room: number) => TextFit
+/**
+ * What {@link useChartTextWidth} returns: the measure of the labels, and the
+ * host of its probe. A room other than `maxWidth` that the table does not give
+ * is not measured, so the cut there is an estimate at the mean advance of the
+ * text.
+ *
+ * @internal
+ */
+export type ChartTextWidth = ChartTextMeasure & {
 	/** Attach to an element inside the chart, so that the probe inherits its font. */
 	hostRef: RefObject<HTMLDivElement | null>
 }

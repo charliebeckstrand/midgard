@@ -16,7 +16,7 @@ import {
 	TICK_CHAR_WIDTH,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
-import { rowFit } from '../../modules/chart/engine/chart-label-fit'
+import { type ChartLabelAxes, rowClears } from '../../modules/chart/engine/chart-label-fit'
 import {
 	axisTitleAt,
 	bandLabelRoom,
@@ -47,7 +47,7 @@ type LayoutCase = CartesianLayoutInput & {
 	frameHeight: number
 	axes: boolean
 	tickTarget: number
-	labelAxis?: 'x' | 'y'
+	labeled?: ChartLabelAxes
 	/** The plot height that the policy reads: `frameHeight` unless a parent grows the frame past it. */
 	policyHeight?: number
 }
@@ -58,7 +58,7 @@ function layoutArgs({
 	frameHeight,
 	axes,
 	tickTarget,
-	labelAxis,
+	labeled,
 	policyHeight = frameHeight,
 	...input
 }: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
@@ -69,7 +69,7 @@ function layoutArgs({
 			height: frameHeight,
 			axes,
 			policy: { tickTarget, height: policyHeight },
-			labelAxis,
+			labeled,
 		},
 	]
 }
@@ -118,12 +118,12 @@ describe('verticalLayout value-label room', () => {
 })
 
 describe('verticalLayout value ticks', () => {
-	const sales = (frameHeight: number, labelAxis?: 'y'): LayoutCase => ({
+	const sales = (frameHeight: number, labeled?: 'y'): LayoutCase => ({
 		...input(frameHeight),
 		tickTarget: 2,
 		zeroBaseline: true,
 		value: { domainValues: [42_000, 118_000, 214_000, 23_000], format: String },
-		labelAxis,
+		labeled,
 	})
 
 	it('keeps the clean step while the ticks keep their gap', () => {
@@ -206,7 +206,7 @@ describe('verticalLayout ticks in a grown frame', () => {
 				...input(frameHeight),
 				frameWidth: 365,
 				tickTarget: 2,
-				labelAxis: 'y',
+				labeled: 'y',
 				policyHeight: 365 / 3,
 				value: { domainValues: [4877, 4685, 4263, 4761, 4661, 4906], format: String },
 			}).valueScale?.ticks
@@ -277,7 +277,7 @@ describe('horizontalLayout value labels', () => {
 
 		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(6)
 
-		expect(layout.valueFit).toBeDefined()
+		expect(layout.valueClear).toBe(true)
 	})
 
 	it('takes fewer ticks until the labels clear each other in their row', () => {
@@ -289,11 +289,11 @@ describe('horizontalLayout value labels', () => {
 
 		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(2)
 
-		expect(rowFit(layout.valueTicks, tickLabelWidth)).toBeDefined()
+		expect(rowClears(layout.valueTicks, tickLabelWidth)).toBe(true)
 
 		expect(layout.valueAxisLabels.y).toBe(true)
 
-		expect(layout.valueFit).toBeDefined()
+		expect(layout.valueClear).toBe(true)
 	})
 
 	it('draws no value labels, keeps the ticks, and gives back the row, where no count clears', () => {
@@ -303,7 +303,7 @@ describe('horizontalLayout value labels', () => {
 
 		expect(layout.valueAxisLabels.y).toBe(false)
 
-		expect(layout.valueFit).toBeUndefined()
+		expect(layout.valueClear).toBe(false)
 
 		expect(layout.titles).toEqual([])
 
@@ -495,7 +495,7 @@ describe('verticalLayout without axes', () => {
 
 describe('verticalLayout band modes', () => {
 	it('drops the band row and its title, and keeps a floor pad for the zero label', () => {
-		const layout = vertical({ ...input(300), labelAxis: 'y', bandTitle: 'Month' })
+		const layout = vertical({ ...input(300), labeled: 'y', bandTitle: 'Month' })
 
 		expect(layout.bandTicks).toEqual([])
 
@@ -506,9 +506,9 @@ describe('verticalLayout band modes', () => {
 })
 
 describe('one labelled axis', () => {
-	const dual = (labelAxis?: 'x' | 'y'): LayoutCase => ({
+	const dual = (labeled?: 'x' | 'y'): LayoutCase => ({
 		...input(240),
-		labelAxis,
+		labeled,
 		value2: { domainValues: [0.2, 0.9], format: String },
 	})
 
@@ -729,7 +729,7 @@ describe('horizontalLayout gutter and titles', () => {
 	}
 
 	it('frees the gutter, and drops the band title, when the band is off', () => {
-		const layout = horizontal({ ...base, labelAxis: 'y', bandTitle: 'Region' })
+		const layout = horizontal({ ...base, labeled: 'y', bandTitle: 'Region' })
 
 		expect(layout.plot.x).toBe(0)
 

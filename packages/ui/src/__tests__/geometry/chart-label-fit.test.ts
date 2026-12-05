@@ -10,12 +10,12 @@ import {
 import {
 	type ChartLabelAxes,
 	type ChartLabelAxis,
-	type ChartLabelFits,
+	type ChartLabeled,
 	clearTicks,
 	gutterLabelRoom,
-	labelAxes,
 	labelFit,
-	labelOrder,
+	labelLayout,
+	oneAxisOrder,
 	thinStep,
 } from '../../modules/chart/engine/chart-label-fit'
 import {
@@ -265,67 +265,95 @@ describe('gutterLabelRoom', () => {
 	})
 })
 
-describe('labelOrder', () => {
+describe('oneAxisOrder', () => {
 	// The x labels of a vertical chart take height, and its y labels take width.
 	const WIDE = { x: 180, y: 320 }
 
 	const TALL = { x: 320, y: 180 }
 
-	it('tries both axes, then the names, then the other axis', () => {
-		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE)).toEqual(['both', 'x', 'y'])
+	it('tries the names, then the other axis', () => {
+		expect(oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE })).toEqual(['x', 'y'])
 
-		expect(labelOrder({ x: 'ordered', y: 'names' }, WIDE)).toEqual(['both', 'y', 'x'])
+		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE })).toEqual(['y', 'x'])
 	})
 
 	it('puts the priority of the caller before the names', () => {
-		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE, 'y')).toEqual(['both', 'y', 'x'])
+		expect(
+			oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: 'y' }),
+		).toEqual(['y', 'x'])
 	})
 
-	it('keeps both axes only at a priority of false', () => {
-		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE, false)).toEqual(['both'])
+	it('gives no axis at a priority of false', () => {
+		expect(
+			oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: false }),
+		).toEqual([])
 	})
 
 	it('gives way on the shorter side of the plot between two axes of one kind', () => {
-		expect(labelOrder({ x: 'ordered', y: 'ordered' }, WIDE)).toEqual(['both', 'y', 'x'])
+		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: WIDE })).toEqual(['y', 'x'])
 
-		expect(labelOrder({ x: 'ordered', y: 'ordered' }, TALL)).toEqual(['both', 'x', 'y'])
+		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: TALL })).toEqual(['x', 'y'])
 	})
 })
 
-describe('labelAxes', () => {
-	const FIT = { step: 1, width: 40 }
-
-	/** Fits in which the axes in `fitted` fit, by layout. */
-	const makeFits =
-		(fitted: Partial<Record<ChartLabelAxes, Partial<ChartLabelFits>>>) =>
-		(axes: ChartLabelAxes): ChartLabelFits => ({ x: undefined, y: undefined, ...fitted[axes] })
-
-	it('labels both axes where both fit together', () => {
-		expect(labelAxes(['both', 'x', 'y'], makeFits({ both: { x: FIT, y: FIT } }))).toEqual({
-			axes: 'both',
-			x: FIT,
-			y: FIT,
-		})
+describe('labelLayout', () => {
+	/** A plan whose names are on x, so x shows its labels alone first. */
+	const plan = (priority?: false) => ({
+		kinds: { x: 'names', y: 'ordered' } as const,
+		sides: { x: 180, y: 320 },
+		priority,
 	})
 
-	it('labels the first axis that fits alone', () => {
-		const fits = makeFits({ both: { y: FIT }, x: { x: FIT, y: FIT }, y: { y: FIT } })
+	/** A layout that shows the labels in `shown`, by the axes that it labels. */
+	const buildLayouts = (shown: Partial<Record<ChartLabelAxes, Partial<ChartLabeled>>>) => ({
+		at: (axes: ChartLabelAxes) => ({ axes, x: false, y: false, ...shown[axes] }),
+		labeled: (layout: ChartLabeled) => layout,
+	})
 
-		expect(labelAxes(['both', 'x', 'y'], fits)).toEqual({ axes: 'x', x: FIT, y: undefined })
+	it('labels both axes where both show together', () => {
+		const { at, labeled } = buildLayouts({ both: { x: true, y: true } })
+
+		expect(labelLayout(plan(), at, labeled).axes).toBe('both')
+	})
+
+	it('labels the first axis that shows alone', () => {
+		const { at, labeled } = buildLayouts({
+			both: { y: true },
+			x: { x: true, y: true },
+			y: { y: true },
+		})
+
+		expect(labelLayout(plan(), at, labeled).axes).toBe('x')
 	})
 
 	it('falls back to the other axis', () => {
-		const fits = makeFits({ both: { y: FIT }, y: { y: FIT } })
+		const { at, labeled } = buildLayouts({ both: { y: true }, y: { y: true } })
 
-		expect(labelAxes(['both', 'x', 'y'], fits)).toEqual({ axes: 'y', x: undefined, y: FIT })
+		expect(labelLayout(plan(), at, labeled).axes).toBe('y')
 	})
 
-	it('shows the fits of the last layout where no layout fits', () => {
-		expect(labelAxes(['both'], makeFits({ both: { y: FIT } }))).toEqual({
-			axes: 'both',
-			x: undefined,
-			y: FIT,
-		})
+	it('keeps the last layout where no layout shows its labels', () => {
+		const { at, labeled } = buildLayouts({ both: { y: true } })
+
+		expect(labelLayout(plan(false), at, labeled)).toEqual({ axes: 'both', x: false, y: true })
+	})
+
+	it('lays each layout out once', () => {
+		const axes: ChartLabelAxes[] = []
+
+		const { at, labeled } = buildLayouts({ y: { y: true } })
+
+		labelLayout(
+			plan(),
+			(labels) => {
+				axes.push(labels)
+
+				return at(labels)
+			},
+			labeled,
+		)
+
+		expect(axes).toEqual(['both', 'x', 'y'])
 	})
 })
 
