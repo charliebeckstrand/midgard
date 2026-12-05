@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
+import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	bandBoundaries,
 	bandScale,
 	linearScale,
 	logScale,
 	nearestBandIndex,
+	thinTicks,
 	valueScale,
 } from '../../modules/chart/engine/chart-scale'
 import { FLOAT } from '../helpers/geometry/tolerance'
@@ -33,6 +35,20 @@ describe('linearScale', () => {
 		expect(scale?.ticks.at(0)).toBe(scale?.domain[0])
 
 		expect(scale?.ticks.at(-1)).toBe(scale?.domain[1])
+	})
+
+	it('keeps the domain of a large box where a short box aims for fewer ticks', () => {
+		const options = { values: [42, 71], range: [96, 0] as [number, number], zeroBaseline: true }
+
+		const large = linearScale({ ...options, tickTarget: 4 })
+
+		const short = linearScale({ ...options, tickTarget: 3 })
+
+		expect(large?.domain).toEqual([0, 80])
+
+		expect(short?.domain).toEqual([0, 80])
+
+		expect(short?.ticks).toEqual([0, 40, 80])
 	})
 
 	it('maps the domain onto the range with out-of-domain values clamped', () => {
@@ -604,9 +620,13 @@ describe('linearScale · tick properties', () => {
 	)
 
 	test.prop([values(), range(), tickTarget()])(
-		'steps by one, two, or five over a power of ten',
+		'steps by one, two, or five over a power of ten at the full tick target',
 		(series, extent, target) => {
-			const scale = linearScale({ values: series, range: extent, tickTarget: target })
+			const scale = linearScale({
+				values: series,
+				range: extent,
+				tickTarget: Math.max(target, TICK_TARGET),
+			})
 
 			if (!scale || scale.ticks.length < 2) return
 
@@ -615,6 +635,27 @@ describe('linearScale · tick properties', () => {
 			const unit = mantissa(step)
 
 			expect(Number(unit.toPrecision(6))).toBeOneOf([1, 2, 5])
+		},
+	)
+
+	test.prop([values(), range(), tickTarget(), fc.boolean()])(
+		'keeps the domain of the full tick target, and draws a subset of its ticks with both ends',
+		(series, extent, target, zeroBaseline) => {
+			const options = { values: series, range: extent, zeroBaseline }
+
+			const scale = linearScale({ ...options, tickTarget: target })
+
+			const full = linearScale({ ...options, tickTarget: Math.max(target, TICK_TARGET) })
+
+			if (!scale || !full) throw new Error('a finite series must resolve')
+
+			expect(scale.domain).toEqual(full.domain)
+
+			for (const tick of scale.ticks) expect(full.ticks).toContain(tick)
+
+			expect(scale.ticks.at(0)).toBe(full.ticks.at(0))
+
+			expect(scale.ticks.at(-1)).toBe(full.ticks.at(-1))
 		},
 	)
 
@@ -840,5 +881,23 @@ describe('valueScale', () => {
 			domain: linear?.domain,
 			ticks: linear?.ticks,
 		})
+	})
+})
+
+describe('thinTicks', () => {
+	it('keeps every nth tick, with n a divisor of the intervals, so both ends stay', () => {
+		expect(thinTicks([0, 20, 40, 60, 80], 3)).toEqual([0, 40, 80])
+
+		expect(thinTicks([0, 20, 40, 60, 80, 100], 3)).toEqual([0, 100])
+
+		expect(thinTicks([0, 10, 20, 30, 40, 50, 60], 2)).toEqual([0, 30, 60])
+	})
+
+	it('keeps each tick at the full tick target, or where the ticks already fit', () => {
+		expect(thinTicks([0, 20, 40, 60, 80, 100], TICK_TARGET)).toEqual([0, 20, 40, 60, 80, 100])
+
+		expect(thinTicks([0, 50, 100], 2)).toEqual([0, 50, 100])
+
+		expect(thinTicks([0, 50, 100], 0)).toEqual([0, 50, 100])
 	})
 })

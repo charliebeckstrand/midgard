@@ -194,7 +194,8 @@ describe('verticalLayout tick step across widths', () => {
 			expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] as number)
 		}
 
-		expect(new Set(steps)).toEqual(new Set([20, 50]))
+		// The domain stays 0 to 80, so the step thins to every second tick.
+		expect(new Set(steps)).toEqual(new Set([20, 40]))
 	})
 })
 

@@ -8,6 +8,7 @@
 import { clamp } from '../../../utilities/clamp'
 import { valueExtent } from '../../../utilities/color-scale'
 import { finiteOrUndefined } from '../../../utilities/parse-numeric'
+import { TICK_TARGET } from './chart-constants'
 
 /**
  * A value scale, linear or log: the resolved `domain`, the `ticks` spanning
@@ -20,7 +21,8 @@ export type ValueScale = {
 	domain: [number, number]
 	/**
 	 * Tick values, ascending, inside the domain: clean 1/2/5 steps on a linear
-	 * scale, and whole powers of ten on a log scale.
+	 * scale, and whole powers of ten on a log scale. A target under
+	 * `TICK_TARGET` keeps every `n`th of these ticks ({@link thinTicks}).
 	 */
 	ticks: number[]
 	/** Maps a domain value into the range; out-of-domain values clamp to its edges. */
@@ -33,7 +35,11 @@ export type LinearScaleOptions = {
 	values: number[]
 	/** Output coordinates for the domain floor and ceiling, in that order. */
 	range: [number, number]
-	/** Tick count to aim for; the 1/2/5 stepping lands near it, not exactly on it. */
+	/**
+	 * The count of tick intervals to aim for; the 1/2/5 stepping lands near it,
+	 * not exactly on it. The domain does not read it below `TICK_TARGET`
+	 * ({@link linearScale}). A lower target draws fewer of the same ticks.
+	 */
 	tickTarget: number
 	/**
 	 * Anchor the domain at zero (bars grow from a zero baseline).
@@ -171,6 +177,28 @@ function stepTicks(low: number, high: number, step: number): number[] {
 }
 
 /**
+ * Every `n`th tick of `ticks`, for the least `n` that draws at most `target`
+ * intervals. The count of intervals divides by `n`, so the first and the last
+ * tick stay. A target of `TICK_TARGET` or more keeps each tick, as the ticks
+ * already step at that target. A target of `0` or less also keeps each tick.
+ *
+ * @internal
+ */
+export function thinTicks(ticks: readonly number[], target: number): number[] {
+	const intervals = ticks.length - 1
+
+	const most = Math.max(1, Math.floor(target))
+
+	if (target <= 0 || target >= TICK_TARGET || intervals <= most) return [...ticks]
+
+	let every = 2
+
+	while (intervals % every !== 0 || intervals / every > most) every++
+
+	return ticks.filter((_, index) => index % every === 0)
+}
+
+/**
  * One domain bound: the pin when given, else the data extent on a tight (spark)
  * scale, else `raw` rounded outward to a clean tick step.
  *
@@ -285,6 +313,10 @@ function reserveHeadroom(args: {
  * @remarks Non-finite entries are ignored so a stray `NaN` doesn't collapse
  * the scale. A pinned `min`/`max` is kept exact (pinning exists to compare
  * charts on one scale), and out-of-domain values clamp to the range edges.
+ * The domain steps at the full `TICK_TARGET` where the target is lower, and
+ * the ticks thin to every `n`th of that step ({@link thinTicks}). A smaller
+ * box thus draws fewer ticks over the same domain, and its marks keep their
+ * share of the plot.
  * @internal
  */
 export function linearScale({
@@ -329,7 +361,9 @@ export function linearScale({
 	// still win on their own side either way.
 	const tight = tickTarget <= 0
 
-	const step = tight ? 0 : tickStep(rawHigh - rawLow, tickTarget, integer)
+	// The domain reads at least the full tick target, so a box that aims for
+	// fewer ticks keeps the domain of a large box and the marks do not move.
+	const step = tight ? 0 : tickStep(rawHigh - rawLow, Math.max(tickTarget, TICK_TARGET), integer)
 
 	const [low, high] = reserveHeadroom({
 		low: niceBound(min, rawLow, step, tight, Math.floor),
@@ -347,7 +381,7 @@ export function linearScale({
 	const span = high - low
 
 	// A tight spark scale draws no ticks.
-	const ticks = tight ? [] : stepTicks(low, high, step)
+	const ticks = tight ? [] : thinTicks(stepTicks(low, high, step), tickTarget)
 
 	const [from, to] = range
 
