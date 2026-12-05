@@ -192,7 +192,9 @@ describe('logical sides under dir=rtl', () => {
 			'thumb',
 		).getBoundingClientRect()
 		expect(fill.right).toBe(track.right)
+
 		expect(fill.width).toBeCloseTo(track.width * 0.2, 0)
+
 		// The thumb stays inside the track, as a native thumb does: its end edge
 		// sits 20% of its own width past the end of the fill.
 		expect(thumb.right).toBeCloseTo(track.right - track.width * 0.2 + thumb.width * 0.2, 0)
