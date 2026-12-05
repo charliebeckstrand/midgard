@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Roving-root boundary.
@@ -21,16 +21,19 @@ const HOME = 'hooks/a11y/roving-root.ts'
 function markFiles(): string[] {
 	const files: string[] = []
 
-	walkSource(srcDir, (path, source) => {
-		if (!/\.(?:tsx?|mts|cts)$/.test(path)) return
+	walkSource(
+		srcDir,
+		(path, source) => {
+			const rel = srcRelative(path)
 
-		const rel = srcRelative(path)
+			if (rel === HOME) return
 
-		if (rel === HOME) return
-
-		// Prose that names the mark is not a use of it.
-		if (stripSourceComments(source).includes('data-roving-root')) files.push(rel)
-	})
+			// Prose that names the mark is not a use of it.
+			if (stripSourceComments(source).includes('data-roving-root')) files.push(rel)
+		},
+		undefined,
+		isSourceFile,
+	)
 
 	return files
 }

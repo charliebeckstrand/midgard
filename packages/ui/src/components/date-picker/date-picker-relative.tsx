@@ -4,7 +4,6 @@ import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { cn } from '../../core/cn'
-import { rovingRootProps } from '../../hooks/a11y/roving-root'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
@@ -130,7 +129,6 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 				{state.mode === 'list' ? (
 					<div
 						ref={viewRef}
-						{...rovingRootProps()}
 						className={cn(k.relative.list)}
 						// Pins the column-major row count; static recipe classes can't
 						// carry a data-dependent track count.

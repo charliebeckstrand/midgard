@@ -13,7 +13,8 @@ export const k = defineKata(
 		slots: {
 			/**
 			 * The focus ring that travels from the element that had the keyboard
-			 * focus to the element that has it (`sen.focus.travel`). It sits on the
+			 * focus to the element that has it, for a key that roves the focus in
+			 * one widget (`sen.focus.travel`). It sits on the
 			 * page, over each surface (`sou.focus`), and takes no pointer.
 			 */
 			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],

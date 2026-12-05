@@ -58,7 +58,7 @@
  * Each shape whose ring sits on the element that paints it, or on a box
  * around that element, also sets `--focus-offset` on that painter while the
  * ring shows: the offset of the ring, as the `outline-offset` of a 2 px ring.
- * The focus ring that travels on a change of the keyboard focus
+ * The focus ring that travels for a key that roves the focus in one widget
  * (`primitives/mark/mark-focus.ts`) reads it to find the painter and the box
  * of its ring. While that ring travels to a painter, the painter has
  * `data-focus-arriving`, and its own ring is clear, so one ring shows at each
@@ -258,7 +258,8 @@ export const focus = {
 	},
 	/**
 	 * The ring that travels from the ring of the element that had the keyboard
-	 * focus to the ring of the element that has it. It is a box of its own, so
+	 * focus to the ring of the element that has it, for a key that roves the
+	 * focus in one widget. It is a box of its own, so
 	 * its stroke is a border of the width and the color of each ring here. It
 	 * shows only while it travels, and forced colors stop the travel, so it
 	 * needs no fallback.

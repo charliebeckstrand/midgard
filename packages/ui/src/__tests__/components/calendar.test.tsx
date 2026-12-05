@@ -10,6 +10,7 @@ import {
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
+import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { Form } from '../../modules/form'
 import { Box } from '../../structure/box'
 import {
@@ -54,6 +55,12 @@ describe('Calendar', () => {
 		const { container } = renderUI(<Calendar aria-label="Due date" />)
 
 		expect(screen.getByRole('group', { name: 'Due date' })).toBe(bySlot(container, 'calendar'))
+	})
+
+	it('marks its root as one roving container, whose arrows move the focus between the header and the grid', () => {
+		const { container } = renderUI(<Calendar aria-label="Due date" />)
+
+		expect(bySlot(container, 'calendar')).toHaveAttribute(ROVING_ROOT)
 	})
 
 	it('renders navigation buttons, weekday labels, and day buttons in a listbox', () => {

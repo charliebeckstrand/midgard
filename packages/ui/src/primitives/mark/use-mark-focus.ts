@@ -19,7 +19,9 @@ function listen(doc: Document, motion: () => MarkMotion): () => void {
 	// The last input decides where a focus came from: a press of a pointer comes
 	// before the focus that it moves, and so does a key press. Tab moves the
 	// focus between the widgets of the page, and a held key repeats faster than
-	// a travel can follow, so neither roves.
+	// a travel can follow, so neither roves. A menu that keeps Tab in its rows
+	// moves the focus between them, but its Tab does not rove either, so each
+	// Tab shows the ring at once.
 	const handlePointerDown = () => {
 		state.roving = false
 	}
