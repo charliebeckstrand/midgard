@@ -15,9 +15,10 @@ import { sampleMotionFrames } from '../helpers/motion-frame'
 const TITLES = ['Account', 'Profile', 'Confirm']
 
 /**
- * The reach of a hit test past the start edge of a box, in px. Chromium takes a point less
- * than 1 px before the left edge of a box as a point in the box, also where the edge is on a
- * whole px. Thus a probe stays this far from the box of each step.
+ * The margin of a probe from the edge of a box, in px. Chromium takes a point less than 1 px
+ * before the left edge of a box as a point in the box, also where the edge is on a whole px.
+ * Thus a probe stays this far from each edge that decides the result: outside the box of each
+ * step, and inside the mark.
  */
 const HIT_EDGE = 1
 
@@ -40,7 +41,7 @@ function Checkout({ start }: { start: number }) {
 	)
 }
 
-/** One frame of the travel: whether the mark travels, and the element on top at the number of the step that it left. */
+/** One frame of the travel: whether the mark travels, whether it covers the probe of the case, and the element on top at the probe. */
 type Sample = { traveling: boolean; covers: boolean; top: Element | null }
 
 /**
@@ -136,6 +137,8 @@ describe('Stepper: the stacking of the mark that travels', () => {
 				left: Math.max(line.left, before.right) + HIT_EDGE,
 				right: Math.min(line.right, after.left) - HIT_EDGE,
 			}
+
+			if (gap.left >= gap.right) throw new Error('no part of the separator between the step boxes')
 
 			const sample = await sampleMotionFrames(
 				(): Sample => {
