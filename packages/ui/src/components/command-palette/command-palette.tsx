@@ -1,7 +1,6 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useMemo } from 'react'
 import {
 	defaultKeybindingsHandlerIgnore,
@@ -13,7 +12,6 @@ import { useKeybindings } from '../../hooks/use-keybindings'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
-import { useMarkCursor } from '../../primitives/mark/use-mark-cursor'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { useQueryValue } from '../../primitives/query/use-query-value'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
@@ -232,10 +230,6 @@ export function CommandPalette({
 		virtualSources,
 	} = useCommandPaletteState({ open, query: queryProp, onQueryChange, onActiveChange })
 
-	const attachCursor = useMarkCursor()
-
-	const attachRows = useComposedRefs(attachList, attachCursor)
-
 	const triggerBindings = useMemo<KeybindingsMap>(() => {
 		if (triggerShortcut === false) return {}
 
@@ -309,12 +303,11 @@ export function CommandPalette({
 						    between the rows, keeps the focus on the input, as a row does. */}
 						<DialogBody onMouseDown={keepInputFocus} className={results.base}>
 							<div
-								ref={attachRows}
+								ref={attachList}
 								id={listboxId}
 								role="listbox"
 								aria-label={placeholder}
 								data-slot="command-palette-list"
-								className={results.list}
 							>
 								<VirtualItemSourceContext value={virtualSources}>
 									{children}
