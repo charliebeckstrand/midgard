@@ -7,10 +7,10 @@ import {
 	useState,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { axisIntent } from '../../primitives/touch/axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { clamp } from '../../utilities/clamp'
 import { getScroller } from '../../utilities/get-scroller'
@@ -45,7 +45,8 @@ function pressedInput(event: ReactPointerEvent<HTMLElement>): HTMLElement | null
 
 /**
  * Whether a box around `start` scrolls along the inline axis now. A sideways
- * swipe on the switch then belongs to that box, except on the thumb.
+ * swipe of a finger on the switch then belongs to that box, except on the
+ * thumb.
  */
 function inInlineScroller(start: HTMLElement | null): boolean {
 	const options = { inline: true, overflowing: true }
@@ -83,14 +84,13 @@ type Press = {
 
 /**
  * The props of the element that holds a switch track and its inputs: the
- * pointer handlers of the drag, the `ref` that looks for a scroller around it, and
- * `data-swipe` while a sideways swipe anywhere on it drags the thumb.
+ * pointer handlers of the drag, and the `ref` that looks for a scroller around
+ * it.
  *
  * @internal
  */
 export type SwitchDragProps = {
 	ref: (node: HTMLElement | null) => void
-	'data-swipe': '' | undefined
 	onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
 	onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void
 	onPointerUp: (event: ReactPointerEvent<HTMLElement>) => void
@@ -107,25 +107,28 @@ export type SwitchDragProps = {
  * The thumb is a `Mark` in the box of its stop. The stops are one thumb wide
  * and touch, so the thumb moves by its own width from one stop to the next.
  *
- * A press anywhere on the host can drag. It is a drag when it moves along the
- * inline axis more than along the block axis, past {@link TOUCH_TAP_THRESHOLD}.
- * A press that stays in that distance is a tap, and a press that moves more
- * along the block axis is not a drag. The hook sets nothing for either, so the
- * click of the platform toggles the switch, and a swipe along the block axis
- * scrolls the page. The thumb of a mouse press follows it from 3 px, so the
- * drag is fluid, and the release of a tap puts the thumb back at its stop. The host
- * gives itself `touch-action: pan-y` while `data-swipe` is set, so the browser
- * keeps each sideways move of a finger for the drag. The stop of the thumb
- * (`data-grip`) takes no pan, so the browser cannot cancel a drag that starts
- * on the thumb. A swipe that starts on the thumb thus does not scroll the page.
+ * A press anywhere on the host can drag. Its intent comes from `axisIntent`:
+ * it is a drag when it moves along the inline axis more than along the block
+ * axis, past {@link TOUCH_TAP_THRESHOLD}. A press that stays in that distance
+ * is a tap, and a press that moves more along the block axis is not a drag.
+ * The hook sets nothing for either, so the click of the platform toggles the
+ * switch, and a swipe along the block axis scrolls the page. The thumb of a
+ * mouse press follows it from 3 px, so the drag is fluid, and the release of
+ * a tap puts the thumb back at its stop.
+ *
+ * While `swipe` is true, the host takes the touch rule of
+ * `hannou.drag.horizontal`. The browser then gives a swipe along the block
+ * axis to the page with the same test, before the drag can start, and keeps
+ * each sideways swipe for the drag. The stop of the thumb (`data-grip`) takes
+ * the same rule at all times.
  *
  * In a box that scrolls along the inline axis, such as a wide table, a sideways
- * swipe of a finger or a pen must scroll the box. There the hook clears
- * `data-swipe`, and only such a press on the thumb drags. A mouse does not
- * scroll a box by a drag, so a mouse press drags from each part of the host.
- * The hook looks for such a box when it mounts and at each press. The browser
- * reads `touch-action` before the press, so a box that starts to scroll
- * sideways after the mount gets the correct pan from the second press.
+ * swipe of a finger or a pen must scroll the box. There `swipe` is false: the
+ * host keeps each pan, and only such a press on the thumb drags. A mouse does
+ * not scroll a box by a drag, so a mouse press drags from each part of the
+ * host. The hook looks for such a box when it mounts and at each press. The
+ * browser reads `touch-action` before the press, so a box that starts to
+ * scroll sideways after the mount gets the correct pan from the second press.
  *
  * During a drag the thumb follows the pointer along the inline axis, inside the
  * track, and the host captures the pointer. On the release, `onDrop` gets the
@@ -150,7 +153,7 @@ export type SwitchDragProps = {
  * @param options.stops - The number of stops.
  * @param options.live - Whether a press can move the thumb. A disabled or read-only switch is not live.
  * @param options.onDrop - Sets the stop of a drag that ends.
- * @returns The `ref` and the `key` of the `Mark`, and the props of the host.
+ * @returns The `ref` and the `key` of the `Mark`, whether a sideways swipe anywhere on the host drags (`swipe`), and the props of the host.
  * @internal
  */
 export function useSwitchDrag({
@@ -273,13 +276,16 @@ export function useSwitchDrag({
 	 * the thumb follows the press now.
 	 */
 	function startFollow(press: Press, event: ReactPointerEvent<HTMLElement>): boolean {
-		const across = Math.abs(event.clientX - press.x)
+		const intent = axisIntent(
+			press,
+			{ x: event.clientX, y: event.clientY },
+			'horizontal',
+			press.slop,
+		)
 
-		const along = Math.abs(event.clientY - press.y)
+		if (intent === 'press') return false
 
-		if (Math.max(across, along) <= press.slop) return false
-
-		if (along >= across) {
+		if (intent === 'pan') {
 			end()
 
 			return false
@@ -375,7 +381,6 @@ export function useSwitchDrag({
 
 	const hostProps: SwitchDragProps = {
 		ref: attach,
-		'data-swipe': dataAttr(live && swipe),
 		onPointerDown,
 		onPointerMove,
 		onPointerUp,
@@ -385,5 +390,5 @@ export function useSwitchDrag({
 		onClickCapture,
 	}
 
-	return { markRef, markKey, hostProps }
+	return { markRef, markKey, swipe: live && swipe, hostProps }
 }

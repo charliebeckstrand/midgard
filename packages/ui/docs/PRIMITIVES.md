@@ -70,7 +70,7 @@ import { TouchTarget } from 'ui/primitives/touch'
 | Primitive | Summary | Key exports |
 |---|---|---|
 | `motion` | The root of each library part that animates with Motion. `MotionRoot` loads the features in a chunk and bridges reduced motion. `motion/context` and `motion/motion-elements` hold the internal parts. | `MotionRoot`; `ReducedMotionContext`, `useReducedMotionSetting`, `MotionFeaturesContext`, `MotionHeightContext`, `useMotionHeightHost`, `MotionHeightHost` (`@internal`) |
-| `touch` | Floors the hit target to WCAG pointer minimums (24px fine / 44px coarse) with no change to the layout. The touch utilities are in `core/touch`. `useTouchHold` and `useTouchTap` are internal. | `TouchTarget` |
+| `touch` | Floors the hit target to WCAG pointer minimums (24px fine / 44px coarse) with no change to the layout. The touch utilities are in `core/touch`. `useTouchHold`, `useTouchTap`, and `axisIntent` (the intent of a one-axis drag) are internal. | `TouchTarget` |
 
 ---
 

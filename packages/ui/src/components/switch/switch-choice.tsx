@@ -119,9 +119,8 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * moves more across the track than along the block axis drags the thumb, in
  * either direction, and the release sets the position that the thumb is
  * nearest to. A press that moves less is a click, and a swipe along the block
- * axis scrolls the page, unless it starts on the thumb. In a box that scrolls
- * sideways, a finger drags only from the thumb, so a sideways swipe off the
- * thumb scrolls the box.
+ * axis scrolls the page. In a box that scrolls sideways, a finger drags only
+ * from the thumb, so a sideways swipe off the thumb scrolls the box.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
@@ -211,7 +210,7 @@ export function SwitchChoice<T extends string = string>({
 
 	const values: readonly (T | null)[] = [start.value, null, end.value]
 
-	const { markRef, markKey, hostProps } = useSwitchDrag({
+	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
 		stop: POSITIONS.indexOf(position),
 		stops: POSITIONS.length,
 		live,
@@ -240,7 +239,7 @@ export function SwitchChoice<T extends string = string>({
 				key={at}
 				data-slot="switch-choice-zone"
 				data-grip={dataAttr(position === at)}
-				className={k().choice.zone}
+				className={k({ grip: position === at }).choice.zone}
 			>
 				<input
 					// The off radio carries the reset, because it renders in each state.
@@ -315,7 +314,7 @@ export function SwitchChoice<T extends string = string>({
 				data-slot="switch-choice-track"
 				data-position={position}
 				data-static={dataAttr(!live)}
-				className={k().choice.track}
+				className={k({ swipe }).choice.track}
 				{...hostProps}
 			>
 				{zone('start', start.value)}

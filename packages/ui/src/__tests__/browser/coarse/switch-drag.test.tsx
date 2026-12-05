@@ -5,8 +5,8 @@ import { frames, getSlot, renderUI, screen } from '../../helpers'
 
 /**
  * A swipe of a Switch and of a SwitchChoice with a finger. The switch keeps only the pans along
- * the block axis (`touch-action: pan-y`), so the browser leaves a sideways swipe anywhere on it to
- * the drag, and the release sets the stop nearest to the thumb. A tap still toggles. A swipe
+ * the block axis (`hannou.drag.horizontal`), so the browser leaves a sideways swipe anywhere on
+ * it to the drag, the thumb included, and the release sets the stop nearest to the thumb. A tap still toggles. A swipe
  * along the block axis is the page's scroll, and in a box that scrolls sideways, a swipe that
  * starts off the thumb is the scroll of that box, so each sets nothing. The mouse half is in `browser/switch-drag.test.tsx`.
  *
@@ -87,6 +87,52 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 		expect(getSlot<HTMLInputElement>(container, 'switch').checked).toBe(false)
 
 		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('scrolls the box around the switch on a vertical swipe that starts on the thumb', async () => {
+		const onChange = vi.fn()
+
+		renderUI(
+			<div data-testid="scroller" className="h-40 overflow-y-auto">
+				<div className="h-[600px] p-4">
+					<Switch aria-label="Notify" onChange={onChange} />
+				</div>
+			</div>,
+		)
+
+		const scroller = screen.getByTestId('scroller')
+
+		// The finger lands on the thumb, at the inline start, and swipes up.
+		await commands.swipeTouch(SWITCH, { x: 0.25, y: 0.5 }, [
+			{ x: 0.25, y: -1 },
+			{ x: 0.25, y: -3 },
+			{ x: 0.25, y: -5 },
+		])
+
+		await expect.poll(() => scroller.scrollTop).toBeGreaterThan(0)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('keeps dragging a swipe that starts sideways and then turns along the block axis', async () => {
+		const { container } = renderUI(
+			<div className="h-40 overflow-y-auto">
+				<div className="h-[600px] p-4">
+					<Switch aria-label="Notify" />
+				</div>
+			</div>,
+		)
+
+		await commands.swipeTouch(SWITCH, { x: 0.25, y: 0.5 }, [
+			{ x: 0.5, y: 0.5 },
+			{ x: 0.7, y: 0.6 },
+			{ x: 0.8, y: 2 },
+			{ x: 0.85, y: 4 },
+		])
+
+		await frames()
+
+		expect(getSlot<HTMLInputElement>(container, 'switch').checked).toBe(true)
 	})
 
 	it('leaves a sideways swipe that starts off the thumb to the box that scrolls around the switch', async () => {

@@ -359,7 +359,7 @@ describe('Switch thumb drag (real browser)', () => {
 
 		if (!on) throw new Error('the switch has no stops')
 
-		expect(getSlot(container, 'control')).toHaveAttribute('data-swipe')
+		expect(getComputedStyle(getSlot(container, 'control')).touchAction).toBe('pan-y pinch-zoom')
 
 		// The press lands on the empty end stop, and the thumb follows the move from there.
 		await dragAcross(center(on), [center(on).x + on.getBoundingClientRect().width])
@@ -384,7 +384,7 @@ describe('Switch thumb drag (real browser)', () => {
 
 		if (!off || !on) throw new Error('the switch has no stops')
 
-		expect(getSlot(container, 'control')).not.toHaveAttribute('data-swipe')
+		expect(getComputedStyle(getSlot(container, 'control')).touchAction).toBe('auto')
 
 		// The id of the mouse, which can take a capture, with the type of a finger.
 		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }

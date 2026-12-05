@@ -67,9 +67,8 @@ export type SwitchProps = SwitchVariants & {
  * the release sets the state of the end that the thumb is nearer to. The
  * change fires as a click of the input, so `onClick` and `onChange` see it as
  * they see a click. A press that moves less is a click, and a swipe along the
- * block axis scrolls the page, unless it starts on the thumb. In a box that
- * scrolls sideways, a finger drags only from the thumb, so a sideways swipe
- * off the thumb scrolls the box.
+ * block axis scrolls the page. In a box that scrolls sideways, a finger drags
+ * only from the thumb, so a sideways swipe off the thumb scrolls the box.
  */
 export function Switch({
 	className,
@@ -144,7 +143,7 @@ export function Switch({
 	// A drag sets its end through a click of the input, so the change is the
 	// change of a click: the read-only undo, a canceled click, and the bound
 	// field each apply.
-	const { markRef, markKey, hostProps } = useSwitchDrag({
+	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
 		stop: on ? 1 : 0,
 		stops: 2,
 		live: !resolvedDisabled && !resolvedReadOnly,
@@ -184,7 +183,7 @@ export function Switch({
 			data-mark-group=""
 			hidden={hidden}
 			style={style}
-			className={cn(k({ color }).base, className)}
+			className={cn(k({ color, swipe }).base, className)}
 			{...hostProps}
 		>
 			<TouchTarget>

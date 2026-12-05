@@ -1,0 +1,92 @@
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
+import { hannou } from '../../recipes/kiso'
+import { srcDir, srcRelative } from '../helpers/walk-source'
+
+// Touch-axis boundary.
+//
+// A surface that a finger drags along one axis keeps the pan of the other axis
+// (`hannou.drag`), so a swipe along that axis scrolls the page from each part of
+// the surface. `touch-none` takes each pan, so a swipe that starts on the
+// surface scrolls nothing. Only a surface that drags along both axes, or a
+// surface that must stop each pan for another reason, takes it.
+//
+// No file but `recipes/kiso/hannou/cursor.ts` (`grab.default`, for a drag along
+// both axes) spells `touch-none`, except the files below, each with its reason.
+// A one-axis surface in the list moves to `hannou.drag` in its own change, and
+// then leaves the list.
+
+// Every layer that spells Tailwind classes.
+const SCAN_ROOTS = [
+	join(srcDir, 'recipes'),
+	join(srcDir, 'components'),
+	join(srcDir, 'modules'),
+	join(srcDir, 'primitives'),
+	join(srcDir, 'layouts'),
+	join(srcDir, 'hooks'),
+	join(srcDir, 'structure'),
+].filter((root) => existsSync(root))
+
+/** The one file that spells `touch-none` for a drag along both axes. */
+const HOME = 'recipes/kiso/hannou/cursor.ts'
+
+const EXEMPT: Record<string, string> = {
+	'modules/map/map-frame.tsx': 'The map pans and zooms along both axes.',
+	'recipes/kata/map.ts': 'The inset map takes a drag along both axes.',
+	'recipes/kata/signature-pad.ts': 'A signature is a stroke along both axes.',
+	'primitives/overlay/overlay.tsx':
+		'Not a drag: a modal overlay stops the pan of the page under it.',
+	'recipes/kata/color-panel.ts':
+		'The area drags along both axes. The hue and alpha tracks drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/lightbox.ts':
+		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
+	'recipes/kata/resizable.ts': 'One axis: moves to `hannou.drag`.',
+	'recipes/kata/grid.ts': 'The column resize handle drags along one axis: moves to `hannou.drag`.',
+	'recipes/kata/pdf-viewer.ts':
+		'The rail resize handle drags along one axis: moves to `hannou.drag`.',
+	'recipes/kata/textarea.ts': 'The resize grip drags along one axis: moves to `hannou.drag`.',
+	'recipes/kata/dashboard.ts':
+		'The resize edges of a tile: move to `hannou.drag` where an edge drags along one axis.',
+}
+
+describe('touch-axis boundary', () => {
+	it('spells touch-none only in hannou, or in a listed file', () => {
+		const found = new Set<string>()
+
+		for (const root of SCAN_ROOTS) {
+			walkSource(root, (path, source) => {
+				if (!/\.(?:tsx?|mts|cts)$/.test(path)) return
+
+				const rel = srcRelative(path)
+
+				if (rel === HOME) return
+
+				// Prose that names the class is not a use of it.
+				if (/\btouch-none\b/.test(stripSourceComments(source))) found.add(rel)
+			})
+		}
+
+		const violations = [...found].filter((rel) => !(rel in EXEMPT))
+
+		expect(
+			violations,
+			`files spelling touch-none (a one-axis drag spreads \`hannou.drag\`, a two-axis drag \`hannou.grab.default\`):\n  ${violations.join('\n  ')}`,
+		).toEqual([])
+
+		const stale = Object.keys(EXEMPT).filter((rel) => !found.has(rel))
+
+		expect(
+			stale,
+			`exemptions that spell no touch-none now (remove them):\n  ${stale.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('keeps the pan of the other axis and the pinch zoom in hannou.drag', () => {
+		expect(hannou.drag.horizontal).toEqual(['touch-pan-y', 'touch-pinch-zoom'])
+
+		expect(hannou.drag.vertical).toEqual(['touch-pan-x', 'touch-pinch-zoom'])
+	})
+})
