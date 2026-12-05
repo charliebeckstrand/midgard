@@ -261,9 +261,13 @@ function problemsAt(chart: CartesianSource, data: Data, drawing: CartesianDrawin
 		]
 	}
 
+	// A value axis with no labels gives its row to the plot.
+	const emptyRow = !drawing.valueAxisLabels.y && plot.y + plot.height < drawing.height
+
 	return [
 		...columnProblems(band, plot.x - GUTTER_GAP, plot.x - GUTTER_GAP),
 		...rowProblems(value, width),
+		...(emptyRow ? ['keeps an empty value row'] : []),
 		...(data.kind === 'names'
 			? nameProblems(
 					band.map((tick) => tick.label),

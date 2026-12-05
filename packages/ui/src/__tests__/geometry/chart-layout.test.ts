@@ -296,7 +296,7 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueFit).toBeDefined()
 	})
 
-	it('draws no value labels, and keeps the ticks, where no count clears', () => {
+	it('draws no value labels, keeps the ticks, and gives back the row, where no count clears', () => {
 		const layout = horizontal({ ...base, frameWidth: 120, value: { ...value, title: 'Revenue' } })
 
 		expect(layout.valueTicks.length).toBeGreaterThan(0)
@@ -306,6 +306,8 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueFit).toBeUndefined()
 
 		expect(layout.titles).toEqual([])
+
+		expect(layout.plot.y + layout.plot.height).toBe(300)
 	})
 })
 
