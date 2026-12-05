@@ -28,6 +28,8 @@ import {
 	type ChartTextCut,
 	gutterLabelRoom,
 	labelFit,
+	rowFit,
+	VALUE_FIT,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -39,7 +41,12 @@ import {
 	valueScale,
 } from './chart-scale'
 import { categoryStops } from './chart-snap'
-import { estimateTextFit, type TextWidth } from './chart-text-width'
+import {
+	estimateTextFit,
+	type TextWidth,
+	TICK_TEXT_STYLE,
+	tableTextWidth,
+} from './chart-text-width'
 import { type ChartPolicy, tickHeight, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
@@ -240,6 +247,12 @@ export type CartesianLayout = {
 	 * band row does not draw.
 	 */
 	bandFit: ChartLabelFit | undefined
+	/**
+	 * The fit of the value labels ({@link VALUE_FIT}), or `undefined` where a
+	 * horizontal value axis finds no tick count whose labels clear each other
+	 * in their row. The value axes then draw no labels.
+	 */
+	valueFit: ChartLabelFit | undefined
 	/** Each category's band center: the crosshair's and tooltip's band snap. */
 	bandPositions: number[]
 	/** Per category, the visible series' value-axis positions: the value crosshair's snap targets. */
@@ -916,6 +929,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		valueAxisLabels,
 		bandTicks: fittedTicks(labelTicks, bandFit),
 		bandFit,
+		valueFit: VALUE_FIT,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// A rotated title in each titled value gutter, and the band title under its labels.
@@ -981,6 +995,34 @@ export function valueAxisRange(probes: ValueAxisProbe[], span: [number, number])
 		to - Math.max(...live.map((probe) => half(probe.ticks.at(-1) as number, probe.format)))
 
 	return insetFrom < insetTo ? [insetFrom, insetTo] : span
+}
+
+/** The width of a tick label as it draws, from the table of text widths. @internal */
+export const tickLabelWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
+/**
+ * The value axes at the largest tick target, from `target` down to 1, whose
+ * labels clear each other in their row ({@link rowFit}), or `undefined` where
+ * no target clears. An axis that draws no labels has nothing to clear.
+ *
+ * @internal
+ */
+function clearValueAxes(
+	axesAt: (target: number) => ValueAxes,
+	target: number,
+	labels: Record<ChartValueAxisId, boolean>,
+): ValueAxes | undefined {
+	for (let next = target; next >= 1; next--) {
+		const placed = axesAt(next)
+
+		const y = !labels.y || rowFit(placed.valueTicks, tickLabelWidth)
+
+		const y2 = !labels.y2 || rowFit(placed.value2Ticks, tickLabelWidth)
+
+		if (y && y2) return placed
+	}
+
+	return undefined
 }
 
 /**
@@ -1079,12 +1121,6 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	const span = valueExtent('horizontal', plot)
 
-	// Only an axis with labels has end labels to clear the frame.
-	const probes = [
-		valueAxisLabels.y ? valueProbe : null,
-		valueAxisLabels.y2 ? value2Probe : null,
-	].filter((probe) => probe !== null)
-
 	// Without the axis chrome the marks border the frame directly, so both layouts
 	// reserve the widest mark's painted reach on every plot edge: here the value
 	// axis runs across and the band down, the transpose of the vertical layout's.
@@ -1092,13 +1128,29 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	// The value labels center on their ticks, so without axes there is nothing to
 	// reserve for and the scales fill the whole span, less the marks' own reach.
-	const range = axes ? valueAxisRange(probes, span) : markInsetRange(span, markPad)
+	// Only an axis with labels has end labels to clear the frame. The end labels
+	// change with the tick count, so the range insets at each target.
+	const axesAt = (target: number) => {
+		const probes = [
+			valueAxisLabels.y ? buildProbe(input.value, target, input.zeroBaseline) : null,
+			valueAxisLabels.y2 ? buildProbe(input.value2, target, input.zeroBaseline) : null,
+		].filter((probe) => probe !== null)
 
-	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(
-		input,
-		range,
-		frame.policy.tickTarget,
-	)
+		const range = axes ? valueAxisRange(probes, span) : markInsetRange(span, markPad)
+
+		return buildValueAxes(input, range, target)
+	}
+
+	// The value labels share a row, so they thin to fewer ticks until they clear
+	// each other, as the x labels of a point chart do. Where no count clears, the
+	// value axes keep the ticks of the policy and draw no labels, and their rows
+	// stay empty.
+	const cleared = clearValueAxes(axesAt, frame.policy.tickTarget, valueAxisLabels)
+
+	const { valueScale, value2Scale, valueTicks, value2Ticks } =
+		cleared ?? axesAt(frame.policy.tickTarget)
+
+	const valueLabels = cleared ? valueAxisLabels : { y: false, y2: false }
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
 
@@ -1115,15 +1167,16 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		value2Baseline: getZero(value2Scale, valueScale, plot.x),
 		valueTicks,
 		value2Ticks,
-		valueAxisLabels,
+		valueAxisLabels: valueLabels,
 		bandTicks: drawn ? bandTicks.map((tick) => ({ ...tick, label: drawn(tick.label) })) : bandTicks,
 		bandFit,
+		valueFit: cleared ? VALUE_FIT : undefined,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// The value titles under the bottom axis and over the top one, and the band
 		// title rotated in the far-left gutter, past its labels.
 		titles: axisTitles(
-			[...valueTitles(input, valueAxisLabels, ['bottom', 'top']), ['left', bandTitle]],
+			[...valueTitles(input, valueLabels, ['bottom', 'top']), ['left', bandTitle]],
 			plot,
 			width,
 		),

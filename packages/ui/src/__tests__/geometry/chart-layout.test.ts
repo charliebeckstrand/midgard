@@ -16,6 +16,7 @@ import {
 	TICK_CHAR_WIDTH,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
+import { rowFit } from '../../modules/chart/engine/chart-label-fit'
 import {
 	axisTitleAt,
 	bandLabelRoom,
@@ -24,6 +25,7 @@ import {
 	horizontalLayout,
 	type LayoutFrame,
 	markReach,
+	tickLabelWidth,
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
@@ -259,6 +261,51 @@ describe('horizontalLayout value bands', () => {
 		expect(layout.plot.y + layout.plot.height).toBe(300)
 
 		expect(layout.plot.y).toBe(PLOT_TOP_PAD + X_AXIS_HEIGHT)
+	})
+})
+
+describe('horizontalLayout value labels', () => {
+	const value = {
+		domainValues: [0, 1_200_000],
+		format: (tick: number) => `$${tick.toLocaleString('en-US')}`,
+	}
+
+	const base: LayoutCase = { ...input(300), tickTarget: 6, value }
+
+	it('keeps the tick target where the labels clear', () => {
+		const layout = horizontal({ ...base, frameWidth: 1200 })
+
+		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(6)
+
+		expect(layout.valueFit).toBeDefined()
+	})
+
+	it('takes fewer ticks until the labels clear each other in their row', () => {
+		const wide = horizontal({ ...base, frameWidth: 1200 })
+
+		const layout = horizontal({ ...base, frameWidth: 260 })
+
+		expect(layout.valueTicks.length).toBeLessThan(wide.valueTicks.length)
+
+		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(2)
+
+		expect(rowFit(layout.valueTicks, tickLabelWidth)).toBeDefined()
+
+		expect(layout.valueAxisLabels.y).toBe(true)
+
+		expect(layout.valueFit).toBeDefined()
+	})
+
+	it('draws no value labels, and keeps the ticks, where no count clears', () => {
+		const layout = horizontal({ ...base, frameWidth: 120, value: { ...value, title: 'Revenue' } })
+
+		expect(layout.valueTicks.length).toBeGreaterThan(0)
+
+		expect(layout.valueAxisLabels.y).toBe(false)
+
+		expect(layout.valueFit).toBeUndefined()
+
+		expect(layout.titles).toEqual([])
 	})
 })
 

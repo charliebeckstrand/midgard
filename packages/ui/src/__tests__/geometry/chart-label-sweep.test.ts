@@ -45,6 +45,13 @@ const SWEEP_MAX = 1200
 /** The height of a box at a width: the 16:9 ratio of a chart by default. */
 const heightAt = (width: number) => Math.round((width * 9) / 16)
 
+/** The boxes of a sweep: the ratio, a tall box, and a short box. */
+const BOXES: [string, (width: number) => number][] = [
+	['the ratio', heightAt],
+	['a tall', () => 480],
+	['a short', () => 120],
+]
+
 /** The widths of the tick text, as the table gives them. */
 const tickWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
 
@@ -135,9 +142,13 @@ function source(data: Data, orientation: ChartOrientation): CartesianSource {
 	}
 }
 
-/** The drawing at a width, at the height of the ratio. */
-function drawingAt(chart: CartesianSource, width: number): CartesianDrawing {
-	const height = heightAt(width)
+/** The drawing at a width, at the height of the box at that width. */
+function drawingAt(
+	chart: CartesianSource,
+	width: number,
+	boxHeight: (width: number) => number,
+): CartesianDrawing {
+	const height = boxHeight(width)
 
 	return tableDrawing(chart, { width, height, policy: chartPolicy(width, height) })
 }
@@ -253,39 +264,40 @@ function problemsAt(chart: CartesianSource, data: Data, drawing: CartesianDrawin
 }
 
 describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (orientation) => {
-	it.each(DATA.map((data) => [data.name, data] as const))(
-		'draws usable %s labels at each width',
-		(_, data) => {
-			const chart = source(data, orientation)
+	it.each(
+		DATA.flatMap((data) =>
+			BOXES.map(([box, boxHeight]) => [data.name, box, data, boxHeight] as const),
+		),
+	)('draws usable %s labels at each width of %s box', (_, _box, data, boxHeight) => {
+		const chart = source(data, orientation)
 
-			const problems: string[] = []
+		const problems: string[] = []
 
-			let rank = Number.POSITIVE_INFINITY
+		let rank = Number.POSITIVE_INFINITY
 
-			for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
-				const drawing = drawingAt(chart, width)
+		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
+			const drawing = drawingAt(chart, width, boxHeight)
 
-				for (const problem of problemsAt(chart, data, drawing))
-					problems.push(`${width}px: ${problem}`)
+			for (const problem of problemsAt(chart, data, drawing))
+				problems.push(`${width}px: ${problem}`)
 
-				// A row of labels takes height, and a gutter takes width.
-				const sides =
-					orientation === 'horizontal'
-						? { x: width, y: drawing.height }
-						: { x: drawing.height, y: width }
+			// A row of labels takes height, and a gutter takes width.
+			const sides =
+				orientation === 'horizontal'
+					? { x: width, y: drawing.height }
+					: { x: drawing.height, y: width }
 
-				const order = labelOrder({ x: data.kind, y: 'ordered' }, sides)
+			const order = labelOrder({ x: data.kind, y: 'ordered' }, sides)
 
-				const at = order.indexOf(labeledAxes(drawing))
+			const at = order.indexOf(labeledAxes(drawing))
 
-				if (at > rank) problems.push(`${width}px: moves back to ${labeledAxes(drawing)}`)
+			if (at > rank) problems.push(`${width}px: moves back to ${labeledAxes(drawing)}`)
 
-				rank = Math.min(rank, at)
-			}
+			rank = Math.min(rank, at)
+		}
 
-			expect(problems.slice(0, 12)).toEqual([])
-		},
-	)
+		expect(problems.slice(0, 12)).toEqual([])
+	})
 })
 
 describe('point chart label sweep', () => {

@@ -240,9 +240,11 @@ export function labelAxes(
 }
 
 /**
- * The fit of the labels of a value axis whose ticks keep the gap of their
- * axis: each tick, whole. A vertical value axis drops ticks until its labels
- * clear each other, so its labels always fit.
+ * The fit of the labels of a value axis whose ticks clear each other: each
+ * tick, whole. A vertical value axis drops ticks until its labels keep their
+ * gap, so its labels always fit. A horizontal value axis drops ticks until its
+ * labels clear each other in their row ({@link rowFit}), and has no fit where
+ * no tick count clears.
  *
  * @internal
  */
