@@ -103,7 +103,7 @@ export type SectorBaseProps<T> = ChartBaseProps<T> & {
 	 * with it too, rather than leaving the labels' margin empty on every side.
 	 * Unlike segment labels these name the slice, so they read without the
 	 * legend. A label column on each side is 120 px wide, and a longer name is
-	 * cut with an ellipsis. On a plot narrower than 480 px the callouts drop,
+	 * cut with an ellipsis. On a plot narrower than 512 px the callouts drop,
 	 * because the columns would cut most names: the pie then fills its box, and
 	 * the legend names the slices. They also drop where they would starve the
 	 * pie to the spark floor. The share is read from the tooltip and table

@@ -7,6 +7,7 @@
 import { clamp } from '../../../../utilities/clamp'
 import { coord } from '../chart-coords'
 import type { TextWidth } from '../chart-text-width'
+import { CHART_LADDER } from '../chart-tier'
 
 /** One drawable slice: its path, source index, share, and tooltip anchor. @internal */
 export type PieSlice = {
@@ -474,13 +475,16 @@ export const CALLOUT_CHAR_WIDTH = 8
 export const CALLOUT_COLUMN = 120
 
 /**
- * The narrowest frame in px that draws callouts: the two columns then take at
- * most half of the width. A narrower pie draws no callouts, and the legend
- * names its slices.
+ * The narrowest frame in px that draws callouts. It is the first step of the
+ * ladder of the chart widths ({@link CHART_LADDER}) where the two columns take
+ * at most half of the width. Thus the callouts come and go only at a step of
+ * the ladder. A narrower pie draws no callouts, and the legend names its
+ * slices.
  *
  * @internal
  */
-export const CALLOUT_MIN_WIDTH = 4 * CALLOUT_COLUMN
+export const CALLOUT_MIN_WIDTH =
+	CHART_LADDER.find((step) => step >= 4 * CALLOUT_COLUMN) ?? 4 * CALLOUT_COLUMN
 
 /**
  * The most degrees of the leader circle that one straight step of a moved

@@ -33,7 +33,7 @@ describe('pie callout labels at the spark floor (real browser)', () => {
 	)
 
 	it('draws the callouts where they fit', async () => {
-		const { container } = renderUI(pie(480))
+		const { container } = renderUI(pie(512))
 
 		await waitFor(() => expect(allBySlot(container, 'chart-slice')).toHaveLength(4))
 

@@ -79,7 +79,7 @@ describe('DonutChart', () => {
 		// callouts, leaving nothing to shift the center.
 		const shifted = renderUI(
 			chart({
-				width: 480,
+				width: 512,
 				children: <span>x</span>,
 				labels: { callouts: true },
 				data: [
