@@ -70,7 +70,9 @@ export type ChartValueLabelOptions = {
 	 * standing label, and around each point marker on it. A rule whose label finds no free spot keeps its
 	 * tooltip. A point label that meets a reference label drops. Each label has a halo in the surface color, so it
 	 * stays legible where a line or a rule crosses it. The visually-hidden reference list keeps the assistive-tech
-	 * parity either way. An object turns the labels on and sets them.
+	 * parity either way. An object turns the labels on and sets them. With it
+	 * off, a value rule on an axis that draws no tick labels still shows its
+	 * value alone (`reference`).
 	 * @defaultValue false
 	 */
 	references?: boolean | ChartReferenceLabelOptions
