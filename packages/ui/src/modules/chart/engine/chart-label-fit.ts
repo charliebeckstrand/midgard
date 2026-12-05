@@ -107,7 +107,10 @@ export function labelFit(axis: ChartLabelAxis, cut: ChartTextCut): ChartLabelFit
 
 	if (labels.length === 0) return { step: 1, width: 0 }
 
-	const widest = Math.max(...labels.map((label) => cut(label, Number.POSITIVE_INFINITY).width))
+	const widest = labels.reduce(
+		(max, label) => Math.max(max, cut(label, Number.POSITIVE_INFINITY).width),
+		0,
+	)
 
 	const footprint = across === undefined ? widest + GUTTER_GAP : BAND_LABEL_HEIGHT
 

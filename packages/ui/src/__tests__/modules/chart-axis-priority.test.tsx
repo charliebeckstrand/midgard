@@ -119,6 +119,32 @@ describe('axes priority', () => {
 		expect(labeled(container)).toEqual({ x: true, y: true })
 	})
 
+	it.each([
+		['numbers', (year: number) => year],
+		['number text', (year: number) => String(year)],
+	])('thins a year axis of %s, as its labels are ordered', (_, toYear) => {
+		const years = Array.from({ length: 60 }, (_, index) => ({
+			year: toYear(1965 + index),
+			sales: 100 + index,
+		}))
+
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Sales by year"
+				data={years}
+				width={480}
+				height={240}
+				series={[{ xKey: 'year', yKey: 'sales', yName: 'Sales' }]}
+			/>,
+		)
+
+		const ticks = axisLabels(container, 'chart-axis-x')
+
+		expect(ticks.length).toBeGreaterThan(1)
+
+		expect(ticks.length).toBeLessThan(years.length)
+	})
+
 	it('thins a date axis with a caller format, as its labels are ordered', () => {
 		const days = Array.from({ length: 30 }, (_, index) => ({
 			day: `2026-03-${String(index + 1).padStart(2, '0')}`,

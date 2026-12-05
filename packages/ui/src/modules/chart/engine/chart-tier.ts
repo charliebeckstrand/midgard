@@ -110,10 +110,10 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only. @internal */
+/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only for a point chart. @internal */
 export const COMPACT_WIDTH = 384
 
-/** Height below which the tier reads `compact`: labels on one axis only. @internal */
+/** Height below which the tier reads `compact`: labels on one axis only for a point chart. @internal */
 export const COMPACT_HEIGHT = 176
 
 /** Width at or above which the frame reads `expanded`: a styling label, not an anatomy change. @internal */

@@ -81,8 +81,21 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
-		ordered: timeAxis || plainDates !== null || rawValues.every(Number.isFinite),
+		ordered: timeAxis || plainDates !== null || rawValues.every(numeric),
 	}
+}
+
+/**
+ * Whether a raw category is a number: a finite number, or a text that reads
+ * as one, as a year from a CSV file does. A date text reads as a date
+ * ({@link dateCategoryFormat}), so a number text reads as a number.
+ *
+ * @internal
+ */
+function numeric(value: unknown): boolean {
+	if (typeof value === 'number') return Number.isFinite(value)
+
+	return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
 }
 
 /** The label of a date while the date text waits for hydration. @internal */
