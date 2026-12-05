@@ -2,14 +2,21 @@ import { defineKata, mode } from '../../core/recipe'
 import { kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
-const { forced } = sen
+const { focus, forced } = sen
 const { spring, duration } = ugoki
+
+/**
+ * The focus ring that a mark carries while it travels (`rideRing`). The travel
+ * gives its box, its width, and its corners in each frame.
+ */
+const ring = ['pointer-events-none absolute', ...focus.carried]
 
 export const k = defineKata(
 	{
 		// The default shape is a rounded box. A host gives its own shape with a class.
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
+		slots: { ring },
 	},
 	{
 		/**

@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { __resetLastInput, lastInput, lastInputEvent } from '../../utilities/last-input'
+import {
+	__resetLastInput,
+	lastInput,
+	lastInputEvent,
+	lastKeyTarget,
+} from '../../utilities/last-input'
 
 afterEach(__resetLastInput)
 
@@ -189,5 +194,52 @@ describe('lastInputEvent', () => {
 		document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))
 
 		expect(lastInputEvent().event).toBeNull()
+	})
+})
+
+describe('lastKeyTarget', () => {
+	it('keeps the target of the key through the click that its handler gives, until a press', () => {
+		const from = document.createElement('button')
+
+		const to = document.createElement('button')
+
+		document.body.append(from, to)
+
+		expect(lastKeyTarget()).toBeNull()
+
+		// A list that selects the item that its arrow key focuses clicks the item
+		// in the handler of the key.
+		from.addEventListener('keydown', () =>
+			to.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })),
+		)
+
+		from.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+
+		expect(lastInputEvent().event).toBeInstanceOf(MouseEvent)
+
+		expect(lastKeyTarget()).toBe(from)
+
+		to.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+		expect(lastKeyTarget()).toBeNull()
+
+		from.remove()
+
+		to.remove()
+	})
+
+	it('forgets the key on a click that its handler does not give', () => {
+		const from = document.createElement('button')
+
+		document.body.append(from)
+
+		from.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+
+		// A script or an assistive technology clicks after the key, with no press.
+		from.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+
+		expect(lastKeyTarget()).toBeNull()
+
+		from.remove()
 	})
 })

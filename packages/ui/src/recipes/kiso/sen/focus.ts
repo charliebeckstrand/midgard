@@ -9,6 +9,8 @@
  *                 against the element's own fill even when the fill IS the
  *                 accent color. That covers a solid button, a selected day,
  *                 an arbitrary-color swatch.
+ *   - `carried`   the `ring` stroke as the border of a box that a `Mark`
+ *                 moves, while it carries the focus ring of its item
  *   - `virtual`   the `ring` stroke without its `:focus-visible` gate, for
  *                 virtual-highlight models (the date picker grid) where the
  *                 marked element never holds DOM focus
@@ -164,6 +166,14 @@ export const focus = {
 		...mode('[:focus-visible>&]:outline-focus-600', 'dark:[:focus-visible>&]:outline-focus-500'),
 		'[:focus-visible>&]:focus-hue',
 	],
+	/**
+	 * The `ring` stroke as a border, on the box that a `Mark` moves while it
+	 * carries the focus ring of its item (`rideRing`). The travel gives the box
+	 * and the width in each frame, so the entry gives only the style and the
+	 * colors. Under forced colors, a mark carries no ring, so the entry needs no
+	 * fallback.
+	 */
+	carried: ['border-solid', ...mode('border-focus-600', 'dark:border-focus-500'), 'focus-hue'],
 	/**
 	 * A 2 px outline inside the box. An outline paints over the content, and it
 	 * does not move when the content of the box scrolls. It stays inside the box,
