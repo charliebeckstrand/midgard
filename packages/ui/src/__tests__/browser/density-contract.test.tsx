@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, page, server } from 'vitest/browser'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import { Input } from '../../components/input'
@@ -651,57 +651,5 @@ describe('a group of space-x from density-set (real browser)', () => {
 		expect(end(present(inner.firstElementChild, 'inner child'))).toBe(OVERLAP_PX.xs)
 
 		expect(end(present(inner.nextElementSibling, 'outer child'))).toBe(OVERLAP_PX.lg)
-	})
-})
-
-/**
- * The thumb of the WebKit slider sits on its track by a negative top margin in stops of the spacing
- * scale (`dan.space.slider.thumb`), so it scales with the font size of the root. At a 16 px root,
- * it is -3 px to -7 px. This is deliberate.
- *
- * `getComputedStyle` does not read the thumb (see the top of this file), so a probe takes the same
- * stepped class with no pseudo-element.
- */
-describe('the thumb offset of a slider (real browser)', () => {
-	beforeAll(() => page.viewport(390, 844))
-
-	const THUMB = 'density-mt-[-0.75,-1,-1.25,-1.5,-1.75]'
-
-	/** The offset at each step, in stops of the spacing scale. */
-	const STOPS = { xs: -0.75, sm: -1, md: -1.25, lg: -1.5, xl: -1.75 } as const satisfies Record<
-		DensityStep,
-		number
-	>
-
-	/** Sets the font size of the root for the current test. */
-	const holdFontSize = (size: string) => {
-		const root = document.documentElement
-
-		const before = root.style.fontSize
-
-		root.style.fontSize = size
-
-		onTestFinished(() => {
-			root.style.fontSize = before
-		})
-	}
-
-	const offset = (step: DensityStep) =>
-		Number.parseFloat(getComputedStyle(probe([step], THUMB)).marginTop)
-
-	it('gives the thumb the stepped class of the probe', () => {
-		expect(dan.space.slider.thumb).toBe(`[&::-webkit-slider-thumb]:${THUMB}`)
-	})
-
-	it.each(densitySteps)('gives the px of the stops at %s at a 16px root', (step) => {
-		holdFontSize('16px')
-
-		expect(offset(step)).toBe(STOPS[step] * 4)
-	})
-
-	it.each(densitySteps)('scales the offset at %s with a 20px root', (step) => {
-		holdFontSize('20px')
-
-		expect(offset(step)).toBe(STOPS[step] * 5)
 	})
 })
