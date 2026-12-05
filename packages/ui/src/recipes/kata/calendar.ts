@@ -111,10 +111,12 @@ export const k = defineKata(
 					// the other days and their labels paint over the mark.
 					marked: [
 						'group/day has-data-traveling:-z-1',
-						// The mark covers the inset ring of a plain day, so the focus ring of a
-						// marked day is outside the day, as on a solid day. The day keeps its
-						// colors under forced colors, so the ring takes `CanvasText` there.
-						'focus-visible:outline-solid',
+						// The focus ring of a marked day is outside the day, as on a solid day.
+						// The day drops the inset ring of a plain day in the same commit that
+						// selects it, so the ring changes one time and the mark travels into
+						// it. The day keeps its colors under forced colors, so the ring takes
+						// `CanvasText` there.
+						'focus-visible:ring-0 focus-visible:outline-solid',
 						...focus.ring,
 						'forced-colors:focus-visible:outline-[CanvasText]',
 					],
