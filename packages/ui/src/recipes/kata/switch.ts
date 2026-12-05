@@ -61,12 +61,15 @@ const track = [
 	...mode('ring-zinc-950/40', 'dark:ring-white/30'),
 ]
 
-// The grip (`data-grip`): the part under the thumb, where a drag starts. A
-// finger that swipes across it drags the thumb, and a finger that swipes along
-// the block axis scrolls the page. The browser then cancels the pointer, and
-// the thumb goes back to its stop. Each other part of the track keeps the
-// pans of the page, so a swipe there scrolls a box that scrolls sideways.
-const grip = 'data-grip:touch-pan-y'
+// The pans of a finger on a switch. While the host has `data-swipe`, a press
+// anywhere on it can drag the thumb: the host keeps only the pans along the
+// block axis, so a vertical swipe scrolls the page and a sideways swipe drags.
+// In a box that scrolls sideways, the host clears `data-swipe` and keeps each
+// pan, so a sideways swipe there scrolls the box. The grip (`data-grip`), the
+// part under the thumb, takes no pan, so a press on the thumb always drags.
+const swipe = 'data-swipe:touch-pan-y'
+
+const grip = 'data-grip:touch-none'
 
 // The thumb: the `Mark` of the stop that is on. It fills its stop, and it
 // takes the colors of the switch while the stop is on (`data-checked`). The
@@ -127,6 +130,7 @@ export const k = defineKata(
 			// The track takes the step of the nearest density scope.
 			dan.size.row,
 			dan.size.switch.width,
+			swipe,
 		],
 		color,
 		slots: {
@@ -156,6 +160,7 @@ export const k = defineKata(
 						...validation,
 						dan.size.row,
 						dan.size.switch.choice,
+						swipe,
 					],
 					/** One third of the track: the `<label>` over the radio of one position. The zone of the thumb is the grip. */
 					zone: ['relative flex-1', ...cursor, grip],

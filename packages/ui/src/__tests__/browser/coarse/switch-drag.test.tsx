@@ -4,11 +4,11 @@ import { Switch, SwitchChoice } from '../../../components/switch'
 import { frames, getSlot, renderUI, screen } from '../../helpers'
 
 /**
- * A swipe of the thumb of a Switch and of a SwitchChoice with a finger. The thumb takes a swipe
- * across it (`touch-action: pan-y`), so the browser does not take the touch, and the release
- * sets the stop nearest to the thumb. A tap still toggles. A swipe along the block axis is the
- * page's scroll, and a swipe that starts off the thumb is the scroll of the box around the
- * switch, so each sets nothing. The mouse half is in `browser/switch-drag.test.tsx`.
+ * A swipe of a Switch and of a SwitchChoice with a finger. The switch keeps only the pans along
+ * the block axis (`touch-action: pan-y`), so the browser leaves a sideways swipe anywhere on it to
+ * the drag, and the release sets the stop nearest to the thumb. A tap still toggles. A swipe
+ * along the block axis is the page's scroll, and in a box that scrolls sideways, a swipe that
+ * starts off the thumb is the scroll of that box, so each sets nothing. The mouse half is in `browser/switch-drag.test.tsx`.
  *
  * Rides the coarse instance because only a real touch through the input pipeline of the browser
  * reads `touch-action`, and can cancel the pointer or skip the click of a tap.
@@ -56,6 +56,20 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 		await frames()
 
 		expect(input.checked).toBe(true)
+	})
+
+	it('turns a switch on with a swipe that starts off the thumb', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		await commands.swipeTouch(SWITCH, { x: 0.75, y: 0.5 }, [
+			{ x: 0.9, y: 0.5 },
+			{ x: 1.1, y: 0.5 },
+			{ x: 1.3, y: 0.5 },
+		])
+
+		await frames()
+
+		expect(getSlot<HTMLInputElement>(container, 'switch').checked).toBe(true)
 	})
 
 	it('sets nothing on a swipe along the block axis', async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { Switch, SwitchChoice } from '../../components/switch'
 import { fireEvent, frames, getSlot, renderUI } from '../helpers'
@@ -7,7 +7,7 @@ import { press } from './helpers/drag'
 /**
  * A drag of the thumb of a Switch and of a SwitchChoice with a mouse. The thumb follows the
  * pointer across the track, and the release sets the stop nearest to the thumb. A press that
- * moves less than a tap does is a click, as before. The finger half is in
+ * moves less than the slop, or more along the block axis than across, is a click, as before. The finger half is in
  * `browser/coarse/switch-drag.test.tsx`.
  *
  * Rides the real browser because the claim needs a layout, a pointer capture, and the click
@@ -229,7 +229,60 @@ describe('Switch thumb drag (real browser)', () => {
 		expect(input.checked).toBe(true)
 	})
 
-	it('swallows no later click after a finger drag, which gives no click of its own', async () => {
+	it('leaves the click of a press that moves more along the block axis than across to toggle', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off] = stops(container, 'switch-stops')
+
+		if (!off) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: from.x - 15, clientY: from.y + 30 })
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: from.x - 15, clientY: from.y + 30 })
+
+		fireEvent.click(grip, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('swallows the click that a phone can give after a finger drag', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		expect(input.checked).toBe(true)
+
+		// The click goes to the element that the finger pressed, as on a phone.
+		fireEvent.click(grip, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('swallows no click from another element after a finger drag', async () => {
 		const { container } = renderUI(<Switch aria-label="Notify" />)
 
 		const input = getSlot<HTMLInputElement>(container, 'switch')
@@ -253,7 +306,7 @@ describe('Switch thumb drag (real browser)', () => {
 
 		expect(input.checked).toBe(true)
 
-		// A click that comes with no press in the switch, such as the click that a label sends.
+		// A click that is not the click of the press, such as the click that a label sends.
 		fireEvent.click(input, { detail: 1 })
 
 		expect(input.checked).toBe(false)
@@ -292,10 +345,35 @@ describe('Switch thumb drag (real browser)', () => {
 		fireEvent.pointerUp(grip, { ...MOUSE, clientX: to, clientY: from.y })
 	})
 
-	it('starts no drag from a press off the thumb, and the click of that press toggles', async () => {
+	it('drags from a press anywhere on the switch, off the thumb too', async () => {
 		const onChange = vi.fn()
 
 		const { container } = renderUI(<Switch aria-label="Notify" onChange={onChange} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [, on] = stops(container, 'switch-stops')
+
+		if (!on) throw new Error('the switch has no stops')
+
+		expect(getSlot(container, 'control')).toHaveAttribute('data-swipe')
+
+		// The press lands on the empty end stop, and the thumb follows the move from there.
+		await dragAcross(center(on), [center(on).x + on.getBoundingClientRect().width])
+
+		expect(input.checked).toBe(true)
+
+		expect(onChange).toHaveBeenCalledOnce()
+	})
+
+	it('drags only from the thumb in a box that scrolls sideways', async () => {
+		const { container } = renderUI(
+			<div className="w-16 overflow-x-auto">
+				<div className="flex w-96 p-1">
+					<Switch aria-label="Notify" />
+				</div>
+			</div>,
+		)
 
 		const input = getSlot<HTMLInputElement>(container, 'switch')
 
@@ -303,16 +381,88 @@ describe('Switch thumb drag (real browser)', () => {
 
 		if (!off || !on) throw new Error('the switch has no stops')
 
-		// The press lands on the empty end stop and moves back over the thumb.
-		await dragAcross(center(on), [center(off).x])
+		expect(getSlot(container, 'control')).not.toHaveAttribute('data-swipe')
+
+		const width = on.getBoundingClientRect().width
+
+		await dragAcross(center(on), [center(on).x + width])
 
 		expect(input.checked).toBe(false)
 
-		expect(onChange).not.toHaveBeenCalled()
-
-		fireEvent.click(input, { detail: 1 })
+		await dragAcross(center(off), [center(off).x + width])
 
 		expect(input.checked).toBe(true)
+	})
+
+	it('moves the thumb with the first few pixels of a mouse drag', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const [off] = stops(container, 'switch-stops')
+
+		if (!off) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: from.x + 5, clientY: from.y })
+
+		expect(Number.parseFloat(getSlot(container, 'switch-thumb').style.translate)).toBe(5)
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: from.x + 5, clientY: from.y })
+	})
+
+	it('keeps the default of a finger press, and cancels the default of a mouse press', () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const [off] = stops(container, 'switch-stops')
+
+		if (!off) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
+
+		expect(fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })).toBe(true)
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: from.x, clientY: from.y })
+
+		// `fireEvent` gives `false` for an event that a handler canceled.
+		expect(fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })).toBe(false)
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+	})
+
+	it('starts no native drag of a selection that holds the switch', async () => {
+		const onDragStart = vi.fn()
+
+		const { container } = renderUI(
+			<div className="flex items-center gap-2">
+				<span>Alerts</span>
+				<Switch aria-label="Notify" />
+				<span data-testid="past-end" className="size-10" />
+			</div>,
+		)
+
+		document.addEventListener('dragstart', onDragStart)
+
+		onTestFinished(() => document.removeEventListener('dragstart', onDragStart))
+
+		document.getSelection()?.selectAllChildren(container)
+
+		await press('[data-slot="control"]', { x: 0.3, y: 0.5 })
+
+		await commands.releasePointer('[data-testid="past-end"]')
+
+		await frames()
+
+		expect(onDragStart).not.toHaveBeenCalled()
+
+		expect(getSlot<HTMLInputElement>(container, 'switch').checked).toBe(true)
 	})
 
 	it('still toggles on a click', async () => {
