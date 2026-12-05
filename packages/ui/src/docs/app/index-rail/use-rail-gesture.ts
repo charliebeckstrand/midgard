@@ -2,7 +2,7 @@ import { calcGeneratorDuration, spring } from 'motion'
 import { type PointerEvent, useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
-import { axisIntent } from '../../../primitives/touch/touch-axis-intent.ts'
+import { type AxisGate, createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
 import { type Band, bandAt, type RailEntry, toKey } from './model.ts'
 import { DOT_SPRING } from './rail-section.tsx'
@@ -29,17 +29,15 @@ export const DOT_REVEAL = calcGeneratorDuration(spring({ ...DOT_SPRING, keyframe
 export type Aim = { section: string; from: number }
 
 /**
- * One gesture on the rail: where it started, the top of the track, the band of
- * each mark, whether a mouse makes it, whether it slides, and the key of the
- * entry that the gesture selected last.
+ * One gesture on the rail: its one-axis gate (`createAxisGate`), the top of
+ * the track, the band of each mark, whether a mouse makes it, and the key of
+ * the entry that the gesture selected last.
  */
 type Gesture = {
-	x: number
-	y: number
+	gate: AxisGate
 	top: number
 	bands: Band[]
 	mouse: boolean
-	sliding: boolean
 	key?: string
 }
 
@@ -84,7 +82,7 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  *
  * A finger or a pen follows the one-axis touch rule. The track keeps the pans
  * along the inline axis (`hannou.drag.vertical`), and the slide starts only
- * when `axisIntent` gives a drag along the rail. Until then, the press keeps
+ * when its gate (`createAxisGate`) gives a drag along the rail. Until then, the press keeps
  * the entry that it selected. A press that moves more across the rail is a
  * pan of the browser, so the gesture ends. A mouse does not pan, so it slides
  * from its first move.
@@ -225,17 +223,11 @@ export function useRailGesture(
 
 		if (!current) return
 
-		if (!current.sliding) {
-			const intent = axisIntent(current, { x: event.clientX, y: event.clientY }, 'vertical')
+		const intent = current.gate.read({ x: event.clientX, y: event.clientY })
 
-			if (intent === 'pan') end(event)
+		if (intent === 'pan') end(event)
 
-			if (intent !== 'drag') return
-
-			current.sliding = true
-		}
-
-		select(event.clientY)
+		if (intent === 'drag') select(event.clientY)
 	}
 
 	const handlers = {
@@ -272,12 +264,10 @@ export function useRailGesture(
 			const mouse = event.pointerType === 'mouse'
 
 			gesture.current = {
-				x: event.clientX,
-				y: event.clientY,
+				gate: createAxisGate(event, 'vertical'),
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
 				mouse,
-				sliding: mouse,
 			}
 
 			setAim(undefined)

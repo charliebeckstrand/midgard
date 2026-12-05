@@ -2,7 +2,7 @@
 
 import { type PointerEvent, type RefObject, useCallback, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
-import { axisIntent } from '../../primitives/touch/touch-axis-intent'
+import { type AxisGate, createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -33,8 +33,11 @@ export type LightboxScrub = {
 /** A press on the row of thumbnails, from the first contact to the lift. */
 type ScrubPress = {
 	id: number
-	/** Whether a mouse presses. A mouse does not pan, so the touch rule does not hold its press. */
-	mouse: boolean
+	/**
+	 * The one-axis gate of a finger or a pen (`createAxisGate`). A mouse does not
+	 * pan, so the touch rule does not hold its press, and it has no gate.
+	 */
+	gate: AxisGate | null
 	x: number
 	y: number
 	/**
@@ -79,8 +82,8 @@ function nearest(centers: readonly number[], x: number): number {
  *
  * A finger or a pen follows the one-axis touch rule. The row keeps the pans
  * along the block axis (`hannou.drag.horizontal`), and the press starts a
- * scrub only when `axisIntent` gives a drag along the line, past the slop of a
- * tap, so that the browser decides first. A finger or a pen that moves more
+ * scrub only when its gate (`createAxisGate`) gives a drag along the line,
+ * past the slop of a tap, so that the browser decides first. A finger or a pen that moves more
  * across the line pans, so the press ends. A mouse does not pan, so its press
  * scrubs past the threshold of a swipe in any direction.
  *
@@ -128,10 +131,10 @@ export function useLightboxScrub(
 
 		const to = { x: event.clientX, y: event.clientY }
 
-		if (current.mouse) {
+		if (current.gate === null) {
 			if (Math.hypot(to.x - current.x, to.y - current.y) < SWIPE_THRESHOLD) return false
 		} else {
-			const intent = axisIntent(current, to, 'horizontal')
+			const intent = current.gate.read(to)
 
 			if (intent === 'pan') end(current.id)
 
@@ -192,7 +195,7 @@ export function useLightboxScrub(
 
 				press.current = {
 					id: event.pointerId,
-					mouse: event.pointerType === 'mouse',
+					gate: event.pointerType === 'mouse' ? null : createAxisGate(event, 'horizontal'),
 					x: event.clientX,
 					y: event.clientY,
 					layout: null,

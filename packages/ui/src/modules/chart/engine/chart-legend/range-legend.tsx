@@ -23,7 +23,11 @@ import { Text } from '../../../../components/text'
 import { cn } from '../../../../core/cn'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/context'
-import { type AxisIntent, axisIntent } from '../../../../primitives/touch/touch-axis-intent'
+import {
+	type AxisGate,
+	type AxisIntent,
+	createAxisGate,
+} from '../../../../primitives/touch/touch-axis-intent'
 import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { clamp } from '../../../../utilities/clamp'
@@ -424,7 +428,7 @@ type RangeTrackProps = Pick<
  * A touch scrubs the bar. The press reads the value under the finger, and a
  * drag along the bar reads on. A drag across the bar scrolls the page, and the
  * reading ends. The bar follows the one-axis touch rule (`k.drag` and
- * `axisIntent`). A hold on the bar opens no context menu, because the finger
+ * `createAxisGate`). A hold on the bar opens no context menu, because the finger
  * reads the scale there.
  *
  * @internal
@@ -603,8 +607,8 @@ export function RangeLegend({
 	// bar reads the events of no other pointer, such as the touch of a palm.
 	const [owner] = useState(createPressOwner)
 
-	// Where the press of the owner started, and its intent (`axisIntent`) once it has one.
-	const pressRef = useRef<{ x: number; y: number; intent: AxisIntent } | null>(null)
+	// The one-axis gate of the press of the owner (`createAxisGate`), and its last intent.
+	const pressRef = useRef<{ gate: AxisGate; intent: AxisIntent } | null>(null)
 
 	// A pointer that leaves the bar clears the reading, unless the keyboard owns it.
 	// A keyboard user owns the probe while the track shows its ring; a pointer
@@ -615,9 +619,10 @@ export function RangeLegend({
 	}
 
 	// Whether a move reads the bar. A move of a mouse reads at once, and so does
-	// the hover of a pen. A press of a finger or a pen reads on only once
-	// `axisIntent` gives a drag along the bar. A move across the bar is the pan
-	// of the page, so the reading ends, and the press reads nothing more.
+	// the hover of a pen. A press of a finger or a pen reads on only once its
+	// gate (`createAxisGate`) gives a drag along the bar. A move across the bar
+	// is the pan of the page, so the reading ends, and the press reads nothing
+	// more.
 	const movesRead = (event: PointerEvent<HTMLDivElement>): boolean => {
 		const press = pressRef.current
 
@@ -626,9 +631,7 @@ export function RangeLegend({
 		if (!owner.owns(event)) return false
 
 		if (press.intent === 'press') {
-			const axis = drawnAxis(event.currentTarget.getBoundingClientRect())
-
-			press.intent = axisIntent(press, { x: event.clientX, y: event.clientY }, axis)
+			press.intent = press.gate.read({ x: event.clientX, y: event.clientY })
 
 			if (press.intent === 'pan') clearPointer(event.currentTarget)
 		}
@@ -702,7 +705,9 @@ export function RangeLegend({
 						if (event.pointerType !== 'mouse') {
 							if (!owner.claim(event)) return
 
-							pressRef.current = { x: event.clientX, y: event.clientY, intent: 'press' }
+							const axis = drawnAxis(event.currentTarget.getBoundingClientRect())
+
+							pressRef.current = { gate: createAxisGate(event, axis), intent: 'press' }
 						}
 
 						holdTextSelection(event)

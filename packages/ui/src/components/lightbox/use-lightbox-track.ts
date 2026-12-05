@@ -7,7 +7,11 @@ import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { type AxisIntent, axisIntent } from '../../primitives/touch/touch-axis-intent'
+import {
+	type AxisGate,
+	type AxisIntent,
+	createAxisGate,
+} from '../../primitives/touch/touch-axis-intent'
 import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
@@ -101,8 +105,8 @@ export type LightboxTrack = {
 	/**
 	 * The pointer handlers of a control that a swipe along the line moves the
 	 * track from, such as the pill of the step buttons. A press on the control
-	 * takes the track only when `axisIntent` gives a drag along the line, so a
-	 * press that does not travel stays the press of the control. A finger or a
+	 * takes the track only when it drags along the line (see `controlIntent`),
+	 * so a press that does not travel stays the press of the control. A finger or a
 	 * pen that moves more across the line ends the press, as the one-axis touch
 	 * rule does where the browser pans. The modal overlay of the viewer takes
 	 * each pan of the page, so here the press only ends.
@@ -154,6 +158,8 @@ type Press = {
 	 * it takes the track only when it drags along the line (see `controlIntent`).
 	 */
 	along: boolean
+	/** The one-axis gate of a finger or a pen on a control (`createAxisGate`). */
+	gate: AxisGate | null
 }
 
 /** A press that `event` starts, with the travel `base` that the track paints. */
@@ -175,6 +181,7 @@ function createPress(event: PointerEvent, base: number, along: boolean): Press {
 		frame: { transform: RESTING_TRANSFORM, opacity: 1 },
 		samples: [{ ...point, time: event.timeStamp }],
 		along,
+		gate: along && event.pointerType !== 'mouse' ? createAxisGate(event, 'horizontal') : null,
 	}
 }
 
@@ -210,15 +217,14 @@ function travelTo(track: HTMLElement, offset: number): number {
 
 /**
  * What a press on a control means now: a drag along the line, a press, or a
- * pan. A finger or a pen follows the one-axis touch rule (`axisIntent`), with
- * the slop of a tap, so that the browser decides first. A mouse does not pan,
- * so it drags past the threshold of a swipe in any direction, and the swipe
- * reads only its move along the line.
+ * pan. A finger or a pen follows the one-axis touch rule through its gate
+ * (`createAxisGate`). A mouse does not pan, so it drags past the threshold of
+ * a swipe in any direction, and the swipe reads only its move along the line.
  */
 function controlIntent(press: Press, event: PointerEvent): AxisIntent {
 	const to = { x: event.clientX, y: event.clientY }
 
-	if (press.type !== 'mouse') return axisIntent(press, to, 'horizontal')
+	if (press.gate !== null) return press.gate.read(to)
 
 	return Math.max(Math.abs(to.x - press.x), Math.abs(to.y - press.y)) < SWIPE_THRESHOLD
 		? 'press'
