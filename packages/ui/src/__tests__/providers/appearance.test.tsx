@@ -708,6 +708,23 @@ describe('AppearanceSettings', () => {
 		])
 	})
 
+	it('shows no Mark motion picker when the app allows one Mark motion', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'none' }}>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+			user,
+		)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		expect(within(dialog).queryByRole('combobox', { name: 'Animate' })).not.toBeInTheDocument()
+	})
+
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
 		const user = setupUser()
 
