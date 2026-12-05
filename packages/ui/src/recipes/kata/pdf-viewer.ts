@@ -273,8 +273,9 @@ export const k = defineKata({
 					'overflow-y-auto ps-4 pe-2 pt-1 pb-4',
 				],
 				// The padding holds the ring of the current page (`thumbnail.mark`), which the body
-				// of the Sheet, the scroll box, would clip at the tiles of its edges.
-				grid: ['grid grid-cols-2 p-1', dan.gap.scale.sm],
+				// of the Sheet, the scroll box, would clip at the tiles of its edges. It is 8px, so the
+				// rounded corners of the body (4px) do not cut the corner of the ring.
+				grid: ['grid grid-cols-2 p-2', dan.gap.scale.sm],
 			},
 			slots: {
 				/**
