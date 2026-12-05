@@ -21,8 +21,9 @@ export type ValueScale = {
 	domain: [number, number]
 	/**
 	 * Tick values, ascending, inside the domain: clean 1/2/5 steps on a linear
-	 * scale, and whole powers of ten on a log scale. A target under
-	 * `TICK_TARGET` keeps every `n`th of these ticks ({@link thinTicks}).
+	 * scale, and whole powers of ten on a log scale, at `TICK_TARGET`. A lower
+	 * target keeps every `n`th of these ticks ({@link thinTicks}), so its step
+	 * is `n` times a clean step.
 	 */
 	ticks: number[]
 	/** Maps a domain value into the range; out-of-domain values clamp to its edges. */
@@ -178,8 +179,9 @@ function stepTicks(low: number, high: number, step: number): number[] {
 
 /**
  * Every `n`th tick of `ticks`, for the least `n` that draws at most `target`
- * intervals. The count starts at zero where the ticks hold it, so the axis
- * keeps its zero label, else at the first tick. A target of `TICK_TARGET` or
+ * intervals. The count starts at the first tick that is a multiple of the new
+ * step, so the axis keeps its zero label and reads round values, else at the
+ * first tick. A target of `TICK_TARGET` or
  * more keeps each tick, as the ticks already step at that target. A target of
  * `0` or less also keeps each tick.
  *
@@ -191,10 +193,26 @@ export function thinTicks(ticks: readonly number[], target: number): number[] {
 
 	if (target <= 0 || target >= TICK_TARGET || ticks.length - 1 <= most) return [...ticks]
 
-	const anchor = Math.max(0, ticks.indexOf(0))
+	const first = ticks[0] ?? 0
 
-	const kept = (every: number) =>
-		ticks.filter((_, index) => (((index - anchor) % every) + every) % every === 0)
+	const gap = (ticks[1] ?? first) - first
+
+	// The index of the first tick on a multiple of `every` steps, else 0.
+	const anchor = (every: number) =>
+		Math.max(
+			0,
+			ticks.findIndex((tick) => {
+				const steps = tick / (gap * every)
+
+				return Math.abs(steps - Math.round(steps)) < 1e-6
+			}),
+		)
+
+	const kept = (every: number) => {
+		const from = anchor(every)
+
+		return ticks.filter((_, index) => (((index - from) % every) + every) % every === 0)
+	}
 
 	let every = 2
 
@@ -257,8 +275,10 @@ function headroomShare(headroom: number, rangePx: number): number {
  * ({@link headroomShare}). A bound is left alone when it is pinned, or when
  * its nice step already clears the extreme by its share.
  *
- * The floor widens by whole steps, so it keeps a tick: the category axis rules
- * the floor, and a gridline a few px above that rule would draw a second line.
+ * The floor widens by whole steps, so it is a tick of the full stepping: the
+ * category axis rules the floor, and a gridline a few px above that rule would
+ * draw a second line. A thinned axis can drop the tick of the floor, and then
+ * its lowest gridline is a whole step or more above the rule.
  * The ceiling has no rule. It widens by the exact amount, and the widened edge
  * carries no tick. The ceiling is solved over the floor, so its share holds in
  * the final scale. A naive px→value pass under-reserves, since widening grows
@@ -509,7 +529,8 @@ export function logScale({
 	const inner = linearScale({
 		values: exponents,
 		range,
-		tickTarget: Math.max(tickTarget, TICK_TARGET),
+		// A spark target (0) keeps its tight domain.
+		tickTarget: tickTarget <= 0 ? tickTarget : Math.max(tickTarget, TICK_TARGET),
 		...pins,
 		integer: true,
 		headroom,

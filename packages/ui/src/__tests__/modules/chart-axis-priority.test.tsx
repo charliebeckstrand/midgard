@@ -6,10 +6,10 @@ import { bySlot, renderUI } from '../helpers'
 import { axisLabels } from '../helpers/axis-labels'
 
 /**
- * A chart labels both axes where both fit. Where they do not, one axis takes
- * the labels: the `priority` of `axes`, else a name axis, as a reader can
- * infer a value or a date but not a name. A name axis whose cut names keep too
- * few characters gives the labels to the value axis. A point chart thins its x
+ * A chart labels both axes where both fit. Where they do not, one axis keeps
+ * the labels at each smaller size: the `priority` of `axes`, else the ordered
+ * axis, as its ticks thin and names only cut. Where the survivor cannot show its
+ * labels alone, the other axis shows its labels. A point chart thins its x
  * ticks until their labels clear, so both of its axes fit.
  */
 

@@ -822,6 +822,16 @@ describe('bandScale · properties', () => {
 describe('logScale', () => {
 	const range: [number, number] = [100, 0]
 
+	it('fits a spark scale to the data, with no tick', () => {
+		const scale = logScale({ values: [3, 70, 450], range: [40, 0], tickTarget: 0 })
+
+		expect(scale?.domain[0]).toBeNear(3, FLOAT)
+
+		expect(scale?.domain[1]).toBeNear(450, FLOAT)
+
+		expect(scale?.ticks).toEqual([])
+	})
+
 	it('rounds out to whole powers of ten and ticks on each', () => {
 		const scale = logScale({ values: [3, 4500], range, tickTarget: 5 })
 
@@ -925,8 +935,16 @@ describe('thinTicks', () => {
 		expect(thinTicks([-40, -20, 0, 20, 40, 60], 3)).toEqual([-40, 0, 40])
 	})
 
-	it('keeps every nth tick from the first tick where the ticks do not hold zero', () => {
-		expect(thinTicks([20, 40, 60, 80, 100], 3)).toEqual([20, 60, 100])
+	it('counts from the first multiple of the new step where the ticks do not hold zero', () => {
+		expect(thinTicks([20, 40, 60, 80, 100], 3)).toEqual([40, 80])
+
+		expect(thinTicks([-30, -20, -10, 0, 10, 20, 30], 2)).toEqual([-20, 0, 20])
+
+		expect(thinTicks([1, 2, 3, 4, 5], 2)).toEqual([2, 4])
+	})
+
+	it('counts from the first tick where no tick is a multiple of the new step', () => {
+		expect(thinTicks([0.5, 1.5, 2.5, 3.5, 4.5], 2)).toEqual([0.5, 2.5, 4.5])
 	})
 
 	it('keeps each tick at the full tick target, or where the ticks already fit', () => {
