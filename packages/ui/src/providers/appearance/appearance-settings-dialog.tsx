@@ -132,7 +132,7 @@ export function AppearanceSettingsDialog({
 				<ChoiceListbox options={choices(motionModes)} value={motion} onValueChange={setMotion} />
 			</Field>
 			<Field>
-				<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
+				<Label>{intl.formatMessage(appearanceMessages.focus)}</Label>
 				<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
 			</Field>
 			{children}
