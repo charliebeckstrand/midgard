@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { optimize } from '@tailwindcss/node'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
@@ -333,12 +334,27 @@ const tapPointer: BrowserCommand<[selector: string, at?: { x: number; y: number 
 }
 
 /**
+ * The time that the finger of a {@link swipeTouch} rests at its last point before it lifts.
+ * Chromium takes a finger that does not move for more than 80 ms before it lifts as a finger
+ * at rest, with no velocity, so the lift starts no fling.
+ */
+const SWIPE_REST_MS = 100
+
+/**
  * Drags a real finger across the element that `selector` matches in the tester iframe, through
  * the input pipeline of Chromium: a touch start at `from`, a touch move to each point of `path`,
  * and a touch end. Each point is a fraction of the box of the element, as in {@link pressPointer}.
  * The browser then decides, from `touch-action`, whether the touch pans the page or a scroller
  * and cancels the pointer, as it does on a phone. A pointer event that a test dispatches has no
  * such default action.
+ *
+ * The finger rests at its last point for {@link SWIPE_REST_MS} before it lifts, so the swipe
+ * starts no fling and cannot test a flick. The moves come a few milliseconds apart, and Chromium
+ * reads them as a fast finger. With no rest, the lift started a fling. A touch that stops a fling
+ * does not tap on a phone, so Chromium suppressed the next tap on the shared page of the
+ * instance: its touch and pointer events came, but its `mousedown` and its `click` did not. The
+ * rest is a real time, not a timestamp on the events, so each event keeps the clock of the
+ * browser, as the events of the other commands do. A slow machine can only make it longer.
  */
 const swipeTouch: BrowserCommand<
 	[selector: string, from: { x: number; y: number }, path: { x: number; y: number }[]]
@@ -360,6 +376,8 @@ const swipeTouch: BrowserCommand<
 		for (const at of path) {
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(at)] })
 		}
+
+		await sleep(SWIPE_REST_MS)
 
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 	} finally {
