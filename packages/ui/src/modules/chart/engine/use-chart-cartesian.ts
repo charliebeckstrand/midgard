@@ -46,8 +46,8 @@ import {
 } from './chart-constants'
 import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
-import { gutterLabelRoom, type labelFit } from './chart-label-fit'
-import { bandLabelRoom, markReach, type VisibleValues } from './chart-layout'
+import { gutterLabelRoom, type labelFit, type rowLabels } from './chart-label-fit'
+import { markReach, type VisibleValues } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
 import { seriesDataKey } from './chart-motion'
@@ -601,8 +601,8 @@ const NO_RULES: ReadonlySet<number> = new Set()
  * widths, and the room is a share of the frame ({@link gutterLabelRoom}). A
  * vertical chart fits its labels to the room of the plot by their whole
  * widths ({@link labelFit}). Those widths do not depend on the layout, so the
- * measure cannot feed back. The labels then draw along the x axis in the room
- * between their ticks ({@link bandLabelRoom}). The tooltip and the data table
+ * measure cannot feed back. The labels then draw along the x axis, cut to the
+ * width of their fit ({@link rowLabels}). The tooltip and the data table
  * show the full label. A band that draws no labels (`labelled` off) measures
  * nothing.
  *
@@ -638,7 +638,7 @@ function useCartesianDrawing(
 		labelled ? lines : NO_LABELS,
 		TICK_TEXT_STYLE,
 		TICK_CHAR_WIDTH,
-		bandLabelRoom(laid.bandTicks, box.width),
+		laid.bandFit?.width,
 	)
 
 	const drawing = useMemo(

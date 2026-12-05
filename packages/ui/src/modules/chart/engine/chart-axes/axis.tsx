@@ -23,9 +23,9 @@ export type ChartAxisTick = {
 	 * Horizontal text anchor along an x axis, overriding the centered default.
 	 * The scatter x axis anchors its end labels `'start'` (first) and `'end'`
 	 * (last). They therefore read inward from their position, and clear the
-	 * frame edge without a width estimate. A heatmap column label anchors where
-	 * a centered label would pass an edge of the box. A cartesian category label
-	 * centers under its band. Ignored on a y axis, whose gutter labels always
+	 * frame edge without a width estimate. A band label under an x axis, of a
+	 * cartesian chart or a heatmap, anchors where a centered label would pass an
+	 * edge of the frame (`rowLabels`). Ignored on a y axis, whose gutter labels always
 	 * right- (or left-) align.
 	 */
 	anchor?: 'start' | 'middle' | 'end'

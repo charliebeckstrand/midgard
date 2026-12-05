@@ -14,12 +14,14 @@ import {
 	type ChartLabelAxes,
 	type ChartLabelFit,
 	type ChartLabelPlan,
+	fitTicks,
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
 	type oneAxisOrder,
-	rowClears,
+	rowLabels,
 } from '../chart-label-fit'
+import { categoryTicks } from '../chart-layout'
 import type { PlotRect } from '../chart-orientation'
 import { type BandScale, bandIndexAt, bandScale } from '../chart-scale'
 import type { ChartTextCut } from '../chart-text-width'
@@ -216,7 +218,7 @@ function labeledPlane(
 			)
 		: undefined
 
-	const y = fittedTicks(grid.rows, yBand, yFit, text.rows)
+	const y = yFit ? cutTicks(fitTicks(categoryTicks(grid.rows, yBand), yFit), yFit, text.rows) : []
 
 	// The gutter holds the width of the fit: the widest label, or the room of a
 	// cut label. The room is a share of the box, so the gutter stays affine in
@@ -236,100 +238,32 @@ function labeledPlane(
 		padding: 0,
 	})
 
-	const columnsAt = (fit: ChartLabelFit | undefined) =>
-		fittedTicks(grid.columns, xBand, fit, text.columns, width)
-
 	// An ordered label at the edge of the box starts or ends at its tick, so the
 	// labels thin until they clear each other in their row.
-	const xFit = showX
-		? clearRow(
+	const row = showX
+		? rowLabels(
+				categoryTicks(grid.columns, xBand),
 				labelFit({ kind: grid.kinds.x, labels: grid.columns, length: plot.width }, text.columns),
-				grid.kinds.x === 'ordered' ? grid.columns.length : 0,
-				columnsAt,
+				grid.kinds.x,
 				text.columns,
+				width,
 			)
 		: undefined
 
-	const x = columnsAt(xFit)
+	const xFit = row?.fit
+
+	const x = row ? cutTicks(row.ticks, row.fit, text.columns) : []
 
 	return { plot, xBand, yBand, ticks: { x, y }, fits: { x: xFit, y: yFit } }
 }
 
 /**
- * A fit of a row of `count` ordered labels, with its step raised until the
- * labels clear each other in their row ({@link rowClears}), or `undefined` where
- * no step clears. A row of fewer than two labels keeps its fit.
- *
- * @param ticksAt - The labels of a fit, at their places.
- * @internal
- */
-function clearRow(
-	fit: ChartLabelFit | undefined,
-	count: number,
-	ticksAt: (fit: ChartLabelFit) => ChartAxisTick[],
-	cut: ChartTextCut,
-): ChartLabelFit | undefined {
-	if (!fit || count < 2) return fit
-
-	const width = (label: string) => cut(label, Number.POSITIVE_INFINITY).width
-
-	for (let step = fit.step; step < count; step++) {
-		if (rowClears(ticksAt({ ...fit, step }), width)) return { ...fit, step }
-	}
-
-	return undefined
-}
-
-/**
- * Every `step`th label of a fit at its band center, cut to the width of the
- * fit, or no label without a fit. Each tick is keyed by its index, not by
- * the band center `at`, which collapses onto one coordinate at zero length. With `frameWidth`, a centered
- * label that would pass an edge of the box starts or ends at its tick
- * instead, so that it stays inside the box.
+ * Each tick with its label cut to the width of `fit`.
  *
  * @internal
  */
-function fittedTicks(
-	labels: readonly string[],
-	band: BandScale,
-	fit: ChartLabelFit | undefined,
-	cut: ChartTextCut,
-	frameWidth?: number,
-): ChartAxisTick[] {
-	const ticks: ChartAxisTick[] = []
-
-	if (!fit) return ticks
-
-	for (let index = 0; index < labels.length; index += fit.step) {
-		const { text, width } = cut(labels[index] ?? '', fit.width)
-
-		const at = band.center(index)
-
-		const anchor = frameAnchor(at, width, frameWidth)
-
-		ticks.push(anchor ? { at, label: text, key: index, anchor } : { at, label: text, key: index })
-	}
-
-	return ticks
-}
-
-/**
- * The anchor of a label of `width` px centered at `at`: `'start'` where it
- * would pass the left edge of the box, `'end'` where it would pass the right
- * edge, else none.
- *
- * @internal
- */
-function frameAnchor(
-	at: number,
-	width: number,
-	frameWidth: number | undefined,
-): ChartAxisTick['anchor'] {
-	if (frameWidth === undefined) return undefined
-
-	if (at - width / 2 < 0) return 'start'
-
-	return at + width / 2 > frameWidth ? 'end' : undefined
+function cutTicks(ticks: ChartAxisTick[], fit: ChartLabelFit, cut: ChartTextCut): ChartAxisTick[] {
+	return ticks.map((tick) => ({ ...tick, label: cut(tick.label, fit.width).text }))
 }
 
 /**

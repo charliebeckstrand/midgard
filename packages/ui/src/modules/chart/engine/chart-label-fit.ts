@@ -243,6 +243,77 @@ export function labelLayout<L>(
 }
 
 /**
+ * The anchor of a label of `width` px centered at `at`: `'start'` where it
+ * would pass the left edge of a frame `frameWidth` px wide, `'end'` where it
+ * would pass the right edge, else none.
+ *
+ * @internal
+ */
+function edgeAnchor(at: number, width: number, frameWidth: number): ChartAxisTick['anchor'] {
+	if (at - width / 2 < 0) return 'start'
+
+	return at + width / 2 > frameWidth ? 'end' : undefined
+}
+
+/**
+ * Every `step`th tick of `ticks` at its `fit`, or none with no fit.
+ *
+ * @internal
+ */
+export function fitTicks(
+	ticks: readonly ChartAxisTick[],
+	fit: ChartLabelFit | undefined,
+): ChartAxisTick[] {
+	if (!fit) return []
+
+	return ticks.filter((_, index) => index % fit.step === 0)
+}
+
+/**
+ * The labels of a row under an x axis at their fit: every `step`th tick, cut
+ * to the width of the fit, and anchored inward where a centered label would
+ * pass an edge of the frame. Thus no label is cut to stay inside the frame.
+ * An anchored label moves toward its neighbor, so an ordered row raises its
+ * step until its labels clear each other ({@link rowClears}). A name is at
+ * most one share of the axis wide, so it never passes an edge, and a row of
+ * names keeps its step. Each tick keeps its whole label: the caller draws the
+ * cut.
+ *
+ * @param cut - The cut of a label to a width, which gives its width as it draws.
+ * @returns The fit with the step that clears, and its ticks, or `undefined`
+ * where no fit or no step gives labels that clear.
+ * @internal
+ */
+export function rowLabels(
+	ticks: readonly ChartAxisTick[],
+	fit: ChartLabelFit | undefined,
+	kind: ChartLabelKind,
+	cut: ChartTextCut,
+	frameWidth: number,
+): { fit: ChartLabelFit; ticks: ChartAxisTick[] } | undefined {
+	if (!fit) return undefined
+
+	const width = (label: string) => cut(label, fit.width).width
+
+	const placedAt = (step: number) =>
+		fitTicks(ticks, { ...fit, step }).map((tick) => {
+			const anchor = edgeAnchor(tick.at, width(tick.label), frameWidth)
+
+			return anchor ? { ...tick, anchor } : tick
+		})
+
+	if (kind === 'names' || ticks.length < 2) return { fit, ticks: placedAt(fit.step) }
+
+	for (let step = fit.step; step < ticks.length; step++) {
+		const placed = placedAt(step)
+
+		if (rowClears(placed, width)) return { fit: { ...fit, step }, ticks: placed }
+	}
+
+	return undefined
+}
+
+/**
  * Whether a row of ordered labels that the scale already placed clears, such
  * as the value ticks of a horizontal axis: each two labels keep
  * {@link GUTTER_GAP} between them. One label alone does not show the scale,

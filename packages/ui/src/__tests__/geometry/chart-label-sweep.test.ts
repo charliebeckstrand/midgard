@@ -108,6 +108,14 @@ const DATA: Data[] = [
 		categories: Array.from({ length: 24 }, (_, index) => String(2001 + index)),
 		kind: 'ordered',
 	},
+	{
+		// Wide ordered labels, whose edge labels pass the frame where they center.
+		name: 'amounts',
+		categories: Array.from({ length: 24 }, (_, index) =>
+			((index + 1) * 125_000).toLocaleString('en-US'),
+		),
+		kind: 'ordered',
+	},
 ]
 
 /** The source of a bar chart of one series over `data`, with values in the thousands. */
@@ -216,6 +224,11 @@ function nameProblems(drawn: readonly string[], names: readonly string[]): strin
 	return new Set(drawn).size === drawn.length ? cuts : [...cuts, 'repeats a cut']
 }
 
+/** The problems of the ordered labels of an axis: a cut label, as an ordered axis thins and never cuts. */
+function orderedProblems(drawn: readonly string[]): string[] {
+	return drawn.filter((label) => label.endsWith('…')).map((label) => `cuts to ${label}`)
+}
+
 /** The layout of the labels of a drawing: the axes that show labels. */
 function labeledAxes(drawing: CartesianDrawing): Labeled {
 	return labeledPair({ x: drawing.bandTicks.length > 0, y: drawing.valueAxisLabels.y })
@@ -257,7 +270,7 @@ function problemsAt(chart: CartesianSource, data: Data, drawing: CartesianDrawin
 						band.map((tick) => tick.label),
 						data.categories,
 					)
-				: []),
+				: orderedProblems(band.map((tick) => tick.label))),
 		]
 	}
 
