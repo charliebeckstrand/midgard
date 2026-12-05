@@ -2,25 +2,15 @@ import { k } from '../../recipes/kata/mark'
 import { lastKeyTarget } from '../../utilities/last-input'
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { alignHue } from '../focus/focus-hue'
-import {
-	type Box,
-	type MarkCorners,
-	measureCorners,
-	scaledRadius,
-	type TravelFrame,
-} from './mark-springs'
+import { type Box, type MarkCorners, measureCorners, type TravelFrame } from './mark-springs'
 
 /**
- * The focus ring that one travel carries. The travel gives each frame and the
- * scale of the mark in that frame to `paint`, and calls `rest` when the mark
- * rests or stops.
+ * The focus ring that one travel carries. The travel gives each frame to
+ * `paint`, and calls `rest` when the mark rests or stops.
  *
  * @internal
  */
-export type MarkRing = {
-	paint: (frame: TravelFrame, sx: number, sy: number) => void
-	rest: () => void
-}
+export type MarkRing = { paint: (frame: TravelFrame) => void; rest: () => void }
 
 /** The marks that carry a ring now, so that a mark that takes its own handoff carries it on. */
 const carriers = new WeakSet<Element>()
@@ -37,6 +27,40 @@ export function carriesRing(marker: Element): boolean {
 /** The distance in px from each edge of the box of a mark at rest to the outer edge of the ring. */
 type Edges = { left: number; top: number; right: number; bottom: number }
 
+/** The handoff that a mark travels from, as `rideRing` reads it. */
+type RingHandoff = { marker: Element; item: Element; ring: boolean }
+
+/**
+ * Whether the focus came to the item of `marker` with the mark: the key that
+ * moves the mark was in the item that the mark leaves. A mark that takes its
+ * own handoff, as under StrictMode, carries the ring on when it carried it.
+ */
+function cameWithMark(marker: HTMLElement, handoff: RingHandoff): boolean {
+	if (handoff.marker === marker) return handoff.ring
+
+	const key = lastKeyTarget()
+
+	return key instanceof Node && handoff.item.contains(key)
+}
+
+/**
+ * The element in `item` that has the keyboard focus and paints its ring with a
+ * solid outline, as `sen.focus.ring` does, or `null`.
+ */
+function findOutlined(item: Element): HTMLElement | null {
+	const focused = item.ownerDocument.activeElement
+
+	if (!(focused instanceof HTMLElement) || !item.contains(focused)) return null
+
+	if (!focused.matches(':focus-visible')) return null
+
+	const style = getComputedStyle(focused)
+
+	return style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) > 0
+		? focused
+		: null
+}
+
 /**
  * Lets a mark that travels carry the focus ring of its item, so that the ring
  * and the mark arrive together. The mark carries the ring when the key that
@@ -44,20 +68,19 @@ type Edges = { left: number; top: number; right: number; bottom: number }
  * item that the mark leaves, and the focus is now in the item of `marker`, as
  * an arrow key in a Segment does. Each other focus stays native and paints
  * at once, such as a focus that came to the item before the mark, or a focus
- * in an item with no mark. A mark that takes its own handoff, as under
- * StrictMode, carries the ring on when it carried it.
+ * in an item with no mark.
  *
- * The focused element must paint its ring with an outline, as `sen.focus.ring`
- * does. The ring hides its outline while the mark travels, and an element
- * that `marker` holds paints the same ring around the mark. The ring keeps
- * the width, the gap, and the corners of the outline on the screen in each
- * frame, so the scale of the travel does not change its width. When the mark
- * rests, the element goes away and the outline shows again, at the same
- * place. Under forced colors, the outline stays.
+ * The focused element must paint its ring with a solid outline, as
+ * `sen.focus.ring` does. The outline hides while the mark travels, and a box
+ * after the mark in its item paints the same ring around the mark, in the
+ * focus colors (`sen.focus.carried`). The box takes the frame of the mark with
+ * no scale, so the ring keeps the width, the gap, and the corners of the
+ * outline on the screen. When the mark rests, the box goes away and the
+ * outline shows again, at the same place. Under forced colors, the outline
+ * stays.
  *
  * @param marker - The mark that travels.
- * @param handoff - The item of the mark that left, and whether that mark
- * carried a ring.
+ * @param handoff - The mark that left, its item, and whether it carried a ring.
  * @param to - The box of the mark at rest.
  * @param toCorners - The corners of the mark at rest.
  * @returns The ring, or `undefined` when the mark carries no ring.
@@ -65,32 +88,23 @@ type Edges = { left: number; top: number; right: number; bottom: number }
  */
 export function rideRing(
 	marker: HTMLElement,
-	handoff: { item: Element; ring: boolean },
+	handoff: RingHandoff,
 	to: Box,
 	toCorners: MarkCorners,
 ): MarkRing | undefined {
 	const item = marker.parentElement
 
-	const active = marker.ownerDocument.activeElement
+	if (item === null || matchesMediaQuery(FORCED_COLORS_QUERY)) return undefined
 
-	const key = lastKeyTarget()
+	if (!cameWithMark(marker, handoff)) return undefined
 
-	if (item === null || !(active instanceof HTMLElement) || !item.contains(active)) return undefined
+	const focused = findOutlined(item)
 
-	// A function declaration does not keep the narrowing of `active`.
-	const focused: HTMLElement = active
-
-	const moved = key instanceof Node && handoff.item.contains(key)
-
-	if (!(moved || handoff.ring)) return undefined
-
-	if (!focused.matches(':focus-visible') || matchesMediaQuery(FORCED_COLORS_QUERY)) return undefined
+	if (focused === null) return undefined
 
 	const style = getComputedStyle(focused)
 
 	const width = Number.parseFloat(style.outlineWidth)
-
-	if (style.outlineStyle === 'none' || !(width > 0)) return undefined
 
 	// The outer edge of an outline is its offset and its width past the box.
 	const grow = (Number.parseFloat(style.outlineOffset) || 0) + width
@@ -111,13 +125,19 @@ export function rideRing(
 		(corner, index) => (corner > 0 ? corner + grow : 0) - (toCorners[index] ?? 0),
 	)
 
+	// The mark and the box share their containing block, the item. The layout
+	// box of the mark leaves out the transform of the travel.
+	const origin = { left: marker.offsetLeft - to.left, top: marker.offsetTop - to.top }
+
 	const ring = marker.ownerDocument.createElement('span')
 
 	ring.dataset.slot = 'mark-ring'
 
 	ring.className = k().ring
 
-	marker.append(ring)
+	ring.style.borderWidth = `${width}px`
+
+	marker.after(ring)
 
 	carriers.add(marker)
 
@@ -129,19 +149,21 @@ export function rideRing(
 	// with each other ring before its first frame (`alignHue`).
 	alignHue(ring)
 
-	function paint({ corners }: TravelFrame, sx: number, sy: number) {
-		if (sx <= 0 || sy <= 0) return
+	const paint = ({ box: frame, corners }: TravelFrame) => {
+		ring.style.left = `${origin.left + frame.left - edges.left}px`
 
-		ring.style.inset = `${-edges.top / sy}px ${-edges.right / sx}px ${-edges.bottom / sy}px ${-edges.left / sx}px`
+		ring.style.top = `${origin.top + frame.top - edges.top}px`
 
-		ring.style.borderWidth = `${width / sy}px ${width / sx}px`
+		ring.style.width = `${frame.width + edges.left + edges.right}px`
 
-		const outer = corners.map((corner, index) => Math.max(corner + (shift[index] ?? 0), 0))
+		ring.style.height = `${frame.height + edges.top + edges.bottom}px`
 
-		ring.style.borderRadius = scaledRadius(outer, sx, sy)
+		ring.style.borderRadius = corners
+			.map((corner, index) => `${Math.max(corner + (shift[index] ?? 0), 0)}px`)
+			.join(' ')
 	}
 
-	function rest() {
+	const rest = () => {
 		focused.removeEventListener('blur', rest)
 
 		ring.remove()

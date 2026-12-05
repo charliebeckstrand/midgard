@@ -2,19 +2,14 @@ import { defineKata, mode } from '../../core/recipe'
 import { kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
-const { forced } = sen
+const { focus, forced } = sen
+const { spring, duration } = ugoki
 
 /**
  * The focus ring that a mark carries while it travels (`rideRing`). The travel
- * gives its box, its widths, and its corners in each frame. It has the colors
- * of each focus ring, and it turns its hue with the `halo` Focus setting.
+ * gives its box, its width, and its corners in each frame.
  */
-const ring = [
-	'pointer-events-none absolute border-solid',
-	...mode('border-focus-600', 'dark:border-focus-500'),
-	'focus-hue',
-]
-const { spring, duration } = ugoki
+const ring = ['pointer-events-none absolute', ...focus.carried]
 
 export const k = defineKata(
 	{

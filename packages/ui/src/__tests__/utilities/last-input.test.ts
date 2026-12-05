@@ -207,11 +207,15 @@ describe('lastKeyTarget', () => {
 
 		expect(lastKeyTarget()).toBeNull()
 
+		// A list that selects the item that its arrow key focuses clicks the item
+		// in the handler of the key.
+		from.addEventListener('keydown', () =>
+			to.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })),
+		)
+
 		from.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
 
-		to.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
-
-		expect(lastKeyTarget()).toBe(from)
+		expect(lastInputEvent().event).toBeInstanceOf(MouseEvent)
 
 		to.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
 
@@ -220,5 +224,19 @@ describe('lastKeyTarget', () => {
 		from.remove()
 
 		to.remove()
+	})
+	it('forgets the key on a click that its handler does not give', () => {
+		const from = document.createElement('button')
+
+		document.body.append(from)
+
+		from.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' }))
+
+		// A script or an assistive technology clicks after the key, with no press.
+		from.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+
+		expect(lastKeyTarget()).toBeNull()
+
+		from.remove()
 	})
 })

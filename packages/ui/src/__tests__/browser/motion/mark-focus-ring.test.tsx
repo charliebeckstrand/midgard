@@ -14,6 +14,8 @@ type Sample = {
 	ring: { left: number; top: number; right: number; bottom: number } | null
 	/** The `outline-style` of the focused element. */
 	outline: string
+	/** The widths in px of the top and the start side of the ring, or `null` with no ring. */
+	stroke: [number, number] | null
 	/** How many copies of a label that the ink split paints draw an outline. */
 	copies: number
 }
@@ -26,13 +28,14 @@ function findMark(): HTMLElement | null {
 function readFrame(): Sample {
 	const mark = findMark()
 
-	const ring = mark?.querySelector('[data-slot="mark-ring"]')
+	const ring = document.querySelector('[data-slot="mark-ring"]')
 
 	const focused = document.activeElement ?? document.body
 
 	const sample: Sample = {
 		traveling: mark?.hasAttribute('data-traveling') ?? false,
 		ring: null,
+		stroke: null,
 		outline: getComputedStyle(focused).outlineStyle,
 		copies: [...document.querySelectorAll('[data-slot="mark-ink"]')].filter(
 			(copy) => getComputedStyle(copy).outlineStyle !== 'none',
@@ -50,6 +53,10 @@ function readFrame(): Sample {
 			right: outer.right - inner.right,
 			bottom: outer.bottom - inner.bottom,
 		}
+
+		const { borderTopWidth, borderLeftWidth } = getComputedStyle(ring)
+
+		sample.stroke = [Number.parseFloat(borderTopWidth), Number.parseFloat(borderLeftWidth)]
 	}
 
 	return sample
@@ -116,18 +123,27 @@ describe('Mark focus ring (real Motion)', () => {
 			// In each frame of the travel, the ring goes with the mark, at the gap
 			// and the width of the outline (2 px each). The outline hides, and no
 			// copy of the ink split draws a second ring.
-			for (const { ring, outline, copies } of travel) {
+			for (const { ring, stroke, outline, copies } of travel) {
 				expect(outline).toBe('none')
 
 				expect(copies).toBe(0)
 
 				expect(ring).not.toBeNull()
 
+				// The ring takes no scale, so its stroke stays at the width of the outline.
+				expect(stroke).toEqual([2, 2])
+
 				for (const edge of Object.values(ring ?? {})) expect(edge).toBeCloseTo(4, 0)
 			}
 
 			// At rest, the outline shows again, and the mark holds no ring.
-			expect(samples.at(-1)).toEqual({ traveling: false, ring: null, outline: 'solid', copies: 0 })
+			expect(samples.at(-1)).toEqual({
+				traveling: false,
+				ring: null,
+				stroke: null,
+				outline: 'solid',
+				copies: 0,
+			})
 		},
 	)
 

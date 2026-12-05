@@ -10,7 +10,6 @@ import {
 	measureCorners,
 	runTravel,
 	sameBox,
-	scaledRadius,
 	type TravelFrame,
 } from './mark-springs'
 
@@ -215,6 +214,17 @@ export function arriveMark(
 	return travelMark(marker, { from, to, ink: scope.ink }, handoff)
 }
 
+/** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
+function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
+	if (sx === 0 || sy === 0) return '0'
+
+	const across = corners.map((corner) => `${corner / sx}px`).join(' ')
+
+	const down = corners.map((corner) => `${corner / sy}px`).join(' ')
+
+	return `${across} / ${down}`
+}
+
 /**
  * Moves `marker` from `from` to its box at rest, on `runTravel`.
  *
@@ -229,7 +239,7 @@ export function arriveMark(
 function travelMark(
 	marker: HTMLElement,
 	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
-	handoff: Pick<MarkHandoff, 'item' | 'rest' | 'corners' | 'ring'>,
+	handoff: MarkHandoff,
 ): () => void {
 	const toCorners = measureCorners(marker, to)
 
@@ -254,7 +264,7 @@ function travelMark(
 
 		split?.paint(frame)
 
-		ring?.paint(frame, sx, sy)
+		ring?.paint(frame)
 	}
 
 	let stop = () => {}

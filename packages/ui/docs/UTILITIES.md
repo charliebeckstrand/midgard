@@ -175,6 +175,7 @@ The DOM order of the portals cannot tell.
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Import it from `utilities/last-input`. |
 | `lastInputEvent` | The event of the last input: a press, a key, or a click that is not the click of the press. `held` is true while its press is down. `repeat` is true for a repeat of a held key. `null` before the first input and after a scroll of the wheel. Import it from `utilities/last-input`. |
+| `lastKeyTarget` | The element that had the focus at the key of the last input. A click that a handler of the key gives keeps it, and a press or another click clears it. Import it from `utilities/last-input`. |
 
 ## Tab order
 

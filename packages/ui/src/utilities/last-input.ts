@@ -16,8 +16,9 @@ let pressPath: readonly EventTarget[] = []
 
 /**
  * The target of the last key: the element that had the focus when the reader
- * pressed it. A press clears it, so it names only the key of the last input,
- * also after the click that a handler of that key gives.
+ * pressed it. A press, and a click that is not part of the key, clear it. Thus
+ * it names only the key of the last input, also after the click that a
+ * handler of that key gives.
  */
 let keyTarget: EventTarget | null = null
 
@@ -82,10 +83,16 @@ function clickOfPress(event: MouseEvent): boolean {
 function recordClick(event: MouseEvent) {
 	if (clickOfPress(event)) return
 
-	repeat =
-		currentEvent instanceof KeyboardEvent &&
-		currentEvent.repeat &&
-		currentEvent.eventPhase !== Event.NONE
+	// A click that a handler of the key gives while the key event dispatches is
+	// part of that key. Each other click is an input of its own.
+	const key =
+		currentEvent instanceof KeyboardEvent && currentEvent.eventPhase !== Event.NONE
+			? currentEvent
+			: null
+
+	repeat = key?.repeat ?? false
+
+	if (key === null) keyTarget = null
 
 	currentEvent = event
 }
@@ -151,9 +158,10 @@ export function lastInputEvent(): { event: Event | null; held: boolean; repeat: 
 
 /**
  * The element that had the focus at the key of the last input, or `null` when
- * the last input is a press, or before the first input. A click that a
- * handler of the key gives, such as a list that selects its focused item,
- * keeps the target of the key.
+ * the last input is not a key, or before the first input. A click that a
+ * handler of the key gives while the key event dispatches, such as a list that
+ * selects its focused item, keeps the target of the key. Each other click
+ * clears it.
  *
  * @internal
  */
