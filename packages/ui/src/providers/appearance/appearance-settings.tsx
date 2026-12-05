@@ -47,9 +47,9 @@ export type AppearanceSettingsProps = {
 	/**
 	 * Tabs of fields after the tabs of the dialog. A `Segment` at the top of
 	 * the dialog switches the tabs. The first tab is "UI", with the pickers and
-	 * `children`, and the second is "Mark", with the Mark motion picker. Each
-	 * tab of the list follows them, in its order. The floating panels of each
-	 * tab portal into the dialog.
+	 * `children`, and the second is "Mark", with the Mark motion and Focus
+	 * pickers. Each tab of the list follows them, in its order. The floating
+	 * panels of each tab portal into the dialog.
 	 */
 	tabs?: readonly AppearanceSettingsTab[]
 	/**
