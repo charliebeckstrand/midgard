@@ -35,6 +35,7 @@ function makeEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerEven
 function setup(
 	options: {
 		disabled?: boolean
+		readOnly?: boolean
 		current?: [number, number]
 		overlap?: 'clamp' | 'swap'
 		bounds?: { min: number; max: number; step: number }
@@ -50,24 +51,36 @@ function setup(
 
 	const onDragEnd = vi.fn()
 
-	const { result } = renderHook(() =>
-		useRangePointer({
-			min: 0,
-			max: 100,
-			step: 1,
-			...options.bounds,
-			disabled: options.disabled ?? false,
-			current: options.current ?? [20, 80],
-			trackRef: { current: track },
-			setRange,
-			overlap: options.overlap ?? 'clamp',
-			thumbRefs: refs,
-			onDragStart,
-			onDragEnd,
-		}),
+	const { result, rerender } = renderHook(
+		({ disabled }) =>
+			useRangePointer({
+				min: 0,
+				max: 100,
+				step: 1,
+				...options.bounds,
+				disabled,
+				readOnly: options.readOnly ?? false,
+				current: options.current ?? [20, 80],
+				trackRef: { current: track },
+				setRange,
+				overlap: options.overlap ?? 'clamp',
+				thumbRefs: refs,
+				onDragStart,
+				onDragEnd,
+			}),
+		{ initialProps: { disabled: options.disabled ?? false } },
 	)
 
-	return { api: result.current, setRange, thumbs: buttons, onDragStart, onDragEnd }
+	return {
+		api: result.current,
+		// The handlers of the last render, after a `rerender`.
+		latest: () => result.current,
+		rerender,
+		setRange,
+		thumbs: buttons,
+		onDragStart,
+		onDragEnd,
+	}
 }
 
 /** The range the first `setRange` call gives when it applies to `prev`. */
@@ -531,6 +544,74 @@ describe('useRangePointer', () => {
 			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(1)
 
 			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(1)
+		})
+
+		it('keeps a pending press of a pen when a palm lands', () => {
+			const { api, setRange, onDragStart } = setup({ current: [20, 80] })
+
+			const pen = { pointerType: 'pen', clientY: 5 } as const
+
+			const palm = { ...touch, pointerId: 2, isPrimary: true } as const
+
+			api.onPointerDown(makeEvent({ ...pen, clientX: 30 }))
+
+			api.onPointerDown(makeEvent({ ...palm, clientX: 90 }))
+
+			api.onPointerMove(makeEvent({ ...palm, clientX: 95, clientY: 30 }))
+
+			api.onPointerUp(makeEvent({ ...palm, clientX: 95 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			api.onPointerMove(makeEvent({ ...pen, clientX: 45 }))
+
+			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(0)
+
+			expect(firstUpdate(setRange, [20, 80])).toEqual([45, 80])
+		})
+
+		it.each([
+			[
+				'a tap',
+				(api: ReturnType<typeof setup>['api']) =>
+					api.onPointerUp(makeEvent({ ...touch, clientX: 88 })),
+			],
+			[
+				'a swipe along the track',
+				(api: ReturnType<typeof setup>['api']) =>
+					api.onPointerMove(makeEvent({ ...touch, clientX: 70 })),
+			],
+		])(
+			'focuses the nearest thumb of a read-only slider on %s, and moves no thumb',
+			(_name, act) => {
+				const { api, setRange, thumbs, onDragStart } = setup({ current: [20, 80], readOnly: true })
+
+				api.onPointerDown(makeEvent({ ...touch, clientX: 85 }))
+
+				expect(document.activeElement).not.toBe(thumbs[1])
+
+				act(api)
+
+				expect(document.activeElement).toBe(thumbs[1])
+
+				expect(setRange).not.toHaveBeenCalled()
+
+				expect(onDragStart).not.toHaveBeenCalled()
+			},
+		)
+
+		it('moves no thumb when the slider turns disabled during the press', () => {
+			const { api, latest, rerender, setRange, onDragStart } = setup({ current: [20, 80] })
+
+			api.onPointerDown(makeEvent({ ...touch, clientX: 90 }))
+
+			rerender({ disabled: true })
+
+			latest().onPointerUp(makeEvent({ ...touch, clientX: 90 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			expect(onDragStart).not.toHaveBeenCalled()
 		})
 
 		it('keeps the press when the element under the finger loses its implicit capture', () => {

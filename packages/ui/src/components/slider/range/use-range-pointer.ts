@@ -276,7 +276,7 @@ export function useRangePointer(options: {
 
 			// A finger or a pen waits for the intent of the press. The capture
 			// sends its moves and its release to the root, also off the track.
-			if (event.pointerType !== 'mouse') {
+			if (event.pointerType === 'touch' || event.pointerType === 'pen') {
 				touchRef.current = { x: event.clientX, y: event.clientY }
 
 				event.currentTarget.setPointerCapture(event.pointerId)
@@ -323,12 +323,18 @@ export function useRangePointer(options: {
 	 * Reads the intent of a press of a finger or a pen that waits for one.
 	 * A drag grabs the thumb nearest to where the press landed, and the move
 	 * then takes it to the pointer. A pan, the scroll of the page, ends the
-	 * press.
+	 * press. A slider that turns disabled during a press ends the press too.
 	 *
 	 * @returns Whether the move drives a thumb: a mouse press, or a press of a finger or a pen that drags.
 	 */
 	const startTouchDrag = useCallback(
 		(event: PointerEvent) => {
+			if (disabled) {
+				endDrag(event)
+
+				return false
+			}
+
 			const origin = touchRef.current
 
 			if (origin === null) return true
@@ -353,7 +359,7 @@ export function useRangePointer(options: {
 
 			return true
 		},
-		[grab, endDrag, readOnly, cursorHold],
+		[disabled, grab, endDrag, readOnly, cursorHold],
 	)
 
 	const onPointerMove = useCallback(
@@ -427,7 +433,7 @@ export function useRangePointer(options: {
 	// and the press then ends.
 	const onPointerUp = useCallback(
 		(event: PointerEvent) => {
-			if (press.owns(event) && touchRef.current !== null) {
+			if (press.owns(event) && touchRef.current !== null && !disabled) {
 				touchRef.current = null
 
 				grab(event.clientX, true)
@@ -435,12 +441,12 @@ export function useRangePointer(options: {
 
 			endDrag(event)
 		},
-		[press, grab, endDrag],
+		[press, disabled, grab, endDrag],
 	)
 
 	// `lostpointercapture` fires on every capture end: normal release,
 	// `pointercancel` (browser-claimed gesture), or node removal. It is the
-	// authoritative reset, mirroring `use-color-drag.ts`. A touch starts with an
+	// authoritative reset. A touch starts with an
 	// implicit capture on the element under the finger, and the press moves it
 	// to the root. The loss of that capture bubbles to the root, and it does not
 	// end the press.
