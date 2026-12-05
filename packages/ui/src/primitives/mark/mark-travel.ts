@@ -197,7 +197,7 @@ export function arriveMark(
 
 	if (start === null) return undefined
 
-	if (motion === 'reduced') return dissolveMark(marker, handoff)
+	if (motion === 'reduced') return dissolveMark(marker, handoff, scope.ink)
 
 	const to = marker.getBoundingClientRect()
 

@@ -7,7 +7,7 @@ import { AppearanceProvider } from '../../../providers/appearance'
 import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
-import { fillAlpha, findAnimation, pressAndPause, readFade } from '../helpers/mark-fade'
+import { fillAlpha, findAnimation, pressAndPause, readFade, toSrgb } from '../helpers/mark-fade'
 import { sampleWindow } from '../helpers/sample'
 
 /** A segment of two items, under an `AppearanceProvider` whose Mark motion is `motion`. */
@@ -31,6 +31,11 @@ function itemFor(name: string): HTMLElement {
 	if (item === null) throw new Error(`No item for ${name}`)
 
 	return item
+}
+
+/** The ink of `label`, in sRGB. */
+function readInk(label: Element): string {
+	return toSrgb(getComputedStyle(label).color)
 }
 
 /** The fill of the mark at rest, before a press. */
@@ -110,6 +115,32 @@ describe('Mark under reduced motion (real browser)', () => {
 		expect(readFade().copy).toBeNull()
 
 		expect(getComputedStyle(mark).backgroundColor).toBe(rest)
+	})
+
+	it('fades the ink of each label with the mark under it', async () => {
+		renderUI(<TwoItems />)
+
+		await nextPaint()
+
+		const overview = screen.getByRole('radio', { name: 'Overview' })
+
+		const county = screen.getByRole('radio', { name: 'By county' })
+
+		const ink = { marked: readInk(overview), rest: readInk(county) }
+
+		expect(ink.marked).not.toBe(ink.rest)
+
+		const animations = await pressAndPause(county)
+
+		for (const time of [0, k.dissolve.duration]) {
+			for (const animation of animations) animation.currentTime = time
+
+			const ended = time === k.dissolve.duration
+
+			expect(readInk(county)).toBe(ended ? ink.marked : ink.rest)
+
+			expect(readInk(overview)).toBe(ended ? ink.rest : ink.marked)
+		}
 	})
 
 	it('turns a dissolve back from the level that each mark shows', async () => {

@@ -26,7 +26,9 @@ export function fillAlpha(element: Element): number {
  * reader (`lastInputEvent`), and pauses each animation of the page in the same
  * task, so a slow frame cannot end a fade before the case reads it.
  *
- * @returns The animations of the page, paused.
+ * @returns The animations of the page on the timeline of the document,
+ * paused. A scroll-driven animation, such as the fade of a scroll edge, has
+ * no time, so it is not in the list.
  */
 export async function pressAndPause(target: HTMLElement): Promise<Animation[]> {
 	target.click()
@@ -34,7 +36,9 @@ export async function pressAndPause(target: HTMLElement): Promise<Animation[]> {
 	// React commits the update of a discrete event before the next task.
 	await Promise.resolve()
 
-	const animations = document.getAnimations()
+	const animations = document
+		.getAnimations()
+		.filter((animation) => animation.timeline === document.timeline)
 
 	for (const animation of animations) animation.pause()
 
@@ -51,4 +55,29 @@ export function findAnimation(animations: Animation[], element: Element | null):
 	if (found === undefined) throw new Error('No animation on the element')
 
 	return found
+}
+
+/** A 2D context of one pixel, to read each color in one form. */
+const paint = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext(
+	'2d',
+	{
+		willReadFrequently: true,
+	},
+)
+
+/**
+ * `color` as the sRGB bytes of a pixel that a canvas paints with it, so that
+ * two forms of one color are equal: a computed color in `oklch()`, and the
+ * same color at the end of an animation in `oklab()`.
+ */
+export function toSrgb(color: string): string {
+	if (paint === null) throw new Error('No 2D canvas')
+
+	paint.clearRect(0, 0, 1, 1)
+
+	paint.fillStyle = color
+
+	paint.fillRect(0, 0, 1, 1)
+
+	return paint.getImageData(0, 0, 1, 1).data.join(',')
 }
