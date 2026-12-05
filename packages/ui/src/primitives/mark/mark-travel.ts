@@ -1,3 +1,4 @@
+import { dissolveMark, shownColor } from './mark-dissolve'
 import { takeInput } from './mark-input'
 import { splitInk } from './mark-split'
 import {
@@ -9,12 +10,12 @@ import {
 	runTravel,
 	sameBox,
 	type TravelFrame,
-	travelMotion,
 } from './mark-springs'
 
 /**
  * What a mark that leaves gives to the next mark of its scope: its item, the
- * box that it painted from the box of that item, and its corners.
+ * box that it painted from the box of that item, its corners, and the color
+ * that it showed, for a dissolve.
  *
  * The next mark reads the box of the item again after the commit. Thus a move
  * of the item in the same commit, such as a layout shift or the move of a
@@ -27,6 +28,10 @@ export type MarkHandoff = {
 	marker: Element
 	/** The element that held the mark: its parent. */
 	item: Element
+	/** The node after the mark in its item, where the copy of a dissolve goes. */
+	next: Node | null
+	/** How much of its color the mark showed (`shownColor`), so that a dissolve starts from it. */
+	shown: number
 	/** The box that the mark painted, from the start corner of its item. */
 	offset: Box
 	/** The size of the mark at rest, with no travel: the base of the stretch limit. */
@@ -75,6 +80,8 @@ export function leaveMark(marker: HTMLElement, scope: MarkScopeState): void {
 	const handoff: MarkHandoff = {
 		marker,
 		item,
+		next: marker.nextSibling,
+		shown: shownColor(marker),
 		offset: {
 			left: painted.left - base.left,
 			top: painted.top - base.top,
@@ -155,8 +162,9 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * a mark of its scope left in that commit, so a move of the page, a resize, or
  * an exit never moves it. The last press or key of the reader must also be in
  * the group of the two items (`travelsOnInput`), so a change that the page
- * makes paints the mark at its item with no travel. With the `'none'` motion, the mark paints at its item
- * with no travel. With `'reduced'`, it glides with no stretch.
+ * makes paints the mark at its item with no travel. With the `'none'` motion,
+ * the mark paints at its item with no travel. With `'reduced'`, it does not
+ * travel: the mark that left dissolves into it (`dissolveMark`).
  * {@link useMarkMotionReader} gives the motion.
  *
  * @returns A function that stops the travel and puts the mark at rest, or
@@ -189,6 +197,8 @@ export function arriveMark(
 
 	if (start === null) return undefined
 
+	if (motion === 'reduced') return dissolveMark(marker, handoff)
+
 	const to = marker.getBoundingClientRect()
 
 	if (isEmpty(to)) return undefined
@@ -197,7 +207,7 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, ink: scope.ink }, handoff, motion)
+	return travelMark(marker, { from, to, ink: scope.ink }, handoff)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -212,8 +222,7 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
 }
 
 /**
- * Moves `marker` from `from` to its box at rest with `motion`
- * (`travelMotion`), on `runTravel`.
+ * Moves `marker` from `from` to its box at rest, on `runTravel`.
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
@@ -225,7 +234,6 @@ function travelMark(
 	marker: HTMLElement,
 	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
 	handoff: Pick<MarkHandoff, 'rest' | 'corners'>,
-	motion: Exclude<MarkMotion, 'none'>,
 ): () => void {
 	const split = ink === undefined ? undefined : splitInk(marker, ink, from, to)
 
@@ -275,7 +283,6 @@ function travelMark(
 			rest: handoff.rest,
 			corners: handoff.corners,
 			toCorners: measureCorners(marker, to),
-			motion: travelMotion(motion),
 		},
 		paint,
 		rest,

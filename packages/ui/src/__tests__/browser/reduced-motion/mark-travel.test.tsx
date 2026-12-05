@@ -1,70 +1,217 @@
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
+import type { MarkMotion } from '../../../primitives/mark/mark-springs'
+import { AppearanceProvider } from '../../../providers/appearance'
+import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
+import { fillAlpha, findAnimation, pressAndPause, readFade } from '../helpers/mark-fade'
 import { sampleWindow } from '../helpers/sample'
 
-/** The inline transform and the left edge of the mark, or `null` while no mark shows. */
-function readMark(): { transform: string; left: number } | null {
-	const mark = document.querySelector<HTMLElement>('[data-slot="mark"]')
+/** A segment of two items, under an `AppearanceProvider` whose Mark motion is `motion`. */
+function TwoItems({ motion = 'default' }: { motion?: MarkMotion }) {
+	return (
+		<AppearanceProvider mark={{ animate: motion }}>
+			<Segment defaultValue="overview">
+				<SegmentControl aria-label="View">
+					<SegmentItem value="overview">Overview</SegmentItem>
+					<SegmentItem value="county">By county</SegmentItem>
+				</SegmentControl>
+			</Segment>
+		</AppearanceProvider>
+	)
+}
 
-	return mark && { transform: mark.style.transform, left: mark.getBoundingClientRect().left }
+/** The item of the radio `name`: the element that holds its mark. */
+function itemFor(name: string): HTMLElement {
+	const item = screen.getByRole('radio', { name }).parentElement
+
+	if (item === null) throw new Error(`No item for ${name}`)
+
+	return item
+}
+
+/** The fill of the mark at rest, before a press. */
+function restFill(): string {
+	const { mark } = readFade()
+
+	if (mark === null) throw new Error('No mark')
+
+	return getComputedStyle(mark).backgroundColor
 }
 
 /**
  * Real-browser check of a `Mark` for a reader who asks for reduced motion. The
- * mark of the new item paints at its item in the first frame, with no travel,
- * and a press of the current item does not dip the mark.
- * `motion/mark-travel.test.tsx` holds the travel for full motion.
+ * mark does not travel: it dissolves. The mark that left fades out at its item
+ * while the new mark fades in at its item, by their color. A press of the
+ * current item does not dip the mark.
+ * `motion/mark-travel.test.tsx` holds the travel for full motion, and
+ * `motion/mark-animate.test.tsx` holds the Mark motion setting `'reduced'`.
  */
 describe('Mark under reduced motion (real browser)', () => {
-	it('paints at the new item with no travel', async () => {
-		renderUI(
-			<Segment defaultValue="overview">
-				<SegmentControl aria-label="View">
-					<SegmentItem value="overview">Overview</SegmentItem>
-					<SegmentItem value="county">By county</SegmentItem>
-				</SegmentControl>
-			</Segment>,
-		)
+	it('fades the mark out at the item that it leaves and in at the new item, with no move', async () => {
+		renderUI(<TwoItems />)
 
 		await nextPaint()
 
-		const target = screen.getByRole('radio', { name: 'By county' })
+		const rest = restFill()
 
-		const frames = await sampleWindow(readMark, () => userEvent.click(target))
+		const animations = await pressAndPause(screen.getByRole('radio', { name: 'By county' }))
 
-		const { left } = target.getBoundingClientRect()
+		const { mark, copy } = readFade()
 
-		const painted = frames.filter((frame) => frame !== null)
+		if (mark === null || copy === null) throw new Error('No mark, or no copy of the mark that left')
 
-		expect(painted.length).toBeGreaterThan(0)
+		expect(itemFor('By county')).toContainElement(mark)
 
-		for (const frame of painted) expect(frame.transform).toBe('')
+		expect(itemFor('Overview')).toContainElement(copy)
 
-		// The last frame paints the mark at the new item.
-		expect(Math.abs((painted.at(-1)?.left ?? 0) - left)).toBeLessThan(1)
+		const fadeIn = findAnimation(animations, mark)
+
+		const fadeOut = findAnimation(animations, copy)
+
+		expect(fadeIn.effect?.getTiming().duration).toBe(k.dissolve.duration)
+
+		fadeIn.currentTime = 0
+
+		fadeOut.currentTime = 0
+
+		expect(fillAlpha(mark)).toBe(0)
+
+		expect(getComputedStyle(copy).backgroundColor).toBe(rest)
+
+		fadeIn.currentTime = k.dissolve.duration / 2
+
+		fadeOut.currentTime = k.dissolve.duration / 2
+
+		expect(fillAlpha(mark)).toBeGreaterThan(0)
+
+		expect(fillAlpha(mark)).toBeLessThan(1)
+
+		expect(fillAlpha(copy)).toBeCloseTo(1 - fillAlpha(mark), 2)
+
+		// Neither mark moves: each fills its own item.
+		for (const element of [mark, copy]) {
+			expect(getComputedStyle(element).transform).toBe('none')
+
+			expect(element.getBoundingClientRect()).toEqual(
+				element.parentElement?.getBoundingClientRect(),
+			)
+		}
+
+		fadeIn.finish()
+
+		fadeOut.finish()
+
+		await nextPaint()
+
+		expect(readFade().copy).toBeNull()
+
+		expect(getComputedStyle(mark).backgroundColor).toBe(rest)
+	})
+
+	it('turns a dissolve back from the level that each mark shows', async () => {
+		renderUI(<TwoItems />)
+
+		await nextPaint()
+
+		const first = await pressAndPause(screen.getByRole('radio', { name: 'By county' }))
+
+		const { mark: county, copy: overview } = readFade()
+
+		if (county === null || overview === null) throw new Error('No dissolve')
+
+		// A third of the way: the copy at Overview shows two thirds, the new mark one third.
+		findAnimation(first, county).currentTime = k.dissolve.duration / 3
+
+		findAnimation(first, overview).currentTime = k.dissolve.duration / 3
+
+		const shown = { overview: fillAlpha(overview), county: fillAlpha(county) }
+
+		const second = await pressAndPause(screen.getByRole('radio', { name: 'Overview' }))
+
+		const { mark, copy } = readFade()
+
+		if (mark === null || copy === null) throw new Error('No dissolve back')
+
+		expect(itemFor('Overview')).toContainElement(mark)
+
+		expect(itemFor('By county')).toContainElement(copy)
+
+		// The new mark takes the place of the copy at Overview, so one copy stays.
+		expect(document.querySelectorAll('[data-slot="mark-fade"]')).toHaveLength(1)
+
+		expect(findAnimation(second, mark).currentTime).toBeCloseTo((2 * k.dissolve.duration) / 3, 0)
+
+		expect(fillAlpha(mark)).toBeCloseTo(shown.overview, 2)
+
+		expect(fillAlpha(copy)).toBeCloseTo(shown.county, 2)
+	})
+
+	it("paints at the new item at once with the Mark motion setting 'none'", async () => {
+		renderUI(<TwoItems motion="none" />)
+
+		await nextPaint()
+
+		const animations = await pressAndPause(screen.getByRole('radio', { name: 'By county' }))
+
+		const { mark, copy } = readFade()
+
+		expect(copy).toBeNull()
+
+		expect(itemFor('By county')).toContainElement(mark)
+
+		expect(animations.filter((animation) => animation.effect?.target === mark)).toEqual([])
+	})
+
+	it('paints at the new item at once on a change that the page makes', async () => {
+		function Outside() {
+			const [value, setValue] = useState('overview')
+
+			return (
+				<>
+					<button type="button" onClick={() => setValue('county')}>
+						Show counties
+					</button>
+					<Segment value={value} onValueChange={setValue}>
+						<SegmentControl aria-label="View">
+							<SegmentItem value="overview">Overview</SegmentItem>
+							<SegmentItem value="county">By county</SegmentItem>
+						</SegmentControl>
+					</Segment>
+				</>
+			)
+		}
+
+		renderUI(<Outside />)
+
+		await nextPaint()
+
+		const animations = await pressAndPause(screen.getByRole('button', { name: 'Show counties' }))
+
+		const { mark, copy } = readFade()
+
+		expect(copy).toBeNull()
+
+		expect(itemFor('By county')).toContainElement(mark)
+
+		expect(animations.filter((animation) => animation.effect?.target === mark)).toEqual([])
 	})
 
 	it('takes no press dip', async () => {
-		renderUI(
-			<Segment defaultValue="overview">
-				<SegmentControl aria-label="View">
-					<SegmentItem value="overview">Overview</SegmentItem>
-					<SegmentItem value="county">By county</SegmentItem>
-				</SegmentControl>
-			</Segment>,
-		)
+		renderUI(<TwoItems />)
 
 		await nextPaint()
 
 		const current = screen.getByRole('radio', { name: 'Overview' })
 
-		const frames = await sampleWindow(readMark, () => userEvent.click(current))
-
-		expect(frames.map((frame) => frame?.transform ?? '').filter((value) => value !== '')).toEqual(
-			[],
+		const frames = await sampleWindow(
+			() => readFade().mark?.style.transform ?? '',
+			() => userEvent.click(current),
 		)
+
+		expect(frames.filter((value) => value !== '')).toEqual([])
 	})
 })

@@ -6,7 +6,6 @@ import {
 	STILL,
 	type TravelRoute,
 	travelFrame,
-	travelMotion,
 } from '../../primitives/mark/mark-springs'
 import { k } from '../../recipes/kata/mark'
 
@@ -57,13 +56,11 @@ describe('paced', () => {
 		)
 	})
 
-	it('keeps the overshoot of each spring of a travel at most STILL px, at each distance', () => {
-		for (const spring of [k.travel, k.glide]) {
-			for (const distance of [24, 160, 400, 1200, 4000]) {
-				const fit = paced(spring, { center: distance, edge: distance })
+	it('keeps the overshoot of the spring of a travel at most STILL px, at each distance', () => {
+		for (const distance of [24, 160, 400, 1200, 4000]) {
+			const fit = paced(k.travel, { center: distance, edge: distance })
 
-				expect(overshoot(fit, distance)).toBeLessThanOrEqual(STILL + 1e-9)
-			}
+			expect(overshoot(fit, distance)).toBeLessThanOrEqual(STILL + 1e-9)
 		}
 	})
 
@@ -73,7 +70,7 @@ describe('paced', () => {
 })
 
 /** A travel down a column of 40 px rows, from the first row to the row at `distance` px. */
-function rowRoute(distance: number, motion = travelMotion('default')): TravelRoute {
+function rowRoute(distance: number): TravelRoute {
 	const row = (top: number): Box => ({ left: 0, top, width: 160, height: 40 })
 
 	return {
@@ -82,7 +79,6 @@ function rowRoute(distance: number, motion = travelMotion('default')): TravelRou
 		rest: { width: 160, height: 40 },
 		corners: [8, 8, 8, 8],
 		toCorners: [8, 8, 8, 8],
-		motion,
 	}
 }
 
@@ -118,14 +114,6 @@ describe('travelFrame', () => {
 				expect(box.top + box.height).toBeLessThanOrEqual(distance + 40 + 1e-9)
 			}
 		}
-	})
-
-	it("does not stretch with the 'reduced' motion", () => {
-		for (const step of STEPS)
-			expect(travelFrame(rowRoute(600, travelMotion('reduced')), step).box.height).toBeCloseTo(
-				40,
-				9,
-			)
 	})
 
 	it('does not stretch a travel that starts from a stretched box more', () => {

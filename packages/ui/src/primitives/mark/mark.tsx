@@ -24,7 +24,8 @@ export type MarkScopeProps = {
 	 * Whether the marks of the group move: a mark travels to the next active
 	 * item, and dips on a press. Set `false` to paint each mark at its item with
 	 * no motion. Under reduced motion, or with the Mark motion setting
-	 * `'none'` of `AppearanceProvider`, the marks never move.
+	 * `'reduced'` of `AppearanceProvider`, a mark fades to the next item and
+	 * does not travel. With the setting `'none'`, the marks never move.
 	 *
 	 * @defaultValue true
 	 */
@@ -81,10 +82,14 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * items, moves it at each change.
  * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
- * on its item. Under reduced motion, in a scope with `animate` off, or with
- * the Mark motion setting `'none'` of `AppearanceProvider`, it paints at its
- * item with no travel. With the setting `'reduced'`, it glides with no
- * stretch.
+ * on its item. In a scope with `animate` off, or with the Mark motion setting
+ * `'none'` of `AppearanceProvider`, it paints at its item with no motion.
+ * Under reduced motion, or with the setting `'reduced'`, it dissolves and does
+ * not travel: the mark that left fades its color out at its item, and this
+ * mark fades its color in at its item, in the same short time. A copy of the
+ * mark that left paints the fade out, and goes away when the fade ends. A
+ * press back during a dissolve turns it back from the color that each mark
+ * shows. The ink of each label changes at once, and no label splits.
  * Decorative (`pointer-events-none`): it never takes a press.
  *
  * The mark is `absolute` and fills its item, so the item is `relative`. Give
