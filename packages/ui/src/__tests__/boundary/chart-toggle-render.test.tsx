@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { verticalLayout } from '../../modules/chart/engine/chart-layout'
+import { cartesianDrawing } from '../../modules/chart/engine/chart-cartesian/drawing'
 import { LineChart } from '../../modules/chart/line-chart'
 import { act, fireEvent, getSlot, renderUI } from '../helpers'
 import { legendItem } from '../helpers/chart-legend'
@@ -7,16 +7,17 @@ import { legendItem } from '../helpers/chart-legend'
 /**
  * A legend toggle on a static chart does only the work that the toggle needs.
  *
- * The body count reads the `verticalLayout` calls: each run of a vertical
- * cartesian chart body lays out the chart once. The format count reads the
+ * The body count reads the `cartesianDrawing` calls: each run of a cartesian
+ * chart body draws the chart once. The format count reads the
  * category formatter of the x axis. The axis labels format each category once,
  * and the tooltip and the data table read those labels. The counts need a
  * module mock, so this suite sits in `boundary/`.
  */
-vi.mock('../../modules/chart/engine/chart-layout', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../modules/chart/engine/chart-layout')>()
+vi.mock('../../modules/chart/engine/chart-cartesian/drawing', async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import('../../modules/chart/engine/chart-cartesian/drawing')>()
 
-	return { ...actual, verticalLayout: vi.fn(actual.verticalLayout) }
+	return { ...actual, cartesianDrawing: vi.fn(actual.cartesianDrawing) }
 })
 
 type Row = { week: string; a: number; b: number }
@@ -56,7 +57,7 @@ describe('chart toggle render', () => {
 
 		await settle()
 
-		vi.mocked(verticalLayout).mockClear()
+		vi.mocked(cartesianDrawing).mockClear()
 
 		act(() => {
 			fireEvent.click(getSlot(container, 'chart-legend-reference'))
@@ -64,7 +65,7 @@ describe('chart toggle render', () => {
 
 		// Without the fix, the hidden-set mirror writes state during the render
 		// of the toggle, so the body runs twice.
-		expect(vi.mocked(verticalLayout)).toHaveBeenCalledTimes(1)
+		expect(vi.mocked(cartesianDrawing)).toHaveBeenCalledTimes(1)
 	})
 
 	it('formats no category again for a series toggle', async () => {
