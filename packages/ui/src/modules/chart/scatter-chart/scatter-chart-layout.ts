@@ -309,8 +309,8 @@ export function scatterScales(args: {
 	spark: boolean
 	/**
 	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
-	 * axes show labels. The other axis gives its gutter or its band row to the
-	 * plot.
+	 * axes show labels. Under `'x'` or `'y'`, the axis that shows no labels
+	 * gives its gutter or its band row to the plot.
 	 */
 	labeled?: ChartLabelAxes
 	/**

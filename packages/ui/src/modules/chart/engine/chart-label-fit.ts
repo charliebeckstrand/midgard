@@ -161,7 +161,7 @@ function keptChars(text: string): number {
 export type ChartLabelAxes = 'both' | 'x' | 'y'
 
 /** Whether each axis of a layout shows its labels. @internal */
-export type ChartLabeled = Readonly<Record<'x' | 'y', boolean>>
+export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
 
 /**
  * What orders the label layouts of a chart ({@link oneAxisOrder}).
@@ -225,7 +225,7 @@ function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
 export function labelLayout<L>(
 	plan: ChartLabelPlan,
 	layoutAt: (axes: ChartLabelAxes) => L,
-	labeled: (layout: L) => ChartLabeled,
+	labeled: (layout: L) => ChartLabelShown,
 ): L {
 	let layout = layoutAt('both')
 

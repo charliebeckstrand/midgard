@@ -11,7 +11,7 @@ import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
 import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
 import {
 	type ChartLabelAxes,
-	type ChartLabeled,
+	type ChartLabelShown,
 	gutterLabelRoom,
 	type labelFit,
 	labelLayout,
@@ -222,7 +222,7 @@ function cartesianLayout(
 }
 
 /** Whether each axis of a layout shows its labels: the band labels on x, and the value labels on y. @internal */
-function labelsShown(layout: CartesianLayout): ChartLabeled {
+function labelsShown(layout: CartesianLayout): ChartLabelShown {
 	return { x: layout.bandFit !== undefined, y: layout.valueClear }
 }
 

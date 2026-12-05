@@ -10,7 +10,7 @@ import {
 import {
 	type ChartLabelAxes,
 	type ChartLabelAxis,
-	type ChartLabeled,
+	type ChartLabelShown,
 	clearTicks,
 	gutterLabelRoom,
 	labelFit,
@@ -298,53 +298,59 @@ describe('oneAxisOrder', () => {
 
 describe('labelLayout', () => {
 	/** A plan whose names are on x, so x shows its labels alone first. */
-	const plan = (priority?: false) => ({
+	const makePlan = (priority?: false) => ({
 		kinds: { x: 'names', y: 'ordered' } as const,
 		sides: { x: 180, y: 320 },
 		priority,
 	})
 
 	/** A layout that shows the labels in `shown`, by the axes that it labels. */
-	const buildLayouts = (shown: Partial<Record<ChartLabelAxes, Partial<ChartLabeled>>>) => ({
+	const makeLayouts = (shown: Partial<Record<ChartLabelAxes, Partial<ChartLabelShown>>>) => ({
 		at: (axes: ChartLabelAxes) => ({ axes, x: false, y: false, ...shown[axes] }),
-		labeled: (layout: ChartLabeled) => layout,
+		labeled: (layout: ChartLabelShown) => layout,
 	})
 
 	it('labels both axes where both show together', () => {
-		const { at, labeled } = buildLayouts({ both: { x: true, y: true } })
+		const { at, labeled } = makeLayouts({ both: { x: true, y: true } })
 
-		expect(labelLayout(plan(), at, labeled).axes).toBe('both')
+		expect(labelLayout(makePlan(), at, labeled).axes).toBe('both')
 	})
 
 	it('labels the first axis that shows alone', () => {
-		const { at, labeled } = buildLayouts({
+		const { at, labeled } = makeLayouts({
 			both: { y: true },
 			x: { x: true, y: true },
 			y: { y: true },
 		})
 
-		expect(labelLayout(plan(), at, labeled).axes).toBe('x')
+		expect(labelLayout(makePlan(), at, labeled).axes).toBe('x')
 	})
 
 	it('falls back to the other axis', () => {
-		const { at, labeled } = buildLayouts({ both: { y: true }, y: { y: true } })
+		const { at, labeled } = makeLayouts({ both: { y: true }, y: { y: true } })
 
-		expect(labelLayout(plan(), at, labeled).axes).toBe('y')
+		expect(labelLayout(makePlan(), at, labeled).axes).toBe('y')
 	})
 
-	it('keeps the last layout where no layout shows its labels', () => {
-		const { at, labeled } = buildLayouts({ both: { y: true } })
+	it('keeps the last layout alone where no layout shows its labels', () => {
+		const { at, labeled } = makeLayouts({ both: { y: true } })
 
-		expect(labelLayout(plan(false), at, labeled)).toEqual({ axes: 'both', x: false, y: true })
+		expect(labelLayout(makePlan(), at, labeled)).toEqual({ axes: 'y', x: false, y: false })
+	})
+
+	it('keeps both axes at a priority of false', () => {
+		const { at, labeled } = makeLayouts({ both: { y: true } })
+
+		expect(labelLayout(makePlan(false), at, labeled)).toEqual({ axes: 'both', x: false, y: true })
 	})
 
 	it('lays each layout out once', () => {
 		const axes: ChartLabelAxes[] = []
 
-		const { at, labeled } = buildLayouts({ y: { y: true } })
+		const { at, labeled } = makeLayouts({ y: { y: true } })
 
 		labelLayout(
-			plan(),
+			makePlan(),
 			(labels) => {
 				axes.push(labels)
 
