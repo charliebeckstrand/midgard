@@ -175,7 +175,7 @@ export function showsLabels(labeled: ChartLabelAxes | undefined, axis: 'x' | 'y'
 export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
 
 /**
- * What orders the label layouts of a chart ({@link oneAxisOrder}).
+ * What chooses the axis that keeps its labels alone ({@link labelSurvivor}).
  *
  * @internal
  */
@@ -192,44 +192,43 @@ export type ChartLabelPlan = {
 }
 
 /**
- * The axes that can show labels alone, in the order to try where the labels
- * of both axes do not fit:
+ * The axis that keeps its labels where the labels of both axes do not fit.
+ * It is the axis whose labels fit to the smallest box:
  *
  * - The `priority` axis of the caller.
- * - Else a name axis, as a reader can infer an ordered label but not a name.
+ * - Else an ordered axis, as its labels thin to two, and names can only cut.
  * - Else the axis whose labels take room from the longer side of the plot.
  *   The other axis gives way on the side that is short of room.
  *
- * A `priority` of `false` names no axis, so the order starts at the names.
+ * The other axis does not take the labels where the survivor has no room
+ * for them. Thus an axis that gives way as a box shrinks does not come back
+ * at a smaller box, and the labels never move from one axis to the other.
  * The `x` and `y` keys name the axes by role, so `sides` gives the side that
  * each axis takes room from.
  *
  * @internal
  */
-export function oneAxisOrder({ kinds, sides, priority }: ChartLabelPlan): ('x' | 'y')[] {
-	const first = priority || namesAxis(kinds) || (sides.x > sides.y ? 'x' : 'y')
-
-	return [first, first === 'x' ? 'y' : 'x']
+export function labelSurvivor({ kinds, sides, priority }: ChartLabelPlan): 'x' | 'y' {
+	return priority || orderedAxis(kinds) || (sides.x > sides.y ? 'x' : 'y')
 }
 
-/** The axis whose labels are names, where one axis only has names. @internal */
-function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
+/** The axis whose labels are ordered, where one axis only has ordered labels. @internal */
+function orderedAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
 	if (kinds.x === kinds.y) return undefined
 
-	return kinds.x === 'names' ? 'x' : 'y'
+	return kinds.x === 'ordered' ? 'x' : 'y'
 }
 
 /**
  * The layout of a chart whose labels show where they fit. The layout with the
  * labels of both axes comes first. Where an axis of it does not show its
- * labels, each axis of {@link oneAxisOrder} shows its labels alone in turn,
- * and the first that shows them wins. Where none does, no axis shows labels
- * (`'none'`).
+ * labels, the {@link labelSurvivor} shows its labels alone. Where it cannot,
+ * no axis shows labels (`'none'`).
  *
  * A `priority` of `false` chooses no axis. An axis that shows its labels with
  * both keeps them, and the axis with no labels gives its room to the plot.
  * Where neither axis shows labels with both, each axis tries its labels in
- * the room of the other, as with no priority.
+ * the room of the other, the survivor first.
  *
  * @param layoutAt - The layout where the `axes` show labels. The room of each
  * axis depends on which axes show labels. `alone` is `true` where the chart
@@ -249,14 +248,23 @@ export function labelLayout<L>(
 
 	if (shown.x && shown.y) return both
 
-	const alone = plan.priority !== false
+	if (plan.priority !== false) {
+		const survivor = labelSurvivor(plan)
 
-	// At a priority of `false`, an axis that shows its labels keeps them.
-	const kept: ('x' | 'y')[] | undefined =
-		!alone && (shown.x || shown.y) ? [shown.x ? 'x' : 'y'] : undefined
+		const layout = layoutAt(survivor, true)
 
-	for (const axis of kept ?? oneAxisOrder(plan)) {
-		const layout = layoutAt(axis, alone)
+		return labeled(layout)[survivor] ? layout : layoutAt('none', false)
+	}
+
+	// At a priority of `false`, an axis that shows its labels keeps them. Else
+	// each axis tries its labels in the room of the other, the survivor first.
+	const survivor = labelSurvivor(plan)
+
+	const order: ('x' | 'y')[] =
+		shown.x || shown.y ? [shown.x ? 'x' : 'y'] : [survivor, survivor === 'x' ? 'y' : 'x']
+
+	for (const axis of order) {
+		const layout = layoutAt(axis, false)
 
 		if (labeled(layout)[axis]) return layout
 	}

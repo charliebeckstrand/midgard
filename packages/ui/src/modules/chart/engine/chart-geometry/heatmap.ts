@@ -18,7 +18,7 @@ import {
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
-	type oneAxisOrder,
+	type labelSurvivor,
 	rowLabels,
 	showsLabels,
 } from '../chart-label-fit'
@@ -154,10 +154,10 @@ export type HeatmapPlane = {
 
 /**
  * The plane of a heatmap in a box. The labels of both axes draw where both
- * fit ({@link labelFit}). Else one axis shows its labels alone, in the order
- * of {@link oneAxisOrder}: a name axis first, else the axis whose labels take
- * room from the longer side of the plot. The axis that shows no labels gives
- * its room to the plot. The measured chart calls it with the measured box,
+ * fit ({@link labelFit}). Else the {@link labelSurvivor} shows its labels
+ * alone: an ordered axis first, else the axis whose labels take room from the
+ * longer side of the plot. The axis that shows no labels gives its room to
+ * the plot. The measured chart calls it with the measured box,
  * and the prepaint calls it with each box of its step search, so the two draw
  * from one rule.
  *

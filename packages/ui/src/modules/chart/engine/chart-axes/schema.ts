@@ -153,16 +153,17 @@ export type ChartCartesianAxesOptions = {
 	 *
 	 * A category label must stay legible. A name (text) cuts to its room with
 	 * an ellipsis, but keeps at least five characters, and two cut names never
-	 * read the same. Dates and numbers thin to every nth label. Where the
-	 * category labels cannot fit, the value axis keeps its labels in their
-	 * place.
+	 * read the same. Dates and numbers thin to every nth label.
 	 *
-	 * Absent, a category axis of names keeps its labels, since a reader cannot
-	 * infer a name. A category axis of dates or numbers reads in order, so the
-	 * axis whose labels cost the short side of the plot gives way. With
-	 * `false`, no axis gives way: each axis shows the labels that fit, and an
-	 * axis with no labels that fit gives its room to the plot.
-	 * @defaultValue The category axis where it holds names, else the axis on the long side of the plot.
+	 * Absent, the axis whose labels fit to the smallest box keeps them: the
+	 * value axis over a category axis of names, as values thin and names only
+	 * cut. A category axis of dates or numbers also thins, so the axis whose
+	 * labels cost the short side of the plot gives way. The axis that gave way
+	 * does not take the labels back at a smaller box, so the labels never move
+	 * from one axis to the other as a box shrinks. With `false`, no axis gives
+	 * way: each axis shows the labels that fit, and an axis with no labels that
+	 * fit gives its room to the plot.
+	 * @defaultValue The value axis where the category axis holds names, else the axis on the long side of the plot.
 	 */
 	priority?: 'x' | 'y' | false
 }

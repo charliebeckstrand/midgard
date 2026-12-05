@@ -80,18 +80,18 @@ describe('axes priority', () => {
 		expect(bars({ width: 700, height: 112 })).toEqual({ x: true, y: true })
 	})
 
-	it('gives the labels to a name axis where both axes do not fit', () => {
-		expect(bars({ data: REGIONS, width: 440, height: 220 })).toEqual({ x: true, y: false })
+	it('gives the labels to the value axis, which thins, where both axes do not fit', () => {
+		expect(bars({ data: REGIONS, width: 440, height: 220 })).toEqual({ x: false, y: true })
 	})
 
 	it('gives the labels to the priority axis where both axes do not fit', () => {
-		expect(bars({ data: REGIONS, width: 440, height: 220, priority: 'y' })).toEqual({
-			x: false,
-			y: true,
+		expect(bars({ data: REGIONS, width: 440, height: 220, priority: 'x' })).toEqual({
+			x: true,
+			y: false,
 		})
 
 		// The priority does not apply where both axes fit.
-		expect(bars({ width: 300, height: 220, priority: 'y' })).toEqual({ x: true, y: true })
+		expect(bars({ width: 300, height: 220, priority: 'x' })).toEqual({ x: true, y: true })
 	})
 
 	it('keeps the value gutter under a priority of false', () => {

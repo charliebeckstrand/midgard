@@ -15,7 +15,7 @@ import {
 	gutterLabelRoom,
 	type labelFit,
 	labelLayout,
-	type oneAxisOrder,
+	type labelSurvivor,
 } from '../chart-label-fit'
 import {
 	type CartesianLayout,
@@ -128,7 +128,7 @@ export type CartesianSource = {
 	/**
 	 * The axis that keeps its tick labels where the box has no room for the
 	 * labels of both axes: the `priority` of the `axes` of the caller
-	 * ({@link oneAxisOrder}).
+	 * ({@link labelSurvivor}).
 	 */
 	priority: 'x' | 'y' | false | undefined
 	/** The visible series as they plot. */

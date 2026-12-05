@@ -16,7 +16,7 @@ import {
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
-	oneAxisOrder,
+	labelSurvivor,
 	rowLabels,
 	thinStep,
 } from '../../modules/chart/engine/chart-label-fit'
@@ -267,41 +267,41 @@ describe('gutterLabelRoom', () => {
 	})
 })
 
-describe('oneAxisOrder', () => {
+describe('labelSurvivor', () => {
 	// The x labels of a vertical chart take height, and its y labels take width.
 	const WIDE = { x: 180, y: 320 }
 
 	const TALL = { x: 320, y: 180 }
 
-	it('tries the names, then the other axis', () => {
-		expect(oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE })).toEqual(['x', 'y'])
+	it('keeps the ordered labels, which thin, over the names, which only cut', () => {
+		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE })).toBe('y')
 
-		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE })).toEqual(['y', 'x'])
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE })).toBe('x')
 	})
 
-	it('puts the priority of the caller before the names', () => {
-		expect(
-			oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: 'y' }),
-		).toEqual(['y', 'x'])
+	it('keeps the priority of the caller before the kind', () => {
+		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: 'x' })).toBe(
+			'x',
+		)
 	})
 
-	it('starts at the names at a priority of false', () => {
+	it('starts at the ordered labels at a priority of false', () => {
 		expect(
-			oneAxisOrder({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE, priority: false }),
-		).toEqual(['y', 'x'])
+			labelSurvivor({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE, priority: false }),
+		).toBe('x')
 	})
 
 	it('gives way on the shorter side of the plot between two axes of one kind', () => {
-		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: WIDE })).toEqual(['y', 'x'])
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'ordered' }, sides: WIDE })).toBe('y')
 
-		expect(oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: TALL })).toEqual(['x', 'y'])
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'ordered' }, sides: TALL })).toBe('x')
 	})
 })
 
 describe('labelLayout', () => {
-	/** A plan whose names are on x, so x shows its labels alone first. */
+	/** A plan whose ordered labels are on x, so x is the survivor. */
 	const makePlan = (priority?: false) => ({
-		kinds: { x: 'names', y: 'ordered' } as const,
+		kinds: { x: 'ordered', y: 'names' } as const,
 		sides: { x: 180, y: 320 },
 		priority,
 	})
@@ -324,24 +324,18 @@ describe('labelLayout', () => {
 		expect(labelLayout(makePlan(), at, labeled).axes).toBe('both')
 	})
 
-	it('labels the first axis that shows alone', () => {
+	it('labels the survivor alone', () => {
 		const { at, labeled } = makeLayouts({
 			both: { y: true },
 			x: { x: true, y: true },
 			y: { y: true },
 		})
 
-		expect(labelLayout(makePlan(), at, labeled).axes).toBe('x')
+		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'x', alone: true })
 	})
 
-	it('falls back to the other axis', () => {
+	it('does not move the labels to the other axis where the survivor has no room', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true }, y: { y: true } })
-
-		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'y', alone: true })
-	})
-
-	it('lays out no labels where no axis shows its labels alone', () => {
-		const { at, labeled } = makeLayouts({ both: { y: true } })
 
 		expect(labelLayout(makePlan(), at, labeled).axes).toBe('none')
 	})
@@ -352,7 +346,7 @@ describe('labelLayout', () => {
 		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'y', alone: false })
 	})
 
-	it('tries each axis in the room of the other where neither shows, at a priority of false', () => {
+	it('tries the survivor in the room of the other where neither shows, at a priority of false', () => {
 		const { at, labeled } = makeLayouts({ x: { x: true } })
 
 		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'x', alone: false })
@@ -397,7 +391,7 @@ describe('labelLayout', () => {
 		expect(axes).toEqual([
 			['both', false],
 			['x', true],
-			['y', true],
+			['none', false],
 		])
 	})
 })
