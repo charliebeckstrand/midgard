@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Tree, TreeItem, TreeSkeleton } from '../../components/tree'
-import { iro, narabi } from '../../recipes/kiso'
+import { hannou, iro, narabi } from '../../recipes/kiso'
 import { act, ariaTarget, bySlot, getSlot, present, renderUI, screen } from '../helpers'
 import { axe } from '../helpers/axe'
 
@@ -781,7 +781,7 @@ describe('TreeItem', () => {
 		expect(row.className).toContain('my-row')
 	})
 
-	// Only a row that acts on a click takes the hover ink and shows the pointer. The
+	// Only a row that acts on a click takes the hover wash and shows the pointer. The
 	// render decides it, so the first paint is final.
 	it.each([
 		[
@@ -798,6 +798,7 @@ describe('TreeItem', () => {
 		expect(getSlot(container, 'tree-item-content')).toHaveClass(
 			'cursor-pointer',
 			'hover:not-disabled:not-data-disabled:text-zinc-950',
+			...hannou.tint.hoverEnabled,
 		)
 	})
 
@@ -812,7 +813,7 @@ describe('TreeItem', () => {
 
 		expect(row).not.toHaveClass('cursor-pointer')
 
-		expect(row.className).not.toMatch(/(^|\s)(dark:)?hover:/)
+		expect(row.className).not.toMatch(/(^|\s|:)hover:/)
 	})
 
 	// Only the row of a closed branch is muted. A leaf and an open branch have the

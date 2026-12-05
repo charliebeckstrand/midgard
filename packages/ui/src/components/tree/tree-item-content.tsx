@@ -51,7 +51,8 @@ type TreeItemContentProps = Pick<
  * ARIA position from tree context. A disabled row takes no focus, and a click
  * or a key on it toggles nothing. Only the row of a closed branch has the
  * muted ink. Only a row that acts on a click (a branch, a checkable row, or a
- * row with `onAction`) shows the pointer and takes the strong ink on hover.
+ * row with `onAction`) shows the pointer. On hover, that row takes the hover
+ * wash and the strong ink.
  * While the label truncates, a hover of the row and a
  * keyboard focus of the row show the full label in a tooltip (WCAG 1.4.10). The label names the row, so the tooltip adds no description.
  *
@@ -140,7 +141,7 @@ export function TreeItemContent({
 	}
 
 	// A row acts on a click when it toggles, checks, or reports the activation.
-	// Another row does nothing on a click, so it does not take the hover ink and does
+	// Another row does nothing on a click, so it does not take the hover wash and does
 	// not show the pointer.
 	const interactive = hasChildren || checkable || onAction !== undefined
 

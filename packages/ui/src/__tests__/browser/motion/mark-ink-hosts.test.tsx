@@ -42,7 +42,7 @@ function Pages() {
 
 /**
  * Three closed branches. A press of a row makes it the current row. Only a
- * closed branch rests in the muted ink, so the rows stay closed, and the ink
+ * closed branch rests in the muted ink, so the rows stay closed. Thus the ink
  * on the mark differs from the ink at rest.
  */
 function Files() {

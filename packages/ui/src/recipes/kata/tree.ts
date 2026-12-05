@@ -13,7 +13,7 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen, ugoki } from '../kiso'
 import { rest } from '../kumi/check'
 
-const { cursor, disabled, fg, turn } = hannou
+const { cursor, disabled, fg, tint, turn } = hannou
 const { text } = iro
 const { rounded, travel } = kasane
 const { flex, nest, touch } = narabi
@@ -125,13 +125,14 @@ export const k = defineKata(
 							true: text.muted,
 							false: text.default,
 						},
-						// A row that acts on a click takes the strong ink on hover and shows the
-						// pointer. Only a closed branch has a different ink at rest, so only its
-						// hover shows a change of ink. A row that does nothing on a click does
-						// neither. A disabled row of that kind
-						// does nothing when enabled too, so it does not show `not-allowed`.
+						// A row that acts on a click takes the hover wash and the strong ink on
+						// hover, and shows the pointer. A leaf and an open branch already have the
+						// strong ink, so the wash is the sign of their hover. The wash paints under
+						// the `Mark` of the current row. A row that does nothing on a click takes
+						// none of these. A disabled row of that kind does nothing when enabled
+						// too, so it does not show `not-allowed`.
 						interactive: {
-							true: [fg.hover, ...cursor],
+							true: [fg.hover, ...tint.hoverEnabled, ...cursor],
 							false: '',
 						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
