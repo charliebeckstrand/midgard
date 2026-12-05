@@ -34,7 +34,6 @@ describe('focusFromInput', () => {
 		['a text field', () => document.createElement('input')],
 		['a search field', () => Object.assign(document.createElement('input'), { type: 'search' })],
 		['a text area', () => document.createElement('textarea')],
-		['a select', () => document.createElement('select')],
 	])('asks for the focus ring on %s after a press of a pointer', (_name, create) => {
 		const element = document.body.appendChild(create())
 
@@ -49,6 +48,26 @@ describe('focusFromInput', () => {
 		expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true })
 
 		expect(document.activeElement).toBe(element)
+	})
+
+	it.each([
+		['a select', () => document.createElement('select')],
+		[
+			'a read-only text field',
+			() => Object.assign(document.createElement('input'), { readOnly: true }),
+		],
+	])('asks for no focus ring on %s after a press of a pointer', (_name, create) => {
+		const element = document.body.appendChild(create())
+
+		const focus = vi.spyOn(element, 'focus')
+
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+		)
+
+		focusFromInput(element)
+
+		expect(focus).toHaveBeenCalledWith({ focusVisible: false })
 	})
 
 	it('asks for the focus ring on a text field after a key press', () => {

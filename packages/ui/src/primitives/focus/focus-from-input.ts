@@ -1,13 +1,13 @@
 import { lastInput } from '../../utilities/last-input'
-import { opensKeyboard } from './focus-keyboard'
+import { takesText } from './focus-keyboard'
 
 /**
  * Moves the focus to `element`, with the focus ring that the last input asks
  * for. After a press of a pointer, the element gets the focus without a ring, as
  * it does after a click. WebKit shows the ring for a focus from a script, also
  * after a tap. After a key press, or before the first input, the browser shows
- * the ring. A field that opens the on-screen keyboard (`opensKeyboard`) is the
- * exception: it always gets the ring, as it does after a click or a tap. Each
+ * the ring. A field that takes typed text (`takesText`) is the exception: it
+ * always gets the ring, as it does after a click or a tap. Each
  * focus that the library moves goes through this call, so the ring follows one
  * rule.
  *
@@ -27,7 +27,7 @@ export function focusFromInput(
 ): void {
 	if (!element) return
 
-	if (opensKeyboard(element)) {
+	if (takesText(element)) {
 		element.focus({ ...options, focusVisible: true })
 
 		return

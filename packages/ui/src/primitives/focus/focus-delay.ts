@@ -39,7 +39,7 @@ export type DelayFocusOptions = {
  * - The focus does not move to a target that is absent or not in the
  *   document.
  * - The focus goes through `focusFromInput`, so the focus ring follows the
- *   last input.
+ *   last input and the target.
  *
  * `delayFocus` reads no element until the call, so a component can make the
  * focus in its render.
