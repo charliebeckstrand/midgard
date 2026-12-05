@@ -6,7 +6,6 @@
  */
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
-import { getOrCompute } from '../../../utilities/get-or-compute'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
@@ -35,9 +34,8 @@ import {
 import {
 	type ChartLabelAxes,
 	clearTicks,
-	labelAxes,
-	labelOrder,
-	VALUE_FIT,
+	labelLayout,
+	type rowClears,
 } from '../engine/chart-label-fit'
 import {
 	axisTitles,
@@ -271,10 +269,10 @@ function clearEdges(range: [number, number], reach: number, frameWidth: number):
  */
 function scatterAxisText(
 	drawAxes: boolean,
-	labelAxis: 'x' | 'y' | undefined,
+	labeled: ChartLabelAxes | undefined,
 	titles: { xTitle?: string; yTitle?: string },
 ) {
-	const labels = { x: drawAxes && labelAxis !== 'y', y: drawAxes && labelAxis !== 'x' }
+	const labels = { x: drawAxes && labeled !== 'y', y: drawAxes && labeled !== 'x' }
 
 	const xTitle = labels.x ? titles.xTitle : undefined
 
@@ -310,14 +308,14 @@ export function scatterScales(args: {
 	/** Spark draws bare marks, so the gutter is reclaimed and the domain fits tight. */
 	spark: boolean
 	/**
-	 * The axis that keeps its tick labels where the box has room for one axis
-	 * only, or `undefined` where both axes label. The other axis gives its
-	 * gutter or its band row to the plot.
+	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
+	 * axes show labels. Under `'x'` or `'y'`, the axis that shows no labels
+	 * gives its gutter or its band row to the plot.
 	 */
-	labelAxis?: 'x' | 'y'
+	labeled?: ChartLabelAxes
 	/**
 	 * The policy of the frame. The x axis aims for its `tickTarget`, and takes
-	 * fewer ticks where their labels do not clear ({@link rowFit}). The y axis
+	 * fewer ticks where their labels do not clear ({@link rowClears}). The y axis
 	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
 	 * taller than the `height` of the policy ({@link tickHeight}).
 	 */
@@ -351,7 +349,7 @@ export function scatterScales(args: {
 
 	const { labels, xTitle, yTitle, xTitleBand, yTitleBand } = scatterAxisText(
 		drawAxes,
-		args.labelAxis,
+		args.labeled,
 		args,
 	)
 
@@ -487,11 +485,11 @@ export function scatterScales(args: {
 
 /**
  * The scales of a point chart whose labels show where they fit
- * ({@link labelAxes}). Both axes are value axes, and the y axis drops ticks
- * until its labels clear, so the y labels always fit. The x labels fit where
- * they clear each other in their row ({@link rowFit}). Where both axes do not
- * fit, the `priority` axis takes the labels, else the axis whose labels take
- * room from the longer side of the plot.
+ * ({@link labelLayout}). Both axes are value axes, and the y axis drops ticks
+ * until its labels clear, so the y labels always show. The x labels show
+ * where they clear each other in their row ({@link rowClears}). Where both
+ * axes do not show, the `priority` axis takes the labels, else the axis whose
+ * labels take room from the longer side of the plot.
  *
  * @internal
  */
@@ -500,19 +498,12 @@ function labeledScales(
 	{ width, height }: { width: number; height: number },
 	priority: 'x' | 'y' | false | undefined,
 ): ScatterScales {
-	const layouts = new Map<ChartLabelAxes, ScatterScales>()
-
-	const at = (labeled: ChartLabelAxes) => getOrCompute(layouts, labeled, scalesAt)
-
 	// The x labels take a row of the height, and the y labels a gutter of the width.
-	const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width }, priority)
-
-	const fits = (labeled: ChartLabelAxes) => ({
-		x: at(labeled).labels.x ? VALUE_FIT : undefined,
-		y: VALUE_FIT,
-	})
-
-	return at(labelAxes(order, fits).axes)
+	return labelLayout(
+		{ kinds: { x: 'ordered', y: 'ordered' }, sides: { x: height, y: width }, priority },
+		scalesAt,
+		(scales) => ({ x: scales.labels.x, y: true }),
+	)
 }
 
 /**
@@ -567,7 +558,7 @@ export function scatterDrawing(
 			ceiling,
 			axes: draw,
 			spark,
-			labelAxis: labeled === 'both' ? undefined : labeled,
+			labeled,
 			policy,
 			pins: { min: axes.y?.min, max: axes.y?.max, xMin: axes.x?.min, xMax: axes.x?.max },
 			format: tickFormat,

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { FLOOR_LABEL_PAD, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
-import { rowFit } from '../../modules/chart/engine/chart-label-fit'
+import { rowClears } from '../../modules/chart/engine/chart-label-fit'
 import { lengthAt, prepaintSteps } from '../../modules/chart/engine/chart-prepaint/engine'
 import { scatterScene } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
@@ -102,7 +102,7 @@ describe('scatterDrawing labels', () => {
 		[{ xKey: 'x', yKey: 'y' }],
 	)
 
-	const scalesAt = (labelAxis: 'y' | undefined, formatX: (value: number) => string) =>
+	const scalesAt = (labeled: 'y' | undefined, formatX: (value: number) => string) =>
 		scatterScales({
 			visible: wide,
 			frameWidth: 160,
@@ -110,7 +110,7 @@ describe('scatterDrawing labels', () => {
 			ceiling: 0,
 			axes: true,
 			spark: false,
-			labelAxis,
+			labeled,
 			policy: chartPolicy(160, 240),
 			pins: {},
 			format: String,
@@ -135,7 +135,7 @@ describe('scatterDrawing labels', () => {
 
 		expect(drawing.xTicks.length).toBeLessThan(unthinned.length)
 
-		expect(rowFit(drawing.xTicks, tickWidth)).toBeDefined()
+		expect(rowClears(drawing.xTicks, tickWidth)).toBe(true)
 	})
 
 	it('draws no x labels where no count of ticks clears', () => {
@@ -155,7 +155,7 @@ describe('scatterDrawing labels', () => {
 			ceiling: 0,
 			axes: true,
 			spark: false,
-			labelAxis: 'y',
+			labeled: 'y',
 			policy: chartPolicy(480, 120),
 			pins: {},
 			format: String,

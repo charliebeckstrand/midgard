@@ -7,19 +7,17 @@
  * gives each box of its search and the table of text widths.
  */
 
-import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
 import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
 import {
 	type ChartLabelAxes,
-	type ChartLabelFits,
+	type ChartLabelShown,
 	gutterLabelRoom,
-	labelAxes,
 	type labelFit,
-	labelOrder,
+	labelLayout,
+	type oneAxisOrder,
 } from '../chart-label-fit'
 import {
-	type BandLabel,
 	bandLabelRoom,
 	type CartesianLayout,
 	type CartesianLayoutInput,
@@ -29,7 +27,7 @@ import {
 import type { ChartOrientation } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
-import { TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
+import { type ChartTextMeasure, TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
 import type { ChartPolicy, ChartTier } from '../chart-tier'
 import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
 import { type DrawnSeries, drawnSeries } from './series'
@@ -131,7 +129,7 @@ export type CartesianSource = {
 	/**
 	 * The axis that keeps its tick labels where the box has no room for the
 	 * labels of both axes: the `priority` of the `axes` of the caller
-	 * ({@link labelOrder}).
+	 * ({@link oneAxisOrder}).
 	 */
 	priority: 'x' | 'y' | false | undefined
 	/** The visible series as they plot. */
@@ -160,7 +158,7 @@ export type CartesianBox = { width: number; height: number; policy: ChartPolicy 
 export function cartesianDrawing(
 	source: CartesianSource,
 	box: CartesianBox,
-	bandLabel: BandLabel,
+	bandLabel: ChartTextMeasure,
 ): CartesianDrawing {
 	const frame = drawingFrame(source, box)
 
@@ -187,7 +185,7 @@ function drawingFrame(
 /**
  * The layout of a chart at a box: the source, joined with what the policy of
  * the box decides. The labels of both axes draw where both fit. Else one axis
- * shows its labels alone, in the order of {@link labelOrder}.
+ * shows its labels alone ({@link labelLayout}).
  *
  * @internal
  */
@@ -195,7 +193,7 @@ function cartesianLayout(
 	source: CartesianSource,
 	{ width, height, policy }: CartesianBox,
 	axes: boolean,
-	bandLabel: BandLabel,
+	bandLabel: ChartTextMeasure,
 ): CartesianLayout {
 	const input = {
 		...source.input,
@@ -207,33 +205,25 @@ function cartesianLayout(
 	const layout = source.orientation === 'horizontal' ? horizontalLayout : verticalLayout
 
 	const layoutAt = (labeled: ChartLabelAxes) =>
-		layout(input, {
-			width,
-			height,
-			axes,
-			policy,
-			labelAxis: labeled === 'both' ? undefined : labeled,
-		})
+		layout(input, { width, height, axes, policy, labeled })
 
 	// The spark tier and an `axes={false}` chart draw no labels, so no axis gives way.
 	if (!axes) return layoutAt('both')
-
-	const layouts = new Map<ChartLabelAxes, CartesianLayout>()
-
-	const at = (labeled: ChartLabelAxes) => getOrCompute(layouts, labeled, layoutAt)
 
 	// A row of labels takes height, and a gutter takes width.
 	const sides =
 		source.orientation === 'horizontal' ? { x: width, y: height } : { x: height, y: width }
 
-	const order = labelOrder({ x: source.input.bandKind, y: 'ordered' }, sides, source.priority)
-
-	return at(labelAxes(order, (labeled) => labelFits(at(labeled))).axes)
+	return labelLayout(
+		{ kinds: { x: source.input.bandKind, y: 'ordered' }, sides, priority: source.priority },
+		layoutAt,
+		labelsShown,
+	)
 }
 
-/** The fit of each axis of a layout: the band labels on x, and the value labels on y. @internal */
-function labelFits(layout: CartesianLayout): ChartLabelFits {
-	return { x: layout.bandFit, y: layout.valueFit }
+/** Whether each axis of a layout shows its labels: the band labels on x, and the value labels on y. @internal */
+function labelsShown(layout: CartesianLayout): ChartLabelShown {
+	return { x: layout.bandFit !== undefined, y: layout.valueClear }
 }
 
 /** What a chart draws on its layout ({@link DrawingRules}). @internal */

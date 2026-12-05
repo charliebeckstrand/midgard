@@ -23,7 +23,7 @@ import {
 	GUTTER_SHARE,
 	LEGIBLE_CHARS,
 } from './chart-constants'
-import { ELLIPSIS, graphemeEnds, type TextFit } from './chart-text-width'
+import { type ChartTextCut, ELLIPSIS, graphemeEnds } from './chart-text-width'
 
 /**
  * The kind of the labels of an axis. `'ordered'` labels (numbers, dates,
@@ -58,14 +58,6 @@ export type ChartLabelAxis = {
  * @internal
  */
 export type ChartLabelFit = { step: number; width: number }
-
-/**
- * Cuts a text to a width, in px, with an {@link ELLIPSIS} where it is wider.
- * With an infinite width, it gives the whole text and its width.
- *
- * @internal
- */
-export type ChartTextCut = (text: string, maxWidth: number) => TextFit
 
 /**
  * The step that thins `count` labels on an axis of `length` px, where each
@@ -168,120 +160,119 @@ function keptChars(text: string): number {
  */
 export type ChartLabelAxes = 'both' | 'x' | 'y'
 
+/** Whether each axis of a layout shows its labels. @internal */
+export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
+
 /**
- * The layouts to try, in order, for the labels of a chart. Both axes come
- * first. Then one axis alone:
+ * What orders the label layouts of a chart ({@link oneAxisOrder}).
+ *
+ * @internal
+ */
+export type ChartLabelPlan = {
+	/** The kind of the labels of each axis. */
+	kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>
+	/**
+	 * The length, in px, of the side of the plot that the labels of each axis
+	 * take room from: a row of labels takes height, and a gutter takes width.
+	 */
+	sides: Readonly<Record<'x' | 'y', number>>
+	/** The axis of the caller that keeps its labels first, or `false` for both axes only. */
+	priority?: 'x' | 'y' | false
+}
+
+/**
+ * The axes that can show labels alone, in the order to try where the labels
+ * of both axes do not fit:
  *
  * - The `priority` axis of the caller.
  * - Else a name axis, as a reader can infer an ordered label but not a name.
  * - Else the axis whose labels take room from the longer side of the plot.
  *   The other axis gives way on the side that is short of room.
  *
- * A `priority` of `false` keeps both axes only. The `x` and `y` keys name
- * the axes by role, so `sides` gives the side that each axis takes room from:
- * a row of labels takes height, and a gutter takes width.
+ * A `priority` of `false` gives no axis: the chart keeps both axes only. The
+ * `x` and `y` keys name the axes by role, so `sides` gives the side that each
+ * axis takes room from.
  *
- * @param kinds - The kind of the labels of each axis.
- * @param sides - The length, in px, of the side of the plot that the labels
- * of each axis take room from.
  * @internal
  */
-export function labelOrder(
-	kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>,
-	sides: Readonly<Record<'x' | 'y', number>>,
-	priority?: 'x' | 'y' | false,
-): ChartLabelAxes[] {
-	if (priority === false) return ['both']
+export function oneAxisOrder({ kinds, sides, priority }: ChartLabelPlan): ('x' | 'y')[] {
+	if (priority === false) return []
 
 	const first = priority ?? namesAxis(kinds) ?? (sides.x > sides.y ? 'x' : 'y')
 
-	return ['both', first, first === 'x' ? 'y' : 'x']
+	return [first, first === 'x' ? 'y' : 'x']
 }
 
 /** The axis whose labels are names, where one axis only has names. @internal */
-function namesAxis(kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>): 'x' | 'y' | undefined {
+function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
 	if (kinds.x === kinds.y) return undefined
 
 	return kinds.x === 'names' ? 'x' : 'y'
 }
 
-/** The fit of each axis of a layout: `undefined` where the axis shows no labels. @internal */
-export type ChartLabelFits = { x: ChartLabelFit | undefined; y: ChartLabelFit | undefined }
-
-/** A layout of the labels: the axes that show labels, and the fit of each. @internal */
-export type ChartLabelLayout = ChartLabelFits & { axes: ChartLabelAxes }
-
 /**
- * The first layout of `order` whose labeled axes each have a fit, or else
- * the last layout of `order`. The last layout then shows each fit that it
- * has. So with `['both']` alone, each axis shows the labels that fit in its
- * room.
+ * The layout of a chart whose labels show where they fit. The layout with the
+ * labels of both axes comes first. Where an axis of it does not show its
+ * labels, each axis of {@link oneAxisOrder} shows its labels alone in turn,
+ * and the first that shows them wins. Where none does, the last layout stands,
+ * with each label that it shows.
  *
- * @param fits - The fits of the axes in a layout. The room of each axis
- * depends on which axes show labels.
- * @returns The layout, with no fit on an axis that it does not label.
+ * @param layoutAt - The layout where the `axes` show labels. The room of each
+ * axis depends on which axes show labels.
+ * @param labeled - Whether each axis of a layout shows its labels.
  * @internal
  */
-export function labelAxes(
-	order: readonly ChartLabelAxes[],
-	fits: (axes: ChartLabelAxes) => ChartLabelFits,
-): ChartLabelLayout {
-	let found: ChartLabelLayout = { axes: 'both', x: undefined, y: undefined }
+export function labelLayout<L>(
+	plan: ChartLabelPlan,
+	layoutAt: (axes: ChartLabelAxes) => L,
+	labeled: (layout: L) => ChartLabelShown,
+): L {
+	let layout = layoutAt('both')
 
-	for (const axes of order) {
-		const { x, y } = fits(axes)
+	const both = labeled(layout)
 
-		found = { axes, x: axes === 'y' ? undefined : x, y: axes === 'x' ? undefined : y }
+	if (both.x && both.y) return layout
 
-		if ((axes === 'y' || x) && (axes === 'x' || y)) return found
+	for (const axis of oneAxisOrder(plan)) {
+		layout = layoutAt(axis)
+
+		if (labeled(layout)[axis]) return layout
 	}
 
-	return found
+	return layout
 }
 
 /**
- * The fit of the labels of a value axis whose ticks clear each other: each
- * tick, whole. A vertical value axis drops ticks until its labels keep their
- * gap, so its labels always fit. A horizontal value axis drops ticks until its
- * labels clear each other in their row ({@link rowFit}), and has no fit where
- * no tick count clears.
- *
- * @internal
- */
-export const VALUE_FIT: ChartLabelFit = { step: 1, width: Number.POSITIVE_INFINITY }
-
-/**
- * The fit of a row of ordered labels that the scale already placed, such as
- * the value ticks of a horizontal axis, or `undefined` where two labels come
- * closer than {@link GUTTER_GAP}. One label alone does not show the scale, so
- * it does not fit either. A row with no ticks has nothing to clear, so it
- * fits. A tick centers its label, or starts or ends it at its `anchor`.
+ * Whether a row of ordered labels that the scale already placed clears, such
+ * as the value ticks of a horizontal axis: each two labels keep
+ * {@link GUTTER_GAP} between them. One label alone does not show the scale,
+ * so it does not clear. A row with no ticks has nothing to clear, so it
+ * clears. A tick centers its label, or starts or ends it at its `anchor`.
  *
  * @param width - The width of a label as it draws.
  * @internal
  */
-export function rowFit(
+export function rowClears(
 	ticks: readonly ChartAxisTick[],
 	width: (label: string) => number,
-): ChartLabelFit | undefined {
-	if (ticks.length === 0) return { step: 1, width: 0 }
+): boolean {
+	if (ticks.length === 0) return true
 
 	const spans = ticks.map((tick) => labelSpan(tick, width(tick.label)))
 
-	const clear = spans.every((span, index) => {
-		const prev = spans[index - 1]
+	return (
+		ticks.length >= 2 &&
+		spans.every((span, index) => {
+			const prev = spans[index - 1]
 
-		return !prev || prev[1] + GUTTER_GAP <= span[0]
-	})
-
-	const widest = spans.reduce((max, [start, end]) => Math.max(max, end - start), 0)
-
-	return clear && ticks.length >= 2 ? { step: 1, width: widest } : undefined
+			return !prev || prev[1] + GUTTER_GAP <= span[0]
+		})
+	)
 }
 
 /**
  * The ticks of the largest tick target, from `target` down to 1, whose rows
- * of labels each clear in their row ({@link rowFit}), or `undefined` where no
+ * of labels each clear in their row ({@link rowClears}), or `undefined` where no
  * target clears. A row of fewer than two labels has nothing to thin, so it
  * clears at `target` only. At a lower target it thinned too far.
  *
@@ -300,7 +291,7 @@ export function clearTicks<T>(
 		const placed = ticksAt(next)
 
 		const clear = rows(placed).every((row) =>
-			row.length < 2 ? next === target : rowFit(row, width),
+			row.length < 2 ? next === target : rowClears(row, width),
 		)
 
 		if (clear) return placed

@@ -23,13 +23,12 @@ import {
 } from './chart-constants'
 import { hasIsolatedPoint } from './chart-geometry/line'
 import {
+	type ChartLabelAxes,
 	type ChartLabelFit,
 	type ChartLabelKind,
-	type ChartTextCut,
 	clearTicks,
 	gutterLabelRoom,
 	labelFit,
-	VALUE_FIT,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -42,6 +41,8 @@ import {
 } from './chart-scale'
 import { categoryStops } from './chart-snap'
 import {
+	type ChartTextCut,
+	type ChartTextMeasure,
 	estimateTextFit,
 	type TextWidth,
 	TICK_TEXT_STYLE,
@@ -248,11 +249,13 @@ export type CartesianLayout = {
 	 */
 	bandFit: ChartLabelFit | undefined
 	/**
-	 * The fit of the value labels ({@link VALUE_FIT}), or `undefined` where a
-	 * horizontal value axis finds no tick count whose labels clear each other
-	 * in their row. The value axes then draw no labels.
+	 * Whether the value labels clear each other. A vertical value axis drops
+	 * ticks until its labels keep their gap, so its labels always clear. A
+	 * horizontal value axis is `false` where no tick count gives labels that
+	 * clear each other in their row ({@link clearTicks}). The value axes then
+	 * draw no labels.
 	 */
-	valueFit: ChartLabelFit | undefined
+	valueClear: boolean
 	/** Each category's band center: the crosshair's and tooltip's band snap. */
 	bandPositions: number[]
 	/** Per category, the visible series' value-axis positions: the value crosshair's snap targets. */
@@ -284,9 +287,6 @@ export type ChartValueAxisInput = {
 	title?: string
 }
 
-/** A drawn category label: its width, its text as it draws, and its cut to a room. @internal */
-export type BandLabel = { width: TextWidth; fit: (label: string) => string; cut: ChartTextCut }
-
 /**
  * The box that a layout fills, and what the policy of the frame decides for
  * its axes. The drawing of a chart gives its box and policy here as they are.
@@ -307,14 +307,14 @@ export type LayoutFrame = {
 	 */
 	policy: Pick<ChartPolicy, 'tickTarget' | 'height'>
 	/**
-	 * The axis that shows its tick labels alone, or `undefined` where both axes
-	 * show labels ({@link labelAxes}). Under `'x'` no value axis draws labels,
+	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
+	 * axes show labels. Under `'x'` no value axis draws labels,
 	 * and the value gutters give their room to the plot. Under `'y'` the band
 	 * row drops, and its height goes to the plot. The value gutter keeps a floor
 	 * pad there for its zero label. The secondary value axis then draws labels
 	 * only where the primary has no scale.
 	 */
-	labelAxis?: 'x' | 'y'
+	labeled?: ChartLabelAxes
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -343,7 +343,7 @@ export type CartesianLayoutInput = {
 	 * at {@link TICK_CHAR_WIDTH} for each character, and the horizontal layout
 	 * draws them whole.
 	 */
-	bandLabel?: BandLabel
+	bandLabel?: ChartTextMeasure
 	/**
 	 * The kind of the category labels: `'ordered'` for dates and numbers, which
 	 * thin, and `'names'` for text, which cuts and never thins.
@@ -736,9 +736,9 @@ function getValueAxisLabels(
 	y: boolean,
 	y2: boolean,
 ): Record<ChartValueAxisId, boolean> {
-	const on = frame.axes && frame.labelAxis !== 'x'
+	const on = frame.axes && frame.labeled !== 'x'
 
-	return { y: on && y, y2: on && y2 && (frame.labelAxis === undefined || !y) }
+	return { y: on && y, y2: on && y2 && (frame.labeled !== 'y' || !y) }
 }
 
 /** The zero position of `scale`, else of `other`, else the plot-edge fallback. @internal */
@@ -855,7 +855,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 	// The band row draws unless the value axis shows its labels alone; dropped, it
 	// still leaves a floor pad so the value gutter's zero label clears the frame,
 	// and nothing at all without axes.
-	const drawBand = axes && frame.labelAxis !== 'y'
+	const drawBand = axes && frame.labeled !== 'y'
 
 	// The band axis titles only when its labels draw; the title band adds under them.
 	const bandTitle = drawBand ? input.bandTitle : undefined
@@ -929,7 +929,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		valueAxisLabels,
 		bandTicks: fittedTicks(labelTicks, bandFit),
 		bandFit,
-		valueFit: VALUE_FIT,
+		valueClear: true,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// A rotated title in each titled value gutter, and the band title under its labels.
@@ -1039,7 +1039,7 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	// Where no tick count clears the value labels, the value axes draw no
 	// labels, and their rows give their height to the plot.
-	return layout.valueFit ? layout : transposedLayout(input, frame, false)
+	return layout.valueClear ? layout : transposedLayout(input, frame, false)
 }
 
 /**
@@ -1076,7 +1076,7 @@ function transposedLayout(
 	// The band labels line the left gutter here; a dropped band frees it. Its
 	// title, when set, rides a rotated band past them at the far left (the
 	// transpose of the vertical value title).
-	const drawBand = axes && frame.labelAxis !== 'y'
+	const drawBand = axes && frame.labeled !== 'y'
 
 	const bandTitle = drawBand ? input.bandTitle : undefined
 
@@ -1184,7 +1184,7 @@ function transposedLayout(
 		valueAxisLabels: valueLabels,
 		bandTicks: drawn ? bandTicks.map((tick) => ({ ...tick, label: drawn(tick.label) })) : bandTicks,
 		bandFit,
-		valueFit: cleared && valueLabeled ? VALUE_FIT : undefined,
+		valueClear: cleared !== undefined && valueLabeled,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// The value titles under the bottom axis and over the top one, and the band

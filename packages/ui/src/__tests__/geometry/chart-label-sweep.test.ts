@@ -21,7 +21,7 @@ import {
 import {
 	type ChartLabelAxes,
 	type ChartLabelKind,
-	labelOrder,
+	oneAxisOrder,
 } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
@@ -301,7 +301,10 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 					? { x: width, y: drawing.height }
 					: { x: drawing.height, y: width }
 
-			const order = labelOrder({ x: data.kind, y: 'ordered' }, sides)
+			const order = [
+				'both' as const,
+				...oneAxisOrder({ kinds: { x: data.kind, y: 'ordered' }, sides }),
+			]
 
 			const at = findRank(order, labeledAxes(drawing))
 
@@ -357,7 +360,10 @@ describe('point chart label sweep', () => {
 			}
 
 			// A row of labels takes height, and a gutter takes width.
-			const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width })
+			const order = [
+				'both' as const,
+				...oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: { x: height, y: width } }),
+			]
 
 			const labeled = labeledPair(drawing.labels)
 
@@ -449,7 +455,10 @@ describe('heatmap label sweep', () => {
 			}
 
 			// A row of labels takes height, and a gutter takes width.
-			const order = labelOrder(grid.kinds, { x: height, y: width })
+			const order = [
+				'both' as const,
+				...oneAxisOrder({ kinds: grid.kinds, sides: { x: height, y: width } }),
+			]
 
 			const labeled = labeledPair({ x: ticks.x.length > 0, y: ticks.y.length > 0 })
 

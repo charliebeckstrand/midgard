@@ -4,6 +4,7 @@
  * unit-testable in isolation.
  */
 
+import type { ChartLabelKind } from '../chart-label-fit'
 import { dateCategoryFormat, timeCategory } from '../chart-time'
 
 /** The category labels and their raw forms. @internal */
@@ -16,12 +17,12 @@ type ResolvedCategories = {
 	/** The raw `String`-coerced values, which the click callback keys off. */
 	rawCategories: string[]
 	/**
-	 * Whether the band axis reads in order: a time axis, or a plain axis whose
-	 * every value is a date or a number. A reader can infer an ordered label
-	 * between two others, so the axis can thin its labels. An explicit
-	 * `formatCategory` does not change it.
+	 * The kind of the band labels: `'ordered'` on a time axis, or on a plain
+	 * axis whose every value is a date or a number, else `'names'`. A reader
+	 * can infer an ordered label between two others, so the axis can thin its
+	 * labels. An explicit `formatCategory` does not change it.
 	 */
-	ordered: boolean
+	kind: ChartLabelKind
 }
 
 /** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
@@ -81,24 +82,24 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
-		ordered: timeAxis || orderedValues(rawValues, plainDates),
+		kind: timeAxis ? 'ordered' : labelKind(rawValues, plainDates),
 	}
 }
 
 /**
- * Whether a run of raw categories reads in order: every value is a date
- * ({@link dateCategoryFormat}), or every value is a number ({@link numeric}).
- * A reader can infer an ordered label between two others, so an axis of
- * ordered categories can thin its labels.
+ * The kind of the labels of a run of raw categories: `'ordered'` where every
+ * value is a date ({@link dateCategoryFormat}) or every value is a number
+ * ({@link numeric}), else `'names'`. A reader can infer an ordered label
+ * between two others, so an axis of ordered categories can thin its labels.
  *
  * @param dates - The date format of the values, where the caller has it.
  * @internal
  */
-export function orderedValues(
+export function labelKind(
 	values: unknown[],
 	dates: ((value: unknown) => string) | null = dateCategoryFormat(values),
-): boolean {
-	return dates !== null || values.every(numeric)
+): ChartLabelKind {
+	return dates !== null || values.every(numeric) ? 'ordered' : 'names'
 }
 
 /**

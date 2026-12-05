@@ -8,23 +8,21 @@
  * twin of the cartesian frame rather than a value-axis chart.
  */
 
-import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import { GUTTER_GAP, GUTTER_MAX, MARK_GAP, PLOT_TOP_PAD, X_AXIS_HEIGHT } from '../chart-constants'
 import {
 	type ChartLabelAxes,
 	type ChartLabelFit,
-	type ChartLabelFits,
-	type ChartLabelKind,
-	type ChartTextCut,
+	type ChartLabelPlan,
 	gutterLabelRoom,
-	labelAxes,
 	labelFit,
-	labelOrder,
-	rowFit,
+	labelLayout,
+	type oneAxisOrder,
+	rowClears,
 } from '../chart-label-fit'
 import type { PlotRect } from '../chart-orientation'
 import { type BandScale, bandIndexAt, bandScale } from '../chart-scale'
+import type { ChartTextCut } from '../chart-text-width'
 
 /**
  * Cell corner radius; reads as a tile, not a pill. Clamped per cell below. A
@@ -115,7 +113,7 @@ export type HeatmapGrid = {
 	columns: string[]
 	rows: string[]
 	/** The kind of the labels of each axis: the columns on `x`, the rows on `y`. */
-	kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>
+	kinds: ChartLabelPlan['kinds']
 	values: (number | null)[][]
 }
 
@@ -148,13 +146,13 @@ export type HeatmapPlane = {
 	yBand: BandScale
 	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
 	/** The fit of the labels of each axis: `undefined` where the axis shows none. */
-	fits: ChartLabelFits
+	fits: Record<'x' | 'y', ChartLabelFit | undefined>
 }
 
 /**
  * The plane of a heatmap in a box. The labels of both axes draw where both
  * fit ({@link labelFit}). Else one axis shows its labels alone, in the order
- * of {@link labelOrder}: a name axis first, else the axis whose labels take
+ * of {@link oneAxisOrder}: a name axis first, else the axis whose labels take
  * room from the longer side of the plot. The axis that shows no labels gives
  * its room to the plot. The measured chart calls it with the measured box,
  * and the prepaint calls it with each box of its step search, so the two draw
@@ -166,21 +164,18 @@ export type HeatmapPlane = {
 export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapBox): HeatmapPlane {
 	if (!box.axes) return labeledPlane(grid, text, box, 'none')
 
-	const planes = new Map<ChartLabelAxes, HeatmapPlane>()
-
-	const planeAt = (labeled: ChartLabelAxes) =>
-		getOrCompute(planes, labeled, () => labeledPlane(grid, text, box, labeled))
-
 	// A row of labels takes height, and a gutter takes width.
-	const order = labelOrder(grid.kinds, { x: box.height, y: box.width })
-
-	const layout = labelAxes(order, (labeled) => planeAt(labeled).fits)
+	const plane = labelLayout(
+		{ kinds: grid.kinds, sides: { x: box.height, y: box.width } },
+		(labeled) => labeledPlane(grid, text, box, labeled),
+		({ fits }) => ({ x: fits.x !== undefined, y: fits.y !== undefined }),
+	)
 
 	// Where no layout fits, the last one shows no labels, and its axis gives
 	// its room back to the cells too.
-	if (!layout.x && !layout.y) return labeledPlane(grid, text, box, 'none')
+	if (!plane.fits.x && !plane.fits.y) return labeledPlane(grid, text, box, 'none')
 
-	return planeAt(layout.axes)
+	return plane
 }
 
 /**
@@ -262,7 +257,7 @@ function labeledPlane(
 
 /**
  * A fit of a row of `count` ordered labels, with its step raised until the
- * labels clear each other in their row ({@link rowFit}), or `undefined` where
+ * labels clear each other in their row ({@link rowClears}), or `undefined` where
  * no step clears. A row of fewer than two labels keeps its fit.
  *
  * @param ticksAt - The labels of a fit, at their places.
@@ -279,7 +274,7 @@ function clearRow(
 	const width = (label: string) => cut(label, Number.POSITIVE_INFINITY).width
 
 	for (let step = fit.step; step < count; step++) {
-		if (rowFit(ticksAt({ ...fit, step }), width)) return { ...fit, step }
+		if (rowClears(ticksAt({ ...fit, step }), width)) return { ...fit, step }
 	}
 
 	return undefined

@@ -12,6 +12,30 @@ export const ELLIPSIS = '…'
 export type TextFit = { text: string; width: number }
 
 /**
+ * Cuts a text to a width, in px, with an {@link ELLIPSIS} where it is wider.
+ * With an infinite width, it gives the whole text and its width.
+ *
+ * @internal
+ */
+export type ChartTextCut = (text: string, maxWidth: number) => TextFit
+
+/**
+ * The widths and the cuts of the labels of a chart, at one room of a label
+ * (`maxWidth`): from the table of text widths ({@link tableTextWidth}), or
+ * from the measure of the browser.
+ *
+ * @internal
+ */
+export type ChartTextMeasure = {
+	/** The drawn width of a text, cut to the room. */
+	width: TextWidth
+	/** The text as it draws: whole, or cut with an ellipsis to fit the room. */
+	fit: (text: string) => string
+	/** The fit of a text in any room. */
+	cut: ChartTextCut
+}
+
+/**
  * Splits a text into the characters that a reader sees. The grapheme rules of
  * Unicode are the same in each language, so the root locale (`und`) serves
  * every chart.
@@ -148,11 +172,7 @@ export function tableTextWidth(
 	style: ChartTextStyle,
 	charWidth: number,
 	maxWidth = Number.POSITIVE_INFINITY,
-): {
-	width: TextWidth
-	fit: (text: string) => string
-	cut: (text: string, room: number) => TextFit
-} {
+): ChartTextMeasure {
 	const cut = (text: string, room: number) =>
 		tableTextFit(text, style, room) ?? estimateTextFit(text, charWidth, room)
 
