@@ -45,18 +45,18 @@ describe('swipeTouch (real browser)', () => {
 	it('lifts its finger when it fails after the touch start, so the next tap is one finger', async () => {
 		const onClick = vi.fn()
 
-		const down = new Set<number>()
+		const events: string[] = []
 
-		const lift = (event: { pointerId: number }) => down.delete(event.pointerId)
+		const log = (event: { type: string }) => events.push(event.type)
 
 		renderUI(
 			<button
 				type="button"
 				className="h-11 w-24"
 				onClick={onClick}
-				onPointerDown={(event) => down.add(event.pointerId)}
-				onPointerUp={lift}
-				onPointerCancel={lift}
+				onPointerDown={log}
+				onPointerUp={log}
+				onPointerCancel={log}
 			>
 				Save
 			</button>,
@@ -68,13 +68,13 @@ describe('swipeTouch (real browser)', () => {
 			commands.swipeTouch('button', { x: 0.5, y: 0.5 }, [null as never]),
 		).rejects.toThrow()
 
-		// A finger that stays down keeps its pointer here, and the next tap reads as that finger.
-		await expect.poll(() => [...down]).toEqual([])
+		// A finger that stays down sends no cancel, and the next tap then reads as that finger.
+		await expect.poll(() => events).toEqual(['pointerdown', 'pointercancel'])
 
 		await commands.tapPointer('button')
 
 		await expect.poll(() => onClick.mock.calls.length).toBe(1)
 
-		expect([...down]).toEqual([])
+		expect(events).toEqual(['pointerdown', 'pointercancel', 'pointerdown', 'pointerup'])
 	})
 })

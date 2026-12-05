@@ -311,16 +311,16 @@ type TouchStep = (
 ) => Promise<void>
 
 /**
- * Runs `gesture` on a CDP session of the page, and gives it `touch`, which sends each touch event
- * of the gesture through the input pipeline of Chromium. Each touch command sends its events
- * here, so no command can stop with a finger on the screen.
+ * Runs `gesture` on a CDP session of the page. `touch` sends each touch event of the gesture
+ * through the input pipeline of Chromium. Each touch command sends its events here.
  *
  * When the gesture fails after a touch start and before its touch end, the finger stays down.
- * One page serves each file of the instance, so the next touch command of any file then starts
- * a touch while that finger is down, and Chromium sends its `pointerdown` with no `pointerup`
- * or `pointercancel` of the old pointer before it. Thus a failure sends a `touchCancel`, and then
- * gives the error to the case. A cancel lifts the finger with a `pointercancel`, as on a phone,
- * and does not click. When the cancel fails too, the case gets the two errors.
+ * One page serves each file of the instance. Thus the next touch command of any file starts a
+ * touch while that finger is down. Chromium then sends a new `pointerdown`, with no `pointerup`
+ * or `pointercancel` of the old pointer before it. To prevent this, a failure sends a
+ * `touchCancel`, and then gives the error to the case. A cancel lifts the finger with a
+ * `pointercancel`, as on a phone, and does not click. When the cancel fails too, the finger
+ * can stay down, and the case gets the two errors.
  */
 async function withTouch(
 	context: BrowserCommandContext,
