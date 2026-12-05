@@ -26,6 +26,17 @@ let keyTarget: EventTarget | null = null
 let held = false
 
 /**
+ * The target of the release of the last press, when it is not the target of
+ * the press, or `null`. A finger has an implicit capture on the element that
+ * it pressed, so its release goes there. The release goes to another element
+ * when an element captured the pointer, such as the host of a drag. The drag
+ * can change the element under the pointer, and the browser can then send the
+ * click of the release to an element in the host that is not on the path of
+ * the press.
+ */
+let releaseTarget: EventTarget | null = null
+
+/**
  * Whether {@link currentEvent} is a repeat of a held key, or a click that the
  * handler of that repeat gives.
  */
@@ -42,11 +53,15 @@ function recordPress(event: PointerEvent) {
 
 	held = true
 
+	releaseTarget = null
+
 	repeat = false
 }
 
-function recordRelease() {
+function recordRelease(event: PointerEvent) {
 	held = false
+
+	releaseTarget = event.target === pressPath[0] ? null : event.target
 }
 
 function recordKey(event: KeyboardEvent) {
@@ -63,13 +78,23 @@ function recordKey(event: KeyboardEvent) {
  * Whether `event` is the click of the last press. The click of a press goes to
  * an element on the path of the press: its target, or an element around it
  * when the pointer moved, when the target left the document, or when that
- * element captured the pointer. A phone can move the click of a tap to a
- * control near the finger, such as an item at the edge of a Segment, while
- * the press stays on the element under the finger. That click is a different
- * input.
+ * element captured the pointer. After a release on another element, such as
+ * the host that captured the pointer, the click can also go to an element in
+ * that element ({@link releaseTarget}). A browser hit-tests the click of a tap at the
+ * finger, so the click of a short drag goes to the element that is now under
+ * the finger. A phone can move the click of a tap to a control near the
+ * finger, such as an item at the edge of a Segment, while the press stays on
+ * the element under the finger. That click is a different input.
  */
 function clickOfPress(event: MouseEvent): boolean {
-	return event.detail !== 0 && event.target !== null && pressPath.includes(event.target)
+	const { target } = event
+
+	if (event.detail === 0 || target === null) return false
+
+	return (
+		pressPath.includes(target) ||
+		(releaseTarget instanceof Node && target instanceof Node && releaseTarget.contains(target))
+	)
 }
 
 /**
@@ -185,6 +210,8 @@ export function __resetLastInput(): void {
 	keyTarget = null
 
 	held = false
+
+	releaseTarget = null
 
 	repeat = false
 }

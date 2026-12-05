@@ -58,6 +58,26 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 		expect(input.checked).toBe(true)
 	})
 
+	it('keeps the end of a short drag that the browser still counts as a tap', async () => {
+		// The drag starts past the slop of a tap, but the browser sends the click
+		// of a tap for a move of up to about 15 px. The drop has moved the grip,
+		// so that click goes to the element now under the finger, in the switch.
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const width = container.querySelector(SWITCH)?.getBoundingClientRect().width ?? 0
+
+		await commands.swipeTouch(SWITCH, { x: 0.25, y: 0.5 }, [
+			{ x: 0.25 + 6 / width, y: 0.5 },
+			{ x: 0.25 + 12 / width, y: 0.5 },
+		])
+
+		await frames()
+
+		expect(input.checked).toBe(true)
+	})
+
 	it('turns a switch on with a swipe that starts off the thumb', async () => {
 		const { container } = renderUI(<Switch aria-label="Notify" />)
 
