@@ -186,10 +186,14 @@ export const k = defineKata(
 			 * their indicators. With the `lg` gap of the row on each side, `min-w-20`
 			 * keeps a gap between the boxes of two steps on a narrow row. The gap is 16px
 			 * at `md`. A vertical row has no rule.
+			 *
+			 * The rule is under each step, also a step that goes under the other steps
+			 * while its mark travels (`kasane.travel`), so the mark paints over the rule
+			 * that it crosses in each direction.
 			 */
 			separator: {
 				base: [
-					'shrink-0 -mx-12 mt-2.25 min-w-20',
+					'shrink-0 -mx-12 mt-2.25 min-w-20 -z-2',
 					'flex-1',
 					'self-start border-t',
 					...border.color.default,

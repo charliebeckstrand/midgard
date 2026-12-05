@@ -1,23 +1,33 @@
-import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
-import { Stepper, StepperIndicator, StepperStep, StepperTitle } from '../../../components/stepper'
+import { Fragment, useState } from 'react'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import {
+	Stepper,
+	StepperIndicator,
+	StepperSeparator,
+	StepperStep,
+	StepperTitle,
+} from '../../../components/stepper'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
 const TITLES = ['Account', 'Profile', 'Confirm']
 
-/** Three steps with numbers. A press of a step makes it current. */
+/** Three steps with numbers, and a separator between two steps. A press of a step makes it current. */
 function Checkout({ start }: { start: number }) {
 	const [value, setValue] = useState(start)
 
 	return (
 		<Stepper value={value} onValueChange={setValue} orientation="horizontal">
 			{TITLES.map((title, index) => (
-				<StepperStep key={title} value={index}>
-					<StepperIndicator>{index + 1}</StepperIndicator>
-					<StepperTitle>{title}</StepperTitle>
-				</StepperStep>
+				<Fragment key={title}>
+					{index > 0 && <StepperSeparator />}
+					<StepperStep value={index}>
+						<StepperIndicator>{index + 1}</StepperIndicator>
+						<StepperTitle>{title}</StepperTitle>
+					</StepperStep>
+				</Fragment>
 			))}
 		</Stepper>
 	)
@@ -33,6 +43,9 @@ type Sample = { traveling: boolean; covers: boolean; top: Element | null }
  * number of the step that it leaves.
  */
 describe('Stepper: the stacking of the mark that travels', () => {
+	// Each step and each separator of the row has its full width.
+	beforeAll(() => page.viewport(1024, 640))
+
 	it.each([
 		{ direction: 'forward', start: 0, press: 'Profile' },
 		{ direction: 'backward', start: 1, press: 'Account' },
@@ -82,6 +95,58 @@ describe('Stepper: the stacking of the mark that travels', () => {
 			)
 
 			expect(sample.top && left.contains(sample.top)).toBe(true)
+		},
+	)
+
+	it.each([
+		{ direction: 'forward', start: 0, press: 'Profile' },
+		{ direction: 'backward', start: 1, press: 'Account' },
+	])(
+		'paints the mark over the separator that it crosses ($direction)',
+		async ({ start, press }) => {
+			const { container } = renderUI(<Checkout start={start} />)
+
+			await nextPaint()
+
+			const separator = container.querySelector<HTMLElement>('[data-slot="stepper-separator"]')
+
+			if (!separator) throw new Error('no separator')
+
+			const line = separator.getBoundingClientRect()
+
+			const y = line.top + line.height / 2
+
+			const steps = Array.from(container.querySelectorAll('[data-slot="stepper-item"]'), (item) =>
+				item.getBoundingClientRect(),
+			)
+
+			const sample = await sampleMotionFrames(
+				(): Sample => {
+					const mark = container.querySelector<HTMLElement>('[data-slot="mark"]')
+
+					if (!mark) return { traveling: false, covers: false, top: null }
+
+					mark.style.pointerEvents = 'auto'
+
+					const box = mark.getBoundingClientRect()
+
+					// The middle of the mark, on the line, between the boxes of two steps. The
+					// box of a step takes the hit test over its own part of the line.
+					const x = box.left + box.width / 2
+
+					const onStep = steps.some(({ left, right }) => x > left && x < right)
+
+					return {
+						traveling: mark.dataset.traveling !== undefined,
+						covers: !onStep && x > line.left && x < line.right && y > box.top && y < box.bottom,
+						top: document.elementFromPoint(x, y),
+					}
+				},
+				({ traveling, covers }) => traveling && covers,
+				{ during: async () => screen.getByRole('button', { name: new RegExp(press) }).click() },
+			)
+
+			expect(sample.top).toBe(container.querySelector('[data-slot="mark"]'))
 		},
 	)
 

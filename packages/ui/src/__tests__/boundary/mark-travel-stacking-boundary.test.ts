@@ -24,13 +24,18 @@ const SCAN_ROOTS = [
 	join(srcDir, 'structure'),
 	join(srcDir, 'layouts'),
 	join(srcDir, 'hooks'),
+	join(srcDir, 'providers'),
 ].filter((root) => existsSync(root))
 
 /** The one file that spells the stacking of a mark that travels. */
 const HOME = 'recipes/kiso/kasane/travel.ts'
 
-/** A z-index class behind `data-traveling`, also through `has-` or `group-`. */
-const TRAVEL_Z = /data-traveling(?:\/[\w-]+)?:(?:[\w-]+:)*-?z-/
+/**
+ * A z-index class behind the traveling state, in each form of the variant: `data-traveling:`,
+ * `data-[traveling]:`, or `has-[[data-traveling]]:`, and in each form of the class: `z-1`, `-z-1`, or
+ * `[z-index:1]`.
+ */
+const TRAVEL_Z = /traveling[^\s'"`]*:(?:-?z-|\[z-index:)/
 
 describe('mark travel stacking boundary', () => {
 	it('spells the stacking of a mark that travels only in kasane', () => {
