@@ -125,8 +125,10 @@ export const k = defineKata(
 							true: text.muted,
 							false: text.default,
 						},
-						// A row that acts on a click darkens on hover and shows the pointer. A row
-						// that does nothing on a click does neither. A disabled row of that kind
+						// A row that acts on a click takes the strong ink on hover and shows the
+						// pointer. Only a closed branch has a different ink at rest, so only its
+						// hover shows a change of ink. A row that does nothing on a click does
+						// neither. A disabled row of that kind
 						// does nothing when enabled too, so it does not show `not-allowed`.
 						interactive: {
 							true: [fg.hover, ...cursor],

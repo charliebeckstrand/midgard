@@ -781,7 +781,7 @@ describe('TreeItem', () => {
 		expect(row.className).toContain('my-row')
 	})
 
-	// Only a row that acts on a click darkens on hover and shows the pointer. The
+	// Only a row that acts on a click takes the hover ink and shows the pointer. The
 	// render decides it, so the first paint is final.
 	it.each([
 		[
@@ -833,17 +833,21 @@ describe('TreeItem', () => {
 
 		expect(row('Birds')).toHaveClass(...iro.text.muted)
 
-		for (const name of ['Mammals', 'Dog']) {
+		// `not.toHaveClass` with two names passes when one of them is missing, so
+		// each muted class is checked alone.
+		const expectStrong = (name: string) => {
 			expect(row(name)).toHaveClass(...iro.text.default)
 
-			expect(row(name)).not.toHaveClass(...iro.text.muted)
+			for (const muted of iro.text.muted) expect(row(name)).not.toHaveClass(muted)
 		}
+
+		expectStrong('Mammals')
+
+		expectStrong('Dog')
 
 		fireEvent.click(row('Birds'))
 
-		expect(row('Birds')).toHaveClass(...iro.text.default)
-
-		expect(row('Birds')).not.toHaveClass(...iro.text.muted)
+		expectStrong('Birds')
 	})
 
 	it('honors controlled open=true and ignores defaultOpen', () => {
