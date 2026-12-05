@@ -333,13 +333,13 @@ export const k = defineKata({
 				image: ['block w-full h-full object-contain'],
 				/**
 				 * The ring around the frame of the current page: a `Mark` that travels to the next
-				 * current page. It is an outline outside the frame, past a gap of the ground of the
-				 * rail, because a ring on or next to a white page would not show in dark mode. The
-				 * frame thus does not clip. While it travels, it paints over the tiles that it crosses.
+				 * current page. It is the gap ring of a mark on an image (`sen.ring.gap`), because
+				 * a ring on or next to a white page would not show in dark mode. The frame thus does
+				 * not clip. While it travels, it paints over the tiles that it crosses.
 				 */
 				mark: [
 					'rounded-none bg-transparent dark:bg-transparent',
-					'outline-2 outline-offset-2 outline-solid forced-colors:outline-2',
+					...ring.gap,
 					...mode('outline-zinc-950', 'dark:outline-white'),
 					'data-traveling:z-1',
 				],

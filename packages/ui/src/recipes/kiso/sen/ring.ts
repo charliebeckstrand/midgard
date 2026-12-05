@@ -17,6 +17,8 @@
  *     form. Under forced colors the range shows its native thumb in system
  *     colors, and the outline of the input marks the focus.
  *   - `track`: the inset ring of the native range track, in the two forms.
+ *   - `gap`: the ring of a `Mark` on an image, a 2 px outline past a 2 px gap.
+ *     It has no color, so the kata sets its own color.
  *
  * Layer: kiso · Concern: rings
  */
@@ -123,4 +125,15 @@ export const ring = {
 	thumb,
 	/** The inset ring of the native range track. */
 	track,
+	/**
+	 * The ring of a `Mark` on an image, such as the current thumbnail of a
+	 * PdfViewer or a Lightbox. A ring on the edge of a light image does not
+	 * show, so a 2 px gap of the ground behind the image keeps the two apart.
+	 * The gap is the offset of an outline, because a box-shadow cannot leave a
+	 * clear gap. The ring extends 4 px past the box, so the parent leaves that
+	 * room on each side. Forced colors keep an outline. The width repeats
+	 * behind the gate, because the 1 px forced-colors outline of the `Mark`
+	 * base is behind the same gate and would make the ring thinner.
+	 */
+	gap: ['outline-2 outline-offset-2 outline-solid forced-colors:outline-2'],
 } as const
