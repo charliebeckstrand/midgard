@@ -11,8 +11,9 @@ import { dropMark, moveMark } from './mark-travel'
  * mark moves to the active row, and travels from the row that was active, so a
  * move of the cursor renders no row. When no row is active, the mark leaves
  * the list. The mark paints the wash and the outline of the cursor
- * (`k.cursor` of the mark kata). Each row is `relative` and `isolate`
- * (`hannou.active`), so the mark fills its row and paints under its content.
+ * (`k.cursor` of the mark kata). Each row is `relative` (`hannou.active`), so
+ * the mark fills its row. Give the list `isolate`: the mark is `-z-1`, so it
+ * paints under the content of each row and over the panel.
  * The mark follows only an option (`[role="option"]`), because other elements
  * in a row can use `data-active` for other states.
  *

@@ -47,8 +47,8 @@ export const k = defineKata(
 			// The search field takes the free width, and the X close stays at the end.
 			search: [flex.row, dan.gap.scale.sm],
 			field: ['min-w-0', 'flex-1'],
-			// The listbox holds the cursor mark of its rows, and a row goes under the
-			// other rows while its mark travels (`hannou.active`).
+			// The listbox holds the cursor mark of its rows, which paints under the
+			// content of each row and over the panel (`hannou.active`).
 			list: 'isolate',
 			// A group after any sibling takes the slot gap of the panel, which is the
 			// space between the search input and the first group. Each heading
