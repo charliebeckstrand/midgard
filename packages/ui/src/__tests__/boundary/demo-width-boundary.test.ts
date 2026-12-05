@@ -24,8 +24,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     wrap at each width of the frame.
 //   - The card of the `Sign in` example of `AuthLayout`, which the example
 //     shows in place of the component. The layout fills the frame.
-//   - The cap of the `Layout shift` example of `Mark`, which gives its list
-//     the width of a sidebar.
+//   - The Buttons of the `Shapes` example of `Mark`, which fill the cells of
+//     their grid, so each day is a circle of one size and the pill spans the
+//     row.
 
 const WIDTHS: Record<string, readonly string[]> = {
 	'docs/pages/components/tabs/overflow.tsx': ['max-w-sm'],
@@ -34,7 +35,7 @@ const WIDTHS: Record<string, readonly string[]> = {
 	'docs/pages/modules/dashboard/build-and-save.tsx': ['w-56', 'w-full'],
 	'docs/pages/modules/grid/state/error.tsx': ['w-full'],
 	'docs/pages/modules/wysiwyg/wrapped.tsx': ['max-w-72'],
-	'docs/pages/primitives/mark/layout-shift.tsx': ['max-w-56'],
+	'docs/pages/primitives/mark/shapes.tsx': ['w-full', 'w-full'],
 	'docs/pages/structure/flex/wrap.tsx': ['w-64'],
 }
 
