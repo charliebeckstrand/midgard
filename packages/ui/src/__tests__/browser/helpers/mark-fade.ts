@@ -45,12 +45,17 @@ export async function pressAndPause(target: HTMLElement): Promise<Animation[]> {
 	return animations
 }
 
-/** The animation of `element` among `animations`. */
-export function findAnimation(animations: Animation[], element: Element | null): Animation {
-	const found = animations.find(
+/** The animations of `element` among `animations`. */
+export function animationsOn(animations: Animation[], element: Element | null): Animation[] {
+	return animations.filter(
 		(animation) =>
 			animation.effect instanceof KeyframeEffect && animation.effect.target === element,
 	)
+}
+
+/** The animation of `element` among `animations`. */
+export function findAnimation(animations: Animation[], element: Element | null): Animation {
+	const [found] = animationsOn(animations, element)
 
 	if (found === undefined) throw new Error('No animation on the element')
 

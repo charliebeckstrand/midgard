@@ -7,7 +7,14 @@ import { AppearanceProvider } from '../../../providers/appearance'
 import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
-import { fillAlpha, findAnimation, pressAndPause, readFade, toSrgb } from '../helpers/mark-fade'
+import {
+	animationsOn,
+	fillAlpha,
+	findAnimation,
+	pressAndPause,
+	readFade,
+	toSrgb,
+} from '../helpers/mark-fade'
 import { sampleWindow } from '../helpers/sample'
 
 /** A segment of two items, under an `AppearanceProvider` whose Mark motion is `motion`. */
@@ -194,7 +201,7 @@ describe('Mark under reduced motion (real browser)', () => {
 
 		expect(itemFor('By county')).toContainElement(mark)
 
-		expect(animations.filter((animation) => animation.effect?.target === mark)).toEqual([])
+		expect(animationsOn(animations, mark)).toEqual([])
 	})
 
 	it('paints at the new item at once on a change that the page makes', async () => {
@@ -206,7 +213,7 @@ describe('Mark under reduced motion (real browser)', () => {
 					<button type="button" onClick={() => setValue('county')}>
 						Show counties
 					</button>
-					<Segment value={value} onValueChange={setValue}>
+					<Segment value={value} onValueChange={(next) => setValue(next ?? 'overview')}>
 						<SegmentControl aria-label="View">
 							<SegmentItem value="overview">Overview</SegmentItem>
 							<SegmentItem value="county">By county</SegmentItem>
@@ -228,7 +235,7 @@ describe('Mark under reduced motion (real browser)', () => {
 
 		expect(itemFor('By county')).toContainElement(mark)
 
-		expect(animations.filter((animation) => animation.effect?.target === mark)).toEqual([])
+		expect(animationsOn(animations, mark)).toEqual([])
 	})
 
 	it('takes no press dip', async () => {
