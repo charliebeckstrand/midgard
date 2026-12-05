@@ -1597,16 +1597,26 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).toHaveAttribute('aria-current', 'true')
 	})
 
-	it('does not report a second change when the active region is pressed again', () => {
+	/*
+	 * The reader looks at the selected box, so that box is where they press to clear it. The
+	 * press is still a press on that region, so `onHighlightClick` receives both presses.
+	 */
+	it('clears the selection when the active region is pressed again', () => {
 		const onActiveHighlightIdChange = vi.fn()
 
-		renderHighlights({ onActiveHighlightIdChange })
+		const onHighlightClick = vi.fn()
+
+		renderHighlights({ onActiveHighlightIdChange, onHighlightClick })
 
 		fireEvent.click(screen.getByLabelText('Total charges'))
 
 		fireEvent.click(screen.getByLabelText('Total charges'))
 
-		expect(onActiveHighlightIdChange).toHaveBeenCalledTimes(1)
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], [null]])
+
+		expect(onHighlightClick.mock.calls).toEqual([['total'], ['total']])
+
+		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
 	it('navigates to the page of a region the consumer activates', () => {
@@ -1963,17 +1973,17 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
-	/** A press on a region is a selection, not a dismissal: the two share one surface. */
-	it('does not clear the selection on a press that lands on a region', () => {
+	/** A press on another region moves the selection to it, and does not clear the selection first. */
+	it('does not clear the selection on a press that lands on another region', () => {
 		const onActiveHighlightIdChange = vi.fn()
 
-		renderHighlights({ onActiveHighlightIdChange })
+		renderHighlights({ highlights: withInvoice, onActiveHighlightIdChange })
 
 		mouseClick(screen.getByLabelText('Total charges'))
 
-		mouseClick(screen.getByLabelText('Total charges'))
+		mouseClick(screen.getByLabelText('Invoice number'))
 
-		expect(onActiveHighlightIdChange).not.toHaveBeenCalledWith(null)
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], ['invoice']])
 	})
 
 	/*
