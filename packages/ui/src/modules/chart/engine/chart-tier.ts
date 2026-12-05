@@ -28,21 +28,12 @@ import { TICK_TARGET } from './chart-constants'
  *
  * One tier sets anatomy: `spark` strips the chrome. Apart from that, each part
  * of the chrome binds to the dimension that pays for it, not to the tier. The
- * labels of each axis fit their room (`labelFit`), and a point chart gives one
- * axis its labels in a `compact` box ({@link ChartPolicy.axisLabels}). A narrow box
- * takes the compact number format. A short, wide box is also `compact`, but it
+ * labels of each axis fit their room (`labelFit`). A narrow box takes the
+ * compact number format. A short, wide box is also `compact`, but it
  * keeps the full number format. The tier is also a readable summary, and a
  * label that a dashboard tile can style through `data-tier`.
  */
 export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
-
-/**
- * Which axes of a point chart have room for their tick labels: `'both'`, or
- * one axis only in a `'narrow'` box or in a `'short'` box. A box that is both narrow and short
- * reads the side that is further under its compact line.
- * @internal
- */
-export type ChartAxisLabels = 'both' | 'narrow' | 'short'
 
 /**
  * The per-element anatomy a chart draws at its resolved {@link ChartTier}. Each
@@ -80,13 +71,6 @@ export type ChartPolicy = {
 	compactFormat: boolean
 	/** Whether the value-axis titles have room to draw. */
 	axisTitles: boolean
-	/**
-	 * Which axes of a point chart have room for their tick labels. A `compact`
-	 * box has room for one axis, and the chart picks it. The other axis gives
-	 * its gutter or its band row to the plot. The gridlines stay. A cartesian
-	 * chart fits the labels of each axis to its room instead (`labelFit`).
-	 */
-	axisLabels: ChartAxisLabels
 	/** Whether the hairline gridlines draw. */
 	grid: boolean
 	/**
@@ -110,10 +94,10 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only for a point chart. @internal */
+/** Width below which the frame runs compact: compact tick numbers. @internal */
 export const COMPACT_WIDTH = 384
 
-/** Height below which the tier reads `compact`: labels on one axis only for a point chart. @internal */
+/** Height below which the tier reads `compact`. @internal */
 export const COMPACT_HEIGHT = 176
 
 /** Width at or above which the frame reads `expanded`: a styling label, not an anatomy change. @internal */
@@ -228,19 +212,6 @@ function getTier(width: number, height: number): Exclude<ChartTier, 'spark'> {
 }
 
 /**
- * Which axes of a non-spark box have room for their tick labels: both above
- * the compact lines, else one. The side that is further under its compact line
- * is the side that is short of room.
- *
- * @internal
- */
-function getAxisLabels(width: number, height: number): ChartAxisLabels {
-	if (width >= COMPACT_WIDTH && height >= COMPACT_HEIGHT) return 'both'
-
-	return width / COMPACT_WIDTH <= height / COMPACT_HEIGHT ? 'narrow' : 'short'
-}
-
-/**
  * Whether a plot box is small enough to strip to a bare sparkline: under the
  * spark width or the spark height. This is the spark threshold on its own. A
  * module that sizes its own frame before the policy resolves therefore reads the
@@ -324,7 +295,6 @@ export function chartPolicy(
 			compactFormat: true,
 			axisTitles: false,
 			// No axis draws at spark, so no axis gives way.
-			axisLabels: 'both',
 			grid: false,
 			legendRows: 0,
 		}
@@ -336,7 +306,6 @@ export function chartPolicy(
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,
-		axisLabels: getAxisLabels(width, height),
 		grid: true,
 		// A stacked band takes two rows only where it has both the width to pack them
 		// and the height to spend on them; a narrow or short frame holds one row and

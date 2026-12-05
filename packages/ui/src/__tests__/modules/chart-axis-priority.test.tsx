@@ -9,8 +9,8 @@ import { axisLabels } from '../helpers/axis-labels'
  * A chart labels both axes where both fit. Where they do not, one axis takes
  * the labels: the `priority` of `axes`, else a name axis, as a reader can
  * infer a value or a date but not a name. A name axis whose cut names keep too
- * few characters gives the labels to the value axis. A point chart gives them
- * to the axis that does not cost the short side.
+ * few characters gives the labels to the value axis. A point chart thins its x
+ * ticks until their labels clear, so both of its axes fit.
  */
 
 const SALES = [
@@ -171,7 +171,7 @@ describe('axes priority', () => {
 		expect(labeled(container).y).toBe(true)
 	})
 
-	it('gives the labels of a point chart to the axis that keeps its room', () => {
+	it('labels both axes of a point chart in a narrow or a short frame', () => {
 		const points = (width: number, height: number) =>
 			labeled(
 				renderUI(
@@ -185,9 +185,9 @@ describe('axes priority', () => {
 				).container,
 			)
 
-		// A narrow frame drops the y gutter, and a short frame drops the x row.
-		expect(points(300, 240)).toEqual({ x: true, y: false })
+		// The x ticks thin until their labels clear, so both axes fit.
+		expect(points(300, 240)).toEqual({ x: true, y: true })
 
-		expect(points(480, 120)).toEqual({ x: false, y: true })
+		expect(points(480, 120)).toEqual({ x: true, y: true })
 	})
 })

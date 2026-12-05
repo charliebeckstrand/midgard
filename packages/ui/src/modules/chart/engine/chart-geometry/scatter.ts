@@ -236,8 +236,9 @@ export type ScatterDrawing = {
 	/** Whether the axes draw: the `axes` switch. */
 	axes: boolean
 	/**
-	 * Whether each axis draws its tick labels. A box with room for one axis
-	 * only labels one. An axis that draws none still rules its gridlines.
+	 * Whether each axis draws its tick labels. A box with no room for the
+	 * labels of both axes labels one. An axis that draws none still rules its
+	 * gridlines.
 	 */
 	labels: { x: boolean; y: boolean }
 	/** Whether the ticks of each axis rule the grid. */

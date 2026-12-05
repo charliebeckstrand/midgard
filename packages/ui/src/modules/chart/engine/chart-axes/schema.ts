@@ -179,17 +179,18 @@ export type ScatterChartAxesOptions = {
 	/** The vertical value axis. */
 	y?: ChartValueAxis
 	/**
-	 * The axis that keeps its tick labels when the chart has room for the
-	 * labels of one axis only, as in a narrow or a short frame. The other axis
-	 * draws no labels, and its room goes to the plot. The gridlines stay, and
-	 * the tooltip and the data table still read each value.
+	 * The axis that keeps its tick labels when the chart has no room for the
+	 * labels of both axes. Both axes show their labels wherever both fit. The
+	 * other axis then draws no labels, and its room goes to the plot. The
+	 * gridlines stay, and the tooltip and the data table still read each value.
 	 *
-	 * `'auto'` gives the labels to the axis that does not cost the short side:
-	 * `'x'` in a narrow frame, where the y gutter costs width, and `'y'` in a
-	 * short frame, where the x row costs height.
-	 * @defaultValue 'auto'
+	 * Both axes hold values, which a reader can infer between two labels. The
+	 * x labels fit where two or more clear each other in their row. Absent,
+	 * the axis whose labels cost the short side of the plot gives way. `false`
+	 * always keeps room for the labels of both axes.
+	 * @defaultValue The axis on the long side of the plot.
 	 */
-	priority?: 'auto' | 'x' | 'y'
+	priority?: 'x' | 'y' | false
 }
 
 /** The options of an `axes` prop that sets none: each axis at its defaults. */

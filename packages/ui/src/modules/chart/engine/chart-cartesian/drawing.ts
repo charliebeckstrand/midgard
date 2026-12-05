@@ -17,6 +17,7 @@ import {
 	labelAxes,
 	type labelFit,
 	labelOrder,
+	VALUE_FIT,
 } from '../chart-label-fit'
 import {
 	type BandLabel,
@@ -240,9 +241,6 @@ function cartesianLayout(
 function labelFits(layout: CartesianLayout): ChartLabelFits {
 	return { x: layout.bandFit, y: VALUE_FIT }
 }
-
-/** The fit of the labels of a value axis: each tick, whole. @internal */
-const VALUE_FIT = { step: 1, width: Number.POSITIVE_INFINITY }
 
 /** What a chart draws on its layout ({@link DrawingRules}). @internal */
 function drawingRules(
