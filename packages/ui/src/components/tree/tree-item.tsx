@@ -44,8 +44,8 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 * rather than what follows it. A click on the check box and Space on a
 	 * checkable row toggle the check only, so neither fires. ArrowRight and
 	 * ArrowLeft open, close, or move focus, so neither fires. A leaf row with
-	 * `onAction` darkens on hover and shows the pointer, and a leaf row with no
-	 * `onAction` and no check state does neither. A click handler on the root
+	 * `onAction` takes the hover wash and shows the pointer, and a leaf row with
+	 * no `onAction` and no check state does neither. A click handler on the root
 	 * does not count, because the root also holds the group of the item.
 	 */
 	onAction?: () => void
@@ -134,9 +134,11 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
  * (`open`/`onOpenChange`) or uncontrolled (`defaultOpen`), nests its
  * `children` as a collapsible group, and inherits depth and indent from tree
  * context. Its row takes the step of the nearest density scope. On a coarse
- * pointer, the row is at least 44 px tall (`touch-pitch-row`). Only a row
- * that acts on a click darkens on hover and shows the pointer: a branch, a
- * checkable row, or a row with `onAction`. While the label
+ * pointer, the row is at least 44 px tall (`touch-pitch-row`). Only the row
+ * of a closed branch has the muted ink. A leaf and an open branch have the
+ * strong ink. Only a row that acts on a click shows the pointer: a branch, a
+ * checkable row, or a row with `onAction`. On hover, that row takes the hover
+ * wash and the strong ink. While the label
  * truncates, a hover of the row and a keyboard focus of the row show the full
  * label in a tooltip (WCAG 1.4.10).
  *

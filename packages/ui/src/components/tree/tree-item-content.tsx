@@ -49,9 +49,11 @@ type TreeItemContentProps = Pick<
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
  * ARIA position from tree context. A disabled row takes no focus, and a click
- * or a key on it toggles nothing. Only a row that acts on a click (a branch, a
- * checkable row, or a row with `onAction`) darkens on hover and shows the
- * pointer. While the label truncates, a hover of the row and a
+ * or a key on it toggles nothing. Only the row of a closed branch has the
+ * muted ink. Only a row that acts on a click (a branch, a checkable row, or a
+ * row with `onAction`) shows the pointer. On hover, that row takes the hover
+ * wash and the strong ink.
+ * While the label truncates, a hover of the row and a
  * keyboard focus of the row show the full label in a tooltip (WCAG 1.4.10). The label names the row, so the tooltip adds no description.
  *
  * @internal
@@ -139,11 +141,11 @@ export function TreeItemContent({
 	}
 
 	// A row acts on a click when it toggles, checks, or reports the activation.
-	// Another row does nothing on a click, so it does not darken on hover and does
+	// Another row does nothing on a click, so it does not take the hover wash and does
 	// not show the pointer.
 	const interactive = hasChildren || checkable || onAction !== undefined
 
-	const slots = k({ current, interactive })
+	const slots = k({ closed: hasChildren && !open, current, interactive })
 
 	// The mark paints a wash, so the content of the row takes its ink on the mark
 	// from `data-marked`, and splits while the mark travels across it.

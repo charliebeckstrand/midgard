@@ -40,14 +40,27 @@ function Pages() {
 	)
 }
 
-/** Three rows. A press of a row makes it the current row. */
+/**
+ * Three closed branches. A press of a row makes it the current row. Only a
+ * closed branch rests in the muted ink, so the rows stay closed. Thus the ink
+ * on the mark differs from the ink at rest.
+ */
 function Files() {
 	const [current, setCurrent] = useState('a')
 
 	return (
 		<Tree aria-label="Files">
 			{['a', 'b', 'c'].map((id) => (
-				<TreeItem key={id} label={id} current={current === id} onAction={() => setCurrent(id)} />
+				<TreeItem
+					key={id}
+					label={id}
+					current={current === id}
+					onAction={() => setCurrent(id)}
+					open={false}
+					onOpenChange={() => {}}
+				>
+					<TreeItem label={`${id}.txt`} />
+				</TreeItem>
 			))}
 		</Tree>
 	)

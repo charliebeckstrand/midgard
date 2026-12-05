@@ -3,7 +3,8 @@
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item.mark` of the current
  * row, the `item.body` of each row, the `check` box, `affix`, `label`, and
- * `group`. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
+ * `group`. The `closed` axis of `item.content` gives the row of a closed
+ * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
  * `skeleton` is the form of the `TreeSkeleton` rows.
  */
@@ -12,7 +13,7 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen, ugoki } from '../kiso'
 import { rest } from '../kumi/check'
 
-const { cursor, disabled, fg, turn } = hannou
+const { cursor, disabled, fg, tint, turn } = hannou
 const { text } = iro
 const { rounded, travel } = kasane
 const { flex, nest, touch } = narabi
@@ -111,20 +112,27 @@ export const k = defineKata(
 							'relative',
 							travel.under,
 							...row,
-							text.muted,
 							...disabled.base,
 							rounded.lg,
 							// The ring paints over the content, so the `Mark` of the row does not hide it.
 							focus.overlay,
 							'select-none',
-							...fg.open,
 							dan.text.body,
 						],
-						// A row that acts on a click darkens on hover and shows the pointer. A row
-						// that does nothing on a click does neither. A disabled row of that kind
-						// does nothing when enabled too, so it does not show `not-allowed`.
+						// A closed branch has the muted ink, so its children that do not show read
+						// as held back. A leaf and an open branch have the strong ink.
+						closed: {
+							true: text.muted,
+							false: text.default,
+						},
+						// A row that acts on a click takes the hover wash and the strong ink on
+						// hover, and shows the pointer. A leaf and an open branch already have the
+						// strong ink, so the wash is the sign of their hover. The wash paints under
+						// the `Mark` of the current row. A row that does nothing on a click takes
+						// none of these. A disabled row of that kind does nothing when enabled
+						// too, so it does not show `not-allowed`.
 						interactive: {
-							true: [fg.hover, ...cursor],
+							true: [fg.hover, ...tint.hoverEnabled, ...cursor],
 							false: '',
 						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
@@ -184,7 +192,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { current: false, indent: false, interactive: false },
+		defaults: { closed: false, current: false, indent: false, interactive: false },
 	},
 	{
 		motion: collapse.fade,
