@@ -1,4 +1,4 @@
-import { type ReactNode, StrictMode } from 'react'
+import { type ReactElement, StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
@@ -82,10 +82,10 @@ async function sampleKey(key: string): Promise<Sample[]> {
  */
 describe('Mark focus ring (real Motion)', () => {
 	it.each([
-		['a plain root', (node: ReactNode) => node],
+		['a plain root', (node: ReactElement) => node],
 		// In development, StrictMode detaches and attaches the ref of the new mark
 		// again in its commit, so the mark takes its own handoff.
-		['StrictMode', (node: ReactNode) => <StrictMode>{node}</StrictMode>],
+		['StrictMode', (node: ReactElement) => <StrictMode>{node}</StrictMode>],
 	])(
 		'carries the ring of an item that an arrow key focuses and selects, under %s',
 		async (_, wrap) => {
