@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// `hydrateServerRender` hydrates the server markup in a container on the body.
 import { describe, expect, it } from 'vitest'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
