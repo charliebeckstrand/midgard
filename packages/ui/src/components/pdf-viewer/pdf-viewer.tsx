@@ -275,7 +275,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * the splitter on its edge, by a drag or by the arrow keys. A double-click on the
 	 * splitter sets 240px again, unless its second press dragged. The rail is one Tab stop,
 	 * and the arrow keys move between its pages. A ring marks the thumbnail of the current
-	 * page, and travels to the next current page (`Mark`). A `src` document renders each thumbnail
+	 * page. It travels to the thumbnail that the reader presses or reaches with a key (`Mark`),
+	 * and moves at once when a scroll changes the current page. A `src` document renders each thumbnail
 	 * for the widest rail, so a thumbnail is sharp at each width.
 	 * @defaultValue {@link PDF_VIEWER_THUMBNAILS}
 	 */

@@ -464,6 +464,9 @@ export function LightboxStage({
 		<div
 			ref={ref}
 			data-slot="lightbox"
+			// The arrows, the keys, and a swipe of the stage move the mark of the
+			// current thumbnail from outside the row.
+			data-mark-group=""
 			// The stamp drops while the photo goes back to its thumbnail.
 			data-open={dataAttr(isPresent)}
 			role="dialog"

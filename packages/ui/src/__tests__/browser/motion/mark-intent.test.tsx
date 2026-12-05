@@ -2,6 +2,12 @@ import { animate } from 'motion'
 import { AnimatePresence, motion } from 'motion/react'
 import { Activity, useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import {
+	Pagination,
+	PaginationList,
+	PaginationNext,
+	PaginationPage,
+} from '../../../components/pagination'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Mark, MarkScope } from '../../../primitives/mark'
 import { renderUI, screen, within } from '../../helpers'
@@ -52,10 +58,12 @@ function Items({ current }: { current: 'a' | 'b' }) {
 }
 
 /**
- * Real-Motion checks of the one rule of a `Mark`: it moves only when the
- * active item changes. Each other move of the page carries it with its item.
+ * Real-Motion checks of the one rule of a `Mark`: it moves only when a press
+ * or a key of the reader in its group changes the active item. Each other move
+ * of the page carries it with its item, and a change that the page makes
+ * paints it at its new item at once.
  */
-describe('Mark moves only when the active item changes (real Motion)', () => {
+describe('Mark moves only when the reader changes the active item (real Motion)', () => {
 	it('stays on its item while the panel around it slides', async () => {
 		renderUI(
 			<div data-testid="panel">
@@ -285,6 +293,189 @@ describe('Mark moves only when the active item changes (real Motion)', () => {
 
 		expect(transforms.filter((value) => value !== '')).toEqual([])
 	})
+	it('paints at the new item at once when a press outside the group changes it', async () => {
+		// A search or a link moves the current page. The reader did not act on
+		// the group, so the mark does not travel.
+		function Paged() {
+			const [current, setCurrent] = useState<'a' | 'b'>('a')
+
+			return (
+				<>
+					<button type="button" onClick={() => setCurrent('b')}>
+						Go to b
+					</button>
+					<div>
+						<Items current={current} />
+					</div>
+				</>
+			)
+		}
+
+		renderUI(<Paged />)
+
+		await nextPaint()
+
+		const samples: Sample[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const sample = readMark(screen.getByTestId('b'))
+
+				if (sample !== null) samples.push(sample)
+
+				return samples
+			},
+			(read) => read.length >= 10,
+			{ during: async () => screen.getByRole('button', { name: 'Go to b' }).click() },
+		)
+
+		expectStill(samples)
+	})
+
+	it('travels one time on a press in the group, and not again on a later change', async () => {
+		// The owner of the value moves the current item; a press only reaches the item.
+		function Pressed({ current }: { current: 'a' | 'b' }) {
+			return (
+				<MarkScope>
+					{(['a', 'b'] as const).map((id) => (
+						<button key={id} type="button" data-testid={id} className="relative block h-10 w-40">
+							{current === id && <Mark />}
+							{id}
+						</button>
+					))}
+				</MarkScope>
+			)
+		}
+
+		const { rerender } = renderUI(<Pressed current="a" />)
+
+		await nextPaint()
+
+		const press: string[] = []
+
+		await sampleMotionFrames(
+			() => {
+				press.push(readMark(screen.getByTestId('b'))?.transform ?? '')
+
+				return press
+			},
+			(read) => read.some((transform) => transform !== '') && read.at(-1) === '',
+			{
+				during: async () => {
+					screen.getByTestId('b').click()
+
+					rerender(<Pressed current="b" />)
+				},
+			},
+		)
+
+		// A step of the history moves the current item back with no new input.
+		const later: Sample[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const sample = readMark(screen.getByTestId('a'))
+
+				if (sample !== null) later.push(sample)
+
+				return later
+			},
+			(read) => read.length >= 10,
+			{ during: async () => rerender(<Pressed current="a" />) },
+		)
+
+		expectStill(later)
+	})
+
+	it('travels on a press of a control of its host outside the items', async () => {
+		// Next is outside the list of pages, but it is a control of the
+		// Pagination, which gives its root `data-mark-group`.
+		function Pages() {
+			const [page, setPage] = useState(1)
+
+			return (
+				<Pagination>
+					<PaginationList>
+						{[1, 2, 3].map((item) => (
+							<PaginationPage key={item} current={item === page} onClick={() => setPage(item)}>
+								{item}
+							</PaginationPage>
+						))}
+					</PaginationList>
+					<PaginationNext onClick={() => setPage(page + 1)} />
+				</Pagination>
+			)
+		}
+
+		renderUI(<Pages />)
+
+		await nextPaint()
+
+		const transforms: string[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const mark = document.querySelector<HTMLElement>('[data-slot="mark"]')
+
+				transforms.push(mark?.style.transform ?? '')
+
+				return transforms
+			},
+			(read) => read.some((transform) => transform !== '') && read.at(-1) === '',
+			{ during: async () => screen.getByRole('button', { name: /next/i }).click() },
+		)
+
+		expect(transforms.filter((transform) => transform !== '').length).toBeGreaterThan(1)
+	})
+
+	it('travels again on each change while a press across the items is down', async () => {
+		// A drag across the items, such as the scrub of a Lightbox row, is one
+		// press that changes the item many times.
+		function Held({ current }: { current: 'a' | 'b' }) {
+			return (
+				<div>
+					<Items current={current} />
+				</div>
+			)
+		}
+
+		const { rerender } = renderUI(<Held current="a" />)
+
+		await nextPaint()
+
+		screen
+			.getByTestId('a')
+			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+		/** The transforms of the mark of `id` while `change` moves it there. */
+		async function travel(id: 'a' | 'b', change: () => void): Promise<string[]> {
+			const transforms: string[] = []
+
+			await sampleMotionFrames(
+				() => {
+					transforms.push(readMark(screen.getByTestId(id))?.transform ?? '')
+
+					return transforms
+				},
+				(read) => read.length >= 30 || (read.some((value) => value !== '') && read.at(-1) === ''),
+				{ during: async () => change() },
+			)
+
+			return transforms.filter((value) => value !== '')
+		}
+
+		expect((await travel('b', () => rerender(<Held current="b" />))).length).toBeGreaterThan(1)
+
+		expect((await travel('a', () => rerender(<Held current="a" />))).length).toBeGreaterThan(1)
+
+		screen
+			.getByTestId('a')
+			.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }))
+
+		// The press is up and moved the mark, so a later change paints at once.
+		expect(await travel('b', () => rerender(<Held current="b" />))).toEqual([])
+	})
+
 	it('does not travel from a mark that stays in the document', async () => {
 		// A change of the axis attaches the ref of each mark of the scope again.
 		// The two marks detach and attach in one commit, but neither left, so
