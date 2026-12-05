@@ -302,6 +302,15 @@ function splitLabels(
 		if (changed.size === 0) return
 
 		for (const split of changed) {
+			// React can write the opacity of the label during the travel, as a
+			// `style` prop that changes does. The copies take the new value, and
+			// the label hides again.
+			if (split.label.style.opacity !== '0') {
+				split.opacity = split.label.style.opacity
+
+				split.label.style.opacity = '0'
+			}
+
 			const rest = inkCopy(split.label, 'rest', split.opacity)
 
 			const mark = inkCopy(split.label, 'mark', split.opacity)
@@ -314,6 +323,9 @@ function splitLabels(
 
 			split.mark = mark
 		}
+
+		// The writes above are not a change of the label.
+		observer.takeRecords()
 
 		const now = item.getBoundingClientRect()
 

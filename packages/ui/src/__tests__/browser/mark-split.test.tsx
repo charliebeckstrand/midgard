@@ -243,6 +243,41 @@ describe('the split of the ink of a label (real browser)', () => {
 		expect(label.style.opacity).toBe('0.6')
 	})
 
+	it('takes an opacity that React writes on the label during the split', async () => {
+		function Label({ opacity }: { opacity: number }) {
+			return (
+				<div style={{ position: 'relative' }}>
+					<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
+					<span data-mark-ink={SCOPE} data-testid="label" style={{ opacity }}>
+						Reports
+					</span>
+				</div>
+			)
+		}
+
+		const { rerender } = renderUI(<Label opacity={0.6} />)
+
+		const label = screen.getByTestId('label')
+
+		const box = measureBox(label)
+
+		const split = started(splitInk(screen.getByTestId('mark'), SCOPE, box, box))
+
+		rerender(<Label opacity={1} />)
+
+		// The observer of the split runs in a microtask after the commit.
+		await Promise.resolve()
+
+		// The label hides again, and the copies take the new opacity.
+		expect(label.style.opacity).toBe('0')
+
+		for (const copy of copies()) expect(copy.style.opacity).toBe('1')
+
+		split.rest()
+
+		expect(label.style.opacity).toBe('1')
+	})
+
 	it('moves the focus ring to the copy of the label that takes the focus', async () => {
 		renderUI(
 			<div style={{ display: 'flex' }}>
