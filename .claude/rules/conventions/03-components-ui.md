@@ -83,7 +83,7 @@ A gate holds each home:
 | An element that Motion animates | `m` from `primitives/motion/motion-elements`, under a `MotionRoot` from `primitives/motion`. An HTML `m` element is `inert` while it exits under `AnimatePresence`, and `useA11yRoving` skips each item under an `inert` ancestor | `no-full-motion-component` |
 | A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |
 | A React context, in the required mode (it throws when no provider encloses the reader) or the optional mode (it gives a default) | `createContext` in `core/create-context.ts` | `no-react-create-context` |
-| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
+| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press, and the ring on a field that opens the on-screen keyboard | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
 | A value held inside a range | `clamp` in `utilities/clamp.ts` | `no-hand-written-clamp` |
 | The fold of a text for a search: no accents, and lower case, so that "cafe" finds "Café" | `foldText` in `core/fold-text.ts`. An app imports it from `ui/core` | `no-hand-written-fold` |
 | A style flush, so that a CSS transition starts from the current style (§10.7) | `forceStyleFlush` in `utilities/force-style-flush.ts` | `no-unused-layout-read` |

@@ -60,8 +60,9 @@ const hover = mode(
 /**
  * `::after` 2 px focus ring: the focus color when no validation state is active. The ring
  * shows for a field that matches `:focus-visible`, as the ring of a button
- * does. A text field matches it after a click or a tap too. A field that a
- * script focuses after a press of a pointer (`focusFromInput`) shows no ring.
+ * does. A text field matches it after a click or a tap too, and after each
+ * focus from a script (`focusFromInput`). A button field, such as a Select,
+ * that a script focuses after a press of a pointer shows no ring.
  */
 const focus = [
 	// Lifts the focused element above its attached-group siblings via z-index;

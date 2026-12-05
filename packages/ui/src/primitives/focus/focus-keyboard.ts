@@ -22,7 +22,9 @@ const NO_KEYBOARD = new Set([
  * @param element - The element to read.
  * @internal
  */
-export function opensKeyboard(element: Element | null | undefined): element is HTMLElement {
+export function opensKeyboard(
+	element: Element | HTMLOrSVGElement | null | undefined,
+): element is HTMLElement {
 	if (element instanceof HTMLInputElement) return !NO_KEYBOARD.has(element.type)
 
 	return (

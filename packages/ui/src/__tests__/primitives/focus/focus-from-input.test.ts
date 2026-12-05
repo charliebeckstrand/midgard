@@ -30,6 +30,39 @@ describe('focusFromInput', () => {
 		expect(document.activeElement).toBe(element)
 	})
 
+	it.each([
+		['a text field', () => document.createElement('input')],
+		['a search field', () => Object.assign(document.createElement('input'), { type: 'search' })],
+		['a text area', () => document.createElement('textarea')],
+		['a select', () => document.createElement('select')],
+	])('asks for the focus ring on %s after a press of a pointer', (_name, create) => {
+		const element = document.body.appendChild(create())
+
+		const focus = vi.spyOn(element, 'focus')
+
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+		)
+
+		focusFromInput(element, { preventScroll: true })
+
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true })
+
+		expect(document.activeElement).toBe(element)
+	})
+
+	it('asks for the focus ring on a text field after a key press', () => {
+		const element = document.body.appendChild(document.createElement('input'))
+
+		const focus = vi.spyOn(element, 'focus')
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }))
+
+		focusFromInput(element)
+
+		expect(focus).toHaveBeenCalledWith({ focusVisible: true })
+	})
+
 	it('leaves the ring to the browser after a key press', () => {
 		const { element, focus } = button()
 
