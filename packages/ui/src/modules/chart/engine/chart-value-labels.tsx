@@ -79,7 +79,7 @@ export type ChartValueLabelOptions = {
 }
 
 /** The settings of the standing reference labels: `labels.references` as an object. */
-type ChartReferenceLabelOptions = {
+export type ChartReferenceLabelOptions = {
 	/**
 	 * Show the value of a value rule after its own label. Turn it off where the
 	 * rule's `label` already holds the value, such as `'Good 5%'`, so the value
