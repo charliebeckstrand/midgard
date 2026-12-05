@@ -67,8 +67,9 @@ export type SwitchProps = SwitchVariants & {
  * the release sets the state of the end that the thumb is nearer to. The
  * change fires as a click of the input, so `onClick` and `onChange` see it as
  * they see a click. A press that moves less is a click, and a swipe along the
- * block axis scrolls the page. In a box that scrolls sideways, only a press on
- * the thumb drags, so a sideways swipe off the thumb scrolls the box.
+ * block axis scrolls the page, unless it starts on the thumb. In a box that
+ * scrolls sideways, a finger drags only from the thumb, so a sideways swipe
+ * off the thumb scrolls the box.
  */
 export function Switch({
 	className,

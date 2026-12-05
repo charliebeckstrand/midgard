@@ -66,10 +66,11 @@ const track = [
 // block axis, so a vertical swipe scrolls the page and a sideways swipe drags.
 // In a box that scrolls sideways, the host clears `data-swipe` and keeps each
 // pan, so a sideways swipe there scrolls the box. The grip (`data-grip`), the
-// part under the thumb, takes no pan, so a press on the thumb always drags.
-const swipe = 'data-swipe:touch-pan-y'
+// part under the thumb, takes no pan, so the browser cannot cancel a drag that
+// starts on the thumb. Each part keeps the pinch zoom of the page.
+const swipe = 'data-swipe:touch-pan-y data-swipe:touch-pinch-zoom'
 
-const grip = 'data-grip:touch-none'
+const grip = 'data-grip:touch-pinch-zoom'
 
 // The thumb: the `Mark` of the stop that is on. It fills its stop, and it
 // takes the colors of the switch while the stop is on (`data-checked`). The

@@ -119,8 +119,9 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * moves more across the track than along the block axis drags the thumb, in
  * either direction, and the release sets the position that the thumb is
  * nearest to. A press that moves less is a click, and a swipe along the block
- * axis scrolls the page. In a box that scrolls sideways, only a press on the
- * thumb drags, so a sideways swipe off the thumb scrolls the box.
+ * axis scrolls the page, unless it starts on the thumb. In a box that scrolls
+ * sideways, a finger drags only from the thumb, so a sideways swipe off the
+ * thumb scrolls the box.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.

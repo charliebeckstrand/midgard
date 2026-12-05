@@ -10,6 +10,7 @@ import { flushSync } from 'react-dom'
 import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { clamp } from '../../utilities/clamp'
 import { getScroller } from '../../utilities/get-scroller'
@@ -19,14 +20,27 @@ import { createPressOwner } from '../../utilities/primary-press'
 import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
- * The distance, in px, that a mouse or a pen moves before its press is a drag.
- * A finger moves {@link TOUCH_TAP_THRESHOLD}, because a tap wobbles more.
+ * The distance, in px, that a mouse moves before its press is a drag. A finger
+ * or a pen moves {@link TOUCH_TAP_THRESHOLD}, because its tap wobbles more.
  */
-const POINTER_SLOP = 3
+const MOUSE_SLOP = 3
 
 /** Whether `target` is in the stop of the thumb, which the host marks `data-grip`. */
 function onThumb(target: EventTarget): boolean {
 	return target instanceof Element && target.closest('[data-grip]') !== null
+}
+
+/**
+ * The input that a mouse press on the host focuses, as the press of the
+ * platform does: the input under the pointer, else the checked input, else the
+ * first one.
+ */
+function pressedInput(event: ReactPointerEvent<HTMLElement>): HTMLElement | null {
+	if (event.target instanceof HTMLInputElement) return event.target
+
+	const host = event.currentTarget
+
+	return host.querySelector('input:checked') ?? host.querySelector('input')
 }
 
 /**
@@ -93,19 +107,23 @@ export type SwitchDragProps = {
  * and touch, so the thumb moves by its own width from one stop to the next.
  *
  * A press anywhere on the host can drag. It is a drag when it moves along the
- * inline axis more than along the block axis, past a slop: 3 px for a mouse
- * or a pen, and {@link TOUCH_TAP_THRESHOLD} for a finger. A press that stays
- * in the slop is a tap, and a press that moves more along the block axis is
- * not a drag. The hook does nothing for either, so the click of the platform
- * toggles the switch, and a swipe along the block axis scrolls the page. The
- * host gives itself `touch-action: pan-y` while `data-swipe` is set, so the
- * browser keeps each sideways move of a finger for the drag. The stop of the
- * thumb (`data-grip`) takes no pan, so a press on the thumb always drags.
+ * inline axis more than along the block axis, past a slop: 3 px for a mouse,
+ * and {@link TOUCH_TAP_THRESHOLD} for a finger or a pen. A press that stays in
+ * the slop is a tap, and a press that moves more along the block axis is not a
+ * drag. The hook does nothing for either, so the click of the platform toggles
+ * the switch, and a swipe along the block axis scrolls the page. The host
+ * gives itself `touch-action: pan-y` while `data-swipe` is set, so the browser
+ * keeps each sideways move of a finger for the drag. The stop of the thumb
+ * (`data-grip`) takes no pan, so the browser cannot cancel a drag that starts
+ * on the thumb. A swipe that starts on the thumb thus does not scroll the page.
  *
  * In a box that scrolls along the inline axis, such as a wide table, a sideways
- * swipe must scroll the box. There the hook clears `data-swipe`, and only a
- * press on the thumb drags. The hook looks for such a box when it mounts and
- * at each press.
+ * swipe of a finger or a pen must scroll the box. There the hook clears
+ * `data-swipe`, and only such a press on the thumb drags. A mouse does not
+ * scroll a box by a drag, so a mouse press drags from each part of the host.
+ * The hook looks for such a box when it mounts and at each press. The browser
+ * reads `touch-action` before the press, so a box that starts to scroll
+ * sideways after the mount gets the correct pan from the second press.
  *
  * During a drag the thumb follows the pointer along the inline axis, inside the
  * track, and the host captures the pointer. On the release, `onDrop` gets the
@@ -117,9 +135,10 @@ export type SwitchDragProps = {
  * on the motion of its scope. A cancel, such as a native drag that the browser
  * takes, does the same with no stop.
  *
- * A mouse press does not start the native actions of the platform: a text
- * selection, or the drag of a selection or an image under it. A pointer that
- * dragged can still give a click after the release. The hook swallows that
+ * A mouse or a pen press does not start the native actions of the platform: a
+ * text selection, or the drag of a selection or an image under it. The hook
+ * then moves the focus to the input itself, as the press of the platform
+ * does. A pointer that dragged can still give a click after the release. The hook swallows that
  * click, so it does not toggle the switch again.
  *
  * The press gate is `createPressOwner`, so a second finger or a Ctrl-click
@@ -215,11 +234,17 @@ export function useSwitchDrag({
 
 		if (wide !== swipe) setSwipe(wide)
 
-		if (!(wide || onThumb(event.target)) || !owner.claim(event)) return
+		const mouse = event.pointerType === 'mouse'
 
-		// A mouse press starts no text selection and no native drag. A touch keeps
-		// its default, so its tap still gives a click on each platform.
-		if (event.pointerType !== 'touch') event.preventDefault()
+		if (!(wide || mouse || onThumb(event.target)) || !owner.claim(event)) return
+
+		// A mouse or a pen press starts no text selection and no native drag. A
+		// touch keeps its default, so its tap still gives a click on each platform.
+		if (event.pointerType !== 'touch') {
+			event.preventDefault()
+
+			focusFromInput(pressedInput(event))
+		}
 
 		holdTextSelection(event)
 
@@ -228,7 +253,7 @@ export function useSwitchDrag({
 			y: event.clientY,
 			stop,
 			rtl: isRtl(event.currentTarget),
-			slop: event.pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : POINTER_SLOP,
+			slop: mouse ? MOUSE_SLOP : TOUCH_TAP_THRESHOLD,
 			dragging: false,
 			moved: null,
 		}

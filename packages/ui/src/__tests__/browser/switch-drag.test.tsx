@@ -45,19 +45,22 @@ describe('Switch thumb drag (real browser)', () => {
 		return el
 	}
 
-	/** Presses at `from`, moves through `path` on the inline axis, and releases at the end. */
-	async function dragAcross(from: { x: number; y: number }, path: number[]) {
+	/**
+	 * Presses at `from`, moves through `path` on the inline axis, and releases at the end. The
+	 * pointer is the mouse, unless `init` gives another type.
+	 */
+	async function dragAcross(from: { x: number; y: number }, path: number[], init = MOUSE) {
 		const target = hit(from)
 
-		fireEvent.pointerDown(target, { ...MOUSE, clientX: from.x, clientY: from.y })
+		fireEvent.pointerDown(target, { ...init, clientX: from.x, clientY: from.y })
 
 		for (const x of path) {
-			fireEvent.pointerMove(target, { ...MOUSE, clientX: x, clientY: from.y })
+			fireEvent.pointerMove(target, { ...init, clientX: x, clientY: from.y })
 
 			await frames()
 		}
 
-		fireEvent.pointerUp(target, { ...MOUSE, clientX: path.at(-1) ?? from.x, clientY: from.y })
+		fireEvent.pointerUp(target, { ...init, clientX: path.at(-1) ?? from.x, clientY: from.y })
 
 		await frames()
 	}
@@ -366,7 +369,7 @@ describe('Switch thumb drag (real browser)', () => {
 		expect(onChange).toHaveBeenCalledOnce()
 	})
 
-	it('drags only from the thumb in a box that scrolls sideways', async () => {
+	it('drags a finger only from the thumb in a box that scrolls sideways, and a mouse from each part', async () => {
 		const { container } = renderUI(
 			<div className="w-16 overflow-x-auto">
 				<div className="flex w-96 p-1">
@@ -383,15 +386,44 @@ describe('Switch thumb drag (real browser)', () => {
 
 		expect(getSlot(container, 'control')).not.toHaveAttribute('data-swipe')
 
+		// The id of the mouse, which can take a capture, with the type of a finger.
+		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
+
 		const width = on.getBoundingClientRect().width
 
-		await dragAcross(center(on), [center(on).x + width])
+		await dragAcross(center(on), [center(on).x + width], finger)
 
 		expect(input.checked).toBe(false)
 
-		await dragAcross(center(off), [center(off).x + width])
+		await dragAcross(center(off), [center(off).x + width], finger)
 
 		expect(input.checked).toBe(true)
+
+		// A mouse does not scroll the box by a drag, so it drags from the empty stop too.
+		await dragAcross(center(off), [center(off).x - width])
+
+		expect(input.checked).toBe(false)
+	})
+
+	it('focuses the input on a mouse press, as the press of the platform does', async () => {
+		const { container } = renderUI(
+			<>
+				<button type="button">Before</button>
+				<Switch aria-label="Notify" />
+			</>,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const before = container.querySelector('button')
+
+		before?.focus()
+
+		await press('[data-slot="control"]', { x: 0.3, y: 0.5 })
+
+		expect(input).toHaveFocus()
+
+		await commands.releasePointer()
 	})
 
 	it('moves the thumb with the first few pixels of a mouse drag', async () => {
