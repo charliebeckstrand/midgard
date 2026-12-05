@@ -103,14 +103,15 @@ describe('touch-axis boundary', () => {
 
 				if (rel === 'primitives/touch/touch-axis-intent.ts') return
 
-				// A surface that calls `axisIntent` writes its own press rule.
-				if (/\baxisIntent\(/.test(stripSourceComments(source))) found.push(rel)
+				// A surface that reads `axisIntent` writes its own press rule. The
+				// name also finds an import under another name.
+				if (/\baxisIntent\b/.test(stripSourceComments(source))) found.push(rel)
 			})
 		}
 
 		expect(
 			found,
-			`files that call axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxisPress\`):\n  ${found.join('\n  ')}`,
+			`files that read axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxisPress\`):\n  ${found.join('\n  ')}`,
 		).toEqual([])
 	})
 

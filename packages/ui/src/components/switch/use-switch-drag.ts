@@ -247,14 +247,16 @@ export function useSwitchDrag({
 
 		if (wide !== swipe) setSwipe(wide)
 
-		const mouse = event.pointerType === 'mouse'
+		const gate = createAxisGate(event, 'horizontal', { mouseSlop: MOUSE_SLOP })
+
+		const mouse = gate.pointer === 'mouse'
 
 		if (!(wide || mouse || onThumb(event.target)) || !owner.claim(event)) return
 
 		holdTextSelection(event)
 
 		pressRef.current = {
-			gate: createAxisGate(event, 'horizontal', { mouseSlop: MOUSE_SLOP }),
+			gate,
 			stop,
 			rtl: isRtl(event.currentTarget),
 			following: false,
@@ -265,9 +267,10 @@ export function useSwitchDrag({
 
 	/**
 	 * Starts to move the thumb with the press past its slop. A move of a finger
-	 * or a pen along the block axis is a scroll or a tap, not a drag, so it ends
-	 * the press. A mouse does not scroll the page by a drag, so its press waits
-	 * for a move along the inline axis. Whether the thumb follows the press now.
+	 * along the block axis is a scroll or a tap, not a drag, so it ends the
+	 * press. A pen or a mouse can move along the block axis and still drag, so
+	 * its press waits for a move along the inline axis (`createAxisGate`).
+	 * Whether the thumb follows the press now.
 	 */
 	function startFollow(press: Press, event: ReactPointerEvent<HTMLElement>): boolean {
 		const intent = press.gate.read({ x: event.clientX, y: event.clientY })

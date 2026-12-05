@@ -51,18 +51,32 @@ describe('createAxisGate', () => {
 		expect(gate.read({ x: 113, y: 160 })).toBe('drag')
 	})
 
-	it('holds a pan of a pen, so a later move along the axis does not drag', () => {
-		const gate = createAxisGate(at('pen'), 'horizontal')
+	it('holds a pan of a finger, so a later move along the axis does not drag', () => {
+		const gate = createAxisGate(at('touch'), 'horizontal')
 
 		expect(gate.read({ x: 102, y: 115 })).toBe('pan')
 
 		expect(gate.read({ x: 160, y: 115 })).toBe('pan')
 	})
 
+	it('keeps a pen waiting through a move along the other axis, as a pen may not pan the page', () => {
+		const gate = createAxisGate(at('pen'), 'horizontal')
+
+		expect(gate.pointer).toBe('pen')
+
+		expect(gate.read({ x: 102, y: 115 })).toBe('press')
+
+		expect(gate.read({ x: 160, y: 115 })).toBe('drag')
+	})
+
 	it('drags a mouse press at once, and a press of an unknown type as a mouse', () => {
 		expect(createAxisGate(at('mouse'), 'vertical').read({ x: 100, y: 100 })).toBe('drag')
 
-		expect(createAxisGate(at(''), 'vertical').read({ x: 100, y: 100 })).toBe('drag')
+		const unknown = createAxisGate(at(''), 'vertical')
+
+		expect(unknown.pointer).toBe('mouse')
+
+		expect(unknown.read({ x: 100, y: 100 })).toBe('drag')
 	})
 
 	it('keeps a mouse press with a slop waiting through a move along the other axis', () => {
