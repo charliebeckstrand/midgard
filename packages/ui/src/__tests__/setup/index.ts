@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
+import { afterEach, beforeAll, inject, vi } from 'vitest'
 import { loadListReorder } from '../../components/list/use-list-reorder'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
@@ -62,15 +62,6 @@ beforeAll(() => tooltipBody.load())
 // case the state of a page that already loaded the parts.
 beforeAll(() => loadListReorder())
 
-// Vitest keeps the doubles of `module-mocks.ts` in a registry for each file. It
-// clears the registry when a file ends, and the setup of the next file fills it
-// again. A module that loads between the two binds the real module, not the
-// double, and keeps that binding for each later file of the worker. A load that
-// a case starts and does not wait for can land there. An example is the filter
-// sheet of a grid, which loads on its first open. The wait at the end of each
-// file keeps each load in the file that started it.
-afterAll(() => vi.dynamicImportSettled())
-
 // jsdom loads no Tailwind, but a panel needs one base style of `ui/tailwind.css`
 // to hide its default footer when it has its own. Without the style, each panel
 // with a Footer shows two, and a query for its Close button finds the hidden one.
@@ -87,11 +78,21 @@ if (!document.querySelector('style[data-default-footer-style]')) {
 // Registered before the `afterEach` below, whose `cleanup` then runs first.
 installSingletonResets()
 
-afterEach(() => {
+afterEach(async () => {
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
 	restoreTestState()
 
 	cleanup()
+
+	// A case can start a load and not wait for it. An example is the idle
+	// preload of the toast viewport, which starts when the clock moves 1 s past
+	// a mount of `UIProvider`. The first load of a module transforms it, so the
+	// load can end in a later case. Its readers then render outside `act` there.
+	// Also, Vitest keeps the doubles of `module-mocks.ts` in a registry for each
+	// file, and a module that loads between two files binds the real module.
+	// This wait keeps each load in the case that started it. It comes after
+	// `cleanup`, so the load renders nothing.
+	await vi.dynamicImportSettled()
 
 	// `userEvent.setup()` puts a clipboard stub on the navigator. user-event
 	// registers the hooks that reset and remove the stub when its module loads,
