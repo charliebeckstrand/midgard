@@ -100,47 +100,49 @@ type SearchParts = {
  *
  * @remarks
  * The viewer must have the text of its pages (`data`), so that the search is offered. The
- * helper waits for the position of the current match.
+ * helper waits until the position shows text, which can also say that nothing matches.
  *
  * @param container - The element that holds the viewer.
  * @param query - The text to type.
  * @returns The field, the position, and the two steps.
  */
-export async function openSearch(container: HTMLElement, query: string): Promise<SearchParts> {
-	const user = setupUser()
+export const openSearch = vi.defineHelper(
+	async (container: HTMLElement, query: string): Promise<SearchParts> => {
+		const user = setupUser()
 
-	// The control is disabled until the document has a page.
-	const trigger = await waitFor(() => {
-		const found = present<HTMLButtonElement>(
-			bySlot(container, 'pdf-viewer-search-trigger'),
-			'the search trigger',
-		)
+		// The control is disabled until the document has a page.
+		const trigger = await waitFor(() => {
+			const found = present<HTMLButtonElement>(
+				bySlot(container, 'pdf-viewer-search-trigger'),
+				'the search trigger',
+			)
 
-		expect(found.disabled).toBe(false)
+			expect(found.disabled).toBe(false)
 
-		return found
-	})
+			return found
+		})
 
-	await user.click(trigger)
+		await user.click(trigger)
 
-	await user.keyboard(query)
+		await user.keyboard(query)
 
-	const status = await waitFor(() => {
-		const found = present(bySlot(container, 'pdf-viewer-search-status'), 'the position')
+		const status = await waitFor(() => {
+			const found = present(bySlot(container, 'pdf-viewer-search-status'), 'the position')
 
-		expect(found.textContent).not.toBe('')
+			expect(found.textContent).not.toBe('')
 
-		return found
-	})
+			return found
+		})
 
-	const panel = present(bySlot(container, 'pdf-viewer-search'), 'the search panel')
+		const panel = present(bySlot(container, 'pdf-viewer-search'), 'the search panel')
 
-	const field = present(bySlot(panel, 'control-frame'), 'the frame of the field')
+		const field = present(bySlot(panel, 'control-frame'), 'the frame of the field')
 
-	// The clear button of the field is an icon button too.
-	const steps = [
-		...panel.querySelectorAll<HTMLButtonElement>('button[data-slot="icon-button"]'),
-	].filter((button) => !field.contains(button))
+		// The clear button of the field is an icon button too.
+		const steps = [
+			...panel.querySelectorAll<HTMLButtonElement>('button[data-slot="icon-button"]'),
+		].filter((button) => !field.contains(button))
 
-	return { field, status, steps }
-}
+		return { field, status, steps }
+	},
+)

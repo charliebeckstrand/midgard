@@ -11,8 +11,9 @@ import { openSearch, whitePage } from '../helpers/pdf-viewer'
  *
  * The two steps touch, so their glyphs are near, and their hit areas meet at the edge between the
  * two buttons. With a gap between the steps, the hit area of each step took the 44 px floor of a
- * coarse pointer in the portal of the panel, and the two overlapped. The `coarse` instance cannot
- * show that defect: its mocked panel renders in the toolbar, whose touch gap caps the hit areas.
+ * coarse pointer in the portal of the panel, and the two overlapped. No instance of the browser
+ * suite can show that defect, because the mocked panel renders in the toolbar, and the touch gap
+ * of the toolbar caps the hit areas. Thus the last check reads the touch gap that the steps set.
  */
 
 /**
@@ -60,10 +61,10 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		const toStep = glyphBox(previous).left - text.right
 
-		expect(
-			Math.abs(fromField - toStep),
-			`${fromField} from the field, ${toStep} to the step`,
-		).toBeLessThanOrEqual(TOLERANCE)
+		expect(fromField, `${fromField} from the field, ${toStep} to the step`).toBeNear(
+			toStep,
+			TOLERANCE,
+		)
 
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)

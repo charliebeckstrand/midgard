@@ -179,8 +179,9 @@ export const k = defineKata({
 		 * position has the padding of the `xs` stop on each side, and the steps touch it and each
 		 * other. The glyph of a step is in the padding of its button, so the space from the
 		 * position to the glyph of the first step is near to the gap of the bar plus the padding
-		 * of the position: the space from the field to the position. The hit areas of the steps
-		 * touch, so they do not overlap, and the pointer meets no dead space between them.
+		 * of the position: the space from the field to the position. The position is empty while
+		 * the field is empty, and then it drops its padding. The hit areas of the steps touch, so
+		 * they do not overlap, and the pointer meets no dead space between them.
 		 */
 		search: {
 			slots: {
@@ -191,7 +192,7 @@ export const k = defineKata({
 					size.sm,
 					text.muted,
 					dan.space.scale.px.xs,
-					'tabular-nums select-none whitespace-nowrap',
+					'empty:px-0 tabular-nums select-none whitespace-nowrap',
 				],
 			},
 		},
