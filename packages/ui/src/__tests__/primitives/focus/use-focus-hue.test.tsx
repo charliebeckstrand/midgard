@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useFocusHue } from '../../../primitives/focus/use-focus-hue'
 import { renderUI } from '../../helpers'
 
@@ -15,10 +15,6 @@ function focusinCalls(calls: readonly (readonly unknown[])[]): number {
 }
 
 describe('useFocusHue', () => {
-	afterEach(() => {
-		vi.restoreAllMocks()
-	})
-
 	it('keeps one set of listeners for each document while any root is mounted', () => {
 		const add = vi.spyOn(document, 'addEventListener')
 
