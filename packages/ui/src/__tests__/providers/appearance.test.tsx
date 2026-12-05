@@ -528,9 +528,9 @@ describe('AppearanceSettings', () => {
 
 		await user.click(picker)
 
-		await user.click(screen.getByRole('option', { name: 'Lime' }))
+		await user.click(screen.getByRole('option', { name: 'Stone' }))
 
-		expect(document.documentElement).toHaveClass('focus-lime')
+		expect(document.documentElement).toHaveClass('focus-stone')
 
 		expect(document.documentElement).not.toHaveClass('focus-halo')
 	})
@@ -578,7 +578,6 @@ describe('AppearanceSettings', () => {
 		expect(options.map((option) => option.textContent)).toEqual([
 			'Default',
 			'Halo',
-			'Lime',
 			'Emerald',
 			'Sky',
 			'Rose',

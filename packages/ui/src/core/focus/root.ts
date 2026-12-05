@@ -16,12 +16,10 @@ export const FOCUS_DEFAULT: FocusColors = { hue: 'blue', light: 600, dark: 500 }
  * the blue ring: the light color is the first of the 600, 700, and 800 steps
  * that keeps 3:1 against each light ground of a ring, and the dark color is the
  * first of the 500, 400, and 300 steps that keeps 3:1 against each dark ground
- * (WCAG 1.4.11). Lime-600 is 2.75:1 on the wash of a row, so Lime takes 700 on
- * light. Stone-500 is 2.78:1 on the dark soft fill, so Stone takes 400 on dark.
+ * (WCAG 1.4.11). Stone-500 is 2.78:1 on the dark soft fill, so Stone takes 400 on dark.
  * `focus-hues.test.ts` holds the rule.
  */
 export const FOCUS_PRESETS = {
-	lime: { hue: 'lime', light: 700, dark: 500 },
 	emerald: { hue: 'emerald', light: 600, dark: 500 },
 	sky: { hue: 'sky', light: 600, dark: 500 },
 	rose: { hue: 'rose', light: 600, dark: 500 },

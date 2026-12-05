@@ -67,11 +67,6 @@ const modeMessages = defineMessages({
 		defaultMessage: 'Halo',
 		description: 'A Focus setting: the color of the focus ring turns through the spectrum.',
 	},
-	focusLime: {
-		id: 'ui.settings.mark.focus.lime',
-		defaultMessage: 'Lime',
-		description: 'A Focus setting: the focus ring is lime.',
-	},
 	focusEmerald: {
 		id: 'ui.settings.mark.focus.emerald',
 		defaultMessage: 'Emerald',
@@ -207,7 +202,6 @@ export type FocusMode = FocusTone
 
 /** The name of each preset of the focus ring. */
 const presetMessages: Record<FocusPreset, MessageDescriptor> = {
-	lime: modeMessages.focusLime,
 	emerald: modeMessages.focusEmerald,
 	sky: modeMessages.focusSky,
 	rose: modeMessages.focusRose,
