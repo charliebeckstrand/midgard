@@ -61,10 +61,12 @@ const track = [
 	...mode('ring-zinc-950/40', 'dark:ring-white/30'),
 ]
 
-// A finger that swipes across the track drags the thumb, and a finger that
-// swipes along the block axis scrolls the page. The browser then cancels the
-// pointer, and the thumb goes back to its stop.
-const drag = 'touch-pan-y'
+// The grip (`data-grip`): the part under the thumb, where a drag starts. A
+// finger that swipes across it drags the thumb, and a finger that swipes along
+// the block axis scrolls the page. The browser then cancels the pointer, and
+// the thumb goes back to its stop. Each other part of the track keeps the
+// pans of the page, so a swipe there scrolls a box that scrolls sideways.
+const grip = 'data-grip:touch-pan-y'
 
 // The thumb: the `Mark` of the stop that is on. It fills its stop, and it
 // takes the colors of the switch while the stop is on (`data-checked`). The
@@ -82,10 +84,14 @@ const thumb = [
 // the thumb at the step of the nearest density scope, inside the gap of the
 // track. A track is a thumb wide for each stop, and a gap wider at each inline
 // end, so the stops touch. The row takes no press, so a press reaches the
-// input under it.
+// input under it. The stop of the thumb is the grip of a Switch, so it takes
+// the press over the input. Its click goes to the label, which toggles the
+// input.
 const stops = {
 	base: 'pointer-events-none absolute inset-1 flex',
-	slots: { stop: ['relative shrink-0', dan.size.switch.thumb] },
+	slots: {
+		stop: ['relative shrink-0', dan.size.switch.thumb, 'data-grip:pointer-events-auto', grip],
+	},
 }
 
 /**
@@ -106,7 +112,6 @@ export const k = defineKata(
 			'relative shrink-0',
 			focus.outline,
 			...cursor,
-			drag,
 			rounded.full,
 			...track,
 			'has-checked:bg-(--switch-bg) has-checked:ring-(--switch-bg-ring) has-checked:ring-inset',
@@ -140,7 +145,6 @@ export const k = defineKata(
 					track: [
 						'relative inline-flex shrink-0',
 						focus.outline,
-						drag,
 						rounded.full,
 						...track,
 						'not-data-[position=center]:bg-(--switch-bg) not-data-[position=center]:ring-(--switch-bg-ring)',
@@ -153,8 +157,8 @@ export const k = defineKata(
 						dan.size.row,
 						dan.size.switch.choice,
 					],
-					/** One third of the track: the `<label>` over the radio of one position. */
-					zone: ['relative flex-1', ...cursor],
+					/** One third of the track: the `<label>` over the radio of one position. The zone of the thumb is the grip. */
+					zone: ['relative flex-1', ...cursor, grip],
 					/** The text of an option beside the track. The option that is on takes the default text color. */
 					label: [
 						'select-none',

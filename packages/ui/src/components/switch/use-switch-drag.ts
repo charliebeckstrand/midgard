@@ -14,6 +14,11 @@ import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { lastInputEvent } from '../../utilities/last-input'
 import { createPressOwner } from '../../utilities/primary-press'
 
+/** Whether `target` is in the grip of the thumb: the part of the track that the host marks `data-grip`. */
+function onGrip(target: EventTarget): boolean {
+	return target instanceof Element && target.closest('[data-grip]') !== null
+}
+
 /** The press of a drag: where it started, and the stop of the thumb at the press. */
 type Press = { x: number; stop: number; rtl: boolean; dragging: boolean }
 
@@ -39,8 +44,10 @@ export type SwitchDragHandlers = {
  *
  * The thumb is a `Mark` in the box of its stop. The stops are one thumb wide
  * and touch, so the thumb moves by its own width from one stop to the next.
- * A press that moves less than {@link TOUCH_TAP_THRESHOLD} along the inline
- * axis is a click: the hook does nothing, and the click of the platform
+ * A drag starts only on the grip: the part under the thumb, which the host
+ * marks `data-grip`. A press elsewhere on the track is a click. A press on
+ * the grip that moves less than {@link TOUCH_TAP_THRESHOLD} along the inline
+ * axis is a click too: the hook does nothing, and the click of the platform
  * toggles the switch. Past that distance, the press is a drag. The thumb then
  * follows the pointer along the inline axis, inside the track, and the hook
  * captures the pointer. On the release, `onDrop` gets the stop nearest to the
@@ -56,8 +63,9 @@ export type SwitchDragHandlers = {
  *
  * The press gate is `createPressOwner`, so a second finger or a Ctrl-click
  * starts no drag. A touch drag must not scroll the page: the host gives the
- * track `touch-action: pan-y`. A vertical swipe then scrolls the page, and
- * the browser cancels the pointer, so the thumb goes back to its stop.
+ * grip `touch-action: pan-y`. A vertical swipe then scrolls the page, and the
+ * browser cancels the pointer, so the thumb goes back to its stop. The rest of
+ * the track keeps each pan, so a sideways swipe there scrolls a box around it.
  *
  * @param options.stop - The index of the stop of the thumb now, from the inline start.
  * @param options.stops - The number of stops.
@@ -124,7 +132,7 @@ export function useSwitchDrag({
 	}
 
 	function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
-		if (!live || !owner.claim(event)) return
+		if (!live || !onGrip(event.target) || !owner.claim(event)) return
 
 		holdTextSelection(event)
 

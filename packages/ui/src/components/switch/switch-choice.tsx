@@ -115,10 +115,11 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * the option that is on turns the switch off, and an arrow key reaches off from
  * either option.
  *
- * The thumb is a `Mark` at the stop of the position. A press that moves across
- * the track drags the thumb, in either direction, and the release sets the
- * position that the thumb is nearest to. A press that moves less is a click.
- * A swipe along the block axis scrolls the page.
+ * The thumb is a `Mark` at the stop of the position. A press on the thumb that
+ * moves across the track drags the thumb, in either direction, and the release
+ * sets the position that the thumb is nearest to. A press that moves less is
+ * a click. A swipe along the block axis, or a swipe that starts off the thumb,
+ * scrolls the page or the box around the switch.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
@@ -233,7 +234,12 @@ export function SwitchChoice<T extends string = string>({
 	/** The `<label>` over the native radio of one position: one third of the track. */
 	function zone(at: Position, option: T | null, label?: string) {
 		return (
-			<label key={at} data-slot="switch-choice-zone" className={k().choice.zone}>
+			<label
+				key={at}
+				data-slot="switch-choice-zone"
+				data-grip={dataAttr(position === at)}
+				className={k().choice.zone}
+			>
 				<input
 					// The off radio carries the reset, because it renders in each state.
 					ref={option === null ? resetRef : undefined}

@@ -36,8 +36,19 @@ describe('Switch thumb drag (real browser)', () => {
 		)
 	}
 
-	/** Presses `target` at `from`, moves through `path` on the inline axis, and releases at the end. */
-	async function dragAcross(target: Element, from: { x: number; y: number }, path: number[]) {
+	/** The element that a pointer at `point` presses: the grip over the thumb, or the input. */
+	function hit(point: { x: number; y: number }): Element {
+		const el = document.elementFromPoint(point.x, point.y)
+
+		if (el === null) throw new Error(`nothing at ${point.x}, ${point.y}`)
+
+		return el
+	}
+
+	/** Presses at `from`, moves through `path` on the inline axis, and releases at the end. */
+	async function dragAcross(from: { x: number; y: number }, path: number[]) {
+		const target = hit(from)
+
 		fireEvent.pointerDown(target, { ...MOUSE, clientX: from.x, clientY: from.y })
 
 		for (const x of path) {
@@ -66,20 +77,22 @@ describe('Switch thumb drag (real browser)', () => {
 
 		const to = center(on)
 
-		fireEvent.pointerDown(input, { ...MOUSE, clientX: from.x, clientY: from.y })
+		const grip = hit(from)
 
-		fireEvent.pointerMove(input, { ...MOUSE, clientX: to.x, clientY: from.y })
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to.x, clientY: from.y })
 
 		await frames()
 
 		const thumb = getSlot(container, 'switch-thumb')
 
-		// The thumb is under the pointer, half way to the end.
+		// The thumb is under the pointer, at the end stop, before the release.
 		expect(center(thumb).x).toBeCloseTo(to.x, 0)
 
 		expect(input.checked).toBe(false)
 
-		fireEvent.pointerUp(input, { ...MOUSE, clientX: to.x, clientY: from.y })
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: to.x, clientY: from.y })
 
 		await frames()
 
@@ -108,7 +121,7 @@ describe('Switch thumb drag (real browser)', () => {
 		// Past the distance of a tap, but short of the middle of the travel.
 		const width = off.getBoundingClientRect().width
 
-		await dragAcross(input, from, [from.x + width * 0.4, from.x - width])
+		await dragAcross(from, [from.x + width * 0.4, from.x - width])
 
 		expect(input.checked).toBe(false)
 
@@ -135,7 +148,7 @@ describe('Switch thumb drag (real browser)', () => {
 		// The end stop is at the left.
 		expect(center(on).x).toBeLessThan(center(off).x)
 
-		await dragAcross(input, center(off), [center(on).x])
+		await dragAcross(center(off), [center(on).x])
 
 		expect(input.checked).toBe(true)
 	})
@@ -157,7 +170,7 @@ describe('Switch thumb drag (real browser)', () => {
 
 			if (!off || !on) throw new Error('the switch has no stops')
 
-			await dragAcross(input, center(off), [center(on).x])
+			await dragAcross(center(off), [center(on).x])
 
 			expect(input.checked).toBe(false)
 		}
@@ -230,11 +243,13 @@ describe('Switch thumb drag (real browser)', () => {
 
 		const from = center(off)
 
-		fireEvent.pointerDown(input, { ...finger, clientX: from.x, clientY: from.y })
+		const grip = hit(from)
 
-		fireEvent.pointerMove(input, { ...finger, clientX: center(on).x, clientY: from.y })
+		fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })
 
-		fireEvent.pointerUp(input, { ...finger, clientX: center(on).x, clientY: from.y })
+		fireEvent.pointerMove(grip, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: center(on).x, clientY: from.y })
 
 		expect(input.checked).toBe(true)
 
@@ -249,8 +264,6 @@ describe('Switch thumb drag (real browser)', () => {
 			<Switch aria-label="Notify" checked={false} onChange={() => {}} />,
 		)
 
-		const input = getSlot<HTMLInputElement>(container, 'switch')
-
 		const [off, on] = stops(container, 'switch-stops')
 
 		if (!off || !on) throw new Error('the switch has no stops')
@@ -259,13 +272,15 @@ describe('Switch thumb drag (real browser)', () => {
 
 		const to = from.x + off.getBoundingClientRect().width * 0.7
 
-		fireEvent.pointerDown(input, { ...MOUSE, clientX: from.x, clientY: from.y })
+		const grip = hit(from)
 
-		fireEvent.pointerMove(input, { ...MOUSE, clientX: to, clientY: from.y })
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to, clientY: from.y })
 
 		rerender(<Switch aria-label="Notify" checked onChange={() => {}} />)
 
-		fireEvent.pointerMove(input, { ...MOUSE, clientX: to, clientY: from.y })
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to, clientY: from.y })
 
 		// The thumb is in the end stop now, and the translate puts it back under the pointer.
 		const thumb = getSlot(container, 'switch-thumb')
@@ -274,7 +289,30 @@ describe('Switch thumb drag (real browser)', () => {
 
 		expect(Number.parseFloat(thumb.style.translate)).toBeCloseTo(to - center(on).x, 0)
 
-		fireEvent.pointerUp(input, { ...MOUSE, clientX: to, clientY: from.y })
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: to, clientY: from.y })
+	})
+
+	it('starts no drag from a press off the thumb, and the click of that press toggles', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(<Switch aria-label="Notify" onChange={onChange} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// The press lands on the empty end stop and moves back over the thumb.
+		await dragAcross(center(on), [center(off).x])
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(true)
 	})
 
 	it('still toggles on a click', async () => {
@@ -307,19 +345,17 @@ describe('Switch thumb drag (real browser)', () => {
 				/>,
 			)
 
-			const track = getSlot(container, 'switch-choice-track')
-
 			const [start, middle, end] = stops(container, 'switch-choice-stops')
 
 			if (!start || !middle || !end) throw new Error('the switch has no stops')
 
-			return { container, track, start, middle, end, onValueChange }
+			return { container, start, middle, end, onValueChange }
 		}
 
 		it('drags from off to either option', async () => {
 			const first = renderChoice()
 
-			await dragAcross(first.track, center(first.middle), [center(first.end).x])
+			await dragAcross(center(first.middle), [center(first.end).x])
 
 			expect(first.onValueChange).toHaveBeenLastCalledWith('tl')
 
@@ -327,19 +363,19 @@ describe('Switch thumb drag (real browser)', () => {
 
 			const second = renderChoice()
 
-			await dragAcross(second.track, center(second.middle), [center(second.start).x])
+			await dragAcross(center(second.middle), [center(second.start).x])
 
 			expect(second.onValueChange).toHaveBeenLastCalledWith('ltl')
 		})
 
 		it('drags from one option across the track to the other, or back to off', async () => {
-			const { container, track, start, middle, end, onValueChange } = renderChoice('ltl')
+			const { container, start, middle, end, onValueChange } = renderChoice('ltl')
 
-			await dragAcross(track, center(start), [center(middle).x, center(end).x])
+			await dragAcross(center(start), [center(middle).x, center(end).x])
 
 			expect(onValueChange).toHaveBeenLastCalledWith('tl')
 
-			await dragAcross(track, center(end), [center(middle).x])
+			await dragAcross(center(end), [center(middle).x])
 
 			expect(onValueChange).toHaveBeenLastCalledWith(null)
 
@@ -347,11 +383,11 @@ describe('Switch thumb drag (real browser)', () => {
 		})
 
 		it('keeps the position on a drop at its own stop', async () => {
-			const { track, start, middle, onValueChange } = renderChoice('ltl')
+			const { start, middle, onValueChange } = renderChoice('ltl')
 
 			const width = middle.getBoundingClientRect().width
 
-			await dragAcross(track, center(start), [center(start).x + width * 0.4])
+			await dragAcross(center(start), [center(start).x + width * 0.4])
 
 			expect(onValueChange).not.toHaveBeenCalled()
 		})

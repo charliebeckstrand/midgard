@@ -62,11 +62,12 @@ export type SwitchProps = SwitchVariants & {
  * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
  * after the label of the enclosing Field, and it wins over `aria-label`.
  *
- * The thumb is a `Mark` at the stop of the state. A press that moves across
- * the track drags the thumb, and the release sets the state of the end that
- * the thumb is nearer to. The change fires as a click of the input, so
+ * The thumb is a `Mark` at the stop of the state. A press on the thumb that
+ * moves across the track drags the thumb, and the release sets the state of
+ * the end that the thumb is nearer to. The change fires as a click of the input, so
  * `onClick` and `onChange` see it as they see a click. A press that moves
- * less is a click. A swipe along the block axis scrolls the page.
+ * less is a click. A swipe along the block axis, or a swipe that starts off
+ * the thumb, scrolls the page or the box around the switch.
  */
 export function Switch({
 	className,
@@ -210,7 +211,7 @@ export function Switch({
 				<MarkScope orientation="horizontal" animate={animate}>
 					<span data-slot="switch-stops" className={k().stops.base}>
 						{[false, true].map((at) => (
-							<span key={String(at)} className={k().stops.stop}>
+							<span key={String(at)} data-grip={dataAttr(on === at)} className={k().stops.stop}>
 								{on === at && (
 									<Mark
 										key={markKey}

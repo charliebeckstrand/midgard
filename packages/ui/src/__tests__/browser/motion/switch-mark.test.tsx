@@ -65,12 +65,17 @@ describe('Switch thumb Mark (real Motion)', () => {
 
 			const at = (share: number) => from + box.width * share
 
-			fireEvent.pointerDown(input, { ...MOUSE, clientX: from, clientY: y })
+			// The press lands on the thumb: the grip of the switch.
+			const grip = document.elementFromPoint(from, y)
+
+			if (grip === null) throw new Error('nothing under the thumb')
+
+			fireEvent.pointerDown(grip, { ...MOUSE, clientX: from, clientY: y })
 
 			for (const share of path)
-				fireEvent.pointerMove(input, { ...MOUSE, clientX: at(share), clientY: y })
+				fireEvent.pointerMove(grip, { ...MOUSE, clientX: at(share), clientY: y })
 
-			fireEvent.pointerUp(input, { ...MOUSE, clientX: at(path.at(-1) ?? 0), clientY: y })
+			fireEvent.pointerUp(grip, { ...MOUSE, clientX: at(path.at(-1) ?? 0), clientY: y })
 		}
 
 		return { container, input, off, on, width: box.width, drop }

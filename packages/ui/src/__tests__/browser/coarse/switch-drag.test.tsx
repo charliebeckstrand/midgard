@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Switch, SwitchChoice } from '../../../components/switch'
-import { frames, getSlot, renderUI } from '../../helpers'
+import { frames, getSlot, renderUI, screen } from '../../helpers'
 
 /**
- * A swipe of the thumb of a Switch and of a SwitchChoice with a finger. The track takes a swipe
+ * A swipe of the thumb of a Switch and of a SwitchChoice with a finger. The thumb takes a swipe
  * across it (`touch-action: pan-y`), so the browser does not take the touch, and the release
  * sets the stop nearest to the thumb. A tap still toggles. A swipe along the block axis is the
- * page's scroll, so it sets nothing. The mouse half is in `browser/switch-drag.test.tsx`.
+ * page's scroll, and a swipe that starts off the thumb is the scroll of the box around the
+ * switch, so each sets nothing. The mouse half is in `browser/switch-drag.test.tsx`.
  *
  * Rides the coarse instance because only a real touch through the input pipeline of the browser
  * reads `touch-action`, and can cancel the pointer or skip the click of a tap.
@@ -70,6 +71,31 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 		await frames()
 
 		expect(getSlot<HTMLInputElement>(container, 'switch').checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('leaves a sideways swipe that starts off the thumb to the box that scrolls around the switch', async () => {
+		const onChange = vi.fn()
+
+		renderUI(
+			<div data-testid="scroller" className="w-40 overflow-x-auto">
+				<div className="flex w-[600px] items-center gap-4 p-4">
+					<Switch aria-label="Notify" onChange={onChange} />
+				</div>
+			</div>,
+		)
+
+		const scroller = screen.getByTestId('scroller')
+
+		// The finger lands on the empty end stop, and swipes toward the inline start.
+		await commands.swipeTouch(SWITCH, { x: 0.75, y: 0.5 }, [
+			{ x: 0, y: 0.5 },
+			{ x: -1, y: 0.5 },
+			{ x: -2, y: 0.5 },
+		])
+
+		await expect.poll(() => scroller.scrollLeft).toBeGreaterThan(0)
 
 		expect(onChange).not.toHaveBeenCalled()
 	})
