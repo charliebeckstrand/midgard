@@ -20,8 +20,8 @@ import { createPressOwner } from '../../utilities/primary-press'
 import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
- * The distance, in px, that a mouse moves before its press is a drag. A finger
- * or a pen moves {@link TOUCH_TAP_THRESHOLD}, because its tap wobbles more.
+ * The distance, in px, that a mouse moves before the thumb follows it. A finger
+ * or a pen moves {@link TOUCH_TAP_THRESHOLD}, the distance of a drag.
  */
 const MOUSE_SLOP = 3
 
@@ -68,7 +68,7 @@ function inInlineScroller(start: HTMLElement | null): boolean {
 
 /**
  * A press on the switch: where it started, the stop of the thumb at the press,
- * whether it is a drag, and the mark that the drag moved.
+ * whether the thumb follows it, whether it is a drag, and the mark that it moved.
  */
 type Press = {
 	x: number
@@ -76,6 +76,7 @@ type Press = {
 	stop: number
 	rtl: boolean
 	slop: number
+	following: boolean
 	dragging: boolean
 	moved: HTMLElement | null
 }
@@ -107,11 +108,12 @@ export type SwitchDragProps = {
  * and touch, so the thumb moves by its own width from one stop to the next.
  *
  * A press anywhere on the host can drag. It is a drag when it moves along the
- * inline axis more than along the block axis, past a slop: 3 px for a mouse,
- * and {@link TOUCH_TAP_THRESHOLD} for a finger or a pen. A press that stays in
- * the slop is a tap, and a press that moves more along the block axis is not a
- * drag. The hook does nothing for either, so the click of the platform toggles
- * the switch, and a swipe along the block axis scrolls the page. The host
+ * inline axis more than along the block axis, past {@link TOUCH_TAP_THRESHOLD}.
+ * A press that stays in that distance is a tap, and a press that moves more
+ * along the block axis is not a drag. The hook sets nothing for either, so the
+ * click of the platform toggles the switch, and a swipe along the block axis
+ * scrolls the page. The thumb of a mouse press follows it from 3 px, so the
+ * drag is fluid, and the release of a tap puts the thumb back at its stop. The host
  * gives itself `touch-action: pan-y` while `data-swipe` is set, so the browser
  * keeps each sideways move of a finger for the drag. The stop of the thumb
  * (`data-grip`) takes no pan, so the browser cannot cancel a drag that starts
@@ -207,7 +209,8 @@ export function useSwitchDrag({
 	/**
 	 * Ends the press. When `drop` is set, a drag commits the stop of the drop
 	 * first. A mark that the drag moved and that stays in the page gets a new
-	 * key, so a new mark travels from it to its stop.
+	 * key, so a new mark travels from it to its stop. A tap puts the thumb back
+	 * at once, and its click then toggles the switch.
 	 */
 	function end(drop?: number) {
 		const press = pressRef.current
@@ -218,7 +221,11 @@ export function useSwitchDrag({
 
 		cursorHold.end()
 
-		if (!press?.dragging) return
+		if (!press?.dragging) {
+			press?.moved?.style.removeProperty('translate')
+
+			return
+		}
 
 		if (drop !== undefined) flushSync(() => onDrop(drop))
 
@@ -254,9 +261,35 @@ export function useSwitchDrag({
 			stop,
 			rtl: isRtl(event.currentTarget),
 			slop: mouse ? MOUSE_SLOP : TOUCH_TAP_THRESHOLD,
+			following: false,
 			dragging: false,
 			moved: null,
 		}
+	}
+
+	/**
+	 * Starts to move the thumb with the press past its slop. A move along the
+	 * block axis is a scroll or a tap, not a drag, so it ends the press. Whether
+	 * the thumb follows the press now.
+	 */
+	function startFollow(press: Press, event: ReactPointerEvent<HTMLElement>): boolean {
+		const across = Math.abs(event.clientX - press.x)
+
+		const along = Math.abs(event.clientY - press.y)
+
+		if (Math.max(across, along) <= press.slop) return false
+
+		if (along >= across) {
+			end()
+
+			return false
+		}
+
+		press.following = true
+
+		cursorHold.start()
+
+		return true
 	}
 
 	function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
@@ -264,25 +297,14 @@ export function useSwitchDrag({
 
 		if (press === null || !owner.owns(event)) return
 
-		if (!press.dragging) {
-			const across = Math.abs(event.clientX - press.x)
+		if (!press.following && !startFollow(press, event)) return
 
-			const along = Math.abs(event.clientY - press.y)
-
-			if (Math.max(across, along) <= press.slop) return
-
-			// A move along the block axis is a scroll or a tap, not a drag.
-			if (along >= across) {
-				end()
-
-				return
-			}
-
+		// A tap keeps its click, so the capture, which can move the click to the
+		// host, waits for the drag.
+		if (!press.dragging && Math.abs(event.clientX - press.x) > TOUCH_TAP_THRESHOLD) {
 			press.dragging = true
 
 			event.currentTarget.setPointerCapture(event.pointerId)
-
-			cursorHold.start()
 		}
 
 		const marker = markRef.current
@@ -321,8 +343,9 @@ export function useSwitchDrag({
 
 	// A press that is not yet a drag has no capture, so a pointer that leaves
 	// the host gives the host no more moves. The leave is then the last move
-	// that the host sees. Past the slop, it starts the drag and the capture.
-	// Else the press ends here, so a release outside the host sets nothing.
+	// that the host sees. Past the distance of a drag, it starts the drag and
+	// the capture. Else the press ends here, so a release outside the host sets
+	// nothing.
 	function onPointerLeave(event: ReactPointerEvent<HTMLElement>) {
 		if (!owner.owns(event) || event.currentTarget.hasPointerCapture(event.pointerId)) return
 

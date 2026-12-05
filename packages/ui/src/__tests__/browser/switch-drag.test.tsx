@@ -446,6 +446,34 @@ describe('Switch thumb drag (real browser)', () => {
 		fireEvent.pointerUp(grip, { ...MOUSE, clientX: from.x + 5, clientY: from.y })
 	})
 
+	it('leaves a mouse click that wobbles less than a tap to toggle, and puts the thumb back', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off] = stops(container, 'switch-stops')
+
+		if (!off) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const target = hit({ x: from.x + off.getBoundingClientRect().width, y: from.y })
+
+		const thumb = getSlot(container, 'switch-thumb')
+
+		fireEvent.pointerDown(target, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(target, { ...MOUSE, clientX: from.x + 6, clientY: from.y })
+
+		fireEvent.pointerUp(target, { ...MOUSE, clientX: from.x + 6, clientY: from.y })
+
+		expect(thumb.style.translate).toBe('')
+
+		fireEvent.click(target, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
 	it('keeps the default of a finger press, and cancels the default of a mouse press', () => {
 		const { container } = renderUI(<Switch aria-label="Notify" />)
 
