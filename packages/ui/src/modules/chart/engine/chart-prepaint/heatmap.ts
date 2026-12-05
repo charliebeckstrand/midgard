@@ -8,12 +8,7 @@
  */
 
 import type { ChartAxisTick } from '../chart-axes/axis'
-import {
-	type HeatmapGrid,
-	type HeatmapPlane,
-	heatmapCells,
-	heatmapTicks,
-} from '../chart-geometry/heatmap'
+import { type HeatmapGrid, type HeatmapPlane, heatmapCells } from '../chart-geometry/heatmap'
 import { xAxisParts, yAxisParts } from './cartesian'
 import { cellPart } from './cell'
 import type { PrepaintSource } from './engine'
@@ -31,18 +26,27 @@ export type HeatmapPrepaint = {
 	planeAt: (width: number, height: number) => HeatmapPlane
 }
 
-/** What a heatmap draws on its plane: the grid, its row labels as they draw, and the fill of each cell. @internal */
+/** What a heatmap draws on its plane: the grid, and the fill of each cell. @internal */
 export type HeatmapContent = {
 	grid: HeatmapGrid
-	/** The row label cut with an ellipsis to the room of the gutter, or whole. */
-	fitRow: (label: string) => string
 	/** The color of each cell, row-major, or `null` for the no-data fill. */
 	fills: readonly (string | null)[]
 }
 
-/** The labels of an axis, as the key of a scene: two sizes with the same labels draw the same parts. @internal */
+/** The labels of an axis and their anchors, as the key of a scene: two sizes with the same labels draw the same parts. @internal */
 function ticksKey(ticks: ChartAxisTick[]): string {
-	return JSON.stringify(ticks.map((tick) => [tick.key, tick.label]))
+	return JSON.stringify(ticks.map((tick) => [tick.key, tick.label, tick.anchor]))
+}
+
+/**
+ * The decisions of the labels that move the cells, as the key of a scene: the
+ * axes that show labels. The gutter follows the room of its labels, so a fit
+ * that stops holding splits the step where the room stops binding.
+ *
+ * @internal
+ */
+function cellsKey({ ticks }: HeatmapPlane): string {
+	return `${ticks.x.length > 0}:${ticks.y.length > 0}`
 }
 
 /** Where the axes of a heatmap draw: the near side, with no axis line. @internal */
@@ -72,9 +76,9 @@ function labelScene(
 /**
  * The scenes of a heatmap at each size, for the step search, one for each
  * layer of the measured drawing: the row labels, the column labels, and the
- * cells. The labels of each axis thin at their own widths, and the cells do not
- * thin. Thus a scene for each layer keeps the steps of each one few, and the
- * cells draw once for each fit, not once for each step of the labels.
+ * cells. The labels of each axis fit at their own widths. The cells take a
+ * decision only where an axis shows or drops its labels. Thus a scene for
+ * each layer keeps the steps of each one few.
  *
  * @param source - The plane at each size, as the hook lays it out.
  * @param content - What the heatmap draws on the plane.
@@ -83,37 +87,36 @@ function labelScene(
  */
 export function heatmapScenes(
 	source: HeatmapPrepaint,
-	{ grid, fitRow, fills }: HeatmapContent,
+	{ grid, fills }: HeatmapContent,
 	axes: boolean,
 ): PrepaintSource<ScenePart>[] {
-	// The cells take no decision from the size, so each size has one key.
+	// The row labels take a gutter of the width, and the column labels take a
+	// row of the height, so the cells take their decisions from the labels.
 	const cells: PrepaintSource<ScenePart> = {
 		heightAt: source.heightAt,
-		keyAt: () => '',
+		keyAt: (width) => cellsKey(source.planeAt(width, source.heightAt(width))),
 		sceneAt: (width, height) => {
-			const { xBand, yBand } = source.planeAt(width, height)
+			const plane = source.planeAt(width, height)
 
-			const scene = heatmapCells(grid.values, xBand, yBand).map((cell, index) =>
+			const scene = heatmapCells(grid.values, plane.xBand, plane.yBand).map((cell, index) =>
 				cellPart(cell, fills[index] ?? null),
 			)
 
-			return { key: '', scene }
+			return { key: cellsKey(plane), scene }
 		},
 	}
 
 	if (!axes) return [cells]
 
-	const rows = labelScene(source, (plane) => {
-		const { y } = heatmapTicks(grid, plane, fitRow)
+	const rows = labelScene(source, ({ plot, ticks }) => ({
+		ticks: ticks.y,
+		scene: yAxisParts(plot, ticks.y, PLACE),
+	}))
 
-		return { ticks: y, scene: yAxisParts(plane.plot, y, PLACE) }
-	})
-
-	const columns = labelScene(source, (plane) => {
-		const { x } = heatmapTicks(grid, plane, fitRow)
-
-		return { ticks: x, scene: xAxisParts(plane.plot, x, { ...PLACE, line: false }) }
-	})
+	const columns = labelScene(source, ({ plot, ticks }) => ({
+		ticks: ticks.x,
+		scene: xAxisParts(plot, ticks.x, { ...PLACE, line: false }),
+	}))
 
 	return [rows, columns, cells]
 }

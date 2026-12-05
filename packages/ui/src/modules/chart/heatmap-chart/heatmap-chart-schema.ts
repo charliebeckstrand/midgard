@@ -18,6 +18,9 @@ import type { Binning } from '../../../utilities/color-scale'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import { sameElements } from '../../../utilities/same-elements'
+import { orderedValues } from '../engine/chart-cartesian/categories'
+import type { HeatmapGrid } from '../engine/chart-geometry/heatmap'
+import type { ChartLabelKind } from '../engine/chart-label-fit'
 import type { ChartRangeLegendOptions } from '../engine/chart-legend/range'
 import type { ChartLegendPlacement } from '../engine/chart-legend/schema'
 import type { ChartBaseProps, ChartPress, DataKey } from '../engine/types'
@@ -77,6 +80,39 @@ export type HeatmapChartSeries<T> = {
 }
 
 /**
+ * One axis of a heatmap: the `x` (column) or the `y` (row) entry of its
+ * {@link HeatmapChartAxesOptions | axes} object.
+ */
+export type HeatmapChartAxis = {
+	/**
+	 * Format each label of the axis from its raw `xKey` or `yKey` value. The
+	 * tooltip and the data table read the same labels. It replaces the default
+	 * `String` coercion, and it applies in the server markup too.
+	 *
+	 * The labels of an axis whose every raw value is a number or a date read in
+	 * order, so they can show every nth label where all do not fit. The labels
+	 * of any other axis are names. A name never thins: it cuts to its room, or
+	 * the axis shows no labels. A format does not change the kind of an axis.
+	 * Thus, to keep hours in order, give the hours as numbers, and format them.
+	 *
+	 * A new function pivots the grid again, so keep one function across
+	 * renders, for example with `useMemo`.
+	 */
+	format?: (value: unknown) => string
+}
+
+/**
+ * The axes of a heatmap, each under its own key: the columns are `x`, and the
+ * rows are `y`. An omitted key keeps the defaults of that axis.
+ */
+export type HeatmapChartAxesOptions = {
+	/** The column axis, under the plot. */
+	x?: HeatmapChartAxis
+	/** The row axis, in the gutter at the left of the plot. */
+	y?: HeatmapChartAxis
+}
+
+/**
  * Props for {@link HeatmapChart}. Requires an accessible name (`aria-label` or
  * `aria-labelledby`): the plot is `role="img"`. Cell values also ship in the
  * visually-hidden data table (categories × rows). The grid therefore carries
@@ -117,9 +153,23 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 */
 		series: [] | [HeatmapChartSeries<T>]
 		/**
-		 * Fires when a click lands on a cell, with the cell's two band labels, its
+		 * The labels of the columns and the rows. `true` (the default) draws both
+		 * at their defaults; `false` drops them, and the cells fill the frame. The
+		 * object form formats each axis under its own key
+		 * ({@link HeatmapChartAxesOptions}).
+		 *
+		 * Both axes show their labels where both fit. Else one axis shows its
+		 * labels, and the other gives its room to the cells: the names before the
+		 * ordered labels, else the axis whose labels take room from the longer
+		 * side of the plot. The tooltip and the data table name each cell.
+		 * @defaultValue true
+		 */
+		axes?: boolean | HeatmapChartAxesOptions
+		/**
+		 * Fires when a click lands on a cell, with the cell's two keys, its
 		 * `[row, col]` position in the matrix, and the {@link ChartPress} that picked
-		 * it.
+		 * it. A key is the `String` of the raw `xKey` or `yKey` value, which an
+		 * axis `format` does not change.
 		 *
 		 * The cross-filter hook the cartesian charts' `onCategoryClick` is, in the
 		 * address space a heatmap has. A cell is named by a pair and not by one id,
@@ -150,7 +200,7 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 */
 		animate?: boolean | 'sweep'
 		/**
-		 * The cell that reads as selected, by the two band labels that
+		 * The cell that reads as selected, by the two keys that
 		 * `onCellClick` reports. Pair the two to hold a selection, for example the
 		 * source of a dashboard cross-filter: the cell that a click hands back
 		 * comes straight back as the cell to mark. The chart holds no selection
@@ -186,53 +236,44 @@ export type HeatmapChartProps<T = never> = AccessibleName &
  * columns. Each `[row][col]` holds the matching row's `colorKey` value, or
  * `null` where a pair has no row or a non-finite value. Preserving first-seen
  * order keeps the axes stable across data updates rather than resorting.
+ * `columns` and `rows` hold the labels as they draw, and `keys` holds the
+ * `String` of each raw value, which names a cell to a click.
  *
  * @internal
  */
-export type HeatmapMatrix = {
-	/** Distinct column categories, in first-seen order: the x-axis band labels. */
-	columns: string[]
-	/** Distinct row categories, in first-seen order: the y-axis band labels. */
-	rows: string[]
-	/** Row-major values: `values[row][col]`, `null` for an absent or non-finite cell. */
-	values: (number | null)[][]
+export type HeatmapMatrix = HeatmapGrid & {
+	/** The `String` of the raw value of each column (`x`) and each row (`y`), in the order of the labels. */
+	keys: { x: string[]; y: string[] }
 }
 
 /**
  * Builds the {@link HeatmapMatrix} from the rows. Last write wins on a repeated
  * `(xKey, yKey)` pair, matching the readout the hidden table renders from the
- * same source.
+ * same source. The `format` of each axis writes its labels.
  *
  * @internal
  */
 export function resolveMatrix<T>(
 	data: T[],
 	{ xKey, yKey, colorKey }: HeatmapChartSeries<T>,
+	axes: HeatmapChartAxesOptions = {},
 ): HeatmapMatrix {
-	const columns: string[] = []
-	const rows: string[] = []
+	// The axes are fixed first, so the matrix is rectangular before it fills.
+	const x = bandAxis(
+		data.map((datum) => datum[xKey]),
+		axes.x?.format,
+	)
 
-	const colIndex = new Map<string, number>()
-	const rowIndex = new Map<string, number>()
+	const y = bandAxis(
+		data.map((datum) => datum[yKey]),
+		axes.y?.format,
+	)
 
-	const index = (label: string, order: string[], seen: Map<string, number>): number =>
-		getOrCompute(seen, label, () => {
-			order.push(label)
-
-			return order.length - 1
-		})
-
-	// First pass fixes the axes so the matrix is rectangular before filling.
-	for (const datum of data) {
-		index(String(datum[xKey]), columns, colIndex)
-		index(String(datum[yKey]), rows, rowIndex)
-	}
-
-	const values: (number | null)[][] = rows.map(() => columns.map(() => null))
+	const values: (number | null)[][] = y.keys.map(() => x.keys.map(() => null))
 
 	for (const datum of data) {
-		const col = colIndex.get(String(datum[xKey]))
-		const row = rowIndex.get(String(datum[yKey]))
+		const col = x.index.get(String(datum[xKey]))
+		const row = y.index.get(String(datum[yKey]))
 
 		if (col === undefined || row === undefined) continue
 
@@ -241,7 +282,42 @@ export function resolveMatrix<T>(
 		if (cells) cells[col] = parseNumeric(datum[colorKey])
 	}
 
-	return { columns, rows, values }
+	return {
+		columns: x.labels,
+		rows: y.labels,
+		keys: { x: x.keys, y: y.keys },
+		kinds: { x: x.kind, y: y.kind },
+		values,
+	}
+}
+
+/**
+ * One axis of the matrix from the raw value of each row: the distinct keys in
+ * first-seen order, the index of each key, the label of each key, and the kind
+ * of the labels, which the raw values give ({@link orderedValues}).
+ *
+ * @internal
+ */
+function bandAxis(raws: unknown[], format: (value: unknown) => string = String) {
+	const index = new Map<string, number>()
+
+	const keys: string[] = []
+
+	const labels: string[] = []
+
+	for (const raw of raws) {
+		getOrCompute(index, String(raw), (key) => {
+			keys.push(key)
+
+			labels.push(format(raw))
+
+			return keys.length - 1
+		})
+	}
+
+	const kind: ChartLabelKind = orderedValues(raws) ? 'ordered' : 'names'
+
+	return { index, keys, labels, kind }
 }
 
 /**

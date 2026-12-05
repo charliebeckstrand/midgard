@@ -7,7 +7,6 @@ import {
 	type CartesianLayoutInput,
 	horizontalLayout,
 	type LayoutFrame,
-	thinned,
 	type VisibleValues,
 	verticalLayout,
 } from '../modules/chart/engine/chart-layout'
@@ -86,18 +85,6 @@ compareBenches('chart-layout · cartesian layout (every mount, every resize fram
 	bench('1,000 categories × 5 series · vertical', () => {
 		verticalLayout(wide, FRAME)
 	})
-})
-
-compareBenches('chart-layout · thinned (band label fit)', (bench) => {
-	// The category-label decimation the band axis runs whenever labels would
-	// collide. It steps by the thinning stride, so it is O(labels) and flat in
-	// the category count. The rows guard that it stays flat on a chart whose
-	// axis can only ever show a few dozen labels.
-	for (const count of [1_000, 10_000, 100_000]) {
-		bench(`${count.toLocaleString()} categories → ~${Math.floor(WIDTH / 60)} labels`, () => {
-			thinned(count, WIDTH, 60)
-		})
-	}
 })
 
 compareBenches('chart-layout · buildValueTicks (Intl format per tick)', (bench) => {

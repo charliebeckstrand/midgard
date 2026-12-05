@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import { useMemo } from 'react'
 import { useMeasuredWidth } from '../../../hooks/use-measured-width'
 import { useStableEvent } from '../../../hooks/use-stable-event'
+import { resolveOption } from '../../../utilities/resolve-option'
 import { ChartAxis } from '../engine/chart-axes/axis'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { cellIndex } from '../engine/chart-geometry/heatmap'
@@ -18,9 +19,12 @@ import { HeatmapFocusProvider } from './context'
 import { HeatmapCellRings, HeatmapChartCells, HeatmapProbedRings } from './heatmap-chart-cells'
 import { HeatmapChartLegend } from './heatmap-chart-legend'
 import { HeatmapChartPrepaint } from './heatmap-chart-prepaint'
-import type { HeatmapChartProps } from './heatmap-chart-schema'
+import type { HeatmapChartAxesOptions, HeatmapChartProps } from './heatmap-chart-schema'
 import { HeatmapChartTooltip } from './heatmap-chart-tooltip'
 import { useHeatmapChart } from './use-heatmap-chart'
+
+/** The defaults of the axes of a heatmap: each axis writes its labels with `String`. @internal */
+const NO_AXES: HeatmapChartAxesOptions = {}
 
 /**
  * The mark under the pointer anywhere on the grid: the one series, whole. A
@@ -81,6 +85,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		legend,
 		tooltip,
 		formatValue,
+		axes = true,
 		animate = false,
 		onCellClick,
 		selectedCell,
@@ -137,6 +142,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		formatValue,
 		containerWidth,
 		sharedWidth,
+		resolveOption(axes, NO_AXES),
 	)
 
 	// The frame stands the tooltip, the keyboard, and the hit layer down at spark.
@@ -149,22 +155,22 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 
 	const showLegend = rangeLegend.show && domain !== null && bins.length > 0
 
-	const selected = cellIndex(matrix.columns, matrix.rows, selectedCell)
+	const selected = cellIndex(matrix.keys.x, matrix.keys.y, selectedCell)
 
 	// The selected cell as the frame's held selection, so the keyboard cursor
 	// says "selected" on it and speaks a pick.
 	const selectedCells = useMemo(() => (selected === null ? null : new Set([selected])), [selected])
 
 	// The pointer reports a cell by its row-major index. A click names the cell by
-	// its two band labels and its matrix position.
+	// its two keys and its matrix position.
 	const reportCell = useStableEvent((index: number, press: ChartPress) => {
 		const row = Math.floor(index / cols)
 
 		const col = index % cols
 
-		const x = matrix.columns[col]
+		const x = matrix.keys.x[col]
 
-		const y = matrix.rows[row]
+		const y = matrix.keys.y[row]
 
 		if (x !== undefined && y !== undefined) onCellClick?.({ x, y }, [row, col], press)
 	})

@@ -14,6 +14,11 @@ import {
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
 import {
+	type HeatmapGrid,
+	type HeatmapText,
+	heatmapPlane,
+} from '../../modules/chart/engine/chart-geometry/heatmap'
+import {
 	type ChartLabelAxes,
 	type ChartLabelKind,
 	labelOrder,
@@ -28,7 +33,7 @@ import {
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**
- * A sweep of the drawing of a cartesian chart across each whole px of width,
+ * A sweep of the drawing of a chart across each whole px of width,
  * as the prepaint reads it. At each width, no label is clipped by the frame
  * or overlaps its neighbor, a name draws whole or cut to a legible prefix,
  * and more room never moves the labels to a layout later in the order.
@@ -329,6 +334,98 @@ describe('point chart label sweep', () => {
 			const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width })
 
 			const labeled = labeledPair(drawing.labels)
+
+			const at = order.indexOf(labeled)
+
+			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
+
+			rank = Math.min(rank, at)
+		}
+
+		expect(problems.slice(0, 12)).toEqual([])
+	})
+})
+
+describe('heatmap label sweep', () => {
+	const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+	const HOUR_FORMAT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', timeZone: 'UTC' })
+
+	const hours = Array.from({ length: 24 }, (_, hour) => hour)
+
+	const REGIONS = [
+		'North America',
+		'South America',
+		'Europe',
+		'Middle East',
+		'Africa',
+		'Asia Pacific',
+	]
+
+	const GRIDS: [string, HeatmapGrid][] = [
+		[
+			'hours by weekday',
+			{
+				columns: hours.map(String),
+				rows: WEEKDAYS,
+				kinds: { x: 'ordered', y: 'names' },
+				values: [],
+			},
+		],
+		[
+			'formatted hours by weekday',
+			{
+				columns: hours.map((hour) => HOUR_FORMAT.format(Date.UTC(2026, 0, 1, hour))),
+				rows: WEEKDAYS,
+				kinds: { x: 'ordered', y: 'names' },
+				values: [],
+			},
+		],
+		[
+			'months by region',
+			{ columns: MONTHS, rows: REGIONS, kinds: { x: 'names', y: 'names' }, values: [] },
+		],
+	]
+
+	const text: HeatmapText = {
+		rows: tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH).cut,
+		columns: tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).cut,
+	}
+
+	it.each(GRIDS)('draws usable labels at each width of %s', (_, grid) => {
+		// The default ratio of a heatmap: the shape of its grid, held between 1/2 and 4.
+		const ratio = Math.min(4, Math.max(1 / 2, grid.columns.length / grid.rows.length))
+
+		const problems: string[] = []
+
+		let rank = Number.POSITIVE_INFINITY
+
+		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
+			const height = width / ratio
+
+			const { plot, ticks } = heatmapPlane(grid, text, { width, height, axes: true })
+
+			const names = (axis: 'x' | 'y', labels: string[]) =>
+				grid.kinds[axis] === 'names'
+					? nameProblems(
+							ticks[axis].map((tick) => tick.label),
+							labels,
+						)
+					: []
+
+			for (const problem of [
+				...rowProblems(ticks.x, width),
+				...columnProblems(ticks.y, plot.x - GUTTER_GAP, plot.x - GUTTER_GAP),
+				...names('x', grid.columns),
+				...names('y', grid.rows),
+			]) {
+				problems.push(`${width}px: ${problem}`)
+			}
+
+			// A row of labels takes height, and a gutter takes width.
+			const order = labelOrder(grid.kinds, { x: height, y: width })
+
+			const labeled = labeledPair({ x: ticks.x.length > 0, y: ticks.y.length > 0 })
 
 			const at = order.indexOf(labeled)
 

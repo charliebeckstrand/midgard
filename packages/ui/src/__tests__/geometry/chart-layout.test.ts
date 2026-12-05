@@ -24,7 +24,6 @@ import {
 	horizontalLayout,
 	type LayoutFrame,
 	markReach,
-	thinned,
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
@@ -305,12 +304,6 @@ describe('bandLabelRoom', () => {
 
 	it('leaves an empty axis uncut', () => {
 		expect(bandLabelRoom([], 400)).toBe(Number.POSITIVE_INFINITY)
-	})
-})
-
-describe('thinned', () => {
-	it('keeps no index for an empty axis', () => {
-		expect(thinned(0, 400, 20)).toEqual([])
 	})
 })
 

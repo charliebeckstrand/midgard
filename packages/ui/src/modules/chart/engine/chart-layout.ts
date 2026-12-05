@@ -28,7 +28,6 @@ import {
 	type ChartTextCut,
 	gutterLabelRoom,
 	labelFit,
-	thinStep,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -76,10 +75,10 @@ function tickGutter(labels: string[]): number {
 }
 
 /**
- * The y gutter for proportional category labels (the heatmap's rows), from the
- * width that each label draws at. A proportional font has no one advance that
- * bounds every label, so the gutter reads each width and not a count of
- * characters. The widest label ends {@link GUTTER_GAP} before the plot and
+ * The y gutter for proportional category labels (the band labels of a
+ * horizontal chart), from the width that each label draws at. A proportional
+ * font has no one advance that bounds every label, so the gutter reads each
+ * width and not a count of characters. The widest label ends {@link GUTTER_GAP} before the plot and
  * starts at the frame edge. A label cut to `GUTTER_LABEL_ROOM` keeps the
  * gutter at {@link GUTTER_MAX}.
  *
@@ -109,13 +108,11 @@ function measureGutter(labels: string[], width: TextWidth | undefined): number {
 
 /**
  * Reserves the y gutter and x-axis band inside a `width` × `height` frame and
- * returns the remaining plot rectangle.
+ * returns the remaining plot rectangle. The gutter holds tabular value ticks,
+ * estimated at {@link TICK_CHAR_WIDTH} for each character ({@link tickGutter}).
  *
  * @remarks With `axes` off both reservations collapse and the plot fills the
  * frame.
- * @param labelWidth - The drawn width of a gutter label. Set, the gutter holds
- * proportional category labels ({@link labelGutter}). Unset, it holds tabular
- * value ticks, estimated at {@link TICK_CHAR_WIDTH} for each character.
  * @internal
  */
 export function plotRect(
@@ -123,9 +120,8 @@ export function plotRect(
 	height: number,
 	axes: boolean,
 	tickLabels: string[],
-	labelWidth?: TextWidth,
 ): PlotRect {
-	const gutter = axes ? measureGutter(tickLabels, labelWidth) : 0
+	const gutter = axes ? tickGutter(tickLabels) : 0
 
 	const axisBand = axes ? X_AXIS_HEIGHT : 0
 
@@ -135,26 +131,6 @@ export function plotRect(
 		width: Math.max(0, width - gutter),
 		height: Math.max(0, height - PLOT_TOP_PAD - axisBand),
 	}
-}
-
-/**
- * The category indexes whose labels fit along an axis without colliding: every
- * label when there is room, else every nth. `slot` is one label's footprint
- * along the axis with a breath of air. The same math therefore thins by row
- * width (value on x) or by column height (categories down y).
- *
- * @internal
- */
-export function thinned(count: number, axisLength: number, slot: number): number[] {
-	const kept: number[] = []
-
-	if (count <= 0) return kept
-
-	const nth = thinStep(count, axisLength, slot)
-
-	for (let index = 0; index < count; index += nth) kept.push(index)
-
-	return kept
 }
 
 /**
@@ -575,21 +551,6 @@ function bandCenters(band: BandScale, count: number): number[] {
 	for (let index = 0; index < count; index++) centers[index] = band.center(index)
 
 	return centers
-}
-
-/**
- * The category labels at their band centers, thinned by `slot` room along
- * the axis.
- *
- * @internal
- */
-export function buildBandTicks(
-	categories: string[],
-	band: BandScale,
-	axisLength: number,
-	slot: number,
-): ChartAxisTick[] {
-	return steppedTicks(categories, band, thinStep(categories.length, axisLength, slot))
 }
 
 /**
