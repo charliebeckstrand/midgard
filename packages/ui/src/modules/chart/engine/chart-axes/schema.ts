@@ -159,9 +159,9 @@ export type ChartCartesianAxesOptions = {
 	 *
 	 * Absent, a category axis of names keeps its labels, since a reader cannot
 	 * infer a name. A category axis of dates or numbers reads in order, so the
-	 * axis whose labels cost the short side of the plot gives way. `false`
-	 * always keeps room for the labels of both axes, and each shows the labels
-	 * that fit.
+	 * axis whose labels cost the short side of the plot gives way. With
+	 * `false`, no axis gives way: each axis shows the labels that fit, and an
+	 * axis with no labels that fit gives its room to the plot.
 	 * @defaultValue The category axis where it holds names, else the axis on the long side of the plot.
 	 */
 	priority?: 'x' | 'y' | false
@@ -186,8 +186,9 @@ export type ScatterChartAxesOptions = {
 	 *
 	 * Both axes hold values, which a reader can infer between two labels. The
 	 * x labels fit where two or more clear each other in their row. Absent,
-	 * the axis whose labels cost the short side of the plot gives way. `false`
-	 * always keeps room for the labels of both axes.
+	 * the axis whose labels cost the short side of the plot gives way. With
+	 * `false`, no axis gives way: each axis shows the labels that fit, and an
+	 * axis with no labels that fit gives its room to the plot.
 	 * @defaultValue The axis on the long side of the plot.
 	 */
 	priority?: 'x' | 'y' | false

@@ -47,6 +47,7 @@ type LayoutCase = CartesianLayoutInput & {
 	axes: boolean
 	tickTarget: number
 	labeled?: ChartLabelAxes
+	oneAxis?: boolean
 	/** The plot height that the policy reads: `frameHeight` unless a parent grows the frame past it. */
 	policyHeight?: number
 }
@@ -58,6 +59,7 @@ function layoutArgs({
 	axes,
 	tickTarget,
 	labeled,
+	oneAxis,
 	policyHeight = frameHeight,
 	...input
 }: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
@@ -69,6 +71,7 @@ function layoutArgs({
 			axes,
 			policy: { tickTarget, height: policyHeight },
 			labeled,
+			oneAxis,
 		},
 	]
 }
@@ -295,7 +298,7 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueClear).toBe(true)
 	})
 
-	it('draws no value labels, keeps the ticks, and gives back the row, where no count clears', () => {
+	it('draws no value labels and keeps the ticks where no count clears', () => {
 		const layout = horizontal({ ...base, frameWidth: 120, value: { ...value, title: 'Revenue' } })
 
 		expect(layout.valueTicks.length).toBeGreaterThan(0)
@@ -305,6 +308,10 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueClear).toBe(false)
 
 		expect(layout.titles).toEqual([])
+	})
+
+	it('gives the value row to the plot where the value axis shows no labels', () => {
+		const layout = horizontal({ ...base, frameWidth: 120, labeled: 'x' })
 
 		expect(layout.plot.y + layout.plot.height).toBe(300)
 	})
@@ -519,6 +526,7 @@ describe('one labelled axis', () => {
 	const dual = (labeled?: 'x' | 'y'): LayoutCase => ({
 		...input(240),
 		labeled,
+		oneAxis: labeled !== undefined,
 		value2: { domainValues: [0.2, 0.9], format: String },
 	})
 
@@ -562,6 +570,14 @@ describe('one labelled axis', () => {
 
 		// The right gutter gives its width to the plot.
 		expect(layout.plot.x + layout.plot.width).toBe(400)
+	})
+
+	it('keeps the secondary labels where the band axis shows no labels by fit', () => {
+		const layout = vertical({ ...dual('y'), oneAxis: false })
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: true })
+
+		expect(layout.bandTicks).toEqual([])
 	})
 
 	it('labels the secondary axis where the primary has no scale', () => {

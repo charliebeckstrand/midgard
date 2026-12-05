@@ -8,6 +8,7 @@ import {
 } from '../../modules/chart/engine/chart-cartesian/drawing'
 import {
 	BAND_LABEL_HEIGHT,
+	FLOOR_LABEL_PAD,
 	GUTTER_GAP,
 	LABEL_CHAR_WIDTH,
 	LEGIBLE_CHARS,
@@ -483,5 +484,131 @@ describe('heatmap label sweep', () => {
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])
+	})
+})
+
+describe('an axis with no labels at a priority of false', () => {
+	/** Each width of the sweep up to `max`, with the drawing of `chart` at that width. */
+	const sweepTo = <D>(max: number, drawAt: (width: number, height: number) => D) =>
+		Array.from({ length: max - SPARK_WIDTH + 1 }, (_, index) => {
+			const width = SPARK_WIDTH + index
+
+			const height = heightAt(width)
+
+			return { width, height, drawing: drawAt(width, height) }
+		})
+
+	it.each(DATA.filter((data) => !data.times))(
+		'gives the band row of a vertical chart of $name to the plot',
+		(data) => {
+			const chart = { ...source(data, 'vertical'), priority: false as const }
+
+			const unlabeled = sweepTo(600, (width, height) =>
+				tableDrawing(chart, { width, height, policy: chartPolicy(width, height) }),
+			).filter(({ drawing }) => drawing.axes && drawing.bandTicks.length === 0)
+
+			expect(unlabeled.length).toBeGreaterThan(0)
+
+			for (const { height, drawing } of unlabeled) {
+				expect(drawing.plot.y + drawing.plot.height).toBe(height - FLOOR_LABEL_PAD)
+			}
+		},
+	)
+
+	it('gives the value row of a horizontal chart to the plot', () => {
+		const base = source(DATA[0] as Data, 'horizontal')
+
+		// A long value format, so that narrow boxes find no tick count whose labels clear.
+		const chart: CartesianSource = {
+			...base,
+			priority: false,
+			valueAxes: (policy) => {
+				const { value } = base.valueAxes(policy)
+
+				return {
+					value: value && {
+						...value,
+						format: (tick) => `${tick.toLocaleString('en-US')} US dollars a quarter`,
+					},
+				}
+			},
+		}
+
+		const unlabeled = sweepTo(400, (width, height) =>
+			tableDrawing(chart, { width, height, policy: chartPolicy(width, height) }),
+		).filter(({ drawing }) => drawing.axes && !drawing.valueAxisLabels.y)
+
+		expect(unlabeled.length).toBeGreaterThan(0)
+
+		for (const { height, drawing } of unlabeled) {
+			expect(drawing.plot.y + drawing.plot.height).toBe(height)
+		}
+	})
+
+	it('shows the band labels of a horizontal chart that fit in the room of the value row', () => {
+		const base = source(DATA[0] as Data, 'horizontal')
+
+		// A long value format, so that narrow boxes find no tick count whose labels clear.
+		const chart = (priority: 'x' | false): CartesianSource => ({
+			...base,
+			priority,
+			valueAxes: (policy) => {
+				const { value } = base.valueAxes(policy)
+
+				return {
+					value: value && {
+						...value,
+						format: (tick) => `${tick.toLocaleString('en-US')} US dollars a quarter`,
+					},
+				}
+			},
+		})
+
+		const drawAt = (priority: 'x' | false) =>
+			sweepTo(400, (width, height) =>
+				tableDrawing(chart(priority), { width, height, policy: chartPolicy(width, height) }),
+			)
+
+		const unlabeled = drawAt(false)
+
+		// The band axis shows its labels wherever it shows them as the priority axis.
+		const lost = drawAt('x')
+			.filter(({ drawing }, index) => {
+				const kept = unlabeled[index]?.drawing
+
+				return drawing.bandTicks.length > 0 && kept?.bandTicks.length === 0
+			})
+			.map(({ width }) => width)
+
+		expect(lost).toEqual([])
+	})
+
+	it('gives the x row of a point chart to the plot', () => {
+		const points = Array.from({ length: 40 }, (_, index) => ({
+			spend: 1_000_000 + ((index * 7919) % 97) * 530_000,
+			revenue: 12_000 + ((index * 104_729) % 89) * 4100,
+		}))
+
+		const chart = {
+			visible: scatterMetas(points, [{ xKey: 'spend', yKey: 'revenue', yName: 'Revenue' }]),
+			draw: true,
+			// A long x format, so that narrow boxes find no tick count whose labels clear.
+			axes: {
+				priority: false as const,
+				x: { format: (value: number) => `${value.toLocaleString('en-US')} spent` },
+			},
+			formatValue: undefined,
+			locale: 'en-US',
+		}
+
+		const unlabeled = sweepTo(400, (width, height) =>
+			scatterDrawing(chart, { width, height, policy: chartPolicy(width, height) }),
+		).filter(({ drawing }) => !drawing.spark && !drawing.labels.x)
+
+		expect(unlabeled.length).toBeGreaterThan(0)
+
+		for (const { height, drawing } of unlabeled) {
+			expect(drawing.plot.y + drawing.plot.height).toBe(height - FLOOR_LABEL_PAD)
+		}
 	})
 })

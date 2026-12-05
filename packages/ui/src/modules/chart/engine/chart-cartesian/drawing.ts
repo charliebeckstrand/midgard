@@ -203,11 +203,11 @@ function cartesianLayout(
 
 	const layout = source.orientation === 'horizontal' ? horizontalLayout : verticalLayout
 
-	const layoutAt = (labeled: ChartLabelAxes) =>
-		layout(input, { width, height, axes, policy, labeled })
+	const layoutAt = (labeled: ChartLabelAxes, oneAxis: boolean) =>
+		layout(input, { width, height, axes, policy, labeled, oneAxis })
 
 	// The spark tier and an `axes={false}` chart draw no labels, so no axis gives way.
-	if (!axes) return layoutAt('both')
+	if (!axes) return layoutAt('both', false)
 
 	// A row of labels takes height, and a gutter takes width.
 	const sides =

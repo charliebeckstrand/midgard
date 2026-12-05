@@ -30,7 +30,9 @@ import {
 	fitTicks,
 	gutterLabelRoom,
 	labelFit,
+	type labelLayout,
 	rowLabels,
+	showsLabels,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -316,10 +318,16 @@ export type LayoutFrame = {
 	 * axes show labels. Under `'x'` no value axis draws labels,
 	 * and the value gutters give their room to the plot. Under `'y'` the band
 	 * row drops, and its height goes to the plot. The value gutter keeps a floor
-	 * pad there for its zero label. The secondary value axis then draws labels
-	 * only where the primary has no scale.
+	 * pad there for its zero label. Under `'none'` neither axis draws labels,
+	 * and each gives its room to the plot.
 	 */
 	labeled?: ChartLabelAxes
+	/**
+	 * Whether the chart chose to show the labels of one axis only
+	 * ({@link labelLayout}). Under `'y'` the secondary value axis then draws
+	 * labels only where the primary has no scale.
+	 */
+	oneAxis?: boolean
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -687,9 +695,10 @@ function valueGutter(on: boolean, ticks: ChartAxisTick[], title: string | undefi
 
 /**
  * Whether each value axis of a `frame` draws its tick labels, from whether
- * each axis has a scale (`y`, `y2`). Where the box labels one axis only, the
- * band axis takes the labels, or the primary value axis does. The secondary
- * value axis then stands in only where the primary has no scale.
+ * each axis has a scale (`y`, `y2`). Where the band axis shows labels alone,
+ * or no axis does, no value axis draws labels. Where the chart chose the
+ * value axis alone, the secondary value axis stands in only where the
+ * primary has no scale.
  *
  * @internal
  */
@@ -698,9 +707,9 @@ function getValueAxisLabels(
 	y: boolean,
 	y2: boolean,
 ): Record<ChartValueAxisId, boolean> {
-	const on = frame.axes && frame.labeled !== 'x'
+	const on = frame.axes && showsLabels(frame.labeled, 'y')
 
-	return { y: on && y, y2: on && y2 && (frame.labeled !== 'y' || !y) }
+	return { y: on && y, y2: on && y2 && (!frame.oneAxis || !y) }
 }
 
 /** The zero position of `scale`, else of `other`, else the plot-edge fallback. @internal */
@@ -806,7 +815,8 @@ function verticalTickTarget(
  * The category labels then fit the room that the gutters leave
  * ({@link labelFit}), and a label at an edge of the frame anchors inward
  * ({@link rowLabels}). A label fit with no labels that a reader can use draws
- * no labels, and the band row keeps its room.
+ * no labels. The chooser then lays the chart out again without the band row
+ * ({@link labelLayout}).
  *
  * @internal
  */
@@ -815,10 +825,10 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const { axes, width, height } = frame
 
-	// The band row draws unless the value axis shows its labels alone; dropped, it
-	// still leaves a floor pad so the value gutter's zero label clears the frame,
-	// and nothing at all without axes.
-	const drawBand = axes && frame.labeled !== 'y'
+	// The band row draws where the band axis shows labels. Dropped, it still
+	// leaves a floor pad so the value gutter's zero label clears the frame, and
+	// nothing at all without axes.
+	const drawBand = axes && showsLabels(frame.labeled, 'x')
 
 	// The band axis titles only when its labels draw; the title band adds under them.
 	const bandTitle = drawBand ? input.bandTitle : undefined
@@ -995,25 +1005,6 @@ function horizontalBandGutter(
 }
 
 /**
- * The transposed layout: value on x with the scales filling the plot width,
- * categories down y. The band labels (not the value ticks) line the left
- * gutter, and they are known up front. The plot rect therefore resolves first,
- * and the value scales fill the width it leaves. They are inset so the end
- * labels clear the frame. The secondary axis's labels line a band above the
- * plot (the transpose of the vertical layout's right gutter), and the band is
- * reserved only once its probe resolves.
- *
- * @internal
- */
-export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
-	const layout = transposedLayout(input, frame, true)
-
-	// Where no tick count clears the value labels, the value axes draw no
-	// labels, and their rows give their height to the plot.
-	return layout.valueClear ? layout : transposedLayout(input, frame, false)
-}
-
-/**
  * The height of the band of a horizontal value axis: its row of tick labels,
  * and its title band where the axis has a title, or none without labels.
  *
@@ -1029,17 +1020,19 @@ function valueBand(labeled: boolean, axis: ChartValueAxisInput | undefined): num
 const NO_VALUE_LABELS: Record<ChartValueAxisId, boolean> = { y: false, y2: false }
 
 /**
- * The transposed layout ({@link horizontalLayout}), with the value labels
- * where the frame gives them and `valueLabeled` is `true`, or with no value
- * labels.
+ * The transposed layout: value on x with the scales filling the plot width,
+ * categories down y. The band labels (not the value ticks) line the left
+ * gutter, and they are known up front. The plot rect therefore resolves first,
+ * and the value scales fill the width it leaves. They are inset so the end
+ * labels clear the frame. The secondary axis's labels line a band above the
+ * plot (the transpose of the vertical layout's right gutter), and the band is
+ * reserved only once its probe resolves. Where no tick count clears the value
+ * labels, the value axes draw no labels, and their rows stay. The chooser
+ * then lays the chart out again without them ({@link labelLayout}).
  *
  * @internal
  */
-function transposedLayout(
-	input: CartesianLayoutInput,
-	frame: LayoutFrame,
-	valueLabeled: boolean,
-): CartesianLayout {
+export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
 	const { count } = input
 
 	const { axes, width, height } = frame
@@ -1047,7 +1040,7 @@ function transposedLayout(
 	// The band labels line the left gutter here; a dropped band frees it. Its
 	// title, when set, rides a rotated band past them at the far left (the
 	// transpose of the vertical value title).
-	const drawBand = axes && frame.labeled !== 'y'
+	const drawBand = axes && showsLabels(frame.labeled, 'x')
 
 	const bandTitle = drawBand ? input.bandTitle : undefined
 
@@ -1057,9 +1050,7 @@ function transposedLayout(
 
 	// A probe resolves where its scale does, so it gives which axes label
 	// before the scales exist.
-	const valueAxisLabels = valueLabeled
-		? getValueAxisLabels(frame, valueProbe !== null, value2Probe !== null)
-		: NO_VALUE_LABELS
+	const valueAxisLabels = getValueAxisLabels(frame, valueProbe !== null, value2Probe !== null)
 
 	// Each value band holds the tick labels of its axis, so an axis that stands
 	// down (nothing binds to it, or the box labels another axis) reserves no
@@ -1155,7 +1146,7 @@ function transposedLayout(
 		valueAxisLabels: valueLabels,
 		bandTicks: drawn ? bandTicks.map((tick) => ({ ...tick, label: drawn(tick.label) })) : bandTicks,
 		bandFit,
-		valueClear: cleared !== undefined && valueLabeled,
+		valueClear: cleared !== undefined,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// The value titles under the bottom axis and over the top one, and the band

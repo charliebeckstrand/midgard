@@ -153,12 +153,23 @@ function keptChars(text: string): number {
 }
 
 /**
- * The axes that show labels: `'both'`, or one axis, which takes the room of
- * the labels of the other.
+ * The axes that show labels: `'both'`, one axis, which takes the room of the
+ * labels of the other, or `'none'`, where each axis gives its room to the
+ * plot.
  *
  * @internal
  */
-export type ChartLabelAxes = 'both' | 'x' | 'y'
+export type ChartLabelAxes = 'both' | 'x' | 'y' | 'none'
+
+/**
+ * Whether `axis` shows its labels where the `labeled` axes do. Absent, both
+ * axes show labels.
+ *
+ * @internal
+ */
+export function showsLabels(labeled: ChartLabelAxes | undefined, axis: 'x' | 'y'): boolean {
+	return labeled === undefined || labeled === 'both' || labeled === axis
+}
 
 /** Whether each axis of a layout shows its labels. @internal */
 export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
@@ -176,7 +187,7 @@ export type ChartLabelPlan = {
 	 * take room from: a row of labels takes height, and a gutter takes width.
 	 */
 	sides: Readonly<Record<'x' | 'y', number>>
-	/** The axis of the caller that keeps its labels first, or `false` for both axes only. */
+	/** The axis of the caller that keeps its labels first, or `false` for no axis. */
 	priority?: 'x' | 'y' | false
 }
 
@@ -189,16 +200,14 @@ export type ChartLabelPlan = {
  * - Else the axis whose labels take room from the longer side of the plot.
  *   The other axis gives way on the side that is short of room.
  *
- * A `priority` of `false` gives no axis: the chart keeps both axes only. The
- * `x` and `y` keys name the axes by role, so `sides` gives the side that each
- * axis takes room from.
+ * A `priority` of `false` names no axis, so the order starts at the names.
+ * The `x` and `y` keys name the axes by role, so `sides` gives the side that
+ * each axis takes room from.
  *
  * @internal
  */
 export function oneAxisOrder({ kinds, sides, priority }: ChartLabelPlan): ('x' | 'y')[] {
-	if (priority === false) return []
-
-	const first = priority ?? namesAxis(kinds) ?? (sides.x > sides.y ? 'x' : 'y')
+	const first = priority || namesAxis(kinds) || (sides.x > sides.y ? 'x' : 'y')
 
 	return [first, first === 'x' ? 'y' : 'x']
 }
@@ -214,32 +223,45 @@ function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
  * The layout of a chart whose labels show where they fit. The layout with the
  * labels of both axes comes first. Where an axis of it does not show its
  * labels, each axis of {@link oneAxisOrder} shows its labels alone in turn,
- * and the first that shows them wins. Where none does, the last layout stands,
- * with each label that it shows.
+ * and the first that shows them wins. Where none does, no axis shows labels
+ * (`'none'`).
+ *
+ * A `priority` of `false` chooses no axis. An axis that shows its labels with
+ * both keeps them, and the axis with no labels gives its room to the plot.
+ * Where neither axis shows labels with both, each axis tries its labels in
+ * the room of the other, as with no priority.
  *
  * @param layoutAt - The layout where the `axes` show labels. The room of each
- * axis depends on which axes show labels.
+ * axis depends on which axes show labels. `alone` is `true` where the chart
+ * chose to show the labels of one axis only, and `false` where each axis
+ * shows the labels that fit.
  * @param labeled - Whether each axis of a layout shows its labels.
  * @internal
  */
 export function labelLayout<L>(
 	plan: ChartLabelPlan,
-	layoutAt: (axes: ChartLabelAxes) => L,
+	layoutAt: (axes: ChartLabelAxes, alone: boolean) => L,
 	labeled: (layout: L) => ChartLabelShown,
 ): L {
-	let layout = layoutAt('both')
+	const both = layoutAt('both', false)
 
-	const both = labeled(layout)
+	const shown = labeled(both)
 
-	if (both.x && both.y) return layout
+	if (shown.x && shown.y) return both
 
-	for (const axis of oneAxisOrder(plan)) {
-		layout = layoutAt(axis)
+	const alone = plan.priority !== false
+
+	// At a priority of `false`, an axis that shows its labels keeps them.
+	const kept: ('x' | 'y')[] | undefined =
+		!alone && (shown.x || shown.y) ? [shown.x ? 'x' : 'y'] : undefined
+
+	for (const axis of kept ?? oneAxisOrder(plan)) {
+		const layout = layoutAt(axis, alone)
 
 		if (labeled(layout)[axis]) return layout
 	}
 
-	return layout
+	return layoutAt('none', false)
 }
 
 /**

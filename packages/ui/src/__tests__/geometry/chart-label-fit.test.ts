@@ -285,10 +285,10 @@ describe('oneAxisOrder', () => {
 		).toEqual(['y', 'x'])
 	})
 
-	it('gives no axis at a priority of false', () => {
+	it('starts at the names at a priority of false', () => {
 		expect(
-			oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: false }),
-		).toEqual([])
+			oneAxisOrder({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE, priority: false }),
+		).toEqual(['y', 'x'])
 	})
 
 	it('gives way on the shorter side of the plot between two axes of one kind', () => {
@@ -308,7 +308,13 @@ describe('labelLayout', () => {
 
 	/** A layout that shows the labels in `shown`, by the axes that it labels. */
 	const makeLayouts = (shown: Partial<Record<ChartLabelAxes, Partial<ChartLabelShown>>>) => ({
-		at: (axes: ChartLabelAxes) => ({ axes, x: false, y: false, ...shown[axes] }),
+		at: (axes: ChartLabelAxes, alone: boolean) => ({
+			axes,
+			alone,
+			x: false,
+			y: false,
+			...shown[axes],
+		}),
 		labeled: (layout: ChartLabelShown) => layout,
 	})
 
@@ -331,37 +337,68 @@ describe('labelLayout', () => {
 	it('falls back to the other axis', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true }, y: { y: true } })
 
-		expect(labelLayout(makePlan(), at, labeled).axes).toBe('y')
+		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'y', alone: true })
 	})
 
-	it('keeps the last layout alone where no layout shows its labels', () => {
+	it('lays out no labels where no axis shows its labels alone', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true } })
 
-		expect(labelLayout(makePlan(), at, labeled)).toEqual({ axes: 'y', x: false, y: false })
+		expect(labelLayout(makePlan(), at, labeled).axes).toBe('none')
 	})
 
-	it('keeps both axes at a priority of false', () => {
-		const { at, labeled } = makeLayouts({ both: { y: true } })
+	it('lays out again with the labels that both axes show, at a priority of false', () => {
+		const { at, labeled } = makeLayouts({ both: { y: true }, x: { x: true }, y: { y: true } })
 
-		expect(labelLayout(makePlan(false), at, labeled)).toEqual({ axes: 'both', x: false, y: true })
+		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'y', alone: false })
+	})
+
+	it('tries each axis in the room of the other where neither shows, at a priority of false', () => {
+		const { at, labeled } = makeLayouts({ x: { x: true } })
+
+		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'x', alone: false })
+	})
+
+	it('keeps the axis that shows its labels at a priority of false', () => {
+		const axes: [ChartLabelAxes, boolean][] = []
+
+		const { at, labeled } = makeLayouts({ both: { y: true }, x: { x: true }, y: { y: true } })
+
+		labelLayout(
+			makePlan(false),
+			(labels, alone) => {
+				axes.push([labels, alone])
+
+				return at(labels, alone)
+			},
+			labeled,
+		)
+
+		expect(axes).toEqual([
+			['both', false],
+			['y', false],
+		])
 	})
 
 	it('lays each layout out once', () => {
-		const axes: ChartLabelAxes[] = []
+		const axes: [ChartLabelAxes, boolean][] = []
 
 		const { at, labeled } = makeLayouts({ y: { y: true } })
 
 		labelLayout(
 			makePlan(),
-			(labels) => {
-				axes.push(labels)
+			(labels, alone) => {
+				axes.push([labels, alone])
 
-				return at(labels)
+				return at(labels, alone)
 			},
 			labeled,
 		)
 
-		expect(axes).toEqual(['both', 'x', 'y'])
+		expect(axes).toEqual([
+			['both', false],
+			['x', true],
+			['y', true],
+		])
 	})
 })
 

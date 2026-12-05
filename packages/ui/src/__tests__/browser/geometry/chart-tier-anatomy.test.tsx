@@ -102,7 +102,7 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expect(bySlot(container, 'chart-grid-lines')).not.toBeNull()
 
 		// The band row gives its height to the plot: the bars reach lower in the
-		// drawing than they do above a band row that `priority={false}` keeps.
+		// drawing than they do above a band row of short names that fit.
 		const floor = (root: HTMLElement) => {
 			const svg = present(bySlot(root, 'chart-plot')?.querySelector('svg'), 'the plot drawing')
 
@@ -111,12 +111,28 @@ describe('chart intrinsic tiers (real browser)', () => {
 			)
 		}
 
-		const kept = renderUI(chart(300, 190, false))
+		const short = renderUI(
+			<BarChart
+				aria-label="Revenue by month"
+				data={MONTHS.map((row) => ({ ...row, month: row.month.slice(0, 3) }))}
+				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
+				width={300}
+				height={190}
+			/>,
+		)
 
-		expect(floor(container) - floor(kept.container)).toBeNear(
+		expect(axisTexts(short.container, 'chart-axis-x').length).toBeGreaterThan(0)
+
+		expect(floor(container) - floor(short.container)).toBeNear(
 			X_AXIS_HEIGHT - FLOOR_LABEL_PAD,
 			PIXEL,
 		)
+
+		// `priority={false}` chooses no axis, but the band row with no labels
+		// gives its height to the plot too.
+		const unchosen = renderUI(chart(300, 190, false))
+
+		expect(floor(unchosen.container)).toBeNear(floor(container), PIXEL)
 	})
 
 	it('keeps a compact gutter but compacts its number format', () => {
