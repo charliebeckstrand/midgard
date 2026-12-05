@@ -9,6 +9,7 @@ import {
 } from '../../modules/chart/engine/chart-constants'
 import { chartFrameLayout, chartFrameSizing } from '../../modules/chart/engine/chart-frame/sizing'
 import { plotRect } from '../../modules/chart/engine/chart-layout'
+import { framePolicy, ladderBox } from '../../modules/chart/engine/use-chart-frame-sizing'
 
 describe('plotRect', () => {
 	it('reserves the label gutter and axis band with edge slack', () => {
@@ -113,5 +114,109 @@ describe('chartFrameLayout', () => {
 		})
 
 		expect(chartFrameLayout(content, false)).toEqual({ sizing: content })
+	})
+})
+
+describe('ladderBox', () => {
+	it('gives a ratio box its share of the height at the floor of the width', () => {
+		const sizing = chartFrameSizing(undefined, 2)
+
+		expect(ladderBox(sizing, 400, 200)).toEqual({ width: 384, height: 192 })
+	})
+
+	it('keeps a cap under the height that the ratio gives the floor', () => {
+		// The ratio gives 200 px at 400 px and 192 px at the floor, 384 px. A
+		// parent caps the box at 150 px, so the floor box keeps the cap.
+		expect(ladderBox(chartFrameSizing(undefined, 2), 400, 150)).toEqual({
+			width: 384,
+			height: 150,
+		})
+	})
+
+	it('keeps a fixed height at the floor of the width', () => {
+		expect(ladderBox(chartFrameSizing(240, 2), 400, 240)).toEqual({ width: 384, height: 240 })
+	})
+
+	it('keeps the box of a fixed width, which does not resize', () => {
+		expect(ladderBox(chartFrameSizing(undefined, 2), 400, 200, 400)).toEqual({
+			width: 400,
+			height: 200,
+		})
+	})
+})
+
+describe('framePolicy', () => {
+	// A 16:9 chart whose figure carries the ratio, with a header and a stacked
+	// legend.
+	const layout = chartFrameLayout(chartFrameSizing(undefined, 16 / 9), false)
+
+	const chrome = { headerLines: 1, legend: true } as const
+
+	/** The policy at `width`, in a figure `figure` px high with `chromePx` of measured chrome. */
+	const at = (width: number, figure: number, chromePx: number) =>
+		framePolicy({
+			sizing: layout.sizing,
+			aspect: layout.aspect,
+			chrome,
+			beside: false,
+			box: {
+				width,
+				height: figure - chromePx,
+				natural: figure - chromePx,
+				containerHeight: figure,
+			},
+			fixedWidth: undefined,
+		})
+
+	it('keeps the box of a capped figure in each width of a step', () => {
+		// A parent caps the figure at 220 px. 896 px and 1023 px share the floor 896 px,
+		// whose ratio gives 504 px, so both read the cap.
+		const low = at(896, 220, 80)
+
+		const high = at(1023, 220, 80)
+
+		expect(high.width).toBe(896)
+
+		expect(high.height).toBe(low.height)
+
+		expect(high.tickTarget).toBe(low.tickTarget)
+
+		expect(high.fitHeight).toBe(low.fitHeight)
+	})
+
+	it('fits the labels to the floor figure less the measured chrome', () => {
+		// The legend takes a second row, so the measured chrome is one row more
+		// than the estimate. The fit keeps the measured chrome at each width.
+		const ratio = 16 / 9
+
+		const fits = [896, 960, 1023].map((width) =>
+			Math.round(at(width, Math.round(width / ratio), 112).fitHeight ?? 0),
+		)
+
+		expect(new Set(fits).size).toBe(1)
+
+		expect(fits[0]).toBe(Math.round(896 / ratio - 112))
+	})
+
+	it('keeps a capped figure beside a panel framed in each width of a step', () => {
+		// A 3:2 figure with a title and a `beside` legend, capped at 140 px. The
+		// plot under the title is 104 px high at each width.
+		const beside = chartFrameLayout(chartFrameSizing(undefined, 1.5), true, true)
+
+		const policyAt = (width: number) =>
+			framePolicy({
+				sizing: beside.sizing,
+				aspect: beside.aspect,
+				chrome: { headerLines: 1, legend: false },
+				beside: true,
+				box: { width, height: 104, natural: 104, containerHeight: 140 },
+				fixedWidth: undefined,
+			})
+
+		const policies = [384, 408, 440, 447].map(policyAt)
+
+		expect(policies.map((policy) => policy.tier)).toEqual(policies.map(() => 'compact'))
+
+		expect(new Set(policies.map((policy) => policy.height)).size).toBe(1)
 	})
 })

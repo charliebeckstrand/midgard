@@ -22,7 +22,7 @@ import {
 import type { ChartLabelAxes, ChartLabelKind } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
-import { chartPolicy, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import { chartPolicy, ladderFloor, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
 import {
 	scatterDrawing,
 	scatterMetas,
@@ -147,15 +147,41 @@ function source(data: Data, orientation: ChartOrientation): CartesianSource {
 	}
 }
 
-/** The drawing at a width, at the height of the box at that width. */
+/**
+ * The drawing at a width, at the height of the box at that width. The policy
+ * reads the box at the floor of the width on the ladder, as the sizing gives it.
+ */
 function drawingAt(
 	chart: CartesianSource,
 	width: number,
 	boxHeight: (width: number) => number,
 ): CartesianDrawing {
-	const height = boxHeight(width)
+	const floor = ladderFloor(width)
 
-	return tableDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+	return tableDrawing(chart, {
+		width,
+		height: boxHeight(width),
+		policy: chartPolicy(floor, boxHeight(floor)),
+	})
+}
+
+/** The text of each label of a drawing, so that two widths compare their labels. */
+function labelText(drawing: CartesianDrawing): string {
+	const value = drawing.valueAxisLabels.y ? drawing.valueTicks : []
+
+	return JSON.stringify([
+		drawing.bandTicks.map((tick) => tick.label),
+		value.map((tick) => tick.label),
+	])
+}
+
+/** A label that changes at a width that is not a step of the ladder. */
+function offLadder(width: number, previous: string | undefined, labels: string): string[] {
+	const step = ladderFloor(width) === width
+
+	return previous !== undefined && previous !== labels && !step
+		? [`changes its labels off the ladder: ${previous} to ${labels}`]
+		: []
 }
 
 /** The span, in px, of a label along an axis of labels in a row. */
@@ -310,11 +336,20 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 
 		let previous: Labeled = 'none'
 
+		let previousText: string | undefined
+
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const drawing = drawingAt(chart, width, boxHeight)
 
 			for (const problem of problemsAt(chart, data, drawing))
 				problems.push(`${width}px: ${problem}`)
+
+			const text = labelText(drawing)
+
+			for (const problem of offLadder(width, previousText, text))
+				problems.push(`${width}px: ${problem}`)
+
+			previousText = text
 
 			const labeled = labeledAxes(drawing)
 
@@ -354,10 +389,18 @@ describe('point chart label sweep', () => {
 
 		let previous: Labeled = 'none'
 
+		let previousText: string | undefined
+
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const height = boxHeight(width)
 
-			const drawing = scatterDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+			const floor = ladderFloor(width)
+
+			const drawing = scatterDrawing(chart, {
+				width,
+				height,
+				policy: chartPolicy(floor, boxHeight(floor)),
+			})
 
 			const x = drawing.labels.x ? drawing.xTicks : []
 
@@ -376,7 +419,14 @@ describe('point chart label sweep', () => {
 
 			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
 
+			const text = JSON.stringify([x.map((tick) => tick.label), y.map((tick) => tick.label)])
+
+			for (const problem of offLadder(width, previousText, text))
+				problems.push(`${width}px: ${problem}`)
+
 			previous = labeled
+
+			previousText = text
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])
@@ -437,10 +487,19 @@ describe('heatmap label sweep', () => {
 
 		let previous: Labeled = 'none'
 
+		let previousText: string | undefined
+
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const height = width / ratio
 
-			const { plot, ticks } = heatmapPlane(grid, text, { width, height, axes: true })
+			const floor = ladderFloor(width)
+
+			const { plot, ticks } = heatmapPlane(grid, text, {
+				width,
+				height,
+				fit: { width: floor, height: floor / ratio },
+				axes: true,
+			})
 
 			const names = (axis: 'x' | 'y', labels: string[]) =>
 				grid.kinds[axis] === 'names'
@@ -463,7 +522,17 @@ describe('heatmap label sweep', () => {
 
 			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
 
+			const labels = JSON.stringify([
+				ticks.x.map((tick) => tick.label),
+				ticks.y.map((tick) => tick.label),
+			])
+
+			for (const problem of offLadder(width, previousText, labels))
+				problems.push(`${width}px: ${problem}`)
+
 			previous = labeled
+
+			previousText = labels
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])

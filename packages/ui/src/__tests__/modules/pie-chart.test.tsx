@@ -440,10 +440,24 @@ describe('PieChart', () => {
 		expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 600 358')
 	})
 
-	it('draws a square pie with no callouts below 480 px, and the legend names the slices', () => {
+	it('draws a square pie with no callouts below 512 px, and the legend names the slices', () => {
 		const { container } = renderUI(chart({ height: undefined, labels: { callouts: true } }))
 
 		expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 300 300')
+
+		// The two label columns fit from 480 px, but the callouts come only at a
+		// step of the ladder of the chart widths.
+		const between = renderUI(
+			chart({ width: 511, height: undefined, labels: { callouts: true } }),
+		).container
+
+		expect(allBySlot(between, 'chart-callout-label')).toHaveLength(0)
+
+		const step = renderUI(
+			chart({ width: 512, height: undefined, labels: { callouts: true } }),
+		).container
+
+		expect(allBySlot(step, 'chart-callout-label').length).toBeGreaterThan(0)
 
 		expect(allBySlot(container, 'chart-callout-label')).toHaveLength(0)
 
@@ -461,7 +475,7 @@ describe('PieChart', () => {
 		]
 
 		const { container } = renderUI(
-			chart({ data: rows, labels: { callouts: true }, width: 480, height: 200 }),
+			chart({ data: rows, labels: { callouts: true }, width: 512, height: 200 }),
 		)
 
 		const height = Number(

@@ -314,6 +314,13 @@ const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 const HEATMAP_HALF_PIXEL_WIDTH = 336
 
 /**
+ * A width of a heatmap where a side rail narrows the plot under the spark
+ * width of the chart: the plot of the framed side is 328 px, and the chart
+ * is not spark.
+ */
+const HEATMAP_RAIL_WIDTH = 400
+
+/**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
  * chart, and a bottom rail does not. The spark tier reads the width of the
  * chart, so the narrow case draws the spark side.
@@ -625,7 +632,11 @@ describe('chart prepaint (real browser)', () => {
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
 		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
-			...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH].map((width) => ({ name, chart, width })),
+			...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH, HEATMAP_RAIL_WIDTH].map((width) => ({
+				name,
+				chart,
+				width,
+			})),
 			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
 		]),
 	])(
