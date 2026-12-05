@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { PdfViewer, type PdfViewerHighlight } from '../../../components/pdf-viewer'
 import { contrastRatio, WCAG_NON_TEXT } from '../../../utilities/contrast'
-import { allBySlot, bySlot, noop, renderUI, setupUser, waitFor, within } from '../../helpers'
+import { allBySlot, noop, renderUI, waitFor, within } from '../../helpers'
 import { eachAuthorScheme } from '../helpers/forced-colors'
-import { whitePage } from '../helpers/pdf-viewer'
+import { openSearch, whitePage } from '../helpers/pdf-viewer'
 
 /**
  * The marks over the page of a PdfViewer under forced colors: the highlighted regions and the
@@ -151,19 +151,7 @@ describe('PdfViewer marks under forced colors (real browser)', () => {
 				/>,
 			)
 
-			const user = setupUser()
-
-			const trigger = await waitFor(() => {
-				const found = bySlot(container, 'pdf-viewer-search-trigger')
-
-				if (!found) throw new Error('no search trigger')
-
-				return found
-			})
-
-			await user.click(trigger)
-
-			await user.keyboard('total')
+			await openSearch(container, 'total')
 
 			await waitFor(() => expect(allBySlot(container, 'pdf-viewer-search-hits')).toHaveLength(1))
 

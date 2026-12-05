@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PdfViewer } from '../../components/pdf-viewer'
 import { contrastRatio, WCAG_AA_TEXT, WCAG_NON_TEXT } from '../../utilities/contrast'
-import { allBySlot, bySlot, renderUI, setupUser, waitFor } from '../helpers'
-import { whitePage } from './helpers/pdf-viewer'
+import { allBySlot, renderUI, waitFor } from '../helpers'
+import { openSearch, whitePage } from './helpers/pdf-viewer'
 
 /**
  * The marks of the search on the page of a PdfViewer, in the author colors. A match is a wash
@@ -70,19 +70,7 @@ describe('PdfViewer search marks (real browser)', () => {
 				/>,
 			)
 
-			const user = setupUser()
-
-			const trigger = await waitFor(() => {
-				const found = bySlot(container, 'pdf-viewer-search-trigger')
-
-				if (!found) throw new Error('no search trigger')
-
-				return found
-			})
-
-			await user.click(trigger)
-
-			await user.keyboard('total')
+			await openSearch(container, 'total')
 
 			await waitFor(() => expect(allBySlot(container, 'pdf-viewer-search-hits')).toHaveLength(1))
 
