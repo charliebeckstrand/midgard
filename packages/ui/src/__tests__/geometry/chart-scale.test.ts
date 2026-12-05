@@ -185,7 +185,7 @@ describe('linearScale', () => {
 
 		// The ceiling room (26 of 100px) is past the cap, so the peak clears the
 		// ceiling by the cap; the floor room (18) is not.
-		expect((high - 18) / (high - low)).toBeCloseTo(0.25)
+		expect((high - 18) / (high - low)).toBeNear(0.25, FLOAT)
 	})
 
 	it('never takes back a widened bound as the plot shrinks', () => {
