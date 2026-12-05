@@ -164,7 +164,7 @@ export function UIProvider({
 	// started again, so a nested provider adds no second load.
 	useEffect(() => prefetchMotionFeatures(), [])
 
-	// The root provider moves the focus ring of the document.
+	// The root provider keeps the hue of each focus ring of the document in phase.
 	useFocusHue(!nested)
 
 	// Each provider renders each time, and an omitted binding passes the outer
