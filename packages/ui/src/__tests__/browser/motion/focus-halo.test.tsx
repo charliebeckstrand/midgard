@@ -6,7 +6,7 @@ import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
 import { focus } from '../../../recipes/kiso/sen/focus'
-import { renderUI, screen } from '../../helpers'
+import { present, renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 
 /**
@@ -68,17 +68,20 @@ describe('the halo focus ring (real Motion)', () => {
 
 		await userEvent.keyboard('{Tab}')
 
-		const input = screen.getByRole('slider', { name: 'Volume' })
+		expect(screen.getByRole('slider', { name: 'Volume' })).toHaveFocus()
 
 		await nextPaint()
 
-		// The thumb is a part of the browser, so the color that it reads from the
-		// input stands for its ring.
-		const thumb = () => getComputedStyle(input).getPropertyValue('--thumb-focus')
+		// The thumb takes the ring of the focused input before it, and the turn of its hue.
+		const element = present(document.querySelector('[data-slot=slider-thumb]'), 'thumb')
+
+		expect(hueTurn(element)?.playState).toBe('running')
+
+		const thumb = () => getComputedStyle(element).boxShadow
 
 		const first = thumb()
 
-		expect(first).toMatch(/^oklch\(0?\.55 0?\.2 /)
+		expect(first).toMatch(/oklch\(0?\.55 0?\.2 \S+\) 0px 0px 0px 4px/)
 
 		await expect.poll(thumb).not.toBe(first)
 	})

@@ -306,6 +306,21 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 
 /**
+ * A width at which the six rows of a heatmap are 8.5 px high, so the edges of
+ * every second row are on a half pixel. Chromium shades a round corner in rows
+ * of a quarter pixel, so a prepaint edge that misses the half pixel by a part
+ * of a pixel changes the shade of each corner on it.
+ */
+const HEATMAP_HALF_PIXEL_WIDTH = 336
+
+/**
+ * A width of a heatmap where a side rail narrows the plot under the spark
+ * width of the chart: the plot of the framed side is 328 px, and the chart
+ * is not spark.
+ */
+const HEATMAP_RAIL_WIDTH = 400
+
+/**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
  * chart, and a bottom rail does not. The spark tier reads the width of the
  * chart, so the narrow case draws the spark side.
@@ -498,6 +513,11 @@ function textLayout(plot: HTMLElement): string {
 		.join('\n')
 }
 
+/** Each SVG text of `plot`, in document order, so that a failure names a label that drops or comes. */
+function textList(plot: HTMLElement): string {
+	return [...plot.querySelectorAll('text')].map((el) => el.textContent ?? '').join(', ')
+}
+
 /**
  * The place of each SVG text of `plot` in the plot, by its text and its count
  * among the texts that read the same. A failure names each label that moved.
@@ -573,7 +593,7 @@ async function drawings(
 
 	const before = await screenshotPixels(plot)
 
-	const layout = textLayout(plot)
+	const layout = `${textLayout(plot)}\ntexts: ${textList(plot)}`
 
 	signal.throwIfAborted()
 
@@ -589,7 +609,7 @@ async function drawings(
 	return {
 		before,
 		after: await screenshotPixels(plot),
-		layout: `${layout}\n-- measured --\n${textLayout(plot)}`,
+		layout: `${layout}\n-- measured --\n${textLayout(plot)}\ntexts: ${textList(plot)}`,
 	}
 }
 
@@ -612,7 +632,11 @@ describe('chart prepaint (real browser)', () => {
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
 		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
-			...WIDTHS.map((width) => ({ name, chart, width })),
+			...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH, HEATMAP_RAIL_WIDTH].map((width) => ({
+				name,
+				chart,
+				width,
+			})),
 			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
 		]),
 	])(
@@ -625,7 +649,7 @@ describe('chart prepaint (real browser)', () => {
 				`${layout}\n-- pixels --\n${changedPixels(before, after)}`,
 			).toBeLessThan(CHANGED_SHARE)
 
-			expect(faintCount(before)).toBeNear(
+			expect(faintCount(before), layout).toBeNear(
 				faintCount(after),
 				Math.max(faintCount(after) * FAINT_SHARE, FAINT_FLOOR),
 			)

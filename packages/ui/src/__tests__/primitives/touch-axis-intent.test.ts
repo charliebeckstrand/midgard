@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { axisIntent, createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 
@@ -35,70 +35,55 @@ describe('axisIntent', () => {
 })
 
 /**
- * The intent of one press, from its start to its end. A finger or a pen waits for the intent of
- * its moves and then keeps it, so a drag that turns along the other axis stays a drag. The drag
- * starts once, and a pan ends the press once. Each other pointer does not pan the page, so it
- * drags from the press.
+ * The gate of one press: a finger or a pen waits for its intent, and the first verdict holds. A
+ * mouse does not scroll the page, so it drags at once, or waits for its own slop.
  */
 describe('createAxisGate', () => {
-	const at = (clientX: number, clientY: number) => ({ clientX, clientY })
+	const at = (pointerType: string) => ({ clientX: 100, clientY: 100, pointerType })
 
-	const handlers = () => ({ start: vi.fn(), pan: vi.fn() })
+	it('holds the first verdict of a finger, so a drag that turns stays a drag', () => {
+		const gate = createAxisGate(at('touch'), 'horizontal')
 
-	it('drags a mouse from the press, and starts nothing at a move', () => {
-		const gate = createAxisGate({ ...at(100, 100), pointerType: 'mouse' }, 'horizontal')
+		expect(gate.read({ x: 105, y: 102 })).toBe('press')
 
-		const on = handlers()
+		expect(gate.read({ x: 112, y: 103 })).toBe('drag')
 
-		expect(gate.intent).toBe('drag')
-
-		expect(gate.drags(at(100, 140), on)).toBe(true)
-
-		expect(on.start).not.toHaveBeenCalled()
-
-		expect(on.pan).not.toHaveBeenCalled()
+		expect(gate.read({ x: 113, y: 160 })).toBe('drag')
 	})
 
-	it.each(['touch', 'pen'])('starts the drag of a %s once, past the slop', (pointerType) => {
-		const gate = createAxisGate({ ...at(100, 100), pointerType }, 'horizontal')
+	it('holds a pan of a finger, so a later move along the axis does not drag', () => {
+		const gate = createAxisGate(at('touch'), 'horizontal')
 
-		const on = handlers()
+		expect(gate.read({ x: 102, y: 115 })).toBe('pan')
 
-		expect(gate.intent).toBe('press')
-
-		expect(gate.drags(at(104, 100), on)).toBe(false)
-
-		expect(on.start).not.toHaveBeenCalled()
-
-		expect(gate.drags(at(120, 104), on)).toBe(true)
-
-		// A drag that turns along the other axis stays a drag.
-		expect(gate.drags(at(122, 160), on)).toBe(true)
-
-		expect(on.start).toHaveBeenCalledOnce()
-
-		expect(on.pan).not.toHaveBeenCalled()
+		expect(gate.read({ x: 160, y: 115 })).toBe('pan')
 	})
 
-	it.each(['touch', 'pen'])('ends the press of a %s that pans, once', (pointerType) => {
-		const gate = createAxisGate({ ...at(100, 100), pointerType }, 'horizontal')
+	it('keeps a pen waiting through a move along the other axis, as a pen may not pan the page', () => {
+		const gate = createAxisGate(at('pen'), 'horizontal')
 
-		const on = handlers()
+		expect(gate.pointer).toBe('pen')
 
-		expect(gate.drags(at(104, 120), on)).toBe(false)
+		expect(gate.read({ x: 102, y: 115 })).toBe('press')
 
-		expect(gate.drags(at(160, 122), on)).toBe(false)
-
-		expect(on.pan).toHaveBeenCalledOnce()
-
-		expect(on.start).not.toHaveBeenCalled()
-
-		expect(gate.intent).toBe('pan')
+		expect(gate.read({ x: 160, y: 115 })).toBe('drag')
 	})
 
-	it('reads the block axis for a vertical drag', () => {
-		const gate = createAxisGate({ ...at(100, 100), pointerType: 'touch' }, 'vertical')
+	it('drags a mouse press at once, and a press of an unknown type as a mouse', () => {
+		expect(createAxisGate(at('mouse'), 'vertical').read({ x: 100, y: 100 })).toBe('drag')
 
-		expect(gate.drags(at(102, 120), handlers())).toBe(true)
+		const unknown = createAxisGate(at(''), 'vertical')
+
+		expect(unknown.pointer).toBe('mouse')
+
+		expect(unknown.read({ x: 100, y: 100 })).toBe('drag')
+	})
+
+	it('keeps a mouse press with a slop waiting through a move along the other axis', () => {
+		const gate = createAxisGate(at('mouse'), 'horizontal', { mouseSlop: 3 })
+
+		expect(gate.read({ x: 100, y: 120 })).toBe('press')
+
+		expect(gate.read({ x: 125, y: 120 })).toBe('drag')
 	})
 })

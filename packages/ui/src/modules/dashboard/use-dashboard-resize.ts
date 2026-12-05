@@ -238,8 +238,14 @@ export function useDashboardResize({
 
 				// A press that is still a tap moves nothing, and a press that pans the
 				// page is not a resize.
-				if (gate !== null && !gate.drags(moveEvent, { start: begin, pan: () => finish(false) })) {
-					return
+				if (gate !== null && releaseCursor === null) {
+					const intent = gate.read({ x: moveEvent.clientX, y: moveEvent.clientY })
+
+					if (intent === 'pan') finish(false)
+
+					if (intent !== 'drag') return
+
+					begin()
 				}
 
 				pointer = { x: moveEvent.clientX, y: moveEvent.clientY }
@@ -304,7 +310,7 @@ export function useDashboardResize({
 			// capture does not change the pan of the page.
 			handle.setPointerCapture(pointerId)
 
-			if (gate === null || gate.intent === 'drag') begin()
+			if (gate === null || gate.read(gate.origin) === 'drag') begin()
 		},
 		[store, canvasRef, press, commitCells, reportResizeStart, reportResizeEnd],
 	)

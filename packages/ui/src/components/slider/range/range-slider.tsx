@@ -100,7 +100,9 @@ export type RangeSliderProps = {
 	 * move for the whole drag. Use this callback to hold expensive work down while
 	 * the drag runs. An arrow-key step has no drag lifecycle, so it fires neither
 	 * callback. A press on stacked thumbs grabs no thumb until the first move gives
-	 * a direction. The start then arrives with that move, not with the press.
+	 * a direction. The start then arrives with that move, not with the press. A
+	 * press of a finger or a pen grabs a thumb when it starts to move along the
+	 * track, or on the release of a tap, so its start arrives then.
 	 */
 	onDragStart?: (thumb: ThumbIndex) => void
 	/**
@@ -154,7 +156,13 @@ const ungated = { checkForDefaultPrevented: false }
  * `false` to clamp each thumb at the other. Each thumb carries `aria-valuemin`/`max`/`now` and a
  * `labels` name, with optional `getValueText` for `aria-valuetext`.
  *
- * The track mirrors in a right-to-left layout, as the native input of `Slider` does. The start
+ * A mouse press moves the nearest thumb to the pointer at once. A finger or a pen waits for
+ * the intent of the press. A press that moves more along the track than across it, past the
+ * slop of a tap, drags the thumb nearest to where it landed. A tap moves the thumb nearest to
+ * where it landed, on the release. A swipe along the block axis scrolls the page, from each part of
+ * the slider, and moves no thumb.
+ *
+ * The track mirrors in a right-to-left layout, as the track of `Slider` does. The start
  * thumb is then on the right, and a pointer press reads the value from the right edge.
  * `ArrowLeft` steps a thumb up, and `ArrowRight` steps it down.
  *

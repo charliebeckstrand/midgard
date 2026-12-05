@@ -36,8 +36,9 @@ export type DashboardResizeHandleProps = {
  * ring stays on screen. The corner takes the pointer only, because the two edges
  * already serve the keyboard. A finger or a pen drags an edge only once it moves
  * along the axis of the edge, so a swipe along the edge scrolls the page. The
- * corner drags along both axes, so it takes each touch. Each edge reports the span on its axis in columns
- * or rows, and the range that the limits of the tile allow.
+ * corner drags along both axes, so it takes each touch. Each edge reports the
+ * span on its axis in columns or rows, and the range that the limits of the
+ * tile allow.
  *
  * @remarks
  * A saved span can be outside the limits, because the saved layout renders as

@@ -2027,7 +2027,12 @@ describe('reference lines that the legend names', () => {
 
 describe('reference value on an axis with no tick labels', () => {
 	/** A short horizontal chart: the category names take the labels, and the value axis draws none. */
-	const short: BarOptions = { orientation: 'horizontal', width: 300, height: 100 }
+	const short: BarOptions = {
+		orientation: 'horizontal',
+		width: 300,
+		height: 100,
+		axes: { priority: 'x' },
+	}
 
 	it('shows the value of an unlabeled rule where its axis draws no tick labels', () => {
 		const { container } = bar({ ...short, reference: [{ value: 55 }] })

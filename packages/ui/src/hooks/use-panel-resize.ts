@@ -538,7 +538,11 @@ export function usePanelResize({
 
 		// A press that is still a tap moves nothing, and a press that pans the page
 		// is not a resize.
-		if (grab.gate && !grab.gate.drags(event, { pan: () => cancel(event) })) return
+		const intent = grab.gate?.read({ x: event.clientX, y: event.clientY }) ?? 'drag'
+
+		if (intent === 'pan') cancel(event)
+
+		if (intent !== 'drag') return
 
 		const at = getCoordinate(event)
 

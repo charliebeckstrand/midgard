@@ -1,70 +1,70 @@
 import type { ScaleStep } from '../../core/density'
-import { defineKata, type VariantProps } from '../../core/recipe'
-import { dan, hannou, kokkaku, sen } from '../kiso'
+import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import { dan, hannou, kokkaku } from '../kiso'
 import { scale, slider } from '../kumi/slider'
 
-const { cursor, disabled } = hannou
-const { ring } = sen
+const { cursor, disabled, drag } = hannou
 
 export { scale }
 
 export const k = defineKata(
 	{
 		extends: slider,
-		/** The native range input. */
+		/**
+		 * The host that takes the pointer. It holds the native input, the track,
+		 * and the thumb. Its content box is the track, and the block padding
+		 * extends the hit area beyond the visible thumb. `--slider-value` (0-100%)
+		 * is set inline.
+		 */
 		base: [
-			// `block`, not the inline box of an input: an inline box sits on a line box
-			// and adds the strut of the line under the track.
-			'block w-full',
-			'appearance-none',
-			'bg-transparent',
+			// The host isolates the layer of the input, so the input is above only
+			// the parts of the slider.
+			'group/slider relative isolate block w-full',
 			...cursor,
-			'outline-none',
-			...disabled.base,
-			// The rings of the thumb, and the native range and the focus outline that
-			// replace them under forced colors.
-			...ring.thumb,
-
-			// --slider-value is set inline (0-100%). The group sets --slider-fill from
-			// the color variant, and --slider-track, which is the same for each color.
-			// A native range runs from the inline start, so the fill does too. The
-			// inset ring of --slider-track-ring is the edge of the whole track.
-			...ring.track,
-			'[--slider-run:to_right] rtl:[--slider-run:to_left]',
-			'[&::-webkit-slider-runnable-track]:w-full',
-			'[&::-webkit-slider-runnable-track]:rounded-full',
-			'[&::-webkit-slider-runnable-track]:bg-[linear-gradient(var(--slider-run),var(--slider-fill)_0,var(--slider-fill)_var(--slider-value,0%),var(--slider-track)_var(--slider-value,0%),var(--slider-track)_100%)]',
-
-			'[&::-webkit-slider-thumb]:appearance-none',
-			'[&::-webkit-slider-thumb]:rounded-full',
-			'[&::-webkit-slider-thumb]:bg-white',
-			'[&::-webkit-slider-thumb]:shadow-sm',
-			'motion-safe:[&::-webkit-slider-thumb]:transition-transform',
-			'hover:not-disabled:[&::-webkit-slider-thumb]:scale-110',
-			'active:not-disabled:[&::-webkit-slider-thumb]:scale-110',
-
-			'[&::-moz-range-track]:w-full',
-			'[&::-moz-range-track]:rounded-full',
-			'[&::-moz-range-track]:bg-[linear-gradient(var(--slider-run),var(--slider-fill)_0,var(--slider-fill)_var(--slider-value,0%),var(--slider-track)_var(--slider-value,0%),var(--slider-track)_100%)]',
-
-			'[&::-moz-range-thumb]:rounded-full',
-			'[&::-moz-range-thumb]:bg-white',
-			'[&::-moz-range-thumb]:border-0',
-			'[&::-moz-range-thumb]:shadow-sm',
-			'motion-safe:[&::-moz-range-thumb]:transition-transform',
-			'hover:not-disabled:[&::-moz-range-thumb]:scale-110',
-			'active:not-disabled:[&::-moz-range-thumb]:scale-110',
-
-			// Each size takes the step of the nearest density scope. The vertical
-			// padding extends the native hit area beyond the visible thumb. A
-			// pseudo-element takes the step of the input, so an explicit `size` on
-			// the input also sizes the track and the thumb. The negative margin
-			// centers the WebKit thumb on its track.
+			'select-none',
+			// The thumb drags along the track, so a finger keeps the pan along the
+			// block axis: a vertical swipe on the slider scrolls the page.
+			...drag.horizontal,
+			// The host dims with the input, also in a disabled `<fieldset>`.
+			disabled.base,
+			disabled.host,
 			dan.space.slider.y,
-			dan.size.slider.input.track,
-			dan.size.slider.input.thumb,
-			dan.space.slider.thumb,
 		],
+		slots: {
+			/**
+			 * The native range input. It takes the keys, the focus, the form value,
+			 * and the semantics. It covers the host above the track and the thumb,
+			 * so a screen reader and a hit test find it where the slider is. The host takes each pointer, because the native
+			 * range of Chromium moves its value on the touch-down of a swipe that
+			 * scrolls the page.
+			 */
+			input:
+				'peer absolute inset-0 z-1 size-full appearance-none opacity-0 outline-none pointer-events-none',
+			// The track is in the flow, so the content box of the host is the track.
+			track: 'relative block w-full',
+			// A native range runs from the inline start, so the fill does too.
+			fill: 'start-0 w-(--slider-value)',
+			/**
+			 * The thumb stays inside the track, as a native thumb does: its start edge
+			 * is at the value, less the same share of its own width. The input before
+			 * it gives its rings: the focus, the invalid state, and their outlines
+			 * under forced colors.
+			 */
+			thumb: [
+				'pointer-events-none',
+				'start-(--slider-value) -translate-x-(--slider-value) rtl:translate-x-(--slider-value)',
+				'peer-enabled:group-hover/slider:scale-110',
+				'peer-enabled:group-active/slider:scale-110',
+				'peer-data-invalid:ring-2',
+				...mode('peer-data-invalid:ring-red-600', 'dark:peer-data-invalid:ring-red-500'),
+				'forced-colors:peer-data-invalid:outline-solid forced-colors:peer-data-invalid:outline-2',
+				'forced-colors:peer-data-invalid:outline-offset-2',
+				'peer-focus-visible:ring-4 peer-focus-visible:ring-focus-600 dark:peer-focus-visible:ring-focus-500',
+				'peer-focus-visible:focus-hue',
+				'forced-colors:peer-focus-visible:outline-solid forced-colors:peer-focus-visible:outline-2',
+				'forced-colors:peer-focus-visible:outline-[Highlight] forced-colors:peer-focus-visible:outline-offset-2',
+			],
+		},
 	},
 	{ skeleton: kokkaku.slider },
 )

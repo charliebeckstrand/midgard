@@ -30,6 +30,8 @@ type Press = {
 	at: number
 	rtl: boolean
 	gate: AxisGate
+	/** Whether the press drags. The drag is `null` when the engine refuses it. */
+	drags: boolean
 	drag: GridColumnDrag | null
 }
 
@@ -114,6 +116,8 @@ export function GridColumnResizeHandle({
 	const [owner] = useState(createPressOwner)
 
 	function startDrag(press: Press) {
+		press.drags = true
+
 		press.drag = resize.startResize(id, press.at, press.rtl)
 	}
 
@@ -140,6 +144,7 @@ export function GridColumnResizeHandle({
 			at: event.clientX,
 			rtl: isRtl(event.currentTarget),
 			gate: createAxisGate(event, 'horizontal'),
+			drags: false,
 			drag: null,
 		}
 
@@ -152,7 +157,7 @@ export function GridColumnResizeHandle({
 		// its release to another element.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
-		if (press.gate.intent === 'drag') startDrag(press)
+		if (press.gate.read(press.gate.origin) === 'drag') startDrag(press)
 	}
 
 	// The release, a cancel, or the loss of the capture ends the press, and the
@@ -181,12 +186,15 @@ export function GridColumnResizeHandle({
 
 		// A press that is still a tap moves nothing, and a press that pans the page
 		// is not a drag.
-		const drags = press.gate.drags(event, {
-			start: () => startDrag(press),
-			pan: () => endPress(event),
-		})
+		if (!press.drags) {
+			const intent = press.gate.read({ x: event.clientX, y: event.clientY })
 
-		if (!drags) return
+			if (intent === 'pan') endPress(event)
+
+			if (intent !== 'drag') return
+
+			startDrag(press)
+		}
 
 		press.drag?.move(event.clientX)
 	}

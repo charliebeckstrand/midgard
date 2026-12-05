@@ -442,6 +442,19 @@ export function useResizablePanel({
 			reportResizeStart(handleIndex)
 		}
 
+		// Whether the press drags at this move. A press that waits starts the drag
+		// at its first move along the axis, and the pan of a finger ends the press.
+		const drags = (event: PointerEvent) => {
+			if (started) return true
+
+			const intent = gate.read({ x: event.clientX, y: event.clientY })
+
+			if (intent === 'drag') begin()
+			else if (intent === 'pan') onUp()
+
+			return started
+		}
+
 		// Pointermove can outpace the frame rate (coalesced move bursts), and each
 		// event would otherwise commit React state + fire onSizesChange, forcing a
 		// synchronous layout per event. Coalesce to one commit per frame: stash the
@@ -474,7 +487,7 @@ export function useResizablePanel({
 
 			// A press that is still a tap moves nothing, and a press that pans the
 			// page is not a drag.
-			if (!gate.drags(event, { start: begin, pan: onUp })) return
+			if (!drags(event)) return
 
 			const pos = drag.orientation === 'horizontal' ? event.clientX : event.clientY
 
@@ -554,7 +567,7 @@ export function useResizablePanel({
 			if (started) reportResizeEnd(handleIndex)
 		}
 
-		if (gate.intent === 'drag') begin()
+		if (gate.read(gate.origin) === 'drag') begin()
 	})
 
 	// Clean up document listeners on unmount.

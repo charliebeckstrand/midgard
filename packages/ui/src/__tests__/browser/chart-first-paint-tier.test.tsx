@@ -59,7 +59,9 @@ function regionChart(aspectRatio?: '4/1' | false) {
 /**
  * A chart at the default ratio, with a title and a legend. The ratio box less
  * the header and the legend row gives the plot height, so the chart is spark
- * below 313 px wide by its height, and below 160 px by its width.
+ * below 313 px wide by its height, and below 160 px by its width. The tier
+ * reads the box at the floor of the width on the ladder, so the spark edge
+ * moves up to the next step, 320 px.
  */
 const chart = (
 	<BarChart
@@ -106,9 +108,11 @@ describe('chart first paint tier (real browser)', () => {
 	it.each([
 		{ width: 140, tier: 'spark' },
 		{ width: 280, tier: 'spark' },
+		// Spark by its height at the floor of the width (288 px).
+		{ width: 313, tier: 'spark' },
 		// The two whole widths at the edge: the query and the measure take the same step.
-		{ width: 312, tier: 'spark' },
-		{ width: 313, tier: 'compact' },
+		{ width: 319, tier: 'spark' },
+		{ width: 320, tier: 'compact' },
 		{ width: 330, tier: 'compact' },
 		{ width: 640, tier: 'standard' },
 	])(

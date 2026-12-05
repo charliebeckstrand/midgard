@@ -18,7 +18,7 @@ import {
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
-	type oneAxisOrder,
+	type labelSurvivor,
 	rowLabels,
 	showsLabels,
 } from '../chart-label-fit'
@@ -134,7 +134,16 @@ export type HeatmapText = { rows: ChartTextCut; columns: ChartTextCut }
  *
  * @internal
  */
-export type HeatmapBox = { width: number; height: number; axes: boolean }
+export type HeatmapBox = {
+	width: number
+	height: number
+	axes: boolean
+	/**
+	 * The box that the label fits read: the box at the floor of the width on the
+	 * ladder of the chart widths. Absent, the fits read the box itself.
+	 */
+	fit?: { width: number; height: number }
+}
 
 /**
  * The plane of a heatmap in one box: the plot, the band scales of the columns
@@ -154,9 +163,8 @@ export type HeatmapPlane = {
 
 /**
  * The plane of a heatmap in a box. The labels of both axes draw where both
- * fit ({@link labelFit}). Else one axis shows its labels alone, in the order
- * of {@link oneAxisOrder}: a name axis first, else the axis whose labels take
- * room from the longer side of the plot. The axis that shows no labels gives
+ * fit ({@link labelFit}). Else the {@link labelSurvivor} shows its labels
+ * alone: an ordered axis, else the rows. The axis that shows no labels gives
  * its room to the plot. The measured chart calls it with the measured box,
  * and the prepaint calls it with each box of its step search, so the two draw
  * from one rule.
@@ -167,9 +175,8 @@ export type HeatmapPlane = {
 export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapBox): HeatmapPlane {
 	if (!box.axes) return labeledPlane(grid, text, box, 'none')
 
-	// A row of labels takes height, and a gutter takes width.
 	return labelLayout(
-		{ kinds: grid.kinds, sides: { x: box.height, y: box.width } },
+		{ kinds: grid.kinds },
 		(labeled) => labeledPlane(grid, text, box, labeled),
 		({ fits }) => ({ x: fits.x !== undefined, y: fits.y !== undefined }),
 	)
@@ -185,9 +192,13 @@ export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapB
 function labeledPlane(
 	grid: HeatmapGrid,
 	text: HeatmapText,
-	{ width, height }: Pick<HeatmapBox, 'width' | 'height'>,
+	{ width, height, fit = { width, height } }: Pick<HeatmapBox, 'width' | 'height' | 'fit'>,
 	labeled: ChartLabelAxes,
 ): HeatmapPlane {
+	// The labels fit the box of the fit, so they change only at a step of the
+	// ladder. The cells take the whole box.
+	const slack = { x: Math.max(0, width - fit.width), y: Math.max(0, height - fit.height) }
+
 	const showX = showsLabels(labeled, 'x')
 
 	const showY = showsLabels(labeled, 'y')
@@ -206,8 +217,8 @@ function labeledPlane(
 				{
 					kind: grid.kinds.y,
 					labels: grid.rows,
-					length: plotHeight,
-					across: gutterLabelRoom(width),
+					length: Math.max(0, plotHeight - slack.y),
+					across: gutterLabelRoom(fit.width),
 				},
 				text.rows,
 			)
@@ -235,14 +246,29 @@ function labeledPlane(
 
 	// An ordered label at the edge of the box starts or ends at its tick, so the
 	// labels thin until they clear each other in their row.
-	const row = showX
+	// The step of the labels clears at the plot of the box of the fit, and the
+	// labels then place at the plot.
+	const fitWidth = Math.max(0, plot.width - slack.x)
+
+	const fitRow = showX
 		? rowLabels(
-				categoryTicks(grid.columns, xBand),
-				labelFit({ kind: grid.kinds.x, labels: grid.columns, length: plot.width }, text.columns),
+				categoryTicks(
+					grid.columns,
+					bandScale({
+						count: grid.columns.length,
+						range: [plot.x, plot.x + fitWidth],
+						padding: 0,
+					}),
+				),
+				labelFit({ kind: grid.kinds.x, labels: grid.columns, length: fitWidth }, text.columns),
 				grid.kinds.x,
 				text.columns,
-				width,
+				fit.width,
 			)
+		: undefined
+
+	const row = fitRow
+		? rowLabels(categoryTicks(grid.columns, xBand), fitRow.fit, grid.kinds.x, text.columns, width)
 		: undefined
 
 	const xFit = row?.fit

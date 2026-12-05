@@ -30,8 +30,10 @@ type Grab = {
 	width: number
 	/** `1` where a move to the right widens the rail, and `-1` in a right-to-left layout. */
 	sign: 1 | -1
-	/** Whether the press is a drag yet. A finger or a pen drags only when it moves along the x axis. */
+	/** The intent of the press. A finger or a pen drags only when it moves along the x axis. */
 	gate: AxisGate
+	/** Whether the press drags. */
+	drags: boolean
 }
 
 /** Props for {@link PdfViewerRailHandle}. @internal */
@@ -127,11 +129,14 @@ export function PdfViewerRailHandle({
 
 		const gate = createAxisGate(event, 'horizontal')
 
+		const drags = gate.read(gate.origin) === 'drag'
+
 		grab.current = {
 			at: event.clientX,
 			width,
 			sign: isRtl(event.currentTarget) ? -1 : 1,
 			gate,
+			drags,
 		}
 
 		// Capture holds the handle as the pointer target for the whole press, so the moves
@@ -140,7 +145,7 @@ export function PdfViewerRailHandle({
 		// that leaves the thin handle first would send its release to another element.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
-		if (gate.intent === 'drag') setDragging(true)
+		if (drags) setDragging(true)
 	}
 
 	// The release, a cancel, or the loss of the capture ends the press. Only a drag gives its width
@@ -154,7 +159,7 @@ export function PdfViewerRailHandle({
 
 		grab.current = null
 
-		if (start.gate.intent !== 'drag') return
+		if (!start.drags) return
 
 		onWidthCommit(width)
 
@@ -167,8 +172,16 @@ export function PdfViewerRailHandle({
 		if (start === null || !press.owns(event)) return
 
 		// A press that is still a tap moves nothing, and a press that pans the page is not a drag.
-		if (!start.gate.drags(event, { start: () => setDragging(true), pan: () => endPress(event) })) {
-			return
+		if (!start.drags) {
+			const intent = start.gate.read({ x: event.clientX, y: event.clientY })
+
+			if (intent === 'pan') endPress(event)
+
+			if (intent !== 'drag') return
+
+			start.drags = true
+
+			setDragging(true)
 		}
 
 		if (Math.abs(event.clientX - start.at) > TOUCH_TAP_THRESHOLD) dragged.current = true

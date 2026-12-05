@@ -43,10 +43,16 @@ import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
-import { COMPACT_WIDTH, chartPolicy, findStepWidth, SPARK_HEIGHT } from '../engine/chart-tier'
+import {
+	COMPACT_WIDTH,
+	chartPolicy,
+	findStepWidth,
+	SPARK_HEIGHT,
+	SPARK_WIDTH,
+} from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
-import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
+import { type ChartFrameBox, ladderBox } from '../engine/use-chart-frame-sizing'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
 import {
@@ -231,8 +237,11 @@ export type HeatmapSides = {
 /**
  * The prepaint scenes of a heatmap: the plane at each size of the plot, with
  * the axes on the framed side where `axes` draw them, and with none on the
- * spark side. The framed side shows only at the spark width or wider, so a
- * narrower box draws no labels there, and takes no steps of its own.
+ * spark side. The framed side shows only where the chart is at the spark width
+ * or wider. A side rail then takes a part of that width, so the plot of the
+ * framed side can be narrower than the spark width of the chart. It is never
+ * narrower than {@link SPARK_WIDTH}, so a narrower plot draws no labels there,
+ * and takes no steps of its own.
  *
  * @internal
  */
@@ -251,7 +260,8 @@ function heatmapSides(
 					heatmapPlane(content.grid, content.text, {
 						width,
 						height,
-						axes: content.axes && !spark && width >= sparkWidth,
+						fit: ladderBox(sizing, width, height),
+						axes: content.axes && !spark && width >= SPARK_WIDTH,
 					}),
 			},
 			content,
@@ -327,7 +337,8 @@ export function useHeatmapChart<T>(
 	// the plot could drop to spark, shed the rail, grow back, and show the rail
 	// again, with no end. The tier and the rail therefore read the box that the
 	// chart owns before the rail takes its share: the whole width, and the height
-	// that the ratio or the free-form box gives it.
+	// that the ratio or the free-form box gives it. The tier reads that box at
+	// the floor of its width on the ladder ({@link ladderBox}).
 	const boxHeight = resolveBoxHeight(sizing, containerWidth, containerHeight, frameHeight)
 
 	// Spark strips the heatmap to its bare cells: the frame drops the labels, the
@@ -336,13 +347,18 @@ export function useHeatmapChart<T>(
 	// axis, so the tick budget of the policy does not apply. Before the box has a
 	// width, the tier stays open, so the rail keeps its place for the first
 	// measure of the plot.
-	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight).tier : undefined
+	const tierBox = ladderBox(sizing, containerWidth, boxHeight, width)
+
+	const tier = containerWidth > 0 ? chartPolicy(tierBox.width, tierBox.height).tier : undefined
 
 	// Before the box has a width, the frame paints the chrome of both sides of the
 	// spark width, and a container query shows one. A box whose height also waits
 	// for the measure reads as spark at each width, so it gets no spark width.
-	const isSparkAt = (chartWidth: number) =>
-		chartPolicy(chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0)).tier === 'spark'
+	const isSparkAt = (chartWidth: number) => {
+		const box = ladderBox(sizing, chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0), width)
+
+		return chartPolicy(box.width, box.height).tier === 'spark'
+	}
 
 	const sparkWidth = tier === undefined ? findStepWidth(isSparkAt) : undefined
 
@@ -377,11 +393,14 @@ export function useHeatmapChart<T>(
 	// at. A label wider than its room is cut with an ellipsis. The tooltip and
 	// the data table show the full label. A row name cuts to the room of the
 	// gutter ({@link gutterLabelRoom}), so the measure gives its cut.
+	// The labels fit the box at the floor of the width on the ladder.
+	const fit = ladderBox(sizing, frameWidth, frameHeight, width)
+
 	const rowText = useChartTextWidth(
 		drawAxes ? matrix.rows : NO_LABELS,
 		TICK_TEXT_STYLE,
 		LABEL_CHAR_WIDTH,
-		gutterLabelRoom(frameWidth),
+		gutterLabelRoom(fit.width),
 	)
 
 	const columnText = useChartTextWidth(
@@ -399,8 +418,14 @@ export function useHeatmapChart<T>(
 	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
 	// memos below, which key off it.
 	const plane = useMemo(
-		() => heatmapPlane(matrix, text, { width: frameWidth, height: frameHeight, axes: drawAxes }),
-		[matrix, text, frameWidth, frameHeight, drawAxes],
+		() =>
+			heatmapPlane(matrix, text, {
+				width: frameWidth,
+				height: frameHeight,
+				fit: { width: fit.width, height: fit.height },
+				axes: drawAxes,
+			}),
+		[matrix, text, frameWidth, frameHeight, fit.width, fit.height, drawAxes],
 	)
 
 	const { plot, xBand, yBand } = plane

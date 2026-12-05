@@ -5,8 +5,9 @@ import { allBySlot, getSlot, renderUI } from '../helpers'
 import { press } from './helpers/drag'
 
 /**
- * A pointer on a read-only RangeSlider. The press focuses the nearest thumb, as on a live slider,
- * but the press and the drag change no value and start no drag.
+ * A mouse on a read-only RangeSlider. The press focuses the nearest thumb, as on a live slider,
+ * but the press and the drag change no value and start no drag. A finger focuses the thumb at the
+ * start of a drag or at the release of a tap (`coarse/range-slider-touch.test.tsx`).
  *
  * The file runs in the real browser, so the drag goes through the real mouse and pointer capture.
  */

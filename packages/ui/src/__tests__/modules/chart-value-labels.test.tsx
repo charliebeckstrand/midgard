@@ -4,6 +4,7 @@ import { AreaChart } from '../../modules/chart/area-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { allBySlot, bySlot, fireEvent, renderUI } from '../helpers'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 describe('LineChart value labels', () => {
 	it('keeps each label node through a resize', () => {
@@ -194,7 +195,16 @@ describe('LineChart value labels at the axis floor', () => {
 				(line) => Number(line.getAttribute('y1')),
 			)
 
-			expect(Math.max(...grid)).toBe(rule)
+			// A short axis thins its ticks from zero, so the floor can lie between
+			// two kept ticks. It then lies a whole tick step under the lowest
+			// gridline, at least half the gap of two gridlines, not a few px.
+			const lowest = Math.max(...grid)
+
+			const sorted = [...grid].sort((a, b) => a - b)
+
+			const gap = Math.min(...sorted.slice(1).map((y, index) => y - (sorted[index] as number)))
+
+			if (lowest !== rule) expect(rule - lowest).toBeGreaterThanOrEqual(gap / 2 - FLOAT)
 
 			const drawn = allBySlot(container, 'chart-value-label').map((node) => node.textContent)
 

@@ -52,9 +52,12 @@ const area = [
 	dan.size.colorPanel.area,
 ]
 
-// The track dims through its native range input (`disabled.host`).
+// The track dims through its native range input (`disabled.host`). It drags
+// along the inline axis only, so a vertical swipe on it scrolls the page
+// (`hannou.drag`). The area drags along both axes, so it takes `touch-none`.
 const track = [
-	'relative w-full cursor-pointer touch-none',
+	'relative w-full cursor-pointer',
+	...hannou.drag.horizontal,
 	'forced-color-adjust-none',
 	rounded.full,
 	...focus.outline,

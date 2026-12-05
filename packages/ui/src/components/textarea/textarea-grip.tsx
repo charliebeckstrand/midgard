@@ -86,7 +86,11 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 
 		live.current = listening
 
+		let started = false
+
 		const begin = () => {
+			started = true
+
 			// The resize cursor stays on the page for the whole drag, as the cursor of
 			// the native grip does.
 			signal.addEventListener('abort', holdDragCursor(vertical ? 'ns-resize' : 'ew-resize'))
@@ -100,12 +104,21 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 			press.release()
 		}
 
-		const move = (moveEvent: globalThis.PointerEvent) => {
-			if (!press.owns(moveEvent)) return
+		// Whether the press drags at this move. A press that is still a tap moves
+		// nothing, and a press that pans the page is not a drag.
+		const drags = (moveEvent: globalThis.PointerEvent) => {
+			if (started) return true
 
-			// A press that is still a tap moves nothing, and a press that pans the page
-			// is not a drag.
-			if (!gate.drags(moveEvent, { start: begin, pan: stop })) return
+			const intent = gate.read({ x: moveEvent.clientX, y: moveEvent.clientY })
+
+			if (intent === 'drag') begin()
+			else if (intent === 'pan') stop()
+
+			return started
+		}
+
+		const move = (moveEvent: globalThis.PointerEvent) => {
+			if (!press.owns(moveEvent) || !drags(moveEvent)) return
 
 			const travel = sign * ((vertical ? moveEvent.clientY : moveEvent.clientX) - origin)
 
@@ -127,7 +140,7 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 		// decides would otherwise send its release to another element.
 		grip.setPointerCapture(pointerId)
 
-		if (gate.intent === 'drag') begin()
+		if (gate.read(gate.origin) === 'drag') begin()
 	}
 
 	return (

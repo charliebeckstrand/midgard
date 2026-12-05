@@ -284,8 +284,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// switch and each axis's domain, formatter, title, and grid participation.
 	const { draw, config: axesConfig } = useMemo(() => resolveAxes(heldAxes), [heldAxes])
 
-	// The scatter reads the intrinsic tier from its measured box, as a cartesian
-	// chart does: the `data-tier` styling hook, the legend's row cap, and the
+	// The scatter reads the intrinsic tier from its measured box at the floor of
+	// its width on the ladder, as a cartesian chart does: the `data-tier` styling hook, the legend's row cap, and the
 	// tick budget and number format of both value axes. The density target
 	// caps the tick target, and a short box lowers it. A live ratio carries on the
 	// figure, so a definite-height parent clamps the whole chart, unless a side
