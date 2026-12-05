@@ -130,4 +130,26 @@ describe('the halo focus ring (real Motion)', () => {
 
 		await expect.poll(() => hueTurn(cursor)?.startTime).toBe(0)
 	})
+	it('turns the ring of each new roved row in the phase of the document at once', async () => {
+		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+
+		renderUI(
+			<UIProvider>
+				<div data-testid="row" className={focus.cursor.join(' ')} />
+			</UIProvider>,
+		)
+
+		await nextPaint()
+
+		const row = screen.getByTestId('row')
+
+		// A list that roves with `aria-activedescendant` moves no focus. The
+		// `animationstart` of the new ring comes a frame later, so the move of
+		// `data-active` itself puts the turn in phase, before the next frame.
+		row.setAttribute('data-active', '')
+
+		await Promise.resolve()
+
+		expect(hueTurn(row)?.startTime).toBe(0)
+	})
 })

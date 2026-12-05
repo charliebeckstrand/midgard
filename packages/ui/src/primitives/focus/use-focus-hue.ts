@@ -18,18 +18,31 @@ function listen(doc: Document): () => void {
 	// row or the frame of a field.
 	const handleFocusIn = () => alignHue(doc.documentElement)
 
-	// A ring that no focus moves, such as the cursor of a list, also turns its
-	// hue in phase with each other ring.
+	// Each other ring that no focus moves, such as a ring that a row mounts
+	// with, also turns its hue in phase with each other ring.
 	const handleAnimationStart = (event: AnimationEvent) => {
 		if (event.animationName === 'focus-hue' && event.target instanceof Element)
 			alignHue(event.target)
 	}
 
+	// A list that roves with `aria-activedescendant` moves no focus. Its roved
+	// row (`data-active`) paints the ring, so the move of the attribute puts the
+	// turn of the new row in phase before the next frame.
+	const rove = new MutationObserver((records) => {
+		for (const { target } of records) {
+			if (target instanceof Element && target.hasAttribute('data-active')) alignHue(target)
+		}
+	})
+
 	doc.addEventListener('focusin', handleFocusIn)
 
 	doc.addEventListener('animationstart', handleAnimationStart, true)
 
+	rove.observe(doc.documentElement, { subtree: true, attributeFilter: ['data-active'] })
+
 	return () => {
+		rove.disconnect()
+
 		doc.removeEventListener('focusin', handleFocusIn)
 
 		doc.removeEventListener('animationstart', handleAnimationStart, true)
@@ -39,8 +52,8 @@ function listen(doc: Document): () => void {
 /**
  * Keeps the hue of each focus ring of the document in phase with each other
  * ring, under the `halo` Focus setting (`alignHue`). Each ring paints itself
- * in CSS, and the focus ring moves at once to the element that takes the
- * focus.
+ * in CSS. A new focus, and a new roved row (`data-active`), put the turn of
+ * their ring in phase before the next frame.
  *
  * The root `UIProvider` calls it. A document has one set of listeners, also
  * when more than one root calls it.
