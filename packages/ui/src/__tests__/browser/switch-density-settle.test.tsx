@@ -8,8 +8,9 @@ import { getSlot, present, renderUI } from '../helpers'
  *
  * The checked thumb took a stepped `inset-inline-start`, and the thumb transitions that property.
  * A change of density changed the offset, so the thumb slid to its new place over the transition
- * while the track took its new width at once. The thumb now moves by a translate of its own width,
- * which is the same value at each step, so a change of density starts no transition.
+ * while the track took its new width at once. The thumb is now a `Mark` in the box of its stop,
+ * and the stops take the step with the track. A Mark moves only when its stop changes, so a
+ * change of density moves the thumb with its track.
  *
  * Rides the real browser because the claim is a computed one: jsdom loads no stylesheet.
  */

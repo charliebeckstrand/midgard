@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, ComponentProps } from 'react'
+import { type ChangeEvent, type ComponentProps, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -9,10 +9,12 @@ import { useControllableFlag } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
+import { Mark, MarkScope } from '../../primitives/mark'
 import { TouchTarget } from '../../primitives/touch'
 import { k, type SwitchVariants } from '../../recipes/kata/switch'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
+import { useSwitchDrag } from './use-switch-drag'
 
 /** Props for {@link Switch}: the recipe `color` and the `size` step, an input `ref`, and native `<input>` attributes minus `type`/`size`. */
 export type SwitchProps = SwitchVariants & {
@@ -35,6 +37,16 @@ export type SwitchProps = SwitchVariants & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * Whether the thumb moves: it travels to the other end of the track, and
+	 * from the pointer to its stop after a drag. Set `false` to paint it at its
+	 * stop with no motion. Under reduced motion, or with the Mark motion setting
+	 * `'reduced'` of `AppearanceProvider`, it fades to its stop and does not
+	 * travel.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'defaultChecked' | 'readOnly'>
 
 /**
@@ -49,6 +61,12 @@ export type SwitchProps = SwitchVariants & {
  * at the minimums of `TouchTarget`, 24 px on a fine pointer and 44 px on a
  * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
  * after the label of the enclosing Field, and it wins over `aria-label`.
+ *
+ * The thumb is a `Mark` at the stop of the state. A press that moves across
+ * the track drags the thumb, and the release sets the state of the end that
+ * the thumb is nearer to. The change fires as a click of the input, so
+ * `onClick` and `onChange` see it as they see a click. A press that moves
+ * less is a click. A swipe along the block axis scrolls the page.
  */
 export function Switch({
 	className,
@@ -65,6 +83,7 @@ export function Switch({
 	checked,
 	defaultChecked,
 	onChange,
+	animate = true,
 	ref,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -94,7 +113,9 @@ export function Switch({
 	// mirror the reverted value into the owned aria state.
 	const resetRef = useFormResetSync(!controlled, (input) => setOn(input.checked))
 
-	const setRef = useComposedRefs(resetRef, ref)
+	const inputRef = useRef<HTMLInputElement>(null)
+
+	const setRef = useComposedRefs(resetRef, inputRef, ref)
 
 	const {
 		id: resolvedId,
@@ -116,6 +137,18 @@ export function Switch({
 	})
 
 	const scope = useControlScope(name, resolvedId)
+
+	// A drag sets its end through a click of the input, so the change is the
+	// change of a click: the read-only undo, a canceled click, and the bound
+	// field each apply.
+	const { markRef, markKey, handlers } = useSwitchDrag({
+		stop: on ? 1 : 0,
+		stops: 2,
+		live: !resolvedDisabled && !resolvedReadOnly,
+		onDrop: (stop) => {
+			if (stop !== (on ? 1 : 0)) inputRef.current?.click()
+		},
+	})
 
 	// A read-only switch undoes the toggle and does not call the resolved handler.
 	// The write goes through the setter, so the change tracker of React keeps the
@@ -143,9 +176,13 @@ export function Switch({
 			data-slot="control"
 			data-density={size}
 			data-disabled={dataAttr(resolvedDisabled)}
+			// The input takes each press and key, so the label is the group of the
+			// two stops (`Mark`).
+			data-mark-group=""
 			hidden={hidden}
 			style={style}
 			className={cn(k({ color }).base, className)}
+			{...handlers}
 		>
 			<TouchTarget>
 				<input
@@ -170,7 +207,24 @@ export function Switch({
 					{...validation}
 					className={k().input}
 				/>
-				<span data-slot="switch-thumb" aria-hidden="true" className={k().thumb} />
+				<MarkScope orientation="horizontal" animate={animate}>
+					<span data-slot="switch-stops" className={k().stops.base}>
+						{[false, true].map((at) => (
+							<span key={String(at)} className={k().stops.stop}>
+								{on === at && (
+									<Mark
+										key={markKey}
+										ref={markRef}
+										data-slot="switch-thumb"
+										aria-hidden="true"
+										data-checked={dataAttr(at)}
+										className={k().thumb}
+									/>
+								)}
+							</span>
+						))}
+					</span>
+				</MarkScope>
 			</TouchTarget>
 		</label>
 	)
