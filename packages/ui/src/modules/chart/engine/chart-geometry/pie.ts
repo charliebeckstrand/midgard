@@ -447,7 +447,7 @@ export const CALLOUT_LEADER = 14
 export const CALLOUT_NUB = 10
 
 /** The constant gap between a leader's end and its label text. @internal */
-export const CALLOUT_GAP = 6
+export const CALLOUT_TEXT_GAP = 6
 
 /** The minimum vertical spacing between stacked callout labels. @internal */
 export const CALLOUT_LINE = 15
@@ -700,7 +700,7 @@ export function pieCallouts(
 					...moved.points,
 					`${nubX},${y}`,
 				].join(' '),
-				x: nubX + CALLOUT_GAP * dir,
+				x: nubX + CALLOUT_TEXT_GAP * dir,
 				y,
 				anchor: dir > 0 ? ('start' as const) : ('end' as const),
 			}
@@ -828,7 +828,7 @@ function sideReach(side: FitCallout[], radius: number, pushed: Float64Array): nu
 			spanHalfWidth(circle, from - CALLOUT_LINE / 2, to + CALLOUT_LINE / 2),
 		)
 
-		reach = Math.max(reach, nub + CALLOUT_GAP + width)
+		reach = Math.max(reach, nub + CALLOUT_TEXT_GAP + width)
 	}
 
 	return reach
@@ -874,7 +874,7 @@ export function pieCalloutFit({
 	if (angles.length < 2) {
 		const widest = texts.reduce((max, text) => Math.max(max, textWidth(text)), 0)
 
-		const radius = frameWidth / 2 - CALLOUT_LEADER - CALLOUT_NUB - CALLOUT_GAP - widest
+		const radius = frameWidth / 2 - CALLOUT_LEADER - CALLOUT_NUB - CALLOUT_TEXT_GAP - widest
 
 		return { radius: clamp(radius, 0, cap), cx: frameWidth / 2 }
 	}
