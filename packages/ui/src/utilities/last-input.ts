@@ -3,7 +3,7 @@ let current: string | null = null
 
 /**
  * The event of the last press or key on the page, or `null` before the first
- * one and after a step of the history.
+ * one and after a scroll of the wheel.
  */
 let currentEvent: Event | null = null
 
@@ -37,11 +37,13 @@ function recordClick(event: MouseEvent) {
 	if (event.detail === 0) currentEvent = event
 }
 
-/** Forgets the event of the last input: the history moved, not the reader on the page. */
-function recordHistory() {
+/**
+ * Forgets the event of the last input: a wheel scrolls the page, and acts on
+ * no control. A change that the scroll makes, such as a new current page of
+ * a document, is then not an action of the press before it.
+ */
+function recordWheel() {
 	currentEvent = null
-
-	held = false
 }
 
 /**
@@ -66,7 +68,7 @@ function watchInput() {
 
 	window.addEventListener('click', recordClick, options)
 
-	window.addEventListener('popstate', recordHistory, options)
+	window.addEventListener('wheel', recordWheel, options)
 }
 
 watchInput()
@@ -84,8 +86,8 @@ export function lastInput(): string | null {
 /**
  * The event of the last press or key on the page, and whether its press is
  * still down. A click with no press, such as `Enter` on a link, is a key
- * input. The event is `null` before the first input, and after a step of the
- * history (`popstate`).
+ * input. The event is `null` before the first input, and after a scroll of the
+ * wheel.
  *
  * @internal
  */

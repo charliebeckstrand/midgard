@@ -65,19 +65,20 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * @remarks The mark moves only when the reader changes the active item: when
  * a mark of its {@link MarkScope} leaves and this mark arrives in the same
  * commit, and the last press or key of the reader was in the group of the two
- * items. The group is the nearest element that holds the two items, or the
- * nearest element around it with `data-mark-group`. A host gives its root
- * `data-mark-group` when its controls move the mark from outside the items,
- * such as the Next button of a pagination. A change that the page makes, such
- * as a new route from a search, a link outside the group, or a step of the
- * history, paints the mark at its new item at once. Each press or key moves
- * the mark one time, so a later change with no new input, such as a scroll,
- * also paints at once. A press that is still down, such as a drag across the
- * items, moves it at each change. The mark then travels from the box of the mark that
- * left, and fits the shape of its item.
+ * items. It then travels from the box of the mark that left, and fits the
+ * shape of its item.
  * It stretches a little at the middle of the travel, to at most a tenth longer
  * than the longer of the two boxes, and arrives at the size of its item in the
  * same motion. A far travel takes more time, so it glides.
+ * The group is the nearest element that holds the two items, or the
+ * nearest element around it with `data-mark-group`. A host gives its root
+ * `data-mark-group` when its controls move the mark from outside the items,
+ * such as the Next button of a pagination. A change that the page makes, such
+ * as a new route from a search, or a link outside the group, paints the mark
+ * at its new item at once. Each press or key moves the mark one time, so a
+ * later change with no new input, such as a step of the history or a scroll,
+ * also paints at once. A press that is still down, such as a drag across the
+ * items, moves it at each change.
  * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
  * on its item. Under reduced motion, in a scope with `animate` off, or with

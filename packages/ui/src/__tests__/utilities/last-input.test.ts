@@ -71,11 +71,11 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent().event).toBe(activation)
 	})
 
-	it('forgets the input on a step of the history', () => {
+	it('forgets the input on a scroll of the wheel', () => {
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
 
-		window.dispatchEvent(new PopStateEvent('popstate'))
+		document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))
 
-		expect(lastInputEvent()).toEqual({ event: null, held: false })
+		expect(lastInputEvent().event).toBeNull()
 	})
 })

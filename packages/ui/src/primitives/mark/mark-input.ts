@@ -6,11 +6,12 @@ const spent = new WeakMap<object, Event>()
 /**
  * Whether the last press or key of the reader acted on `group`, so that a
  * mark of `scope` travels. The target of the input must be in the group. A
- * change that the page makes, such as a new route from a search, a link
- * outside the group, or a step of the history, is not an action on the group.
+ * change that the page makes, such as a new route from a search, or a link
+ * outside the group, is not an action on the group.
  *
  * Each input moves the marks of a scope one time, so a later change with no
- * new input, such as a scroll that changes the current page, paints at once.
+ * new input, such as a step of the history, paints at once. A scroll of the
+ * wheel forgets the input (`lastInputEvent`).
  * A press that is still down moves them again, as a drag across the items
  * does.
  *
