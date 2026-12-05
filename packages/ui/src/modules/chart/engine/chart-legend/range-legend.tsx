@@ -620,9 +620,9 @@ export function RangeLegend({
 
 	// Whether a move reads the bar. A move of a mouse reads at once, and so does
 	// the hover of a pen. A press of a finger or a pen reads on only once its
-	// gate (`createAxisGate`) gives a drag along the bar. A move across the bar
-	// is the pan of the page, so the reading ends, and the press reads nothing
-	// more.
+	// gate (`createAxisGate`) gives a drag along the bar. A move of a finger
+	// across the bar is the pan of the page, so the reading ends, and the press
+	// reads nothing more.
 	const movesRead = (event: PointerEvent<HTMLDivElement>): boolean => {
 		const press = pressRef.current
 

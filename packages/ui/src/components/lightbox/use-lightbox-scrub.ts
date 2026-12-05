@@ -83,9 +83,10 @@ function nearest(centers: readonly number[], x: number): number {
  * A finger or a pen follows the one-axis touch rule. The row keeps the pans
  * along the block axis (`hannou.drag.horizontal`), and the press starts a
  * scrub only when its gate (`createAxisGate`) gives a drag along the line,
- * past the slop of a tap, so that the browser decides first. A finger or a pen that moves more
- * across the line pans, so the press ends. A mouse does not pan, so its press
- * scrubs past the threshold of a swipe in any direction.
+ * past the slop of a tap, so that the browser decides first. A finger that
+ * moves more across the line pans, so the press ends. A pen that moves across
+ * the line keeps its wait. A mouse does not pan, so its press scrubs past the
+ * threshold of a swipe in any direction.
  *
  * The scrub reads the layout of the row once, when it starts, and the row does
  * not scroll to the current thumbnail while it runs. A thumbnail thus stays

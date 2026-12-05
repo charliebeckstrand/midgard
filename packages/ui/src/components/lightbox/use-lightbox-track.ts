@@ -106,10 +106,11 @@ export type LightboxTrack = {
 	 * The pointer handlers of a control that a swipe along the line moves the
 	 * track from, such as the pill of the step buttons. A press on the control
 	 * takes the track only when it drags along the line (see `controlIntent`),
-	 * so a press that does not travel stays the press of the control. A finger or a
-	 * pen that moves more across the line ends the press, as the one-axis touch
-	 * rule does where the browser pans. The modal overlay of the viewer takes
-	 * each pan of the page, so here the press only ends.
+	 * so a press that does not travel stays the press of the control. A finger
+	 * that moves more across the line ends the press, as the one-axis touch rule
+	 * does where the browser pans. The modal overlay of the viewer takes each pan
+	 * of the page, so here the press only ends. A pen that moves across the line
+	 * keeps its wait.
 	 */
 	controlHandlers: LightboxPointerHandlers
 }
@@ -646,8 +647,8 @@ export function useLightboxTrack(
 	// A press with an intent (see `resolveIntent`) starts a swipe along the line or
 	// up and down. It reads the layout once, here, and never during the moves.
 	const begin = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
-		// A finger or a pen on a control that moves more across the line is a pan of
-		// the browser, so the press ends, and the control keeps no press.
+		// A finger on a control that moves more across the line is a pan of the
+		// browser, so the press ends, and the control keeps no press.
 		if (current.along && controlIntent(current, event) === 'pan') {
 			abandon()
 

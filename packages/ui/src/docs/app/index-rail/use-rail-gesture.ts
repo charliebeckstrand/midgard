@@ -82,10 +82,11 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  *
  * A finger or a pen follows the one-axis touch rule. The track keeps the pans
  * along the inline axis (`hannou.drag.vertical`), and the slide starts only
- * when its gate (`createAxisGate`) gives a drag along the rail. Until then, the press keeps
- * the entry that it selected. A press that moves more across the rail is a
- * pan of the browser, so the gesture ends. A mouse does not pan, so it slides
- * from its first move.
+ * when its gate (`createAxisGate`) gives a drag along the rail. Until then,
+ * the press keeps the entry that it selected. A finger that moves more across
+ * the rail is a pan of the browser, so the gesture ends. A pen that moves
+ * across the rail keeps its wait. A mouse does not pan, so it slides from its
+ * first move.
  *
  * The rail measures each mark at the press, and at each move of a mouse, so
  * a band is the box of its mark. A section that collapses has its box only.
@@ -217,7 +218,7 @@ export function useRailGesture(
 	}
 
 	// Follows a press that moves. A finger or a pen slides only once it drags
-	// along the rail, and a move across the rail ends the gesture.
+	// along the rail, and a finger that moves across the rail ends the gesture.
 	const slide = (event: PointerEvent<HTMLDivElement>) => {
 		const current = gesture.current
 
