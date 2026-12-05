@@ -209,6 +209,8 @@ describe('useColorDrag', () => {
 /**
  * A track that drags along one axis (`axis`). A finger or a pen waits for the
  * intent of its press, so a swipe along the other axis is the scroll of the page.
+ * The touch half, which reads `touch-action` in a real browser, is in
+ * `browser/coarse/color-slider-swipe.test.tsx`.
  */
 describe('useColorDrag on a one-axis track', () => {
 	function setupTrack() {
@@ -239,15 +241,11 @@ describe('useColorDrag on a one-axis track', () => {
 
 		expect(node.focus).not.toHaveBeenCalled()
 
-		expect(node.setPointerCapture).not.toHaveBeenCalled()
-
 		expect(onPosition).not.toHaveBeenCalled()
 
 		api.onPointerMove(makeEvent(node, { ...touch, clientX: 60, clientY: 54 }))
 
 		expect(node.focus).toHaveBeenCalled()
-
-		expect(node.setPointerCapture).toHaveBeenCalledWith(1)
 
 		expect(onPosition).toHaveBeenLastCalledWith({ x: 0.3, y: 0.54 })
 
@@ -281,8 +279,6 @@ describe('useColorDrag on a one-axis track', () => {
 
 		expect(node.focus).toHaveBeenCalled()
 
-		expect(node.setPointerCapture).not.toHaveBeenCalled()
-
 		expect(onPosition).toHaveBeenCalledWith({ x: 0.27, y: 0.5 })
 
 		onPosition.mockClear()
@@ -290,6 +286,16 @@ describe('useColorDrag on a one-axis track', () => {
 		api.onPointerMove(makeEvent(node, { ...touch, clientX: 150, clientY: 50 }))
 
 		expect(onPosition).not.toHaveBeenCalled()
+	})
+
+	// A pen has no implicit capture, so a press that waits and leaves the thin
+	// track would give its release to another element.
+	it('captures a press that waits, so its release reaches the track', () => {
+		const { api, node } = setupTrack()
+
+		api.onPointerDown(makeEvent(node, { pointerType: 'pen', clientX: 50, clientY: 50 }))
+
+		expect(node.setPointerCapture).toHaveBeenCalledWith(1)
 	})
 
 	it('sets nothing when the browser cancels a press that waits', () => {
@@ -302,28 +308,6 @@ describe('useColorDrag on a one-axis track', () => {
 		api.onPointerMove(makeEvent(node, { ...touch, clientX: 150, clientY: 50 }))
 
 		expect(onPosition).not.toHaveBeenCalled()
-	})
-
-	// The drag moves the implicit capture of a touch from the element under the
-	// finger to the track. The loss of that capture bubbles to the track.
-	it('keeps the drag when a child of the track loses its capture', () => {
-		const { api, node, onPosition } = setupTrack()
-
-		const child = document.createElement('div')
-
-		node.append(child)
-
-		api.onPointerDown(makeEvent(node, { ...touch, target: child, clientX: 20, clientY: 50 }))
-
-		api.onPointerMove(makeEvent(node, { ...touch, target: child, clientX: 60, clientY: 50 }))
-
-		api.onLostPointerCapture(makeEvent(node, { ...touch, target: child }))
-
-		onPosition.mockClear()
-
-		api.onPointerMove(makeEvent(node, { ...touch, target: child, clientX: 100, clientY: 50 }))
-
-		expect(onPosition).toHaveBeenCalledWith({ x: 0.5, y: 0.5 })
 	})
 
 	it('drags a mouse press at once', () => {

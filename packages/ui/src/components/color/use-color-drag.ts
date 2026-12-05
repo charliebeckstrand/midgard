@@ -75,7 +75,8 @@ function holdPress(event: ReactMouseEvent<HTMLElement>): void {
 /**
  * Translates pointer drags over `ref` into normalized `0-1` positions.
  * Captures the pointer on press; drags that leave the element keep tracking.
- * Press also focuses the element, handing off to keyboard control.
+ * The start of a drag, or a tap, also focuses the element, handing off to
+ * keyboard control.
  * Shared by the 2D saturation/value area and the 1D hue/alpha tracks.
  *
  * @param ref - The tracked element; its bounding rect normalizes pointer coordinates.
@@ -87,9 +88,10 @@ function holdPress(event: ReactMouseEvent<HTMLElement>): void {
  *   a surface that drags along both axes, such as the area.
  * @returns The {@link ColorDragHandlers} bag to spread onto `ref`'s element.
  * @remarks
- * `onPointerDown` calls `preventDefault` and focuses `ref` synchronously, so the
- * primary-button press doubles as the keyboard-focus path (WAI-ARIA slider). It
- * fires `onPosition` immediately on press, before any move. `preventScroll` stops
+ * A press that starts a drag at once calls `preventDefault` and focuses `ref`
+ * synchronously, so the primary-button press doubles as the keyboard-focus
+ * path (WAI-ARIA slider). It fires `onPosition` immediately on press, before
+ * any move. Each press of the area, and a mouse press on a track, does this. `preventScroll` stops
  * a scroll into view. A scroll moves the rect of `ref` below the pointer, so the
  * press position is off by the scroll distance. The focus comes from a pointer,
  * so `focusFromInput` gives it without a ring. Tracking persists
@@ -138,16 +140,12 @@ export function useColorDrag(
 	)
 
 	// Focuses `ref` and reports the position of `event`. The start of a drag
-	// also captures the pointer, and holds the cursor of the track.
+	// also holds the cursor of the track.
 	const take = useCallback(
 		(event: ReactPointerEvent<HTMLElement>, drag: boolean) => {
 			focusFromInput(ref.current, { preventScroll: true })
 
-			if (drag) {
-				event.currentTarget.setPointerCapture(event.pointerId)
-
-				cursorHold.start()
-			}
+			if (drag) cursorHold.start()
 
 			onPosition(positionFromEvent(event))
 		},
@@ -159,6 +157,11 @@ export function useColorDrag(
 			if (disabled || inDisabledFieldset(event.currentTarget) || !press.claim(event)) return
 
 			holdTextSelection(event)
+
+			// The capture keeps the moves and the release of a press that leaves
+			// the track, also while its intent is not known. It does not stop the
+			// pan of the browser.
+			event.currentTarget.setPointerCapture(event.pointerId)
 
 			// A finger or a pen on a one-axis track can be the scroll of the page.
 			if (axis !== undefined && (event.pointerType === 'touch' || event.pointerType === 'pen')) {
@@ -235,13 +238,10 @@ export function useColorDrag(
 
 	// `lostpointercapture` fires on every capture end: normal release,
 	// `pointercancel` (browser-claimed gesture), or node removal. It is the
-	// authoritative reset for the drag. A touch starts with an implicit capture
-	// on the element under the finger, such as the wash of the alpha track. The
-	// drag moves the capture to the track, and the loss of that implicit capture
-	// bubbles to the track. Only the loss of the capture of the track ends the drag.
+	// authoritative reset for the drag.
 	const onLostPointerCapture = useCallback(
 		(event: ReactPointerEvent<HTMLElement>) => {
-			if (event.target !== event.currentTarget || !press.owns(event)) return
+			if (!press.owns(event)) return
 
 			pendingRef.current = null
 
