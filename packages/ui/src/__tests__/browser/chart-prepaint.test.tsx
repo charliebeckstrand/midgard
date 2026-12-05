@@ -506,6 +506,11 @@ function textLayout(plot: HTMLElement): string {
 		.join('\n')
 }
 
+/** Each SVG text of `plot`, in document order, so that a failure names a label that drops or comes. */
+function textList(plot: HTMLElement): string {
+	return [...plot.querySelectorAll('text')].map((el) => el.textContent ?? '').join(', ')
+}
+
 /**
  * The place of each SVG text of `plot` in the plot, by its text and its count
  * among the texts that read the same. A failure names each label that moved.
@@ -581,7 +586,7 @@ async function drawings(
 
 	const before = await screenshotPixels(plot)
 
-	const layout = textLayout(plot)
+	const layout = `${textLayout(plot)}\ntexts: ${textList(plot)}`
 
 	signal.throwIfAborted()
 
@@ -597,7 +602,7 @@ async function drawings(
 	return {
 		before,
 		after: await screenshotPixels(plot),
-		layout: `${layout}\n-- measured --\n${textLayout(plot)}`,
+		layout: `${layout}\n-- measured --\n${textLayout(plot)}\ntexts: ${textList(plot)}`,
 	}
 }
 
@@ -633,7 +638,7 @@ describe('chart prepaint (real browser)', () => {
 				`${layout}\n-- pixels --\n${changedPixels(before, after)}`,
 			).toBeLessThan(CHANGED_SHARE)
 
-			expect(faintCount(before)).toBeNear(
+			expect(faintCount(before), layout).toBeNear(
 				faintCount(after),
 				Math.max(faintCount(after) * FAINT_SHARE, FAINT_FLOOR),
 			)

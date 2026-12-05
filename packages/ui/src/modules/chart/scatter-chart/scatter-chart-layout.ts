@@ -493,22 +493,18 @@ export function scatterScales(args: {
  * ({@link labelLayout}). Both axes are value axes, and the y axis drops ticks
  * until its labels clear, so the y labels always show. The x labels show
  * where they clear each other in their row ({@link rowClears}). Where both
- * axes do not show, the `priority` axis takes the labels, else the axis whose
- * labels take room from the longer side of the plot.
+ * axes do not show, the `priority` axis takes the labels, else the y axis.
  *
  * @internal
  */
 function labeledScales(
 	scalesAt: (labeled: ChartLabelAxes) => ScatterScales,
-	{ width, height }: { width: number; height: number },
 	priority: 'x' | 'y' | false | undefined,
 ): ScatterScales {
-	// The x labels take a row of the height, and the y labels a gutter of the width.
-	return labelLayout(
-		{ kinds: { x: 'ordered', y: 'ordered' }, sides: { x: height, y: width }, priority },
-		scalesAt,
-		(scales) => ({ x: scales.labels.x, y: true }),
-	)
+	return labelLayout({ kinds: { x: 'ordered', y: 'ordered' }, priority }, scalesAt, (scales) => ({
+		x: scales.labels.x,
+		y: true,
+	}))
 }
 
 /**
@@ -575,8 +571,7 @@ export function scatterDrawing(
 			spacing: { x: axes.x?.scale, y: axes.y?.scale },
 		})
 
-	const scales =
-		draw && !spark ? labeledScales(scalesAt, { width, height }, axes.priority) : scalesAt('both')
+	const scales = draw && !spark ? labeledScales(scalesAt, axes.priority) : scalesAt('both')
 
 	const { xScale, yScale } = scales
 

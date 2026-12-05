@@ -15,7 +15,7 @@ import {
 	gutterLabelRoom,
 	type labelFit,
 	labelLayout,
-	type oneAxisOrder,
+	type labelSurvivor,
 } from '../chart-label-fit'
 import {
 	type CartesianLayout,
@@ -128,7 +128,7 @@ export type CartesianSource = {
 	/**
 	 * The axis that keeps its tick labels where the box has no room for the
 	 * labels of both axes: the `priority` of the `axes` of the caller
-	 * ({@link oneAxisOrder}).
+	 * ({@link labelSurvivor}).
 	 */
 	priority: 'x' | 'y' | false | undefined
 	/** The visible series as they plot. */
@@ -209,12 +209,8 @@ function cartesianLayout(
 	// The spark tier and an `axes={false}` chart draw no labels, so no axis gives way.
 	if (!axes) return layoutAt('both', false)
 
-	// A row of labels takes height, and a gutter takes width.
-	const sides =
-		source.orientation === 'horizontal' ? { x: width, y: height } : { x: height, y: width }
-
 	return labelLayout(
-		{ kinds: { x: source.input.bandKind, y: 'ordered' }, sides, priority: source.priority },
+		{ kinds: { x: source.input.bandKind, y: 'ordered' }, priority: source.priority },
 		layoutAt,
 		labelsShown,
 	)

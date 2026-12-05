@@ -39,7 +39,8 @@ const FLOOR_TOLERANCE = 1e-6
 
 /**
  * The top value of the box of a series: the last tick of its scale. A ceiling
- * past the last tick is the room that the value labels take past the data. It
+ * past the last tick is the room that the value labels take past the data, or
+ * a nice ceiling whose tick a thinned axis drops. The room
  * changes with the size, and so does the share of each value of the whole
  * domain, but not its share of the range to the last tick. A paint past the
  * box draws in its overflow. A scale with no tick above its floor reaches its

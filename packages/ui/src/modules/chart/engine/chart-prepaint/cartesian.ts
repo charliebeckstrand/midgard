@@ -76,8 +76,8 @@ function drawingKey(drawing: CartesianDrawing): string {
 		drawing.gridPositions.length,
 		drawing.categoryGridPositions.length,
 		drawing.categoryBaseline === undefined,
-		// The value domains: a nice domain changes with the tick target, also where
-		// no tick draws.
+		// The value domains: the headroom and the pins change a domain with the
+		// size, also where no tick draws.
 		drawing.drawn.map((entry) => [entry.meta.index, entry.scale && domainKey(entry.scale)]),
 	])
 }
@@ -86,8 +86,10 @@ function drawingKey(drawing: CartesianDrawing): string {
  * The key of a value domain. A ceiling past the top of the box of the lines
  * ({@link boxCeiling}) is the exact room that the value labels take past the
  * data. It changes with the size, but each position on the scale stays affine
- * in the size, so the key names it and not its value. The fit check of the
- * steps finds where the ceiling changes to a tick, or the room stops.
+ * in the size, so the key names it and not its value. A thinned axis can drop
+ * the tick of a nice ceiling, and that ceiling then also keys as room. The fit
+ * check of the steps finds where the ceiling changes to a tick, or the room
+ * stops, so a run that holds both splits there.
  *
  * @internal
  */
