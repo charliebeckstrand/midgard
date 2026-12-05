@@ -34,7 +34,9 @@ export type AppearanceFocusOptions = {
 	/**
 	 * The presets of the Focus picker, after "Default". With presets, the
 	 * picker offers "Default" and these presets only. Without them, it offers
-	 * "Default", "Halo", and the built-in presets.
+	 * "Default", "Halo", and the built-in presets. Each name names one preset:
+	 * a later preset with the name of an earlier one, or with the name
+	 * `'default'`, does not count.
 	 */
 	presets?: readonly AppearanceFocusPreset[]
 }
@@ -60,6 +62,11 @@ export type FocusScope = {
 	options: readonly FocusOption[]
 	/** The stored choice, which holds the value of one of the options. */
 	choice: StoredChoice<string>
+}
+
+/** The translated name of a built-in look of the focus ring. */
+function builtInMessage(value: string): MessageDescriptor | undefined {
+	return focusModes.find((mode) => mode.value === value)?.message
 }
 
 /** The look of `color`, a color of the app. */
@@ -93,7 +100,7 @@ export function resolveFocus(
 
 	const first: FocusOption = {
 		value: 'default',
-		message: focusModes.find((mode) => mode.value === 'default')?.message,
+		message: builtInMessage('default'),
 		look: fallback,
 	}
 
@@ -112,7 +119,7 @@ export function resolveFocus(
 		if (typeof preset === 'string') {
 			return {
 				value: preset,
-				message: focusModes.find((mode) => mode.value === preset)?.message,
+				message: builtInMessage(preset),
 				look: toLook(preset),
 			}
 		}
@@ -120,7 +127,12 @@ export function resolveFocus(
 		return { value: preset.name, name: preset.name, look: toLook(preset.color) }
 	})
 
-	const options = [first, ...own.filter((option) => option.value !== 'default')]
+	// "Default" is always first, and a value names one option: a preset named
+	// `'default'`, or a second preset with the name of an earlier one, does
+	// not count.
+	const options = [first, ...own].filter(
+		(option, index, list) => list.findIndex(({ value }) => value === option.value) === index,
+	)
 
 	return {
 		fallback,

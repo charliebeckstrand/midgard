@@ -268,6 +268,10 @@ export function AppearanceProvider({ children, mark }: AppearanceProviderProps) 
 
 		const sync = () => writeFocusLook(root, resolveFocusLook(focus, readChoice(focus.choice)))
 
+		// A choice that is only in `localStorage` gets its cookie back, as each
+		// other choice does.
+		restoreChoiceCookie(focus.choice)
+
 		sync()
 
 		const unsubscribe = subscribeChoices(sync)

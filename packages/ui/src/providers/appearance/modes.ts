@@ -226,13 +226,3 @@ export const focusModes: { message: MessageDescriptor; value: FocusMode }[] = [
 		value: preset as FocusPreset,
 	})),
 ]
-
-/**
- * The name of a built-in look of the focus ring, or `undefined` for a name
- * that is not one.
- *
- * @internal
- */
-export function focusModeMessage(value: string): MessageDescriptor | undefined {
-	return focusModes.find((mode) => mode.value === value)?.message
-}

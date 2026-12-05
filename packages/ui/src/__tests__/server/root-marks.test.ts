@@ -26,7 +26,7 @@ describe('rootMarks', () => {
 			classes: ['light', 'density-root-lg'],
 		})
 
-		// The Focus setting: the halo, or a hue.
+		// The Focus setting: the halo, or a preset.
 		expect(rootMarks('focus=halo')).toEqual({ classes: ['focus-halo'] })
 
 		expect(rootMarks('focus=rose; theme=dark')).toEqual({ classes: ['dark', 'focus-rose'] })

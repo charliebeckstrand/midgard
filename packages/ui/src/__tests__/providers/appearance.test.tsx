@@ -629,6 +629,9 @@ describe('AppearanceSettings', () => {
 							'halo',
 							{ name: 'Rose', color: 'red' },
 							{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
+							// Each name names one preset, so these do not count.
+							{ name: 'default', color: 'blue' },
+							{ name: 'Rose', color: 'blue' },
 						],
 					},
 				}}
@@ -672,6 +675,14 @@ describe('AppearanceSettings', () => {
 		expect(root.style.getPropertyValue('--focus-600')).toBe('red')
 
 		expect(root).not.toHaveClass('focus-rose')
+	})
+
+	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
+		localStorage.setItem('focus', 'halo')
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain('focus=halo')
 	})
 
 	it('offers only the Mark motion that the app allows', async () => {

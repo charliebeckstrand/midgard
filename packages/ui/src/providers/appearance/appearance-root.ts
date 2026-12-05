@@ -21,7 +21,10 @@ import { DENSITY, FOCUS, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-s
  * `reduced-motion`. Sidebar: `'offcanvas'` gives `sidebar-offcanvas`.
  * Surfaces: `'glass'` gives `surfaces-glass`. Focus: `'halo'` gives
  * `focus-halo`, and a built-in preset gives its class, such as `focus-rose`.
- * A preset of an app gives no class, so its color applies at hydration.
+ * A preset of an app with a name of its own gives no class, so its color
+ * applies at hydration. The server does not know the presets of the app, so
+ * a preset of an app with a built-in name paints the built-in color until
+ * hydration.
  * `'default'` gives no class, so the look that the app gives (`mark.focus`)
  * applies at hydration.
  *
