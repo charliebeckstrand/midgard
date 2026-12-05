@@ -48,17 +48,9 @@ const EXEMPT: Record<string, string> = {
 	'recipes/kata/lightbox.ts':
 		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
 	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
-	'recipes/kata/resizable.ts': 'One axis: moves to `hannou.drag`.',
-	'recipes/kata/grid.ts': 'The column resize handle drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/pdf-viewer.ts':
-		'The rail resize handle drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/textarea.ts': 'The resize grip drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/dashboard.ts':
-		'The resize edges of a tile: move to `hannou.drag` where an edge drags along one axis.',
+	'recipes/kata/dashboard.ts': 'The resize corner of a tile drags along both axes.',
 	'modules/chart/engine/chart-legend/range-legend.tsx':
 		'The track turns with a container query, so it writes the pan of each layout: moves to `hannou.drag` with a variant.',
-	'docs/kit/example/example.tsx':
-		'The width and height splitters drag along one axis: move to `hannou.drag`.',
 	'docs/app/index-rail/index-rail.tsx': 'The rail scrubs along one axis: moves to `hannou.drag`.',
 }
 

@@ -526,4 +526,58 @@ describe('usePanelResize', () => {
 			expect(result.current.size).toBeNull()
 		})
 	})
+
+	// A handle that keeps the pan of the other axis resizes only for a finger that
+	// moves along its axis. A swipe along the other axis is the scroll of the page,
+	// so the panel stays as it was.
+	describe('a handle that keeps a pan', () => {
+		const move = (x: number, y: number) =>
+			window.dispatchEvent(
+				new PointerEvent('pointermove', { clientX: x, clientY: y, pointerId: 1 }),
+			)
+
+		it('resizes only when the finger moves along the axis', () => {
+			const { result } = renderHook(() =>
+				usePanelResize({
+					side: 'bottom',
+					open: true,
+					getFloor: () => 0,
+					getCeiling: () => 10_000,
+					pans: true,
+				}),
+			)
+
+			const panel = makePanel()
+
+			act(() => result.current.ref(panel))
+
+			press(result)
+
+			act(() => move(404, 398))
+
+			expect(panel.style.height).toBe('')
+
+			act(() => move(440, 390))
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(panel.style.height).toBe('300px')
+
+			act(() => move(440, 300))
+
+			expect(panel.style.height).toBe('300px')
+
+			press(result)
+
+			act(() => move(404, 350))
+
+			expect(panel.style.height).toBe('350px')
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 350, 1000))
+			})
+
+			expect(result.current.size).toBe(350)
+		})
+	})
 })

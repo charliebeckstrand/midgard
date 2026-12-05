@@ -37,13 +37,16 @@ export type ResizableGroupProps = ComponentProps<'div'> & {
 	onSizesChange?: (sizes: number[]) => void
 	/**
 	 * Fires when a pointer drag-resize begins, with the index of the handle. Pair with
-	 * {@link ResizableGroupProps.onResizeEnd} to bracket the drag.
+	 * {@link ResizableGroupProps.onResizeEnd} to bracket the drag. A mouse begins the
+	 * drag with its press. A finger or a pen begins it only when it moves along the
+	 * axis of the group past the slop of a tap, so a tap or a swipe along the other
+	 * axis, which scrolls the page, fires neither callback.
 	 *
 	 * `onSizesChange` reports the sizes but not the gesture, and it fires once per
 	 * frame for the whole drag. It therefore cannot say when to persist, nor when
 	 * to hold something expensive down. A keyboard nudge and a double-click reset have
 	 * no drag lifecycle. They commit straight through `onSizesChange`, so they fire
-	 * neither of these. The two presses of a double-click each start and end a drag
+	 * neither of these. The two mouse presses of a double-click each start and end a drag
 	 * before the reset, so the reset comes after the last `onResizeEnd`. A consumer
 	 * that persists from `onResizeEnd` must also persist a reset from `onSizesChange`.
 	 */

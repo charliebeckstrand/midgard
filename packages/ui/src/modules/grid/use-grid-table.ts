@@ -362,10 +362,7 @@ function useResizeView<T>(args: {
 	manual: boolean
 	/** The widths of a controlled binding, or `undefined`. */
 	bound: ColumnSizingState | undefined
-	sizer: Pick<
-		GridColumnResizeActions,
-		'autoSizeColumn' | 'autoSizeAtDragEnd' | 'autoSizeAll' | 'resetWidths'
-	> & {
+	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
 		takeControl: () => void
 		syncWidths: () => void
 	}
@@ -378,18 +375,17 @@ function useResizeView<T>(args: {
 	// change, or a controlled binding that names a width.
 	const customized = args.manual || Object.keys(args.bound ?? {}).length > 0
 
-	const { autoSizeColumn, autoSizeAtDragEnd, autoSizeAll, resetWidths, takeControl, syncWidths } =
-		args.sizer
+	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths } = args.sizer
 
 	const actions = useMemo<GridColumnResizeActions>(() => {
 		const engine = columnResizeActions(table, columnFloors)
 
 		return {
 			// A drag starts from the widths on the screen, so the engine reads them first.
-			startResize: (id, event) => {
+			startResize: (id, at, rtl) => {
 				syncWidths()
 
-				engine.startResize(id, event)
+				return engine.startResize(id, at, rtl)
 			},
 			// A keyboard nudge takes manual control just like a drag: hold every column
 			// so the nudge stays confined to its own column and survives the autosizer's
@@ -402,20 +398,10 @@ function useResizeView<T>(args: {
 				takeControl()
 			},
 			autoSizeColumn,
-			autoSizeAtDragEnd,
 			autoSizeAll,
 			resetWidths,
 		}
-	}, [
-		table,
-		columnFloors,
-		takeControl,
-		syncWidths,
-		autoSizeColumn,
-		autoSizeAtDragEnd,
-		autoSizeAll,
-		resetWidths,
-	])
+	}, [table, columnFloors, takeControl, syncWidths, autoSizeColumn, autoSizeAll, resetWidths])
 
 	const resize = useMemo(
 		() =>
@@ -894,7 +880,6 @@ export function useGridTable<T>({
 	// header menu's width actions.
 	const {
 		autoSizeColumn,
-		autoSizeAtDragEnd,
 		autoSizeAll,
 		resetWidths,
 		takeControl,
@@ -950,7 +935,6 @@ export function useGridTable<T>({
 		bound: columnSizingConfig?.value,
 		sizer: {
 			autoSizeColumn,
-			autoSizeAtDragEnd,
 			autoSizeAll,
 			resetWidths,
 			takeControl,

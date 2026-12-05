@@ -44,3 +44,69 @@ export function axisIntent(
 
 	return along > across ? 'drag' : 'pan'
 }
+
+/**
+ * The intent of one press on a surface that drags along one axis, from the
+ * press to its end. Each move reads it. A finger or a pen gives a `press` until
+ * {@link axisIntent} finds a `drag` or a `pan`, and the press then keeps that
+ * intent. Only a finger or a pen pans the page. The press of each other
+ * pointer, such as a mouse, is a `drag` from the start, and a resize handle can
+ * follow it from the press.
+ *
+ * @internal
+ */
+export type AxisGate = {
+	/** The intent of the press now. */
+	readonly intent: AxisIntent
+	/**
+	 * Reads the intent of the press at a move, and keeps it when it is not
+	 * `press`. The move that finds a `drag` calls `start` first, so the drag
+	 * starts once. The move that finds a `pan` calls `pan`, which ends the press.
+	 *
+	 * @param to - Where the pointer is now, in client px.
+	 * @param on.start - Starts the drag of a press that waited for its intent.
+	 * @param on.pan - Ends the press, which is the pan of the page and not a drag.
+	 * @returns Whether the move drags.
+	 */
+	drags: (
+		to: { clientX: number; clientY: number },
+		on: { start?: () => void; pan: () => void },
+	) => boolean
+}
+
+/**
+ * The {@link AxisGate} of a press on a surface that drags along `orientation`.
+ * A surface that takes it holds the touch rule of `hannou.drag` for the same
+ * orientation. It starts the drag of a press whose `intent` is already `drag`
+ * itself, at the press.
+ *
+ * @param press - The `pointerdown` of the press.
+ * @param orientation - The axis of the drag.
+ * @returns The gate of the press.
+ * @internal
+ */
+export function createAxisGate(
+	press: { clientX: number; clientY: number; pointerType: string },
+	orientation: Orientation,
+): AxisGate {
+	const from = { x: press.clientX, y: press.clientY }
+
+	let intent: AxisIntent =
+		press.pointerType === 'touch' || press.pointerType === 'pen' ? 'press' : 'drag'
+
+	return {
+		get intent() {
+			return intent
+		},
+		drags: (to, on) => {
+			if (intent !== 'press') return intent === 'drag'
+
+			intent = axisIntent(from, { x: to.clientX, y: to.clientY }, orientation)
+
+			if (intent === 'drag') on.start?.()
+			else if (intent === 'pan') on.pan()
+
+			return intent === 'drag'
+		},
+	}
+}

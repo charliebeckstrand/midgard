@@ -257,10 +257,13 @@ export const k = defineKata({
 				 * and 24px wide (WCAG 2.5.8). It starts at the gutter, which is the end padding of
 				 * the rail, and goes 16px past the border, over the padding of the viewport, which is
 				 * `p-4`. So it covers no part of the list or its scrollbar.
+				 *
+				 * The handle drags along the x axis, so it keeps the vertical pan (`hannou.drag`).
 				 */
 				handle: [
 					'absolute inset-y-0 -end-4 z-10 w-6',
-					'cursor-col-resize touch-none',
+					'cursor-col-resize',
+					...hannou.drag.horizontal,
 					"before:absolute before:inset-y-0 before:start-2 before:w-px before:content-['']",
 					...mode(
 						'hover:before:bg-zinc-400 data-dragging:before:bg-zinc-400',

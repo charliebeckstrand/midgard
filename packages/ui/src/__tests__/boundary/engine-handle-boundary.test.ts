@@ -84,7 +84,7 @@ const RECEIVERS: Receiver[] = [
 	},
 	{
 		file: 'modules/grid/engine/grid-table/resize-view.ts',
-		fn: 'withDirection',
+		fn: 'startColumnDrag',
 		binding: 'table',
 		kind: 'eager',
 	},

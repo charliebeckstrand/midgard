@@ -277,10 +277,13 @@ const menu = {
  *
  * Auto margins center the bar of an edge in its strip. Thus the offset of the
  * bar follows its size, and no class states half of the size.
+ *
+ * An edge drags along one axis, so it keeps the pan of the other axis
+ * (`hannou.drag`). The corner drags along both axes, so it takes each pan.
  */
 const resize = {
 	base: [
-		'absolute z-10 touch-none select-none',
+		'absolute z-10 select-none',
 		"after:absolute after:rounded-full after:opacity-0 motion-safe:after:transition-opacity after:content-['']",
 		'hover:after:opacity-100 focus-visible:after:opacity-100 data-resizing:after:opacity-100',
 		'pointer-coarse:after:opacity-100',
@@ -291,15 +294,17 @@ const resize = {
 	edge: {
 		e: [
 			'inset-y-0 end-0 w-2 cursor-ew-resize',
+			...hannou.drag.horizontal,
 			'after:inset-0 after:m-auto after:h-8 after:w-[3px]',
 		],
 		s: [
 			'inset-x-0 bottom-0 h-2 cursor-ns-resize',
+			...hannou.drag.vertical,
 			'after:inset-0 after:m-auto after:w-8 after:h-[3px]',
 		],
 		se: [
 			// The corner sits at the end edge, so a right-to-left tile slants the cursor the other way.
-			'bottom-0 end-0 size-3 cursor-nwse-resize rtl:cursor-nesw-resize',
+			'bottom-0 end-0 size-3 cursor-nwse-resize rtl:cursor-nesw-resize touch-none',
 			'after:bottom-[3px] after:end-[3px] after:size-1.5',
 		],
 	},

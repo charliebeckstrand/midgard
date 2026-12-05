@@ -6,10 +6,10 @@ import { dragResize, resizeHandle } from './helpers/resize-handle'
 
 /**
  * A right-click on the column resize handle must not begin a drag-resize. The
- * engine's resize handler ends only on `mouseup`, which the context menu the
- * same press opens swallows, so a resize started on a right-click never ends,
- * leaving the column stuck tracking the pointer. Proven against real layout:
- * the column width only moves for a primary-button drag.
+ * context menu that the same press opens can swallow its release, so a resize
+ * started on a right-click would not end, and the column would stay stuck
+ * tracking the pointer. Proven against real layout: the column width only
+ * moves for a primary-button drag.
  */
 describe('grid resize handle: right-click (real browser)', () => {
 	type Row = { id: number; name: string; age: number }
@@ -52,7 +52,7 @@ describe('grid resize handle: right-click (real browser)', () => {
 		{ name: 'right-button', init: { button: 2 } as const },
 		{ name: 'Ctrl+click', init: { button: 0, ctrlKey: true } as const },
 	]) {
-		it(`does not resize on a ${name} drag whose mouseup the menu swallows`, async () => {
+		it(`does not resize on a ${name} drag whose release the menu swallows`, async () => {
 			const { container, separator, nameHeader } = setup()
 
 			await settled()
@@ -65,17 +65,19 @@ describe('grid resize handle: right-click (real browser)', () => {
 
 			const y = rect.top + rect.height / 2
 
+			const mouse = { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientY: y }
+
 			// Press, then move, and never release, the way an opening context menu
 			// strands the gesture.
-			fireEvent.mouseDown(separator, { ...init, clientX: startX, clientY: y })
+			fireEvent.pointerDown(separator, { ...mouse, ...init, clientX: startX })
 
-			fireEvent.mouseMove(document, { ...init, clientX: startX + 80, clientY: y })
+			fireEvent.pointerMove(separator, { ...mouse, ...init, clientX: startX + 80 })
 
 			// No resize engaged: nothing is mid-resize and the width held.
 			expect(container.querySelector('[data-resizing]')).toBeNull()
 
 			// A further move (pointer still traveling) must not drag the column either.
-			fireEvent.mouseMove(document, { clientX: startX + 160, clientY: y })
+			fireEvent.pointerMove(separator, { ...mouse, clientX: startX + 160 })
 
 			expect(nameHeader.getBoundingClientRect().width).toBeCloseTo(startWidth, 0)
 		})

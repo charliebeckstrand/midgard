@@ -34,7 +34,9 @@ export type DashboardResizeHandleProps = {
  * End set the limits. Each key commits at once. The end edge sits on the left of
  * a right-to-left tile, so ArrowLeft widens the tile there. After each step, the focused splitter scrolls into view, so its focus
  * ring stays on screen. The corner takes the pointer only, because the two edges
- * already serve the keyboard. Each edge reports the span on its axis in columns
+ * already serve the keyboard. A finger or a pen drags an edge only once it moves
+ * along the axis of the edge, so a swipe along the edge scrolls the page. The
+ * corner drags along both axes, so it takes each touch. Each edge reports the span on its axis in columns
  * or rows, and the range that the limits of the tile allow.
  *
  * @remarks

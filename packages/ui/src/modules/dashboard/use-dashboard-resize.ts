@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { type DragCursor, holdDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
@@ -185,18 +186,29 @@ export function useDashboardResize({
 				canvas.style.minHeight = `${height}px`
 			}
 
-			holdHeight()
-
 			// The last pointer point in the viewport. A scroll reads it again against the canvas.
 			let pointer = { x: event.clientX, y: event.clientY }
 
-			handle.setPointerCapture(pointerId)
+			// A finger or a pen drags an edge only when it moves along the axis of the
+			// edge, so a swipe along the other axis scrolls the page. The corner drags
+			// along both axes, and a mouse drags each handle, from the press.
+			const gate =
+				edge === 'se' ? null : createAxisGate(event, edge === 'e' ? 'horizontal' : 'vertical')
 
-			// The cursor of the edge stays on the page until `finish`, over the tiles
-			// and the controls that the pointer crosses.
-			const releaseCursor = holdDragCursor(edgeCursor(edge, inline))
+			// Releases the cursor of the edge once the resize starts.
+			let releaseCursor: (() => void) | null = null
 
-			startGesture(store, 'resize', id, context, reportResizeStart)
+			const begin = () => {
+				holdHeight()
+
+				handle.setPointerCapture(pointerId)
+
+				// The cursor of the edge stays on the page until `finish`, over the tiles
+				// and the controls that the pointer crosses.
+				releaseCursor = holdDragCursor(edgeCursor(edge, inline))
+
+				startGesture(store, 'resize', id, context, reportResizeStart)
+			}
 
 			const update = () => {
 				const gesture = store.getState().gesture
@@ -222,6 +234,12 @@ export function useDashboardResize({
 			const move = (moveEvent: PointerEvent) => {
 				if (!press.owns(moveEvent)) return
 
+				// A press that is still a tap moves nothing, and a press that pans the
+				// page is not a resize.
+				if (gate !== null && !gate.drags(moveEvent, { start: begin, pan: () => finish(false) })) {
+					return
+				}
+
 				pointer = { x: moveEvent.clientX, y: moveEvent.clientY }
 
 				update()
@@ -241,6 +259,9 @@ export function useDashboardResize({
 				live.current = null
 
 				press.release()
+
+				// A press that did not start a resize has nothing else to end.
+				if (releaseCursor === null) return
 
 				releaseCursor()
 
@@ -274,6 +295,8 @@ export function useDashboardResize({
 			window.addEventListener('scroll', update, { capture: true, passive: true, signal })
 
 			live.current = { id, finish }
+
+			if (gate === null || gate.intent === 'drag') begin()
 		},
 		[store, canvasRef, press, commitCells, reportResizeStart, reportResizeEnd],
 	)

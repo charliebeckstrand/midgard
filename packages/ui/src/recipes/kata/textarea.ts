@@ -1,5 +1,5 @@
 import { defineKata, type VariantProps } from '../../core/recipe'
-import { kokkaku, sen } from '../kiso'
+import { hannou, kokkaku, sen } from '../kiso'
 import { multiline } from '../kumi/control'
 
 export { scale } from '../kumi/control'
@@ -25,10 +25,12 @@ export const k = defineKata(
 			 * The touch grip: a bar on the edge that the drag moves, the bottom edge
 			 * for `vertical` and the end edge for `horizontal`. It shows only where
 			 * the primary pointer is coarse. The bar has the ink of a resize grip.
+			 * The grip drags along one axis, so it keeps the pan of the other axis
+			 * (`hannou.drag`).
 			 */
 			grip: {
 				base: [
-					'absolute hidden pointer-coarse:block touch-none select-none',
+					'absolute hidden pointer-coarse:block select-none',
 					"after:absolute after:content-['']",
 					...sen.grip,
 				],
@@ -36,10 +38,12 @@ export const k = defineKata(
 					none: [],
 					vertical: [
 						'inset-x-0 bottom-0 mx-auto h-4 w-12 cursor-ns-resize',
+						...hannou.drag.vertical,
 						'after:inset-x-2 after:bottom-1.5 after:h-[3px]',
 					],
 					horizontal: [
 						'inset-y-0 end-0 my-auto h-12 w-4 cursor-ew-resize',
+						...hannou.drag.horizontal,
 						'after:inset-y-2 after:end-1.5 after:w-[3px]',
 					],
 				},

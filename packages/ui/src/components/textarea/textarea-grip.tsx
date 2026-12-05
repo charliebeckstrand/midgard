@@ -3,6 +3,7 @@
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react'
 import { holdDragCursor } from '../../hooks/use-drag-cursor'
 import { HeadlessShell } from '../../primitives/headless/headless-shell'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import type { Orientation } from '../../types/orientation'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
@@ -24,6 +25,9 @@ type TextareaGripProps = {
  * of the field has no effect there. Each browser on iOS uses WebKit. The kata
  * shows this grip only where the primary pointer is coarse, and there it
  * removes the native grip. The `min-height` of the field still applies.
+ *
+ * A finger drags the grip only when it moves along the axis of the grip past
+ * the slop of a tap. A swipe along the other axis scrolls the page.
  *
  * The grip is `aria-hidden`, because it is a pointer target only, as the
  * native grip is. Under headless context, it does not render.
@@ -70,29 +74,27 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 		// border box, as the offset size is.
 		const size = vertical ? textarea.offsetHeight : textarea.offsetWidth
 
-		grip.setPointerCapture(event.pointerId)
+		// A finger or a pen drags only when it moves along the axis of the grip, so a
+		// swipe along the other axis scrolls the page. A mouse drags from the press.
+		const gate = createAxisGate(event, axis)
 
-		// The resize cursor stays on the page for the whole drag, as the cursor of
-		// the native grip does.
-		const releaseCursor = holdDragCursor(vertical ? 'ns-resize' : 'ew-resize')
+		const { pointerId } = event
 
 		const listening = new AbortController()
 
-		listening.signal.addEventListener('abort', releaseCursor)
+		const { signal } = listening
 
 		live.current = listening
 
-		const move = (moveEvent: globalThis.PointerEvent) => {
-			if (!press.owns(moveEvent)) return
+		const begin = () => {
+			grip.setPointerCapture(pointerId)
 
-			const travel = sign * ((vertical ? moveEvent.clientY : moveEvent.clientX) - origin)
-
-			textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size + travel)}px`
+			// The resize cursor stays on the page for the whole drag, as the cursor of
+			// the native grip does.
+			signal.addEventListener('abort', holdDragCursor(vertical ? 'ns-resize' : 'ew-resize'))
 		}
 
-		const end = (endEvent: globalThis.PointerEvent) => {
-			if (!press.owns(endEvent)) return
-
+		const stop = () => {
 			listening.abort()
 
 			live.current = null
@@ -100,13 +102,29 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 			press.release()
 		}
 
-		const { signal } = listening
+		const move = (moveEvent: globalThis.PointerEvent) => {
+			if (!press.owns(moveEvent)) return
+
+			// A press that is still a tap moves nothing, and a press that pans the page
+			// is not a drag.
+			if (!gate.drags(moveEvent, { start: begin, pan: stop })) return
+
+			const travel = sign * ((vertical ? moveEvent.clientY : moveEvent.clientX) - origin)
+
+			textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size + travel)}px`
+		}
+
+		const end = (endEvent: globalThis.PointerEvent) => {
+			if (press.owns(endEvent)) stop()
+		}
 
 		grip.addEventListener('pointermove', move, { signal })
 
 		grip.addEventListener('pointerup', end, { signal })
 
 		grip.addEventListener('pointercancel', end, { signal })
+
+		if (gate.intent === 'drag') begin()
 	}
 
 	return (

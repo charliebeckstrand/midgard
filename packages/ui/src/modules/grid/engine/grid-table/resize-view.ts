@@ -4,7 +4,6 @@ import type {
 	columnResizingState,
 } from '@tanstack/react-table'
 import { getDefaultColumnSizingColumnDef } from '@tanstack/react-table/static-functions'
-import { isRtl } from '../../../../hooks/a11y/logical-arrow'
 import { clamp } from '../../../../utilities/clamp'
 import { finiteOrUndefined } from '../../../../utilities/parse-numeric'
 import { DEFAULT_COLUMN_SIZE, DEFAULT_MIN_COLUMN_SIZE } from '../grid-constants'
@@ -51,8 +50,12 @@ export type GridColumnResize = {
 	resizing: string | null
 	/** Resize bounds for the column, for the separator's `aria-valuemin`/`max`. */
 	bounds: (id: string | number) => { min: number; max: number }
-	/** Starts a drag-resize of the column from a mouse or touch press. */
-	startResize: (id: string | number, event: unknown) => void
+	/**
+	 * Starts a drag-resize of the column from a press at `at` (client px), and gives
+	 * the drag that the moves of the pointer drive. Gives `null` when the column
+	 * cannot resize, or while another drag is in flight.
+	 */
+	startResize: (id: string | number, at: number, rtl: boolean) => GridColumnDrag | null
 	/** Adjust a column's width by `delta` px (keyboard), clamped to its bounds. */
 	nudge: (id: string | number, delta: number) => void
 	/**
@@ -60,13 +63,6 @@ export type GridColumnResize = {
 	 * other column where it sits. A `width` seed is released.
 	 */
 	autoSizeColumn: (id: string | number) => void
-	/**
-	 * Auto-sizes the column when its drag-resize in flight ends, in the event that
-	 * ends the drag: the double tap of the handle. The engine writes the width of
-	 * the drag in that event too, so the auto-size comes after it. With no drag of
-	 * the column in flight, it does nothing.
-	 */
-	autoSizeAtDragEnd: (id: string | number) => void
 	/**
 	 * "Auto-size all columns": sizes every data column to its content, as
 	 * `autoSizeColumn` sizes each one, and holds them there.
@@ -84,8 +80,21 @@ export type GridColumnResize = {
 /** The actions of {@link GridColumnResize}. @internal */
 export type GridColumnResizeActions = Pick<
 	GridColumnResize,
-	'startResize' | 'nudge' | 'autoSizeColumn' | 'autoSizeAtDragEnd' | 'autoSizeAll' | 'resetWidths'
+	'startResize' | 'nudge' | 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'
 >
+
+/**
+ * A drag-resize of one column in flight. The handle drives it with the moves of
+ * its pointer, and the engine holds its state (`columnResizing`) until it ends.
+ *
+ * @internal
+ */
+export type GridColumnDrag = {
+	/** Sets the width of the column for the pointer at `clientX`, at most once in each frame. */
+	move: (clientX: number) => void
+	/** Writes the width of the last move, and ends the drag. */
+	end: () => void
+}
 
 /** The default size and bounds of an engine column. @internal */
 const SIZING_DEFAULTS = getDefaultColumnSizingColumnDef()
@@ -214,14 +223,16 @@ export function columnResizeActions<T>(
 	floors: ReadonlyMap<string, number>,
 ): Pick<GridColumnResizeActions, 'startResize' | 'nudge'> {
 	return {
-		startResize: (id, event) => {
+		startResize: (id, at, rtl) => {
 			// One drag at a time. While a pen or a mouse drags, the press of a palm is
 			// also a primary press. It starts no drag and does not take the drag that runs.
-			if (table.atoms.columnResizing.get().isResizingColumn) return
+			if (table.atoms.columnResizing.get().isResizingColumn) return null
 
-			const header = table.getFlatHeaders().find((entry) => entry.column.id === String(id))
+			const column = table.getColumn(String(id))
 
-			if (header) withDirection(table, header.getResizeHandler())(event)
+			if (!column?.getCanResize()) return null
+
+			return startColumnDrag(table, column.id, column.getSize(), at, rtl ? -1 : 1)
 		},
 		nudge: (id, delta) => {
 			const column = table.getColumn(String(id))
@@ -238,32 +249,68 @@ export function columnResizeActions<T>(
 }
 
 /**
- * Wraps an engine resize handler so the drag reads the direction of the handle.
- * The engine adds the pointer delta to the width, and `columnResizeDirection:
- * 'rtl'` negates it. The trailing edge of a right-to-left header is on the
- * left, so a drag to the left must widen the column. The direction comes from
- * the computed style of the pressed element at the start of each drag. The
- * engine reads the option on each move.
+ * Starts the drag of the column `id` from the width `size`, at the press `at`
+ * (client px). A move sets the width of the start plus the travel of the
+ * pointer, which `sign` turns over for a right-to-left header: its trailing
+ * edge is on the left, so a drag to the left widens it. The engine holds the
+ * drag in `columnResizing`, so each reader sees the column that resizes, and
+ * the end of the drag gives its travel (`deltaOffset`) to the grid.
  *
- * @internal
+ * The moves of a pointer can come faster than the frames. A move therefore
+ * keeps the newest point, and one frame writes it, so the grid renders once in
+ * each frame. The end writes the newest point at once.
  */
-function withDirection<T>(
+function startColumnDrag<T>(
 	table: EngineTable<T>,
-	handler: (event: unknown) => void,
-): (event: unknown) => void {
-	return (event) => {
-		const target = (event as { currentTarget?: EventTarget | null }).currentTarget ?? null
+	id: string,
+	size: number,
+	at: number,
+	sign: 1 | -1,
+): GridColumnDrag {
+	table.setColumnResizing((prev) => ({
+		...prev,
+		isResizingColumn: id,
+		startOffset: at,
+		startSize: size,
+		deltaOffset: 0,
+		deltaPercentage: 0,
+		columnSizingStart: [[id, size]],
+	}))
 
-		const direction = isRtl(target) ? 'rtl' : 'ltr'
+	let frame: number | null = null
 
-		// The updater reads the current options of the engine. The table object of
-		// a past render holds the options of that render.
-		table.setOptions((prev) =>
-			prev.columnResizeDirection === direction
-				? prev
-				: { ...prev, columnResizeDirection: direction },
-		)
+	let pending: number | null = null
 
-		handler(event)
+	const write = () => {
+		frame = null
+
+		if (pending === null) return
+
+		const deltaOffset = (pending - at) * sign
+
+		pending = null
+
+		table.setColumnResizing((prev) => ({
+			...prev,
+			deltaOffset,
+			deltaPercentage: size > 0 ? deltaOffset / size : 0,
+		}))
+
+		table.setColumnSizing((prev) => ({ ...prev, [id]: Math.max(size + deltaOffset, 0) }))
+	}
+
+	return {
+		move: (clientX) => {
+			pending = clientX
+
+			frame ??= requestAnimationFrame(write)
+		},
+		end: () => {
+			if (frame !== null) cancelAnimationFrame(frame)
+
+			write()
+
+			table.resetHeaderSizeInfo(true)
+		},
 	}
 }
