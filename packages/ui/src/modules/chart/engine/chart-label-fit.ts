@@ -251,8 +251,9 @@ export const VALUE_FIT: ChartLabelFit = { step: 1, width: Number.POSITIVE_INFINI
 /**
  * The fit of a row of ordered labels that the scale already placed, such as
  * the value ticks of a horizontal axis, or `undefined` where two labels come
- * closer than {@link GUTTER_GAP} or where fewer than two labels show. A tick
- * centers its label, or starts or ends it at its `anchor`.
+ * closer than {@link GUTTER_GAP}. One label alone does not show the scale, so
+ * it does not fit either. A row with no ticks has nothing to clear, so it
+ * fits. A tick centers its label, or starts or ends it at its `anchor`.
  *
  * @param width - The width of a label as it draws.
  * @internal

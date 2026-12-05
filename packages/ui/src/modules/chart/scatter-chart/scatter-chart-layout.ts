@@ -7,6 +7,7 @@
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
 import { getOrCompute } from '../../../utilities/get-or-compute'
+import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
@@ -290,7 +291,9 @@ function scatterAxisText(
  * size the left gutter. Then x fills the plot width the labels leave, inset so
  * its extreme discs and end labels clear the frame. The end ticks are then
  * anchored inward, so those labels don't crowd the corner they sit in, and
- * the x axis takes fewer ticks until its labels clear each other.
+ * the x axis takes fewer ticks until its labels clear each other. As on the y
+ * axis, fewer ticks take a larger step, so the domain can grow to the next
+ * step. Where no count of ticks clears, the x axis draws no labels.
  *
  * @internal
  */
@@ -448,12 +451,14 @@ export function scatterScales(args: {
 	}
 
 	// The x labels thin to fewer ticks until they clear each other in their row,
-	// as the y axis drops ticks until they keep their gap.
-	let xTarget = scaleTicks
+	// as the y axis drops ticks until they keep their gap. Where no count clears,
+	// the x axis keeps the ticks of its target and draws no labels, and its row
+	// stays empty.
+	const cleared = labels.x ? clearTicks(xAt, scaleTicks) : undefined
 
-	let x = xAt(xTarget)
+	const x = cleared ?? xAt(scaleTicks)
 
-	while (labels.x && xTarget > 1 && !rowFit(x.ticks, tickWidth)) x = xAt(--xTarget)
+	const xLabels = cleared !== undefined
 
 	return {
 		plot,
@@ -461,13 +466,13 @@ export function scatterScales(args: {
 		yScale,
 		xTicks: x.ticks,
 		yTicks,
-		labels,
+		labels: { x: xLabels, y: labels.y },
 		// The y title rotated in the left gutter, and the x title under the x labels,
 		// each in the band that `scatterScales` reserved.
 		titles: axisTitles(
 			[
 				['left', yTitle],
-				['bottom', xTitle],
+				['bottom', xLabels ? xTitle : undefined],
 			],
 			plot,
 			frameWidth,
@@ -477,6 +482,26 @@ export function scatterScales(args: {
 
 /** The widths of the tick labels as they draw, from the table of text widths. @internal */
 const tickWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
+/**
+ * The ticks of the largest target, from `target` down to 1, whose labels clear
+ * each other in their row ({@link rowFit}), or `undefined` where no target
+ * clears.
+ *
+ * @internal
+ */
+function clearTicks<T extends { ticks: readonly ChartAxisTick[] }>(
+	ticksAt: (target: number) => T,
+	target: number,
+): T | undefined {
+	for (let next = target; next >= 1; next--) {
+		const placed = ticksAt(next)
+
+		if (rowFit(placed.ticks, tickWidth)) return placed
+	}
+
+	return undefined
+}
 
 /**
  * The scales of a point chart whose labels show where they fit

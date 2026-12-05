@@ -92,12 +92,59 @@ describe('scatterDrawing labels', () => {
 		expect(at(480, 120).labels).toEqual({ x: true, y: true })
 	})
 
+	// Wide x values, whose labels crowd a narrow row at the tick target of the tier.
+	const wide = scatterMetas(
+		[
+			{ x: 1200, y: 12000 },
+			{ x: 5200, y: 48200 },
+			{ x: 3100, y: 30500 },
+		],
+		[{ xKey: 'x', yKey: 'y' }],
+	)
+
+	const scalesAt = (labelAxis: 'y' | undefined, formatX: (value: number) => string) =>
+		scatterScales({
+			visible: wide,
+			frameWidth: 160,
+			frameHeight: 240,
+			ceiling: 0,
+			axes: true,
+			spark: false,
+			labelAxis,
+			policy: chartPolicy(160, 240),
+			pins: {},
+			format: String,
+			formatX,
+			spacing: { x: undefined, y: undefined },
+		})
+
+	const tickWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
 	it('thins the x ticks of a narrow, tall box until their labels clear', () => {
-		const ticks = at(160, 240).xTicks
+		const drawing = scatterDrawing(
+			{ ...source, visible: wide },
+			{ width: 160, height: 240, policy: chartPolicy(160, 240) },
+		)
 
-		expect(ticks.length).toBeGreaterThanOrEqual(2)
+		// With no x labels, the x axis keeps the ticks of the tier's target.
+		const unthinned = scalesAt('y', String).xTicks
 
-		expect(rowFit(ticks, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width)).toBeDefined()
+		expect(drawing.labels).toEqual({ x: true, y: true })
+
+		expect(drawing.xTicks.length).toBeGreaterThanOrEqual(2)
+
+		expect(drawing.xTicks.length).toBeLessThan(unthinned.length)
+
+		expect(rowFit(drawing.xTicks, tickWidth)).toBeDefined()
+	})
+
+	it('draws no x labels where no count of ticks clears', () => {
+		const scales = scalesAt(undefined, String)
+
+		expect(scales.labels).toEqual({ x: false, y: true })
+
+		// The axis keeps the ticks of the tier's target, for its gridlines.
+		expect(scales.xTicks).toHaveLength(scalesAt('y', String).xTicks.length)
 	})
 
 	it('keeps room under the floor tick of the y axis where the x row drops', () => {

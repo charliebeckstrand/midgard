@@ -294,7 +294,6 @@ export function chartPolicy(
 			tickTarget: 0,
 			compactFormat: true,
 			axisTitles: false,
-			// No axis draws at spark, so no axis gives way.
 			grid: false,
 			legendRows: 0,
 		}
