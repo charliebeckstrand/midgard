@@ -26,6 +26,7 @@ import {
 	X_AXIS_HEIGHT,
 } from './chart-constants'
 import { hasIsolatedPoint } from './chart-geometry/line'
+import { thinStep } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
 	type BandScale,
@@ -161,21 +162,11 @@ export function thinned(count: number, axisLength: number, slot: number): number
 
 	if (count <= 0) return kept
 
-	const nth = Math.ceil(count / labelFit(axisLength, slot))
+	const nth = thinStep(count, axisLength, slot)
 
 	for (let index = 0; index < count; index += nth) kept.push(index)
 
 	return kept
-}
-
-/**
- * How many labels of `slot` room fit along a `axisLength` axis: at least one.
- * The one fit rule that {@link thinned} and {@link willThin} read.
- *
- * @internal
- */
-function labelFit(axisLength: number, slot: number): number {
-	return Math.max(1, Math.floor(axisLength / Math.max(1, slot)))
 }
 
 /**
@@ -186,7 +177,7 @@ function labelFit(axisLength: number, slot: number): number {
  * @internal
  */
 function willThin(count: number, axisLength: number, slot: number): boolean {
-	return count > labelFit(axisLength, slot)
+	return thinStep(count, axisLength, slot) > 1
 }
 
 /**

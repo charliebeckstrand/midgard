@@ -85,6 +85,23 @@ export const GUTTER_MAX = 96
  */
 export const GUTTER_LABEL_ROOM = GUTTER_MAX - GUTTER_GAP
 
+/**
+ * The share of the frame width that a gutter of name labels can take, at most
+ * {@link GUTTER_MAX}. Thus one long name cannot take the plot of a narrow chart.
+ *
+ * @internal
+ */
+export const GUTTER_SHARE = 1 / 3
+
+/**
+ * The fewest characters, less the spaces, that a name label keeps when it is
+ * cut. A shorter cut is a stub that a reader cannot use, so the axis shows no
+ * labels.
+ *
+ * @internal
+ */
+export const LEGIBLE_CHARS = 5
+
 /** Height reserved under the plot for the x tick labels. @internal */
 export const X_AXIS_HEIGHT = 24
 
