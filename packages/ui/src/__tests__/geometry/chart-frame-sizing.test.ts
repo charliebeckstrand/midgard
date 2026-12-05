@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
 	GUTTER_EDGE_PAD,
 	GUTTER_GAP,
-	GUTTER_LABEL_ROOM,
-	GUTTER_MAX,
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
 	X_AXIS_HEIGHT,
@@ -34,35 +32,6 @@ describe('plotRect', () => {
 			width: 300,
 			height: 200 - PLOT_TOP_PAD,
 		})
-	})
-
-	it('sizes the gutter from the drawn width of proportional labels', () => {
-		// A proportional label passes its drawn width. The widest label ends
-		// GUTTER_GAP before the plot and starts at the frame edge.
-		const width = (label: string) => (label === 'Wednesday' ? 61.4 : 20)
-
-		const plot = plotRect(400, 240, true, ['Mon', 'Wednesday'], width)
-
-		expect(plot.x).toBe(62 + GUTTER_GAP)
-
-		expect(plot.width).toBe(400 - plot.x)
-	})
-
-	it('reserves no proportional gutter when no label has a width', () => {
-		const rect = plotRect(300, 200, true, [], () => 0)
-
-		expect(rect.x).toBe(0)
-
-		expect(rect.width).toBe(300)
-	})
-
-	it('caps the gutter of proportional labels at GUTTER_MAX', () => {
-		const plot = plotRect(400, 240, true, ['Organic search'], () => 200)
-
-		expect(plot.x).toBe(GUTTER_MAX)
-
-		// A label cut to the room fills the gutter and does not pass it.
-		expect(plotRect(400, 240, true, ['Organic…'], () => GUTTER_LABEL_ROOM).x).toBe(GUTTER_MAX)
 	})
 
 	it('holds the gutter across a one-character change in the widest label', () => {

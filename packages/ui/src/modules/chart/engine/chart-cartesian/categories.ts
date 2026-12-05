@@ -86,6 +86,18 @@ export function resolveCategories<T>(
 }
 
 /**
+ * Whether a run of raw categories reads in order: every value is a number
+ * ({@link numeric}), or every value is a date ({@link dateCategoryFormat}).
+ * A reader can infer an ordered label between two others, so an axis of
+ * ordered categories can thin its labels.
+ *
+ * @internal
+ */
+export function orderedValues(values: unknown[]): boolean {
+	return values.every(numeric) || dateCategoryFormat(values) !== null
+}
+
+/**
  * Whether a raw category is a number: a finite number, or a text that reads
  * as one, as a year from a CSV file does. A date text reads as a date
  * ({@link dateCategoryFormat}), so a number text reads as a number.

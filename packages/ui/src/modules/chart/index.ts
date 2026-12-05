@@ -63,6 +63,8 @@ export type {
 } from './engine/types'
 export {
 	HeatmapChart,
+	type HeatmapChartAxesOptions,
+	type HeatmapChartAxis,
 	type HeatmapChartProps,
 	type HeatmapChartSeries,
 } from './heatmap-chart'

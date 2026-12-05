@@ -52,7 +52,7 @@ export const TICK_CHAR_WIDTH = 8.5
 /**
  * Estimated glyph advance of a proportional category label's character, for the
  * y-gutter estimate when band labels (not tabular value ticks) line it (the
- * heatmap's rows). It is the fallback before the labels are measured. Wider than {@link TICK_CHAR_WIDTH}. Category labels are
+ * rows of a heatmap or the bands of a horizontal chart). It is the fallback before the labels are measured. Wider than {@link TICK_CHAR_WIDTH}. Category labels are
  * proportionally set and often capital-initial. A tabular-digit width therefore
  * under-reserves the gutter. The widest label, a leading `M` or `W`, crosses the
  * frame's left edge and clips.

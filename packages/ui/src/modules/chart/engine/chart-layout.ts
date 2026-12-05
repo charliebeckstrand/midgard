@@ -76,10 +76,10 @@ function tickGutter(labels: string[]): number {
 }
 
 /**
- * The y gutter for proportional category labels (the heatmap's rows), from the
- * width that each label draws at. A proportional font has no one advance that
- * bounds every label, so the gutter reads each width and not a count of
- * characters. The widest label ends {@link GUTTER_GAP} before the plot and
+ * The y gutter for proportional category labels (the band labels of a
+ * horizontal chart), from the width that each label draws at. A proportional
+ * font has no one advance that bounds every label, so the gutter reads each
+ * width and not a count of characters. The widest label ends {@link GUTTER_GAP} before the plot and
  * starts at the frame edge. A label cut to `GUTTER_LABEL_ROOM` keeps the
  * gutter at {@link GUTTER_MAX}.
  *
@@ -109,13 +109,11 @@ function measureGutter(labels: string[], width: TextWidth | undefined): number {
 
 /**
  * Reserves the y gutter and x-axis band inside a `width` × `height` frame and
- * returns the remaining plot rectangle.
+ * returns the remaining plot rectangle. The gutter holds tabular value ticks,
+ * estimated at {@link TICK_CHAR_WIDTH} for each character ({@link tickGutter}).
  *
  * @remarks With `axes` off both reservations collapse and the plot fills the
  * frame.
- * @param labelWidth - The drawn width of a gutter label. Set, the gutter holds
- * proportional category labels ({@link labelGutter}). Unset, it holds tabular
- * value ticks, estimated at {@link TICK_CHAR_WIDTH} for each character.
  * @internal
  */
 export function plotRect(
@@ -123,9 +121,8 @@ export function plotRect(
 	height: number,
 	axes: boolean,
 	tickLabels: string[],
-	labelWidth?: TextWidth,
 ): PlotRect {
-	const gutter = axes ? measureGutter(tickLabels, labelWidth) : 0
+	const gutter = axes ? tickGutter(tickLabels) : 0
 
 	const axisBand = axes ? X_AXIS_HEIGHT : 0
 

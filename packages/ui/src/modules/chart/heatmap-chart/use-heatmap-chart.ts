@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useCallback, useMemo, useState } from 'react'
+import { useComposedRefs } from 'motion/react'
+import { type Ref, useCallback, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import {
 	type FrameSizing,
@@ -20,7 +21,7 @@ import {
 import { readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import type { ChartAxisTick } from '../engine/chart-axes/axis'
-import { GUTTER_LABEL_ROOM, LABEL_CHAR_WIDTH } from '../engine/chart-constants'
+import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../engine/chart-constants'
 import {
 	type ChartAspectRatio,
 	chartAspectRatio,
@@ -29,9 +30,9 @@ import {
 import {
 	cellAt,
 	type HeatmapCell,
+	type HeatmapText,
 	heatmapCells,
 	heatmapPlane,
-	heatmapTicks,
 } from '../engine/chart-geometry/heatmap'
 import type { PlotRect } from '../engine/chart-orientation'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
@@ -40,7 +41,7 @@ import type { ScenePart } from '../engine/chart-prepaint/prepaint'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
-import { type TextWidth, TICK_TEXT_STYLE } from '../engine/chart-text-width'
+import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import { COMPACT_WIDTH, chartPolicy, findStepWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
@@ -48,6 +49,7 @@ import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
 import {
+	type HeatmapChartAxesOptions,
 	type HeatmapChartProps,
 	type HeatmapMatrix,
 	resolveMatrix,
@@ -62,6 +64,15 @@ import {
  */
 const MAX_GRID_RATIO = COMPACT_WIDTH / SPARK_HEIGHT
 
+/** The matrix of a heatmap with no series. @internal */
+const EMPTY_MATRIX: HeatmapMatrix = {
+	columns: [],
+	rows: [],
+	keys: { x: [], y: [] },
+	kinds: { x: 'names', y: 'names' },
+	values: [],
+}
+
 /** The tallest default ratio: a tall grid draws at most twice as tall as it is wide. @internal */
 const MIN_GRID_RATIO = 1 / 2
 
@@ -75,9 +86,6 @@ const MIN_GRID_RATIO = 1 / 2
 function gridRatio(cols: number, rows: number): ChartAspectRatio {
 	return cols > 0 && rows > 0 ? clamp(cols / rows, MIN_GRID_RATIO, MAX_GRID_RATIO) : '16/9'
 }
-
-/** The ticks of a heatmap with no axis. @internal */
-const NO_TICKS: { x: ChartAxisTick[]; y: ChartAxisTick[] } = { x: [], y: [] }
 
 /**
  * The visually-hidden data table's readout: one value per cell, with the
@@ -155,8 +163,8 @@ function resolveBoxHeight(
 export type HeatmapChartModel = {
 	/** Attach to the plot region, so that the frame measures it. */
 	ref: PlotFrameRef
-	/** Attach to an element around the plot, so that the row labels measure in its font. */
-	textHostRef: RefObject<HTMLDivElement | null>
+	/** Attach to an element around the plot, so that the axis labels measure in its font. */
+	textHostRef: Ref<HTMLDivElement>
 	/**
 	 * The box that the chart passes to `ChartFrame`. Its `tier` and its
 	 * `sparkWidth` read the box that the chart owns, before a side rail takes
@@ -218,12 +226,14 @@ export type HeatmapSides = {
 
 /**
  * The prepaint scenes of a heatmap: the plane at each size of the plot, with
- * the axes on the framed side and with none on the spark side.
+ * the axes on the framed side where `axes` draw them, and with none on the
+ * spark side. The framed side shows only at the spark width or wider, so a
+ * narrower box draws no labels there, and takes no steps of its own.
  *
  * @internal
  */
 function heatmapSides(
-	content: HeatmapContent & { rowWidth: TextWidth },
+	content: HeatmapContent & { text: HeatmapText; axes: boolean },
 	sizing: FrameSizing,
 	sparkWidth: number,
 ): HeatmapSides {
@@ -234,10 +244,14 @@ function heatmapSides(
 			{
 				heightAt,
 				planeAt: (width, height) =>
-					heatmapPlane(content.grid, content.rowWidth, { width, height, spark }),
+					heatmapPlane(content.grid, content.text, {
+						width,
+						height,
+						axes: content.axes && !spark && width >= sparkWidth,
+					}),
 			},
 			content,
-			!spark,
+			content.axes && !spark,
 		)
 
 	return { sparkWidth, framed: side(false), spark: side(true) }
@@ -263,18 +277,24 @@ export function useHeatmapChart<T>(
 	containerWidth: number,
 	/** A side rail shares the width with the plot, so the plot measures its own. */
 	sharedWidth: boolean,
+	/** The axes of the caller, or `null` where `axes={false}` draws no labels. */
+	axes: HeatmapChartAxesOptions | null,
 ): HeatmapChartModel {
 	// A series literal is a new object on each render of the caller. It is held
 	// while its fields keep their values, so the grid memos below hold through a
 	// parent render.
 	const primary = useStableValue(series, sameHeatmapSeries)
 
+	const formatX = axes?.x?.format
+
+	const formatY = axes?.y?.format
+
 	const matrix = useMemo(
-		() =>
+		(): HeatmapMatrix =>
 			primary
-				? resolveMatrix(data, primary)
-				: { columns: [], rows: [], values: [] as (number | null)[][] },
-		[data, primary],
+				? resolveMatrix(data, primary, { x: { format: formatX }, y: { format: formatY } })
+				: EMPTY_MATRIX,
+		[data, primary, formatX, formatY],
 	)
 
 	const cols = matrix.columns.length
@@ -346,25 +366,32 @@ export function useHeatmapChart<T>(
 		[domain, primary, values],
 	)
 
-	// The rows are proportional category labels, so the gutter holds the width
-	// that each label draws at. A label wider than the room is cut with an
-	// ellipsis. The tooltip and the data table show the full label.
-	const rowText = useChartTextWidth(
-		matrix.rows,
-		TICK_TEXT_STYLE,
-		LABEL_CHAR_WIDTH,
-		GUTTER_LABEL_ROOM,
+	// The labels are proportional text, so each takes the width that it draws
+	// at. A label wider than its room is cut with an ellipsis. The tooltip and
+	// the data table show the full label.
+	const rowText = useChartTextWidth(matrix.rows, TICK_TEXT_STYLE, LABEL_CHAR_WIDTH)
+
+	const columnText = useChartTextWidth(matrix.columns, TICK_TEXT_STYLE, TICK_CHAR_WIDTH)
+
+	const text: HeatmapText = useMemo(
+		() => ({ rows: rowText.cut, columns: columnText.cut }),
+		[rowText.cut, columnText.cut],
 	)
+
+	const textHostRef = useComposedRefs(rowText.hostRef, columnText.hostRef)
+
+	// The spark tier and `axes={false}` draw no labels.
+	const drawAxes = axes !== null && !spark
 
 	// Memoized so their identity holds across a re-render with unchanged data;
 	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
 	// memos below, which key off it.
 	const plane = useMemo(
-		() => heatmapPlane(matrix, rowText.width, { width: frameWidth, height: frameHeight, spark }),
-		[matrix, rowText.width, frameWidth, frameHeight, spark],
+		() => heatmapPlane(matrix, text, { width: frameWidth, height: frameHeight, axes: drawAxes }),
+		[matrix, text, frameWidth, frameHeight, drawAxes],
 	)
 
-	const { plot, xBand, yBand } = plane
+	const { plot, xBand, yBand, ticks } = plane
 
 	const cells = useMemo(() => heatmapCells(matrix.values, xBand, yBand), [matrix, xBand, yBand])
 
@@ -415,21 +442,10 @@ export function useHeatmapChart<T>(
 
 	const prepaint =
 		prepainted && sparkWidth !== undefined
-			? heatmapSides(
-					{ grid: matrix, rowWidth: rowText.width, fitRow: rowText.fit, fills },
-					sizing,
-					sparkWidth,
-				)
+			? heatmapSides({ grid: matrix, text, fills, axes: axes !== null }, sizing, sparkWidth)
 			: null
 
 	const focus = useMemo(() => heatmapFocus(cols, rows, xBand, yBand), [cols, rows, xBand, yBand])
-
-	// A parent render thins no tick and cuts no row label again. A spark box
-	// draws no axis, so it has no ticks.
-	const ticks = useMemo(
-		() => (spark ? NO_TICKS : heatmapTicks(matrix, plane, rowText.fit)),
-		[spark, matrix, plane, rowText.fit],
-	)
 
 	// The pointer resolves to its cell through the band arithmetic, so a reader
 	// aims at a cell without the marks repainting.
@@ -444,7 +460,7 @@ export function useHeatmapChart<T>(
 
 	return {
 		ref,
-		textHostRef: rowText.hostRef,
+		textHostRef,
 		frame: {
 			width: frameWidth,
 			fixedWidth: width,
