@@ -40,7 +40,7 @@ describe('lastInputEvent', () => {
 		// A hook of the suite can give an input before the case starts.
 		__resetLastInput()
 
-		expect(lastInputEvent()).toEqual({ event: null, held: false })
+		expect(lastInputEvent()).toEqual({ event: null, held: false, repeat: false })
 	})
 
 	it('holds a press until its pointer comes up', () => {
@@ -48,11 +48,11 @@ describe('lastInputEvent', () => {
 
 		document.body.dispatchEvent(press)
 
-		expect(lastInputEvent()).toEqual({ event: press, held: true })
+		expect(lastInputEvent()).toEqual({ event: press, held: true, repeat: false })
 
 		document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
 
-		expect(lastInputEvent()).toEqual({ event: press, held: false })
+		expect(lastInputEvent()).toEqual({ event: press, held: false, repeat: false })
 	})
 
 	it('keeps the press as the input of its click, and records a click with no press', () => {
@@ -69,6 +69,43 @@ describe('lastInputEvent', () => {
 		document.body.dispatchEvent(activation)
 
 		expect(lastInputEvent().event).toBe(activation)
+	})
+
+	it('marks a repeat of a held key until the key comes up', () => {
+		const key = (repeat: boolean) =>
+			document.body.dispatchEvent(
+				new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat }),
+			)
+
+		key(false)
+
+		expect(lastInputEvent().repeat).toBe(false)
+
+		key(true)
+
+		expect(lastInputEvent().repeat).toBe(true)
+
+		document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
+
+		expect(lastInputEvent().repeat).toBe(false)
+	})
+
+	it('keeps the repeat for a click that the held key gives, and not for a press', () => {
+		document.body.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat: true }),
+		)
+
+		const activation = new MouseEvent('click', { bubbles: true, detail: 0 })
+
+		document.body.dispatchEvent(activation)
+
+		expect(lastInputEvent()).toMatchObject({ event: activation, repeat: true })
+
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+		)
+
+		expect(lastInputEvent().repeat).toBe(false)
 	})
 
 	it('forgets the input on a scroll of the wheel', () => {

@@ -476,6 +476,68 @@ describe('Mark moves only when the reader changes the active item (real Motion)'
 		expect(await travel('b', () => rerender(<Held current="b" />))).toEqual([])
 	})
 
+	it('travels on the first press of an arrow key, and paints at once on each repeat', async () => {
+		// Automatic activation selects the item that each arrow key focuses, so
+		// a held key changes the item faster than a travel ends.
+		const ITEMS = ['one', 'two', 'three', 'four']
+
+		function Held() {
+			const [value, setValue] = useState('one')
+
+			return (
+				<Segment value={value} onValueChange={(next) => next !== null && setValue(next)}>
+					<SegmentControl aria-label="Count">
+						{ITEMS.map((item) => (
+							<SegmentItem key={item} value={item}>
+								{item}
+							</SegmentItem>
+						))}
+					</SegmentControl>
+				</Segment>
+			)
+		}
+
+		renderUI(<Held />)
+
+		await nextPaint()
+
+		/** Presses the right arrow on the focused item, and reads the transform of the mark at `item`. */
+		async function press(item: string, repeat: boolean): Promise<string[]> {
+			const transforms: string[] = []
+
+			await sampleMotionFrames(
+				() => {
+					// The mark is a sibling of the item, in the box around it.
+					const mark = screen
+						.getByRole('radio', { name: item })
+						.parentElement?.querySelector<HTMLElement>('[data-slot="mark"]')
+
+					transforms.push(mark?.style.transform ?? '')
+
+					return transforms
+				},
+				(read) => read.length >= 10,
+				{
+					during: async () => {
+						document.activeElement?.dispatchEvent(
+							new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat }),
+						)
+					},
+				},
+			)
+
+			return transforms.filter((value) => value !== '')
+		}
+
+		screen.getByRole('radio', { name: 'one' }).focus()
+
+		expect((await press('two', false)).length).toBeGreaterThan(1)
+
+		expect(await press('three', true)).toEqual([])
+
+		expect(await press('four', true)).toEqual([])
+	})
+
 	it('does not travel from a mark that stays in the document', async () => {
 		// A change of the axis attaches the ref of each mark of the scope again.
 		// The two marks detach and attach in one commit, but neither left, so
