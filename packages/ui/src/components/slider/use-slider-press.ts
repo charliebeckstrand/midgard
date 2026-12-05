@@ -3,7 +3,7 @@
 import { type PointerEvent, type RefObject, useRef } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
-import { useTouchAxisPress } from '../../primitives/touch/use-touch-axis-press'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { clamp } from '../../utilities/clamp'
 
 /**
@@ -50,7 +50,7 @@ export type SliderPressActions = {
 
 /**
  * The press of a pointer on the track of a slider: the press of a one-axis
- * drag ({@link useTouchAxisPress}) along the inline axis, mapped onto the
+ * drag ({@link useTouchAxis}) along the inline axis, mapped onto the
  * track. The root of the slider takes `hannou.drag.horizontal`, so a vertical
  * swipe scrolls the page and sets no value. The track mirrors in a
  * right-to-left layout, so the position grows from right to left there.
@@ -100,7 +100,7 @@ export function useSliderPress(
 		return x - (box.left + box.width / 2)
 	}
 
-	const press = useTouchAxisPress({
+	const press = useTouchAxis({
 		orientation: 'horizontal',
 		disabled,
 		cursor: 'pointer',
