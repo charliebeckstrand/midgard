@@ -1,5 +1,7 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
-import { axisIntent } from '../../primitives/touch/axis-intent'
+import { axisIntent } from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 
 /**

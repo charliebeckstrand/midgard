@@ -204,7 +204,7 @@ export const scale = {
 } as const
 
 /** Recipe variant props for {@link Switch}: the `color` axis of its kata, and the `size` step that the component writes as a density scope. */
-export type SwitchVariants = Omit<VariantProps<typeof k>, 'color'> & {
+export type SwitchVariants = Omit<VariantProps<typeof k>, 'color' | 'swipe' | 'grip'> & {
 	/** The color of the track when the switch is on. @defaultValue 'zinc' */
 	color?: VariantProps<typeof k>['color']
 	/** The density step. Omit it to take the step of the nearest density scope. */
