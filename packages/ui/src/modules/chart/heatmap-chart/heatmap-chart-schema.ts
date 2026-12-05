@@ -160,9 +160,8 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		 * Both axes show their labels where both fit. Else one axis shows its
 		 * labels, and the other gives its room to the cells: the ordered labels
 		 * before the names, as ordered labels thin and names only cut, else the
-		 * axis whose labels take room from the longer side of the plot. The axis
-		 * that gave way does not take the labels back at a smaller box. The
-		 * tooltip and the data table name each cell.
+		 * rows. The other axis takes the labels only where that axis has no
+		 * room. The tooltip and the data table name each cell.
 		 * @defaultValue true
 		 */
 		axes?: boolean | HeatmapChartAxesOptions

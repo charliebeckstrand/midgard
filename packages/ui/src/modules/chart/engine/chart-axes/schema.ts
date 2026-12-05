@@ -155,15 +155,13 @@ export type ChartCartesianAxesOptions = {
 	 * an ellipsis, but keeps at least five characters, and two cut names never
 	 * read the same. Dates and numbers thin to every nth label.
 	 *
-	 * Absent, the axis whose labels fit to the smallest box keeps them: the
-	 * value axis over a category axis of names, as values thin and names only
-	 * cut. A category axis of dates or numbers also thins, so the axis whose
-	 * labels cost the short side of the plot gives way. The axis that gave way
-	 * does not take the labels back at a smaller box, so the labels never move
-	 * from one axis to the other as a box shrinks. With `false`, no axis gives
-	 * way: each axis shows the labels that fit, and an axis with no labels that
-	 * fit gives its room to the plot.
-	 * @defaultValue The value axis where the category axis holds names, else the axis on the long side of the plot.
+	 * Absent, the value axis keeps its labels, as its labels fit to the
+	 * smallest box: values thin, and names only cut. The category axis takes
+	 * the labels only where the value axis has no room for them. Thus the
+	 * labels do not move from one axis to the other as a box shrinks. With
+	 * `false`, no axis gives way: each axis shows the labels that fit, and an
+	 * axis with no labels that fit gives its room to the plot.
+	 * @defaultValue `'y'`, the value axis.
 	 */
 	priority?: 'x' | 'y' | false
 }
@@ -187,10 +185,11 @@ export type ScatterChartAxesOptions = {
 	 *
 	 * Both axes hold values, which a reader can infer between two labels. The
 	 * x labels fit where two or more clear each other in their row. Absent,
-	 * the axis whose labels cost the short side of the plot gives way. With
-	 * `false`, no axis gives way: each axis shows the labels that fit, and an
-	 * axis with no labels that fit gives its room to the plot.
-	 * @defaultValue The axis on the long side of the plot.
+	 * the y axis keeps its labels, as its gutter takes the width that they
+	 * need, so the labels do not move from one axis to the other as a box
+	 * shrinks. With `false`, no axis gives way: each axis shows the labels
+	 * that fit, and an axis with no labels that fit gives its room to the plot.
+	 * @defaultValue `'y'`.
 	 */
 	priority?: 'x' | 'y' | false
 }

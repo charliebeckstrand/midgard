@@ -320,6 +320,9 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 
 			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
 
+			// The value labels thin, so they keep the labels over names, which only cut.
+			if (data.kind === 'names' && labeled === 'x') problems.push(`${width}px: names over values`)
+
 			previous = labeled
 		}
 

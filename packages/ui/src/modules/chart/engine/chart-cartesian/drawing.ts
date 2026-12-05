@@ -209,12 +209,8 @@ function cartesianLayout(
 	// The spark tier and an `axes={false}` chart draw no labels, so no axis gives way.
 	if (!axes) return layoutAt('both', false)
 
-	// A row of labels takes height, and a gutter takes width.
-	const sides =
-		source.orientation === 'horizontal' ? { x: width, y: height } : { x: height, y: width }
-
 	return labelLayout(
-		{ kinds: { x: source.input.bandKind, y: 'ordered' }, sides, priority: source.priority },
+		{ kinds: { x: source.input.bandKind, y: 'ordered' }, priority: source.priority },
 		layoutAt,
 		labelsShown,
 	)

@@ -182,12 +182,7 @@ export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
 export type ChartLabelPlan = {
 	/** The kind of the labels of each axis. */
 	kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>
-	/**
-	 * The length, in px, of the side of the plot that the labels of each axis
-	 * take room from: a row of labels takes height, and a gutter takes width.
-	 */
-	sides: Readonly<Record<'x' | 'y', number>>
-	/** The axis of the caller that keeps its labels first, or `false` for no axis. */
+	/** The axis of the caller that keeps its labels alone, or `false` for no axis. */
 	priority?: 'x' | 'y' | false
 }
 
@@ -197,19 +192,18 @@ export type ChartLabelPlan = {
  *
  * - The `priority` axis of the caller.
  * - Else an ordered axis, as its labels thin to two, and names can only cut.
- * - Else the axis whose labels take room from the longer side of the plot.
- *   The other axis gives way on the side that is short of room.
+ * - Else the `y` axis: the value axis of a cartesian or a point chart, whose
+ *   labels thin and take the room that they need, or the rows of a heatmap.
  *
- * The other axis does not take the labels where the survivor has no room
- * for them. Thus an axis that gives way as a box shrinks does not come back
- * at a smaller box, and the labels never move from one axis to the other.
- * The `x` and `y` keys name the axes by role, so `sides` gives the side that
- * each axis takes room from.
+ * The choice does not depend on the size of the box. Thus an axis that gives
+ * way as a box shrinks does not come back at a smaller box. The other axis
+ * takes the labels only where the survivor has no room for them alone. The
+ * `x` and `y` keys name the axes by role.
  *
  * @internal
  */
-export function labelSurvivor({ kinds, sides, priority }: ChartLabelPlan): 'x' | 'y' {
-	return priority || orderedAxis(kinds) || (sides.x > sides.y ? 'x' : 'y')
+export function labelSurvivor({ kinds, priority }: ChartLabelPlan): 'x' | 'y' {
+	return priority || orderedAxis(kinds) || 'y'
 }
 
 /** The axis whose labels are ordered, where one axis only has ordered labels. @internal */
@@ -223,12 +217,13 @@ function orderedAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
  * The layout of a chart whose labels show where they fit. The layout with the
  * labels of both axes comes first. Where an axis of it does not show its
  * labels, the {@link labelSurvivor} shows its labels alone. Where it cannot,
- * no axis shows labels (`'none'`).
+ * the other axis shows its labels alone. Where neither can, no axis shows
+ * labels (`'none'`).
  *
  * A `priority` of `false` chooses no axis. An axis that shows its labels with
  * both keeps them, and the axis with no labels gives its room to the plot.
  * Where neither axis shows labels with both, each axis tries its labels in
- * the room of the other, the survivor first.
+ * the room of the other, the survivor first, as with no priority.
  *
  * @param layoutAt - The layout where the `axes` show labels. The room of each
  * axis depends on which axes show labels. `alone` is `true` where the chart
@@ -248,23 +243,18 @@ export function labelLayout<L>(
 
 	if (shown.x && shown.y) return both
 
-	if (plan.priority !== false) {
-		const survivor = labelSurvivor(plan)
+	const alone = plan.priority !== false
 
-		const layout = layoutAt(survivor, true)
-
-		return labeled(layout)[survivor] ? layout : layoutAt('none', false)
-	}
-
-	// At a priority of `false`, an axis that shows its labels keeps them. Else
-	// each axis tries its labels in the room of the other, the survivor first.
 	const survivor = labelSurvivor(plan)
 
+	// At a priority of `false`, an axis that shows its labels keeps them.
 	const order: ('x' | 'y')[] =
-		shown.x || shown.y ? [shown.x ? 'x' : 'y'] : [survivor, survivor === 'x' ? 'y' : 'x']
+		!alone && (shown.x || shown.y)
+			? [shown.x ? 'x' : 'y']
+			: [survivor, survivor === 'x' ? 'y' : 'x']
 
 	for (const axis of order) {
-		const layout = layoutAt(axis, false)
+		const layout = layoutAt(axis, alone)
 
 		if (labeled(layout)[axis]) return layout
 	}

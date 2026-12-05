@@ -268,33 +268,24 @@ describe('gutterLabelRoom', () => {
 })
 
 describe('labelSurvivor', () => {
-	// The x labels of a vertical chart take height, and its y labels take width.
-	const WIDE = { x: 180, y: 320 }
-
-	const TALL = { x: 320, y: 180 }
-
 	it('keeps the ordered labels, which thin, over the names, which only cut', () => {
-		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE })).toBe('y')
+		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' } })).toBe('y')
 
-		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE })).toBe('x')
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'names' } })).toBe('x')
 	})
 
 	it('keeps the priority of the caller before the kind', () => {
-		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: 'x' })).toBe(
-			'x',
-		)
+		expect(labelSurvivor({ kinds: { x: 'names', y: 'ordered' }, priority: 'x' })).toBe('x')
 	})
 
 	it('starts at the ordered labels at a priority of false', () => {
-		expect(
-			labelSurvivor({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE, priority: false }),
-		).toBe('x')
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'names' }, priority: false })).toBe('x')
 	})
 
-	it('gives way on the shorter side of the plot between two axes of one kind', () => {
-		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'ordered' }, sides: WIDE })).toBe('y')
+	it('keeps the y axis between two axes of one kind, whatever the shape of the plot', () => {
+		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'ordered' } })).toBe('y')
 
-		expect(labelSurvivor({ kinds: { x: 'ordered', y: 'ordered' }, sides: TALL })).toBe('x')
+		expect(labelSurvivor({ kinds: { x: 'names', y: 'names' } })).toBe('y')
 	})
 })
 
@@ -302,7 +293,6 @@ describe('labelLayout', () => {
 	/** A plan whose ordered labels are on x, so x is the survivor. */
 	const makePlan = (priority?: false) => ({
 		kinds: { x: 'ordered', y: 'names' } as const,
-		sides: { x: 180, y: 320 },
 		priority,
 	})
 
@@ -334,8 +324,14 @@ describe('labelLayout', () => {
 		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'x', alone: true })
 	})
 
-	it('does not move the labels to the other axis where the survivor has no room', () => {
+	it('falls back to the other axis only where the survivor has no room alone', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true }, y: { y: true } })
+
+		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'y', alone: true })
+	})
+
+	it('lays out no labels where no axis shows its labels alone', () => {
+		const { at, labeled } = makeLayouts({ both: { y: true } })
 
 		expect(labelLayout(makePlan(), at, labeled).axes).toBe('none')
 	})
@@ -391,7 +387,7 @@ describe('labelLayout', () => {
 		expect(axes).toEqual([
 			['both', false],
 			['x', true],
-			['none', false],
+			['y', true],
 		])
 	})
 })
