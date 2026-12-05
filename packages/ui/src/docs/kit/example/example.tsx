@@ -387,10 +387,9 @@ const FRAME_BOX = [
  * The touch grip of the width splitter, at the middle of the end border. Where
  * the primary pointer is coarse, only the grip takes the pointer: its
  * `::before` is the hit area, and its `::after` is the bar. The hit area goes
- * 1rem to each side of the border, which is the padding of the instance box
- * (`InstanceBox`), so it covers the padding in the frame and as much out of
- * it. The bar has an odd width, so it centers on the 1px border at whole
- * pixels.
+ * 1rem to each side of the border: in the frame, as far as the padding of the
+ * instance box (`InstanceBox`), and out of the frame, as far again. The bar
+ * has an odd width, so it centers on the 1px border at whole pixels.
  */
 const WIDTH_GRIP = [
 	'pointer-coarse:pointer-events-none',
@@ -401,7 +400,7 @@ const WIDTH_GRIP = [
 /** The touch grip of the height splitter, as {@link WIDTH_GRIP} is for the width. */
 const HEIGHT_GRIP = [
 	'pointer-coarse:pointer-events-none',
-	"before:absolute before:start-[calc(50%-1.5rem)] before:top-[calc(50%-1rem)] before:hidden before:h-8 before:w-12 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
+	"before:absolute before:inset-y-0 before:start-[calc(50%-1.5rem)] before:hidden before:w-12 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
 	"after:absolute after:start-[calc(50%-1rem)] after:top-[calc(50%-3px)] after:hidden after:h-[5px] after:w-8 after:content-[''] pointer-coarse:after:block",
 ].join(' ')
 
@@ -641,8 +640,8 @@ function FrameHeader({
  * sheets stay in the area.
  *
  * Where the primary pointer is coarse, only a grip at the middle of the border
- * resizes the frame. The grip goes 1rem to each side of the border, which is
- * the padding of the instance box. The grip takes the whole touch, so a drag in any direction
+ * resizes the frame. The grip of the end border goes 1rem to each side of the
+ * border, which is the padding of the instance box. The grip takes the whole touch, so a drag in any direction
  * resizes. The rest of the border lets the touch through, so a vertical swipe
  * there scrolls the page. A splitter that both scrolls and resizes cannot work
  * on a touch screen. The browser takes a diagonal drag for a scroll and cancels

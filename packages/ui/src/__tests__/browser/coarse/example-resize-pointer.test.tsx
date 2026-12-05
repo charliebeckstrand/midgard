@@ -75,11 +75,11 @@ async function hold(target: HTMLElement) {
 	return { release: () => target.dispatchEvent(touchPointer('pointerup', x, y)) }
 }
 
-/** The padding of the instance box on the side `side`, in pixels. */
-function instancePadding(container: HTMLElement, side: 'paddingRight' | 'paddingBottom'): number {
+/** The padding of the instance box at its end, in pixels. */
+function instancePadding(container: HTMLElement): number {
 	const box = present(getSlot(container, 'example-instance').parentElement, 'the instance box')
 
-	return Number.parseFloat(getComputedStyle(box)[side])
+	return Number.parseFloat(getComputedStyle(box).paddingInlineEnd)
 }
 
 function renderFrame(viewport: boolean) {
@@ -175,7 +175,7 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		const splitter = getSlot(container, 'example-resize')
 
-		const pad = instancePadding(container, 'paddingRight')
+		const pad = instancePadding(container)
 
 		expect(pad).toBeGreaterThan(12)
 
@@ -195,30 +195,6 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		expect(document.elementFromPoint(border + pad + 1, middle)).not.toBe(splitter)
 	})
 
-	it('takes a touch as far from the bottom border as the padding of the instance box, on each side', async () => {
-		const container = renderFrame(true)
-
-		await nextPaint()
-
-		const splitter = getSlot(container, 'example-resize-height')
-
-		const pad = instancePadding(container, 'paddingBottom')
-
-		const box = splitter.getBoundingClientRect()
-
-		const center = box.left + box.width / 2
-
-		const border = box.top + box.height / 2
-
-		expect(document.elementFromPoint(center, border - pad + 1)).toBe(splitter)
-
-		expect(document.elementFromPoint(center, border + pad - 1)).toBe(splitter)
-
-		expect(document.elementFromPoint(center, border - pad - 1)).not.toBe(splitter)
-
-		expect(document.elementFromPoint(center, border + pad + 1)).not.toBe(splitter)
-	})
-
 	it('keeps the border of the frame at rest during a tap of the width grip', async () => {
 		const container = renderFrame(false)
 
@@ -230,9 +206,9 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		const rest = getComputedStyle(frameBox).borderTopColor
 
+		// The press commits in its own event, so the style shows its result at
+		// once. A wait for a frame could outlast the hold delay on a slow machine.
 		const tap = await hold(splitter)
-
-		await nextPaint()
 
 		expect(getComputedStyle(frameBox).borderTopColor).toBe(rest)
 
@@ -261,7 +237,7 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		expect(getComputedStyle(frameBox).borderTopColor).toBe(rest)
 	})
 
-	it('shows the bottom border as active once a touch holds the height grip, and not during a tap', async () => {
+	it('keeps the bottom border at rest during a tap of the height grip', async () => {
 		const container = renderFrame(true)
 
 		await nextPaint()
@@ -274,17 +250,27 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		const tap = await hold(splitter)
 
-		await nextPaint()
-
 		expect(getComputedStyle(line).backgroundColor).toBe(rest)
 
 		tap.release()
+	})
+
+	it('shows the bottom border as active once a touch holds the height grip, until the release', async () => {
+		const container = renderFrame(true)
 
 		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize-height')
+
+		const line = present(splitter.nextElementSibling, 'the bottom border line')
+
+		const rest = getComputedStyle(line).backgroundColor
 
 		const held = await hold(splitter)
 
 		await waitFor(() => expect(getComputedStyle(line).backgroundColor).not.toBe(rest))
+
+		expect(getComputedStyle(line).display).not.toBe('none')
 
 		held.release()
 
