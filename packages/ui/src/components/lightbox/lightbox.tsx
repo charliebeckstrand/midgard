@@ -93,8 +93,8 @@ export type LightboxProps = {
 	 * The row sits at the bottom edge of the viewer, and not below the photo, so
 	 * it stays in place when a photo of another height shows. A tall photo ends
 	 * one gap above the row. The thumbnail of the photo that the viewer shows is
-	 * solid, and the others
-	 * are dim. A press on a thumbnail slides its photo in from its side, as a
+	 * solid, with a ring that travels to the next current thumbnail (`Mark`), and
+	 * the others are dim. A press on a thumbnail slides its photo in from its side, as a
 	 * step does, and passes no photo between. The row scrolls when the
 	 * thumbnails do not fit, and it keeps the current thumbnail in its center.
 	 * A press that travels along the row scrubs it. An object shows the row

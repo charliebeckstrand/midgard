@@ -199,23 +199,39 @@ export const k = defineKata(
 			},
 			thumbnail: {
 				/**
-				 * The button of one thumbnail. It does not follow the color scheme. A
-				 * thumbnail of a photo that the viewer does not show is dim, and a hover
-				 * makes it less dim. A scrim over the image changes its color for the dim.
-				 * The thumbnail rests in view, so its opacity does not change (CONVENTIONS
-				 * §5.14). The button clips the image and the scrim with one corner, so no
-				 * edge of the image shows around the scrim.
+				 * The button of one thumbnail. It does not follow the color scheme, and it
+				 * does not clip, so the ring of the current thumbnail can travel out of it.
 				 */
-				base: [
-					'relative shrink-0 cursor-pointer overflow-hidden',
-					'after:pointer-events-none after:absolute after:inset-0 after:bg-zinc-800/70 after:transition-colors hover:after:bg-zinc-800/40',
-					dan.size.lightbox,
-					rounded.md,
-					focus.ring,
-				],
-				/** The thumbnail of the photo that the viewer shows. It is solid. */
-				current: { true: 'after:bg-transparent hover:after:bg-transparent', false: '' },
-				slots: { image },
+				base: ['relative shrink-0 cursor-pointer', dan.size.lightbox, rounded.md, focus.ring],
+				slots: {
+					/**
+					 * The box of the image. A thumbnail of a photo that the viewer does not
+					 * show is dim, and a hover makes it less dim. A scrim over the image
+					 * changes its color for the dim. The thumbnail rests in view, so its
+					 * opacity does not change (CONVENTIONS §5.14). The box clips the image
+					 * and the scrim with one corner, so no edge of the image shows around the
+					 * scrim. The thumbnail of the photo that the viewer shows is solid.
+					 */
+					clip: {
+						base: [
+							'absolute inset-0 overflow-hidden rounded-[inherit]',
+							'after:pointer-events-none after:absolute after:inset-0 after:bg-zinc-800/70 after:transition-colors hover:after:bg-zinc-800/40',
+						],
+						current: { true: 'after:bg-transparent hover:after:bg-transparent', false: '' },
+					},
+					image,
+					/**
+					 * The ring around the thumbnail of the photo that the viewer shows: a
+					 * `Mark` that travels to the next current thumbnail. It sits in the gap
+					 * of the row, outside the image, and paints over the thumbnails that it
+					 * crosses while it travels.
+					 */
+					mark: [
+						'rounded-[inherit] bg-transparent dark:bg-transparent',
+						'outline-2 outline-solid outline-white',
+						'data-traveling:z-1',
+					],
+				},
 			},
 			step: {
 				/** A step button in the pill. */
