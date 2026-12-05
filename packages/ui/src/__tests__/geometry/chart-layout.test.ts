@@ -161,7 +161,7 @@ describe('verticalLayout tick step across widths', () => {
 	 * The tick step of a bar chart with a stacked legend at a frame `width`: the
 	 * docs "Reference lines" example, data from 42 to 71 and rules at 55 and 80.
 	 * The plot height and the policy come from the width the way the frame
-	 * resolves them, so the band row drops where the frame drops it.
+	 * resolves them.
 	 */
 	const stepAt = (width: number) => {
 		const frameHeight = policyPlotHeight(0, width, 16 / 9, { headerLines: 0, legend: true })

@@ -135,7 +135,8 @@ export const PLOT_TOP_PAD = 9
 
 /**
  * Air below the plot for the floor value-tick label's lower half, when the band
- * axis is dropped. A short frame keeps its value gutter but sheds its band row.
+ * axis is dropped. A chart that gives its labels to the value axis keeps its
+ * value gutter but sheds its band row.
  * It is the mirror of {@link PLOT_TOP_PAD} for the ceiling tick. The zero label
  * therefore clears the frame edge, instead of clipping where
  * {@link X_AXIS_HEIGHT} would otherwise have covered it.

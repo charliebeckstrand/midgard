@@ -288,7 +288,7 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * collapses any ancestor box to that same content. So under `fill` the
  * chrome-affecting decisions (spark and the legend-row cap) resolve from the
  * width alone, which no chrome can move. The plot-internal anatomy (tick target,
- * band row, titles, the tier label) still reads the measured height it cannot
+ * titles, the tier label) still reads the measured height it cannot
  * feed back into. A very short fill box draws a cramped-but-stable frame
  * rather than a sparkline; a caller wanting spark-by-height passes a `height`
  * or ratio instead.

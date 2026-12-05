@@ -84,7 +84,7 @@ describe('horizontal band labels (real browser)', () => {
 		})
 	}
 
-	it('keeps the category labels in a short frame, where a vertical chart drops its band row', async () => {
+	it('keeps the category labels in a short frame', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 640, fontFamily: '"Google Sans Flex"' }}>
 				<BarChart
