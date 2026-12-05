@@ -289,10 +289,15 @@ function PdfViewerHighlightLayer() {
 		// row, put the caret in its field).
 		press(id)
 
-		// Selection, though, is a no-op when it would not change: activation is selection
-		// among siblings, not a toggle. It also keeps a keyboard activation that arrives as
-		// both a roving key and a native click from reporting the same change twice.
-		if (regions.some((region) => region.id === id && region.active)) return
+		// A press on the selected region puts the selection down, as a press on the page does.
+		// The region is the box that the reader looks at, so it is where they press to let go
+		// of it. A keyboard activation is one native click (the roving owner clicks nothing in
+		// this layer), so `Enter` toggles once.
+		if (regions.some((region) => region.id === id && region.active)) {
+			clear()
+
+			return
+		}
 
 		activate(id)
 	}
