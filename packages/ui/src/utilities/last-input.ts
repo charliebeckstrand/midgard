@@ -10,12 +10,20 @@ let currentEvent: Event | null = null
 /** Whether the press of {@link currentEvent} is still down. */
 let held = false
 
+/**
+ * Whether {@link currentEvent} is a repeat of a held key, or a click that the
+ * handler of that repeat gives.
+ */
+let repeat = false
+
 function recordPress(event: PointerEvent) {
 	current = event.pointerType
 
 	currentEvent = event
 
 	held = true
+
+	repeat = false
 }
 
 function recordRelease() {
@@ -26,15 +34,25 @@ function recordKey(event: KeyboardEvent) {
 	current = 'keyboard'
 
 	currentEvent = event
+
+	repeat = event.repeat
 }
 
 /**
  * Records a click that no press started: the click of `Enter` on a link, or
  * the `click()` of a script, such as a list that activates its active row. The
- * click of a press is the same input as the press.
+ * click of a press is the same input as the press. A click that a handler of
+ * a key repeat gives while the key event dispatches is a repeat too.
  */
 function recordClick(event: MouseEvent) {
-	if (event.detail === 0) currentEvent = event
+	if (event.detail !== 0) return
+
+	repeat =
+		currentEvent instanceof KeyboardEvent &&
+		currentEvent.repeat &&
+		currentEvent.eventPhase !== Event.NONE
+
+	currentEvent = event
 }
 
 /**
@@ -84,15 +102,15 @@ export function lastInput(): string | null {
 }
 
 /**
- * The event of the last press or key on the page, and whether its press is
- * still down. A click with no press, such as `Enter` on a link, is a key
- * input. The event is `null` before the first input, and after a scroll of the
- * wheel.
+ * The event of the last press or key on the page, whether its press is still
+ * down, and whether it is a repeat of a held key. A click with no press, such
+ * as `Enter` on a link, is a key input. The event is `null` before the first
+ * input, and after a scroll of the wheel.
  *
  * @internal
  */
-export function lastInputEvent(): { event: Event | null; held: boolean } {
-	return { event: currentEvent, held }
+export function lastInputEvent(): { event: Event | null; held: boolean; repeat: boolean } {
+	return { event: currentEvent, held, repeat }
 }
 
 /**
@@ -107,4 +125,6 @@ export function __resetLastInput(): void {
 	currentEvent = null
 
 	held = false
+
+	repeat = false
 }

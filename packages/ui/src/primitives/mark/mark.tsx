@@ -78,7 +78,8 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * at its new item at once. Each press or key moves the mark one time, so a
  * later change with no new input, such as a step of the history or a scroll,
  * also paints at once. A press that is still down, such as a drag across the
- * items, moves it at each change.
+ * items, moves it at each change. A held key moves it with no travel after
+ * its first press: each repeat of the key paints the mark at once.
  * A move of the page, a resize, an exit, or a
  * hidden `<Activity>` that shows the mark again never moves it: the mark stays
  * on its item. Under reduced motion, in a scope with `animate` off, or with
