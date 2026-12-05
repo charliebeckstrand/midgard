@@ -7,6 +7,13 @@ let current: string | null = null
  */
 let currentEvent: Event | null = null
 
+/**
+ * The path of the last press, from its target to the window. A wheel does not
+ * clear it, so the click of a press that a wheel interrupts is still its
+ * click ({@link clickOfPress}).
+ */
+let pressPath: readonly EventTarget[] = []
+
 /** Whether the press of {@link currentEvent} is still down. */
 let held = false
 
@@ -20,6 +27,8 @@ function recordPress(event: PointerEvent) {
 	current = event.pointerType
 
 	currentEvent = event
+
+	pressPath = event.composedPath()
 
 	held = true
 
@@ -39,19 +48,16 @@ function recordKey(event: KeyboardEvent) {
 }
 
 /**
- * Whether `event` is the click of the press of {@link currentEvent}. The click
- * of a press goes to an element that holds the target of the press: the
- * target, or an element around it when the pointer moved. A phone can move the
- * click of a tap to a control near the finger, such as a tap at the edge of a
- * Segment, and the press stays on the element under the finger. That click is
- * a different input.
+ * Whether `event` is the click of the last press. The click of a press goes to
+ * an element on the path of the press: its target, or an element around it
+ * when the pointer moved, when the target left the document, or when that
+ * element captured the pointer. A phone can move the click of a tap to a
+ * control near the finger, such as an item at the edge of a Segment, while
+ * the press stays on the element under the finger. That click is a different
+ * input.
  */
 function clickOfPress(event: MouseEvent): boolean {
-	if (event.detail === 0 || !(currentEvent instanceof PointerEvent)) return false
-
-	const { target } = currentEvent
-
-	return event.target instanceof Node && target instanceof Node && event.target.contains(target)
+	return event.detail !== 0 && event.target !== null && pressPath.includes(event.target)
 }
 
 /**
@@ -142,6 +148,8 @@ export function __resetLastInput(): void {
 	current = null
 
 	currentEvent = null
+
+	pressPath = []
 
 	held = false
 

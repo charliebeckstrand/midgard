@@ -147,6 +147,18 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent()).toEqual({ event: moved, held: false, repeat: false })
 	})
 
+	it('keeps the input that a wheel forgot when the click of the press comes after it', () => {
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+		)
+
+		document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))
+
+		document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		expect(lastInputEvent().event).toBeNull()
+	})
+
 	it('forgets the input on a scroll of the wheel', () => {
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
 
