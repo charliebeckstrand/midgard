@@ -3,7 +3,7 @@ import { kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
-const { spring } = ugoki
+const { spring, duration } = ugoki
 
 export const k = defineKata(
 	{
@@ -19,12 +19,13 @@ export const k = defineKata(
 		 */
 		travel: spring.slide,
 		/**
-		 * The spring of a travel with the `'reduced'` mark motion, with no
-		 * stretch. Its damping is
-		 * at least twice the square root of its stiffness, so it does not go
-		 * past the new item.
+		 * The dissolve of the `'reduced'` mark motion and of reduced motion, in
+		 * the units of the Web Animations API (ms). The mark that leaves fades
+		 * its color out at its item, and the new mark fades its color in at its
+		 * item, so no mark moves. The curve is symmetric, so a fade out at a time
+		 * shows as much color as a fade in at the rest of the duration.
 		 */
-		glide: { ...spring.slide, damping: 35 },
+		dissolve: { duration: duration[150] * 1000, easing: 'ease-in-out' },
 		/**
 		 * The pace of a far travel. When the centers of the two boxes are more
 		 * than `near` px apart, the spring slows by the square root of the

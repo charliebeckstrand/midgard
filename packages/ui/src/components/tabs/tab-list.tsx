@@ -63,8 +63,9 @@ export type TabListProps = AccessibleName &
 		/**
 		 * Whether the mark of the current tab moves: it travels to the next
 		 * current tab, and dips on a press. Set `false` to paint it at its tab
-		 * with no motion. Under reduced motion, it never moves. `TabContents`
-		 * sets the motion of the panels with its own `animate`.
+		 * with no motion. Under reduced motion, it fades to the next item and
+		 * does not travel. `TabContents` sets the motion of the panels with its
+		 * own `animate`.
 		 *
 		 * @defaultValue true
 		 */

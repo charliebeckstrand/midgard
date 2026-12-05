@@ -2305,7 +2305,7 @@
 	},
 	"ui.settings.mark.motion.reduced": {
 		"defaultMessage": "Reduced",
-		"description": "A Mark animate setting: the mark of the active item glides to the next item with no stretch."
+		"description": "A Mark animate setting: the mark of the active item fades out, and the mark of the next item fades in, with no travel."
 	},
 	"ui.settings.motion": {
 		"defaultMessage": "Motion",

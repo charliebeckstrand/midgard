@@ -30,7 +30,7 @@ export type NavBarProps = NavBarVariants &
 		 * Whether the mark of the current item moves: it travels to the next
 		 * current item, and dips on a press. Set `false` to paint it at its item
 		 * with no motion. Each `NavList` in the bar takes this value, unless it
-		 * sets its own. Under reduced motion, the mark never moves.
+		 * sets its own. Under reduced motion, the mark fades to the next item and does not travel.
 		 *
 		 * @defaultValue true
 		 */

@@ -13,6 +13,7 @@ import { ChatList, ChatListItem } from '../../../modules/chat'
 import { AppearanceProvider } from '../../../providers/appearance'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
+import { fillAlpha, findAnimation, pressAndPause, readFade } from '../helpers/mark-fade'
 import { sampleWindow } from '../helpers/sample'
 
 /** One frame of the mark: its inline transform, whether it travels, and its top left corner. */
@@ -291,14 +292,12 @@ describe('Mark with animate off (real Motion)', () => {
 		expect(end && [end.left, end.top]).not.toEqual([start.left, start.top])
 	})
 
-	it("glides with no stretch under an AppearanceProvider whose mark animate is 'reduced'", async () => {
+	it("dissolves with no travel under an AppearanceProvider whose mark animate is 'reduced'", async () => {
 		renderUI(
 			<AppearanceProvider mark={{ animate: 'reduced' }}>
 				<Segment defaultValue="day">
 					<SegmentControl aria-label="Range">
 						<SegmentItem value="day">Day</SegmentItem>
-						<SegmentItem value="week">Week</SegmentItem>
-						<SegmentItem value="month">Month</SegmentItem>
 						<SegmentItem value="year">Year</SegmentItem>
 					</SegmentControl>
 				</Segment>
@@ -307,28 +306,23 @@ describe('Mark with animate off (real Motion)', () => {
 
 		await nextPaint()
 
-		const from = screen.getByRole('radio', { name: 'Day' }).getBoundingClientRect().width
+		const animations = await pressAndPause(screen.getByRole('radio', { name: 'Year' }))
 
-		const target = screen.getByRole('radio', { name: 'Year' })
+		const { mark, copy } = readFade()
 
-		const frames = await sampleWindow(
-			() => {
-				const mark = document.querySelector<HTMLElement>('[data-slot="mark"]')
+		if (mark === null || copy === null) throw new Error('No mark, or no copy of the mark that left')
 
-				return (
-					mark && { transform: mark.style.transform, width: mark.getBoundingClientRect().width }
-				)
-			},
-			() => userEvent.click(target),
-		)
+		expect(mark.style.transform).toBe('')
 
-		const travel = frames.filter((frame) => frame !== null && frame.transform !== '')
+		expect(mark).not.toHaveAttribute('data-traveling')
 
-		expect(travel.length).toBeGreaterThan(1)
+		findAnimation(animations, mark).currentTime = 0
 
-		const longest = Math.max(from, target.getBoundingClientRect().width)
+		findAnimation(animations, copy).currentTime = 0
 
-		expect(travel.filter((frame) => (frame?.width ?? 0) > longest + 0.5)).toEqual([])
+		expect(fillAlpha(mark)).toBe(0)
+
+		expect(fillAlpha(copy)).toBe(1)
 	})
 
 	it('opens a Tree branch at once, with no height transition', async () => {

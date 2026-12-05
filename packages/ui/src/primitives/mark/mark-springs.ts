@@ -68,33 +68,12 @@ export type TravelSpring = { type: 'spring'; stiffness: number; damping: number 
 
 /**
  * How a mark moves to the next active item: `'default'` travels with a
- * stretch, `'reduced'` glides with no stretch, and `'none'` paints the mark at
- * its item with no travel.
+ * stretch, `'reduced'` dissolves with no move (`k.dissolve`), and `'none'`
+ * paints the mark at its item with no motion.
  *
  * @internal
  */
 export type MarkMotion = 'default' | 'reduced' | 'none'
-
-/**
- * How a box travels: the spring that moves it, and the most that it stretches
- * along the travel, as a factor of its size at rest. A `stretch` of 1 gives no
- * stretch.
- *
- * @internal
- */
-export type TravelMotion = { spring: TravelSpring; stretch: number }
-
-/**
- * The travel of a box with `motion`. With `'reduced'`, the box glides on
- * `k.glide` and does not stretch.
- *
- * @internal
- */
-export function travelMotion(motion: Exclude<MarkMotion, 'none'>): TravelMotion {
-	return motion === 'reduced'
-		? { spring: k.glide, stretch: 1 }
-		: { spring: k.travel, stretch: k.pace.stretch }
-}
 
 /** The distances of one travel, in px. @internal */
 export type TravelReach = {
@@ -159,7 +138,6 @@ export type TravelRoute = {
 	rest: { width: number; height: number }
 	corners: MarkCorners
 	toCorners: MarkCorners
-	motion: TravelMotion
 }
 
 /** One frame of a travel: the box and its corners, on the screen. @internal */
@@ -188,7 +166,7 @@ function travelSpan(from: Span, to: Span, progress: number, extra: number, longe
 /**
  * The box and the corners of one travel at `progress`, from 0 at `route.from`
  * to 1 at `route.to`. Along each axis that the box moves on, it stretches by at
- * most `route.motion.stretch` times the longer of the two boxes at rest. The
+ * most `k.pace.stretch` times the longer of the two boxes at rest. The
  * stretch is also at most half of the distance on that axis, so the edge that
  * leads does not go past the end. The stretch is largest at the middle of the
  * travel and is gone at its end.
@@ -196,18 +174,18 @@ function travelSpan(from: Span, to: Span, progress: number, extra: number, longe
  * @internal
  */
 export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
-	const { from, to, rest, corners, toCorners, motion } = route
+	const { from, to, rest, corners, toCorners } = route
 
 	const axis = (fromSpan: Span, toSpan: Span, restSize: number): Span => {
 		const base = Math.max(restSize, toSpan.size)
 
 		const distance = Math.abs(toSpan.start + toSpan.size / 2 - fromSpan.start - fromSpan.size / 2)
 
-		const extra = Math.min((motion.stretch - 1) * base, distance / 2)
+		const extra = Math.min((k.pace.stretch - 1) * base, distance / 2)
 
 		// A travel that starts mid-travel starts from a stretched box. It does not
 		// stretch more, and its first frame does not jump.
-		const longest = Math.max(fromSpan.size, motion.stretch * base)
+		const longest = Math.max(fromSpan.size, k.pace.stretch * base)
 
 		return travelSpan(fromSpan, toSpan, progress, extra, longest)
 	}
@@ -238,7 +216,7 @@ export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
 /**
  * Runs the spring of one travel from `route.from` to `route.to`, and gives
  * each frame (`travelFrame`) to `paint`. The position, the size, the stretch,
- * and the corners all move on the one spring of `route.motion`, so the box
+ * and the corners all move on the one spring `k.travel`, so the box
  * arrives in one motion, at its size at rest. A far travel slows the spring
  * (`paced`).
  *
@@ -253,7 +231,7 @@ export function runTravel(
 	paint: (frame: TravelFrame) => void,
 	onRest: () => void,
 ): () => void {
-	const { from, to, motion } = route
+	const { from, to } = route
 
 	const reach: TravelReach = {
 		center: Math.max(
@@ -274,7 +252,7 @@ export function runTravel(
 	paint(travelFrame(route, 0))
 
 	const control = animate(0, 1, {
-		...paced(motion.spring, reach),
+		...paced(k.travel, reach),
 		restDelta,
 		onUpdate: (progress) => paint(travelFrame(route, progress)),
 		onComplete: onRest,
