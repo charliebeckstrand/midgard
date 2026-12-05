@@ -28,7 +28,6 @@ import {
 	type ChartTextCut,
 	gutterLabelRoom,
 	labelFit,
-	thinStep,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -132,26 +131,6 @@ export function plotRect(
 		width: Math.max(0, width - gutter),
 		height: Math.max(0, height - PLOT_TOP_PAD - axisBand),
 	}
-}
-
-/**
- * The category indexes whose labels fit along an axis without colliding: every
- * label when there is room, else every nth. `slot` is one label's footprint
- * along the axis with a breath of air. The same math therefore thins by row
- * width (value on x) or by column height (categories down y).
- *
- * @internal
- */
-export function thinned(count: number, axisLength: number, slot: number): number[] {
-	const kept: number[] = []
-
-	if (count <= 0) return kept
-
-	const nth = thinStep(count, axisLength, slot)
-
-	for (let index = 0; index < count; index += nth) kept.push(index)
-
-	return kept
 }
 
 /**
@@ -572,21 +551,6 @@ function bandCenters(band: BandScale, count: number): number[] {
 	for (let index = 0; index < count; index++) centers[index] = band.center(index)
 
 	return centers
-}
-
-/**
- * The category labels at their band centers, thinned by `slot` room along
- * the axis.
- *
- * @internal
- */
-export function buildBandTicks(
-	categories: string[],
-	band: BandScale,
-	axisLength: number,
-	slot: number,
-): ChartAxisTick[] {
-	return steppedTicks(categories, band, thinStep(categories.length, axisLength, slot))
 }
 
 /**
