@@ -11,9 +11,10 @@
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
-import { dan, iro, kokkaku, narabi, sen } from '../kiso'
+import { dan, iro, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { hover, palette, text } = iro
+const { travel } = kasane
 const { flex, touch } = narabi
 const { focus, forced } = sen
 
@@ -61,7 +62,8 @@ const pickerGrid = [
  * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))] isolate',
+	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	travel.group,
 	touch.flush.x,
 	touch.flush.y,
 ]
@@ -110,7 +112,8 @@ export const k = defineKata(
 					// A day is a stacking context, so while the mark travels, the day goes under
 					// the other days and their labels paint over the mark.
 					marked: [
-						'group/day has-data-traveling:-z-1',
+						'group/day',
+						travel.under,
 						// The mark covers the inset ring of a plain day, so the focus ring of a
 						// marked day is outside the day, as on a solid day. The day keeps its
 						// colors under forced colors, so the ring takes `CanvasText` there.

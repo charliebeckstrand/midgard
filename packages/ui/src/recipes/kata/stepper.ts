@@ -15,10 +15,11 @@
  * `interactive` is true when the steps are buttons.
  */
 import { defineKata, mode, type VariantProps } from '../../core/recipe'
-import { dan, hannou, iro, ji, kokkaku, narabi, sen } from '../kiso'
+import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { cursor, disabled } = hannou
 const { text } = iro
+const { travel } = kasane
 const { size } = ji
 const { flex } = narabi
 const { border, focus, forced } = sen
@@ -66,7 +67,9 @@ const edgeMargin = 'mx-[var(--stepper-edge,0)]'
 
 export const k = defineKata(
 	{
-		base: ['flex w-full items-start', dan.gap.scale.lg],
+		// The row is a stacking context, so a step can go under the other steps while
+		// its mark travels, and stay over the surface of the stepper.
+		base: ['flex w-full items-start', travel.group, dan.gap.scale.lg],
 		responsive: {
 			orientation: {
 				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
@@ -90,6 +93,9 @@ export const k = defineKata(
 			 * `min-w-20` where it does not, so that a narrow row does not overlap its
 			 * steps. Its title and description then wrap in the narrower column. The
 			 * gap of a horizontal step keeps one size at each density step.
+			 *
+			 * A step that is not a button is an item of the row for the stacking of its
+			 * mark (`kasane.travel`). A step button is not: its `li` is (`item`).
 			 */
 			step: {
 				base: [
@@ -103,8 +109,9 @@ export const k = defineKata(
 					...border.color.subtle,
 					dan.gap.stepper,
 				],
-				// A step that is not a button shows the default cursor.
-				interactive: { true: '', false: 'cursor-default' },
+				// A step that is not a button shows the default cursor, and goes under the
+				// other steps while its mark travels.
+				interactive: { true: '', false: ['cursor-default', travel.under] },
 				responsive: {
 					orientation: {
 						horizontal: 'flex-col min-w-20 w-32 gap-0.5 py-0 text-center',
@@ -117,9 +124,15 @@ export const k = defineKata(
 			 * in the row, so it carries the width bounds and the vertical padding of the
 			 * step, and the button fills it. The button is always the first child of its
 			 * `li`, so the `first:` rule of a vertical step must read the `li`.
+			 *
+			 * The `li` is an item of the row (`kasane.travel`), so the fill of its
+			 * indicator paints under the glyph of the step. While the fill travels, the
+			 * `li` goes under the other steps, so their glyphs paint over the fill. The
+			 * `li` takes the rule and the button does not: the box of an `li` would paint
+			 * over a button that goes under, and take the hover and the press of it.
 			 */
 			item: {
-				base: 'flex first:pt-0',
+				base: ['flex first:pt-0', travel.under],
 				responsive: {
 					orientation: {
 						horizontal: 'min-w-20 w-auto py-0',
