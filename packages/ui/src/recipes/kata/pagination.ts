@@ -46,10 +46,15 @@ const button = {
 		dan.radius.button,
 		focus.ring,
 		...cursor,
+		// The page is the label under the wash of the `Mark`. It takes its ink on
+		// the mark from `data-marked`, so its ink splits at the edge of a mark
+		// that travels across it (`useMarkLabel`).
+		...text.muted,
+		fg.marked,
 	],
 	current: {
-		true: [...text.default],
-		false: [...text.muted, ...fg.hover],
+		true: '',
+		false: [...fg.hover],
 	},
 }
 

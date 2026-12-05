@@ -2,6 +2,7 @@
 
 import { use, useCallback } from 'react'
 import { createContext } from '../../core/create-context'
+import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
 import type { MarkMotion } from './mark-springs'
@@ -61,15 +62,23 @@ export function useMarkMotionReader(): () => MarkMotion {
 	)
 }
 
+/** The attributes of a label of a mark scope (`useMarkLabel`). */
+export type MarkLabelProps = {
+	'data-mark-ink': string | undefined
+	'data-marked': ReturnType<typeof dataAttr>
+}
+
 /**
- * The value of `data-mark-ink` for a label of the nearest `MarkScope`: the id
- * of the scope. A host gives it to the label of each item whose ink changes on
- * the mark, so that the ink of the label splits at the edge of a mark of the
- * scope that travels across it (`splitInk`). Outside a `MarkScope`, no label
- * splits, so it gives `undefined`.
+ * The attributes of the label of an item of the nearest `MarkScope`. The
+ * attributes are the id of the scope as `data-mark-ink`, and `data-marked`
+ * while the item holds the mark. A host gives them to each label whose ink
+ * changes on the wash of its mark. The host gives that ink with
+ * `data-marked`. While a mark of the scope travels, the ink of each label
+ * near its route splits at the edge of the mark (`splitInk`). Outside a
+ * `MarkScope`, no label splits, so `data-mark-ink` is `undefined`.
  *
  * @internal
  */
-export function useMarkInk(): string | undefined {
-	return useMarkScope().state.ink
+export function useMarkLabel(marked: boolean | undefined): MarkLabelProps {
+	return { 'data-mark-ink': useMarkScope().state.ink, 'data-marked': dataAttr(marked) }
 }

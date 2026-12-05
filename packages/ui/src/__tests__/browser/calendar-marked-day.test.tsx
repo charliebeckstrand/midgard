@@ -55,7 +55,7 @@ describe('the marked day of a Calendar (real browser)', () => {
 		expect(after).not.toBe(before)
 	})
 
-	it('steps the ink with no fade when no mark travels', async () => {
+	it('steps the ink with no fade', async () => {
 		const { day } = renderSelected()
 
 		await nextPaint()

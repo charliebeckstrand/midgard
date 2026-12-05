@@ -8,6 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { k } from '../../recipes/kata/tree'
 import { hasContent } from '../../utilities/children'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
@@ -144,6 +145,10 @@ export function TreeItemContent({
 
 	const slots = k({ current, interactive })
 
+	// The mark paints a wash, so the content of the row takes its ink on the mark
+	// from `data-marked`, and splits while the mark travels across it.
+	const markLabel = useMarkLabel(current)
+
 	// The row triggers the reveal, so its contact, not the contact of the label, arms the measure.
 	const rowRef = useRef<HTMLDivElement>(null)
 
@@ -179,38 +184,40 @@ export function TreeItemContent({
 			onKeyDown={handleKeyDown}
 		>
 			{current && <Mark className={slots.item.mark} />}
-			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
-			{hasChildren || !hasPrefix ? (
-				<span
-					data-open={dataAttr(open)}
-					data-still={dataAttr(!animate)}
-					className={slots.chevron}
-					aria-hidden="true"
-				>
-					{hasChildren && <Icon icon={ChevronRight} />}
+			<span {...markLabel} data-slot="tree-item-body" className={slots.item.body}>
+				{/* The column turns, not the icon: the transition of the recipe is on the column. */}
+				{hasChildren || !hasPrefix ? (
+					<span
+						data-open={dataAttr(open)}
+						data-still={dataAttr(!animate)}
+						className={slots.chevron}
+						aria-hidden="true"
+					>
+						{hasChildren && <Icon icon={ChevronRight} />}
+					</span>
+				) : (
+					// A leaf has no chevron, so its prefix takes the chevron column. The icon
+					// then stays in line with the icons of the other rows of its level.
+					<span data-slot="tree-item-prefix" className={slots.affix.lead}>
+						{prefix}
+					</span>
+				)}
+				{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
+				{hasChildren && hasPrefix && (
+					<span data-slot="tree-item-prefix" className={slots.affix.base}>
+						{prefix}
+					</span>
+				)}
+				{icon && <Icon icon={icon} />}
+				<span ref={labelRef} id={labelId} className={slots.label}>
+					{label}
 				</span>
-			) : (
-				// A leaf has no chevron, so its prefix takes the chevron column. The icon
-				// then stays in line with the icons of the other rows of its level.
-				<span data-slot="tree-item-prefix" className={slots.affix.lead}>
-					{prefix}
-				</span>
-			)}
-			{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
-			{hasChildren && hasPrefix && (
-				<span data-slot="tree-item-prefix" className={slots.affix.base}>
-					{prefix}
-				</span>
-			)}
-			{icon && <Icon icon={icon} />}
-			<span ref={labelRef} id={labelId} className={slots.label}>
-				{label}
+				{hasSuffix && (
+					<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix.base}>
+						{suffix}
+					</span>
+				)}
 			</span>
-			{hasSuffix && (
-				<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix.base}>
-					{suffix}
-				</span>
-			)}
 		</div>
 	)
 
