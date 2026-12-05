@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Switch, SwitchChoice } from '../../../components/switch'
 import { frames, getSlot, renderUI, screen } from '../../helpers'
@@ -17,6 +17,25 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 	const SWITCH = '[data-slot="control"]'
 
 	const TRACK = '[data-slot="switch-choice-track"]'
+
+	/**
+	 * Counts the clicks of a pointer on the page (`detail` above 0). The browser sends the click
+	 * of a tap in a task after the touch end, so a case waits for it, not for a count of frames.
+	 * The click of the drop of a drag is a script click, with `detail` 0, and does not count.
+	 */
+	function countPointerClicks() {
+		const count = { clicks: 0 }
+
+		const onClick = (event: MouseEvent) => {
+			if (event.detail > 0) count.clicks += 1
+		}
+
+		window.addEventListener('click', onClick, { capture: true })
+
+		onTestFinished(() => window.removeEventListener('click', onClick, { capture: true }))
+
+		return count
+	}
 
 	it('turns a switch on with a swipe toward the end, and off with a swipe back', async () => {
 		const onChange = vi.fn()
@@ -51,9 +70,11 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 
 		const input = getSlot<HTMLInputElement>(container, 'switch')
 
+		const count = countPointerClicks()
+
 		await commands.tapPointer(SWITCH)
 
-		await frames()
+		await expect.poll(() => count.clicks).toBeGreaterThan(0)
 
 		expect(input.checked).toBe(true)
 	})
@@ -68,12 +89,14 @@ describe('Switch thumb swipe with a finger (real browser)', () => {
 
 		const width = container.querySelector(SWITCH)?.getBoundingClientRect().width ?? 0
 
+		const count = countPointerClicks()
+
 		await commands.swipeTouch(SWITCH, { x: 0.25, y: 0.5 }, [
 			{ x: 0.25 + 6 / width, y: 0.5 },
 			{ x: 0.25 + 12 / width, y: 0.5 },
 		])
 
-		await frames()
+		await expect.poll(() => count.clicks).toBeGreaterThan(0)
 
 		expect(input.checked).toBe(true)
 	})
