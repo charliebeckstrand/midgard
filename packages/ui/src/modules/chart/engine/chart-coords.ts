@@ -11,13 +11,11 @@ import type { Vec } from './chart-orientation'
  * in the chart and the map reads this one rule, so no two writers can settle on
  * different precision. The map regions have a coarser rule of their own.
  *
- * The prepaint writes the px of each length in CSS through this rule, so the
- * prepaint and the measured drawing have one precision. Chromium shades a
- * curved edge in rows of a quarter pixel. A measured edge that rounds more
- * coarsely than the prepaint edge can go across a row boundary that the
- * prepaint edge does not, and change the shade of a row of pixels. The CSS
- * adds the shares of the box to the rounded px, so the two edges can still
- * differ by the precision of this rule.
+ * The prepaint writes each length at the precision of its fit, so the edge of
+ * a measured path differs from the prepaint edge by at most the precision of
+ * this rule. Chromium shades a curved edge in rows of a quarter pixel. A
+ * coarser rule moves more measured edges across a row boundary that the
+ * prepaint edge does not cross, and changes the shade of a row of pixels.
  *
  * @internal
  */
