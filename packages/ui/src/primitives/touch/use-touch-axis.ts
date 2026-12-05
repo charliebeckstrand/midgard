@@ -9,27 +9,28 @@ import { createPressOwner } from '../../utilities/primary-press'
 import { type AxisGate, type AxisPoint, createAxisGate } from './touch-axis-intent'
 
 /**
- * How a press starts to act: `press` for a mouse press, or for the tap of a
- * finger or a pen, and `drag` for the drag of a finger or a pen.
+ * How a press starts to act: `press` for a press that acts at once, or for the
+ * tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
  *
  * @internal
  */
-export type TouchAxisPressStart = 'press' | 'drag'
+export type TouchAxisStart = 'press' | 'drag'
 
 /**
  * What a surface does with a press. Each call gets a point in client px.
  *
  * @internal
  */
-export type TouchAxisPressActions = {
+export type TouchAxisActions = {
 	/**
-	 * The press starts to act, at the point where it started. A mouse press
-	 * starts at the `pointerdown`. A press of a finger or a pen starts at its
-	 * first move along the axis (`drag`), or at its release when it stays a tap
-	 * (`press`). Return `false` to end the press there, such as on a read-only
-	 * control that only takes the focus.
+	 * The press starts to act, at the point where it started. A mouse press,
+	 * and each press of a surface with no `orientation`, starts at the
+	 * `pointerdown`. On a one-axis surface, a press of a finger or a pen starts
+	 * at its first move along the axis (`drag`), or at its release when it
+	 * stays a tap (`press`). Return `false` to end the press there, such as on
+	 * a read-only control that only takes the focus.
 	 */
-	onStart: (point: AxisPoint, start: TouchAxisPressStart) => boolean | undefined
+	onStart: (point: AxisPoint, start: TouchAxisStart) => boolean | undefined
 	/** A move of a press that acts. The move that starts a drag comes here too. */
 	onMove: (point: AxisPoint) => void
 	/** The end of each press that the hook owns, also of a press that did not act. */
@@ -44,8 +45,9 @@ export type TouchAxisPressActions = {
  * swipe along the other axis to the page. A mouse press acts at once. A press
  * of a finger or a pen waits for its intent ({@link createAxisGate}). A press
  * that moves more along the axis, past the slop of a tap, is a drag, and it
- * starts at the point where it landed. A press that moves more along the other
- * axis is a pan, the scroll of the page, and it ends with no action. A press
+ * starts at the point where it landed. A finger that moves more along the
+ * other axis is a pan, the scroll of the page, and it ends with no action. A
+ * browser that pans the page for a pen cancels the pointer. A press
  * that stays inside the slop is a tap, and its release acts at the point where
  * it landed, as a mouse press does. Without an `orientation`, the surface
  * drags along both axes and takes `touch-none`, so each press acts at once.
@@ -62,8 +64,8 @@ export type TouchAxisPressActions = {
  * @returns The pointer handlers to spread on the surface.
  * @internal
  */
-export function useTouchAxisPress(
-	options: TouchAxisPressActions & {
+export function useTouchAxis(
+	options: TouchAxisActions & {
 		orientation?: Orientation
 		disabled: boolean
 		cursor: DragCursor
@@ -109,7 +111,7 @@ export function useTouchAxisPress(
 	}
 
 	/** Starts to act. A start that the surface refuses ends the press. */
-	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisPressStart) {
+	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisStart) {
 		if (onStart(point, kind) === false) {
 			end(event)
 
@@ -134,9 +136,11 @@ export function useTouchAxisPress(
 		// surface, also while its intent waits. It does not stop the pan of the browser.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
-		const gate = orientation
+		const origin = { x: event.clientX, y: event.clientY }
+
+		const gate: AxisGate = orientation
 			? createAxisGate(event, orientation)
-			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' as const }
+			: { origin, pointer: 'mouse', read: () => 'drag' }
 
 		gateRef.current = gate
 

@@ -8,7 +8,7 @@ import type {
 import type { DragCursor } from '../../hooks/use-drag-cursor'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
-import { useTouchAxisPress } from '../../primitives/touch/use-touch-axis-press'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
 
@@ -71,7 +71,7 @@ function holdPress(event: ReactMouseEvent<HTMLElement>): void {
 /**
  * Translates pointer drags over `ref` into normalized `0-1` positions.
  * Shared by the 2D saturation/value area and the 1D hue/alpha tracks. The
- * press rule is `useTouchAxisPress`: it captures the pointer on the press, so a
+ * press rule is `useTouchAxis`: it captures the pointer on the press, so a
  * drag that leaves the element keeps tracking.
  *
  * @param ref - The tracked element; its bounding rect normalizes pointer coordinates.
@@ -115,7 +115,7 @@ export function useColorDrag(
 		}
 	}
 
-	const press = useTouchAxisPress({
+	const press = useTouchAxis({
 		orientation: axis,
 		disabled,
 		cursor,

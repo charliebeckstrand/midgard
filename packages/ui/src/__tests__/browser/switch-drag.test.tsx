@@ -542,6 +542,69 @@ describe('Switch thumb drag (real browser)', () => {
 		expect(input.checked).toBe(true)
 	})
 
+	it('keeps the press of a pen that first moves along the block axis', async () => {
+		// A pen does not pan the page in each browser, so its press waits on. A
+		// browser that pans the page cancels the pointer.
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const pen: PointerEventInit = { ...MOUSE, pointerType: 'pen' }
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...pen, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...pen, clientX: from.x + 2, clientY: from.y + 12 })
+
+		fireEvent.pointerMove(grip, { ...pen, clientX: center(on).x + 20, clientY: from.y + 12 })
+
+		fireEvent.pointerUp(grip, { ...pen, clientX: center(on).x + 20, clientY: from.y + 12 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('drags a press of no pointer type as a mouse, from each part of a switch in a box that scrolls sideways', async () => {
+		const { container } = renderUI(
+			<div className="w-16 overflow-x-auto">
+				<div className="flex w-96 p-1">
+					<Switch aria-label="Notify" />
+				</div>
+			</div>,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// Off the thumb, which a finger does not drag in such a box.
+		await dragAcross(
+			center(on),
+			[center(on).x - 2, center(on).x - on.getBoundingClientRect().width],
+			{
+				...MOUSE,
+				pointerType: '',
+			},
+		)
+
+		expect(input.checked).toBe(false)
+
+		await dragAcross(center(off), [center(off).x + 4, center(on).x + 4], {
+			...MOUSE,
+			pointerType: '',
+		})
+
+		expect(input.checked).toBe(true)
+	})
+
 	it('starts no native drag of a selection that holds the switch', async () => {
 		const onDragStart = vi.fn()
 
