@@ -116,25 +116,6 @@ export const X_AXIS_HEIGHT = 24
 export const BAND_EDGE_PAD = 16
 
 /**
- * Degrees a category label tilts under `'rotate'` ({@link ChartCategoryAxis.tickLayout}),
- * once it would otherwise be thinned. It is negative, so the label reads rising
- * left to right, its near end tucked under the tick.
- *
- * @internal
- */
-export const TICK_ROTATION_ANGLE = -35
-
-/**
- * Height reserved under the plot for a tilted run of category labels, in place
- * of {@link X_AXIS_HEIGHT}. It is flat like that one, and not sized off label
- * content. A label long enough to need thinning already runs well past what any
- * one gutter estimate would cleanly bound.
- *
- * @internal
- */
-export const TICK_ROTATION_HEIGHT = 56
-
-/**
  * Vertical footprint of one `text-sm` category label stacked in a horizontal
  * chart's left axis. It is the label's line box, for thinning band labels by
  * column room the way {@link TICK_CHAR_WIDTH} thins them by row room.
@@ -142,15 +123,6 @@ export const TICK_ROTATION_HEIGHT = 56
  * @internal
  */
 export const BAND_LABEL_HEIGHT = 16
-
-/**
- * The most lines a category label takes under `'wrap'`
- * ({@link ChartCategoryAxis.tickLayout}). A longer label ends its last line
- * with an ellipsis.
- *
- * @internal
- */
-export const TICK_WRAP_LINES = 3
 
 /**
  * Air above the plot so the top tick label and markers stay inside the frame.
@@ -163,7 +135,8 @@ export const PLOT_TOP_PAD = 9
 
 /**
  * Air below the plot for the floor value-tick label's lower half, when the band
- * axis is dropped. A short frame keeps its value gutter but sheds its band row.
+ * axis is dropped. A chart that gives its labels to the value axis keeps its
+ * value gutter but sheds its band row.
  * It is the mirror of {@link PLOT_TOP_PAD} for the ceiling tick. The zero label
  * therefore clears the frame edge, instead of clipping where
  * {@link X_AXIS_HEIGHT} would otherwise have covered it.

@@ -26,7 +26,6 @@ import {
 	type CartesianSource,
 	calloutRoomAt,
 	cartesianDrawing,
-	cartesianPriorityAxis,
 	fitBandLabels,
 	tableDrawing,
 } from './chart-cartesian/drawing'
@@ -42,12 +41,12 @@ import {
 	CALLOUT_ICON,
 	CALLOUT_PAD,
 	CALLOUT_ROOM,
-	GUTTER_LABEL_ROOM,
 	LABEL_CHAR_WIDTH,
 	TICK_CHAR_WIDTH,
 } from './chart-constants'
 import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
+import { gutterLabelRoom, type labelFit } from './chart-label-fit'
 import { bandLabelRoom, markReach, type VisibleValues } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
 import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
@@ -599,11 +598,11 @@ const NO_RULES: ReadonlySet<number> = new Set()
  * category labels. The labels are proportional text, so each takes the width
  * that it draws at, cut with an ellipsis to the room of one label. A
  * horizontal chart lines its left gutter with them: the gutter holds their
- * widths, and the room is the gutter's. A vertical chart thins its labels by
- * the whole width of the widest label. That width does not depend on the
- * layout, so the measure cannot feed back. The labels then draw along the x
- * axis in the room between their ticks ({@link bandLabelRoom}), and a wrapped
- * label fits each of its lines to that room. The tooltip and the data table
+ * widths, and the room is a share of the frame ({@link gutterLabelRoom}). A
+ * vertical chart fits its labels to the room of the plot by their whole
+ * widths ({@link labelFit}). Those widths do not depend on the layout, so the
+ * measure cannot feed back. The labels then draw along the x axis in the room
+ * between their ticks ({@link bandLabelRoom}). The tooltip and the data table
  * show the full label. A band that draws no labels (`labelled` off) measures
  * nothing.
  *
@@ -620,7 +619,7 @@ function useCartesianDrawing(
 		labelled ? source.input.categories : NO_LABELS,
 		TICK_TEXT_STYLE,
 		horizontal ? LABEL_CHAR_WIDTH : TICK_CHAR_WIDTH,
-		horizontal ? GUTTER_LABEL_ROOM : undefined,
+		horizontal ? gutterLabelRoom(box.width) : undefined,
 	)
 
 	const laid = useMemo(
@@ -628,14 +627,13 @@ function useCartesianDrawing(
 		[source, box, categoryText],
 	)
 
-	// A wrapped label draws its lines, so each line takes the measure in place of the label.
 	const lines = useMemo(
-		() => (horizontal ? NO_LABELS : laid.bandTicks.flatMap((tick) => tick.lines ?? [tick.label])),
+		() => (horizontal ? NO_LABELS : laid.bandTicks.map((tick) => tick.label)),
 		[horizontal, laid],
 	)
 
-	// Before the measure, a vertical label takes the estimate that thinned it,
-	// so a label that the thinning kept whole draws whole.
+	// Before the measure, a vertical label takes the estimate that fitted it,
+	// so a label that the fit kept whole draws whole.
 	const lineText = useChartTextWidth(
 		labelled ? lines : NO_LABELS,
 		TICK_TEXT_STYLE,
@@ -751,7 +749,6 @@ export function useChartCartesian<T>(
 		entries: series.length + listedReferences.size,
 		title: props.title,
 		subtitle: props.subtitle,
-		orientation,
 	})
 
 	const { hidden, toggle } = useChartToggle(
@@ -862,7 +859,7 @@ export function useChartCartesian<T>(
 	// Walks every row to detect a date axis, then again to label it, so it is
 	// memoized rather than re-run on every render: a hover, a legend toggle, or
 	// a resize commit does not change any of its inputs.
-	const { categories, rawCategories, dated } = useMemo(
+	const { categories, rawCategories, ordered } = useMemo(
 		() => resolveCategories(data, xKey, timeAxis, axes.x?.format, dates, times),
 		[data, xKey, timeAxis, axes.x?.format, dates, times],
 	)
@@ -894,8 +891,6 @@ export function useChartCartesian<T>(
 		[plotted],
 	)
 
-	const tickLayout = axes.x?.tickLayout
-
 	// Measured before the layout: the room of a horizontal callout is the width
 	// of its pill.
 	const referenceLabels = useReferenceLabelWidth(reference, formatAxisValue)
@@ -911,14 +906,16 @@ export function useChartCartesian<T>(
 
 	const zeroRule = config.categoryRule === 'zero' && config.zeroBaseline
 
-	const priorityAxis = cartesianPriorityAxis(axes.priority, dated)
+	const bandKind = ordered ? 'ordered' : 'names'
+
+	const priority = axes.priority
 
 	const source: CartesianSource = useMemo(
 		() => ({
 			input: {
 				zeroBaseline: config.zeroBaseline,
 				categories,
-				tickLayout,
+				bandKind,
 				times,
 				locale,
 				timeZone,
@@ -929,7 +926,7 @@ export function useChartCartesian<T>(
 			orientation,
 			draw,
 			axes,
-			priorityAxis,
+			priority,
 			plotted,
 			zeroRule,
 			valueAxes,
@@ -938,7 +935,7 @@ export function useChartCartesian<T>(
 		[
 			config.zeroBaseline,
 			categories,
-			tickLayout,
+			bandKind,
 			times,
 			locale,
 			timeZone,
@@ -948,7 +945,7 @@ export function useChartCartesian<T>(
 			orientation,
 			draw,
 			axes,
-			priorityAxis,
+			priority,
 			plotted,
 			zeroRule,
 			valueAxes,
@@ -966,7 +963,7 @@ export function useChartCartesian<T>(
 	)
 
 	// Spark stands the band labels down with the rest of the axis chrome.
-	const labelled = draw && policy.tier !== 'spark' && policy.bandAxis !== 'off'
+	const labelled = draw && policy.tier !== 'spark'
 
 	const { drawing, hostRef: bandHostRef } = useCartesianDrawing(source, box, labelled)
 

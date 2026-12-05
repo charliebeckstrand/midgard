@@ -38,7 +38,7 @@ const FRAME: LayoutFrame = {
 	width: WIDTH,
 	height: HEIGHT,
 	axes: true,
-	policy: { tickTarget: 5, bandAxis: 'thinned', height: HEIGHT },
+	policy: { tickTarget: 5, height: HEIGHT },
 }
 
 /** A layout input over `count` categories of `seriesCount` series. */
@@ -55,6 +55,7 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 		zeroBaseline: true,
 		value: { domainValues: values.flat(), format: (value) => value.toFixed(0) },
 		categories,
+		bandKind: 'names',
 		count,
 		visibleValues,
 	}
@@ -62,8 +63,8 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 
 compareBenches('chart-layout · cartesian layout (every mount, every resize frame)', (bench) => {
 	// The whole pre-mark pass: resolve the value scales against the frame height,
-	// size the gutters from the tick labels, decide whether the band labels thin
-	// or tilt, then place the plot rect and the snap points. It runs before any
+	// size the gutters from the tick labels, fit the band labels to their room,
+	// then place the plot rect and the snap points. It runs before any
 	// geometry is built and again on every resize notification, so its cost sits
 	// under every mount and every drag frame in the browser suite.
 	for (const count of [100, 1_000, 10_000]) {

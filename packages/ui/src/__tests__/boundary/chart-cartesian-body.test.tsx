@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { ComboChart } from '../../modules/chart/combo-chart'
+import { cartesianDrawing } from '../../modules/chart/engine/chart-cartesian/drawing'
 import { seriesMetas } from '../../modules/chart/engine/chart-cartesian/series'
 import { barMarks } from '../../modules/chart/engine/chart-geometry/bar'
 import { buildLineSeries, lineGeometry } from '../../modules/chart/engine/chart-geometry/line'
-import { verticalLayout } from '../../modules/chart/engine/chart-layout'
 import { chartReadout } from '../../modules/chart/engine/chart-series'
 import { COMPACT_WIDTH } from '../../modules/chart/engine/chart-tier'
 import { LineChart } from '../../modules/chart/line-chart'
@@ -16,15 +16,16 @@ import { legendItem } from '../helpers/chart-legend'
 /**
  * The body of a cartesian chart runs only the work that a change needs.
  *
- * Each run of a vertical cartesian chart body lays out the chart once, so the
- * `verticalLayout` calls count the body runs. The `seriesMetas` calls count the
+ * Each run of a cartesian chart body draws the chart once, so the
+ * `cartesianDrawing` calls count the body runs. The `seriesMetas` calls count the
  * series builds, and the geometry builders count the geometry of each chart
  * body. The counts need module mocks, so this suite sits in `boundary/`.
  */
-vi.mock('../../modules/chart/engine/chart-layout', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../modules/chart/engine/chart-layout')>()
+vi.mock('../../modules/chart/engine/chart-cartesian/drawing', async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import('../../modules/chart/engine/chart-cartesian/drawing')>()
 
-	return { ...actual, verticalLayout: vi.fn(actual.verticalLayout) }
+	return { ...actual, cartesianDrawing: vi.fn(actual.cartesianDrawing) }
 })
 
 vi.mock('../../modules/chart/engine/chart-cartesian/series', async (importOriginal) => {
@@ -85,7 +86,7 @@ async function settle() {
 /** Clears each count. */
 function clearCounts() {
 	for (const fn of [
-		verticalLayout,
+		cartesianDrawing,
 		seriesMetas,
 		chartReadout,
 		barMarks,
@@ -182,7 +183,7 @@ describe('cartesian chart body', () => {
 			act(() => rerender(chart(DATA)))
 
 			// The body runs, and the work under it holds.
-			expect(vi.mocked(verticalLayout)).toHaveBeenCalledTimes(0)
+			expect(vi.mocked(cartesianDrawing)).toHaveBeenCalledTimes(0)
 
 			expect(vi.mocked(seriesMetas)).not.toHaveBeenCalled()
 
@@ -201,7 +202,7 @@ describe('cartesian chart body', () => {
 
 		// Without the fix, the readout hold sets state during the render, so the
 		// body runs twice.
-		expect(vi.mocked(verticalLayout)).toHaveBeenCalledTimes(1)
+		expect(vi.mocked(cartesianDrawing)).toHaveBeenCalledTimes(1)
 	})
 
 	it('runs the body of a static chart once on a series toggle', async () => {
@@ -215,7 +216,7 @@ describe('cartesian chart body', () => {
 			fireEvent.click(legendItem(container, 'B'))
 		})
 
-		expect(vi.mocked(verticalLayout)).toHaveBeenCalledTimes(1)
+		expect(vi.mocked(cartesianDrawing)).toHaveBeenCalledTimes(1)
 	})
 
 	it('formats no readout cell again on a reference toggle', async () => {
@@ -254,7 +255,7 @@ describe('cartesian chart body', () => {
 
 		await settle()
 
-		expect(vi.mocked(verticalLayout)).toHaveBeenCalled()
+		expect(vi.mocked(cartesianDrawing)).toHaveBeenCalled()
 
 		expect(vi.mocked(chartReadout)).not.toHaveBeenCalled()
 	})

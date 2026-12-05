@@ -173,7 +173,6 @@ export function heatmapTicks(
 		xBand,
 		plot.width,
 		widestCol * TICK_CHAR_WIDTH + GUTTER_GAP,
-		false,
 	)
 
 	// Keyed by the row index, not the band center `at`, which collapses onto one

@@ -78,7 +78,7 @@ A query takes one of these verbs only when its noun does not tell that work.
 The prefixes `is`, `has`, and `same` are for a function that gives a boolean.
 `same` compares two values, as `sameDay` does.
 Do not use these prefixes for a function that gives a different type.
-A boolean query can also start with a modal word, as `canSubmitDraft` and `willThin` do.
+A boolean query can also start with a modal word, as `canSubmitDraft` and `shouldRenderError` do.
 
 The prefix `in` names a place.
 A predicate with `in` tells if a node is inside the place, as `inGrid` does.

@@ -18,7 +18,6 @@
  */
 
 import { TICK_TARGET } from './chart-constants'
-import type { ChartOrientation } from './chart-orientation'
 
 /**
  * A chart's resolved anatomy tier, narrowest to widest:
@@ -27,9 +26,10 @@ import type { ChartOrientation } from './chart-orientation'
  * - `compact` is a narrow or a short box.
  * - `standard` and `expanded` carry the full frame, and split at a width.
  *
- * Two tiers set anatomy. `spark` strips the chrome, and `compact` labels one
- * axis only ({@link ChartPolicy.axisLabels}). Apart from that, each part of the
- * chrome binds to the dimension that pays for it, not to the tier. A narrow box
+ * One tier sets anatomy: `spark` strips the chrome. Apart from that, each part
+ * of the chrome binds to the dimension that pays for it, not to the tier. The
+ * labels of each axis fit their room (`labelFit`), and a point chart gives one
+ * axis its labels in a `compact` box ({@link ChartPolicy.axisLabels}). A narrow box
  * takes the compact number format. A short, wide box is also `compact`, but it
  * keeps the full number format. The tier is also a readable summary, and a
  * label that a dashboard tile can style through `data-tier`.
@@ -37,15 +37,8 @@ import type { ChartOrientation } from './chart-orientation'
 export type ChartTier = 'spark' | 'compact' | 'standard' | 'expanded'
 
 /**
- * How the band axis presents: every fitting label {@link ChartBandAxisMode
- * thinned} to every nth, or nothing.
- * @internal
- */
-export type ChartBandAxisMode = 'thinned' | 'off'
-
-/**
- * Which axes have room for their tick labels: `'both'`, or one axis only in a
- * `'narrow'` box or in a `'short'` box. A box that is both narrow and short
+ * Which axes of a point chart have room for their tick labels: `'both'`, or
+ * one axis only in a `'narrow'` box or in a `'short'` box. A box that is both narrow and short
  * reads the side that is further under its compact line.
  * @internal
  */
@@ -71,8 +64,6 @@ export type ChartPolicy = {
 	 * more than it ({@link tickHeight}).
 	 */
 	height: number
-	/** Whether the band axis thins its labels or stands down. */
-	bandAxis: ChartBandAxisMode
 	/**
 	 * How many ticks a horizontal value axis or a time axis aims for, driven by
 	 * height (about one per {@link TICK_SPACING} px). The fixed `TICK_TARGET`
@@ -90,9 +81,10 @@ export type ChartPolicy = {
 	/** Whether the value-axis titles have room to draw. */
 	axisTitles: boolean
 	/**
-	 * Which axes have room for their tick labels. A `compact` box has room for
-	 * one axis, and the chart picks it ({@link labelAxis}). The other axis
-	 * gives its gutter or its band row to the plot. The gridlines stay.
+	 * Which axes of a point chart have room for their tick labels. A `compact`
+	 * box has room for one axis, and the chart picks it. The other axis gives
+	 * its gutter or its band row to the plot. The gridlines stay. A cartesian
+	 * chart fits the labels of each axis to its room instead (`labelFit`).
 	 */
 	axisLabels: ChartAxisLabels
 	/** Whether the hairline gridlines draw. */
@@ -118,17 +110,14 @@ export const SPARK_WIDTH = 160
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
 
-/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only. @internal */
+/** Width below which the frame runs compact: compact tick numbers, and labels on one axis only for a point chart. @internal */
 export const COMPACT_WIDTH = 384
 
-/** Height below which the tier reads `compact`: labels on one axis only. @internal */
+/** Height below which the tier reads `compact`: labels on one axis only for a point chart. @internal */
 export const COMPACT_HEIGHT = 176
 
 /** Width at or above which the frame reads `expanded`: a styling label, not an anatomy change. @internal */
 export const EXPANDED_WIDTH = 672
-
-/** Height below which the band-axis row is dropped, returning its band to the plot. @internal */
-export const BAND_ROW_HEIGHT = 128
 
 /** Width the value-axis titles need before they draw. @internal */
 export const AXIS_TITLE_WIDTH = 512
@@ -252,41 +241,6 @@ function getAxisLabels(width: number, height: number): ChartAxisLabels {
 }
 
 /**
- * The axis that keeps its tick labels where a box has room for one axis only,
- * or `undefined` where both axes label. The chart gives the axis that it
- * prefers (`priority`). A band axis that the box already drops
- * (`bandAxis: 'off'`) cannot keep its labels, so the value axis keeps them in
- * its place, and the chart always keeps the labels of one axis.
- *
- * @param priority - The axis that the chart prefers: the `priority` of its
- * `axes`, else the default of the chart.
- * @internal
- */
-export function labelAxis(
-	policy: Pick<ChartPolicy, 'axisLabels' | 'bandAxis'>,
-	priority: 'x' | 'y',
-): 'x' | 'y' | undefined {
-	if (policy.axisLabels === 'both') return undefined
-
-	return priority === 'x' && policy.bandAxis === 'off' ? 'y' : priority
-}
-
-/**
- * How the band axis presents in a non-spark box:
- *
- * - Dropped in a short vertical frame, where its row costs height. A
- *   horizontal chart puts its band labels in a column that the width pays
- *   for, so a short frame keeps them.
- * - Thinned otherwise. The thinning keeps each label that has room, at every
- *   width.
- *
- * @internal
- */
-function getBandAxis(height: number, orientation: ChartOrientation): ChartBandAxisMode {
-	return orientation === 'vertical' && height < BAND_ROW_HEIGHT ? 'off' : 'thinned'
-}
-
-/**
  * Whether a plot box is small enough to strip to a bare sparkline: under the
  * spark width or the spark height. This is the spark threshold on its own. A
  * module that sizes its own frame before the policy resolves therefore reads the
@@ -334,12 +288,10 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * collapses any ancestor box to that same content. So under `fill` the
  * chrome-affecting decisions (spark and the legend-row cap) resolve from the
  * width alone, which no chrome can move. The plot-internal anatomy (tick target,
- * band row, titles, the tier label) still reads the measured height it cannot
+ * titles, the tier label) still reads the measured height it cannot
  * feed back into. A very short fill box draws a cramped-but-stable frame
  * rather than a sparkline; a caller wanting spark-by-height passes a `height`
  * or ratio instead.
- * @param orientation - The direction of the bars, which decides the dimension
- * that pays for the band axis.
  * @param natural - The height that the ratio or the fit gives the width, before
  * a parent of definite height caps the box. The chrome-affecting decisions
  * (spark and the legend-row cap) read it, because the capped `height` is the
@@ -362,14 +314,12 @@ export function chartPolicy(
 	width: number,
 	height: number,
 	fill = false,
-	orientation: ChartOrientation = 'vertical',
 	natural = height,
 ): ChartPolicy {
 	if (sparkFrame(width, natural, fill)) {
 		return {
 			tier: 'spark',
 			height,
-			bandAxis: 'off',
 			tickTarget: 0,
 			compactFormat: true,
 			axisTitles: false,
@@ -383,7 +333,6 @@ export function chartPolicy(
 	return {
 		tier: getTier(width, height),
 		height,
-		bandAxis: getBandAxis(height, orientation),
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
 		axisTitles: width >= AXIS_TITLE_WIDTH && height >= AXIS_TITLE_HEIGHT,

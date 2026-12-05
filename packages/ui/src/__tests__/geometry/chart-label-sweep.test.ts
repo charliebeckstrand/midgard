@@ -1,0 +1,279 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import type { ChartAxisTick } from '../../modules/chart/engine/chart-axes/axis'
+import {
+	type CartesianDrawing,
+	type CartesianSource,
+	tableDrawing,
+} from '../../modules/chart/engine/chart-cartesian/drawing'
+import {
+	BAND_LABEL_HEIGHT,
+	GUTTER_GAP,
+	LABEL_CHAR_WIDTH,
+	LEGIBLE_CHARS,
+	TICK_CHAR_WIDTH,
+} from '../../modules/chart/engine/chart-constants'
+import {
+	type ChartLabelAxes,
+	type ChartLabelKind,
+	labelOrder,
+} from '../../modules/chart/engine/chart-label-fit'
+import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
+import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
+import { chartPolicy, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import { FLOAT } from '../helpers/geometry/tolerance'
+
+/**
+ * A sweep of the drawing of a cartesian chart across each whole px of width,
+ * as the prepaint reads it. At each width, no label is clipped by the frame
+ * or overlaps its neighbor, a name draws whole or cut to a legible prefix,
+ * and more room never moves the labels to a layout later in the order.
+ */
+
+/** The widest frame of the sweep. */
+const SWEEP_MAX = 1200
+
+/** The height of a box at a width: the 16:9 ratio of a chart by default. */
+const heightAt = (width: number) => Math.round((width * 9) / 16)
+
+/** The widths of the tick text, as the table gives them. */
+const tickWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
+const MONTHS = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December',
+]
+
+const DAY_MS = 86_400_000
+
+const DAY_FORMAT = new Intl.DateTimeFormat('en-US', {
+	month: 'short',
+	day: 'numeric',
+	year: 'numeric',
+	timeZone: 'UTC',
+})
+
+const DAYS = Array.from({ length: 60 }, (_, index) => Date.UTC(2026, 2, 1) + index * DAY_MS)
+
+/** A data set of the sweep: its category labels, their kind, and the row instants of a time axis. */
+type Data = {
+	name: string
+	categories: string[]
+	kind: ChartLabelKind
+	times?: number[]
+}
+
+const DATA: Data[] = [
+	{
+		name: 'regions',
+		categories: ['Northeast', 'Southeast', 'Midwest', 'Southwest', 'Mountain', 'Pacific'],
+		kind: 'names',
+	},
+	{ name: 'months', categories: MONTHS, kind: 'names' },
+	{
+		name: 'dates',
+		// A time axis writes its category labels as its readout does.
+		categories: DAYS.map((day) => DAY_FORMAT.format(day)),
+		kind: 'ordered',
+		times: DAYS,
+	},
+	{
+		name: 'years',
+		categories: Array.from({ length: 24 }, (_, index) => String(2001 + index)),
+		kind: 'ordered',
+	},
+]
+
+/** The source of a bar chart of one series over `data`, with values in the thousands. */
+function source(data: Data, orientation: ChartOrientation): CartesianSource {
+	const values = data.categories.map((_, index) => 12_000 + ((index * 7919) % 50) * 1000)
+
+	return {
+		input: {
+			zeroBaseline: true,
+			categories: data.categories,
+			bandKind: data.kind,
+			times: data.times,
+			locale: 'en-US',
+			timeZone: 'UTC',
+			count: data.categories.length,
+			visibleValues: [{ values, axis: 'y', index: 0 }],
+		},
+		orientation,
+		draw: true,
+		axes: {},
+		priority: undefined,
+		plotted: [],
+		zeroRule: true,
+		valueAxes: (policy) => ({
+			value: {
+				domainValues: values,
+				format: (value) =>
+					policy.compactFormat ? `${Math.round(value / 1000)}K` : value.toLocaleString('en-US'),
+			},
+		}),
+		room: () => ({}),
+	}
+}
+
+/** The drawing at a width, at the height of the ratio. */
+function drawingAt(chart: CartesianSource, width: number): CartesianDrawing {
+	const height = heightAt(width)
+
+	return tableDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+}
+
+/** The span, in px, of a label along an axis of labels in a row. */
+function rowSpan(tick: ChartAxisTick): [number, number] {
+	const width = tickWidth(tick.label)
+
+	if (tick.anchor === 'start') return [tick.at, tick.at + width]
+
+	if (tick.anchor === 'end') return [tick.at - width, tick.at]
+
+	return [tick.at - width / 2, tick.at + width / 2]
+}
+
+/** The problems of a row of labels along an axis of `length` px: a clip or an overlap. */
+function rowProblems(ticks: readonly ChartAxisTick[], length: number): string[] {
+	const spans = ticks.filter((tick) => tick.label !== '').map(rowSpan)
+
+	return spans.flatMap(([start, end], index) => {
+		const problems = start < -FLOAT || end > length + FLOAT ? [`clips at ${start}..${end}`] : []
+
+		const next = spans[index + 1]
+
+		return next && next[0] < end - FLOAT
+			? [...problems, `overlaps at ${end} > ${next[0]}`]
+			: problems
+	})
+}
+
+/** The problems of a column of labels in a gutter that ends at `edge`: a clip or an overlap. */
+function columnProblems(ticks: readonly ChartAxisTick[], edge: number, room: number): string[] {
+	return ticks.flatMap((tick, index) => {
+		const width = tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH).width(tick.label)
+
+		const problems = edge - width < 0 || width > room ? [`clips ${tick.label}`] : []
+
+		const next = ticks[index + 1]
+
+		return next && next.at - tick.at < BAND_LABEL_HEIGHT - FLOAT
+			? [...problems, `overlaps ${tick.label}`]
+			: problems
+	})
+}
+
+/** The count of the characters of a cut name before its ellipsis, less the spaces. */
+const keptChars = (text: string) => [...text.slice(0, -1).replace(/\s/g, '')].length
+
+/** The problems of the names of an axis: a thinned axis, or a cut that a reader cannot use. */
+function nameProblems(drawn: readonly string[], names: readonly string[]): string[] {
+	if (drawn.length === 0) return []
+
+	if (drawn.length !== names.length) return [`thins to ${drawn.length} of ${names.length}`]
+
+	const cuts = drawn.flatMap((label, index) => {
+		const name = names[index] ?? ''
+
+		if (label === name) return []
+
+		const prefix = label.endsWith('…') && name.startsWith(label.slice(0, -1))
+
+		return prefix && keptChars(label) >= LEGIBLE_CHARS ? [] : [`cuts ${name} to ${label}`]
+	})
+
+	return new Set(drawn).size === drawn.length ? cuts : [...cuts, 'repeats a cut']
+}
+
+/** The layout of the labels of a drawing: the axes that show labels. */
+function labeledAxes(drawing: CartesianDrawing): ChartLabelAxes {
+	const x = drawing.bandTicks.length > 0
+
+	const y = drawing.valueAxisLabels.y
+
+	if (x && y) return 'both'
+
+	return x ? 'x' : 'y'
+}
+
+/** Each problem of the drawing at a width. */
+function problemsAt(chart: CartesianSource, data: Data, drawing: CartesianDrawing): string[] {
+	const { plot, width } = drawing
+
+	const band = drawing.bandTicks
+
+	const value = drawing.valueAxisLabels.y ? drawing.valueTicks : []
+
+	if (chart.orientation === 'vertical') {
+		return [
+			...rowProblems(band, width),
+			...value.flatMap((tick) =>
+				tickWidth(tick.label) > plot.x - GUTTER_GAP ? [`clips ${tick.label}`] : [],
+			),
+			...(data.kind === 'names'
+				? nameProblems(
+						band.map((tick) => tick.label),
+						data.categories,
+					)
+				: []),
+		]
+	}
+
+	return [
+		...columnProblems(band, plot.x - GUTTER_GAP, plot.x - GUTTER_GAP),
+		...rowProblems(value, width),
+		...(data.kind === 'names'
+			? nameProblems(
+					band.map((tick) => tick.label),
+					data.categories,
+				)
+			: []),
+	]
+}
+
+describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (orientation) => {
+	it.each(DATA.map((data) => [data.name, data] as const))(
+		'draws usable %s labels at each width',
+		(_, data) => {
+			const chart = source(data, orientation)
+
+			const problems: string[] = []
+
+			let rank = Number.POSITIVE_INFINITY
+
+			for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
+				const drawing = drawingAt(chart, width)
+
+				for (const problem of problemsAt(chart, data, drawing))
+					problems.push(`${width}px: ${problem}`)
+
+				// A row of labels takes height, and a gutter takes width.
+				const sides =
+					orientation === 'horizontal'
+						? { x: width, y: drawing.height }
+						: { x: drawing.height, y: width }
+
+				const order = labelOrder({ x: data.kind, y: 'ordered' }, sides)
+
+				const at = order.indexOf(labeledAxes(drawing))
+
+				if (at > rank) problems.push(`${width}px: moves back to ${labeledAxes(drawing)}`)
+
+				rank = Math.min(rank, at)
+			}
+
+			expect(problems.slice(0, 12)).toEqual([])
+		},
+	)
+})
