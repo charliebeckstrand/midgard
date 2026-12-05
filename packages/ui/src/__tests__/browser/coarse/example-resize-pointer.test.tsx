@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ExampleFrame } from '../../../docs/kit/example/example.tsx'
 import type { ExampleMeta } from '../../../docs/plugin/examples.ts'
-import { getSlot, present, renderUI } from '../../helpers'
+import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 
 const META: ExampleMeta = {
@@ -55,6 +55,31 @@ async function touch(target: HTMLElement, dx = 0, dy = 0) {
 	}
 
 	await dispatch(touchPointer('pointerup', x + dx, y + dy))
+}
+
+/**
+ * Presses the middle of `target` with a touch, and keeps the finger down until
+ * the case calls the `release` that it returns.
+ */
+async function hold(target: HTMLElement) {
+	const box = target.getBoundingClientRect()
+
+	const x = box.left + box.width / 2
+
+	const y = box.top + box.height / 2
+
+	target.dispatchEvent(touchPointer('pointerdown', x, y))
+
+	await Promise.resolve()
+
+	return { release: () => target.dispatchEvent(touchPointer('pointerup', x, y)) }
+}
+
+/** The padding of the instance box on the side `side`, in pixels. */
+function instancePadding(container: HTMLElement, side: 'paddingRight' | 'paddingBottom'): number {
+	const box = present(getSlot(container, 'example-instance').parentElement, 'the instance box')
+
+	return Number.parseFloat(getComputedStyle(box)[side])
 }
 
 function renderFrame(viewport: boolean) {
@@ -141,6 +166,131 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		expect(document.elementFromPoint(center + 28, y)).not.toBe(splitter)
 
 		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
+	})
+
+	it('takes a touch as far from the end border as the padding of the instance box, on each side', async () => {
+		const container = renderFrame(false)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize')
+
+		const pad = instancePadding(container, 'paddingRight')
+
+		expect(pad).toBeGreaterThan(12)
+
+		const box = splitter.getBoundingClientRect()
+
+		// The splitter centers on the end border.
+		const border = box.left + box.width / 2
+
+		const middle = box.top + box.height / 2
+
+		expect(document.elementFromPoint(border - pad + 1, middle)).toBe(splitter)
+
+		expect(document.elementFromPoint(border + pad - 1, middle)).toBe(splitter)
+
+		expect(document.elementFromPoint(border - pad - 1, middle)).not.toBe(splitter)
+
+		expect(document.elementFromPoint(border + pad + 1, middle)).not.toBe(splitter)
+	})
+
+	it('takes a touch as far from the bottom border as the padding of the instance box, on each side', async () => {
+		const container = renderFrame(true)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize-height')
+
+		const pad = instancePadding(container, 'paddingBottom')
+
+		const box = splitter.getBoundingClientRect()
+
+		const center = box.left + box.width / 2
+
+		const border = box.top + box.height / 2
+
+		expect(document.elementFromPoint(center, border - pad + 1)).toBe(splitter)
+
+		expect(document.elementFromPoint(center, border + pad - 1)).toBe(splitter)
+
+		expect(document.elementFromPoint(center, border - pad - 1)).not.toBe(splitter)
+
+		expect(document.elementFromPoint(center, border + pad + 1)).not.toBe(splitter)
+	})
+
+	it('keeps the border of the frame at rest during a tap of the width grip', async () => {
+		const container = renderFrame(false)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize')
+
+		const frameBox = present(splitter.previousElementSibling, 'the frame box')
+
+		const rest = getComputedStyle(frameBox).borderTopColor
+
+		const tap = await hold(splitter)
+
+		await nextPaint()
+
+		expect(getComputedStyle(frameBox).borderTopColor).toBe(rest)
+
+		tap.release()
+	})
+
+	it('shows the border of the frame as active once a touch holds the width grip, until the release', async () => {
+		const container = renderFrame(false)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize')
+
+		const frameBox = present(splitter.previousElementSibling, 'the frame box')
+
+		const rest = getComputedStyle(frameBox).borderTopColor
+
+		const held = await hold(splitter)
+
+		await waitFor(() => expect(getComputedStyle(frameBox).borderTopColor).not.toBe(rest))
+
+		held.release()
+
+		await nextPaint()
+
+		expect(getComputedStyle(frameBox).borderTopColor).toBe(rest)
+	})
+
+	it('shows the bottom border as active once a touch holds the height grip, and not during a tap', async () => {
+		const container = renderFrame(true)
+
+		await nextPaint()
+
+		const splitter = getSlot(container, 'example-resize-height')
+
+		const line = present(splitter.nextElementSibling, 'the bottom border line')
+
+		const rest = getComputedStyle(line).backgroundColor
+
+		const tap = await hold(splitter)
+
+		await nextPaint()
+
+		expect(getComputedStyle(line).backgroundColor).toBe(rest)
+
+		tap.release()
+
+		await nextPaint()
+
+		const held = await hold(splitter)
+
+		await waitFor(() => expect(getComputedStyle(line).backgroundColor).not.toBe(rest))
+
+		held.release()
+
+		await nextPaint()
+
+		expect(getComputedStyle(line).backgroundColor).toBe(rest)
 	})
 
 	it('focuses the width splitter on a touch drag, so the arrow keys resize the frame after it', async () => {
