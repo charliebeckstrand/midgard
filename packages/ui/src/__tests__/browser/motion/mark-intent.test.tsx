@@ -428,6 +428,56 @@ describe('Mark moves only when the reader changes the active item (real Motion)'
 		expect(transforms.filter((transform) => transform !== '').length).toBeGreaterThan(1)
 	})
 
+	it('travels on a click that a phone moved onto an item from a press beside the group', async () => {
+		// A tap just outside a Segment presses the frame around it. A phone
+		// sends the click of the tap to the nearest item, so the reader picked
+		// that item.
+		renderUI(
+			<div data-testid="frame" className="p-4">
+				<Segment defaultValue="a">
+					<SegmentControl aria-label="View">
+						<SegmentItem value="a">A</SegmentItem>
+						<SegmentItem value="b">B</SegmentItem>
+					</SegmentControl>
+				</Segment>
+			</div>,
+		)
+
+		await nextPaint()
+
+		const frame = screen.getByTestId('frame')
+
+		const transforms: string[] = []
+
+		await sampleMotionFrames(
+			() => {
+				const mark = document.querySelector<HTMLElement>('[data-slot="mark"]')
+
+				transforms.push(mark?.style.transform ?? '')
+
+				return transforms
+			},
+			(read) => read.length >= 30 || (read.some((value) => value !== '') && read.at(-1) === ''),
+			{
+				during: async () => {
+					frame.dispatchEvent(
+						new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+					)
+
+					frame.dispatchEvent(
+						new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }),
+					)
+
+					screen
+						.getByRole('radio', { name: 'B' })
+						.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+				},
+			},
+		)
+
+		expect(transforms.filter((transform) => transform !== '').length).toBeGreaterThan(1)
+	})
+
 	it('travels again on each change while a press across the items is down', async () => {
 		// A drag across the items, such as the scrub of a Lightbox row, is one
 		// press that changes the item many times.

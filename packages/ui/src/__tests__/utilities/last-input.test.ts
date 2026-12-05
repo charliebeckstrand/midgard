@@ -123,6 +123,66 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent().repeat).toBe(false)
 	})
 
+	it('records a click that a phone moved from its press to a control near it', () => {
+		// A tap beside a Segment presses the frame around it, and the phone
+		// sends the click of the tap to the nearest item.
+		const frame = document.createElement('div')
+
+		const item = document.createElement('button')
+
+		document.body.append(frame, item)
+
+		frame.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+
+		frame.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }))
+
+		const moved = new MouseEvent('click', { bubbles: true, detail: 1 })
+
+		item.dispatchEvent(moved)
+
+		frame.remove()
+
+		item.remove()
+
+		expect(lastInputEvent()).toEqual({ event: moved, held: false, repeat: false })
+	})
+
+	it('keeps the press as the input of its click when the target of the press leaves', () => {
+		// A render can swap the element under the press. The click then goes to
+		// the element around it.
+		const item = document.createElement('div')
+
+		const label = document.createElement('span')
+
+		item.append(label)
+
+		document.body.append(item)
+
+		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+
+		label.dispatchEvent(press)
+
+		label.remove()
+
+		item.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		item.remove()
+
+		expect(lastInputEvent().event).toBe(press)
+	})
+
+	it('keeps the input that a wheel forgot when the click of the press comes after it', () => {
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+		)
+
+		document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 100 }))
+
+		document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		expect(lastInputEvent().event).toBeNull()
+	})
+
 	it('forgets the input on a scroll of the wheel', () => {
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
 
