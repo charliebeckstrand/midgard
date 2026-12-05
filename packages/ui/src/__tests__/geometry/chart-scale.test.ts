@@ -171,7 +171,7 @@ describe('linearScale', () => {
 		}
 	})
 
-	it('reserves nothing on a side whose room is past a quarter of the range', () => {
+	it('reserves a quarter of the range on a side whose room is past a quarter', () => {
 		const values = [12, -6, 9, -14, 18, 7]
 
 		const scale = linearScale({
@@ -181,12 +181,44 @@ describe('linearScale', () => {
 			headroom: { ceiling: 26, floor: 18 },
 		})
 
-		const base = linearScale({ values, range: [100, 0], tickTarget: 4 })
+		const [low, high] = scale?.domain ?? [0, 0]
 
-		// The ceiling room (26 of 100px) is past the cap; the floor room (18) is not.
-		expect(scale?.domain[1]).toBe(base?.domain[1])
+		// The ceiling room (26 of 100px) is past the cap, so the peak clears the
+		// ceiling by the cap; the floor room (18) is not.
+		expect((high - 18) / (high - low)).toBeCloseTo(0.25)
+	})
 
-		expect(scale?.domain[0]).toBeLessThanOrEqual(base?.domain[0] ?? 0)
+	it('never takes back a widened bound as the plot shrinks', () => {
+		// The step search of the prepaint finds no decision that changes and
+		// changes back in a few px. As the plot shrinks, the share of a room grows
+		// to the cap and stays there, so the floor only steps down and the ceiling
+		// only rises. At a room past the cap, a bound that came back to its nice
+		// value moved the marks two times in a few px of a resize.
+		for (const values of [
+			[380, 900, 520],
+			[12, -6, 9, -14, 18, 7],
+		]) {
+			let previous: readonly [number, number] | undefined
+
+			for (let rangePx = 400; rangePx >= 24; rangePx--) {
+				const scale = linearScale({
+					values,
+					range: [rangePx, 0],
+					tickTarget: 4,
+					headroom: { ceiling: 26, floor: 18 },
+				})
+
+				if (!scale) throw new Error('scale must resolve')
+
+				if (previous) {
+					expect(scale.domain[0]).toBeLessThanOrEqual(previous[0])
+
+					expect(scale.domain[1]).toBeGreaterThanOrEqual(previous[1] - FLOAT)
+				}
+
+				previous = scale.domain
+			}
+		}
 	})
 
 	it.each([

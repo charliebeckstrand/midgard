@@ -225,8 +225,11 @@ function niceBound(
  * The largest share of the range a headroom reservation can take per side. At
  * the cap, the gaps reserved on both sides still leave the data half the plot.
  * The floor rounds down to its tick past its gap, which can add up to one step.
- * Past the cap the plot is too short to afford the room, so that side reserves
- * nothing, and a label that then has no room drops.
+ * Past the cap the plot is too short to afford the full room, so that side
+ * reserves the cap, and a label that then has no room drops. The share thus
+ * never falls as the plot shrinks, and a bound that widens at one height stays
+ * widened at each smaller height. A bound that widened and then came back as
+ * the plot shrinks would move the marks two times in a few px of a resize.
  *
  * @internal
  */
@@ -236,15 +239,15 @@ const HEADROOM_CAP = 0.25
 const NO_HEADROOM: ValueHeadroom = { ceiling: 0, floor: 0 }
 
 /**
- * A `headroom` px reservation as a share of a `rangePx`-long range, or `0`
- * where it is more than {@link HEADROOM_CAP} of the range.
+ * A `headroom` px reservation as a share of a `rangePx`-long range, at most
+ * {@link HEADROOM_CAP}.
  *
  * @internal
  */
 function headroomShare(headroom: number, rangePx: number): number {
-	const share = rangePx > 0 ? headroom / rangePx : 0
+	const share = rangePx > 0 && headroom > 0 ? headroom / rangePx : 0
 
-	return share > 0 && share <= HEADROOM_CAP ? share : 0
+	return Math.min(share, HEADROOM_CAP)
 }
 
 /**
