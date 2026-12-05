@@ -1,11 +1,12 @@
 import { readCookie } from '../../core/cookie.ts'
 import { rootDensityClasses } from '../../core/density/steps.ts'
+import { focusRootClass } from '../../core/focus/root.ts'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root.ts'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root.ts'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root.ts'
 import { parseChoice, type StoredChoice } from '../../utilities/stored-choice.ts'
 import { levelToStep } from '../density/context.ts'
-import { DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage.ts'
+import { DENSITY, FOCUS, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage.ts'
 
 /**
  * The classes of the root element for the stored choices in `cookies`, the
@@ -18,7 +19,14 @@ import { DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage.
  * follow `prefers-color-scheme` while the root has neither class. Density: a
  * step other than `md` gives its class. Motion: `'reduced'` gives
  * `reduced-motion`. Sidebar: `'offcanvas'` gives `sidebar-offcanvas`.
- * Surfaces: `'glass'` gives `surfaces-glass`.
+ * Surfaces: `'glass'` gives `surfaces-glass`. Focus: `'halo'` gives
+ * `focus-halo`, and a built-in preset gives its class, such as `focus-rose`.
+ * A preset of an app with a name of its own gives no class, so its color
+ * applies at hydration. The server does not know the presets of the app, so
+ * a preset of an app with a built-in name paints the built-in color until
+ * hydration.
+ * `'default'` gives no class, so the look that the app gives (`mark.focus`)
+ * applies at hydration.
  *
  * @internal
  */
@@ -41,6 +49,10 @@ export function appearanceRootClasses(cookies: string): string[] {
 	if (read(SIDEBAR) === 'offcanvas') classes.push(ROOT_OFFCANVAS_SIDEBAR_CLASS)
 
 	if (read(SURFACES) === 'glass') classes.push(ROOT_GLASS_SURFACES_CLASS)
+
+	const focus = focusRootClass(read(FOCUS))
+
+	if (focus !== undefined) classes.push(focus)
 
 	return classes
 }

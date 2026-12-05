@@ -29,16 +29,19 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, and Mark motion preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. |
+| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, Mark motion, and Focus preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. |
 | `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children` and `mark`, the settings of the app for each `Mark`. |
-| `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion that a `Mark` of the app takes. |
-| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows. |
+| `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app, and `focus`, the focus ring of the app. |
+| `AppearanceFocusOptions` *(type)* | The `focus` of `mark`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
+| `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `halo`, a preset name, or a CSS color. |
+| `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `halo`, a preset name, or a `name` and a CSS `color`. |
+| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker, which offers only the modes that the app allows, and the Focus picker. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
 | `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |
 | `AppearanceSettingsProps` *(type)* | Props for `AppearanceSettings`: the fill style of the button, more fields for the dialog, tabs of fields, and the switch of the tabs. |
 | `AppearanceSettingsTab` *(type)* | One tab of `tabs`: its label and its fields. |
-| `useAppearance` | Reads the theme, the density, the motion, the sidebar, the surfaces, the Mark motion, and their setters from the nearest `AppearanceProvider`; throws outside one. |
+| `useAppearance` | Reads each preference and its setter from the nearest `AppearanceProvider`; throws outside one. |
 | `AppearanceContextValue` *(type)* | The value that `useAppearance` returns. |
 | `ThemeMode` *(type)* | Theme preference: `light`, `dark`, or `system`. |
 | `themeModes` | The theme modes, for a theme picker, each with a translated `message`. |
@@ -46,6 +49,8 @@ The integration point that an app mounts once in its client providers.
 | `motionModes` | The motion modes, for a motion picker, each with a translated `message`. |
 | `MarkMotionMode` *(type)* | Mark motion preference: `default`, `reduced`, or `none`. |
 | `markMotionModes` | The Mark motion modes, for a Mark motion picker, each with a translated `message`. |
+| `FocusMode` *(type)* | Focus preference: `default` (the `focus` of the app, else blue), `halo` (a ring whose hue turns), or a preset such as `rose`. |
+| `focusModes` | The built-in Focus modes, for a Focus picker, each with a translated `message`. |
 | `SidebarMode` *(type)* | Sidebar preference for a `SidebarLayout`: `locked` or `offcanvas`. |
 | `sidebarModes` | The sidebar modes, for a sidebar picker, each with a translated `message`. |
 | `SurfaceMode` *(type)* | Surfaces preference for each Dialog, Drawer, and Sheet panel: `solid` or `glass`. |

@@ -1,6 +1,8 @@
 import type { StoredChoice } from '../../utilities/stored-choice.ts'
 import { type DensityLevel, densityLevels } from '../density/context.ts'
 import {
+	type FocusMode,
+	focusModes,
 	type MarkMotionMode,
 	type MotionMode,
 	markMotionModes,
@@ -55,6 +57,18 @@ export const MOTION: StoredChoice<MotionMode> = {
 export const MARK_MOTION: StoredChoice<MarkMotionMode> = {
 	key: 'markMotion',
 	values: markMotionModes.map((option) => option.value),
+	fallback: 'default',
+}
+
+/**
+ * The Focus choice. With no stored choice, the focus ring takes the look that
+ * the app gives.
+ *
+ * @internal
+ */
+export const FOCUS: StoredChoice<FocusMode> = {
+	key: 'focus',
+	values: focusModes.map((option) => option.value),
 	fallback: 'default',
 }
 

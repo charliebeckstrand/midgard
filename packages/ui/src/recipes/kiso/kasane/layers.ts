@@ -58,7 +58,7 @@ const hover = mode(
 )
 
 /**
- * `::after` 2 px focus ring: blue when no validation state is active. The ring
+ * `::after` 2 px focus ring: the focus color when no validation state is active. The ring
  * shows for a field that matches `:focus-visible`, as the ring of a button
  * does. A text field matches it after a click or a tap too. A field that a
  * script focuses after a press of a pointer (`focusFromInput`) shows no ring.
@@ -77,22 +77,25 @@ const focus = [
 	'forced-colors:data-open:after:outline-solid forced-colors:data-open:after:outline-2',
 	'forced-colors:data-open:after:-outline-offset-2 forced-colors:data-open:after:outline-[Highlight]',
 	...mode(
-		'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-600',
-		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-500',
+		'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-focus-600',
+		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-focus-500',
 	),
 	...mode(
-		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-blue-600',
-		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-blue-500',
+		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-600',
+		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-500',
 	),
-	// The blue ring takes the focus ring that travels, as a `sen.focus` ring
+	// The ring takes the focus ring that travels, as a `sen.focus` ring
 	// does: the frame gives the offset of its ring, and clears the ring while
 	// the travel arrives. A ring in a validation color does not take it, so
 	// the travel never paints the wrong color. Each clear has one more variant
-	// than the blue ring that it clears, so it wins over the dark ring too,
+	// than the focus ring that it clears, so it wins over the dark ring too,
 	// which comes later in the CSS.
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:[--focus-offset:-2px]',
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:data-focus-arriving:after:ring-transparent',
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:data-focus-arriving:after:ring-transparent',
+	// The hue of the ring turns with the `halo` Focus setting (`sen.focus`).
+	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:focus-hue',
+	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:focus-hue',
 ]
 
 /**

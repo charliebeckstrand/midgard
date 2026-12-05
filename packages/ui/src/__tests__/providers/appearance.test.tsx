@@ -4,6 +4,7 @@ import { type ReactElement, use } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { writeCookie } from '../../core/cookie'
 import { readRootDensity, writeRootDensity } from '../../core/density'
+import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
@@ -18,7 +19,7 @@ import {
 	AppearanceSidebarField,
 	useAppearance,
 } from '../../providers/appearance'
-import { MARK_MOTION } from '../../providers/appearance/appearance-storage'
+import { FOCUS, MARK_MOTION } from '../../providers/appearance/appearance-storage'
 import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
 import { parseChoice, type StoredChoice, writeChoice } from '../../utilities/stored-choice'
@@ -77,6 +78,7 @@ afterEach(() => {
 		'reduced-motion',
 		'sidebar-offcanvas',
 		'surfaces-glass',
+		...FOCUS_ROOT_CLASSES,
 	)
 
 	writeRootDensity(document.documentElement, 'md')
@@ -503,6 +505,183 @@ describe('AppearanceSettings', () => {
 		await user.click(screen.getByRole('option', { name: 'Reduced' }))
 
 		expect(localStorage.getItem('markMotion')).toBe('reduced')
+	})
+
+	it('picks the Focus on the "Mark" tab, and marks the root with its class', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		expect(picker).toHaveTextContent('Default')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Halo' }))
+
+		expect(localStorage.getItem('focus')).toBe('halo')
+
+		expect(document.documentElement).toHaveClass('focus-halo')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Stone' }))
+
+		expect(document.documentElement).toHaveClass('focus-stone')
+
+		expect(document.documentElement).not.toHaveClass('focus-halo')
+	})
+
+	it('gives the focus of the app to a reader with the Focus choice "Default"', () => {
+		writeChoice(FOCUS, 'default')
+
+		const { rerender } = renderUI(
+			<AppearanceProvider mark={{ focus: 'rose' }}>
+				<span />
+			</AppearanceProvider>,
+		)
+
+		expect(document.documentElement).toHaveClass('focus-rose')
+
+		writeChoice(FOCUS, 'halo')
+
+		expect(document.documentElement).toHaveClass('focus-halo')
+
+		expect(document.documentElement).not.toHaveClass('focus-rose')
+
+		writeChoice(FOCUS, 'default')
+
+		rerender(
+			<AppearanceProvider>
+				<span />
+			</AppearanceProvider>,
+		)
+
+		for (const name of [...document.documentElement.classList])
+			expect(name.startsWith('focus-')).toBe(false)
+	})
+
+	it('offers the built-in Focus looks, each with a swatch', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		await user.click(await within(dialog).findByRole('combobox', { name: 'Focus' }))
+
+		const options = screen.getAllByRole('option')
+
+		expect(options.map((option) => option.textContent)).toEqual([
+			'Default',
+			'Halo',
+			'Emerald',
+			'Violet',
+			'Rose',
+			'Stone',
+		])
+
+		for (const option of options)
+			expect(option.querySelector('[data-slot="swatch"]')).not.toBeNull()
+	})
+
+	it('paints the focus ring in a CSS color of the app for the choice "Default"', () => {
+		writeChoice(FOCUS, 'default')
+
+		const root = document.documentElement
+
+		const { unmount } = renderUI(
+			<AppearanceProvider mark={{ focus: '#e11d48' }}>
+				<span />
+			</AppearanceProvider>,
+		)
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('#e11d48')
+
+		expect(root.style.getPropertyValue('--focus-500')).toBe('#e11d48')
+
+		writeChoice(FOCUS, 'violet')
+
+		expect(root).toHaveClass('focus-violet')
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('')
+
+		writeChoice(FOCUS, 'default')
+
+		unmount()
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('')
+	})
+
+	it('offers "Default" and the presets of the app only', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider
+				mark={{
+					focus: {
+						color: 'stone',
+						presets: [
+							'halo',
+							{ name: 'Rose', color: 'red' },
+							{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
+							// Each name names one preset, so these do not count.
+							{ name: 'default', color: 'blue' },
+							{ name: 'Rose', color: 'blue' },
+						],
+					},
+				}}
+			>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+			user,
+		)
+
+		const root = document.documentElement
+
+		expect(root).toHaveClass('focus-stone')
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		await user.click(picker)
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Default',
+			'Halo',
+			'Rose',
+			'Brand',
+		])
+
+		await user.click(screen.getByRole('option', { name: 'Brand' }))
+
+		expect(localStorage.getItem('focus')).toBe('Brand')
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('oklch(0.6 0.2 300)')
+
+		expect(root).not.toHaveClass('focus-stone')
+
+		// A preset of the app can take the name of a built-in preset, and it
+		// keeps the color that the app gives.
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Rose' }))
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('red')
+
+		expect(root).not.toHaveClass('focus-rose')
+	})
+
+	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
+		localStorage.setItem('focus', 'halo')
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain('focus=halo')
 	})
 
 	it('offers only the Mark motion that the app allows', async () => {

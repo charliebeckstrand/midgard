@@ -1,6 +1,7 @@
 // No 'use client': the server half of the appearance (the stored choices and
 // `appearanceRootClasses`) takes these lists as plain values.
 
+import { FOCUS_PRESETS, type FocusPreset, type FocusTone } from '../../core/focus/root.ts'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages.ts'
 import type { MessageDescriptor } from '../../primitives/intl/types.ts'
 import type { MarkMotion } from '../../primitives/mark/mark-springs.ts'
@@ -55,6 +56,36 @@ const modeMessages = defineMessages({
 		defaultMessage: 'None',
 		description:
 			'A Mark animate setting: the mark of the active item moves to the next item at once, with no animation.',
+	},
+	focusDefault: {
+		id: 'ui.settings.mark.focus.default',
+		defaultMessage: 'Default',
+		description: 'A Focus setting: the focus ring of the app, blue unless the app sets another.',
+	},
+	focusHalo: {
+		id: 'ui.settings.mark.focus.halo',
+		defaultMessage: 'Halo',
+		description: 'A Focus setting: the color of the focus ring turns through the spectrum.',
+	},
+	focusEmerald: {
+		id: 'ui.settings.mark.focus.emerald',
+		defaultMessage: 'Emerald',
+		description: 'A Focus setting: the focus ring is emerald.',
+	},
+	focusViolet: {
+		id: 'ui.settings.mark.focus.violet',
+		defaultMessage: 'Violet',
+		description: 'A Focus setting: the focus ring is violet.',
+	},
+	focusRose: {
+		id: 'ui.settings.mark.focus.rose',
+		defaultMessage: 'Rose',
+		description: 'A Focus setting: the focus ring is rose.',
+	},
+	focusStone: {
+		id: 'ui.settings.mark.focus.stone',
+		defaultMessage: 'Stone',
+		description: 'A Focus setting: the focus ring is stone.',
 	},
 	solid: {
 		id: 'ui.settings.surfaces.solid',
@@ -158,3 +189,34 @@ const MARK_MOTION_ORDER: readonly MarkMotionMode[] = ['default', 'reduced', 'non
 export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): MarkMotionMode {
 	return MARK_MOTION_ORDER.indexOf(choice) < MARK_MOTION_ORDER.indexOf(limit) ? limit : choice
 }
+
+/**
+ * Focus preference an `<AppearanceProvider>` holds: the look of the focus
+ * ring. `'default'` takes the look that the app gives (`mark.focus`), the
+ * blue ring unless the app sets another. `'halo'` turns the color of the ring
+ * through the spectrum. A preset paints the ring in its color. Each preset
+ * keeps 3:1 against each ground of a ring, as the blue ring does. With presets
+ * of the app, the choice is `'default'` or the name of one of them.
+ */
+export type FocusMode = FocusTone
+
+/** The name of each preset of the focus ring. */
+const presetMessages: Record<FocusPreset, MessageDescriptor> = {
+	emerald: modeMessages.focusEmerald,
+	violet: modeMessages.focusViolet,
+	rose: modeMessages.focusRose,
+	stone: modeMessages.focusStone,
+}
+
+/**
+ * The Focus modes, for a Focus picker, when the app gives no presets. Each
+ * mode has a `message` that names the mode in the language of the reader.
+ */
+export const focusModes: { message: MessageDescriptor; value: FocusMode }[] = [
+	{ message: modeMessages.focusDefault, value: 'default' },
+	{ message: modeMessages.focusHalo, value: 'halo' },
+	...Object.keys(FOCUS_PRESETS).map((preset) => ({
+		message: presetMessages[preset as FocusPreset],
+		value: preset as FocusPreset,
+	})),
+]

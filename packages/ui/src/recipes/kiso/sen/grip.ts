@@ -5,7 +5,7 @@
  * docs example read it, so the resize handles look the same. The drag grip of a panel is a different bar
  * (`kumi/panel/grip.ts`).
  *
- * The bar is muted at rest, darker on hover, and blue on keyboard focus. The
+ * The bar is muted at rest, darker on hover, and in the focus color on keyboard focus. The
  * bar is the only mark of the handle, so at rest it is zinc-500 in each mode:
  * 4.8:1 on white and 3.7:1 on zinc-900, above the 3:1 of WCAG 1.4.11. The
  * reader sees the bar only by its background, which forced colors remove, so

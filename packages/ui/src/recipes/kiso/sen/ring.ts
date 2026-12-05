@@ -74,10 +74,7 @@ const thumb = [
 		'dark:data-invalid:[&::-webkit-slider-thumb]:ring-red-500',
 	),
 	'focus-visible:[&::-webkit-slider-thumb]:ring-4',
-	...mode(
-		'focus-visible:[&::-webkit-slider-thumb]:ring-blue-600',
-		'dark:focus-visible:[&::-webkit-slider-thumb]:ring-blue-500',
-	),
+	'focus-visible:[&::-webkit-slider-thumb]:ring-(--thumb-focus)',
 
 	'[&::-moz-range-thumb]:ring-1',
 	...mode('[&::-moz-range-thumb]:ring-zinc-950/50', 'dark:[&::-moz-range-thumb]:ring-white/50'),
@@ -87,10 +84,18 @@ const thumb = [
 		'dark:data-invalid:[&::-moz-range-thumb]:ring-red-500',
 	),
 	'focus-visible:[&::-moz-range-thumb]:ring-4',
+	'focus-visible:[&::-moz-range-thumb]:ring-(--thumb-focus)',
+	// The focus ring of the thumb: `focus-600` on light and `focus-500` on dark.
+	// With the `halo` Focus setting, the hue turns on the input (`focus-hue`).
+	// The halo colors do not inherit, and the thumb is a part of the browser in
+	// the input, so the input gives the thumb the color in `--thumb-focus`,
+	// which inherits. The input has no child elements, so the turn restyles
+	// only the parts of the input.
 	...mode(
-		'focus-visible:[&::-moz-range-thumb]:ring-blue-600',
-		'dark:focus-visible:[&::-moz-range-thumb]:ring-blue-500',
+		'focus-visible:[--thumb-focus:var(--focus-halo-600,var(--focus-600))]',
+		'dark:focus-visible:[--thumb-focus:var(--focus-halo-500,var(--focus-500))]',
 	),
+	'focus-visible:focus-hue',
 ]
 
 /**

@@ -47,9 +47,10 @@ export const k = {
 		...mode('has-checked:border-blue-600', 'dark:has-checked:border-blue-500'),
 		...mode('has-checked:bg-blue-50', 'dark:has-checked:bg-blue-500/10'),
 		...mode(
-			'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600',
-			'dark:has-focus-visible:outline-blue-500',
+			'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-600',
+			'dark:has-focus-visible:outline-focus-500',
 		),
+		'has-focus-visible:focus-hue',
 		disabled.host,
 		...Object.values(variant).flat(),
 	],

@@ -264,35 +264,27 @@ describe('Control frame ring contrast', () => {
 	})
 })
 
-describe('Focus ring contrast of a list row', () => {
+// The focus colors are the `focus-600` and `focus-500` pair of each hue of the
+// Focus setting. `core/focus-hues.test.ts` measures the pair against each
+// ground of a ring, the popover included, so these cases hold only that each
+// row paints its ring in the pair.
+describe('Focus ring color of a list row', () => {
 	const rows = classNames([item.slots.base.base])
 
-	const popover = {
-		light: tinted('bg-white/90', SURFACE.light),
-		dark: tinted('dark:bg-zinc-800/75', SURFACE.dark),
-	}
-
 	it.for([
-		{ mode: 'light', ring: /^data-active:outline-blue-\d+$/ },
-		{ mode: 'dark', ring: /^dark:data-active:outline-blue-\d+$/ },
-	] as const)('the roved row outline clears 3:1 against the $mode popover', ({ mode, ring }) => {
-		expect(getContrast(only(rows, ring), popover[mode])).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		/^data-active:outline-focus-600$/,
+		/^dark:data-active:outline-focus-500$/,
+		/^focus-visible:outline-focus-600$/,
+		/^dark:focus-visible:outline-focus-500$/,
+	])('the row paints %s', (ring) => {
+		expect(only(rows, ring)).toBeTruthy()
 	})
 
 	it.for([
-		{ mode: 'light', ring: /^focus-visible:outline-blue-\d+$/ },
-		{ mode: 'dark', ring: /^dark:focus-visible:outline-blue-\d+$/ },
-	] as const)('the focused row outline clears 3:1 against the $mode popover', ({ mode, ring }) => {
-		expect(getContrast(only(rows, ring), popover[mode])).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
-	})
-
-	it.for([
-		{ mode: 'light', ring: /^has-\[>:focus-visible\]:ring-blue-\d+$/ },
-		{ mode: 'dark', ring: /^dark:has-\[>:focus-visible\]:ring-blue-\d+$/ },
-	] as const)('the JsonTree row ring clears 3:1 against the $mode page', ({ mode, ring }) => {
-		expect(
-			getContrast(only(classNames([jsonTree().row]), ring), SURFACE[mode]),
-		).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		/^has-\[>:focus-visible\]:ring-focus-600$/,
+		/^dark:has-\[>:focus-visible\]:ring-focus-500$/,
+	])('the JsonTree row paints %s', (ring) => {
+		expect(only(classNames([jsonTree().row]), ring)).toBeTruthy()
 	})
 })
 
@@ -304,19 +296,6 @@ describe('Resize grip contrast', () => {
 		{ mode: 'dark', bar: /^dark:after:bg-zinc-\d+$/ },
 	] as const)('the resting bar clears 3:1 against the $mode page', ({ mode, bar }) => {
 		expect(getContrast(only(classes, bar), SURFACE[mode])).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
-	})
-})
-
-describe('Dark focus ring contrast', () => {
-	const ring = only(classNames([sen.focus.ring]), /^dark:focus-visible:outline-blue-\d+$/)
-
-	it.for([
-		{ ground: 'page', color: SURFACE.dark },
-		{ ground: 'popover', color: tinted('dark:bg-zinc-800/75', SURFACE.dark) },
-		{ ground: 'field', color: tinted('dark:bg-white/5', SURFACE.dark) },
-		{ ground: 'soft fill', color: tinted('dark:bg-white/10', SURFACE.dark) },
-	])('clears 3:1 against the dark $ground', ({ color }) => {
-		expect(getContrast(ring, color)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 	})
 })
 

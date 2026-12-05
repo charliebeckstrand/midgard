@@ -206,7 +206,7 @@ describe('SignaturePad', () => {
 
 		expect(getSlot(container, 'signature-pad')).toHaveClass(
 			'has-[canvas:focus-visible]:outline-2',
-			'has-[canvas:focus-visible]:outline-blue-600',
+			'has-[canvas:focus-visible]:outline-focus-600',
 		)
 	})
 

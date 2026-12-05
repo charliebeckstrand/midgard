@@ -2,10 +2,12 @@
 
 import { type ReactNode, useEffect, useMemo } from 'react'
 import { writeRootDensity } from '../../core/density/steps'
+import { FOCUS_ROOT_CLASSES, focusRootClass } from '../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
 import { ROOT_OFFCANVAS_SIDEBAR_CLASS } from '../../core/sidebar/root'
 import { ROOT_GLASS_SURFACES_CLASS } from '../../core/surfaces/root'
 import { markInlineTrim } from '../../core/text-trim/root'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { MarkMotionContext } from '../../primitives/mark/context'
 import { ReducedMotionContext } from '../../primitives/motion/context'
@@ -23,6 +25,13 @@ import {
 	THEME,
 } from './appearance-storage'
 import { AppearanceContext } from './context'
+import {
+	type AppearanceFocusColor,
+	type AppearanceFocusOptions,
+	type FocusLook,
+	resolveFocus,
+	resolveFocusLook,
+} from './focus-look'
 import { holdMarkMotion, type MarkMotionMode } from './modes'
 
 /**
@@ -39,17 +48,54 @@ export type AppearanceMarkOptions = {
 	 * @defaultValue 'default'
 	 */
 	animate?: MarkMotionMode
+	/**
+	 * The focus ring of the app: the color of the Focus choice "Default", and
+	 * the presets of the Focus picker. A string gives the color alone: `'halo'`,
+	 * a preset such as `'rose'`, or a CSS color such as `'#e11d48'`. The server
+	 * does not know the colors of the app, so they apply at hydration.
+	 *
+	 * @defaultValue the blue ring, and the built-in presets
+	 */
+	focus?: AppearanceFocusColor | AppearanceFocusOptions
 }
 
 /** Props for {@link AppearanceProvider}: the `children` that take the appearance, and the settings of the marks. */
 export type AppearanceProviderProps = {
 	children: ReactNode
-	/** The settings of the app for each `Mark`, such as the most motion that it takes. */
+	/** The settings of the app for each `Mark`, such as the most motion that it takes, and for the look of the focus ring. */
 	mark?: AppearanceMarkOptions
 }
 
 /** The choices of the provider. */
 const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION]
+
+/** Whether two values of the `focus` of `mark` give the same focus ring. */
+function sameFocus(
+	prev: AppearanceMarkOptions['focus'],
+	next: AppearanceMarkOptions['focus'],
+): boolean {
+	return JSON.stringify(prev) === JSON.stringify(next)
+}
+
+/**
+ * Writes `look` on the root element: the class of its tone, or its CSS color
+ * in the two focus variables, which win over the colors of each class.
+ */
+function writeFocusLook(root: HTMLElement, look: FocusLook): void {
+	const active = 'tone' in look ? focusRootClass(look.tone) : undefined
+
+	for (const name of FOCUS_ROOT_CLASSES) root.classList.toggle(name, name === active)
+
+	if ('color' in look) {
+		root.style.setProperty('--focus-600', look.color)
+
+		root.style.setProperty('--focus-500', look.color)
+	} else {
+		root.style.removeProperty('--focus-600')
+
+		root.style.removeProperty('--focus-500')
+	}
+}
 
 /** The store of whether the Motion choice asks for reduced motion. */
 const REDUCED_MOTION: ReadableStore<boolean> = {
@@ -73,7 +119,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
 
 /**
  * A provider at the root of the app that holds the theme, density, motion,
- * sidebar, surface, and Mark motion preferences. It keeps them in `localStorage`. It toggles
+ * sidebar, surface, Mark motion, and Focus preferences. It keeps them in `localStorage`. It toggles
  * the `.dark` class on the root element, and while the theme is `'system'` it
  * follows the OS preference live. It writes the step of the density as a class
  * on the root element (`writeRootDensity`), which makes the root the density
@@ -110,7 +156,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The app's stylesheet must key its `dark` variant on the class, for example
  * `@custom-variant dark (&:where(.dark, .dark *))`. Each choice has a copy in
  * a cookie, so the server writes the classes of the stored theme, density,
- * motion, sidebar, and surfaces on the root before the first paint (`rootMarks` in
+ * motion, sidebar, surfaces, and Focus on the root before the first paint (`rootMarks` in
  * `ui/server`). The root layout does not render these classes, so give `<html>`
  * the `suppressHydrationWarning` attribute. With no cookie, the choices apply
  * at hydration. A light theme adds the `light` class, so a `dark` variant can
@@ -120,6 +166,12 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * such as the current tab, moves to the next item ({@link MarkMotionMode}).
  * The `animate` of `mark` holds it to the most motion of the app. Each mark
  * reads the choice when it moves, so the choice needs no root mark.
+ *
+ * The Focus choice sets the look of each focus ring: `'halo'` gives the root
+ * the `focus-halo` class, and a preset gives its class, such as `focus-rose`
+ * (`core/focus`). A CSS color of the app goes in the focus variables of the
+ * root. The `focus` of `mark` gives the look of the choice `'default'`, and
+ * can replace the presets of the picker ({@link AppearanceFocusOptions}).
  *
  * @remarks The contexts of the provider carry stores, not values
  * ({@link useAppearance}). The server render and the hydration render read
@@ -139,7 +191,13 @@ export function AppearanceProvider({ children, mark }: AppearanceProviderProps) 
 
 	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
 
-	const scope = useMemo(() => ({ markLimit }), [markLimit])
+	// An app writes `mark` inline, so the focus of the app is held by its
+	// content, and the stored choice keeps one identity while it stays.
+	const focusProp = useStableValue(mark?.focus, sameFocus)
+
+	const focus = useMemo(() => resolveFocus(focusProp), [focusProp])
+
+	const scope = useMemo(() => ({ markLimit, focus }), [markLimit, focus])
 
 	// A choice that is only in `localStorage` gets its cookie back, so the
 	// server can write its root mark on the next load.
@@ -202,6 +260,28 @@ export function AppearanceProvider({ children, mark }: AppearanceProviderProps) 
 			unsubscribeScheme?.()
 		}
 	}, [])
+
+	// The look of the focus ring on the root: the look of the Focus choice of
+	// the reader, which is the look of the app for the choice `'default'`.
+	useEffect(() => {
+		const root = document.documentElement
+
+		const sync = () => writeFocusLook(root, resolveFocusLook(focus, readChoice(focus.choice)))
+
+		// A choice that is only in `localStorage` gets its cookie back, as each
+		// other choice does.
+		restoreChoiceCookie(focus.choice)
+
+		sync()
+
+		const unsubscribe = subscribeChoices(sync)
+
+		return () => {
+			unsubscribe()
+
+			writeFocusLook(root, { tone: 'default' })
+		}
+	}, [focus])
 
 	// A browser can read the trim of a text box and trim only a block
 	// container. The probe runs once, and it turns off the `inline-trim`

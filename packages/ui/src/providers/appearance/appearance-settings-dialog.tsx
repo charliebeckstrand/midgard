@@ -13,7 +13,8 @@ import { UIProvider } from '../ui'
 import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
-import { useAppearance, useMarkMotionLimit } from './context'
+import { useAppearance, useFocusScope, useMarkMotionLimit } from './context'
+import { FocusSwatch } from './focus-swatch'
 import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
@@ -44,7 +45,7 @@ type AppearanceSettingsDialogProps = {
  * target on the first mount.
  *
  * A `Segment` switches the tab of the pickers ("UI"), the tab of the Mark
- * motion picker ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
+ * motion and Focus pickers ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
  * tab, because only the active panel mounts.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
@@ -66,11 +67,13 @@ export function AppearanceSettingsDialog({
 		motion,
 		surfaces,
 		markMotion,
+		focus,
 		setTheme,
 		setDensity,
 		setMotion,
 		setSurfaces,
 		setMarkMotion,
+		setFocus,
 	} = useAppearance()
 
 	// The app can limit the Mark motion, so the picker offers only the choices
@@ -82,6 +85,14 @@ export function AppearanceSettingsDialog({
 	// The options of a picker, with the label of each choice in the language of the reader.
 	const choices = <T extends string>(options: { message: MessageDescriptor; value: T }[]) =>
 		options.map(({ message, value }) => ({ value, label: intl.formatMessage(message) }))
+
+	// The Focus options of the app, each with its swatch. A built-in look has a
+	// translated name, and a preset of the app has the name that the app gives.
+	const focusOptions = useFocusScope().options.map((option) => ({
+		value: option.value,
+		label: option.message ? intl.formatMessage(option.message) : (option.name ?? option.value),
+		swatch: <FocusSwatch look={option.look} />,
+	}))
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
 
@@ -135,6 +146,10 @@ export function AppearanceSettingsDialog({
 							value={holdMarkMotion(markMotion, markLimit)}
 							onValueChange={setMarkMotion}
 						/>
+					</Field>
+					<Field>
+						<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
+						<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
 					</Field>
 				</Stack>
 			),
