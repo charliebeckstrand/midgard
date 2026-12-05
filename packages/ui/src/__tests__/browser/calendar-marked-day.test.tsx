@@ -59,6 +59,8 @@ describe('the marked day of a Calendar (real browser)', () => {
 
 		const next = container.querySelector<HTMLElement>('[data-date="2025-06-16"]')
 
+		if (next === null) throw new Error('No cell for 16 June')
+
 		expect(next).toHaveFocus()
 
 		await userEvent.keyboard('{Enter}')
@@ -66,8 +68,10 @@ describe('the marked day of a Calendar (real browser)', () => {
 		expect(next).toHaveAttribute('aria-selected', 'true')
 
 		// The mark is still on its travel, so it does not cover an inset ring yet.
+		expect(getSlot(next, 'mark')).toHaveAttribute('data-traveling')
+
 		// Each shadow of the day has a spread of 0, so no inset ring shows.
-		const style = getComputedStyle(next as HTMLElement)
+		const style = getComputedStyle(next)
 
 		expect(style.boxShadow).not.toMatch(/0px 0px 0px [1-9]/)
 
