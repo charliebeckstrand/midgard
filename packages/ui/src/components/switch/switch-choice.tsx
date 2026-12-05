@@ -9,9 +9,11 @@ import type { ScaleStep } from '../../core/density/scale'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import { Mark, MarkScope } from '../../primitives/mark'
 import { k, type SwitchVariants, type scale } from '../../recipes/kata/switch'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
+import { useSwitchDrag } from './use-switch-drag'
 
 const messages = defineMessages({
 	off: {
@@ -82,10 +84,23 @@ export type SwitchChoiceProps<T extends string = string> = Pick<SwitchVariants, 
 	 * @defaultValue `'Off'`, in the language of the reader.
 	 */
 	offLabel?: string
+	/**
+	 * Whether the thumb moves: it travels to the next position, and from the
+	 * pointer to its position after a drag. Set `false` to paint it at its
+	 * position with no motion. Under reduced motion, or with the Mark motion
+	 * setting `'reduced'` of `AppearanceProvider`, it fades to its position and
+	 * does not travel. With the setting `'none'`, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 } & Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'>
 
 /** The position of the thumb: the first option, off, or the second option. @internal */
 type Position = 'start' | 'center' | 'end'
+
+/** The positions in the order of the track, from the inline start. */
+const POSITIONS: readonly Position[] = ['start', 'center', 'end']
 
 /**
  * A three-way switch: an off position in the middle, and an option at each
@@ -99,6 +114,12 @@ type Position = 'start' | 'center' | 'end'
  * on an option label or on a third of the track sets that position. A click on
  * the option that is on turns the switch off, and an arrow key reaches off from
  * either option.
+ *
+ * The thumb is a `Mark` at the stop of the position. A press on the thumb that
+ * moves across the track drags the thumb, in either direction, and the release
+ * sets the position that the thumb is nearest to. A press that moves less is
+ * a click. A swipe along the block axis, or a swipe that starts off the thumb,
+ * scrolls the page or the box around the switch.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
@@ -121,6 +142,7 @@ export function SwitchChoice<T extends string = string>({
 	required,
 	invalid,
 	offLabel,
+	animate = true,
 	id,
 	className,
 	onBlur,
@@ -185,6 +207,19 @@ export function SwitchChoice<T extends string = string>({
 		setTouched()
 	}
 
+	const values: readonly (T | null)[] = [start.value, null, end.value]
+
+	const { markRef, markKey, handlers } = useSwitchDrag({
+		stop: POSITIONS.indexOf(position),
+		stops: POSITIONS.length,
+		live,
+		onDrop: (stop) => {
+			const next = values[stop] ?? null
+
+			if (next !== selected) commit(next)
+		},
+	})
+
 	// A click on the option that is on turns the switch off. The click is
 	// canceled, so the radio keeps its state and fires no change that sets the
 	// same option again.
@@ -199,7 +234,12 @@ export function SwitchChoice<T extends string = string>({
 	/** The `<label>` over the native radio of one position: one third of the track. */
 	function zone(at: Position, option: T | null, label?: string) {
 		return (
-			<label key={at} data-slot="switch-choice-zone" className={k().choice.zone}>
+			<label
+				key={at}
+				data-slot="switch-choice-zone"
+				data-grip={dataAttr(position === at)}
+				className={k().choice.zone}
+			>
 				<input
 					// The off radio carries the reset, because it renders in each state.
 					ref={option === null ? resetRef : undefined}
@@ -261,6 +301,9 @@ export function SwitchChoice<T extends string = string>({
 			aria-describedby={describedBy}
 			aria-readonly={ariaAttr(resolvedReadOnly)}
 			aria-required={ariaAttr(resolvedRequired)}
+			// The radios and the option texts take each press and key, so the root
+			// is the group of the stops (`Mark`).
+			data-mark-group=""
 			className={cn(k({ color }).choice.base, className)}
 			onBlur={handleBlur}
 		>
@@ -271,12 +314,30 @@ export function SwitchChoice<T extends string = string>({
 				data-position={position}
 				data-static={dataAttr(!live)}
 				className={k().choice.track}
+				{...handlers}
 			>
 				{zone('start', start.value)}
 				{zone('center', null, offLabel ?? intl.formatMessage(messages.off))}
 				{zone('end', end.value)}
 
-				<span data-slot="switch-choice-thumb" aria-hidden="true" className={k().choice.thumb} />
+				<MarkScope orientation="horizontal" animate={animate}>
+					<span data-slot="switch-choice-stops" className={k().stops.base}>
+						{POSITIONS.map((at) => (
+							<span key={at} className={k().stops.stop}>
+								{position === at && (
+									<Mark
+										key={markKey}
+										ref={markRef}
+										data-slot="switch-choice-thumb"
+										aria-hidden="true"
+										data-checked={dataAttr(at !== 'center')}
+										className={k().thumb}
+									/>
+								)}
+							</span>
+						))}
+					</span>
+				</MarkScope>
 			</span>
 
 			{caption('end', end)}

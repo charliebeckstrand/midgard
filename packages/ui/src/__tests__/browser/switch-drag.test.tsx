@@ -1,0 +1,395 @@
+import { describe, expect, it, vi } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
+import { Switch, SwitchChoice } from '../../components/switch'
+import { fireEvent, frames, getSlot, renderUI } from '../helpers'
+import { press } from './helpers/drag'
+
+/**
+ * A drag of the thumb of a Switch and of a SwitchChoice with a mouse. The thumb follows the
+ * pointer across the track, and the release sets the stop nearest to the thumb. A press that
+ * moves less than a tap does is a click, as before. The finger half is in
+ * `browser/coarse/switch-drag.test.tsx`.
+ *
+ * Rides the real browser because the claim needs a layout, a pointer capture, and the click
+ * that a real release gives.
+ */
+describe('Switch thumb drag (real browser)', () => {
+	/** The mouse of the page: its id is 1, and it is always live, so it can take a capture. */
+	const MOUSE: PointerEventInit = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 }
+
+	/** The center of the box of `el` on the inline axis, and its middle on the block axis. */
+	function center(el: Element) {
+		const box = el.getBoundingClientRect()
+
+		return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+	}
+
+	/** The stops of a track, from the inline start. */
+	function stops(container: HTMLElement, slot: string) {
+		return [...getSlot(container, slot).children]
+	}
+
+	/** The index of the stop that holds the thumb. */
+	function thumbStop(container: HTMLElement, stopsSlot: string, thumbSlot: string) {
+		return stops(container, stopsSlot).findIndex((stop) =>
+			stop.contains(getSlot(container, thumbSlot)),
+		)
+	}
+
+	/** The element that a pointer at `point` presses: the grip over the thumb, or the input. */
+	function hit(point: { x: number; y: number }): Element {
+		const el = document.elementFromPoint(point.x, point.y)
+
+		if (el === null) throw new Error(`nothing at ${point.x}, ${point.y}`)
+
+		return el
+	}
+
+	/** Presses at `from`, moves through `path` on the inline axis, and releases at the end. */
+	async function dragAcross(from: { x: number; y: number }, path: number[]) {
+		const target = hit(from)
+
+		fireEvent.pointerDown(target, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		for (const x of path) {
+			fireEvent.pointerMove(target, { ...MOUSE, clientX: x, clientY: from.y })
+
+			await frames()
+		}
+
+		fireEvent.pointerUp(target, { ...MOUSE, clientX: path.at(-1) ?? from.x, clientY: from.y })
+
+		await frames()
+	}
+
+	it('turns a switch on when the thumb is dragged to the end, and the thumb follows the pointer', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(<Switch aria-label="Notify" onChange={onChange} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const to = center(on)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to.x, clientY: from.y })
+
+		await frames()
+
+		const thumb = getSlot(container, 'switch-thumb')
+
+		// The thumb is under the pointer, at the end stop, before the release.
+		expect(center(thumb).x).toBeCloseTo(to.x, 0)
+
+		expect(input.checked).toBe(false)
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: to.x, clientY: from.y })
+
+		await frames()
+
+		expect(input.checked).toBe(true)
+
+		expect(input).toBeChecked()
+
+		expect(onChange).toHaveBeenCalledOnce()
+
+		expect(thumbStop(container, 'switch-stops', 'switch-thumb')).toBe(1)
+	})
+
+	it('keeps the state when the thumb is dropped nearer to its own end', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(<Switch aria-label="Notify" onChange={onChange} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off] = stops(container, 'switch-stops')
+
+		if (!off) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		// Past the distance of a tap, but short of the middle of the travel.
+		const width = off.getBoundingClientRect().width
+
+		await dragAcross(from, [from.x + width * 0.4, from.x - width])
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		expect(thumbStop(container, 'switch-stops', 'switch-thumb')).toBe(0)
+
+		expect(getSlot(container, 'switch-thumb').style.translate).toBe('')
+	})
+
+	it('drags toward the inline end of a right-to-left track', async () => {
+		const { container } = renderUI(
+			<div dir="rtl">
+				<Switch aria-label="Notify" />
+			</div>,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// The end stop is at the left.
+		expect(center(on).x).toBeLessThan(center(off).x)
+
+		await dragAcross(center(off), [center(on).x])
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('sets no state on a drag of a read-only or a disabled switch', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<>
+				<Switch aria-label="Read-only" readOnly onChange={onChange} />
+				<Switch aria-label="Disabled" disabled onChange={onChange} />
+			</>,
+		)
+
+		for (const control of container.querySelectorAll('[data-slot="control"]')) {
+			const input = getSlot<HTMLInputElement>(control as HTMLElement, 'switch')
+
+			const [off, on] = stops(control as HTMLElement, 'switch-stops')
+
+			if (!off || !on) throw new Error('the switch has no stops')
+
+			await dragAcross(center(off), [center(on).x])
+
+			expect(input.checked).toBe(false)
+		}
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('swallows the click of a real release after a drag, and a key press after it still toggles', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(
+			<div className="flex items-center">
+				<Switch aria-label="Notify" onChange={onChange} />
+				<span data-testid="past-end" className="size-10" />
+			</div>,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		// The press lands on the off stop, and the release past the end of the track. The click of
+		// the release must not toggle the switch back.
+		await press('[data-slot="control"]', { x: 0.3, y: 0.5 })
+
+		await commands.releasePointer('[data-testid="past-end"]')
+
+		await frames()
+
+		expect(input.checked).toBe(true)
+
+		expect(onChange).toHaveBeenCalledOnce()
+
+		input.focus()
+
+		await userEvent.keyboard(' ')
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).toHaveBeenCalledTimes(2)
+	})
+
+	it('leaves the click of a press that moves only along the block axis to toggle', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const from = center(input)
+
+		fireEvent.pointerDown(input, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(input, { ...MOUSE, clientX: from.x, clientY: from.y + 11 })
+
+		fireEvent.pointerUp(input, { ...MOUSE, clientX: from.x, clientY: from.y + 11 })
+
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('swallows no later click after a finger drag, which gives no click of its own', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// The id of the mouse, which can take a capture, with the type of a finger.
+		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		expect(input.checked).toBe(true)
+
+		// A click that comes with no press in the switch, such as the click that a label sends.
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(false)
+	})
+
+	it('keeps the thumb under the pointer when the value changes during a drag', async () => {
+		const { container, rerender } = renderUI(
+			<Switch aria-label="Notify" checked={false} onChange={() => {}} />,
+		)
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const to = from.x + off.getBoundingClientRect().width * 0.7
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to, clientY: from.y })
+
+		rerender(<Switch aria-label="Notify" checked onChange={() => {}} />)
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: to, clientY: from.y })
+
+		// The thumb is in the end stop now, and the translate puts it back under the pointer.
+		const thumb = getSlot(container, 'switch-thumb')
+
+		expect(on).toContainElement(thumb)
+
+		expect(Number.parseFloat(thumb.style.translate)).toBeCloseTo(to - center(on).x, 0)
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: to, clientY: from.y })
+	})
+
+	it('starts no drag from a press off the thumb, and the click of that press toggles', async () => {
+		const onChange = vi.fn()
+
+		const { container } = renderUI(<Switch aria-label="Notify" onChange={onChange} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// The press lands on the empty end stop and moves back over the thumb.
+		await dragAcross(center(on), [center(off).x])
+
+		expect(input.checked).toBe(false)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('still toggles on a click', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		await userEvent.click(input)
+
+		expect(input.checked).toBe(true)
+
+		expect(thumbStop(container, 'switch-stops', 'switch-thumb')).toBe(1)
+	})
+
+	describe('SwitchChoice', () => {
+		const MODES = [
+			{ value: 'ltl', label: 'LTL' },
+			{ value: 'tl', label: 'TL' },
+		] as const
+
+		function renderChoice(defaultValue?: 'ltl' | 'tl') {
+			const onValueChange = vi.fn()
+
+			const { container } = renderUI(
+				<SwitchChoice
+					aria-label="Freight"
+					options={MODES}
+					defaultValue={defaultValue}
+					onValueChange={onValueChange}
+				/>,
+			)
+
+			const [start, middle, end] = stops(container, 'switch-choice-stops')
+
+			if (!start || !middle || !end) throw new Error('the switch has no stops')
+
+			return { container, start, middle, end, onValueChange }
+		}
+
+		it('drags from off to either option', async () => {
+			const first = renderChoice()
+
+			await dragAcross(center(first.middle), [center(first.end).x])
+
+			expect(first.onValueChange).toHaveBeenLastCalledWith('tl')
+
+			expect(thumbStop(first.container, 'switch-choice-stops', 'switch-choice-thumb')).toBe(2)
+
+			const second = renderChoice()
+
+			await dragAcross(center(second.middle), [center(second.start).x])
+
+			expect(second.onValueChange).toHaveBeenLastCalledWith('ltl')
+		})
+
+		it('drags from one option across the track to the other, or back to off', async () => {
+			const { container, start, middle, end, onValueChange } = renderChoice('ltl')
+
+			await dragAcross(center(start), [center(middle).x, center(end).x])
+
+			expect(onValueChange).toHaveBeenLastCalledWith('tl')
+
+			await dragAcross(center(end), [center(middle).x])
+
+			expect(onValueChange).toHaveBeenLastCalledWith(null)
+
+			expect(thumbStop(container, 'switch-choice-stops', 'switch-choice-thumb')).toBe(1)
+		})
+
+		it('keeps the position on a drop at its own stop', async () => {
+			const { start, middle, onValueChange } = renderChoice('ltl')
+
+			const width = middle.getBoundingClientRect().width
+
+			await dragAcross(center(start), [center(start).x + width * 0.4])
+
+			expect(onValueChange).not.toHaveBeenCalled()
+		})
+	})
+})

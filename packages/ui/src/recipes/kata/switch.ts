@@ -61,25 +61,44 @@ const track = [
 	...mode('ring-zinc-950/40', 'dark:ring-white/30'),
 ]
 
-// The thumb at rest, at the inline start of the track. Each switch moves it
-// with a translate of its own width.
+// The grip (`data-grip`): the part under the thumb, where a drag starts. A
+// finger that swipes across it drags the thumb, and a finger that swipes along
+// the block axis scrolls the page. The browser then cancels the pointer, and
+// the thumb goes back to its stop. Each other part of the track keeps the
+// pans of the page, so a swipe there scrolls a box that scrolls sideways.
+const grip = 'data-grip:touch-pan-y'
+
+// The thumb: the `Mark` of the stop that is on. It fills its stop, and it
+// takes the colors of the switch while the stop is on (`data-checked`). The
+// Mark travels from one stop to the next, so the thumb has no transition.
 const thumb = [
-	'absolute inset-s-1 top-1 inline-block',
-	'bg-white ring-zinc-950/5',
+	...mode('bg-white', 'dark:bg-white'),
+	'ring-zinc-950/5',
 	...ring.line[1].outset,
 	'shadow-sm',
 	rounded.full,
-	'pointer-events-none',
-	'motion-safe:transition-[translate] duration-200 ease-in-out',
-	dan.size.switch.thumb,
+	'data-checked:bg-(--switch) data-checked:shadow-(color:--switch-shadow) data-checked:ring-(--switch-ring)',
 ]
+
+// The row of stops: the boxes that the thumb can rest in, each the size of
+// the thumb at the step of the nearest density scope, inside the gap of the
+// track. A track is a thumb wide for each stop, and a gap wider at each inline
+// end, so the stops touch. The row takes no press, so a press reaches the
+// input under it. The stop of the thumb is the grip of a Switch, so it takes
+// the press over the input. Its click goes to the label, which toggles the
+// input.
+const stops = {
+	base: 'pointer-events-none absolute inset-1 flex',
+	slots: {
+		stop: ['relative shrink-0', dan.size.switch.thumb, 'data-grip:pointer-events-auto', grip],
+	},
+}
 
 /**
  * The three-way switch of {@link SwitchChoice}: an option label at each side of
- * a track that is three thumbs and two gaps wide. The track carries
- * `data-position`, and the thumb moves by one width for each position. The
- * track is off at `center` and takes the colors of a checked switch at `start`
- * and at `end`.
+ * a track that is three thumbs and two gaps wide, so it holds three stops.
+ * The track carries `data-position`. It is off at `center`, and takes the
+ * colors of a checked switch at `start` and at `end`.
  */
 const choice = {
 	base: [flex.inline, 'group/switch-choice w-fit', dan.gap.x.md, ...disabled.base],
@@ -112,22 +131,10 @@ export const k = defineKata(
 		color,
 		slots: {
 			input: hidden,
-			/**
-			 * The thumb: the sibling that follows the native input. It moves and takes
-			 * the colors of the switch when the input is checked, and it takes the step
-			 * of the nearest density scope. Each class selects the thumb itself, so
-			 * Chromium tests the rules only against the thumbs. At each step, the track
-			 * is two thumbs and two gaps wide, so a checked thumb moves by a translate
-			 * of its own width. That value does not change with the density, so a change
-			 * of density starts no transition and the thumb settles with its track.
-			 */
-			thumb: {
-				base: [
-					...thumb,
-					'[:checked~&]:translate-x-full rtl:[:checked~&]:-translate-x-full',
-					'[:checked~&]:bg-(--switch) [:checked~&]:shadow-(color:--switch-shadow) [:checked~&]:ring-(--switch-ring)',
-				],
-			},
+			/** The thumb: the `Mark` of the stop that is on. It fills its stop. */
+			thumb,
+			/** The row of the stops of the thumb, over the track. The three-way switch reads it too. */
+			stops,
 			/**
 			 * The three-way switch of {@link SwitchChoice}. Its child slots are the
 			 * parts of that switch.
@@ -150,14 +157,8 @@ export const k = defineKata(
 						dan.size.row,
 						dan.size.switch.choice,
 					],
-					/** One third of the track: the `<label>` over the radio of one position. */
-					zone: ['relative flex-1', ...cursor],
-					thumb: [
-						...thumb,
-						'[[data-position=center]>&]:translate-x-full rtl:[[data-position=center]>&]:-translate-x-full',
-						'[[data-position=end]>&]:translate-x-[200%] rtl:[[data-position=end]>&]:-translate-x-[200%]',
-						'[:not([data-position=center])>&]:bg-(--switch) [:not([data-position=center])>&]:shadow-(color:--switch-shadow) [:not([data-position=center])>&]:ring-(--switch-ring)',
-					],
+					/** One third of the track: the `<label>` over the radio of one position. The zone of the thumb is the grip. */
+					zone: ['relative flex-1', ...cursor, grip],
 					/** The text of an option beside the track. The option that is on takes the default text color. */
 					label: [
 						'select-none',

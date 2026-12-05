@@ -6541,7 +6541,7 @@
 	},
 	"docs.prop.animate": {
 		"defaultMessage": "Animate",
-		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Calendar, Collapse, ColumnPicker, IconButton, NavList, Sidebar, Stepper, TabContents, Tree."
+		"description": "The label of a field of a playground in the docs. The field sets the prop animate of Calendar, Collapse, ColumnPicker, IconButton, NavList, Sidebar, Stepper, Switch, TabContents, Tree."
 	},
 	"docs.prop.animate.fade": {
 		"defaultMessage": "Fade",
