@@ -6,7 +6,6 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { FLOOR_PX } from '../../core/touch/floor'
-import { rovingRootProps } from '../../hooks/a11y/roving-root'
 import { useControllable } from '../../hooks/use-controllable'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useMediaQuery } from '../../hooks/use-media-query'
@@ -236,7 +235,6 @@ export function ColumnPicker<T>({
 		<div
 			data-slot="column-picker"
 			{...props}
-			{...rovingRootProps()}
 			ref={setRoot}
 			role="group"
 			data-narrow={dataAttr(!wide)}

@@ -4,7 +4,6 @@ import { closestCorners, DndContext, type DragStartEvent } from '@dnd-kit/core'
 import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
-import { rovingRootProps } from '../../hooks/a11y/roving-root'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
@@ -187,13 +186,7 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 					onDragEnd={handleDragEnd}
 					onDragCancel={handleDragCancel}
 				>
-					<section
-						data-slot="kanban"
-						{...props}
-						{...rovingRootProps(moving)}
-						ref={boardRef}
-						className={cn(k().base, className)}
-					>
+					<section data-slot="kanban" {...props} ref={boardRef} className={cn(k().base, className)}>
 						{children}
 					</section>
 					{interactive ? <KanbanDragOverlay activeId={activeId} entry={overlayEntry} /> : null}

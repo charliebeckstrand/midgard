@@ -4,7 +4,6 @@ import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
 import { RangeSlider, Slider } from '../../components/slider'
 import { snapValue } from '../../components/slider/range/range-utilities'
-import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { Form } from '../../modules/form'
 import { allBySlot, bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
@@ -160,12 +159,6 @@ describe('Slider', () => {
 })
 
 describe('RangeSlider', () => {
-	it('marks the pair as a roving container, whose arrows can move the focus to the other thumb', () => {
-		const { container } = renderUI(<RangeSlider defaultValue={[20, 80]} aria-label="Price" />)
-
-		expect(container.querySelector('[data-slot="slider-range"]')).toHaveAttribute(ROVING_ROOT)
-	})
-
 	it('names the pair as a group, and describes each thumb', () => {
 		const { container } = renderUI(
 			<>

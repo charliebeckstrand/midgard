@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Slider } from '../../../components/slider'
-import { Toolbar } from '../../../components/toolbar'
 import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
@@ -12,8 +11,8 @@ import { nextPaint } from '../../helpers/frames'
 
 /**
  * Real-browser check of the `halo` Focus setting: the hue of the focus ring
- * turns on the element that paints it, and the ring that travels turns in the
- * same phase, so the hue does not jump at the handover.
+ * turns on the element that paints it, and each ring turns in the phase of the
+ * document, so the hue does not jump when the focus moves.
  */
 
 /** The turn of the hue on `element`, if one runs. */
@@ -94,15 +93,13 @@ describe('the halo focus ring (real Motion)', () => {
 		expect(hueTurn(screen.getByRole('button', { name: 'Save' }))).toBeUndefined()
 	})
 
-	it('turns the ring that travels in the phase of the ring that it goes to', async () => {
+	it('turns the ring of each new focus in the phase of the document at once', async () => {
 		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
 
 		renderUI(
 			<UIProvider>
-				<Toolbar aria-label="Tools" style={{ gap: 240 }}>
-					<Button>First</Button>
-					<Button>Second</Button>
-				</Toolbar>
+				<Button>First</Button>
+				<Button>Second</Button>
 			</UIProvider>,
 		)
 
@@ -110,19 +107,14 @@ describe('the halo focus ring (real Motion)', () => {
 
 		await nextPaint()
 
-		await userEvent.keyboard('{ArrowRight}')
+		const second = screen.getByRole('button', { name: 'Second' })
 
-		const ring = document.querySelector('[data-slot="focus-mark"]')
+		// A focus after a key press shows the ring of the new element. Its
+		// `animationstart` comes a frame later, so the focus itself puts the turn
+		// in phase, before the next frame.
+		second.focus()
 
-		expect(ring).not.toBeNull()
-
-		const travel = hueTurn(ring as Element)
-
-		const rest = hueTurn(screen.getByRole('button', { name: 'Second' }))
-
-		expect(travel?.startTime).toBe(0)
-
-		expect(rest?.startTime).toBe(0)
+		expect(hueTurn(second)?.startTime).toBe(0)
 	})
 
 	it('turns a ring that no focus moves in the phase of the document', async () => {

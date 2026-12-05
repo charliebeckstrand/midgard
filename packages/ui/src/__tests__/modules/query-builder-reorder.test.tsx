@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ROVING_ROOT } from '../../hooks/a11y/roving-root'
 import { createGroup, QueryBuilder, type QueryField, type QueryGroup } from '../../modules/query'
 import { ControlScope } from '../../primitives/control/context'
 import { allBySlot, expectAnnouncement, renderUI, screen, setupUser } from '../helpers'
@@ -63,29 +62,6 @@ describe('QueryBuilder reorder', () => {
 		rerender(<QueryBuilder fields={fields} value={value} reorder requireRule />)
 
 		expect(handles()).toEqual([])
-	})
-
-	it('marks each sortable group as a roving container only while its keys move the focus', () => {
-		const value: QueryGroup = {
-			...createGroup('and', [rule('a'), { ...createGroup('and', [rule('x')]), id: 'g' }]),
-			id: 'root',
-		}
-
-		const live = renderUI(<QueryBuilder fields={fields} value={value} reorder />)
-
-		const liveLists = allBySlot(live.container, 'query-sortable-list')
-
-		expect(liveLists).toHaveLength(2)
-
-		for (const list of liveLists) expect(list).toHaveAttribute(ROVING_ROOT)
-
-		const locked = renderUI(<QueryBuilder fields={fields} value={value} reorder disabled />)
-
-		const lockedLists = allBySlot(locked.container, 'query-sortable-list')
-
-		expect(lockedLists).toHaveLength(2)
-
-		for (const list of lockedLists) expect(list).not.toHaveAttribute(ROVING_ROOT)
 	})
 })
 

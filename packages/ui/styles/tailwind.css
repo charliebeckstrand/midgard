@@ -217,18 +217,6 @@
 }
 
 /*
- * The offset of the focus ring of an element, as the `outline-offset` of a
- * ring of 2 px. Each `sen.focus` shape sets it on the element that paints its
- * ring, while the ring shows. The focus ring that travels reads it to find
- * that element and the box of its ring. It does not inherit, so a child of a
- * row that paints the ring of its control does not take the offset of the row.
- */
-@property --focus-offset {
-	syntax: '*';
-	inherits: false;
-}
-
-/*
  * The colors of a focus ring: `focus-600` on light and `focus-500` on dark
  * (`sen.focus`). `core/focus/base.ts` sets `--focus-600` and `--focus-500` on
  * the root element, from the Focus setting of the reader. With the `halo`

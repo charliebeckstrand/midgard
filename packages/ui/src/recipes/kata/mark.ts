@@ -1,5 +1,5 @@
 import { defineKata, mode } from '../../core/recipe'
-import { hannou, kasane, sen, sou, ugoki } from '../kiso'
+import { hannou, kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
@@ -11,13 +11,6 @@ export const k = defineKata(
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
 		slots: {
-			/**
-			 * The focus ring that travels from the element that had the keyboard
-			 * focus to the element that has it, for a key that roves the focus in
-			 * one widget (`sen.focus.travel`). It sits on the
-			 * page, over each surface (`sou.focus`), and takes no pointer.
-			 */
-			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],
 			/**
 			 * The cursor of a list that roves with `data-active` (`useMarkCursor`):
 			 * the wash and the outline of the roved row, which travel to the next

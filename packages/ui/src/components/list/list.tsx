@@ -12,7 +12,6 @@ import {
 } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { rovingRootProps } from '../../hooks/a11y/roving-root'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useReorderDrag } from '../../hooks/use-reorder-drag'
@@ -402,7 +401,6 @@ export function List<T>({
 		'data-slot': 'list',
 		'data-orientation': orientation,
 		'data-disabled': dataAttr(reorderDisabled),
-		...rovingRootProps(moving),
 		className: cn(k({ variant, orientation }).base, className),
 		style,
 	}

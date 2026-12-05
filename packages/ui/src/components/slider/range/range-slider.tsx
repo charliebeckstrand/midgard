@@ -5,7 +5,6 @@ import { ariaAttr } from '../../../core/aria-attr'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'
 import { dataAttr } from '../../../core/data-attr'
-import { rovingRootProps } from '../../../hooks/a11y/roving-root'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../../primitives/form/use-form-value'
 import { useIntl } from '../../../primitives/intl/context'
@@ -370,8 +369,6 @@ export function RangeSlider({
 			ref={ref}
 			data-slot="slider-range"
 			{...group}
-			// An arrow that takes a value past the other thumb moves the focus to it.
-			{...rovingRootProps()}
 			data-density={size}
 			data-disabled={dataAttr(resolvedDisabled)}
 			className={cn(slots.base, className)}

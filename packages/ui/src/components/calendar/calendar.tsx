@@ -14,7 +14,6 @@ import {
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import { rovingRootProps } from '../../hooks/a11y/roving-root'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -550,9 +549,6 @@ export function Calendar({
 	return (
 		<Box
 			{...props}
-			// The arrows move the focus from the header to the grid and back, so one
-			// roving container holds the parts.
-			{...rovingRootProps()}
 			role="group"
 			data-slot="calendar"
 			data-disabled={dataAttr(resolvedDisabled)}

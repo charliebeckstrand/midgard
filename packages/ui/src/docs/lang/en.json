@@ -1059,10 +1059,6 @@
 		"defaultMessage": "Design",
 		"description": "Text of a demo in the docs as label, in components/sidebar/sections.tsx, modules/form/filters/with-date-picker.tsx, structure/flex/wrap.tsx and 1 more."
 	},
-	"docs.demo.007dac1c1da3": {
-		"defaultMessage": "Order actions",
-		"description": "Text of a demo in the docs as aria-label, in primitives/mark/focus.tsx."
-	},
 	"docs.demo.00a990c1638a": {
 		"defaultMessage": "Last result:",
 		"description": "Text of a demo in the docs, in components/confirm/ask-with-a-hook.tsx, components/confirm/cancel-or-close.tsx."
@@ -1450,10 +1446,6 @@
 	"docs.demo.182385477078": {
 		"defaultMessage": "Tap a state to show its counties.",
 		"description": "Text of a demo in the docs as touchText, in modules/map/county/drill-into-counties.tsx."
-	},
-	"docs.demo.184d9750e0d5": {
-		"defaultMessage": "Press Tab to move between the field and the toolbar, and the arrow keys to move in the toolbar.",
-		"description": "Text of a demo in the docs, in primitives/mark/focus.tsx."
 	},
 	"docs.demo.186b373fff17": {
 		"defaultMessage": "Load profile",
@@ -3470,6 +3462,10 @@
 	"docs.demo.87e7176a7ce7": {
 		"defaultMessage": "Delete message",
 		"description": "Text of a demo in the docs, in components/toast/with-action.tsx."
+	},
+	"docs.demo.87ea6fdea8b1": {
+		"defaultMessage": "Press Tab to move the focus.",
+		"description": "Text of a demo in the docs, in primitives/mark/focus.tsx."
 	},
 	"docs.demo.87fbe4fb79b1": {
 		"defaultMessage": "Attach file",

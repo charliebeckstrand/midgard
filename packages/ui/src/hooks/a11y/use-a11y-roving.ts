@@ -13,7 +13,6 @@ import { matchesMediaQuery, NO_HOVER_QUERY } from '../../utilities/media-query'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { logicalArrowKey } from './logical-arrow'
-import { ROVING_ROOT } from './roving-root'
 import { isTypeaheadKey, useTypeahead } from './use-typeahead'
 
 /**
@@ -1062,6 +1061,12 @@ function handleTypeahead(
 }
 
 /**
+ * The mark that each live roving container carries. A container that holds
+ * another roving container reads it to find the nearest one.
+ */
+const ROVING_ROOT = 'data-roving-root'
+
+/**
  * Whether a nearer roving container inside `container` holds the target of the
  * key. That container moves the focus for the key, so `container` does not
  * move it again. Without this rule, a Segment in a Toolbar moves two items for
@@ -1350,10 +1355,8 @@ export type RovingOptions = NavigationConfig & {
  * activation key keeps its modifier keys.
  *
  * A key whose target is inside a nearer roving container, such as a Segment in
- * a Toolbar, is for that container. Thus this hook ignores it. Each live
- * container carries the `ROVING_ROOT` mark for this rule. The focus ring of the
- * document reads the same mark: it travels only for a move in one roving
- * container.
+ * a Toolbar, is for that container. Thus this hook ignores it. Each live container
+ * carries the `data-roving-root` mark for this rule.
  *
  * A key skips each item under an `inert` ancestor: an arrow, Home, End,
  * type-ahead, the Tab trap, and the activation key. An exiting group is inert
