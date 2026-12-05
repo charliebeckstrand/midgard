@@ -639,7 +639,7 @@ describe('linearScale · tick properties', () => {
 	)
 
 	test.prop([values(), range(), tickTarget(), fc.boolean()])(
-		'keeps the domain of the full tick target, and draws a subset of its ticks with both ends',
+		'keeps the domain of the full tick target, and draws a subset of its ticks with its zero',
 		(series, extent, target, zeroBaseline) => {
 			const options = { values: series, range: extent, zeroBaseline }
 
@@ -653,9 +653,7 @@ describe('linearScale · tick properties', () => {
 
 			for (const tick of scale.ticks) expect(full.ticks).toContain(tick)
 
-			expect(scale.ticks.at(0)).toBe(full.ticks.at(0))
-
-			expect(scale.ticks.at(-1)).toBe(full.ticks.at(-1))
+			if (full.ticks.includes(0)) expect(scale.ticks).toContain(0)
 		},
 	)
 
@@ -885,12 +883,18 @@ describe('valueScale', () => {
 })
 
 describe('thinTicks', () => {
-	it('keeps every nth tick, with n a divisor of the intervals, so both ends stay', () => {
+	it('keeps every nth tick from zero, so the axis keeps its zero label', () => {
 		expect(thinTicks([0, 20, 40, 60, 80], 3)).toEqual([0, 40, 80])
 
-		expect(thinTicks([0, 20, 40, 60, 80, 100], 3)).toEqual([0, 100])
+		expect(thinTicks([0, 20, 40, 60, 80, 100], 3)).toEqual([0, 40, 80])
 
-		expect(thinTicks([0, 10, 20, 30, 40, 50, 60], 2)).toEqual([0, 30, 60])
+		expect(thinTicks([-20, 0, 20, 40, 60], 2)).toEqual([0, 40])
+
+		expect(thinTicks([-40, -20, 0, 20, 40, 60], 3)).toEqual([-40, 0, 40])
+	})
+
+	it('keeps every nth tick from the first tick where the ticks do not hold zero', () => {
+		expect(thinTicks([20, 40, 60, 80, 100], 3)).toEqual([20, 60, 100])
 	})
 
 	it('keeps each tick at the full tick target, or where the ticks already fit', () => {
@@ -899,5 +903,15 @@ describe('thinTicks', () => {
 		expect(thinTicks([0, 50, 100], 2)).toEqual([0, 50, 100])
 
 		expect(thinTicks([0, 50, 100], 0)).toEqual([0, 50, 100])
+	})
+})
+
+describe('logScale · fewer ticks', () => {
+	it('thins the decades after it drops the decades under one', () => {
+		const scale = logScale({ values: [0.05, 2000], range: [96, 0], tickTarget: 2, integer: true })
+
+		expect(scale?.ticks.length).toBeGreaterThanOrEqual(2)
+
+		expect(scale?.ticks.at(0)).toBe(1)
 	})
 })

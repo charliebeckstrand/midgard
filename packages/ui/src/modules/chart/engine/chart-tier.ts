@@ -136,10 +136,10 @@ export const MIN_TICK_GAP = 24
  * do not count. A band row that drops gives its length to the plot and not to
  * the ticks, so the target changes in one direction as the box shrinks.
  *
- * A domain that does not start at zero rounds each bound out to a step, so it
- * can hold one interval more than the target. `gap` gives the least gap of the
- * ticks that a target draws, and the target drops until that gap holds or the
- * target is {@link MIN_TICK_TARGET}.
+ * The domain steps at `TICK_TARGET`, and a lower target keeps every `n`th
+ * tick of that step, so the count of ticks can miss the target. `gap` gives
+ * the least gap of the ticks that a target draws, and the target drops until
+ * that gap holds or the target is {@link MIN_TICK_TARGET}.
  *
  * @param tickTarget - The tick target of the policy. At `0` (spark) the axis
  * has no ticks, and the result is `0`.

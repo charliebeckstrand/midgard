@@ -189,7 +189,7 @@ describe('verticalLayout tick step across widths', () => {
 		for (let width = 384; width >= 250; width--) steps.push(stepAt(width))
 
 		// A band row that dropped gave its length back to the ticks, so the step
-		// went from 20 to 50 and back to 20 before it went to 50 again.
+		// went from 20 to a wider step and back to 20 before it widened again.
 		for (let index = 1; index < steps.length; index++) {
 			expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] as number)
 		}

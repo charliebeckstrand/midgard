@@ -178,24 +178,29 @@ function stepTicks(low: number, high: number, step: number): number[] {
 
 /**
  * Every `n`th tick of `ticks`, for the least `n` that draws at most `target`
- * intervals. The count of intervals divides by `n`, so the first and the last
- * tick stay. A target of `TICK_TARGET` or more keeps each tick, as the ticks
- * already step at that target. A target of `0` or less also keeps each tick.
+ * intervals. The count starts at zero where the ticks hold it, so the axis
+ * keeps its zero label, else at the first tick. A target of `TICK_TARGET` or
+ * more keeps each tick, as the ticks already step at that target. A target of
+ * `0` or less also keeps each tick.
  *
+ * @param ticks - Ticks at one step, ascending.
  * @internal
  */
 export function thinTicks(ticks: readonly number[], target: number): number[] {
-	const intervals = ticks.length - 1
-
 	const most = Math.max(1, Math.floor(target))
 
-	if (target <= 0 || target >= TICK_TARGET || intervals <= most) return [...ticks]
+	if (target <= 0 || target >= TICK_TARGET || ticks.length - 1 <= most) return [...ticks]
+
+	const anchor = Math.max(0, ticks.indexOf(0))
+
+	const kept = (every: number) =>
+		ticks.filter((_, index) => (((index - anchor) % every) + every) % every === 0)
 
 	let every = 2
 
-	while (intervals % every !== 0 || intervals / every > most) every++
+	while (kept(every).length - 1 > most) every++
 
-	return ticks.filter((_, index) => index % every === 0)
+	return kept(every)
 }
 
 /**
@@ -496,10 +501,12 @@ export function logScale({
 			? flatDecade(exponents)
 			: { min: toExponent(pinMin), max: toExponent(pinMax) }
 
+	// The decades thin after the filter of the decades under one, so the
+	// filter cannot take a tick that the thinning kept.
 	const inner = linearScale({
 		values: exponents,
 		range,
-		tickTarget,
+		tickTarget: Math.max(tickTarget, TICK_TARGET),
 		...pins,
 		integer: true,
 		headroom,
@@ -518,7 +525,10 @@ export function logScale({
 
 	return {
 		domain: [bound(lowExponent, pinMin), bound(highExponent, pinMax)],
-		ticks: inner.ticks.filter((exponent) => !integer || exponent >= 0).map(decade),
+		ticks: thinTicks(
+			inner.ticks.filter((exponent) => !integer || exponent >= 0),
+			tickTarget,
+		).map(decade),
 		map: (value) => (value > 0 ? inner.map(Math.log10(value)) : from),
 	}
 }

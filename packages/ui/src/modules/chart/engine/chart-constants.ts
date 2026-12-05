@@ -1,7 +1,8 @@
 /**
  * The most ticks that a value axis aims for. The height of the plot box can
- * lower the count. The tick step snaps to 1, 2, or 5 times a power of ten, so
- * the count does not follow the density step.
+ * lower the count. The domain steps at this target, at 1, 2, or 5 times a
+ * power of ten, so the count does not follow the density step. A lower count
+ * keeps every `n`th tick of that step and does not move the domain.
  *
  * @internal
  */
