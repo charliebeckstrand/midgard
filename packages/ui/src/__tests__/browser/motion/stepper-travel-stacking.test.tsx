@@ -14,6 +14,14 @@ import { sampleMotionFrames } from '../helpers/motion-frame'
 
 const TITLES = ['Account', 'Profile', 'Confirm']
 
+/**
+ * The margin of a probe from the edge of a box, in px. Chromium takes a point less than 1 px
+ * before the left edge of a box as a point in the box, also where the edge is on a whole px.
+ * Thus a probe stays this far from each edge that decides the result: outside the box of each
+ * step, and inside the mark.
+ */
+const HIT_EDGE = 1
+
 /** Three steps with numbers, and a separator between two steps. A press of a step makes it current. */
 function Checkout({ start }: { start: number }) {
 	const [value, setValue] = useState(start)
@@ -33,7 +41,7 @@ function Checkout({ start }: { start: number }) {
 	)
 }
 
-/** One frame of the travel: whether the mark travels, and the element on top at the number of the step that it left. */
+/** One frame of the travel: whether the mark travels, whether it covers the probe of the case, and the element on top at the probe. */
 type Sample = { traveling: boolean; covers: boolean; top: Element | null }
 
 /**
@@ -116,9 +124,21 @@ describe('Stepper: the stacking of the mark that travels', () => {
 
 			const y = line.top + line.height / 2
 
-			const steps = Array.from(container.querySelectorAll('[data-slot="stepper-item"]'), (item) =>
-				item.getBoundingClientRect(),
+			const [before, after] = Array.from(
+				container.querySelectorAll('[data-slot="stepper-item"]'),
+				(item) => item.getBoundingClientRect(),
 			)
+
+			if (!before || !after) throw new Error('no steps around the separator')
+
+			// The part of the line between the boxes of the two steps. The box of a step takes
+			// the hit test over its own part of the line.
+			const gap = {
+				left: Math.max(line.left, before.right) + HIT_EDGE,
+				right: Math.min(line.right, after.left) - HIT_EDGE,
+			}
+
+			if (gap.left >= gap.right) throw new Error('no part of the separator between the step boxes')
 
 			const sample = await sampleMotionFrames(
 				(): Sample => {
@@ -130,15 +150,17 @@ describe('Stepper: the stacking of the mark that travels', () => {
 
 					const box = mark.getBoundingClientRect()
 
-					// The middle of the mark, on the line, between the boxes of two steps. The
-					// box of a step takes the hit test over its own part of the line.
-					const x = box.left + box.width / 2
+					// The middle of the part of the gap that the mark covers, at least `HIT_EDGE`
+					// inside the mark.
+					const left = Math.max(gap.left, box.left + HIT_EDGE)
 
-					const onStep = steps.some(({ left, right }) => x > left && x < right)
+					const right = Math.min(gap.right, box.right - HIT_EDGE)
+
+					const x = (left + right) / 2
 
 					return {
 						traveling: mark.dataset.traveling !== undefined,
-						covers: !onStep && x > line.left && x < line.right && y > box.top && y < box.bottom,
+						covers: left < right && y > box.top && y < box.bottom,
 						top: document.elementFromPoint(x, y),
 					}
 				},
