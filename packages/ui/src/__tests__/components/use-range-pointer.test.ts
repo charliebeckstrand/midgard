@@ -23,13 +23,20 @@ function makeThumbs(): { refs: ThumbButtonRefs; buttons: [HTMLButtonElement, HTM
 	return { refs: [{ current: lo }, { current: hi }], buttons: [lo, hi] }
 }
 
-function makeEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerEvent {
+function makeEvent(
+	overrides: Partial<ReactPointerEvent<HTMLElement>> = {},
+): ReactPointerEvent<HTMLElement> {
 	const target = document.createElement('div')
 
 	vi.spyOn(target, 'setPointerCapture')
 
 	// A mouse press on the root, unless the case states another pointer.
-	return makePointerEvent({ currentTarget: target, target, pointerType: 'mouse', ...overrides })
+	return makePointerEvent<HTMLElement>({
+		currentTarget: target,
+		target,
+		pointerType: 'mouse',
+		...overrides,
+	})
 }
 
 function setup(
@@ -137,7 +144,7 @@ describe('useRangePointer', () => {
 		expect(event.currentTarget.setPointerCapture).toHaveBeenCalledWith(1)
 	})
 
-	it.each<[string, { disabled?: boolean }, Partial<ReactPointerEvent>]>([
+	it.each<[string, { disabled?: boolean }, Partial<ReactPointerEvent<HTMLElement>>]>([
 		['when disabled', { disabled: true }, {}],
 		['on a non-primary press', {}, { button: 2 }],
 		['on a macOS Ctrl-click', {}, { ctrlKey: true }],
