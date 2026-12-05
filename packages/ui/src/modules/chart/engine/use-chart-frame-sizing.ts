@@ -301,17 +301,25 @@ export function framePolicy({
 
 	const floorPlot = Math.min(height, natural * share)
 
-	// The figure of a `beside` panel is wider than the plot, so it takes the
-	// share of the plot.
+	// The plot of a `beside` panel is a square at most, and the ratio of the
+	// figure does not give its height from the width of the plot. Thus the plot
+	// at the floor is the measured plot, capped at the square of the floor. The
+	// figure at the floor is that plot and the measured chrome. A cap of the
+	// figure then holds at each width of a step, and a wider box never reads a
+	// shorter plot.
 	if (beside && aspect !== undefined) {
+		const besidePlot = Math.min(height, floor)
+
+		const besideFigure = containerHeight > 0 ? besidePlot + (containerHeight - height) : 0
+
 		return {
 			...chartPolicy(
 				floor,
-				floorPlot,
+				besidePlot,
 				false,
-				Math.min(figurePlotHeight(floorPlot, containerHeight * share, chrome), floor),
+				Math.min(figurePlotHeight(besidePlot, besideFigure, chrome), floor),
 			),
-			fitHeight: floorPlot,
+			fitHeight: besidePlot,
 		}
 	}
 

@@ -197,4 +197,26 @@ describe('framePolicy', () => {
 
 		expect(fits[0]).toBe(Math.round(896 / ratio - 112))
 	})
+
+	it('keeps a capped figure beside a panel framed in each width of a step', () => {
+		// A 3:2 figure with a title and a `beside` legend, capped at 140 px. The
+		// plot under the title is 104 px high at each width.
+		const beside = chartFrameLayout(chartFrameSizing(undefined, 1.5), true, true)
+
+		const policyAt = (width: number) =>
+			framePolicy({
+				sizing: beside.sizing,
+				aspect: beside.aspect,
+				chrome: { headerLines: 1, legend: false },
+				beside: true,
+				box: { width, height: 104, natural: 104, containerHeight: 140 },
+				fixedWidth: undefined,
+			})
+
+		const policies = [384, 408, 440, 447].map(policyAt)
+
+		expect(policies.map((policy) => policy.tier)).toEqual(policies.map(() => 'compact'))
+
+		expect(new Set(policies.map((policy) => policy.height)).size).toBe(1)
+	})
 })
