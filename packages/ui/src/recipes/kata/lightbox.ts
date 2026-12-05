@@ -184,11 +184,16 @@ export const k = defineKata(
 			 * The row of thumbnails that `thumbnails` shows in place of the pill. It has
 			 * the height of the pill. It is a rail, so it scrolls along the line when the
 			 * thumbnails do not fit, and the edge with more thumbnails behind it fades.
+			 * The padding and the gap hold the ring of the current thumbnail
+			 * (`thumbnail.mark`), which extends 4 px past the thumbnail. The scroll box
+			 * would clip it at the first and the last thumbnail. The gap is three
+			 * times the width of the ring, so the space between the ring and the next
+			 * thumbnail is equal to the space between the ring and its own thumbnail.
 			 */
 			thumbnails: {
 				base: [
 					...rail,
-					'flex max-w-full gap-1 scroll-smooth p-1 motion-reduce:scroll-auto',
+					'flex max-w-full gap-1.5 scroll-smooth p-1 motion-reduce:scroll-auto',
 					...scrollbar.hidden,
 				],
 				/**
@@ -201,8 +206,11 @@ export const k = defineKata(
 				/**
 				 * The button of one thumbnail. It does not follow the color scheme, and it
 				 * does not clip, so the ring of the current thumbnail can travel out of it.
+				 * The focus ring is inside the image, because the ring of the current
+				 * thumbnail holds the place outside it. The focus thus shows on the
+				 * current thumbnail too.
 				 */
-				base: ['relative shrink-0 cursor-pointer', dan.size.lightbox, rounded.md, focus.ring],
+				base: ['relative shrink-0 cursor-pointer', dan.size.lightbox, rounded.md, focus.overlay],
 				slots: {
 					/**
 					 * The box of the image. A thumbnail of a photo that the viewer does not
@@ -222,13 +230,15 @@ export const k = defineKata(
 					image,
 					/**
 					 * The ring around the thumbnail of the photo that the viewer shows: a
-					 * `Mark` that travels to the next current thumbnail. It sits in the gap
-					 * of the row, outside the image, and paints over the thumbnails that it
-					 * crosses while it travels.
+					 * `Mark` that travels to the next current thumbnail. It is the gap ring
+					 * of a mark on an image (`sen.ring.gap`), so a light thumbnail does
+					 * not merge into the white ring. It sits in the gap of the row, and
+					 * paints over the thumbnails that it crosses while it travels.
 					 */
 					mark: [
 						'rounded-[inherit] bg-transparent dark:bg-transparent',
-						'outline-2 outline-solid outline-white forced-colors:outline-2',
+						...ring.gap,
+						'outline-white',
 						travel.over,
 					],
 				},
