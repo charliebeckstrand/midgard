@@ -210,8 +210,8 @@ describe('spacing steps', () => {
 
 /**
  * Each ramp of `dan` and its path, such as `size.icon.base`. A string with more
- * than one stepped class, such as the track of the slider, gives each class, and
- * each path takes the number of its class, such as `size.slider.input.track#1`.
+ * than one stepped class gives each class, and each path takes the number of
+ * its class, such as `size.icon.base#1`.
  */
 function collectRamps(node: unknown, path: string[] = []): [string, string][] {
 	// A token can list its classes, such as `[top, 'density-pe-[2,3,4,5,6]']`.

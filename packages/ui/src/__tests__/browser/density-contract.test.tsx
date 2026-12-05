@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, page, server } from 'vitest/browser'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import { Input } from '../../components/input'
@@ -29,11 +29,7 @@ import { holdRoot } from './helpers/root-state'
  * pseudo-element inherits the step of its element. A case of a computed value has a case of the
  * oracle step for the same row, so a wrong step or chain in a table shows in the oracle case.
  *
- * No case holds the thumb of the native slider. `getComputedStyle(input, '::-webkit-slider-thumb')`
- * gives the values of the input, not of the thumb. The thumb also does not change the layout of
- * the input: with `appearance: none`, the box height and the `scrollHeight` of the input are the
- * padding and the track at each step. Thus a change to the thumb shows in no case. The track has a
- * case in `density-scope.test.tsx`, which reads it as the content box of the input.
+ * The track and the thumb of `Slider` have a case in `density-scope.test.tsx`.
  *
  * Each block sets its width, because the dialog inset reads the `max-sm` breakpoint. The block of
  * the dialog from `sm` up sets a desktop width, and each other block a phone width. No other case
@@ -651,57 +647,5 @@ describe('a group of space-x from density-set (real browser)', () => {
 		expect(end(present(inner.firstElementChild, 'inner child'))).toBe(OVERLAP_PX.xs)
 
 		expect(end(present(inner.nextElementSibling, 'outer child'))).toBe(OVERLAP_PX.lg)
-	})
-})
-
-/**
- * The thumb of the WebKit slider sits on its track by a negative top margin in stops of the spacing
- * scale (`dan.space.slider.thumb`), so it scales with the font size of the root. At a 16 px root,
- * it is -3 px to -7 px. This is deliberate.
- *
- * `getComputedStyle` does not read the thumb (see the top of this file), so a probe takes the same
- * stepped class with no pseudo-element.
- */
-describe('the thumb offset of a slider (real browser)', () => {
-	beforeAll(() => page.viewport(390, 844))
-
-	const THUMB = 'density-mt-[-0.75,-1,-1.25,-1.5,-1.75]'
-
-	/** The offset at each step, in stops of the spacing scale. */
-	const STOPS = { xs: -0.75, sm: -1, md: -1.25, lg: -1.5, xl: -1.75 } as const satisfies Record<
-		DensityStep,
-		number
-	>
-
-	/** Sets the font size of the root for the current test. */
-	const holdFontSize = (size: string) => {
-		const root = document.documentElement
-
-		const before = root.style.fontSize
-
-		root.style.fontSize = size
-
-		onTestFinished(() => {
-			root.style.fontSize = before
-		})
-	}
-
-	const offset = (step: DensityStep) =>
-		Number.parseFloat(getComputedStyle(probe([step], THUMB)).marginTop)
-
-	it('gives the thumb the stepped class of the probe', () => {
-		expect(dan.space.slider.thumb).toBe(`[&::-webkit-slider-thumb]:${THUMB}`)
-	})
-
-	it.each(densitySteps)('gives the px of the stops at %s at a 16px root', (step) => {
-		holdFontSize('16px')
-
-		expect(offset(step)).toBe(STOPS[step] * 4)
-	})
-
-	it.each(densitySteps)('scales the offset at %s with a 20px root', (step) => {
-		holdFontSize('20px')
-
-		expect(offset(step)).toBe(STOPS[step] * 5)
 	})
 })

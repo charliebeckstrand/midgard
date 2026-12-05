@@ -15,6 +15,7 @@ import { press } from './helpers/drag'
  * setter and the keyboard do, and the press reads 10, on the stack.
  *
  * The file runs in the real browser, so the drag goes through the real mouse and pointer capture.
+ * The drag of a finger is in `coarse/range-slider-touch.test.tsx`.
  */
 describe('a RangeSlider press near max on a stack at max (real browser)', () => {
 	it('drags the start thumb down from the stack', async () => {

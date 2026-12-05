@@ -462,12 +462,6 @@ export const space = {
 	slider: {
 		/** The block padding of a slider, which holds the thumb. */
 		y: scale.py.lg,
-		/**
-		 * The negative top margin that centers the WebKit thumb of a range input
-		 * on its track: half of the difference between the track height and the
-		 * thumb height.
-		 */
-		thumb: '[&::-webkit-slider-thumb]:density-mt-[-0.75,-1,-1.25,-1.5,-1.75]',
 		track: {
 			/** The block margin of a slider skeleton track. */
 			y: 'density-my-[2,3,4,5,6]',
