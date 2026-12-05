@@ -78,13 +78,14 @@ const thumb = [
 	'data-checked:bg-(--switch) data-checked:shadow-(color:--switch-shadow) data-checked:ring-(--switch-ring)',
 ]
 
-// The row of stops: the boxes that the thumb can rest in, one thumb wide each,
-// inside the gap of the track. A track is a thumb wide for each stop, and a
-// gap wider at each inline end, so the stops fill the row and touch. It takes
-// no press, so a press reaches the input under it.
+// The row of stops: the boxes that the thumb can rest in, each the size of
+// the thumb at the step of the nearest density scope, inside the gap of the
+// track. A track is a thumb wide for each stop, and a gap wider at each inline
+// end, so the stops touch. The row takes no press, so a press reaches the
+// input under it.
 const stops = {
 	base: 'pointer-events-none absolute inset-1 flex',
-	slots: { stop: 'relative flex-1' },
+	slots: { stop: ['relative shrink-0', dan.size.switch.thumb] },
 }
 
 /**
@@ -125,10 +126,7 @@ export const k = defineKata(
 		color,
 		slots: {
 			input: hidden,
-			/**
-			 * The thumb: the `Mark` of the stop that is on. It takes the step of the
-			 * nearest density scope through its stop.
-			 */
+			/** The thumb: the `Mark` of the stop that is on. It fills its stop. */
 			thumb,
 			/** The row of the stops of the thumb, over the track. The three-way switch reads it too. */
 			stops,

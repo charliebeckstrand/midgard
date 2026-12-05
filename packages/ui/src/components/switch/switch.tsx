@@ -42,7 +42,7 @@ export type SwitchProps = SwitchVariants & {
 	 * from the pointer to its stop after a drag. Set `false` to paint it at its
 	 * stop with no motion. Under reduced motion, or with the Mark motion setting
 	 * `'reduced'` of `AppearanceProvider`, it fades to its stop and does not
-	 * travel.
+	 * travel. With the setting `'none'`, it never moves.
 	 *
 	 * @defaultValue true
 	 */

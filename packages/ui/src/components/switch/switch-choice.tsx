@@ -89,7 +89,7 @@ export type SwitchChoiceProps<T extends string = string> = Pick<SwitchVariants, 
 	 * pointer to its position after a drag. Set `false` to paint it at its
 	 * position with no motion. Under reduced motion, or with the Mark motion
 	 * setting `'reduced'` of `AppearanceProvider`, it fades to its position and
-	 * does not travel.
+	 * does not travel. With the setting `'none'`, it never moves.
 	 *
 	 * @defaultValue true
 	 */

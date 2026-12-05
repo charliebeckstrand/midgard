@@ -198,6 +198,85 @@ describe('Switch thumb drag (real browser)', () => {
 		expect(onChange).toHaveBeenCalledTimes(2)
 	})
 
+	it('leaves the click of a press that moves only along the block axis to toggle', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const from = center(input)
+
+		fireEvent.pointerDown(input, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(input, { ...MOUSE, clientX: from.x, clientY: from.y + 11 })
+
+		fireEvent.pointerUp(input, { ...MOUSE, clientX: from.x, clientY: from.y + 11 })
+
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(true)
+	})
+
+	it('swallows no later click after a finger drag, which gives no click of its own', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		// The id of the mouse, which can take a capture, with the type of a finger.
+		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
+
+		const from = center(off)
+
+		fireEvent.pointerDown(input, { ...finger, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(input, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		fireEvent.pointerUp(input, { ...finger, clientX: center(on).x, clientY: from.y })
+
+		expect(input.checked).toBe(true)
+
+		// A click that comes with no press in the switch, such as the click that a label sends.
+		fireEvent.click(input, { detail: 1 })
+
+		expect(input.checked).toBe(false)
+	})
+
+	it('keeps the thumb under the pointer when the value changes during a drag', async () => {
+		const { container, rerender } = renderUI(
+			<Switch aria-label="Notify" checked={false} onChange={() => {}} />,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const to = from.x + off.getBoundingClientRect().width * 0.7
+
+		fireEvent.pointerDown(input, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(input, { ...MOUSE, clientX: to, clientY: from.y })
+
+		rerender(<Switch aria-label="Notify" checked onChange={() => {}} />)
+
+		fireEvent.pointerMove(input, { ...MOUSE, clientX: to, clientY: from.y })
+
+		// The thumb is in the end stop now, and the translate puts it back under the pointer.
+		const thumb = getSlot(container, 'switch-thumb')
+
+		expect(on).toContainElement(thumb)
+
+		expect(Number.parseFloat(thumb.style.translate)).toBeCloseTo(to - center(on).x, 0)
+
+		fireEvent.pointerUp(input, { ...MOUSE, clientX: to, clientY: from.y })
+	})
+
 	it('still toggles on a click', async () => {
 		const { container } = renderUI(<Switch aria-label="Notify" />)
 
