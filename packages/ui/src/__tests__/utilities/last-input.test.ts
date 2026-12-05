@@ -217,6 +217,8 @@ describe('lastKeyTarget', () => {
 
 		expect(lastInputEvent().event).toBeInstanceOf(MouseEvent)
 
+		expect(lastKeyTarget()).toBe(from)
+
 		to.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
 
 		expect(lastKeyTarget()).toBeNull()
@@ -225,6 +227,7 @@ describe('lastKeyTarget', () => {
 
 		to.remove()
 	})
+
 	it('forgets the key on a click that its handler does not give', () => {
 		const from = document.createElement('button')
 
