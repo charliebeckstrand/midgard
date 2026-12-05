@@ -13,7 +13,6 @@ import {
 	LABEL_CHAR_WIDTH,
 	LEGIBLE_CHARS,
 	TICK_CHAR_WIDTH,
-	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
 import {
 	type HeatmapGrid,
@@ -571,7 +570,7 @@ describe('an axis with no labels at a priority of false', () => {
 		expect(unlabeled.length).toBeGreaterThan(0)
 
 		for (const { height, drawing } of unlabeled) {
-			expect(drawing.plot.y + drawing.plot.height).toBeGreaterThan(height - X_AXIS_HEIGHT)
+			expect(drawing.plot.y + drawing.plot.height).toBe(height - FLOOR_LABEL_PAD)
 		}
 	})
 })

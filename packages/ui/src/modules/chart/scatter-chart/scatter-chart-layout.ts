@@ -314,7 +314,8 @@ export function scatterScales(args: {
 	/**
 	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
 	 * axes show labels. Under `'x'` or `'y'`, the axis that shows no labels
-	 * gives its gutter or its band row to the plot.
+	 * gives its gutter or its band row to the plot. Under `'none'`, both axes
+	 * give their room to the plot.
 	 */
 	labeled?: ChartLabelAxes
 	/**

@@ -308,7 +308,13 @@ describe('labelLayout', () => {
 
 	/** A layout that shows the labels in `shown`, by the axes that it labels. */
 	const makeLayouts = (shown: Partial<Record<ChartLabelAxes, Partial<ChartLabelShown>>>) => ({
-		at: (axes: ChartLabelAxes) => ({ axes, x: false, y: false, ...shown[axes] }),
+		at: (axes: ChartLabelAxes, alone: boolean) => ({
+			axes,
+			alone,
+			x: false,
+			y: false,
+			...shown[axes],
+		}),
 		labeled: (layout: ChartLabelShown) => layout,
 	})
 
@@ -331,7 +337,7 @@ describe('labelLayout', () => {
 	it('falls back to the other axis', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true }, y: { y: true } })
 
-		expect(labelLayout(makePlan(), at, labeled).axes).toBe('y')
+		expect(labelLayout(makePlan(), at, labeled)).toMatchObject({ axes: 'y', alone: true })
 	})
 
 	it('lays out no labels where no axis shows its labels alone', () => {
@@ -343,43 +349,50 @@ describe('labelLayout', () => {
 	it('lays out again with the labels that both axes show, at a priority of false', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true } })
 
-		expect(labelLayout(makePlan(false), at, labeled).axes).toBe('y')
+		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'y', alone: false })
 	})
 
 	it('tries no axis alone at a priority of false', () => {
-		const axes: ChartLabelAxes[] = []
+		const axes: [ChartLabelAxes, boolean][] = []
 
 		const { at, labeled } = makeLayouts({ both: { y: true } })
 
 		labelLayout(
 			makePlan(false),
-			(labels) => {
-				axes.push(labels)
+			(labels, alone) => {
+				axes.push([labels, alone])
 
-				return at(labels)
+				return at(labels, alone)
 			},
 			labeled,
 		)
 
-		expect(axes).toEqual(['both', 'y'])
+		expect(axes).toEqual([
+			['both', false],
+			['y', false],
+		])
 	})
 
 	it('lays each layout out once', () => {
-		const axes: ChartLabelAxes[] = []
+		const axes: [ChartLabelAxes, boolean][] = []
 
 		const { at, labeled } = makeLayouts({ y: { y: true } })
 
 		labelLayout(
 			makePlan(),
-			(labels) => {
-				axes.push(labels)
+			(labels, alone) => {
+				axes.push([labels, alone])
 
-				return at(labels)
+				return at(labels, alone)
 			},
 			labeled,
 		)
 
-		expect(axes).toEqual(['both', 'x', 'y'])
+		expect(axes).toEqual([
+			['both', false],
+			['x', true],
+			['y', true],
+		])
 	})
 })
 

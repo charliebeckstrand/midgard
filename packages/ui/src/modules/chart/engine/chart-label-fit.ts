@@ -196,7 +196,7 @@ export type ChartLabelPlan = {
 	 * take room from: a row of labels takes height, and a gutter takes width.
 	 */
 	sides: Readonly<Record<'x' | 'y', number>>
-	/** The axis of the caller that keeps its labels first, or `false` for both axes only. */
+	/** The axis of the caller that keeps its labels first, or `false` for no axis. */
 	priority?: 'x' | 'y' | false
 }
 
@@ -209,7 +209,7 @@ export type ChartLabelPlan = {
  * - Else the axis whose labels take room from the longer side of the plot.
  *   The other axis gives way on the side that is short of room.
  *
- * A `priority` of `false` gives no axis: the chart keeps both axes only. The
+ * A `priority` of `false` gives no axis: each axis shows the labels that fit. The
  * `x` and `y` keys name the axes by role, so `sides` gives the side that each
  * axis takes room from.
  *
@@ -239,23 +239,25 @@ function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
  * labels gives its room to the plot. With no axis, that is `'none'`.
  *
  * @param layoutAt - The layout where the `axes` show labels. The room of each
- * axis depends on which axes show labels.
+ * axis depends on which axes show labels. `alone` is `true` where the chart
+ * chose to show the labels of one axis only, and `false` where each axis
+ * shows the labels that fit.
  * @param labeled - Whether each axis of a layout shows its labels.
  * @internal
  */
 export function labelLayout<L>(
 	plan: ChartLabelPlan,
-	layoutAt: (axes: ChartLabelAxes) => L,
+	layoutAt: (axes: ChartLabelAxes, alone: boolean) => L,
 	labeled: (layout: L) => ChartLabelShown,
 ): L {
-	const both = layoutAt('both')
+	const both = layoutAt('both', false)
 
 	let shown = labeled(both)
 
 	if (shown.x && shown.y) return both
 
 	for (const axis of oneAxisOrder(plan)) {
-		const layout = layoutAt(axis)
+		const layout = layoutAt(axis, true)
 
 		if (labeled(layout)[axis]) return layout
 
@@ -263,7 +265,7 @@ export function labelLayout<L>(
 		shown = { x: false, y: false }
 	}
 
-	return layoutAt(shownAxes(shown))
+	return layoutAt(shownAxes(shown), false)
 }
 
 /**

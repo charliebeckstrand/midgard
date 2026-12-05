@@ -318,11 +318,16 @@ export type LayoutFrame = {
 	 * axes show labels. Under `'x'` no value axis draws labels,
 	 * and the value gutters give their room to the plot. Under `'y'` the band
 	 * row drops, and its height goes to the plot. The value gutter keeps a floor
-	 * pad there for its zero label. The secondary value axis then draws labels
-	 * only where the primary has no scale. Under `'none'` neither axis draws
-	 * labels, and each gives its room to the plot.
+	 * pad there for its zero label. Under `'none'` neither axis draws labels,
+	 * and each gives its room to the plot.
 	 */
 	labeled?: ChartLabelAxes
+	/**
+	 * Whether the chart chose to show the labels of one axis only
+	 * ({@link labelLayout}). Under `'y'` the secondary value axis then draws
+	 * labels only where the primary has no scale.
+	 */
+	oneAxis?: boolean
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -690,9 +695,10 @@ function valueGutter(on: boolean, ticks: ChartAxisTick[], title: string | undefi
 
 /**
  * Whether each value axis of a `frame` draws its tick labels, from whether
- * each axis has a scale (`y`, `y2`). Where the box labels one axis only, the
- * band axis takes the labels, or the primary value axis does. The secondary
- * value axis then stands in only where the primary has no scale.
+ * each axis has a scale (`y`, `y2`). Where the band axis shows labels alone,
+ * or no axis does, no value axis draws labels. Where the chart chose the
+ * value axis alone, the secondary value axis stands in only where the
+ * primary has no scale.
  *
  * @internal
  */
@@ -703,7 +709,7 @@ function getValueAxisLabels(
 ): Record<ChartValueAxisId, boolean> {
 	const on = frame.axes && showsLabels(frame.labeled, 'y')
 
-	return { y: on && y, y2: on && y2 && (showsLabels(frame.labeled, 'x') || !y) }
+	return { y: on && y, y2: on && y2 && (!frame.oneAxis || !y) }
 }
 
 /** The zero position of `scale`, else of `other`, else the plot-edge fallback. @internal */
@@ -819,9 +825,9 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const { axes, width, height } = frame
 
-	// The band row draws unless the value axis shows its labels alone; dropped, it
-	// still leaves a floor pad so the value gutter's zero label clears the frame,
-	// and nothing at all without axes.
+	// The band row draws where the band axis shows labels. Dropped, it still
+	// leaves a floor pad so the value gutter's zero label clears the frame, and
+	// nothing at all without axes.
 	const drawBand = axes && showsLabels(frame.labeled, 'x')
 
 	// The band axis titles only when its labels draw; the title band adds under them.
