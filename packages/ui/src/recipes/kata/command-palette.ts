@@ -7,7 +7,7 @@
  * heading of a group, and `empty` is the no-results status. `item` is the unit
  * of a result row, which extends the item group.
  */
-import { defineKata, mode } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, iro, ji, narabi, shaku } from '../kiso'
 import { item } from '../kumi/item'
 
@@ -28,16 +28,6 @@ const row = defineKata({
 		// too.
 		shaku.icon.slot.md,
 		'gap-2',
-		// Deepen the wash when the active row is also hovered, so the
-		// keyboard-roved item stays distinguishable under the pointer. The
-		// `not-disabled:not-data-disabled` guards mirror `hannou.tint` to
-		// out-specify its hover rule (otherwise the shared /5 wash wins). Inside a
-		// glass parent, the hover wash and the active wash are both 10%. The step
-		// there doubles to 20%, and the glass group out-specifies `tint.glass.base`.
-		...mode(
-			'not-disabled:not-data-disabled:data-active:hover:bg-zinc-950/10 group-data-glass/glass:not-disabled:not-data-disabled:data-active:hover:bg-zinc-950/20',
-			'dark:not-disabled:not-data-disabled:data-active:hover:bg-white/10 dark:group-data-glass/glass:not-disabled:not-data-disabled:data-active:hover:bg-white/20',
-		),
 	],
 	// The text of a row is fixed at `md`, so the description is fixed one step
 	// below it.

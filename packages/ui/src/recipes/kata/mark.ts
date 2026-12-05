@@ -17,6 +17,21 @@ export const k = defineKata(
 			 * page, over each surface (`sou.focus`), and takes no pointer.
 			 */
 			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],
+			/**
+			 * The cursor of a list that roves with `data-active` (`useMarkCursor`):
+			 * the wash and the outline of the roved row, which travel to the next
+			 * active row. It fills the row under its content. Forced colors give the
+			 * row the `Highlight` pair (`hannou.active`), so the mark hides there.
+			 */
+			cursor: [
+				'pointer-events-none absolute inset-0 -z-1 rounded-[inherit]',
+				...mode(
+					'bg-zinc-950/5 group-data-glass/glass:bg-zinc-950/10',
+					'dark:bg-white/5 dark:group-data-glass/glass:bg-white/10',
+				),
+				sen.focus.cursor.mark,
+				'forced-colors:hidden',
+			],
 		},
 	},
 	{

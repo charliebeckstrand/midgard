@@ -37,9 +37,10 @@
  *                 that a clipping ancestor holds, such as a tab panel. An
  *                 outline paints over the content, and it stays on the box
  *                 when the content scrolls
- *   - `cursor`    the `inner` outline on the row of a list: the focused row,
- *                 or the roved row (`data-active`) of a list that keeps the
- *                 focus on its input
+ *   - `cursor`    the outline of the keyboard cursor of a list: `row`, the
+ *                 `inner` outline of the focused row, and `mark`, the outline
+ *                 of the cursor mark on the roved row (`data-active`) of a
+ *                 list that keeps the focus on its input
  *   - `lifted`    z-shift + shadow for a picked-up element, plus the violet
  *                 accent that reads against the panel backdrop. Split into
  *                 `raise`, its forced-colors `mark`, and one entry per
@@ -189,18 +190,24 @@ export const focus = {
 	 */
 	inner,
 	/**
-	 * The keyboard cursor of a list: the focused row, or the roved row
-	 * (`data-active`) of a list that roves with `aria-activedescendant`. The wash
-	 * of `hannou` is about 1.1:1 against the panel, so the wash alone is not a
-	 * visible focus (WCAG 2.4.7, 1.4.11). The mark is an outline inside the row,
-	 * so a list that clips its rows does not cut it, and forced colors keep it.
+	 * The keyboard cursor of a list. The wash of a roved row is about 1.1:1
+	 * against the panel, so the wash alone is not a visible focus (WCAG 2.4.7,
+	 * 1.4.11). The cursor is an outline inside the row, so a list that clips its
+	 * rows does not cut it.
 	 */
-	cursor: [
-		...inner,
-		'data-active:outline-solid data-active:outline-2 data-active:-outline-offset-2',
-		...mode('data-active:outline-focus-600', 'dark:data-active:outline-focus-500'),
-		'data-active:focus-hue',
-	],
+	cursor: {
+		/** The focused row of a list that roves by real focus, such as a menu. */
+		row: inner,
+		/**
+		 * The roved row of a list that roves with `aria-activedescendant`: the
+		 * cursor mark (`useMarkCursor`) paints it, and travels to the next row.
+		 */
+		mark: [
+			'outline-solid outline-2 -outline-offset-2',
+			...mode('outline-focus-600', 'dark:outline-focus-500'),
+			'focus-hue',
+		],
+	},
 	/**
 	 * The inset ring of a box whose control has keyboard focus. The control
 	 * removes its own outline, and the box draws the ring around the control and

@@ -273,8 +273,8 @@ const HOVER = byMode(hannou.tint.base)
 
 /**
  * The composited ground the interaction washes paint: `hannou.tint` (hover /
- * focus), `hannou.active` (the roved row), and the item group (`kumi/item`),
- * which bundles both.
+ * focus), the item group (`kumi/item`), which bundles it, and the cursor mark
+ * (`kata/mark`), which washes the roved row in the same colors.
  *
  * Kept apart from {@link WASH} rather than folded into it. The two agree in
  * light (both `zinc-950/5`) and part in dark, where `omote.bg.tint` is
@@ -346,8 +346,9 @@ function inksByMode(surfaces: readonly ClassTree[]): Record<Mode, string[]> {
  * a new tint consumer can't ship without landing here first.
  *
  * The reconciliation is keyed on every spelling that reaches a wash, not on one
- * token: `bg.tint` for the opaque fill, and `hannou.tint` / `hannou.active` /
- * the item group for the interaction washes. Each entry names the ground its
+ * token: `bg.tint` for the opaque fill, and `hannou.tint` / the item group for
+ * the interaction washes. The cursor mark washes a roved row of the item group,
+ * so the rows of that group register its ground. Each entry names the ground its
  * inks land on, so the two grounds are measured apart where they differ.
  */
 const TINT_CONSUMERS: readonly {
@@ -375,7 +376,7 @@ const TINT_CONSUMERS: readonly {
 	// The skeleton bubble, which holds placeholders and no ink.
 	{ file: 'recipes/kata/chat-transcript.ts', surfaces: [] },
 	// The interaction washes. The item group grounds a hovered or focused row and
-	// `hannou.active` a roved one; both sit a step darker than `bg.tint` in dark.
+	// the cursor mark a roved one; both sit a step darker than `bg.tint` in dark.
 	{
 		file: 'recipes/kata/menu.ts',
 		surfaces: [menu.item().base, menu.item().description],
@@ -428,7 +429,6 @@ describe('tint wash foreground contrast', () => {
 			patterns: [
 				{ label: 'bg.tint', regex: /\bbg\.tint\b/g },
 				{ label: 'hannou.tint', regex: /\bhannou\.tint\b/g },
-				{ label: 'hannou.active', regex: /\bhannou\.active\b/g },
 				{ label: 'item group', regex: /\bfrom '\.\.\/kumi\/item'/g },
 			],
 			stripComments: true,

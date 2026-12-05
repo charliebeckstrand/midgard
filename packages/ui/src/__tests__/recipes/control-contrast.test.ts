@@ -5,6 +5,7 @@ import { colors } from '../../core/recipe'
 import { k as checkbox } from '../../recipes/kata/checkbox'
 import { k as colorPanel } from '../../recipes/kata/color-panel'
 import { k as jsonTree } from '../../recipes/kata/json-tree'
+import { k as mark } from '../../recipes/kata/mark'
 import { k as radio } from '../../recipes/kata/radio'
 import { k as rating } from '../../recipes/kata/rating'
 import { k as slider } from '../../recipes/kata/slider'
@@ -271,14 +272,21 @@ describe('Control frame ring contrast', () => {
 describe('Focus ring color of a list row', () => {
 	const rows = classNames([item.slots.base.base])
 
-	it.for([
-		/^data-active:outline-focus-600$/,
-		/^dark:data-active:outline-focus-500$/,
-		/^focus-visible:outline-focus-600$/,
-		/^dark:focus-visible:outline-focus-500$/,
-	])('the row paints %s', (ring) => {
-		expect(only(rows, ring)).toBeTruthy()
-	})
+	it.for([/^focus-visible:outline-focus-600$/, /^dark:focus-visible:outline-focus-500$/])(
+		'the row paints %s',
+		(ring) => {
+			expect(only(rows, ring)).toBeTruthy()
+		},
+	)
+
+	// The roved row of a list that roves with `aria-activedescendant` takes its
+	// outline from the cursor mark, which travels to the next row.
+	it.for([/^outline-focus-600$/, /^dark:outline-focus-500$/])(
+		'the cursor mark paints %s',
+		(ring) => {
+			expect(only(classNames([mark().cursor]), ring)).toBeTruthy()
+		},
+	)
 
 	it.for([
 		/^has-\[>:focus-visible\]:ring-focus-600$/,
