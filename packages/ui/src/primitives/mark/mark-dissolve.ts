@@ -29,10 +29,10 @@ export type DissolveStart = { marker: Element; item: Element; next: Node | null;
 
 /**
  * How much of its color `element` shows now, as the time in ms of a fade in
- * that shows as much: 0 shows no color, and `k.dissolve.duration` shows all of
- * it. An element with no fade shows all of its color. The curve of the fade is
- * symmetric, so a fade out at a time shows as much as a fade in at the rest of
- * the duration.
+ * that shows as much. 0 shows no color, and `k.dissolve.duration` shows all of
+ * it. An element with no running fade shows all of its color. The curve of the
+ * fade is symmetric. Thus a fade out at a time shows as much as a fade in at
+ * the rest of the duration.
  *
  * @internal
  */
@@ -45,10 +45,12 @@ export function shownColor(element: Element): number {
 
 	const { animation, out } = fade
 
-	const time =
-		animation.playState === 'finished'
-			? duration
-			: clamp(Number(animation.currentTime ?? 0), 0, duration)
+	// A fade that ended or that stopped has no effect, so the element shows its color.
+	if (animation.playState === 'finished' || animation.playState === 'idle') {
+		return out ? 0 : duration
+	}
+
+	const time = clamp(Number(animation.currentTime ?? 0), 0, duration)
 
 	return out ? duration - time : time
 }
@@ -80,9 +82,9 @@ function removeCopy(item: Element, copy: HTMLElement): void {
 
 /**
  * Puts a copy of the mark of `start` at its place in its item, and fades the
- * color of the copy out from the color that the mark showed. The copy is
- * inert: it takes no press, and it has no content. It goes away when its fade
- * ends.
+ * color of the copy out from the color that the mark showed. The copy has
+ * the classes of the mark and no content, so it takes no press. It goes away
+ * when its fade ends.
  */
 function fadeOutCopy({ marker, item, next, shown }: DissolveStart): void {
 	const prev = copies.get(item)
@@ -91,15 +93,13 @@ function fadeOutCopy({ marker, item, next, shown }: DissolveStart): void {
 
 	if (shown <= 0) return
 
-	const copy = marker.cloneNode(false) as HTMLElement
+	// The copy takes only the classes of the mark, so an id, a test id, or an
+	// ARIA attribute that a host gives the mark is not on two elements.
+	const copy = marker.ownerDocument.createElement('span')
+
+	copy.className = marker.className
 
 	copy.dataset.slot = COPY_SLOT
-
-	copy.removeAttribute('style')
-
-	copy.removeAttribute('data-traveling')
-
-	copy.removeAttribute('id')
 
 	item.insertBefore(copy, next?.parentNode === item ? next : null)
 
@@ -126,9 +126,13 @@ function fadeOutCopy({ marker, item, next, shown }: DissolveStart): void {
  * the ink of the label with the other state of `data-marked`. Thus the ink
  * changes with the fill under it, and a white label on a dark fill does not
  * show on a fill that is not there yet.
+ *
+ * @returns The fade of each label whose ink changes.
  */
-function fadeInk(item: Element, scope: string, shown: number): void {
+function fadeInk(item: Element, scope: string, shown: number): Animation[] {
 	const labels = item.querySelectorAll<HTMLElement>(`[data-mark-ink="${CSS.escape(scope)}"]`)
+
+	const started: Animation[] = []
 
 	for (const label of labels) {
 		inks.get(label)?.cancel()
@@ -158,7 +162,11 @@ function fadeInk(item: Element, scope: string, shown: number): void {
 		animation.onfinish = () => inks.delete(label)
 
 		inks.set(label, animation)
+
+		started.push(animation)
 	}
+
+	return started
 }
 
 /**
@@ -166,15 +174,15 @@ function fadeInk(item: Element, scope: string, shown: number): void {
  * color out at its item, while `marker` fades its color in at its item
  * (`k.dissolve`). No mark moves.
  *
- * A mark that arrives at an item where a copy still fades out takes the place
- * of the copy, and fades in from the color that the copy showed. Thus a quick
- * press back turns the dissolve back with no blink. A mark that takes its own
- * start, as under StrictMode, goes on with its fade. In a scope with an `ink`
+ * A mark can arrive at an item where a copy still fades out. It then takes the
+ * place of the copy, and fades in from the color that the copy showed. Thus a
+ * quick press back turns the dissolve back with no blink. A mark that takes
+ * its own start, as under StrictMode, goes on with its fade. In a scope with an `ink`
  * id, the ink of each label in the two items fades with its mark (`fadeInk`),
  * and no label splits.
  *
- * @returns A function that stops the fade of `marker`, or `undefined` when
- * the mark already shows all of its color.
+ * @returns A function that stops the fade of `marker` and of the ink of its
+ * labels, or `undefined` when the mark already shows all of its color.
  * @internal
  */
 export function dissolveMark(
@@ -200,7 +208,7 @@ export function dissolveMark(
 		if (item && copy) removeCopy(item, copy)
 	}
 
-	if (item && ink !== undefined) fadeInk(item, ink, from)
+	const labels = item && ink !== undefined ? fadeInk(item, ink, from) : []
 
 	if (from >= k.dissolve.duration) return undefined
 
@@ -210,9 +218,12 @@ export function dissolveMark(
 
 	fades.set(marker, { animation, out: false })
 
+	// A stop paints the mark and the ink of its labels at once, together.
 	return () => {
 		animation.cancel()
 
 		fades.delete(marker)
+
+		for (const label of labels) label.cancel()
 	}
 }

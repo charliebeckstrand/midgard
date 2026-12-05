@@ -85,11 +85,11 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * on its item. In a scope with `animate` off, or with the Mark motion setting
  * `'none'` of `AppearanceProvider`, it paints at its item with no motion.
  * Under reduced motion, or with the setting `'reduced'`, it dissolves and does
- * not travel: the mark that left fades its color out at its item, and this
- * mark fades its color in at its item, in the same short time. A copy of the
- * mark that left paints the fade out, and goes away when the fade ends. A
- * press back during a dissolve turns it back from the color that each mark
- * shows. The ink of each label changes at once, and no label splits.
+ * not travel. The mark that left fades its color out at its item. At the same
+ * time, this mark fades its color in at its item. A copy of the mark that left
+ * paints the fade out, and goes away when the fade ends. A press back during
+ * a dissolve turns it back from the color that each mark shows. The ink of
+ * each label fades with the mark under it, and no label splits.
  * Decorative (`pointer-events-none`): it never takes a press.
  *
  * The mark is `absolute` and fills its item, so the item is `relative`. Give

@@ -159,9 +159,9 @@ export const surfaceModes: { message: MessageDescriptor; value: SurfaceMode }[] 
 /**
  * Mark motion preference an `<AppearanceProvider>` holds: how the mark of the
  * active item of a group, such as the current tab, moves to the next item.
- * `'default'` travels with a stretch and dips on a press, `'reduced'` fades
- * the mark out at its item and in at the next item with no travel and no dip,
- * and `'none'` moves the mark at once. Under reduced motion, `'default'` acts
+ * `'default'` travels with a stretch and dips on a press. `'reduced'` fades
+ * the mark out at its item and in at the next item, with no travel and no
+ * dip. `'none'` moves the mark at once. Under reduced motion, `'default'` acts
  * as `'reduced'`.
  */
 export type MarkMotionMode = MarkMotion

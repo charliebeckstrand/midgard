@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
+import { Mark, MarkScope } from '../../../primitives/mark'
 import type { MarkMotion } from '../../../primitives/mark/mark-springs'
 import { AppearanceProvider } from '../../../providers/appearance'
 import { k } from '../../../recipes/kata/mark'
@@ -236,6 +237,86 @@ describe('Mark under reduced motion (real browser)', () => {
 		expect(itemFor('By county')).toContainElement(mark)
 
 		expect(animationsOn(animations, mark)).toEqual([])
+	})
+
+	it('gives the copy of the mark only its classes, so an attribute of the mark is not on two elements', async () => {
+		function Bare() {
+			const [current, setCurrent] = useState('a')
+
+			return (
+				<MarkScope>
+					{['a', 'b'].map((name) => (
+						<span key={name} className="relative inline-block p-2">
+							<button type="button" onClick={() => setCurrent(name)}>
+								{name}
+							</button>
+							{current === name && <Mark data-testid="mark" aria-label="Current" />}
+						</span>
+					))}
+				</MarkScope>
+			)
+		}
+
+		renderUI(<Bare />)
+
+		await nextPaint()
+
+		await pressAndPause(screen.getByRole('button', { name: 'b' }))
+
+		const { copy } = readFade()
+
+		expect(copy?.getAttributeNames().sort()).toEqual(['class', 'data-slot'])
+
+		expect(screen.getAllByTestId('mark')).toHaveLength(1)
+	})
+
+	it('paints the mark and the ink of its label at once when the motion stops mid-dissolve', async () => {
+		function Switchable() {
+			const [animate, setAnimate] = useState(true)
+
+			return (
+				<>
+					<button type="button" onClick={() => setAnimate(false)}>
+						Stop motion
+					</button>
+					<Segment defaultValue="overview">
+						<SegmentControl aria-label="View" animate={animate}>
+							<SegmentItem value="overview">Overview</SegmentItem>
+							<SegmentItem value="county">By county</SegmentItem>
+						</SegmentControl>
+					</Segment>
+				</>
+			)
+		}
+
+		renderUI(<Switchable />)
+
+		await nextPaint()
+
+		const county = screen.getByRole('radio', { name: 'By county' })
+
+		const ink = {
+			marked: readInk(screen.getByRole('radio', { name: 'Overview' })),
+			rest: readInk(county),
+		}
+
+		const rest = restFill()
+
+		const animations = await pressAndPause(county)
+
+		for (const animation of animations) animation.currentTime = 0
+
+		expect(readInk(county)).toBe(ink.rest)
+
+		await pressAndPause(screen.getByRole('button', { name: 'Stop motion' }))
+
+		const { mark } = readFade()
+
+		if (mark === null) throw new Error('No mark')
+
+		expect(getComputedStyle(mark).backgroundColor).toBe(rest)
+
+		expect(readInk(county)).toBe(ink.marked)
 	})
 
 	it('takes no press dip', async () => {
