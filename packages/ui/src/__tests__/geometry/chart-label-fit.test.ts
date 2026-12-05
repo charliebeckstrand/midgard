@@ -285,10 +285,10 @@ describe('oneAxisOrder', () => {
 		).toEqual(['y', 'x'])
 	})
 
-	it('gives no axis at a priority of false', () => {
+	it('starts at the names at a priority of false', () => {
 		expect(
-			oneAxisOrder({ kinds: { x: 'names', y: 'ordered' }, sides: WIDE, priority: false }),
-		).toEqual([])
+			oneAxisOrder({ kinds: { x: 'ordered', y: 'names' }, sides: WIDE, priority: false }),
+		).toEqual(['y', 'x'])
 	})
 
 	it('gives way on the shorter side of the plot between two axes of one kind', () => {
@@ -347,15 +347,21 @@ describe('labelLayout', () => {
 	})
 
 	it('lays out again with the labels that both axes show, at a priority of false', () => {
-		const { at, labeled } = makeLayouts({ both: { y: true } })
+		const { at, labeled } = makeLayouts({ both: { y: true }, x: { x: true }, y: { y: true } })
 
 		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'y', alone: false })
 	})
 
-	it('tries no axis alone at a priority of false', () => {
+	it('tries each axis in the room of the other where neither shows, at a priority of false', () => {
+		const { at, labeled } = makeLayouts({ x: { x: true } })
+
+		expect(labelLayout(makePlan(false), at, labeled)).toMatchObject({ axes: 'x', alone: false })
+	})
+
+	it('keeps the axis that shows its labels at a priority of false', () => {
 		const axes: [ChartLabelAxes, boolean][] = []
 
-		const { at, labeled } = makeLayouts({ both: { y: true } })
+		const { at, labeled } = makeLayouts({ both: { y: true }, x: { x: true }, y: { y: true } })
 
 		labelLayout(
 			makePlan(false),
