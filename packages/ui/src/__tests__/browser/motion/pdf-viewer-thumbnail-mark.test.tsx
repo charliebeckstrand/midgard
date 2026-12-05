@@ -4,7 +4,6 @@ import { PdfViewerThumbnailList } from '../../../components/pdf-viewer/pdf-viewe
 import { getSlot, present, renderUI } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
-import { budget } from '../helpers/wall-clock'
 
 /** One frame of the mark: whether it travels, and its box. */
 type Sample = { traveling: boolean; box: DOMRect }
@@ -32,8 +31,7 @@ async function sampleTravel(root: ParentNode, press: () => Promise<unknown>) {
 			return samples
 		},
 		(read) => read.some(({ traveling }) => traveling) && read.at(-1)?.traveling === false,
-		// The Lightbox changes its current photo when the slide of the track lands.
-		{ during: press, deadline: budget(3000) },
+		{ during: press },
 	)
 
 	return samples
