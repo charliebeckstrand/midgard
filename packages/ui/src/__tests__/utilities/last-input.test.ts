@@ -147,6 +147,30 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent()).toEqual({ event: moved, held: false, repeat: false })
 	})
 
+	it('keeps the press as the input of its click when the target of the press leaves', () => {
+		// A render can swap the element under the press. The click then goes to
+		// the element around it.
+		const item = document.createElement('div')
+
+		const label = document.createElement('span')
+
+		item.append(label)
+
+		document.body.append(item)
+
+		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })
+
+		label.dispatchEvent(press)
+
+		label.remove()
+
+		item.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		item.remove()
+
+		expect(lastInputEvent().event).toBe(press)
+	})
+
 	it('keeps the input that a wheel forgot when the click of the press comes after it', () => {
 		document.body.dispatchEvent(
 			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
