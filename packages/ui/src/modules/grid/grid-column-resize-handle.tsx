@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react'
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -57,7 +57,7 @@ type GridColumnResizeHandleProps = {
  * The pointer events of the handle drive the drag. A mouse drags from its
  * press. A finger or a pen drags only when it moves along the x axis past the
  * slop of a tap (`createAxisGate`), so a swipe along the y axis scrolls the
- * page from the handle too. The handle captures the pointer while it drags.
+ * page from the handle too. The handle captures the pointer from the press.
  *
  * A touch screen does not send a double-click for each double tap: the root
  * `touch-action: manipulation` of `ui` stops it on iOS. Thus the handle finds
@@ -113,13 +113,13 @@ export function GridColumnResizeHandle({
 
 	const [owner] = useState(createPressOwner)
 
-	// Capture holds the handle as the pointer target for the whole drag, so the
-	// moves come here, and the cells under the pointer show no hover.
-	function startDrag(press: Press, event: PointerEvent<HTMLHRElement>) {
+	function startDrag(press: Press) {
 		press.drag = resize.startResize(id, press.at, press.rtl)
-
-		if (press.drag !== null) event.currentTarget.setPointerCapture(event.pointerId)
 	}
+
+	// A handle that unmounts during a drag, such as at a change of the columns,
+	// gets no release. The drag ends here, so the engine does not stay in a resize.
+	useEffect(() => () => pressRef.current?.drag?.end(), [])
 
 	function handlePointerDown(event: PointerEvent<HTMLHRElement>) {
 		// dnd-kit rides `pointerdown`. When the whole header is a reorder drag
@@ -145,7 +145,14 @@ export function GridColumnResizeHandle({
 
 		pressRef.current = press
 
-		if (press.gate.intent === 'drag') startDrag(press, event)
+		// Capture holds the handle as the pointer target for the whole press, so the
+		// moves and the release come here, and the cells under the pointer show no
+		// hover. It starts at the press, also while the gate waits: a pen has no
+		// implicit capture, and a pen that leaves the thin handle first would send
+		// its release to another element.
+		event.currentTarget.setPointerCapture(event.pointerId)
+
+		if (press.gate.intent === 'drag') startDrag(press)
 	}
 
 	// The release, a cancel, or the loss of the capture ends the press, and the
@@ -175,7 +182,7 @@ export function GridColumnResizeHandle({
 		// A press that is still a tap moves nothing, and a press that pans the page
 		// is not a drag.
 		const drags = press.gate.drags(event, {
-			start: () => startDrag(press, event),
+			start: () => startDrag(press),
 			pan: () => endPress(event),
 		})
 

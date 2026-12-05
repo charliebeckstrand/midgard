@@ -290,13 +290,15 @@ function startColumnDrag<T>(
 
 		pending = null
 
-		table.setColumnResizing((prev) => ({
-			...prev,
-			deltaOffset,
-			deltaPercentage: size > 0 ? deltaOffset / size : 0,
-		}))
+		// As the engine's own handler does, the share stays above -1, and the width
+		// rounds to 0.01 px, so a fractional pointer position gives no long fraction.
+		const deltaPercentage = size > 0 ? Math.max(deltaOffset / size, -0.999999) : 0
 
-		table.setColumnSizing((prev) => ({ ...prev, [id]: Math.max(size + deltaOffset, 0) }))
+		table.setColumnResizing((prev) => ({ ...prev, deltaOffset, deltaPercentage }))
+
+		const width = Math.round(Math.max(size + size * deltaPercentage, 0) * 100) / 100
+
+		table.setColumnSizing((prev) => ({ ...prev, [id]: width }))
 	}
 
 	return {

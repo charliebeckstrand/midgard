@@ -238,6 +238,24 @@ describe('PdfViewer rail resize handle', () => {
 		expect(handle).not.toHaveAttribute('data-dragging')
 	})
 
+	// A pen has no implicit capture. A pen that leaves the thin handle while the
+	// press waits must still send its release to the handle.
+	it('captures a pen at the press, before the press drags', () => {
+		const { handle } = renderRail()
+
+		fireEvent.pointerDown(handle, {
+			pointerId: 1,
+			pointerType: 'pen',
+			isPrimary: true,
+			button: 0,
+			clientX: 240,
+		})
+
+		expect(handle.hasPointerCapture(1)).toBe(true)
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+	})
+
 	it('mirrors the drag in a right-to-left layout', () => {
 		const { handle } = renderRail('rtl')
 

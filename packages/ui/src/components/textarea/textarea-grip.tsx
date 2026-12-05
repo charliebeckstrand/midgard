@@ -87,8 +87,6 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 		live.current = listening
 
 		const begin = () => {
-			grip.setPointerCapture(pointerId)
-
 			// The resize cursor stays on the page for the whole drag, as the cursor of
 			// the native grip does.
 			signal.addEventListener('abort', holdDragCursor(vertical ? 'ns-resize' : 'ew-resize'))
@@ -123,6 +121,11 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 		grip.addEventListener('pointerup', end, { signal })
 
 		grip.addEventListener('pointercancel', end, { signal })
+
+		// The grip captures the pointer at the press, also while the gate waits. A pen
+		// has no implicit capture, so a pen that leaves the small grip before the gate
+		// decides would otherwise send its release to another element.
+		grip.setPointerCapture(pointerId)
 
 		if (gate.intent === 'drag') begin()
 	}

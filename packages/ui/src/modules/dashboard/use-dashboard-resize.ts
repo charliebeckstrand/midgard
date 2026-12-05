@@ -43,7 +43,11 @@ export type DashboardResizeOptions = {
 
 /** What {@link useDashboardResize} returns. @internal */
 export type DashboardResizeHandlers = {
-	/** Starts a pointer resize from the `pointerdown` of a handle. */
+	/**
+	 * Takes the `pointerdown` of a handle. A mouse press and a press on the corner
+	 * start the resize at once. A finger or a pen on an edge starts it at the first
+	 * move along the axis of the edge.
+	 */
 	beginResize: (
 		id: string,
 		edge: DashboardResizeEdge,
@@ -201,8 +205,6 @@ export function useDashboardResize({
 			const begin = () => {
 				holdHeight()
 
-				handle.setPointerCapture(pointerId)
-
 				// The cursor of the edge stays on the page until `finish`, over the tiles
 				// and the controls that the pointer crosses.
 				releaseCursor = holdDragCursor(edgeCursor(edge, inline))
@@ -260,12 +262,12 @@ export function useDashboardResize({
 
 				press.release()
 
+				if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId)
+
 				// A press that did not start a resize has nothing else to end.
 				if (releaseCursor === null) return
 
 				releaseCursor()
-
-				if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId)
 
 				endGesture(store, id, keep, {
 					commit: commitCells,
@@ -295,6 +297,12 @@ export function useDashboardResize({
 			window.addEventListener('scroll', update, { capture: true, passive: true, signal })
 
 			live.current = { id, finish }
+
+			// The handle captures the pointer at the press, also while the gate waits. A
+			// pen has no implicit capture, so a pen that leaves the thin edge before the
+			// gate decides would otherwise send its release to another element. The
+			// capture does not change the pan of the page.
+			handle.setPointerCapture(pointerId)
 
 			if (gate === null || gate.intent === 'drag') begin()
 		},

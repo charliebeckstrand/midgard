@@ -114,14 +114,6 @@ export function PdfViewerRailHandle({
 		if (grab.current === null) onWidthCommit(clamped)
 	}
 
-	// Capture holds the handle as the pointer target for the whole drag, so the moves come
-	// here, and the tiles under the pointer show no hover.
-	function startDrag(event: PointerEvent<HTMLHRElement>) {
-		event.currentTarget.setPointerCapture(event.pointerId)
-
-		setDragging(true)
-	}
-
 	function handlePointerDown(event: PointerEvent<HTMLHRElement>) {
 		// Only a plain primary press starts a drag, and only while no pointer drags. A
 		// context-menu gesture falls through.
@@ -142,7 +134,13 @@ export function PdfViewerRailHandle({
 			gate,
 		}
 
-		if (gate.intent === 'drag') startDrag(event)
+		// Capture holds the handle as the pointer target for the whole press, so the moves
+		// and the release come here, and the tiles under the pointer show no hover. It starts
+		// at the press, also while the gate waits: a pen has no implicit capture, and a pen
+		// that leaves the thin handle first would send its release to another element.
+		event.currentTarget.setPointerCapture(event.pointerId)
+
+		if (gate.intent === 'drag') setDragging(true)
 	}
 
 	// The release, a cancel, or the loss of the capture ends the press. Only a drag gives its width
@@ -169,7 +167,7 @@ export function PdfViewerRailHandle({
 		if (start === null || !press.owns(event)) return
 
 		// A press that is still a tap moves nothing, and a press that pans the page is not a drag.
-		if (!start.gate.drags(event, { start: () => startDrag(event), pan: () => endPress(event) })) {
+		if (!start.gate.drags(event, { start: () => setDragging(true), pan: () => endPress(event) })) {
 			return
 		}
 

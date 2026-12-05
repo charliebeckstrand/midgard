@@ -153,7 +153,8 @@ type Grab = {
 	 * How far the pointer can travel along the axis and still not move the
 	 * gesture, in CSS px. A finger that taps moves a few px before it lifts, so a
 	 * touch press stays a tap until {@link TOUCH_TAP_THRESHOLD}, as each tap of
-	 * `ui` does. A mouse or a pen press moves at the first px.
+	 * `ui` does. A mouse or a pen press moves at the first px, except that with
+	 * `pans` a pen press first waits for the `gate`.
 	 */
 	slop: number
 	/** The intent of the press, for a handle that keeps a pan (see {@link PanelResizeOptions.pans}). */

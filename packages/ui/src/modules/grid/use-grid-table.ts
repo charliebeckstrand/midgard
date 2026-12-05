@@ -265,13 +265,12 @@ type GridTableResult<T> = {
  * The engine's drag state, held by the grid and updated at once.
  *
  * @remarks
- * A drag move fills the new widths inside the engine's `columnResizing`
- * updater, and then writes them through `onColumnSizingChange`. The width
- * binding applies its updater at once. React can defer an updater of the
- * engine's own state to the next render. That write then carries no width, so
- * the drag stays where it started. Held here, each drag update runs before the
- * width write reads it. The React Compiler changes which renders React defers,
- * which is how the fault showed.
+ * Each drag move writes the drag state through an updater, and the end of the
+ * drag reads the last state (`onEnd`) in the event that ends it. React can
+ * defer an updater of the engine's own state to the next render. The end then
+ * reads the state of an earlier move, or of no move. Held here, each drag
+ * update applies at once, before the next update or the end reads it. The
+ * React Compiler changes which renders React defers.
  *
  * @param onEnd - Called with the last drag state when a drag ends, in the
  * event that ends it.

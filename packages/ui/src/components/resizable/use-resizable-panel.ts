@@ -31,13 +31,6 @@ type DragState = {
 	orientation: Orientation
 }
 
-/**
- * How far a drag has moved the handle, as a percentage of the group: positive
- * grows the panel before the handle. In a right-to-left row that panel is on
- * the right, so a move to the right shrinks it.
- *
- * @internal
- */
 // The draggable size of a group is its length less the widths of its handles.
 // Only the group's own handles count: a nested group's handles sit inside a
 // panel, whose size already holds them, and on the cross axis they would add a
@@ -58,6 +51,13 @@ function measureDragRoom(group: HTMLElement, orientation: Orientation): number {
 	return room
 }
 
+/**
+ * How far a drag has moved the handle, as a percentage of the group: positive
+ * grows the panel before the handle. In a right-to-left row that panel is on
+ * the right, so a move to the right shrinks it.
+ *
+ * @internal
+ */
 function dragDeltaPercent(drag: DragState, event: PointerEvent): number {
 	const horizontal = drag.orientation === 'horizontal'
 

@@ -410,6 +410,18 @@ describe('Textarea touch grip', () => {
 
 		expect(field.style.height).toBe('120px')
 	})
+
+	// A pen has no implicit capture. A pen that leaves the small grip while the
+	// press waits must still send its release to the grip.
+	it('captures a pen at the press, before the press drags', () => {
+		const { container } = renderUI(<Textarea resize="vertical" />)
+
+		const grip = getSlot(container, 'textarea-grip')
+
+		fireEvent.pointerDown(grip, { isPrimary: true, button: 0, pointerId: 1, pointerType: 'pen' })
+
+		expect(grip.hasPointerCapture(1)).toBe(true)
+	})
 })
 
 describe('TextareaSkeleton', () => {

@@ -447,8 +447,6 @@ describe('Grid resizable columns', () => {
 
 		expect(onResizeStart).not.toHaveBeenCalled()
 
-		expect(handle.hasPointerCapture(1)).toBe(false)
-
 		expect(handle).toHaveAttribute('aria-valuenow', width)
 
 		const drag = holdPointer(handle, { pointerType: 'touch', clientX: 200, clientY: 0 })
@@ -460,8 +458,6 @@ describe('Grid resizable columns', () => {
 		drag.move({ clientX: 240, clientY: 4 })
 
 		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith('name')
-
-		expect(handle.hasPointerCapture(1)).toBe(true)
 
 		drag.release()
 
@@ -492,6 +488,76 @@ describe('Grid resizable columns', () => {
 		held.release()
 
 		expect(onResizeEnd).toHaveBeenCalledOnce()
+	})
+
+	// A pen has no implicit capture. A pen that leaves the thin handle while the
+	// press waits must still send its release to the handle.
+	it('captures a pen at the press, before the press drags', () => {
+		const onResizeStart = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeStart }}
+			/>,
+		)
+
+		const handle = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(handle, { pointerType: 'pen', clientX: 200, clientY: 0 })
+
+		expect(handle.hasPointerCapture(1)).toBe(true)
+
+		expect(onResizeStart).not.toHaveBeenCalled()
+
+		held.release()
+	})
+
+	// A handle that leaves during its drag gets no release. The drag must end, or
+	// the grid stays in a resize and no other handle can start one.
+	it('ends the drag when its header leaves during the drag', () => {
+		const onResizeEnd = vi.fn()
+
+		const view = renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeEnd }}
+			/>,
+		)
+
+		holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), { clientX: 200 })
+
+		const [, age] = columns
+
+		view.rerender(
+			<Grid
+				resizable
+				columns={age ? [age] : []}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeEnd }}
+			/>,
+		)
+
+		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
+
+		const handle = screen.getByRole('separator', { name: 'Resize Age' })
+
+		const width = Number(handle.getAttribute('aria-valuenow'))
+
+		const drag = holdPointer(handle, { pointerId: 2, clientX: 300 })
+
+		drag.move({ clientX: 340 })
+
+		drag.release()
+
+		expect(handle).toHaveAttribute('aria-valuenow', String(width + 40))
 	})
 
 	it('does not fire the resize lifecycle for a keyboard nudge', async () => {
