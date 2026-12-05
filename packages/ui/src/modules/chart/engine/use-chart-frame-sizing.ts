@@ -17,6 +17,7 @@ import {
 	chartPolicy,
 	findStepWidth,
 	headerLineCount,
+	ladderFloor,
 	policyPlotHeight,
 } from './chart-tier'
 
@@ -178,7 +179,14 @@ function boxAt({ sizing, aspect, chrome }: SparkSizing, width: number) {
 
 	const height = policyPlotHeight(natural, width, aspect, chrome)
 
-	const policy = chartPolicy(width, height, sizing.mode === 'fill')
+	// The policy reads the box that the sizing gives the floor of the width.
+	const floor = ladderFloor(width)
+
+	const policy = chartPolicy(
+		floor,
+		policyPlotHeight(resolveFrameSizing(sizing, floor, 0).natural, floor, aspect, chrome),
+		sizing.mode === 'fill',
+	)
 
 	// The spark tier drops the header and the legend, so the plot takes the whole
 	// box of the figure.
@@ -188,6 +196,41 @@ function boxAt({ sizing, aspect, chrome }: SparkSizing, width: number) {
 			: height
 
 	return { height: plot, policy }
+}
+
+/**
+ * The box at the floor of `width` on the ladder: the floor width, and the share
+ * of `height` that the sizing gives it ({@link floorShare}). The label fits of
+ * a chart read this box, so a label changes only at a step of the ladder.
+ *
+ * @internal
+ */
+export function ladderBox(
+	sizing: FrameSizing,
+	width: number,
+	height: number,
+): { width: number; height: number } {
+	const floor = ladderFloor(width)
+
+	return { width: floor, height: height * floorShare(sizing, width, floor) }
+}
+
+/**
+ * The share of its height that a box keeps at the `floor` of its `width`: the
+ * height that the sizing gives the floor over the height that it gives the
+ * width. A height that does not follow the width, such as a fixed height or a
+ * fill, keeps its height.
+ *
+ * @internal
+ */
+function floorShare(sizing: FrameSizing, width: number, floor: number): number {
+	if (floor >= width) return 1
+
+	const at = resolveFrameSizing(sizing, width, 0).natural
+
+	const atFloor = resolveFrameSizing(sizing, floor, 0).natural
+
+	return at > 0 && atFloor > 0 ? atFloor / at : 1
 }
 
 /**
@@ -246,19 +289,25 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// less the chrome, which the tier does not change either. Below `@sm`, the
 	// legend under the plot is in that box too, so the square caps it at the
 	// width of the plot.
+	// The decisions read the box at the floor of the width on the ladder. A
+	// height that follows the width takes its share of the floor box there.
+	const floor = ladderFloor(width)
+
+	const share = floorShare(sizing, width, floor)
+
 	const policy =
 		aside && input.beside && aspect !== undefined
 			? chartPolicy(
-					width,
-					height,
+					floor,
+					height * share,
 					false,
-					Math.min(figurePlotHeight(height, containerHeight, chrome), width),
+					Math.min(figurePlotHeight(height, containerHeight, chrome) * share, floor),
 				)
 			: chartPolicy(
-					width,
-					policyPlotHeight(height, width, aspect, chrome, containerHeight),
+					floor,
+					policyPlotHeight(height * share, floor, aspect, chrome, containerHeight * share),
 					sizing.mode === 'fill',
-					policyPlotHeight(natural, width, aspect, chrome),
+					policyPlotHeight(natural * share, floor, aspect, chrome),
 				)
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'

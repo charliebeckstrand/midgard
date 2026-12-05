@@ -276,7 +276,7 @@ export function tableDrawing(source: CartesianSource, box: CartesianBox): Cartes
 		return cartesianDrawing(
 			source,
 			box,
-			tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH, gutterLabelRoom(box.width)),
+			tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH, gutterLabelRoom(box.policy.width)),
 		)
 	}
 

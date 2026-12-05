@@ -620,7 +620,7 @@ function useCartesianDrawing(
 		labelled ? source.input.categories : NO_LABELS,
 		TICK_TEXT_STYLE,
 		horizontal ? LABEL_CHAR_WIDTH : TICK_CHAR_WIDTH,
-		horizontal ? gutterLabelRoom(box.width) : undefined,
+		horizontal ? gutterLabelRoom(box.policy.width) : undefined,
 	)
 
 	const laid = useMemo(

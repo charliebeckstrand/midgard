@@ -46,7 +46,7 @@ import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import { COMPACT_WIDTH, chartPolicy, findStepWidth, SPARK_HEIGHT } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
-import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
+import { type ChartFrameBox, ladderBox } from '../engine/use-chart-frame-sizing'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
 import {
@@ -251,6 +251,7 @@ function heatmapSides(
 					heatmapPlane(content.grid, content.text, {
 						width,
 						height,
+						fit: ladderBox(sizing, width, height),
 						axes: content.axes && !spark && width >= sparkWidth,
 					}),
 			},
@@ -336,13 +337,18 @@ export function useHeatmapChart<T>(
 	// axis, so the tick budget of the policy does not apply. Before the box has a
 	// width, the tier stays open, so the rail keeps its place for the first
 	// measure of the plot.
-	const tier = containerWidth > 0 ? chartPolicy(containerWidth, boxHeight).tier : undefined
+	const tierBox = ladderBox(sizing, containerWidth, boxHeight)
+
+	const tier = containerWidth > 0 ? chartPolicy(tierBox.width, tierBox.height).tier : undefined
 
 	// Before the box has a width, the frame paints the chrome of both sides of the
 	// spark width, and a container query shows one. A box whose height also waits
 	// for the measure reads as spark at each width, so it gets no spark width.
-	const isSparkAt = (chartWidth: number) =>
-		chartPolicy(chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0)).tier === 'spark'
+	const isSparkAt = (chartWidth: number) => {
+		const box = ladderBox(sizing, chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0))
+
+		return chartPolicy(box.width, box.height).tier === 'spark'
+	}
 
 	const sparkWidth = tier === undefined ? findStepWidth(isSparkAt) : undefined
 
@@ -377,11 +383,14 @@ export function useHeatmapChart<T>(
 	// at. A label wider than its room is cut with an ellipsis. The tooltip and
 	// the data table show the full label. A row name cuts to the room of the
 	// gutter ({@link gutterLabelRoom}), so the measure gives its cut.
+	// The labels fit the box at the floor of the width on the ladder.
+	const fit = ladderBox(sizing, frameWidth, frameHeight)
+
 	const rowText = useChartTextWidth(
 		drawAxes ? matrix.rows : NO_LABELS,
 		TICK_TEXT_STYLE,
 		LABEL_CHAR_WIDTH,
-		gutterLabelRoom(frameWidth),
+		gutterLabelRoom(fit.width),
 	)
 
 	const columnText = useChartTextWidth(
@@ -399,8 +408,14 @@ export function useHeatmapChart<T>(
 	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
 	// memos below, which key off it.
 	const plane = useMemo(
-		() => heatmapPlane(matrix, text, { width: frameWidth, height: frameHeight, axes: drawAxes }),
-		[matrix, text, frameWidth, frameHeight, drawAxes],
+		() =>
+			heatmapPlane(matrix, text, {
+				width: frameWidth,
+				height: frameHeight,
+				fit: { width: fit.width, height: fit.height },
+				axes: drawAxes,
+			}),
+		[matrix, text, frameWidth, frameHeight, fit.width, fit.height, drawAxes],
 	)
 
 	const { plot, xBand, yBand } = plane

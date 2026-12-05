@@ -47,7 +47,15 @@ export type ChartPolicy = {
 	/** The resolved tier: the readable summary, and the `data-tier` styling hook. */
 	tier: ChartTier
 	/**
-	 * The plot height, in px, that the decisions of the policy read. For a
+	 * The width, in px, that the decisions of the policy read: the floor of the
+	 * width on the {@link CHART_LADDER}. A label fit reads the lengths of the box
+	 * of this width and of {@link ChartPolicy.height}, so a label changes only
+	 * where the box passes a step of the ladder.
+	 */
+	width: number
+	/**
+	 * The plot height, in px, that the decisions of the policy read, at the
+	 * {@link ChartPolicy.width}. For a
 	 * figure that carries a ratio and stacks its chrome, it is the height that
 	 * the ratio gives the width less the chrome, or less where a parent caps the
 	 * figure. For each other frame, such as a plot beside a `beside` panel, it is
@@ -92,6 +100,28 @@ export type ChartPolicy = {
 
 /** Width below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_WIDTH = 160
+
+/**
+ * The widths, in px, at which the decisions of a chart can change: steps of
+ * 32 px from the spark width to 320, then the container sizes of Tailwind. The
+ * tier widths are steps of the ladder.
+ *
+ * @internal
+ */
+export const CHART_LADDER = [
+	160, 192, 224, 256, 288, 320, 384, 448, 512, 576, 672, 768, 896, 1024, 1152, 1280,
+] as const
+
+/**
+ * The floor of `width` on the {@link CHART_LADDER}: the widest step that is
+ * not wider than `width`. A width under the first step is its own floor, as
+ * the spark tier there draws no label.
+ *
+ * @internal
+ */
+export function ladderFloor(width: number): number {
+	return CHART_LADDER.findLast((step) => step <= width) ?? width
+}
 
 /** Height below which a chart is a bare sparkline: the marks alone. @internal */
 export const SPARK_HEIGHT = 96
@@ -292,6 +322,7 @@ export function chartPolicy(
 	if (sparkFrame(width, natural, fill)) {
 		return {
 			tier: 'spark',
+			width,
 			height,
 			tickTarget: 0,
 			compactFormat: true,
@@ -303,6 +334,7 @@ export function chartPolicy(
 
 	return {
 		tier: getTier(width, height),
+		width,
 		height,
 		tickTarget: Math.max(MIN_TICK_TARGET, Math.min(Math.floor(height / TICK_SPACING), TICK_TARGET)),
 		compactFormat: width < COMPACT_WIDTH,
