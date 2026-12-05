@@ -528,7 +528,8 @@ describe('useRangePointer', () => {
 			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(0)
 		})
 
-		it('moves the nearest thumb on the release of a tap', () => {
+		// The drift of the lift moves nothing: the tap acts where it landed, as a mouse press does.
+		it('moves the nearest thumb to the point where a tap landed, on its release', () => {
 			const { api, setRange, thumbs, onDragStart, onDragEnd } = setup({ current: [20, 80] })
 
 			api.onPointerDown(makeEvent({ ...touch, clientX: 90 }))
@@ -537,7 +538,7 @@ describe('useRangePointer', () => {
 
 			api.onPointerUp(makeEvent({ ...touch, clientX: 92 }))
 
-			expect(firstUpdate(setRange, [20, 80])).toEqual([20, 92])
+			expect(firstUpdate(setRange, [20, 80])).toEqual([20, 90])
 
 			expect(document.activeElement).toBe(thumbs[1])
 
