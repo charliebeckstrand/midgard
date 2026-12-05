@@ -62,15 +62,13 @@ const segment = {
 		// `on.wash.muted`, not `muted`: an item sits on the wash track of the box,
 		// which `muted` is not legal over. See `iro/ramp.ts`.
 		...on.wash.muted,
-		...fg.current,
+		// The selected ink is `--mark-ink`. While the mark travels, the ink of each
+		// label changes at the edge of the mark (`fg.mark`).
+		...fg.mark,
 		// The ring alone marks focus. The `::after` marker of a tab has no position
 		// here, so it becomes a flex item, and the gap widens the focused item.
 		focus.ring,
 		...disabled.base,
-		// The ink fades between the two rungs while the indicator slides, so the
-		// label does not step to the selected ink before the indicator arrives. The
-		// dim of `disabled` stays out of it: it shows at once (`hannou/disabled.ts`).
-		'motion-safe:transition-[color] motion-safe:duration-300 ease-out',
 		...cursor,
 		dan.text.small,
 		dan.space.segment.item.x,

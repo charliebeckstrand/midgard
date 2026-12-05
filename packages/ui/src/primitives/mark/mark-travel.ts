@@ -1,3 +1,4 @@
+import { splitInk } from './mark-split'
 import {
 	type Box,
 	isEmpty,
@@ -34,11 +35,13 @@ export type MarkHandoff = {
 
 /**
  * The state of a scope: the handoff of each mark that left in the commit that
- * runs. A handoff lasts only for its commit.
+ * runs, and the id of the scope on the labels that split their ink
+ * (`splitInk`). A handoff lasts only for its commit. A scope with no `ink`
+ * splits no label.
  *
  * @internal
  */
-export type MarkScopeState = { handoffs: MarkHandoff[] }
+export type MarkScopeState = { handoffs: MarkHandoff[]; ink?: string }
 
 /** The axis of the travel: `'x'` or `'y'`, or `undefined` for the two axes. @internal */
 export type MarkAxis = 'x' | 'y' | undefined
@@ -164,7 +167,7 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, from, to, handoff, motion)
+	return travelMark(marker, { from, to, ink: scope.ink }, handoff, motion)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -184,16 +187,21 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
- * scaled back in each frame, so they keep their radius on the screen.
+ * scaled back in each frame, so they keep their radius on the screen. In a
+ * scope with an `ink` id, the ink of each label of the scope splits at the
+ * edge of the mark in the same frame (`splitInk`).
  */
 function travelMark(
 	marker: HTMLElement,
-	from: Box,
-	to: Box,
+	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
 	handoff: Pick<MarkHandoff, 'rest' | 'corners'>,
 	motion: Exclude<MarkMotion, 'none'>,
 ): () => void {
-	function paint({ box, corners }: TravelFrame) {
+	const split = ink === undefined ? undefined : splitInk(marker, ink, from, to)
+
+	function paint(frame: TravelFrame) {
+		const { box, corners } = frame
+
 		const sx = box.width / to.width
 
 		const sy = box.height / to.height
@@ -203,12 +211,16 @@ function travelMark(
 		marker.style.transform = `translate(${box.left - to.left}px, ${box.top - to.top}px) scale(${sx}, ${sy})`
 
 		marker.style.borderRadius = scaledRadius(corners, sx, sy)
+
+		split?.paint(frame)
 	}
 
 	let stop = () => {}
 
 	function rest() {
 		stop()
+
+		split?.rest()
 
 		travelCorners.delete(marker)
 

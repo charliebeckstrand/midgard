@@ -10,6 +10,7 @@ import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useCurrentItem } from '../../primitives/current/use-current'
 import { Mark } from '../../primitives/mark'
+import { useMarkInk } from '../../primitives/mark/context'
 import { useMarkPress } from '../../primitives/mark/use-mark-press'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/tabs'
@@ -219,6 +220,8 @@ export function Tab({
 
 	const slots = k({ orientation, stretch })
 
+	const markInk = useMarkInk()
+
 	return (
 		<span className={slots.wrapper} {...tapHandlers}>
 			<HeadlessProvider>
@@ -235,6 +238,9 @@ export function Tab({
 					ref={setTab}
 					data-slot="tab"
 					data-current={dataAttr(current)}
+					// The ink of a segment label splits at the edge of the mark while it
+					// travels. The underline of a tab is not over its label.
+					data-mark-ink={isSegment ? markInk : undefined}
 					data-initial-target={dataAttr(initialTarget)}
 					role={choice ? 'radio' : 'tab'}
 					id={tabId}
