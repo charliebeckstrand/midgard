@@ -4941,7 +4941,7 @@
 	},
 	"docs.demo.d3a008ef1335": {
 		"defaultMessage": "Region",
-		"description": "Text of a demo in the docs as aria-label, label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx and 1 more."
+		"description": "Text of a demo in the docs as label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx."
 	},
 	"docs.demo.d3dfd8587d68": {
 		"defaultMessage": "Single sign-on and a support contact",
