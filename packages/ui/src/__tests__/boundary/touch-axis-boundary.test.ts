@@ -45,8 +45,7 @@ const EXEMPT: Record<string, string> = {
 		'Not a drag: a modal overlay stops the pan of the page under it.',
 	'recipes/kata/color-panel.ts':
 		'The area drags along both axes. The hue and alpha tracks drag along one axis and move to `hannou.drag`.',
-	'recipes/kata/lightbox.ts':
-		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/lightbox.ts': 'The stage pans a zoomed photo along both axes.',
 	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
 	'recipes/kata/resizable.ts': 'One axis: moves to `hannou.drag`.',
 	'recipes/kata/grid.ts': 'The column resize handle drags along one axis: moves to `hannou.drag`.',
@@ -55,11 +54,8 @@ const EXEMPT: Record<string, string> = {
 	'recipes/kata/textarea.ts': 'The resize grip drags along one axis: moves to `hannou.drag`.',
 	'recipes/kata/dashboard.ts':
 		'The resize edges of a tile: move to `hannou.drag` where an edge drags along one axis.',
-	'modules/chart/engine/chart-legend/range-legend.tsx':
-		'The track turns with a container query, so it writes the pan of each layout: moves to `hannou.drag` with a variant.',
 	'docs/kit/example/example.tsx':
 		'The width and height splitters drag along one axis: move to `hannou.drag`.',
-	'docs/app/index-rail/index-rail.tsx': 'The rail scrubs along one axis: moves to `hannou.drag`.',
 }
 
 describe('touch-axis boundary', () => {
@@ -98,5 +94,10 @@ describe('touch-axis boundary', () => {
 		expect(hannou.drag.horizontal).toEqual(['touch-pan-y', 'touch-pinch-zoom'])
 
 		expect(hannou.drag.vertical).toEqual(['touch-pan-x', 'touch-pinch-zoom'])
+
+		expect(hannou.drag.standing).toEqual({
+			sm: [...hannou.drag.horizontal, '@sm:[touch-action:pan-x_pinch-zoom]'],
+			lg: [...hannou.drag.horizontal, '@lg:[touch-action:pan-x_pinch-zoom]'],
+		})
 	})
 })

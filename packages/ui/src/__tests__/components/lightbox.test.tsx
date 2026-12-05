@@ -1241,6 +1241,43 @@ describe('Lightbox', () => {
 			expect(centerPhoto()).toHaveAttribute('alt', 'Snow on a ridge')
 		})
 
+		// The one-axis touch rule: a finger that moves more across the pill is the
+		// pan of the browser, so the press ends, and a later move steps nothing.
+		it('moves no photo on a finger that swipes across the pill', () => {
+			const { pill, track } = openAt(0)
+
+			const touch = { pointerType: 'touch' }
+
+			press(pill, 'pointerDown', 200, 700, 1000, touch)
+
+			press(pill, 'pointerMove', 205, 680, 1050, touch)
+
+			press(pill, 'pointerMove', 100, 680, 1100, touch)
+
+			press(pill, 'pointerUp', 100, 680, 1150, touch)
+
+			expect(track.style.transform).toBe('')
+
+			expect(centerPhoto()).toHaveAttribute('alt', 'Harbor at dawn')
+		})
+
+		// A mouse does not pan, so its press waits for a move along the line.
+		it('moves the photos once a mouse moves more along the pill than across it', () => {
+			const { pill, track } = openAt(0)
+
+			press(pill, 'pointerDown', 200, 700, 1000)
+
+			press(pill, 'pointerMove', 200, 680, 1050)
+
+			expect(track.style.transform).toBe('')
+
+			press(pill, 'pointerMove', 160, 680, 1100)
+
+			expect(track.style.transform).toBe('translateX(-40px)')
+
+			press(pill, 'pointerUp', 160, 680, 1150)
+		})
+
 		it('steps in the reading order of a right-to-left stage', () => {
 			const { pill } = openAt(0)
 

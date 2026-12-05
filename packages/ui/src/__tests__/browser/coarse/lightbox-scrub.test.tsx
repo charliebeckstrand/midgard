@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { renderUI, screen } from '../../helpers'
+import { frames, renderUI, screen } from '../../helpers'
 import { centerAlt, fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 
 /**
- * A scrub of the row of thumbnails of a `Lightbox` with a finger. The row takes
- * each touch, so the browser does not pan the row and cancel the pointer, and
- * the scrub follows the finger past the thumbnails that do not fit. The mouse
- * half is in `browser/lightbox-scrub.test.tsx`.
+ * A scrub of the row of thumbnails of a `Lightbox` with a finger. The row keeps
+ * only the pans across the line (`hannou.drag.horizontal`), so the browser does
+ * not pan the row and cancel the pointer, and the scrub follows the finger past
+ * the thumbnails that do not fit. A swipe across the row scrubs nothing. The
+ * mouse half is in `browser/lightbox-scrub.test.tsx`.
  *
  * Rides the coarse instance because only a real touch through the input
  * pipeline of the browser reads `touch-action` and can start a pan.
@@ -62,5 +63,41 @@ describe('Lightbox thumbnail scrub with a finger (real browser)', () => {
 		])
 
 		await expect.poll(centerAlt).toBe(photos[end]?.alt)
+	})
+
+	it('shows no other photo on a swipe across the row', async () => {
+		const photos = fieldPhotos(
+			Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`),
+		)
+
+		renderUI(<Gallery photos={photos} thumbnails />)
+
+		await userEvent.click(screen.getByRole('button', { name: photos[0]?.alt }))
+
+		await expect.poll(() => document.querySelector(ROW)).not.toBeNull()
+
+		const row = thumbnailRow()
+
+		const box = row.getBoundingClientRect()
+
+		const along = (index: number) => {
+			const rect = rowThumbnail(index).getBoundingClientRect()
+
+			return (rect.left + rect.width / 2 - box.left) / box.width
+		}
+
+		// The finger moves up from the first thumbnail, and drifts to the second.
+		const from = { x: along(0), y: 0.5 }
+
+		await commands.swipeTouch(ROW, from, [
+			{ x: from.x, y: 0 },
+			{ x: (from.x + along(1)) / 2, y: -1 },
+			{ x: along(1), y: -2 },
+			{ x: along(1), y: -3 },
+		])
+
+		await frames()
+
+		expect(centerAlt()).toBe(photos[0]?.alt)
 	})
 })

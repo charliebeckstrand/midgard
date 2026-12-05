@@ -7,7 +7,8 @@ import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
+import { axisIntent } from '../../primitives/touch/touch-axis-intent'
+import { isTouchFollowOnTap, TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -100,8 +101,9 @@ export type LightboxTrack = {
 	/**
 	 * The pointer handlers of a control that a swipe along the line moves the
 	 * track from, such as the pill of the step buttons. A press on the control
-	 * takes the track only when it travels past the threshold, so a press that does
-	 * not travel stays the press of the control.
+	 * takes the track only when `axisIntent` gives a drag along the line, so a
+	 * press that does not travel stays the press of the control. A finger that
+	 * moves more across the line ends the press, and the browser pans.
 	 */
 	controlHandlers: LightboxPointerHandlers
 }
@@ -147,7 +149,7 @@ type Press = {
 	samples: LightboxSample[]
 	/**
 	 * Whether the press started on a control. It only swipes along the line, and
-	 * it takes the track only when it travels past the threshold.
+	 * it takes the track only when it drags along the line (see `controlIntent`).
 	 */
 	along: boolean
 }
@@ -204,12 +206,27 @@ function travelTo(track: HTMLElement, offset: number): number {
 }
 
 /**
+ * What a press on a control means now, by the one-axis touch rule
+ * (`axisIntent`): a drag along the line, a press, or a pan. A finger or a pen
+ * keeps the slop of a tap, so that the browser decides first. A mouse keeps
+ * the threshold of a swipe.
+ */
+function controlIntent(press: Press, event: PointerEvent) {
+	return axisIntent(
+		press,
+		{ x: event.clientX, y: event.clientY },
+		'horizontal',
+		press.type === 'mouse' ? SWIPE_THRESHOLD : TOUCH_TAP_THRESHOLD,
+	)
+}
+
+/**
  * What a press means once it travels: `'swipe'` along the line, `'dismiss'` up
  * or down, or `'wait'` while it stays inside the threshold. A press on a zoomed
  * photo is a `'pan'` in any direction. With one photo, there is no photo to
  * swipe to, so a press in any direction is `'dismiss'`. A press that catches
  * the track between two photos is a `'swipe'`, and so is a press on a control
- * in any direction.
+ * that drags along the line (see `controlIntent`).
  */
 function resolveIntent(
 	press: Press,
@@ -221,9 +238,9 @@ function resolveIntent(
 
 	const dy = Math.abs(event.clientY - press.y)
 
-	if (Math.max(dx, dy) < SWIPE_THRESHOLD) return 'wait'
+	if (press.along) return controlIntent(press, event) === 'drag' ? 'swipe' : 'wait'
 
-	if (press.along) return 'swipe'
+	if (Math.max(dx, dy) < SWIPE_THRESHOLD) return 'wait'
 
 	if (zoomed) return 'pan'
 
@@ -618,6 +635,14 @@ export function useLightboxTrack(
 	// A press that travels past the threshold starts a swipe along the line or up and
 	// down. It reads the layout once, here, and never during the moves.
 	const begin = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
+		// A finger or a pen on a control that moves more across the line is a pan of
+		// the browser, so the press ends, and the control keeps no press.
+		if (current.along && current.type !== 'mouse' && controlIntent(current, event) === 'pan') {
+			abandon()
+
+			return false
+		}
+
 		current.mode = resolveIntent(current, event, count, zoom.zoomed())
 
 		if (current.mode === 'wait') return false
