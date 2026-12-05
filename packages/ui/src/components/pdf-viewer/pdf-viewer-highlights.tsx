@@ -284,15 +284,14 @@ function PdfViewerHighlightLayer() {
 	const Region = interactive ? 'button' : 'span'
 
 	function report(id: string) {
-		// Every press is reported, including one on the already-active region: that is the
-		// signal a consumer needs to answer "the reader pointed at this again" (reveal its
-		// row, put the caret in its field).
+		// Every press is reported, including one on the already-active region, because the
+		// consumer can act on each click (reveal the row of the region in a list beside the viewer).
 		press(id)
 
-		// A press on the selected region puts the selection down, as a press on the page does.
-		// The region is the box that the reader looks at, so it is where they press to let go
-		// of it. A keyboard activation is one native click (the roving owner clicks nothing in
-		// this layer), so `Enter` toggles once.
+		// A press on the selected region clears the selection, as a press on the page does. The
+		// reader looks at the selected box, so that box is where they press to clear it. A keyboard
+		// activation is one native click (the roving owner clicks nothing in this layer), so each
+		// `Enter` changes the selection one time.
 		if (regions.some((region) => region.id === id && region.active)) {
 			clear()
 

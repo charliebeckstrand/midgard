@@ -178,9 +178,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * before the release does not fire it.
 	 *
 	 * Distinct from {@link onActiveHighlightIdChange}, which reports *selection*: a press on
-	 * the active region clears it, so that callback receives `null`. This one receives the id
-	 * of the region on every press. Use this one when a press must do something every time. It can reveal the region's
-	 * row in a list beside the viewer, or put the caret in the field it was read from.
+	 * the active region clears it, so that callback receives `null`, and this one receives the
+	 * id. Use this one when each press must do something, such as reveal the row of the region
+	 * in a list beside the viewer.
 	 *
 	 * A keyboard activation arrives as a native click, so `Enter` on a region reports here too.
 	 */

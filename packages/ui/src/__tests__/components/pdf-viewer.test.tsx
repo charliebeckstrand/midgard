@@ -1598,8 +1598,8 @@ describe('PdfViewer highlights', () => {
 	})
 
 	/*
-	 * The selected box is where the reader looks, so it is where they press to let go of it. The
-	 * press is still a press on that region, and `onHighlightClick` hears both.
+	 * The reader looks at the selected box, so that box is where they press to clear it. The
+	 * press is still a press on that region, so `onHighlightClick` receives both presses.
 	 */
 	it('clears the selection when the active region is pressed again', () => {
 		const onActiveHighlightIdChange = vi.fn()
