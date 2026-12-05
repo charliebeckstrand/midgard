@@ -51,7 +51,10 @@ export type {
 export { ChartSkeleton, type ChartSkeletonProps } from './engine/chart-skeleton'
 export type { ChartTier } from './engine/chart-tier'
 export type { ChartTooltipOptions, ChartTooltipTrigger } from './engine/chart-tooltip'
-export type { ChartValueLabelOptions } from './engine/chart-value-labels'
+export type {
+	ChartReferenceLabelOptions,
+	ChartValueLabelOptions,
+} from './engine/chart-value-labels'
 export type {
 	BubbleChartSeries,
 	ChartItemClick,

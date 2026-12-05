@@ -61,9 +61,16 @@ import { SectorChartPrepaint } from './sector-chart-prepaint'
 
 /** The label switches {@link SectorBaseProps.labels} accepts. */
 export type SectorLabels = {
-	/** @defaultValue false */
+	/**
+	 * Show the percent share of each slice at its centroid, where it fits.
+	 * @defaultValue false
+	 */
 	segment?: boolean
-	/** @defaultValue false */
+	/**
+	 * Name each slice from outside the pie, with a leader line to its name and
+	 * percent share.
+	 * @defaultValue false
+	 */
 	callouts?: boolean
 }
 
