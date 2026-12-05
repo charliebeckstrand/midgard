@@ -96,7 +96,7 @@ export type StepperProps = Omit<
 	/**
 	 * Whether the mark of the current step moves: it travels to the next
 	 * current step. Set `false` to paint it at its step with no motion. Under
-	 * reduced motion, it never moves.
+	 * reduced motion, it fades to the next item and does not travel.
 	 *
 	 * @defaultValue true
 	 */
