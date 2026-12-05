@@ -97,10 +97,11 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * One focus is different: the key that moves the mark also moves the focus
  * from the item that the mark leaves to the item of this mark, as an arrow key
  * in a Segment does. While the mark travels, it then carries the focus ring of
- * its item, so the ring and the mark arrive together. The ring keeps the
- * width, the gap, and the colors of the outline of the item, also with the
- * `halo` Focus setting. At rest, the outline of the item shows again at the
- * same place. A focus that came to the item before the mark keeps its ring at
+ * its item, so the ring and the mark arrive together. Only a solid outline
+ * rides, as the focus ring of each item of the library is. The ring keeps the
+ * width and the gap of the outline, and paints in the focus colors, also with
+ * the `halo` Focus setting. At rest, the outline of the item shows again at
+ * the same place. A focus that came to the item before the mark keeps its ring at
  * the item. A mark that does not travel, such as a mark that dissolves, and
  * each mark under forced colors, carries no ring.
  *
