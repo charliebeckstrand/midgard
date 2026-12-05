@@ -328,7 +328,8 @@ export function useHeatmapChart<T>(
 	// the plot could drop to spark, shed the rail, grow back, and show the rail
 	// again, with no end. The tier and the rail therefore read the box that the
 	// chart owns before the rail takes its share: the whole width, and the height
-	// that the ratio or the free-form box gives it.
+	// that the ratio or the free-form box gives it. The tier reads that box at
+	// the floor of its width on the ladder ({@link ladderBox}).
 	const boxHeight = resolveBoxHeight(sizing, containerWidth, containerHeight, frameHeight)
 
 	// Spark strips the heatmap to its bare cells: the frame drops the labels, the
@@ -337,7 +338,7 @@ export function useHeatmapChart<T>(
 	// axis, so the tick budget of the policy does not apply. Before the box has a
 	// width, the tier stays open, so the rail keeps its place for the first
 	// measure of the plot.
-	const tierBox = ladderBox(sizing, containerWidth, boxHeight)
+	const tierBox = ladderBox(sizing, containerWidth, boxHeight, width)
 
 	const tier = containerWidth > 0 ? chartPolicy(tierBox.width, tierBox.height).tier : undefined
 
@@ -384,7 +385,7 @@ export function useHeatmapChart<T>(
 	// the data table show the full label. A row name cuts to the room of the
 	// gutter ({@link gutterLabelRoom}), so the measure gives its cut.
 	// The labels fit the box at the floor of the width on the ladder.
-	const fit = ladderBox(sizing, frameWidth, frameHeight)
+	const fit = ladderBox(sizing, frameWidth, frameHeight, width)
 
 	const rowText = useChartTextWidth(
 		drawAxes ? matrix.rows : NO_LABELS,

@@ -91,9 +91,9 @@ describe('chart intrinsic tiers (real browser)', () => {
 	})
 
 	it('labels one axis of a compact frame where the names cannot keep a legible cut', () => {
-		const { container } = renderUI(chart(320, 190))
+		const { container } = renderUI(chart(300, 190))
 
-		// Six names in 320px cut to stubs beside the value gutter, and alone too,
+		// Six names in 300px cut to stubs beside the value gutter, and alone too,
 		// so the value axis keeps its labels and the gridlines stay.
 		expect(axisTexts(container, 'chart-axis-x')).toHaveLength(0)
 
@@ -116,7 +116,7 @@ describe('chart intrinsic tiers (real browser)', () => {
 				aria-label="Revenue by month"
 				data={MONTHS.map((row) => ({ ...row, month: row.month.slice(0, 3) }))}
 				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-				width={320}
+				width={300}
 				height={190}
 			/>,
 		)
@@ -130,7 +130,7 @@ describe('chart intrinsic tiers (real browser)', () => {
 
 		// `priority={false}` chooses no axis, but the band row with no labels
 		// gives its height to the plot too.
-		const unchosen = renderUI(chart(320, 190, false))
+		const unchosen = renderUI(chart(300, 190, false))
 
 		expect(floor(unchosen.container)).toBeNear(floor(container), PIXEL)
 	})
@@ -154,25 +154,12 @@ describe('chart intrinsic tiers (real browser)', () => {
 	})
 
 	it('cuts the names that do not fit whole, each kept and centered under its bar', () => {
-		// The labels decide at a step of the ladder of the chart widths. Six names
-		// have no legible cut at 448px and fit whole at 512px, so no step cuts
-		// them. At 512px, a seventh name makes the room that cuts them.
-		const months = [...MONTHS, { month: 'July', revenue: 66_000 }]
-
-		const { container } = renderUI(
-			<BarChart
-				aria-label="Revenue by month"
-				data={months}
-				series={[{ xKey: 'month', yKey: 'revenue', yName: 'Revenue' }]}
-				width={512}
-				height={190}
-			/>,
-		)
+		const { container } = renderUI(chart(460, 190))
 
 		const band = axisTexts(container, 'chart-axis-x')
 
 		// Names never thin: each one draws, whole or cut to its room.
-		expect(band).toHaveLength(months.length)
+		expect(band).toHaveLength(MONTHS.length)
 
 		expect(band.some((text) => text.textContent?.endsWith('…'))).toBe(true)
 

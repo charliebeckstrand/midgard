@@ -332,9 +332,9 @@ export type LayoutFrame = {
 
 /**
  * The px by which the box of `frame` passes the box of its policy, along each
- * axis. A label fit reads each length less this slack, so it decides at the
- * box of the policy, the floor of the width on the ladder, and a label changes
- * only where the box passes a step. A frame with no policy width has no slack.
+ * axis. The box of the policy is at the floor of the width on the ladder. A
+ * label fit reads each length less this slack. Thus a label changes only where
+ * the box passes a step. A frame with no policy width has no slack.
  *
  * @internal
  */
@@ -898,9 +898,9 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input, frame)),
 	})
 
-	// The labels fit the plot of the box of the policy ({@link fitSlack}): the
-	// step of the labels clears on a band over that plot, and the labels then
-	// place at the band of the plot.
+	// The labels fit the plot of the box of the policy ({@link fitSlack}). The
+	// step of the labels clears on a band over that plot. The labels then place
+	// at the band of the plot.
 	const slackX = fitSlack(frame).x
 
 	const fitWidth = Math.max(0, plot.width - slackX)
@@ -912,12 +912,12 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		range: markInsetRange([plot.x, plot.x + fitWidth], getBandPad(input, frame)),
 	})
 
-	const fitTicks = drawBand ? bandLabelTicks(input, frame, fitBand, fitWidth) : []
+	const fitBandTicks = drawBand ? bandLabelTicks(input, frame, fitBand, fitWidth) : []
 
 	const fitRow = drawBand
 		? rowLabels(
-				fitTicks,
-				bandLabelFit(input, frame, fitTicks, fitWidth),
+				fitBandTicks,
+				bandLabelFit(input, frame, fitBandTicks, fitWidth),
 				input.bandKind,
 				cut,
 				width - slackX,

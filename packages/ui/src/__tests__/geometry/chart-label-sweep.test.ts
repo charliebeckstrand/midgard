@@ -22,12 +22,7 @@ import {
 import type { ChartLabelAxes, ChartLabelKind } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
-import {
-	CHART_LADDER,
-	chartPolicy,
-	ladderFloor,
-	SPARK_WIDTH,
-} from '../../modules/chart/engine/chart-tier'
+import { chartPolicy, ladderFloor, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
 import {
 	scatterDrawing,
 	scatterMetas,
@@ -182,7 +177,7 @@ function labelText(drawing: CartesianDrawing): string {
 
 /** A label that changes at a width that is not a step of the ladder. */
 function offLadder(width: number, previous: string | undefined, labels: string): string[] {
-	const step = (CHART_LADDER as readonly number[]).includes(width)
+	const step = ladderFloor(width) === width
 
 	return previous !== undefined && previous !== labels && !step
 		? [`changes its labels off the ladder: ${previous} to ${labels}`]

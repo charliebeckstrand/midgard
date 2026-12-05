@@ -47,20 +47,19 @@ export type ChartPolicy = {
 	/** The resolved tier: the readable summary, and the `data-tier` styling hook. */
 	tier: ChartTier
 	/**
-	 * The width, in px, that the decisions of the policy read: the floor of the
-	 * width on the {@link CHART_LADDER}. A label fit reads the lengths of the box
-	 * of this width and of {@link ChartPolicy.height}, so a label changes only
-	 * where the box passes a step of the ladder.
+	 * The width, in px, that the decisions of the policy read: the floor of a
+	 * width that can change on the ladder ({@link ladderFloor}). A label fit
+	 * reads the box of this width and of {@link ChartPolicy.height}. Thus a
+	 * label changes only where the box passes a step of the ladder.
 	 */
 	width: number
 	/**
 	 * The plot height, in px, that the decisions of the policy read, at the
-	 * {@link ChartPolicy.width}. For a
-	 * figure that carries a ratio and stacks its chrome, it is the height that
-	 * the ratio gives the width less the chrome, or less where a parent caps the
-	 * figure. For each other frame, such as a plot beside a `beside` panel, it is
-	 * the measured plot height. A vertical value axis reads its ticks from no
-	 * more than it ({@link tickHeight}).
+	 * {@link ChartPolicy.width}. For a figure that carries a ratio and stacks its
+	 * chrome, it is the height that the ratio gives the width less the chrome,
+	 * or less where a parent caps the figure. For each other frame, such as a
+	 * plot beside a `beside` panel, it is the measured plot height. A vertical
+	 * value axis reads its ticks from no more than it ({@link tickHeight}).
 	 */
 	height: number
 	/**
@@ -103,7 +102,8 @@ export const SPARK_WIDTH = 160
 
 /**
  * The widths, in px, at which the decisions of a chart can change: steps of
- * 32 px from the spark width to 320, then the container sizes of Tailwind. The
+ * 32 px from the spark width to 320, then the container sizes of Tailwind.
+ * Past the last step, the steps continue each {@link LADDER_STRIDE} px. The
  * tier widths are steps of the ladder.
  *
  * @internal
@@ -112,14 +112,21 @@ export const CHART_LADDER = [
 	160, 192, 224, 256, 288, 320, 384, 448, 512, 576, 672, 768, 896, 1024, 1152, 1280,
 ] as const
 
+/** The px between two steps of the ladder past the last {@link CHART_LADDER} step. @internal */
+export const LADDER_STRIDE = 128
+
 /**
- * The floor of `width` on the {@link CHART_LADDER}: the widest step that is
- * not wider than `width`. A width under the first step is its own floor, as
- * the spark tier there draws no label.
+ * The floor of `width` on the ladder of the chart widths ({@link CHART_LADDER}):
+ * the widest step that is not wider than `width`. A width under the first step
+ * is its own floor, as the spark tier there draws no label.
  *
  * @internal
  */
 export function ladderFloor(width: number): number {
+	const top = CHART_LADDER[CHART_LADDER.length - 1]
+
+	if (width >= top) return top + Math.floor((width - top) / LADDER_STRIDE) * LADDER_STRIDE
+
 	return CHART_LADDER.findLast((step) => step <= width) ?? width
 }
 
@@ -273,12 +280,14 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
 /**
  * Resolves the anatomy {@link ChartPolicy} for a plot box of `width` × `height`,
  * capping the height-driven tick target at {@link TICK_TARGET}. Pure
- * and space-only. It reads the box the frame measured and never the viewport,
- * and it never consults the caller's `axes` / `grid` intent. A chart composes
+ * and space-only. It reads the box that the frame gives it, never the viewport.
+ * A frame that can resize gives the box at the floor of its width on the
+ * ladder ({@link ladderFloor}). It never consults the caller's `axes` / `grid`
+ * intent. A chart composes
  * those at the layout boundary. A policy is therefore deterministic in its box
  * alone, and testable without a render.
  *
- * @param width - The plot box's width in px: pays for the value gutter, the
+ * @param width - The width of the box in px: pays for the value gutter, the
  * number format, and the band-label density.
  * @param height - The plot box's height in px: pays for the tick count and the
  * band-axis row.

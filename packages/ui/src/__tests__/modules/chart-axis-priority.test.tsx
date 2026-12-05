@@ -85,7 +85,7 @@ describe('axes priority', () => {
 	})
 
 	it('gives the labels to the priority axis where both axes do not fit', () => {
-		expect(bars({ data: REGIONS, width: 448, height: 220, priority: 'x' })).toEqual({
+		expect(bars({ data: REGIONS, width: 440, height: 220, priority: 'x' })).toEqual({
 			x: true,
 			y: false,
 		})

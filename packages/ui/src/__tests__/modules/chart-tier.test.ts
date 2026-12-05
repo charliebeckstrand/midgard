@@ -7,6 +7,7 @@ import {
 	CHART_FIGURE_GAP,
 	CHART_HEADER_LINE_GAP,
 	CHART_HEADER_LINE_HEIGHT,
+	CHART_LADDER,
 	CHART_LEGEND_ROW_HEIGHT,
 	COMPACT_HEIGHT,
 	COMPACT_WIDTH,
@@ -15,6 +16,8 @@ import {
 	EXPANDED_WIDTH,
 	findStepWidth,
 	headerLineCount,
+	LADDER_STRIDE,
+	ladderFloor,
 	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
@@ -366,5 +369,33 @@ describe('findStepWidth', () => {
 		expect(sparkWidth).toBe(Math.ceil((SPARK_HEIGHT + chartChromeReserve(chrome)) * ratio))
 
 		expect(spark((sparkWidth ?? 0) - 1)).toBe(true)
+	})
+})
+
+describe('ladderFloor', () => {
+	it('gives the widest step that is not wider than the width', () => {
+		for (const step of CHART_LADDER) {
+			expect(ladderFloor(step)).toBe(step)
+
+			expect(ladderFloor(step + 0.5)).toBe(step)
+		}
+
+		expect(ladderFloor(383)).toBe(320)
+	})
+
+	it('keeps a width under the first step as it is', () => {
+		expect(ladderFloor(SPARK_WIDTH - 1)).toBe(SPARK_WIDTH - 1)
+	})
+
+	it('continues the steps past the last step of the ladder', () => {
+		const top = CHART_LADDER[CHART_LADDER.length - 1]
+
+		expect(ladderFloor(top + LADDER_STRIDE - 1)).toBe(top)
+
+		expect(ladderFloor(top + LADDER_STRIDE)).toBe(top + LADDER_STRIDE)
+
+		expect(ladderFloor(1920)).toBe(1920)
+
+		expect(ladderFloor(1919)).toBe(1792)
 	})
 })

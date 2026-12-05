@@ -199,9 +199,21 @@ function boxAt({ sizing, aspect, chrome }: SparkSizing, width: number) {
 }
 
 /**
- * The box at the floor of `width` on the ladder: the floor width, and the share
- * of `height` that the sizing gives it ({@link floorShare}). The label fits of
- * a chart read this box, so a label changes only at a step of the ladder.
+ * The width that the decisions of a frame read: the floor of `width` on the
+ * ladder ({@link ladderFloor}). A frame of a fixed width does not resize, so
+ * its decisions read its own width.
+ *
+ * @internal
+ */
+function frameFloor(width: number, fixedWidth: number | undefined): number {
+	return fixedWidth === undefined ? ladderFloor(width) : width
+}
+
+/**
+ * The box that the decisions of a frame read: the width of {@link frameFloor},
+ * and the share of `height` that the sizing gives it ({@link floorShare}). The
+ * label fits of a chart read this box. Thus a label changes only at a step of
+ * the ladder.
  *
  * @internal
  */
@@ -209,17 +221,18 @@ export function ladderBox(
 	sizing: FrameSizing,
 	width: number,
 	height: number,
+	fixedWidth?: number,
 ): { width: number; height: number } {
-	const floor = ladderFloor(width)
+	const floor = frameFloor(width, fixedWidth)
 
 	return { width: floor, height: height * floorShare(sizing, width, floor) }
 }
 
 /**
- * The share of its height that a box keeps at the `floor` of its `width`: the
- * height that the sizing gives the floor over the height that it gives the
- * width. A height that does not follow the width, such as a fixed height or a
- * fill, keeps its height.
+ * The share of its height that a box keeps at the `floor` of its `width`. It
+ * is the height that the sizing gives the floor over the height that it gives
+ * the width. A height that does not follow the width, such as a fixed height
+ * or a fill, keeps its height.
  *
  * @internal
  */
@@ -291,7 +304,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// width of the plot.
 	// The decisions read the box at the floor of the width on the ladder. A
 	// height that follows the width takes its share of the floor box there.
-	const floor = ladderFloor(width)
+	const floor = frameFloor(width, input.width)
 
 	const share = floorShare(sizing, width, floor)
 
@@ -301,7 +314,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 					floor,
 					height * share,
 					false,
-					Math.min(figurePlotHeight(height, containerHeight, chrome) * share, floor),
+					Math.min(figurePlotHeight(height * share, containerHeight * share, chrome), floor),
 				)
 			: chartPolicy(
 					floor,

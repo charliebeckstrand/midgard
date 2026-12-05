@@ -9,6 +9,7 @@ import {
 } from '../../modules/chart/engine/chart-constants'
 import { chartFrameLayout, chartFrameSizing } from '../../modules/chart/engine/chart-frame/sizing'
 import { plotRect } from '../../modules/chart/engine/chart-layout'
+import { ladderBox } from '../../modules/chart/engine/use-chart-frame-sizing'
 
 describe('plotRect', () => {
 	it('reserves the label gutter and axis band with edge slack', () => {
@@ -113,5 +114,24 @@ describe('chartFrameLayout', () => {
 		})
 
 		expect(chartFrameLayout(content, false)).toEqual({ sizing: content })
+	})
+})
+
+describe('ladderBox', () => {
+	it('gives a ratio box its share of the height at the floor of the width', () => {
+		const sizing = chartFrameSizing(undefined, 2)
+
+		expect(ladderBox(sizing, 400, 200)).toEqual({ width: 384, height: 192 })
+	})
+
+	it('keeps a fixed height at the floor of the width', () => {
+		expect(ladderBox(chartFrameSizing(240, 2), 400, 240)).toEqual({ width: 384, height: 240 })
+	})
+
+	it('keeps the box of a fixed width, which does not resize', () => {
+		expect(ladderBox(chartFrameSizing(undefined, 2), 400, 200, 400)).toEqual({
+			width: 400,
+			height: 200,
+		})
 	})
 })
