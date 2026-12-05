@@ -38,7 +38,7 @@ export type AppearanceContextValue = {
 type AppearanceScope = {
 	/** The most Mark motion of the app, from the `mark` prop. */
 	markLimit: MarkMotionMode
-	/** The focus ring of the app, from the `focus` of the `mark` prop. */
+	/** The focus ring of the app, from the `focus` prop. */
 	focus: FocusScope
 }
 

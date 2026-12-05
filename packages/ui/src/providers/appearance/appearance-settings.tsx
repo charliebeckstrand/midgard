@@ -47,9 +47,10 @@ export type AppearanceSettingsProps = {
 	/**
 	 * Tabs of fields after the tabs of the dialog. A `Segment` at the top of
 	 * the dialog switches the tabs. The first tab is "UI", with the pickers and
-	 * `children`, and the second is "Mark", with the Mark motion and Focus
-	 * pickers. Each tab of the list follows them, in its order. The floating
-	 * panels of each tab portal into the dialog.
+	 * `children`, and the second is "Mark", with the Mark motion picker, when
+	 * the app allows two or more Mark motion modes. Each tab of the list
+	 * follows them, in its order. The floating panels of each tab portal into
+	 * the dialog.
 	 */
 	tabs?: readonly AppearanceSettingsTab[]
 	/**
@@ -63,7 +64,7 @@ export type AppearanceSettingsProps = {
 
 /**
  * Settings icon button that opens a dialog with the appearance, surfaces,
- * density, and motion pickers of the nearest {@link AppearanceProvider}. A
+ * density, motion, and Focus pickers of the nearest {@link AppearanceProvider}. A
  * selection applies immediately and persists. Put it in the header or the
  * navbar of the app. The Surfaces picker (Glass or Solid) sets the surface of
  * each Dialog, Drawer, and Sheet panel, the dialog itself included.
@@ -78,9 +79,10 @@ export type AppearanceSettingsProps = {
  * The button is `bare` by default. `variant` sets another fill style.
  *
  * A segment at the top of the dialog switches between the "UI" tab of the
- * pickers, the "Mark" tab of the Mark motion and Focus pickers, and each tab
- * of `tabs`. The Mark motion picker offers only the modes that the `animate`
- * of `mark` allows, and does not show when it allows one mode.
+ * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
+ * The Mark motion picker offers only the modes that the `animate` of `mark`
+ * allows. When it allows one mode, the dialog has no "Mark" tab. A dialog with
+ * one tab has no segment.
  * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
  * fade by default, or a slide. The dialog takes the height of the active tab,
  * and its body scrolls only when the screen has no more room for it.

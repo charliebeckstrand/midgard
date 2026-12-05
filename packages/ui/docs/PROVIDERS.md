@@ -30,12 +30,12 @@ The integration point that an app mounts once in its client providers.
 | Export | Summary |
 |---|---|
 | `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, Mark motion, and Focus preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. |
-| `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children` and `mark`, the settings of the app for each `Mark`. |
-| `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app, and `focus`, the focus ring of the app. |
-| `AppearanceFocusOptions` *(type)* | The `focus` of `mark`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
+| `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children`, `mark`, the settings of the app for each `Mark`, and `focus`, the focus ring of the app. |
+| `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app. |
+| `AppearanceFocusOptions` *(type)* | The `focus` of `AppearanceProvider`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
 | `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `halo`, a preset name, or a CSS color. |
 | `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `halo`, a preset name, or a `name` and a CSS `color`. |
-| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, and motion pickers, plus optional fields and tabs of the app. A Mark tab holds the Focus picker, and a Mark motion picker of the modes that the app allows when it allows two or more. |
+| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, motion, and Focus pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker when the app allows two or more modes. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
 | `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |

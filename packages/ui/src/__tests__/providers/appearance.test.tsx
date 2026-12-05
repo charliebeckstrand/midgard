@@ -507,12 +507,10 @@ describe('AppearanceSettings', () => {
 		expect(localStorage.getItem('markMotion')).toBe('reduced')
 	})
 
-	it('picks the Focus on the "Mark" tab, and marks the root with its class', async () => {
+	it('picks the Focus on the "UI" tab, and marks the root with its class', async () => {
 		const user = setupUser()
 
 		const dialog = await openSettings(undefined, user)
-
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
 
 		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
 
@@ -539,7 +537,7 @@ describe('AppearanceSettings', () => {
 		writeChoice(FOCUS, 'default')
 
 		const { rerender } = renderUI(
-			<AppearanceProvider mark={{ focus: 'rose' }}>
+			<AppearanceProvider focus="rose">
 				<span />
 			</AppearanceProvider>,
 		)
@@ -569,8 +567,6 @@ describe('AppearanceSettings', () => {
 
 		const dialog = await openSettings(undefined, user)
 
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
-
 		await user.click(await within(dialog).findByRole('combobox', { name: 'Focus' }))
 
 		const options = screen.getAllByRole('option')
@@ -594,7 +590,7 @@ describe('AppearanceSettings', () => {
 		const root = document.documentElement
 
 		const { unmount } = renderUI(
-			<AppearanceProvider mark={{ focus: '#e11d48' }}>
+			<AppearanceProvider focus="#e11d48">
 				<span />
 			</AppearanceProvider>,
 		)
@@ -621,18 +617,16 @@ describe('AppearanceSettings', () => {
 
 		const dialog = await openSettings(
 			<AppearanceProvider
-				mark={{
-					focus: {
-						color: 'stone',
-						presets: [
-							'halo',
-							{ name: 'Rose', color: 'red' },
-							{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
-							// Each name names one preset, so these do not count.
-							{ name: 'default', color: 'blue' },
-							{ name: 'Rose', color: 'blue' },
-						],
-					},
+				focus={{
+					color: 'stone',
+					presets: [
+						'halo',
+						{ name: 'Rose', color: 'red' },
+						{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
+						// Each name names one preset, so these do not count.
+						{ name: 'default', color: 'blue' },
+						{ name: 'Rose', color: 'blue' },
+					],
 				}}
 			>
 				<AppearanceSettings />
@@ -643,8 +637,6 @@ describe('AppearanceSettings', () => {
 		const root = document.documentElement
 
 		expect(root).toHaveClass('focus-stone')
-
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
 
 		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
 
@@ -708,21 +700,32 @@ describe('AppearanceSettings', () => {
 		])
 	})
 
-	it('shows no Mark motion picker when the app allows one Mark motion', async () => {
-		const user = setupUser()
-
+	it('shows no tabs when the app allows one Mark motion and has no tabs', async () => {
 		const dialog = await openSettings(
 			<AppearanceProvider mark={{ animate: 'none' }}>
 				<AppearanceSettings />
 			</AppearanceProvider>,
-			user,
 		)
-
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
 
 		await within(dialog).findByRole('combobox', { name: 'Focus' })
 
+		expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument()
+
 		expect(within(dialog).queryByRole('combobox', { name: 'Animate' })).not.toBeInTheDocument()
+	})
+
+	it('shows no "Mark" tab when the app allows one Mark motion', async () => {
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'none' }}>
+				<AppearanceSettings tabs={[{ label: 'Game', children: <p>Game fields</p> }]} />
+			</AppearanceProvider>,
+		)
+
+		expect(
+			within(dialog)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['UI', 'Game'])
 	})
 
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
@@ -792,7 +795,7 @@ describe('AppearanceSettings', () => {
 
 		const labels = Array.from(dialog.querySelectorAll('label, p'), (node) => node.textContent)
 
-		expect(labels).toEqual(['Appearance', 'Surfaces', 'Density', 'Motion', 'More fields'])
+		expect(labels).toEqual(['Appearance', 'Surfaces', 'Density', 'Motion', 'Focus', 'More fields'])
 	})
 
 	it('picks the sidebar mode inside a sidebar layout, and shows its key', async () => {
