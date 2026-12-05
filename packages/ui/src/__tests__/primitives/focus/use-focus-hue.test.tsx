@@ -9,9 +9,9 @@ function Root({ enabled }: { enabled: boolean }) {
 	return null
 }
 
-/** The calls of `method` on the document for `focusin`. */
-function focusinCalls(method: ReturnType<typeof vi.spyOn>): number {
-	return method.mock.calls.filter(([type]) => type === 'focusin').length
+/** The count of `calls` for `focusin`. */
+function focusinCalls(calls: readonly (readonly unknown[])[]): number {
+	return calls.filter(([type]) => type === 'focusin').length
 }
 
 describe('useFocusHue', () => {
@@ -28,15 +28,15 @@ describe('useFocusHue', () => {
 
 		const second = renderUI(<Root enabled />)
 
-		expect(focusinCalls(add)).toBe(1)
+		expect(focusinCalls(add.mock.calls)).toBe(1)
 
 		first.unmount()
 
-		expect(focusinCalls(remove)).toBe(0)
+		expect(focusinCalls(remove.mock.calls)).toBe(0)
 
 		second.unmount()
 
-		expect(focusinCalls(remove)).toBe(1)
+		expect(focusinCalls(remove.mock.calls)).toBe(1)
 	})
 
 	it('adds no listener for a caller that is not enabled', () => {
@@ -44,6 +44,6 @@ describe('useFocusHue', () => {
 
 		renderUI(<Root enabled={false} />)
 
-		expect(focusinCalls(add)).toBe(0)
+		expect(focusinCalls(add.mock.calls)).toBe(0)
 	})
 })
