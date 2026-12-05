@@ -152,6 +152,66 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent()).toEqual({ event: moved, held: false, repeat: false })
 	})
 
+	it('keeps the press as the input of a click inside the host that captured its pointer', () => {
+		// A drag captures the pointer on its host, and the drop moves the grip.
+		// The browser hit-tests the click of the release at the finger, on an
+		// element of the host that is not on the path of the press.
+		const host = document.createElement('label')
+
+		const grip = document.createElement('span')
+
+		const input = document.createElement('input')
+
+		host.append(grip, input)
+
+		document.body.append(host)
+
+		const finger = { bubbles: true, pointerId: 2, pointerType: 'touch' }
+
+		const press = new PointerEvent('pointerdown', finger)
+
+		grip.dispatchEvent(press)
+
+		host.dispatchEvent(new PointerEvent('gotpointercapture', finger))
+
+		host.dispatchEvent(new PointerEvent('pointerup', finger))
+
+		input.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+
+		host.remove()
+
+		expect(lastInputEvent().event).toBe(press)
+	})
+
+	it('records a click that a phone moved onto an item in the element of the press', () => {
+		// A tap beside the items presses the frame around them. The finger has
+		// an implicit capture on the frame, so its release stays there. The
+		// click that the phone moves onto an item is a different input.
+		const frame = document.createElement('div')
+
+		const item = document.createElement('button')
+
+		frame.append(item)
+
+		document.body.append(frame)
+
+		const finger = { bubbles: true, pointerId: 2, pointerType: 'touch' }
+
+		frame.dispatchEvent(new PointerEvent('pointerdown', finger))
+
+		frame.dispatchEvent(new PointerEvent('gotpointercapture', finger))
+
+		frame.dispatchEvent(new PointerEvent('pointerup', finger))
+
+		const moved = new MouseEvent('click', { bubbles: true, detail: 1 })
+
+		item.dispatchEvent(moved)
+
+		frame.remove()
+
+		expect(lastInputEvent().event).toBe(moved)
+	})
+
 	it('keeps the press as the input of its click when the target of the press leaves', () => {
 		// A render can swap the element under the press. The click then goes to
 		// the element around it.
