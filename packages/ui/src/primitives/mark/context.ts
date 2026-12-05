@@ -60,3 +60,16 @@ export function useMarkMotionReader(): () => MarkMotion {
 		[animate, reduce, setting],
 	)
 }
+
+/**
+ * The value of `data-mark-ink` for a label of the nearest `MarkScope`: the id
+ * of the scope. A host gives it to the label of each item whose ink changes on
+ * the mark, so that the ink of the label splits at the edge of a mark of the
+ * scope that travels across it (`splitInk`). Outside a `MarkScope`, no label
+ * splits, so it gives `undefined`.
+ *
+ * @internal
+ */
+export function useMarkInk(): string | undefined {
+	return useMarkScope().state.ink
+}
