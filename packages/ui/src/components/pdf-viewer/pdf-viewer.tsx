@@ -159,8 +159,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	defaultActiveHighlightId?: string
 	/**
 	 * Fires when the active region changes from inside the viewer: a click or
-	 * `Enter`/`Space` on a region, or `Escape` or a click on the page clearing it. Not fired
-	 * for a change the consumer drove through `activeHighlightId`.
+	 * `Enter`/`Space` on a region, or `Escape`, a click on the page, or a click on the active
+	 * region clearing it. Not fired for a change the consumer drove through `activeHighlightId`.
 	 *
 	 * @remarks A pointer press acts on its release, as a native button does. A press that
 	 * moves off the region before the release changes nothing (WCAG 2.5.2).
@@ -177,10 +177,10 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * @remarks It fires on the release of the press, so a press that moves off the region
 	 * before the release does not fire it.
 	 *
-	 * Distinct from {@link onActiveHighlightIdChange}, which reports *selection*:
-	 * re-pressing the active region changes nothing to select, so that callback stays silent.
-	 * Use this one when a press must do something every time. It can reveal the region's
-	 * row in a list beside the viewer, or put the caret in the field it was read from.
+	 * Distinct from {@link onActiveHighlightIdChange}, which reports *selection*: a press on
+	 * the active region clears it, so that callback receives `null`, and this one receives the
+	 * id. Use this one when each press must do something, such as reveal the row of the region
+	 * in a list beside the viewer.
 	 *
 	 * A keyboard activation arrives as a native click, so `Enter` on a region reports here too.
 	 */

@@ -15,7 +15,7 @@ import { dan, hannou, iro, ji, kasane, narabi, omote, sen, sou, ugoki } from '..
 const { cursor } = hannou
 const { text } = iro
 const { size } = ji
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex, offcanvas } = narabi
 const { bg, rail } = omote
 const { border, focus, forced, ring } = sen
@@ -341,7 +341,7 @@ export const k = defineKata({
 					'rounded-none bg-transparent dark:bg-transparent',
 					...ring.gap,
 					...mode('outline-zinc-950', 'dark:outline-white'),
-					'data-traveling:z-1',
+					travel.over,
 				],
 				/**
 				 * Fills the frame until the image of the page lands, so the tile has its final box. Only
