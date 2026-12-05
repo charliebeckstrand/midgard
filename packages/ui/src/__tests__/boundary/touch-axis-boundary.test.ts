@@ -18,6 +18,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // spells the pan of one axis. The files below are the exceptions, each with its
 // reason. A one-axis surface in the list moves to `hannou.drag` in its own
 // change, and then leaves the list.
+//
+// The press of such a surface reads its intent through `createAxisGate`, or
+// runs through `useTouchAxisPress`, so each surface keeps one press rule.
 
 // Every layer that spells Tailwind classes.
 const SCAN_ROOTS = [
@@ -43,8 +46,7 @@ const EXEMPT: Record<string, string> = {
 	'recipes/kata/signature-pad.ts': 'A signature is a stroke along both axes.',
 	'primitives/overlay/overlay.tsx':
 		'Not a drag: a modal overlay stops the pan of the page under it.',
-	'recipes/kata/color-panel.ts':
-		'The area drags along both axes. The hue and alpha tracks drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/color-panel.ts': 'The area drags along both axes.',
 	'recipes/kata/lightbox.ts':
 		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
 	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
@@ -91,6 +93,28 @@ describe('touch-axis boundary', () => {
 		expect(
 			stale,
 			`exemptions that spell no touch rule now (remove them):\n  ${stale.join('\n  ')}`,
+		).toEqual([])
+	})
+
+	it('reads the intent of a press only through createAxisGate or useTouchAxisPress', () => {
+		const found: string[] = []
+
+		for (const root of SCAN_ROOTS) {
+			walkSource(root, (path, source) => {
+				if (!/\.(?:tsx?|mts|cts)$/.test(path)) return
+
+				const rel = srcRelative(path)
+
+				if (rel === 'primitives/touch/touch-axis-intent.ts') return
+
+				// A surface that calls `axisIntent` writes its own press rule.
+				if (/\baxisIntent\(/.test(stripSourceComments(source))) found.push(rel)
+			})
+		}
+
+		expect(
+			found,
+			`files that call axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxisPress\`):\n  ${found.join('\n  ')}`,
 		).toEqual([])
 	})
 

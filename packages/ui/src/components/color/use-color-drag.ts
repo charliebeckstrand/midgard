@@ -1,17 +1,16 @@
 'use client'
 
-import {
-	type MouseEvent as ReactMouseEvent,
-	type PointerEvent as ReactPointerEvent,
-	type RefObject,
-	useCallback,
-	useState,
+import type {
+	MouseEvent as ReactMouseEvent,
+	PointerEvent as ReactPointerEvent,
+	RefObject,
 } from 'react'
-import { type DragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
+import type { DragCursor } from '../../hooks/use-drag-cursor'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxisPress } from '../../primitives/touch/use-touch-axis-press'
+import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
 
 /**
  * Pointer position within the tracked element, each axis normalized to `0-1`.
@@ -71,26 +70,31 @@ function holdPress(event: ReactMouseEvent<HTMLElement>): void {
 
 /**
  * Translates pointer drags over `ref` into normalized `0-1` positions.
- * Captures the pointer on press; drags that leave the element keep tracking.
- * Press also focuses the element, handing off to keyboard control.
- * Shared by the 2D saturation/value area and the 1D hue/alpha tracks.
+ * Shared by the 2D saturation/value area and the 1D hue/alpha tracks. The
+ * press rule is `useTouchAxisPress`: it captures the pointer on the press, so a
+ * drag that leaves the element keeps tracking.
  *
  * @param ref - The tracked element; its bounding rect normalizes pointer coordinates.
- * @param onPosition - Receives the clamped `0-1` position on press and on each tracked move.
+ * @param onPosition - Receives the clamped `0-1` position at the start of a press and on each tracked move.
  * @param disabled - When set, press is ignored and no drag begins. A disabled
  *   ancestor `<fieldset>` has the same effect (see {@link inDisabledFieldset}).
  * @param cursor - The cursor of the track at rest, which the page holds while the press holds.
+ * @param axis - The axis of a track that drags along one axis. Leave it out for
+ *   a surface that drags along both axes, such as the area.
  * @returns The {@link ColorDragHandlers} bag to spread onto `ref`'s element.
  * @remarks
- * `onPointerDown` calls `preventDefault` and focuses `ref` synchronously, so the
- * primary-button press doubles as the keyboard-focus path (WAI-ARIA slider). It
- * fires `onPosition` immediately on press, before any move. `preventScroll` stops
- * a scroll into view. A scroll moves the rect of `ref` below the pointer, so the
- * press position is off by the scroll distance. The focus comes from a pointer,
- * so `focusFromInput` gives it without a ring. Tracking persists
- * past the element's bounds via pointer capture; `lostpointercapture` is the
- * authoritative reset, covering normal release, browser-claimed gestures
- * (`pointercancel`), and node removal mid-drag. Non-primary buttons are ignored.
+ * The start of a press focuses `ref`, so the press doubles as the keyboard-focus
+ * path (WAI-ARIA slider), and reports the position where the press landed.
+ * `preventScroll` stops a scroll into view. A scroll moves the rect of `ref`
+ * below the pointer, so the press position is off by the scroll distance. The
+ * focus comes from a pointer, so `focusFromInput` gives it without a ring.
+ *
+ * A mouse press, and each press of the area, starts at once. A track with an
+ * `axis` takes the touch rule of `hannou.drag` for that axis. A press of a
+ * finger or a pen on it starts when it moves more along `axis`, past the slop
+ * of a tap. It ends with no change when it moves more along the other axis,
+ * because that swipe is the scroll of the page. A release inside the slop is a
+ * tap, which starts at the point where the press landed.
  * @internal
  */
 export function useColorDrag(
@@ -98,89 +102,37 @@ export function useColorDrag(
 	onPosition: (position: DragPosition) => void,
 	disabled: boolean,
 	cursor: DragCursor,
+	axis?: Orientation,
 ): ColorDragHandlers {
-	// The pointer that drives the drag. A palm that lands mid-drag moves nothing.
-	const [press] = useState(createPressOwner)
+	const positionAt = (point: AxisPoint): DragPosition => {
+		const rect = ref.current?.getBoundingClientRect()
 
-	const cursorHold = useDragCursorHold(cursor)
+		if (!rect || rect.width === 0 || rect.height === 0) return { x: 0, y: 0 }
 
-	const positionFromEvent = useCallback(
-		(event: ReactPointerEvent<HTMLElement>): DragPosition => {
-			const rect = ref.current?.getBoundingClientRect()
-
-			if (!rect || rect.width === 0 || rect.height === 0) return { x: 0, y: 0 }
-
-			return {
-				x: clamp((event.clientX - rect.left) / rect.width, 0, 1),
-				y: clamp((event.clientY - rect.top) / rect.height, 0, 1),
-			}
-		},
-		[ref],
-	)
-
-	const onPointerDown = useCallback(
-		(event: ReactPointerEvent<HTMLElement>) => {
-			if (disabled || inDisabledFieldset(event.currentTarget) || !press.claim(event)) return
-
-			holdTextSelection(event)
-
-			event.preventDefault()
-
-			focusFromInput(ref.current, { preventScroll: true })
-			event.currentTarget.setPointerCapture(event.pointerId)
-
-			cursorHold.start()
-
-			onPosition(positionFromEvent(event))
-		},
-		[disabled, press, onPosition, positionFromEvent, ref, cursorHold],
-	)
-
-	const onPointerMove = useCallback(
-		(event: ReactPointerEvent<HTMLElement>) => {
-			if (!press.owns(event)) return
-
-			onPosition(positionFromEvent(event))
-		},
-		[press, onPosition, positionFromEvent],
-	)
-
-	const endDrag = useCallback(
-		(event: ReactPointerEvent<HTMLElement>) => {
-			// The release of another pointer does not end the drag.
-			if (!press.owns(event)) return
-
-			press.release()
-
-			cursorHold.end()
-
-			if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-				event.currentTarget.releasePointerCapture(event.pointerId)
-			}
-		},
-		[press, cursorHold],
-	)
-
-	// `lostpointercapture` fires on every capture end: normal release,
-	// `pointercancel` (browser-claimed gesture), or node removal. It is the
-	// authoritative reset for the drag.
-	const onLostPointerCapture = useCallback(
-		(event: ReactPointerEvent<HTMLElement>) => {
-			if (!press.owns(event)) return
-
-			press.release()
-
-			cursorHold.end()
-		},
-		[press, cursorHold],
-	)
-
-	return {
-		onMouseDown: holdPress,
-		onPointerDown,
-		onPointerMove,
-		onPointerUp: endDrag,
-		onPointerCancel: endDrag,
-		onLostPointerCapture,
+		return {
+			x: clamp((point.x - rect.left) / rect.width, 0, 1),
+			y: clamp((point.y - rect.top) / rect.height, 0, 1),
+		}
 	}
+
+	const press = useTouchAxisPress({
+		orientation: axis,
+		disabled,
+		cursor,
+		onStart: (point) => {
+			focusFromInput(ref.current, { preventScroll: true })
+
+			onPosition(positionAt(point))
+
+			return true
+		},
+		onMove: (point) => onPosition(positionAt(point)),
+	})
+
+	// A disabled ancestor fieldset is read when the press occurs, as `:disabled` is.
+	const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+		if (!inDisabledFieldset(event.currentTarget)) press.onPointerDown(event)
+	}
+
+	return { ...press, onMouseDown: holdPress, onPointerDown }
 }
