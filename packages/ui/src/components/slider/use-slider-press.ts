@@ -57,7 +57,9 @@ export type SliderPressActions = {
  *
  * @param options.trackRef - The track that the pointer maps onto.
  * @param options.thumbRef - The thumb of a slider whose thumb stays inside the
- *   track. Without it, the thumb centers on its value.
+ *   track. Without it, the thumb centers on its value. A press on this thumb
+ *   takes it where it landed, as a native thumb does: the value does not jump,
+ *   and the drag keeps the point of the thumb under the pointer.
  * @returns Pointer handlers to spread on the root of the slider.
  * @internal
  */
@@ -75,6 +77,10 @@ export function useSliderPress(
 	// for the whole gesture.
 	const rtlRef = useRef(false)
 
+	// The distance from the center of the thumb to the point where the press
+	// took it, or 0 for a press on the track.
+	const grabRef = useRef(0)
+
 	const ratioAt = ({ x }: AxisPoint) => {
 		const track = trackRef.current
 
@@ -82,7 +88,16 @@ export function useSliderPress(
 
 		const inset = (thumbRef?.current?.offsetWidth ?? 0) / 2
 
-		return trackRatio(x, track.getBoundingClientRect(), rtlRef.current, inset)
+		return trackRatio(x - grabRef.current, track.getBoundingClientRect(), rtlRef.current, inset)
+	}
+
+	/** The distance from the center of the thumb to `point`, or 0 when `point` is off the thumb. */
+	const thumbGrab = ({ x, y }: AxisPoint) => {
+		const box = thumbRef?.current?.getBoundingClientRect()
+
+		if (!box || x < box.left || x > box.right || y < box.top || y > box.bottom) return 0
+
+		return x - (box.left + box.width / 2)
 	}
 
 	const press = useTouchAxisPress({
@@ -90,6 +105,8 @@ export function useSliderPress(
 		disabled,
 		cursor: 'pointer',
 		onStart: (point, start) => {
+			grabRef.current = thumbGrab(point)
+
 			// A read-only press sets the keyboard focus, as on a live slider, and
 			// then ends.
 			if (readOnly) {

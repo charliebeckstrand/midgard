@@ -83,7 +83,7 @@ describe('Slider', () => {
 
 		expect(el).toHaveAttribute('aria-valuetext', `${shown} units`)
 
-		expect(getSlot(container, 'control').style.getPropertyValue('--slider-value')).toBe(
+		expect(getSlot(container, 'slider-control').style.getPropertyValue('--slider-value')).toBe(
 			`${(shown / max) * 100}%`,
 		)
 	})
@@ -152,7 +152,7 @@ describe('Slider', () => {
 	it('merges caller-supplied inline style with the slider --slider-value var on the host', () => {
 		const { container } = renderUI(<Slider defaultValue={25} style={{ width: '300px' }} />)
 
-		const host = getSlot(container, 'control')
+		const host = getSlot(container, 'slider-control')
 
 		expect(host.style.width).toBe('300px')
 
@@ -168,7 +168,7 @@ describe('Slider', () => {
 			<Slider ref={ref} className="w-40" aria-label="Volume" onPointerDown={onPointerDown} />,
 		)
 
-		const host = getSlot(container, 'control')
+		const host = getSlot(container, 'slider-control')
 
 		const input = getSlot<HTMLInputElement>(container, 'slider')
 

@@ -23,7 +23,9 @@ export const k = defineKata(
 			// The thumb drags along the track, so a finger keeps the pan along the
 			// block axis: a vertical swipe on the slider scrolls the page.
 			...drag.horizontal,
+			// The host dims with the input, also in a disabled `<fieldset>`.
 			disabled.base,
+			disabled.host,
 			dan.space.slider.y,
 		],
 		slots: {
@@ -34,7 +36,8 @@ export const k = defineKata(
 			 * range of Chromium moves its value on the touch-down of a swipe that
 			 * scrolls the page.
 			 */
-			input: 'peer absolute inset-0 size-full appearance-none opacity-0 pointer-events-none',
+			input:
+				'peer absolute inset-0 size-full appearance-none opacity-0 outline-none pointer-events-none',
 			// The track is in the flow, so the content box of the host is the track.
 			track: 'relative block w-full',
 			// A native range runs from the inline start, so the fill does too.

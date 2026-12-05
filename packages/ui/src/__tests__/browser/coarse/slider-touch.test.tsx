@@ -15,7 +15,7 @@ import { frames, getSlot, renderUI, screen } from '../../helpers'
  * reads `touch-action`, and can cancel the pointer.
  */
 describe('Slider with a finger (real browser)', () => {
-	const HOST = '[data-slot="control"]'
+	const HOST = '[data-slot="slider-control"]'
 
 	function renderInScroller(props: Parameters<typeof Slider>[0] = {}) {
 		const onValueChange = vi.fn()

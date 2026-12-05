@@ -317,7 +317,7 @@ describe('controls at the first paint (real browser)', () => {
 		// The host is the scope, and its content box is the track.
 		const container = mountMarkup(<Slider aria-label="Volume" size="lg" defaultValue={50} />)
 
-		const { paddingTop, paddingBottom } = getComputedStyle(getSlot(container, 'control'))
+		const { paddingTop, paddingBottom } = getComputedStyle(getSlot(container, 'slider-control'))
 
 		expect(paddingTop).toBe('20px')
 

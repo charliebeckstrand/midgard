@@ -29,11 +29,7 @@ import { holdRoot } from './helpers/root-state'
  * pseudo-element inherits the step of its element. A case of a computed value has a case of the
  * oracle step for the same row, so a wrong step or chain in a table shows in the oracle case.
  *
- * No case holds the thumb of the native slider. `getComputedStyle(input, '::-webkit-slider-thumb')`
- * gives the values of the input, not of the thumb. The thumb also does not change the layout of
- * the input: with `appearance: none`, the box height and the `scrollHeight` of the input are the
- * padding and the track at each step. Thus a change to the thumb shows in no case. The track has a
- * case in `density-scope.test.tsx`, which reads it as the content box of the input.
+ * The track and the thumb of `Slider` have a case in `density-scope.test.tsx`.
  *
  * Each block sets its width, because the dialog inset reads the `max-sm` breakpoint. The block of
  * the dialog from `sm` up sets a desktop width, and each other block a phone width. No other case

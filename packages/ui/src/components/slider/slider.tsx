@@ -1,7 +1,13 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type CSSProperties, useRef } from 'react'
+import {
+	type ComponentProps,
+	type CSSProperties,
+	type PointerEvent,
+	type PointerEventHandler,
+	useRef,
+} from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -86,6 +92,16 @@ type SliderBaseProps = SliderVariants & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/** Fires on a press on the slider. The host takes the pointer, so the event comes from the host. */
+	onPointerDown?: PointerEventHandler<HTMLSpanElement>
+	/** Fires on a move of the pointer over the slider, and of a press that the slider holds. */
+	onPointerMove?: PointerEventHandler<HTMLSpanElement>
+	/** Fires on the release of a press. */
+	onPointerUp?: PointerEventHandler<HTMLSpanElement>
+	/** Fires when the browser cancels a press, such as for the scroll of the page. */
+	onPointerCancel?: PointerEventHandler<HTMLSpanElement>
+	/** Fires when the host loses the capture of a press. */
+	onLostPointerCapture?: PointerEventHandler<HTMLSpanElement>
 }
 
 /** Props for {@link Slider}: the controllable value triad, `min`/`max`/`step` bounds, `getValueText` for assistive tech, plus `size`/`color` variants atop native range-`<input>` attributes. */
@@ -102,6 +118,11 @@ export type SliderProps = SliderBaseProps &
 		| 'size'
 		| 'color'
 		| 'readOnly'
+		| 'onPointerDown'
+		| 'onPointerMove'
+		| 'onPointerUp'
+		| 'onPointerCancel'
+		| 'onLostPointerCapture'
 	>
 
 /**
@@ -121,8 +142,10 @@ export type SliderProps = SliderBaseProps &
  * the value at once, and a finger moves it only on a swipe along the track or
  * on a tap, so a vertical swipe scrolls the page. A pointer writes the value
  * through the input, so its `input` events fire for each move, and one `change`
- * event fires at the release. `className`, `style`, and the pointer handlers go
- * on the host; the ref and each other prop go on the input.
+ * event fires at the release. `className`, `style`, `hidden`, and the pointer
+ * handlers go on the host; the ref and each other prop go on the input. The
+ * input takes no pointer, so a mouse, touch, or click handler on it gets only
+ * the events that reach the input another way, such as the click of its label.
  *
  * `defaultValue` falls back to `min` (an uncontrolled slider with no default
  * sits at the low end). A value off the step grid or out of `[min, max]` shows
@@ -145,6 +168,7 @@ export function Slider({
 	color,
 	className,
 	style,
+	hidden,
 	id,
 	disabled,
 	readOnly,
@@ -244,18 +268,24 @@ export function Slider({
 		},
 	})
 
+	// A disabled `<fieldset>` disables the input with no prop, so the press reads the input too.
+	const pressUnlessDisabled = (event: PointerEvent<HTMLSpanElement>) => {
+		if (!inputRef.current?.matches(':disabled')) pointer.onPointerDown(event)
+	}
+
 	const slots = k({ color })
 
 	return (
 		<span
-			data-slot="control"
+			data-slot="slider-control"
 			data-density={size}
 			data-disabled={dataAttr(controlProps.disabled)}
+			hidden={hidden}
 			className={cn(slots.base, className)}
 			style={{ ...style, '--slider-value': `${percent}%` } as CSSProperties}
 			// The press runs after each consumer handler, also one that cancels the
 			// event, so each press keeps exactly one end.
-			onPointerDown={composeEventHandlers(onPointerDown, pointer.onPointerDown, ungated)}
+			onPointerDown={composeEventHandlers(onPointerDown, pressUnlessDisabled, ungated)}
 			onPointerMove={composeEventHandlers(onPointerMove, pointer.onPointerMove, ungated)}
 			onPointerUp={composeEventHandlers(onPointerUp, pointer.onPointerUp, ungated)}
 			onPointerCancel={composeEventHandlers(onPointerCancel, pointer.onPointerCancel, ungated)}

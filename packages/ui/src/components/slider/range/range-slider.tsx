@@ -159,10 +159,10 @@ const ungated = { checkForDefaultPrevented: false }
  * A mouse press moves the nearest thumb to the pointer at once. A finger or a pen waits for
  * the intent of the press. A press that moves more along the track than across it, past the
  * slop of a tap, drags the thumb nearest to where it landed. A tap moves the thumb nearest to
- * the release, on the release. A swipe along the block axis scrolls the page, from each part of
+ * where it landed, on the release. A swipe along the block axis scrolls the page, from each part of
  * the slider, and moves no thumb.
  *
- * The track mirrors in a right-to-left layout, as the native input of `Slider` does. The start
+ * The track mirrors in a right-to-left layout, as the track of `Slider` does. The start
  * thumb is then on the right, and a pointer press reads the value from the right edge.
  * `ArrowLeft` steps a thumb up, and `ArrowRight` steps it down.
  *

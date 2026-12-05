@@ -13,7 +13,7 @@ import { press } from './helpers/drag'
  * The drag of a finger is in `coarse/slider-touch.test.tsx`.
  */
 describe('Slider with a mouse (real browser)', () => {
-	const HOST = '[data-slot="control"]'
+	const HOST = '[data-slot="slider-control"]'
 
 	function renderSlider(props: Parameters<typeof Slider>[0] = {}) {
 		const onValueChange = vi.fn()
@@ -34,7 +34,7 @@ describe('Slider with a mouse (real browser)', () => {
 
 		const thumb = getSlot(container, 'slider-thumb')
 
-		const host = getSlot(container, 'control')
+		const host = getSlot(container, 'slider-control')
 
 		return { onValueChange, input, thumb, host }
 	}
@@ -142,6 +142,51 @@ describe('Slider with a mouse (real browser)', () => {
 		expect(input.value).toBe('500')
 
 		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	it('keeps the value on a press on the thumb away from its center, and drags from that point', async () => {
+		const { input, thumb, host, onValueChange } = renderSlider()
+
+		const box = thumb.getBoundingClientRect()
+
+		const hostBox = host.getBoundingClientRect()
+
+		// A point on the thumb, right of its center.
+		const at = { x: box.right - 2 - hostBox.left, y: hostBox.height / 2 }
+
+		await press(HOST, { x: at.x / hostBox.width, y: 0.5 })
+
+		expect(input.value).toBe('500')
+
+		const before = centerX(thumb)
+
+		await userEvent.hover(host, { position: { x: at.x + 40, y: at.y } })
+
+		await commands.releasePointer()
+
+		expect(centerX(thumb) - before).toBeGreaterThan(39)
+
+		expect(centerX(thumb) - before).toBeLessThan(41)
+
+		expect(onValueChange).toHaveBeenCalled()
+	})
+
+	it('takes no press inside a disabled fieldset', async () => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<fieldset disabled style={{ width: 400 }}>
+				<Slider aria-label="Volume" defaultValue={50} onValueChange={onValueChange} />
+			</fieldset>,
+		)
+
+		await press(HOST, { x: 0.9, y: 0.5 })
+
+		await commands.releasePointer()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(getComputedStyle(getSlot(container, 'slider-control')).opacity).toBe('0.5')
 	})
 
 	it('takes no press while disabled', async () => {
