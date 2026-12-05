@@ -1779,10 +1779,6 @@
 		"defaultMessage": "Select a PNG or JPEG image.",
 		"description": "Text of a demo in the docs, in components/file-upload/rejected-files.tsx."
 	},
-	"docs.demo.2b065c7c9ce4": {
-		"defaultMessage": "Today",
-		"description": "Text of a demo in the docs, in primitives/mark/shapes.tsx."
-	},
 	"docs.demo.2b3841c97ea3": {
 		"defaultMessage": "Value: Empty",
 		"description": "Text of a demo in the docs as subtitle, in modules/chart/select-a-category.tsx, modules/grid/events/cell-range.tsx, modules/map/select-a-state.tsx."
@@ -2602,10 +2598,6 @@
 	"docs.demo.58eb9032e3bb": {
 		"defaultMessage": "Left",
 		"description": "Text of a demo in the docs as label, in modules/chart/data.ts, structure/split/playground.tsx."
-	},
-	"docs.demo.5937f41141b7": {
-		"defaultMessage": "Delivery day",
-		"description": "Text of a demo in the docs as aria-label, in primitives/mark/shapes.tsx."
 	},
 	"docs.demo.5985039f106d": {
 		"defaultMessage": "Team",
@@ -4675,10 +4667,6 @@
 		"defaultMessage": "Fullscreen",
 		"description": "Text of a demo in the docs as label, in components/context-menu/playground.tsx, providers/glass/context-menu.tsx."
 	},
-	"docs.demo.c48feac97ede": {
-		"defaultMessage": "By 6:00 PM",
-		"description": "Text of a demo in the docs, in primitives/mark/shapes.tsx."
-	},
 	"docs.demo.c4b7330bd91e": {
 		"defaultMessage": "Revenue",
 		"description": "Text of a demo in the docs as label, title, yName, in components/stat/dashboard-grid.tsx, components/stat/playground.tsx, modules/chart/area/animated.tsx and 26 more."
@@ -4899,10 +4887,6 @@
 		"defaultMessage": "Book a pickup for the Denver order.",
 		"description": "Text of a demo in the docs as content, in modules/chat/actions/book-a-pickup.tsx."
 	},
-	"docs.demo.cff7bafe7476": {
-		"defaultMessage": "Any day",
-		"description": "Text of a demo in the docs, in primitives/mark/shapes.tsx."
-	},
 	"docs.demo.d00a994d3394": {
 		"defaultMessage": "Track the tasks of the project. Upgrade to the Pro plan to open reports.",
 		"description": "Text of a demo in the docs, in components/tabs/disabled-tab.tsx."
@@ -4957,7 +4941,7 @@
 	},
 	"docs.demo.d3a008ef1335": {
 		"defaultMessage": "Region",
-		"description": "Text of a demo in the docs as label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx."
+		"description": "Text of a demo in the docs as aria-label, label, title, in modules/dashboard/data.ts, modules/dashboard/widgets.tsx, modules/grid/groups/data.tsx and 1 more."
 	},
 	"docs.demo.d3dfd8587d68": {
 		"defaultMessage": "Single sign-on and a support contact",
