@@ -89,8 +89,17 @@ minimumReleaseAgeExclude:
 # (`Hold` of `ui/primitives/mount`). An overlay in an App Router route lost its state in the
 # same way when the reader came back to the route. The patch keeps the node and attaches it
 # again. `overlay-activity-hold.test.tsx` fails without the patch. tms-ui has a copy of this
-# patch, and the two copies must stay the same. Remove the patch when upstream is safe under
-# `<Activity>`.
+# part of the patch, and the two copies must stay the same. Remove this part when upstream is
+# safe under `<Activity>`.
+#
+# A modal `FloatingFocusManager` puts a focus guard at each edge of the surface. When Tab
+# focuses a guard, the guard moves the focus to the other end of the surface in the next
+# animation frame. A second Tab before that frame started from the guard and left the
+# surface: a held Tab or two quick presses on a busy page got out of the Settings dialog. The
+# patch moves the focus in the keystroke that focused the guard (`sync: true`). The non-modal
+# branch of the same handlers already moves the focus at once. `trap-corpus.test.tsx` holds
+# the frames while it presses Tab two times, and fails without the patch. Remove this part
+# when upstream moves the focus of a guard at once.
 #
 # React Router reloads the page when a route module fails to import. Thus a tab that a deploy
 # left on deleted chunks gets the new build. It also reloaded the page for a failed prefetch.
