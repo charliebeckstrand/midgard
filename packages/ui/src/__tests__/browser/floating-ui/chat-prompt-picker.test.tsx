@@ -80,6 +80,28 @@ describe('the picker of a chat prompt (real browser)', () => {
 		expect(citations()).toBe('')
 	})
 
+	// The roved row is `data-active`, and the cursor mark of the list is the
+	// only paint of its wash and its outline.
+	it('marks the roved row with one cursor mark', async () => {
+		renderUI(<Composer />)
+
+		await userEvent.click(textarea())
+
+		await userEvent.keyboard('Ask @')
+
+		const list = await screen.findByRole('listbox')
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() =>
+			expect(
+				list.querySelector('[role="option"][data-active] > [data-slot="mark"]'),
+			).not.toBeNull(),
+		)
+
+		expect(list.querySelectorAll('[data-slot="mark"]')).toHaveLength(1)
+	})
+
 	it('brings the citation back on a redo of the choice', async () => {
 		renderUI(<Composer />)
 

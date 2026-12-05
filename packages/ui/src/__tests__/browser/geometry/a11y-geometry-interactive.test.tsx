@@ -50,12 +50,20 @@ describe('a11y geometry (axe): interactive', () => {
 describe('a11y geometry (axe): roved item descriptions', () => {
 	it.each(rows(roved))(
 		'%s description meets contrast while roved',
-		async (_name, { element, descriptionSlot: slot }) => {
+		async (_name, { element, descriptionSlot: slot, roves }) => {
 			renderUI(element)
 
-			const item = present(document.querySelector('[role="option"], [role="menuitem"]'), 'an item')
+			const item = present(
+				document.querySelector<HTMLElement>('[role="option"], [role="menuitem"]'),
+				'an item',
+			)
 
-			item.setAttribute('data-active', 'true')
+			if (roves === 'focus') item.focus()
+			else {
+				item.setAttribute('data-active', '')
+
+				await expect.poll(() => item.querySelector('[data-slot="mark"]')).not.toBeNull()
+			}
 
 			const description = present(
 				item.querySelector(`[data-slot="${slot}"]`),

@@ -1,5 +1,5 @@
 import { defineKata, mode } from '../../core/recipe'
-import { kasane, sen, sou, ugoki } from '../kiso'
+import { hannou, kasane, sen, sou, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
@@ -17,6 +17,19 @@ export const k = defineKata(
 			 * page, over each surface (`sou.focus`), and takes no pointer.
 			 */
 			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],
+			/**
+			 * The cursor of a list that roves with `data-active` (`useMarkCursor`):
+			 * the wash and the outline of the roved row, which travel to the next
+			 * active row. It fills the row under its content (`hannou.active`).
+			 * Forced colors give the row the `Highlight` pair, so the mark hides
+			 * there.
+			 */
+			cursor: [
+				'pointer-events-none absolute inset-0 -z-1 rounded-[inherit]',
+				hannou.tint.cursor,
+				sen.focus.cursor.mark,
+				'forced-colors:hidden',
+			],
 		},
 	},
 	{

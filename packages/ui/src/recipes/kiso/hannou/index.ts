@@ -26,7 +26,7 @@ export const hannou = {
 	press,
 	/** Hover/focus tint and its forms. */
 	tint,
-	/** Roved-item wash: `data-active` background at the intensity of `tint.base`, for the roved row of the `item` group. */
+	/** The roved row of the `item` group: each row is positioned for the cursor mark, and the roved row (`data-active`) takes the forced-colors pair. */
 	active,
 	/** Foreground (text-color) feedback on hover / disabled / current / open / expanded. */
 	fg,
