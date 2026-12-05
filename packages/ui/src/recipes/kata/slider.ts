@@ -17,7 +17,9 @@ export const k = defineKata(
 		 * is set inline.
 		 */
 		base: [
-			'group/slider relative block w-full',
+			// The host isolates the layer of the input, so the input is above only
+			// the parts of the slider.
+			'group/slider relative isolate block w-full',
 			...cursor,
 			'select-none',
 			// The thumb drags along the track, so a finger keeps the pan along the
@@ -31,13 +33,13 @@ export const k = defineKata(
 		slots: {
 			/**
 			 * The native range input. It takes the keys, the focus, the form value,
-			 * and the semantics, and it covers the host, so a screen reader finds it
-			 * where the slider is. The host takes each pointer, because the native
+			 * and the semantics. It covers the host above the track and the thumb,
+			 * so a screen reader and a hit test find it where the slider is. The host takes each pointer, because the native
 			 * range of Chromium moves its value on the touch-down of a swipe that
 			 * scrolls the page.
 			 */
 			input:
-				'peer absolute inset-0 size-full appearance-none opacity-0 outline-none pointer-events-none',
+				'peer absolute inset-0 z-1 size-full appearance-none opacity-0 outline-none pointer-events-none',
 			// The track is in the flow, so the content box of the host is the track.
 			track: 'relative block w-full',
 			// A native range runs from the inline start, so the fill does too.
