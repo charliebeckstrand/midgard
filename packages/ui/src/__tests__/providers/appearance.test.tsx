@@ -579,7 +579,7 @@ describe('AppearanceSettings', () => {
 			'Default',
 			'Halo',
 			'Emerald',
-			'Sky',
+			'Violet',
 			'Rose',
 			'Stone',
 		])
@@ -603,9 +603,9 @@ describe('AppearanceSettings', () => {
 
 		expect(root.style.getPropertyValue('--focus-500')).toBe('#e11d48')
 
-		writeChoice(FOCUS, 'sky')
+		writeChoice(FOCUS, 'violet')
 
-		expect(root).toHaveClass('focus-sky')
+		expect(root).toHaveClass('focus-violet')
 
 		expect(root.style.getPropertyValue('--focus-600')).toBe('')
 

@@ -6,7 +6,7 @@ import { focusModes } from './modes.ts'
 
 /**
  * A color of the focus ring that an app gives: `'halo'`, the name of a preset
- * (`'emerald'`, `'sky'`, `'rose'`, or `'stone'`), or a CSS color,
+ * (`'emerald'`, `'violet'`, `'rose'`, or `'stone'`), or a CSS color,
  * such as `'red'`, `'#e11d48'`, or `'oklch(0.6 0.2 20)'`. A preset name wins
  * over a CSS color of the same name. A CSS color paints the ring on light and
  * on dark, so the app keeps its contrast (WCAG 1.4.11).

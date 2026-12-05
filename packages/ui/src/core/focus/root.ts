@@ -21,7 +21,7 @@ export const FOCUS_DEFAULT: FocusColors = { hue: 'blue', light: 600, dark: 500 }
  */
 export const FOCUS_PRESETS = {
 	emerald: { hue: 'emerald', light: 600, dark: 500 },
-	sky: { hue: 'sky', light: 600, dark: 500 },
+	violet: { hue: 'violet', light: 600, dark: 500 },
 	rose: { hue: 'rose', light: 600, dark: 500 },
 	stone: { hue: 'stone', light: 600, dark: 400 },
 } as const satisfies Record<string, FocusColors>

@@ -72,10 +72,10 @@ const modeMessages = defineMessages({
 		defaultMessage: 'Emerald',
 		description: 'A Focus setting: the focus ring is emerald.',
 	},
-	focusSky: {
-		id: 'ui.settings.mark.focus.sky',
-		defaultMessage: 'Sky',
-		description: 'A Focus setting: the focus ring is sky.',
+	focusViolet: {
+		id: 'ui.settings.mark.focus.violet',
+		defaultMessage: 'Violet',
+		description: 'A Focus setting: the focus ring is violet.',
 	},
 	focusRose: {
 		id: 'ui.settings.mark.focus.rose',
@@ -203,7 +203,7 @@ export type FocusMode = FocusTone
 /** The name of each preset of the focus ring. */
 const presetMessages: Record<FocusPreset, MessageDescriptor> = {
 	emerald: modeMessages.focusEmerald,
-	sky: modeMessages.focusSky,
+	violet: modeMessages.focusViolet,
 	rose: modeMessages.focusRose,
 	stone: modeMessages.focusStone,
 }

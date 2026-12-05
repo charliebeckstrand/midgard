@@ -2283,13 +2283,13 @@
 		"defaultMessage": "Rose",
 		"description": "A Focus setting: the focus ring is rose."
 	},
-	"ui.settings.mark.focus.sky": {
-		"defaultMessage": "Sky",
-		"description": "A Focus setting: the focus ring is sky."
-	},
 	"ui.settings.mark.focus.stone": {
 		"defaultMessage": "Stone",
 		"description": "A Focus setting: the focus ring is stone."
+	},
+	"ui.settings.mark.focus.violet": {
+		"defaultMessage": "Violet",
+		"description": "A Focus setting: the focus ring is violet."
 	},
 	"ui.settings.mark.motion": {
 		"defaultMessage": "Animate",
