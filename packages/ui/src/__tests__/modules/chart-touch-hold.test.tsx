@@ -4,6 +4,7 @@ import { TOUCH_CONTEXT_MENU_DELAY } from '../../components/menu/use-menu-touch-h
 import { BarChart, ChoroplethChart, DonutChart, HeatmapChart } from '../../modules/chart'
 import { MapPlat } from '../../modules/map'
 import { TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
+import { k } from '../../recipes/kata/chart'
 import { bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { type FakeClock, it, onFakeClock } from '../helpers/fake-clock'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
@@ -157,10 +158,8 @@ describe('a touch hold on a chart', () => {
 			measure(track)
 
 			// A drag along the bar scrubs, and a drag across it scrolls the page.
-			expect(track.className).toMatch(
-				track.getAttribute('aria-orientation') === 'horizontal'
-					? /touch-pan-y/
-					: /@sm:\[touch-action:pan-x\]/,
+			expect(track).toHaveClass(
+				...(track.getAttribute('aria-orientation') === 'horizontal' ? k.drag.flat : k.drag.sm),
 			)
 
 			fireEvent.pointerDown(track, { ...touch, clientX: 120, clientY: 40 })
@@ -178,6 +177,106 @@ describe('a touch hold on a chart', () => {
 
 			expect(track).toHaveAttribute('aria-valuenow', '0')
 		}
+	})
+
+	// The one-axis touch rule: the press reads at once, and the reading follows the
+	// finger only once it drags along the bar. A swipe across the bar is the pan
+	// of the page, so the reading ends.
+	it('scrubs the range legend only along the bar, past the slop of a tap', () => {
+		const { container } = renderUI(
+			<HeatmapChart
+				aria-label="Commits"
+				width={400}
+				data={[
+					{ day: 'Mon', hour: '9', commits: 0 },
+					{ day: 'Tue', hour: '9', commits: 10 },
+				]}
+				series={[{ xKey: 'hour', yKey: 'day', colorKey: 'commits', colorRange: ['#fff', '#000'] }]}
+			/>,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		measure(track)
+
+		// A bar 160 px long over 0 to 10: one value for each 16 px.
+		const at = (clientX: number, clientY = 40) => ({ ...touch, clientX, clientY })
+
+		fireEvent.pointerDown(track, at(80))
+
+		expect(track).toHaveAttribute('aria-valuenow', '5')
+
+		// Inside the slop of a tap, the reading stays.
+		fireEvent.pointerMove(track, at(88))
+
+		expect(track).toHaveAttribute('aria-valuenow', '5')
+
+		// Past it, along the bar, the reading follows the finger.
+		fireEvent.pointerMove(track, at(96))
+
+		expect(track).toHaveAttribute('aria-valuenow', '6')
+
+		fireEvent.pointerMove(track, at(88))
+
+		expect(track).toHaveAttribute('aria-valuenow', '5.5')
+
+		fireEvent.pointerUp(track, touch)
+
+		fireEvent.pointerDown(track, at(80))
+
+		// A swipe across the bar ends the reading, and a later move reads nothing.
+		fireEvent.pointerMove(track, at(82, 60))
+
+		expect(track).toHaveAttribute('aria-valuenow', '0')
+
+		fireEvent.pointerMove(track, at(120, 60))
+
+		expect(track).toHaveAttribute('aria-valuenow', '0')
+	})
+
+	// The press follows one pointer. The lift of a second finger, or the touch of
+	// a palm while a pen presses, does not end it or take it.
+	it('keeps the press of the range legend through the events of another pointer', () => {
+		const { container } = renderUI(
+			<HeatmapChart
+				aria-label="Commits"
+				width={400}
+				data={[
+					{ day: 'Mon', hour: '9', commits: 0 },
+					{ day: 'Tue', hour: '9', commits: 10 },
+				]}
+				series={[{ xKey: 'hour', yKey: 'day', colorKey: 'commits', colorRange: ['#fff', '#000'] }]}
+			/>,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		measure(track)
+
+		const pen = { pointerType: 'pen', isPrimary: true, pointerId: 1, clientY: 40 }
+
+		const palm = { pointerType: 'touch', isPrimary: true, pointerId: 2, clientY: 40 }
+
+		fireEvent.pointerDown(track, { ...pen, clientX: 80 })
+
+		fireEvent.pointerDown(track, { ...palm, clientX: 20 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '5')
+
+		fireEvent.pointerUp(track, palm)
+
+		fireEvent.pointerLeave(track, palm)
+
+		fireEvent.pointerMove(track, { ...pen, clientX: 96 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '6')
+
+		// The lift of the pen ends its press, and a new press of the palm reads.
+		fireEvent.pointerUp(track, pen)
+
+		fireEvent.pointerDown(track, { ...palm, clientX: 32 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '2')
 	})
 
 	/** Holds a touch still on the element past the tap window, then lifts it. */

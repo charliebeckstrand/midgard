@@ -47,12 +47,8 @@ const EXEMPT: Record<string, string> = {
 	'primitives/overlay/overlay.tsx':
 		'Not a drag: a modal overlay stops the pan of the page under it.',
 	'recipes/kata/color-panel.ts': 'The area drags along both axes.',
-	'recipes/kata/lightbox.ts':
-		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
+	'recipes/kata/lightbox.ts': 'The stage pans a zoomed photo along both axes.',
 	'recipes/kata/dashboard.ts': 'The resize corner of a tile drags along both axes.',
-	'modules/chart/engine/chart-legend/range-legend.tsx':
-		'The track turns with a container query, so it writes the pan of each layout: moves to `hannou.drag` with a variant.',
-	'docs/app/index-rail/index-rail.tsx': 'The rail scrubs along one axis: moves to `hannou.drag`.',
 }
 
 describe('touch-axis boundary', () => {
@@ -114,5 +110,10 @@ describe('touch-axis boundary', () => {
 		expect(hannou.drag.horizontal).toEqual(['touch-pan-y', 'touch-pinch-zoom'])
 
 		expect(hannou.drag.vertical).toEqual(['touch-pan-x', 'touch-pinch-zoom'])
+
+		expect(hannou.drag.standing).toEqual({
+			sm: [...hannou.drag.horizontal, '@sm:[touch-action:pan-x_pinch-zoom]'],
+			lg: [...hannou.drag.horizontal, '@lg:[touch-action:pan-x_pinch-zoom]'],
+		})
 	})
 })

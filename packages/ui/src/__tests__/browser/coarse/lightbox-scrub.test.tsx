@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { renderUI, screen } from '../../helpers'
+import { frames, renderUI, screen } from '../../helpers'
 import { centerAlt, fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 
 /**
- * A scrub of the row of thumbnails of a `Lightbox` with a finger. The row takes
- * each touch, so the browser does not pan the row and cancel the pointer, and
- * the scrub follows the finger past the thumbnails that do not fit. The mouse
- * half is in `browser/lightbox-scrub.test.tsx`.
+ * A scrub of the row of thumbnails of a `Lightbox` with a finger. The row keeps
+ * only the pans across the line (`hannou.drag.horizontal`), so the browser does
+ * not pan the row and cancel the pointer, and the scrub follows the finger past
+ * the thumbnails that do not fit. A swipe across the row scrubs nothing. The
+ * mouse half is in `browser/lightbox-scrub.test.tsx`.
  *
  * Rides the coarse instance because only a real touch through the input
  * pipeline of the browser reads `touch-action` and can start a pan.
@@ -62,5 +63,85 @@ describe('Lightbox thumbnail scrub with a finger (real browser)', () => {
 		])
 
 		await expect.poll(centerAlt).toBe(photos[end]?.alt)
+	})
+
+	it('shows no other photo on a swipe across the row', async () => {
+		const photos = fieldPhotos(
+			Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`),
+		)
+
+		renderUI(<Gallery photos={photos} thumbnails />)
+
+		await userEvent.click(screen.getByRole('button', { name: photos[0]?.alt }))
+
+		await expect.poll(() => document.querySelector(ROW)).not.toBeNull()
+
+		const row = thumbnailRow()
+
+		const box = row.getBoundingClientRect()
+
+		const along = (index: number) => {
+			const rect = rowThumbnail(index).getBoundingClientRect()
+
+			return (rect.left + rect.width / 2 - box.left) / box.width
+		}
+
+		// The finger moves up from the first thumbnail, and drifts to the second.
+		const from = { x: along(0), y: 0.5 }
+
+		await commands.swipeTouch(ROW, from, [
+			{ x: from.x, y: 0 },
+			{ x: (from.x + along(1)) / 2, y: -1 },
+			{ x: along(1), y: -2 },
+			{ x: along(1), y: -3 },
+		])
+
+		await frames()
+
+		expect(centerAlt()).toBe(photos[0]?.alt)
+	})
+
+	// The row scrolls along the line, so it is a scroll container, and the pan of
+	// the overlay (`touch-none`) does not reach it. A swipe across the row must not
+	// chain to the page under the modal viewer.
+	it('scrolls nothing under the viewer on a swipe across a row that scrolls', async () => {
+		const photos = fieldPhotos(
+			Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`),
+		)
+
+		renderUI(
+			<div className="h-[3000px]">
+				<Gallery photos={photos} thumbnails />
+			</div>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: photos[0]?.alt }))
+
+		await expect.poll(() => document.querySelector(ROW)).not.toBeNull()
+
+		const row = thumbnailRow()
+
+		expect(row.scrollWidth).toBeGreaterThan(row.clientWidth)
+
+		const page = document.scrollingElement as Element
+
+		const before = { top: page.scrollTop, row: row.scrollTop }
+
+		for (const path of [
+			[-1, -3, -5, -7],
+			[2, 4, 6, 8],
+		]) {
+			await commands.swipeTouch(
+				ROW,
+				{ x: 0.2, y: 0.5 },
+				path.map((y) => ({ x: 0.2, y })),
+			)
+		}
+
+		await frames()
+
+		expect({ top: page.scrollTop, row: row.scrollTop }).toEqual(before)
+
+		expect(window.visualViewport?.offsetTop ?? 0).toBe(0)
 	})
 })

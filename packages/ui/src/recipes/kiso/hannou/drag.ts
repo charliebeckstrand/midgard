@@ -22,4 +22,16 @@ export const drag = {
 	horizontal: ['touch-pan-y', 'touch-pinch-zoom'],
 	/** A drag along the block axis: the page keeps its horizontal pan. */
 	vertical: ['touch-pan-x', 'touch-pinch-zoom'],
+	/**
+	 * A drag along a bar that lies flat in a narrow box and stands from a
+	 * container breakpoint, by the breakpoint, such as a bar beside a plot.
+	 * Below the breakpoint, the rule is `horizontal`. From the breakpoint, the
+	 * rule is `vertical`. Tailwind adds each `touch-pan-*` class to the pans of
+	 * the others, so the standing rule writes the full rule of `vertical` as one
+	 * property.
+	 */
+	standing: {
+		sm: ['touch-pan-y', 'touch-pinch-zoom', '@sm:[touch-action:pan-x_pinch-zoom]'],
+		lg: ['touch-pan-y', 'touch-pinch-zoom', '@lg:[touch-action:pan-x_pinch-zoom]'],
+	},
 } as const
