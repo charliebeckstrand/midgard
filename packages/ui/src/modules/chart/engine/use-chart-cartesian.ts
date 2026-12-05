@@ -700,7 +700,7 @@ export function useChartCartesian<T>(
 		: NO_RULES
 
 	// The rules that take a legend entry: the rules that the legend names, and
-	// each value rule that stands no label on the plot.
+	// each value rule where `labels.references` is off.
 	const standing = Boolean(props.labels?.references)
 
 	const legendEntries = useMemo(

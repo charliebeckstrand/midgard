@@ -526,6 +526,13 @@ export type CartesianFrameProps = {
 	 * legend names in place of its label (`legend` of the rule, or
 	 * `legend.references`) takes a switch there too, a category rule included.
 	 *
+	 * Where the axes draw and a value axis draws no tick labels, as in a box
+	 * that labels the category axis alone, each value rule on it shows its
+	 * value alone in a standing label, so that the rule reads without the axis.
+	 * Under `labels.references`, the rule shows its usual label. A rule that
+	 * the legend names in place of its label (`legend` of the rule, or
+	 * `legend.references`) takes none.
+	 *
 	 * The keyboard cursor stops on each value rule as it roves the value axis. A
 	 * key that moves the cursor onto a rule speaks its label and its value through
 	 * a polite live region, or its value alone where it has no label. A category

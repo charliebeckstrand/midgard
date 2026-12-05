@@ -46,7 +46,8 @@ type AppearanceSettingsDialogProps = {
  *
  * A `Segment` switches the tab of the pickers ("UI"), the tab of the Mark
  * motion and Focus pickers ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
- * tab, because only the active panel mounts.
+ * tab, because only the active panel mounts. When the Mark motion limit of the
+ * app leaves one choice, the "Mark" tab has only the Focus picker.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
  * height of each tab, and it grows up to the top edge of the screen before its
@@ -77,8 +78,13 @@ export function AppearanceSettingsDialog({
 	} = useAppearance()
 
 	// The app can limit the Mark motion, so the picker offers only the choices
-	// that have an effect, and shows the mode that the marks use.
+	// that have an effect, and shows the mode that the marks use. A limit that
+	// leaves one choice leaves nothing to pick, so the picker does not show.
 	const markLimit = useMarkMotionLimit()
+
+	const markMotionChoices = markMotionModes.filter(
+		({ value }) => holdMarkMotion(value, markLimit) === value,
+	)
 
 	const intl = useIntl()
 
@@ -137,16 +143,16 @@ export function AppearanceSettingsDialog({
 			label: intl.formatMessage(appearanceMessages.mark),
 			content: (
 				<Stack gap="lg">
-					<Field>
-						<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
-						<ChoiceListbox
-							options={choices(
-								markMotionModes.filter(({ value }) => holdMarkMotion(value, markLimit) === value),
-							)}
-							value={holdMarkMotion(markMotion, markLimit)}
-							onValueChange={setMarkMotion}
-						/>
-					</Field>
+					{markMotionChoices.length > 1 && (
+						<Field>
+							<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
+							<ChoiceListbox
+								options={choices(markMotionChoices)}
+								value={holdMarkMotion(markMotion, markLimit)}
+								onValueChange={setMarkMotion}
+							/>
+						</Field>
+					)}
 					<Field>
 						<Label>{intl.formatMessage(appearanceMessages.markFocus)}</Label>
 						<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />

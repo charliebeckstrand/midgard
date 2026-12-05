@@ -425,7 +425,8 @@ function barSnaps(
  * category's series values, transposed with the orientation. A reference line joins that
  * value-axis roving, receding the marks when the cursor reaches it.
  * `labels.references` drawing its label on it stands in for the hover and
- * drops the rove.
+ * drops the rove. A rule that shows its value alone, on a value axis that
+ * draws no tick labels, keeps both.
  * @example
  * ```tsx
  * <BarChart

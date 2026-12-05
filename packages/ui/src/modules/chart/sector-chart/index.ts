@@ -1,1 +1,1 @@
-export { type SectorBaseProps, SectorChart } from './sector-chart'
+export { type SectorBaseProps, SectorChart, type SectorLabels } from './sector-chart'

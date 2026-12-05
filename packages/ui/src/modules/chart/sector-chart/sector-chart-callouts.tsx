@@ -9,11 +9,11 @@ import { sameElements } from '../../../utilities/same-elements'
 import { MARK_GAP } from '../engine/chart-constants'
 import {
 	CALLOUT_COLUMN,
-	CALLOUT_GAP,
 	CALLOUT_LEADER,
 	CALLOUT_LINE,
 	CALLOUT_MIN_WIDTH,
 	CALLOUT_NUB,
+	CALLOUT_TEXT_GAP,
 	type PieCallout,
 	type PieCalloutFit,
 	type PieSlice,
@@ -191,7 +191,7 @@ export function resolveCallouts(
  */
 export const CALLOUT_FRAME: FrameStep = {
 	from: CALLOUT_MIN_WIDTH,
-	hMargin: CALLOUT_LEADER + CALLOUT_NUB + CALLOUT_GAP + CALLOUT_COLUMN,
+	hMargin: CALLOUT_LEADER + CALLOUT_NUB + CALLOUT_TEXT_GAP + CALLOUT_COLUMN,
 	vMargin: CALLOUT_LEADER + CALLOUT_LINE,
 }
 
