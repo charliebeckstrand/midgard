@@ -14,7 +14,7 @@ import { rest } from '../kumi/check'
 
 const { cursor, disabled, fg, turn } = hannou
 const { text } = iro
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex, nest, touch } = narabi
 const { focus } = sen
 const { collapse, instant } = ugoki
@@ -78,7 +78,7 @@ export const k = defineKata(
 			flex.col,
 			// A stacking context, so a row can go under the other rows while its mark
 			// travels, and stay over the surface of the tree.
-			'isolate',
+			travel.group,
 			// The inputs of `narabi.nest`: the chevron column and the row gap. The
 			// rows, the chevron, and the indent read them.
 			dan.size.tree.mark,
@@ -108,7 +108,8 @@ export const k = defineKata(
 							// The row is a stacking context, so its `Mark` paints under the content
 							// of the row. While the mark travels, the row goes under the other rows,
 							// so their content paints over the mark.
-							'relative isolate has-data-traveling:-z-1',
+							'relative',
+							travel.under,
 							...row,
 							text.muted,
 							...disabled.base,

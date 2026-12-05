@@ -12,7 +12,7 @@ import { hannou, iro, ji, kasane, narabi, omote, sen } from '../kiso'
 const { cursor } = hannou
 const { text } = iro
 const { size } = ji
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex, touch } = narabi
 const { bg } = omote
 const { border } = sen
@@ -53,7 +53,8 @@ export const k = {
 		// The list is a stacking context, so a row can go under the other rows while
 		// its mark travels.
 		list: [
-			'relative isolate flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain contain-inline-size',
+			travel.group,
+			'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain contain-inline-size',
 		],
 		empty: [flex.col, 'items-center justify-center gap-1 p-6 text-center', size.sm, text.muted],
 		skeleton: [flex.row, 'gap-2 ps-2.5 pe-2', touch.pitchRow, ...rule],
@@ -76,7 +77,7 @@ export const k = {
 			// The row is a stacking context, so its `Mark` paints over the hover wash
 			// of the row and under the content of the row. While the mark travels, the
 			// row goes under the other rows, so their content paints over the mark.
-			'isolate has-data-traveling:-z-1',
+			travel.under,
 		],
 		/**
 		 * The `Mark` of the viewed row: a wash with a rail of 3 px at the start
