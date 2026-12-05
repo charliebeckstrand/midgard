@@ -11,6 +11,7 @@ import {
 	type ChartLabelAxes,
 	type ChartLabelAxis,
 	type ChartLabelFits,
+	clearTicks,
 	gutterLabelRoom,
 	labelAxes,
 	labelFit,
@@ -325,5 +326,36 @@ describe('labelAxes', () => {
 			x: undefined,
 			y: FIT,
 		})
+	})
+})
+
+describe('clearTicks', () => {
+	/** A row of `count` ticks, `gap` px apart, each labeled `label`. */
+	const row = (count: number, gap: number, label = '1,000') =>
+		Array.from({ length: count }, (_, index) => ({ at: index * gap, label, key: index }))
+
+	const wide = width('1,000') + GUTTER_GAP
+
+	it('takes the largest target whose labels clear', () => {
+		const ticksAt = (target: number) => row(target + 1, target > 3 ? wide / 2 : wide)
+
+		expect(clearTicks(ticksAt, (ticks) => [ticks], 6, width)).toHaveLength(4)
+	})
+
+	it('keeps a row of one label at the target, where nothing thinned', () => {
+		expect(
+			clearTicks(
+				() => row(1, 0),
+				(ticks) => [ticks],
+				4,
+				width,
+			),
+		).toHaveLength(1)
+	})
+
+	it('does not thin a row to fewer than two labels', () => {
+		const ticksAt = (target: number) => row(target > 2 ? target : target - 1, wide / 2)
+
+		expect(clearTicks(ticksAt, (ticks) => [ticks], 4, width)).toBeUndefined()
 	})
 })

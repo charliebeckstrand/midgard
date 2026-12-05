@@ -240,9 +240,11 @@ export function labelAxes(
 }
 
 /**
- * The fit of the labels of a value axis whose ticks keep the gap of their
- * axis: each tick, whole. A vertical value axis drops ticks until its labels
- * clear each other, so its labels always fit.
+ * The fit of the labels of a value axis whose ticks clear each other: each
+ * tick, whole. A vertical value axis drops ticks until its labels keep their
+ * gap, so its labels always fit. A horizontal value axis drops ticks until its
+ * labels clear each other in their row ({@link rowFit}), and has no fit where
+ * no tick count clears.
  *
  * @internal
  */
@@ -275,6 +277,36 @@ export function rowFit(
 	const widest = spans.reduce((max, [start, end]) => Math.max(max, end - start), 0)
 
 	return clear && ticks.length >= 2 ? { step: 1, width: widest } : undefined
+}
+
+/**
+ * The ticks of the largest tick target, from `target` down to 1, whose rows
+ * of labels each clear in their row ({@link rowFit}), or `undefined` where no
+ * target clears. A row of fewer than two labels has nothing to thin, so it
+ * clears at `target` only. At a lower target it thinned too far.
+ *
+ * @param ticksAt - The ticks at a target.
+ * @param rows - The rows of labels of the ticks: one for each axis that draws labels.
+ * @param width - The width of a label as it draws.
+ * @internal
+ */
+export function clearTicks<T>(
+	ticksAt: (target: number) => T,
+	rows: (placed: T) => readonly (readonly ChartAxisTick[])[],
+	target: number,
+	width: (label: string) => number,
+): T | undefined {
+	for (let next = target; next >= 1; next--) {
+		const placed = ticksAt(next)
+
+		const clear = rows(placed).every((row) =>
+			row.length < 2 ? next === target : rowFit(row, width),
+		)
+
+		if (clear) return placed
+	}
+
+	return undefined
 }
 
 /** The span, in px, of the label of a tick along its row. @internal */
