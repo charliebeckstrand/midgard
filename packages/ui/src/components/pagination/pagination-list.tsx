@@ -8,7 +8,8 @@ export type PaginationListProps = ComponentProps<'ol'> & {
 	/**
 	 * Whether the mark of the current page moves: it travels to the next
 	 * current page, and dips on a press. Set `false` to paint it at its page
-	 * with no motion. Under reduced motion, it never moves.
+	 * with no motion. Under reduced motion, it fades to the next item and does
+	 * not travel.
 	 *
 	 * @defaultValue true
 	 */

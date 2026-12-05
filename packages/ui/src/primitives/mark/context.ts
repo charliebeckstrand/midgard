@@ -43,9 +43,10 @@ export const [MarkMotionContext] = createContext<ReadableStore<MarkMotion>>('Mar
 
 /**
  * A function that gives how the marks of the nearest `MarkScope` move now:
- * `'none'` under reduced motion or in a scope with `animate` off, and else the
- * Mark motion setting of the reader. Call it in a ref, an effect, or an event
- * handler, not in the render.
+ * `'none'` in a scope with `animate` off, and else the Mark motion setting of
+ * the reader. Under reduced motion, the setting `'default'` gives `'reduced'`,
+ * so a mark dissolves and does not travel. The setting `'none'` stays. Call it
+ * in a ref, an effect, or an event handler, not in the render.
  *
  * @internal
  */
@@ -56,10 +57,13 @@ export function useMarkMotionReader(): () => MarkMotion {
 
 	const reduce = usePrefersReducedMotionReader()
 
-	return useCallback(
-		() => (!animate || reduce() ? 'none' : setting.get()),
-		[animate, reduce, setting],
-	)
+	return useCallback(() => {
+		if (!animate) return 'none'
+
+		const motion = setting.get()
+
+		return motion === 'default' && reduce() ? 'reduced' : motion
+	}, [animate, reduce, setting])
 }
 
 /** The attributes of a label of a mark scope (`useMarkLabel`). */

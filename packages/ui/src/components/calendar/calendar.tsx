@@ -237,7 +237,7 @@ export type CalendarProps = Omit<
 	/**
 	 * Whether the mark of the selected day moves: it travels to the next
 	 * selected day. Set `false` to paint it at its day with no motion. Under
-	 * reduced motion, it never moves.
+	 * reduced motion, it fades to the next item and does not travel.
 	 *
 	 * @defaultValue true
 	 */
