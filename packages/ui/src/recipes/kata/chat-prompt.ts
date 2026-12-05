@@ -15,8 +15,7 @@ export const k = defineKata({
 	extends: list,
 	slots: {
 		// The listbox spaces its options and collapses while it holds none.
-		// It holds the cursor mark of its rows (`hannou.active`).
-		list: ['isolate', 'space-y-0.5', 'empty:hidden'],
+		list: ['space-y-0.5', 'empty:hidden'],
 		// The text takes the step of the panel, as the text of an option does.
 		status: ['p-2', dan.text.body, text.muted],
 		// The row of the `toolbar` of the composer, above the field.

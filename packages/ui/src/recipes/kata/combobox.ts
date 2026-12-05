@@ -31,11 +31,8 @@ export const k = defineKata(
 			// mounted at zero items, because its scroll-ancestor walk needs the ref.
 			// The wrapper stamps `data-empty` instead (`primitives/virtual`),
 			// so each slot reads it beside the plain `:empty` rule.
-			// It holds the cursor mark of its options, which paints under the
-			// content of each option and over the panel (`hannou.active`).
 			list: [
 				'peer',
-				'isolate',
 				'space-y-0.5',
 				'empty:hidden',
 				'has-[[data-slot=virtual-options][data-empty]]:hidden',

@@ -1,11 +1,9 @@
 'use client'
 
-import { useComposedRefs } from 'motion/react'
 import { memo, type Ref, type RefObject, useLayoutEffect } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
-import { useMarkCursor } from '../../primitives/mark/use-mark-cursor'
 import { Option, OptionDescription, OptionLabel, OptionText } from '../../primitives/option/option'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
@@ -62,11 +60,6 @@ export const ChatPromptPicker = memo(function ChatPromptPicker({
 }: ChatPromptPickerProps) {
 	const slots = k()
 
-	// The roved row is `data-active`, and the cursor mark paints it.
-	const attachCursor = useMarkCursor()
-
-	const attachRows = useComposedRefs(listRef, attachCursor)
-
 	const { floatingStyles, setFloating, getReference, getFloatingProps } = usePickerPlacement(
 		open,
 		elementRef,
@@ -85,7 +78,7 @@ export const ChatPromptPicker = memo(function ChatPromptPicker({
 				{/* No role: the listbox inside carries the widget role. */}
 				<PopoverPanel open={open} role="none" autoFocus={false} className={cn(slots.options)}>
 					<div
-						ref={attachRows}
+						ref={listRef}
 						role="listbox"
 						id={listId}
 						aria-label={source?.label}

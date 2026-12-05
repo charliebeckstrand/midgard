@@ -18,38 +18,51 @@ const SCOPE = 'row'
 /** No corners: the edge of the mark is a straight line through the glyphs. */
 const SQUARE: MarkCorners = [0, 0, 0, 0]
 
+/** The class of each label of {@link Row}: its ink at rest, and on the mark with `data-marked`. */
+const INK = 'split-ink'
+
 /** The style of each label of {@link Row}. */
 const LABEL: CSSProperties = {
 	position: 'relative',
 	zIndex: 1,
 	display: 'inline-block',
-	color: REST,
 	font: '500 32px/40px sans-serif',
 }
 
 /**
  * Two items of a row: the first holds the mark, and each holds a label of the
- * scope. The second label has an `id` and a child with an `id`. A third label
+ * scope. The label of the first item is current. The second label has an `id` and a child with an `id`. A third label
  * is of another scope.
  */
 function Row({ far = false }: { far?: boolean }) {
-	const ink = { '--mark-ink': ON_MARK } as CSSProperties
-
 	return (
-		<div style={{ display: 'flex', gap: far ? 600 : 0, background: 'white', ...ink }}>
+		<div style={{ display: 'flex', gap: far ? 600 : 0, background: 'white' }}>
+			<style>{`.${INK} { color: ${REST} } .${INK}[data-marked] { color: ${ON_MARK} }`}</style>
 			<span data-testid="first" style={{ position: 'relative', padding: 8 }}>
 				<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
-				<span data-mark-ink={SCOPE} data-testid="first-label" style={LABEL}>
+				<span
+					data-mark-ink={SCOPE}
+					data-marked=""
+					data-testid="first-label"
+					className={INK}
+					style={LABEL}
+				>
 					MMM
 				</span>
 			</span>
 			<span data-testid="second" style={{ position: 'relative', padding: 8 }}>
-				<span data-mark-ink={SCOPE} data-testid="second-label" id="second-label" style={LABEL}>
+				<span
+					data-mark-ink={SCOPE}
+					data-testid="second-label"
+					id="second-label"
+					className={INK}
+					style={LABEL}
+				>
 					<span id="second-text">WWW</span>
 				</span>
 			</span>
 			<span style={{ position: 'relative', padding: 8 }}>
-				<span data-mark-ink="other" data-testid="other-label" style={LABEL}>
+				<span data-mark-ink="other" data-testid="other-label" className={INK} style={LABEL}>
 					OOO
 				</span>
 			</span>
@@ -101,17 +114,17 @@ describe('the split of the ink of a label (real browser)', () => {
 
 		const box = label.getBoundingClientRect()
 
+		label.removeAttribute('data-marked')
+
 		await nextPaint()
 
 		const rest = await screenshotPixels(label)
 
-		label.style.color = ON_MARK
+		label.setAttribute('data-marked', '')
 
 		await nextPaint()
 
 		const onMark = await screenshotPixels(label)
-
-		label.style.color = REST
 
 		// The edge of the mark is at the middle of the label: in the middle M.
 		const edge = Math.round(box.width / 2)
@@ -191,11 +204,16 @@ describe('the split of the ink of a label (real browser)', () => {
 
 		const mark = rest.nextElementSibling as HTMLElement
 
-		expect(rest).toHaveAttribute('data-mark-split')
+		// The ink of each copy is the ink of the label with or with no `data-marked`.
+		expect(rest).not.toHaveAttribute('data-marked')
 
 		expect(rest.style.clipPath).toContain('evenodd')
 
-		expect(mark.style.color).toBe('var(--mark-ink)')
+		expect(mark).toHaveAttribute('data-marked', '')
+
+		expect(getComputedStyle(rest).color).toBe(REST)
+
+		expect(getComputedStyle(mark).color).toBe(ON_MARK)
 
 		split.rest()
 
@@ -371,5 +389,42 @@ describe('the split of the ink of a label (real browser)', () => {
 		expect(copies()).toEqual([])
 
 		expect(screen.getByTestId('label')).toHaveTextContent('Reports (3)')
+	})
+
+	it('removes the copies of a label that React removes during the split', async () => {
+		function Labels({ shown }: { shown: boolean }) {
+			return (
+				<div style={{ position: 'relative' }}>
+					<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
+					<span data-mark-ink={SCOPE} style={{ position: 'relative' }}>
+						1
+					</span>
+					{shown && (
+						<span data-mark-ink={SCOPE} data-testid="glyph" style={{ position: 'relative' }}>
+							2
+						</span>
+					)}
+				</div>
+			)
+		}
+
+		const { rerender } = renderUI(<Labels shown />)
+
+		const box = measureBox(screen.getByTestId('glyph'))
+
+		const split = started(splitInk(screen.getByTestId('mark'), SCOPE, box, box))
+
+		expect(copies()).toHaveLength(4)
+
+		rerender(<Labels shown={false} />)
+
+		// The observer of the split runs in a microtask after the commit.
+		await Promise.resolve()
+
+		expect(copies().map((copy) => copy.textContent)).toEqual(['1', '1'])
+
+		split.rest()
+
+		expect(copies()).toEqual([])
 	})
 })

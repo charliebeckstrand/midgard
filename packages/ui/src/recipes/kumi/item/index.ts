@@ -32,13 +32,12 @@ export const item = defineGroup({
 		cursor,
 		tint.base,
 		tint.glass.base,
-		// A list such as a combobox or a command palette roves its rows with
+		// A list such as Option or a command palette roves its rows with
 		// `aria-activedescendant`, so the focus stays on the input. The roved row
-		// is `data-active`, and the cursor mark of the list paints its wash and
-		// outline (`useMarkCursor`). A menu roves by real focus, and
-		// `focus.cursor.row` and `forced.focus` mark its row.
+		// is `data-active`, and the wash and the cursor outline mark it. A menu
+		// roves by real focus, and `focus.cursor` and `forced.focus` mark its row.
 		...active,
-		...focus.cursor.row,
+		...focus.cursor,
 	],
 	slots: {
 		/** The label of the row, on one line. */

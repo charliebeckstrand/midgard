@@ -319,7 +319,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'crowded nav-item/nav-item-inner',
-		paths: ['/nav', '/primitives/mark'],
+		paths: ['/nav'],
 		reason: 'A row of Nav is 42 px tall, and the rows touch.',
 	},
 	{

@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { toIsoDay } from '../../core/iso-day'
 import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/calendar'
 import { formatInteger } from '../../utilities/format-number'
@@ -100,6 +101,10 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 
 	const slots = k().day
 
+	// The mark paints a wash, so the label of each day takes its ink on the mark
+	// from `data-marked`, and splits while the mark travels across it.
+	const markLabel = useMarkLabel(marked)
+
 	return (
 		<Button
 			// The calendar owns its lock: a locked scope makes it read-only, so the
@@ -125,14 +130,10 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 			style={gridColumnStart ? { gridColumnStart } : undefined}
 			className={cn(slots.base, className, marked && slots.marked, isActive && slots.active)}
 		>
-			{marked ? (
-				<>
-					<Mark className={slots.mark} />
-					<span className={slots.label}>{label}</span>
-				</>
-			) : (
-				label
-			)}
+			{marked && <Mark className={slots.mark} />}
+			<span {...markLabel} className={slots.label}>
+				{label}
+			</span>
 		</Button>
 	)
 })

@@ -119,7 +119,11 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	disabled?: boolean
 	/** Nested tree items. */
 	children?: ReactNode
-	/** The class of the `role="treeitem"` row, not of the root. */
+	/**
+	 * The class of the `role="treeitem"` row, not of the root. The content of
+	 * the row is in one `tree-item-body` slot, so a class for the layout of
+	 * the content goes on that slot (`[&>[data-slot=tree-item-body]]:…`).
+	 */
 	className?: string
 }
 

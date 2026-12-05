@@ -16,7 +16,7 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `UIProvider` | App-root integration point: the framework link, the default portal container, the current `pathname`, the `icons`, and the hosts of `useConfirm` and `useToast`. It also moves the focus ring when the keyboard focus moves. |
+| `UIProvider` | App-root integration point: the framework link, the default portal container, the current `pathname`, the `icons`, and the hosts of `useConfirm` and `useToast`. It also keeps the hue of each focus ring in phase under the `halo` Focus setting. |
 | `UIProviderProps` *(type)* | Props for `UIProvider`. |
 | `GlyphIcons` *(type)* | The icons that an app gives in place of the Lucide defaults, by the Lucide name of each glyph. |
 | `GlyphIconName` *(type)* | The Lucide name of a glyph that ui draws, a key of `GlyphIcons`. |

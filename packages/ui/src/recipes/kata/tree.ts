@@ -2,8 +2,8 @@
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item.mark` of the current
- * row, the `check` box, `affix`, `label`, and `group`. The `indent` axis of
- * `group` pads each nested group. `motion` is the collapse transition, and
+ * row, the `item.body` of each row, the `check` box, `affix`, `label`, and
+ * `group`. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
  * `skeleton` is the form of the `TreeSkeleton` rows.
  */
@@ -129,12 +129,19 @@ export const k = defineKata(
 						// Forced colors map the text of each row to `CanvasText`, so the current
 						// row also takes an underline there.
 						current: {
-							true: [text.default, 'forced-colors:underline forced-colors:decoration-2'],
+							true: 'forced-colors:underline forced-colors:decoration-2',
 							false: '',
 						},
 					},
 					/** The `Mark` of the current row. It travels to the next current row of the tree. */
 					mark: '-z-1',
+					/**
+					 * The content of a row, after its `Mark`: the label under the wash of the
+					 * mark. It takes the strong ink on the mark from `data-marked`, so its
+					 * ink splits at the edge of a mark that travels across it
+					 * (`useMarkLabel`).
+					 */
+					body: [flex.row, 'flex-1 min-w-0', nest.gap, fg.marked],
 				},
 			},
 			chevron,

@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { useMarkPress } from '../../primitives/mark/use-mark-press'
 import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
 import { k, type PageButtonVariants } from '../../recipes/kata/pagination'
@@ -39,6 +40,8 @@ export function PaginationPage({
 }: PaginationPageProps) {
 	const { ref: indicatorRef, tapHandlers } = useMarkPress()
 
+	const markLabel = useMarkLabel(current)
+
 	return (
 		<li>
 			<span className={k().page.base} {...tapHandlers}>
@@ -58,6 +61,7 @@ export function PaginationPage({
 						// After the spread: `current` owns the state. A consumer value
 						// holds only while the page is not current.
 						aria-current={current ? 'page' : ariaCurrent}
+						{...markLabel}
 					>
 						{children}
 					</Polymorphic>

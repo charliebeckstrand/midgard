@@ -29,8 +29,8 @@ import type { RovedCase } from './types'
 /**
  * Roved items whose description ink lands on the item wash (#592).
  *
- * The hover/focus wash of the item group and the wash of the cursor mark on a
- * `data-active` row are the same `bg-zinc-950/5` ground, and every other corpus case renders its
+ * The hover/focus wash of the item group and the `data-active` wash of `hannou.active` are
+ * the same `bg-zinc-950/5` ground, and every other corpus case renders its
  * popover at rest, so neither wash is painted where a gate can see it, which is
  * why `zinc-500` descriptions sat at 4.34:1 unnoticed.
  *
@@ -55,10 +55,10 @@ export const roved: readonly RovedCase[] = [
 			</Field>
 		),
 		descriptionSlot: 'listbox-description',
-		roves: 'focus',
 	},
 	{
-		// `kata/menu`: it roves by real focus, so its focus wash is the ground.
+		// `kata/menu`: its `group-focus/option:text-white` override covers the
+		// focus case only, so a `data-active` row still inks with the muted rung.
 		name: 'menu item',
 		element: (
 			<Menu key="rmn" defaultOpen>
@@ -76,12 +76,11 @@ export const roved: readonly RovedCase[] = [
 			</Menu>
 		),
 		descriptionSlot: 'menu-description',
-		roves: 'focus',
 	},
 	{
-		// `kata/command-palette`: the same wash, on the cursor mark. The hover wash
-		// of the row stacks over the mark to a stronger ground than this case
-		// paints, so the `/5` measured here is the binding one.
+		// `kata/command-palette`: the same wash. Its `data-active:hover` deepening
+		// to `/10` is a stronger ground than this case paints, so the `/5` measured
+		// here is the binding one.
 		name: 'command palette item',
 		element: (
 			<CommandPalette key="rcp" open onOpenChange={noop}>
@@ -95,6 +94,5 @@ export const roved: readonly RovedCase[] = [
 			</CommandPalette>
 		),
 		descriptionSlot: 'command-palette-description',
-		roves: 'cursor',
 	},
 ]

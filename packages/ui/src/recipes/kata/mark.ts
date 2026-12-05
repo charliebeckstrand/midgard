@@ -1,5 +1,5 @@
 import { defineKata, mode } from '../../core/recipe'
-import { hannou, kasane, sen, sou, ugoki } from '../kiso'
+import { kasane, sen, ugoki } from '../kiso'
 
 const { rounded } = kasane
 const { forced } = sen
@@ -10,27 +10,6 @@ export const k = defineKata(
 		// The default shape is a rounded box. A host gives its own shape with a class.
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
-		slots: {
-			/**
-			 * The focus ring that travels from the element that had the keyboard
-			 * focus to the element that has it (`sen.focus.travel`). It sits on the
-			 * page, over each surface (`sou.focus`), and takes no pointer.
-			 */
-			focus: ['pointer-events-none fixed', sou.focus, sen.focus.travel],
-			/**
-			 * The cursor of a list that roves with `data-active` (`useMarkCursor`):
-			 * the wash and the outline of the roved row, which travel to the next
-			 * active row. It fills the row under its content (`hannou.active`).
-			 * Forced colors give the row the `Highlight` pair, so the mark hides
-			 * there.
-			 */
-			cursor: [
-				'pointer-events-none absolute inset-0 -z-1 rounded-[inherit]',
-				hannou.tint.cursor,
-				sen.focus.cursor.mark,
-				'forced-colors:hidden',
-			],
-		},
 	},
 	{
 		/**

@@ -85,15 +85,6 @@ const focus = [
 		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-600',
 		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-500',
 	),
-	// The ring takes the focus ring that travels, as a `sen.focus` ring
-	// does: the frame gives the offset of its ring, and clears the ring while
-	// the travel arrives. A ring in a validation color does not take it, so
-	// the travel never paints the wrong color. Each clear has one more variant
-	// than the focus ring that it clears, so it wins over the dark ring too,
-	// which comes later in the CSS.
-	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:[--focus-offset:-2px]',
-	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:data-focus-arriving:after:ring-transparent',
-	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:data-focus-arriving:after:ring-transparent',
 	// The hue of the ring turns with the `halo` Focus setting (`sen.focus`).
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:focus-hue',
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:focus-hue',
