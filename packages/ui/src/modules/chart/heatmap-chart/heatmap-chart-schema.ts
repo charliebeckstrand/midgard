@@ -94,6 +94,9 @@ export type HeatmapChartAxis = {
 	 * of any other axis are names. A name never thins: it cuts to its room, or
 	 * the axis shows no labels. A format does not change the kind of an axis.
 	 * Thus, to keep hours in order, give the hours as numbers, and format them.
+	 *
+	 * A new function pivots the grid again, so keep one function across
+	 * renders, for example with `useMemo`.
 	 */
 	format?: (value: unknown) => string
 }

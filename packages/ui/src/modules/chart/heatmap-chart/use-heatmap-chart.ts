@@ -34,6 +34,7 @@ import {
 	heatmapCells,
 	heatmapPlane,
 } from '../engine/chart-geometry/heatmap'
+import { gutterLabelRoom } from '../engine/chart-label-fit'
 import type { PlotRect } from '../engine/chart-orientation'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
 import { type HeatmapContent, heatmapScenes } from '../engine/chart-prepaint/heatmap'
@@ -63,6 +64,9 @@ import {
  * @internal
  */
 const MAX_GRID_RATIO = COMPACT_WIDTH / SPARK_HEIGHT
+
+/** No labels to measure. @internal */
+const NO_LABELS: readonly string[] = []
 
 /** The matrix of a heatmap with no series. @internal */
 const EMPTY_MATRIX: HeatmapMatrix = {
@@ -366,22 +370,30 @@ export function useHeatmapChart<T>(
 		[domain, primary, values],
 	)
 
+	// The spark tier and `axes={false}` draw no labels, so they measure none.
+	const drawAxes = axes !== null && !spark
+
 	// The labels are proportional text, so each takes the width that it draws
 	// at. A label wider than its room is cut with an ellipsis. The tooltip and
-	// the data table show the full label.
-	const rowText = useChartTextWidth(matrix.rows, TICK_TEXT_STYLE, LABEL_CHAR_WIDTH)
+	// the data table show the full label. A row name cuts to the room of the
+	// gutter ({@link gutterLabelRoom}), so the measure gives its cut.
+	const rowText = useChartTextWidth(
+		drawAxes ? matrix.rows : NO_LABELS,
+		TICK_TEXT_STYLE,
+		LABEL_CHAR_WIDTH,
+		gutterLabelRoom(frameWidth),
+	)
 
-	const columnText = useChartTextWidth(matrix.columns, TICK_TEXT_STYLE, TICK_CHAR_WIDTH)
+	const columnText = useChartTextWidth(
+		drawAxes ? matrix.columns : NO_LABELS,
+		TICK_TEXT_STYLE,
+		TICK_CHAR_WIDTH,
+	)
 
 	const text: HeatmapText = useMemo(
 		() => ({ rows: rowText.cut, columns: columnText.cut }),
 		[rowText.cut, columnText.cut],
 	)
-
-	const textHostRef = useComposedRefs(rowText.hostRef, columnText.hostRef)
-
-	// The spark tier and `axes={false}` draw no labels.
-	const drawAxes = axes !== null && !spark
 
 	// Memoized so their identity holds across a re-render with unchanged data;
 	// otherwise a fresh plane every render defeats the `cells`/`cellBins`/`fills`
@@ -391,7 +403,35 @@ export function useHeatmapChart<T>(
 		[matrix, text, frameWidth, frameHeight, drawAxes],
 	)
 
-	const { plot, xBand, yBand, ticks } = plane
+	const { plot, xBand, yBand } = plane
+
+	// The columns fit by their whole widths, so the measure cannot feed back.
+	// Then each column label that draws cuts to the room of the fit by its
+	// measure, as the labels of a vertical chart do.
+	const columnLines = useMemo(
+		() => plane.ticks.x.map((tick) => matrix.columns[Number(tick.key)] ?? ''),
+		[plane, matrix],
+	)
+
+	const columnLine = useChartTextWidth(
+		columnLines,
+		TICK_TEXT_STYLE,
+		TICK_CHAR_WIDTH,
+		plane.fits.x?.width,
+	)
+
+	const ticks = useMemo(
+		() => ({
+			x: plane.ticks.x.map((tick, index) => ({
+				...tick,
+				label: columnLine.fit(columnLines[index] ?? ''),
+			})),
+			y: plane.ticks.y,
+		}),
+		[plane, columnLine, columnLines],
+	)
+
+	const textHostRef = useComposedRefs(rowText.hostRef, columnText.hostRef, columnLine.hostRef)
 
 	const cells = useMemo(() => heatmapCells(matrix.values, xBand, yBand), [matrix, xBand, yBand])
 

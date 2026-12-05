@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
 	LABEL_CHAR_WIDTH,
 	MARK_GAP,
+	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
 import {
@@ -188,6 +189,21 @@ describe('heatmapPlane labels', () => {
 		expect(x.length).toBeGreaterThanOrEqual(2)
 
 		expect(x.length).toBeLessThan(WEEK.columns.length)
+	})
+
+	it('gives the room of both axes to the cells where no layout fits', () => {
+		const names: HeatmapGrid = {
+			columns: Array.from({ length: 40 }, (_, index) => `Product ${index}`),
+			rows: Array.from({ length: 30 }, (_, index) => `Region ${index}`),
+			kinds: { x: 'names', y: 'names' },
+			values: [],
+		}
+
+		const plane = heatmapPlane(names, text, { width: 600, height: 400, axes: true })
+
+		expect(labels(plane)).toEqual({ x: [], y: [] })
+
+		expect(plane.plot).toEqual({ x: 0, y: PLOT_TOP_PAD, width: 600, height: 400 - PLOT_TOP_PAD })
 	})
 
 	it('draws no labels where the box draws no axes', () => {

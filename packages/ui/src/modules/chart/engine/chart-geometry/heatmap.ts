@@ -147,6 +147,8 @@ export type HeatmapPlane = {
 	xBand: BandScale
 	yBand: BandScale
 	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
+	/** The fit of the labels of each axis: `undefined` where the axis shows none. */
+	fits: ChartLabelFits
 }
 
 /**
@@ -162,9 +164,9 @@ export type HeatmapPlane = {
  * @internal
  */
 export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapBox): HeatmapPlane {
-	if (!box.axes) return labeledPlane(grid, text, box, 'none').plane
+	if (!box.axes) return labeledPlane(grid, text, box, 'none')
 
-	const planes = new Map<ChartLabelAxes, LabeledPlane>()
+	const planes = new Map<ChartLabelAxes, HeatmapPlane>()
 
 	const planeAt = (labeled: ChartLabelAxes) =>
 		getOrCompute(planes, labeled, () => labeledPlane(grid, text, box, labeled))
@@ -172,11 +174,14 @@ export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapB
 	// A row of labels takes height, and a gutter takes width.
 	const order = labelOrder(grid.kinds, { x: box.height, y: box.width })
 
-	return planeAt(labelAxes(order, (labeled) => planeAt(labeled).fits).axes).plane
-}
+	const layout = labelAxes(order, (labeled) => planeAt(labeled).fits)
 
-/** A plane, and the fit of the labels of each axis in it. @internal */
-type LabeledPlane = { plane: HeatmapPlane; fits: ChartLabelFits }
+	// Where no layout fits, the last one shows no labels, and its axis gives
+	// its room back to the cells too.
+	if (!layout.x && !layout.y) return labeledPlane(grid, text, box, 'none')
+
+	return planeAt(layout.axes)
+}
 
 /**
  * The plane of a heatmap where `labeled` axes show labels. The rows resolve
@@ -190,7 +195,7 @@ function labeledPlane(
 	text: HeatmapText,
 	{ width, height }: Pick<HeatmapBox, 'width' | 'height'>,
 	labeled: ChartLabelAxes | 'none',
-): LabeledPlane {
+): HeatmapPlane {
 	const showX = labeled === 'both' || labeled === 'x'
 
 	const showY = labeled === 'both' || labeled === 'y'
@@ -221,7 +226,7 @@ function labeledPlane(
 	// The gutter holds the width of the fit: the widest label, or the room of a
 	// cut label. The room is a share of the box, so the gutter stays affine in
 	// the width between two decisions, as the prepaint fits it.
-	const gutter = yFit && y.ticks.length > 0 ? Math.min(GUTTER_MAX, yFit.width + GUTTER_GAP) : 0
+	const gutter = yFit && y.length > 0 ? Math.min(GUTTER_MAX, yFit.width + GUTTER_GAP) : 0
 
 	const plot: PlotRect = {
 		x: gutter,
@@ -237,7 +242,7 @@ function labeledPlane(
 	})
 
 	const columnsAt = (fit: ChartLabelFit | undefined) =>
-		fittedTicks(grid.columns, xBand, fit, text.columns, width).ticks
+		fittedTicks(grid.columns, xBand, fit, text.columns, width)
 
 	// An ordered label at the edge of the box starts or ends at its tick, so the
 	// labels thin until they clear each other in their row.
@@ -252,10 +257,7 @@ function labeledPlane(
 
 	const x = columnsAt(xFit)
 
-	return {
-		plane: { plot, xBand, yBand, ticks: { x, y: y.ticks } },
-		fits: { x: xFit, y: yFit },
-	}
+	return { plot, xBand, yBand, ticks: { x, y }, fits: { x: xFit, y: yFit } }
 }
 
 /**
@@ -285,9 +287,8 @@ function clearRow(
 
 /**
  * Every `step`th label of a fit at its band center, cut to the width of the
- * fit, or no label without a fit, and the width of the widest label as it
- * draws. Each tick is keyed by its index, not by the band center `at`, which
- * collapses onto one coordinate at zero length. With `frameWidth`, a centered
+ * fit, or no label without a fit. Each tick is keyed by its index, not by
+ * the band center `at`, which collapses onto one coordinate at zero length. With `frameWidth`, a centered
  * label that would pass an edge of the box starts or ends at its tick
  * instead, so that it stays inside the box.
  *
@@ -299,17 +300,13 @@ function fittedTicks(
 	fit: ChartLabelFit | undefined,
 	cut: ChartTextCut,
 	frameWidth?: number,
-): { ticks: ChartAxisTick[]; widest: number } {
+): ChartAxisTick[] {
 	const ticks: ChartAxisTick[] = []
 
-	let widest = 0
-
-	if (!fit) return { ticks, widest }
+	if (!fit) return ticks
 
 	for (let index = 0; index < labels.length; index += fit.step) {
 		const { text, width } = cut(labels[index] ?? '', fit.width)
-
-		widest = Math.max(widest, width)
 
 		const at = band.center(index)
 
@@ -318,7 +315,7 @@ function fittedTicks(
 		ticks.push(anchor ? { at, label: text, key: index, anchor } : { at, label: text, key: index })
 	}
 
-	return { ticks, widest }
+	return ticks
 }
 
 /**

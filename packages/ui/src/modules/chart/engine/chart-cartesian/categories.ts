@@ -81,20 +81,24 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
-		ordered: timeAxis || plainDates !== null || rawValues.every(numeric),
+		ordered: timeAxis || orderedValues(rawValues, plainDates),
 	}
 }
 
 /**
- * Whether a run of raw categories reads in order: every value is a number
- * ({@link numeric}), or every value is a date ({@link dateCategoryFormat}).
+ * Whether a run of raw categories reads in order: every value is a date
+ * ({@link dateCategoryFormat}), or every value is a number ({@link numeric}).
  * A reader can infer an ordered label between two others, so an axis of
  * ordered categories can thin its labels.
  *
+ * @param dates - The date format of the values, where the caller has it.
  * @internal
  */
-export function orderedValues(values: unknown[]): boolean {
-	return values.every(numeric) || dateCategoryFormat(values) !== null
+export function orderedValues(
+	values: unknown[],
+	dates: ((value: unknown) => string) | null = dateCategoryFormat(values),
+): boolean {
+	return dates !== null || values.every(numeric)
 }
 
 /**
