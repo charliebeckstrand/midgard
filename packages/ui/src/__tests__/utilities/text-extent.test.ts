@@ -83,8 +83,8 @@ describe('textExtent', () => {
 		// HarfBuzz skips an ignorable character when it matches a rule.
 		['f­i', 'sm'],
 		['6­:7', 'sm-semibold-proportional'],
-		// A mark between two letters stops a ligature.
-		['f́i', 'sm'],
+		// HarfBuzz composes `i` and the acute into `í`, so `fí` is no ligature.
+		['fi\u0301', 'sm'],
 	] satisfies [string, TextFace][])(
 		'gives the advance that HarfBuzz gives for %j in %s',
 		(text, face) => {
@@ -119,10 +119,12 @@ describe('textExtent', () => {
 		expect(extent?.width).toBeGreaterThan(extent?.advance ?? 0)
 	})
 
-	it('adds no advance for a combining mark or a soft hyphen', () => {
-		expect(textExtent('é', 'sm')?.advance).toBe(textExtent('e', 'sm')?.advance)
+	it('composes a letter and a combining mark into one letter, as HarfBuzz does', () => {
+		expect(textExtent('Cafe\u0301', 'sm')).toEqual(textExtent('Caf\u00e9', 'sm'))
+	})
 
-		expect(textExtent('co­op', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
+	it('adds no advance for a soft hyphen', () => {
+		expect(textExtent('co\u00adop', 'sm')?.advance).toBe(textExtent('coop', 'sm')?.advance)
 	})
 
 	it('gives null for a character outside the basic and latin subsets', () => {
@@ -130,6 +132,9 @@ describe('textExtent', () => {
 
 		// A mark that the subset does not hold draws in another font too.
 		expect(textExtent('a\u0331', 'sm')).toBeNull()
+
+		// The font applies rules to a mark that makes no letter of the subset, and the table does not hold them.
+		expect(textExtent('fi\u0303', 'sm')).toBeNull()
 
 		expect(textExtent('Sales 📈', 'sm')).toBeNull()
 	})

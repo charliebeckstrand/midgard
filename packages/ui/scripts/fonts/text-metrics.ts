@@ -11,8 +11,8 @@
  * The table holds glyphs, not characters, because the font replaces some
  * glyphs before it measures them. A ligature replaces `ffi` with one glyph,
  * and the font gives a raised colon between two figures. A table of character
- * pairs cannot hold a rule that reads three characters or more, so the table
- * holds the substitutions of the font ({@link SUBSTITUTIONS}), and
+ * pairs cannot hold a rule that reads three characters or more. Thus the table
+ * holds the substitutions of the font ({@link SUBSTITUTIONS}).
  * `utilities/text-extent.ts` applies them before it measures.
  *
  * The table has one face for each size and weight in {@link TEXT_FACES}. A face
@@ -34,7 +34,6 @@ import {
 	Font,
 	FontFuncs,
 	Buffer as GlyphBuffer,
-	GlyphClass,
 	shape,
 	Variation,
 } from 'harfbuzzjs'
@@ -75,12 +74,23 @@ export function faceFeatures({ proportional = false }: TextFaceSpec): string[] {
 /**
  * The features of the font that replace glyphs in each face, besides the
  * features of the face ({@link faceFeatures}). The browser applies them to
- * latin text by default. The table does not hold the other default features:
- * `locl` is for languages that the default language system does not hold, and
- * `ccmp` replaces a letter only before a combining mark, which the table
- * measures as no advance.
+ * latin text by default.
  */
 const SUBSTITUTIONS = ['liga', 'calt']
+
+/**
+ * The features of `GSUB` that HarfBuzz applies by default, and that the table
+ * does not hold. `ccmp` replaces a letter only before a combining mark that
+ * does not compose with it, and `textExtent` gives no extent for such text.
+ * `locl` is for languages that the default language system does not hold.
+ */
+const UNHELD_DEFAULTS = ['ccmp', 'locl']
+
+/** The features of `GSUB` that HarfBuzz applies to latin text by default. */
+const DEFAULT_SUBSTITUTIONS = ['rvrn', 'ccmp', 'locl', 'rlig', 'calt', 'clig', 'liga', 'rclt']
+
+/** The feature index of a language system that has no required feature. */
+const NO_REQUIRED_FEATURE = 0xffff
 
 /** A coverage table of the font: a list of glyphs, or ranges of glyphs. */
 type Coverage = {
@@ -107,13 +117,16 @@ type Subtable = {
 /** A lookup of the font. */
 type Lookup = {
 	lookupType: number
-	flags: { flags: Record<string, boolean> }
+	flags: { markAttachmentType: number; flags: Record<string, boolean> }
 	subTables: Subtable[]
 }
 
 /** The `GSUB` table of the font, as fontkitten reads it. */
 type Gsub = {
-	scriptList: { tag: string; script: { defaultLangSys: { featureIndexes: number[] } } }[]
+	scriptList: {
+		tag: string
+		script: { defaultLangSys: { reqFeatureIndex: number; featureIndexes: number[] } }
+	}[]
 	featureList: { tag: string; feature: { lookupListIndexes: number[] } }[]
 	lookupList: LazyList<Lookup>
 }
@@ -166,7 +179,9 @@ function readLookup(gsub: Gsub, index: number): Substitution {
 	const { lookupType, flags, subTables } = gsub.lookupList.get(index)
 
 	// A flag makes a lookup skip some glyphs, and the table does not hold skipped glyphs.
-	if (Object.values(flags.flags).some(Boolean)) unsupported(index, 'skips glyphs')
+	if (flags.markAttachmentType !== 0 || Object.values(flags.flags).some(Boolean)) {
+		unsupported(index, 'skips glyphs')
+	}
 
 	if (lookupType === SINGLE) {
 		const single = new Map<number, number>()
@@ -221,45 +236,65 @@ function readLookup(gsub: Gsub, index: number): Substitution {
 }
 
 /**
- * The substitutions of the font that each feature of `features` applies, by
- * the index of the lookup, with each substitution that a chained context of
- * one of them applies.
+ * The lookups of the font that each feature of `features` applies, by the tag
+ * of the feature. The function fails when the font has a default feature that
+ * the table does not hold, because the browser applies it.
  */
-function readSubstitutions(gsub: Gsub, features: readonly string[]) {
+function featureLookups(gsub: Gsub, features: readonly string[]) {
 	const script = gsub.scriptList.find(({ tag }) => tag === 'latn') ?? gsub.scriptList[0]
+
+	const langSys = script?.script.defaultLangSys
+
+	if (langSys && langSys.reqFeatureIndex !== NO_REQUIRED_FEATURE) {
+		throw new Error('GSUB has a required feature. Make the table of text widths hold it.')
+	}
 
 	const lookupsByFeature = new Map<string, number[]>()
 
-	for (const index of script?.script.defaultLangSys.featureIndexes ?? []) {
-		const feature = gsub.featureList[index]
+	for (const index of langSys?.featureIndexes ?? []) {
+		const { tag = '', feature } = gsub.featureList[index] ?? {}
 
-		if (feature && features.includes(feature.tag)) {
-			lookupsByFeature.set(feature.tag, [
-				...(lookupsByFeature.get(feature.tag) ?? []),
-				...feature.feature.lookupListIndexes,
+		if (DEFAULT_SUBSTITUTIONS.includes(tag) && ![...features, ...UNHELD_DEFAULTS].includes(tag)) {
+			throw new Error(`GSUB has the default feature ${tag}. Make the table of text widths hold it.`)
+		}
+
+		if (feature && features.includes(tag)) {
+			lookupsByFeature.set(tag, [
+				...(lookupsByFeature.get(tag) ?? []),
+				...feature.lookupListIndexes,
 			])
 		}
 	}
 
+	return lookupsByFeature
+}
+
+/**
+ * The substitution of each lookup of `indexes`, by the index of the lookup.
+ * The map also holds each substitution that a chained context applies.
+ */
+function readSubstitutions(gsub: Gsub, indexes: Iterable<number>) {
 	const substitutions = new Map<number, Substitution>()
 
-	const pending = [...lookupsByFeature.values()].flat()
-
-	for (let index = pending.pop(); index !== undefined; index = pending.pop()) {
-		if (substitutions.has(index)) continue
-
+	for (const index of indexes) {
 		const substitution = readLookup(gsub, index)
 
 		substitutions.set(index, substitution)
 
-		if ('contexts' in substitution) {
-			pending.push(
-				...substitution.contexts.flatMap(({ lookups }) => lookups.map(([, lookup]) => lookup)),
-			)
+		const contexts = 'contexts' in substitution ? substitution.contexts : []
+
+		for (const [, nested] of contexts.flatMap(({ lookups }) => lookups)) {
+			const applied = readLookup(gsub, nested)
+
+			// `textExtent` steps past the input of a context, so a nested lookup must keep the count of glyphs.
+			if (!('single' in applied))
+				unsupported(nested, 'is in a chained context, but it is not single')
+
+			substitutions.set(nested, applied)
 		}
 	}
 
-	return { substitutions, lookupsByFeature }
+	return substitutions
 }
 
 /** The glyphs that `substitution` gives from the glyphs of `reached`. */
@@ -423,9 +458,9 @@ function pointRanges(codePoints: readonly number[]): string {
 }
 
 /**
- * Writes the substitutions as JSON, with the glyphs of the table and the
- * indexes of the list in place of the glyphs and the lookups of the font. A
- * glyph that is not in the table drops out, because no text gives it.
+ * Writes the substitutions as JSON. The JSON has the glyphs of the table and
+ * the indexes of the list in place of the glyphs and the lookups of the font.
+ * A glyph that is not in the table drops out, because no text gives it.
  */
 function substitutionsJson(
 	substitutions: readonly Substitution[],
@@ -437,7 +472,10 @@ function substitutionsJson(
 
 	const entries = substitutions.map((substitution) => {
 		if ('single' in substitution) {
-			return { single: glyphList([...substitution.single].flat()) }
+			// A pair drops out as one, so that each later pair keeps its place in the list.
+			const pairs = [...substitution.single].filter(([from]) => tableGlyph.has(from))
+
+			return { single: glyphList(pairs.flat()) }
 		}
 
 		if ('ligatures' in substitution) {
@@ -479,7 +517,9 @@ export function textMetrics(sfnt: Uint8Array): string {
 
 	const features = [...SUBSTITUTIONS, ...faceSpecs.flatMap(([, spec]) => faceFeatures(spec))]
 
-	const { substitutions, lookupsByFeature } = readSubstitutions(gsub, features)
+	const lookupsByFeature = featureLookups(gsub, features)
+
+	const substitutions = readSubstitutions(gsub, new Set([...lookupsByFeature.values()].flat()))
 
 	// The control characters draw nothing, so text never measures them.
 	const codePoints = [...face.collectUnicodes()]
@@ -554,7 +594,6 @@ export function textMetrics(sfnt: Uint8Array): string {
 		`unitsPerEm: ${face.upem},`,
 		`codePoints: '${pointRanges(codePoints)}',`,
 		`glyphs: ${list(pointGlyphs.map((glyph) => tableGlyph.get(glyph) ?? 0))},`,
-		`marks: ${list(glyphs.flatMap((glyph, index) => (face.getGlyphClass(glyph) === GlyphClass.MARK ? [index] : [])))},`,
 		`substitutions: ${substitutionsJson(
 			lookups.map(([, substitution]) => substitution),
 			tableGlyph,

@@ -66,7 +66,6 @@ type FaceTable = {
 /** The table as numbers: each list of the module is a string, so each list parses once, on first use. @internal */
 type Table = {
 	glyphByPoint: Map<number, number>
-	marks: Set<number>
 	substitutions: Substitution[]
 	firstClasses: number[]
 	secondClasses: number[]
@@ -77,7 +76,7 @@ let table: Table | undefined
 
 /** The numbers of a list of the table. */
 function numbers(list: string): number[] {
-	return list.split(',').map(Number)
+	return list === '' ? [] : list.split(',').map(Number)
 }
 
 /** The glyph of each code point, from the ranges of the table and the glyph list. */
@@ -133,7 +132,6 @@ function toSubstitution(source: SubstitutionSource): Substitution {
 function getTable(): Table {
 	table ??= {
 		glyphByPoint: pointGlyphs(TEXT_METRICS.codePoints, numbers(TEXT_METRICS.glyphs)),
-		marks: new Set(numbers(TEXT_METRICS.marks)),
 		substitutions: (JSON.parse(TEXT_METRICS.substitutions) as SubstitutionSource[]).map(
 			toSubstitution,
 		),
@@ -170,21 +168,54 @@ function getFace({ faces, substitutions }: Table, face: TextFace): FaceTable {
 /** A character that draws nothing and adds no advance, such as a soft hyphen. */
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/u
 
+/** A combining mark, which draws on the letter before it. */
+const MARK = /\p{M}/u
+
+/**
+ * The letter that `letter` and the combining `mark` make, with its glyph, or
+ * `null` when the table does not hold one letter for the pair. HarfBuzz
+ * composes the pair into one glyph where the font holds that glyph.
+ */
+function composedLetter({ glyphByPoint }: Table, letter: string, mark: string) {
+	const composed = (letter + mark).normalize('NFC')
+
+	const glyph = glyphByPoint.get(composed.codePointAt(0) ?? 0)
+
+	return letter && [...composed].length === 1 && glyph !== undefined ? { composed, glyph } : null
+}
+
 /**
  * The glyph of each character of `text` that draws, or `null` when the table
- * does not hold a character of `text`. HarfBuzz skips an ignorable character
+ * cannot give the glyphs of `text`. HarfBuzz skips an ignorable character
  * when it matches a substitution, so the list leaves it out.
  */
-function textGlyphs({ glyphByPoint }: Table, text: string): number[] | null {
+function textGlyphs(table: Table, text: string): number[] | null {
 	const glyphs: number[] = []
 
-	for (const char of text) {
-		const glyph = glyphByPoint.get(char.codePointAt(0) ?? 0)
+	let letter = ''
 
-		// A mark or an ignorable character that the subset does not hold draws in another font.
+	for (const char of text) {
+		const glyph = table.glyphByPoint.get(char.codePointAt(0) ?? 0)
+
+		// A character that the subset does not hold draws in another font.
 		if (glyph === undefined) return null
 
-		if (!IGNORABLE.test(char)) glyphs.push(glyph)
+		if (IGNORABLE.test(char)) continue
+
+		if (MARK.test(char)) {
+			// The font applies rules to a mark that does not compose, and the table does not hold them.
+			const composed = composedLetter(table, letter, char)
+
+			if (!composed) return null
+
+			letter = composed.composed
+
+			glyphs[glyphs.length - 1] = composed.glyph
+		} else {
+			letter = char
+
+			glyphs.push(glyph)
+		}
 	}
 
 	return glyphs
@@ -266,16 +297,17 @@ function pairCell({ firstClasses, secondClasses }: Table, first: number, second:
 /**
  * The extent of `text` in `face`, from the table of the font that
  * `pnpm fonts` writes. The extent is the extent of the text as the browser
- * shapes it in the font of ui, with the ligatures, the contextual glyphs, the
- * kerning, and the tabular figures of the face. It does not need the DOM, so
- * the server and the browser give the same extent.
+ * shapes it in the font of ui. It has the ligatures, the contextual glyphs,
+ * the kerning, and the tabular figures of the face. It does not need the DOM,
+ * so the server and the browser give the same extent.
  *
  * @remarks The table holds the code points of the `basic` and `latin`
  * subsets. For text with any other code point, the browser draws in another
- * subset or in a system font, so the function gives `null`. The extent is for
- * a root font size of 16 px, and for the white space of the text as given: it
- * does not collapse a run of spaces. A combining mark adds no advance, and the
- * kerning of the letter before it is with the next letter.
+ * subset or in a system font, so the function gives `null`. A combining mark
+ * makes one letter with the letter before it, as HarfBuzz composes them. For a
+ * mark that makes no letter of the table, the function gives `null`. The
+ * extent is for a root font size of 16 px, and for the white space of the text
+ * as given: it does not collapse a run of spaces.
  * @internal
  */
 export function textExtent(text: string, face: TextFace): TextExtent | null {
@@ -300,9 +332,6 @@ export function textExtent(text: string, face: TextFace): TextExtent | null {
 	let prev: number | undefined
 
 	for (const glyph of glyphs) {
-		// A mark draws on the glyph before it, so it adds no advance.
-		if (table.marks.has(glyph)) continue
-
 		if (prev !== undefined) pen += kerning[pairCell(table, prev, glyph)] ?? 0
 
 		const start = inkStarts[glyph] ?? 0
