@@ -71,7 +71,7 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent().event).toBe(activation)
 	})
 
-	it('marks a repeat of a held key until the key comes up', () => {
+	it('marks a repeat of a held key', () => {
 		const key = (repeat: boolean) =>
 			document.body.dispatchEvent(
 				new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat }),
@@ -84,22 +84,37 @@ describe('lastInputEvent', () => {
 		key(true)
 
 		expect(lastInputEvent().repeat).toBe(true)
-
-		document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
-
-		expect(lastInputEvent().repeat).toBe(false)
 	})
 
-	it('keeps the repeat for a click that the held key gives, and not for a press', () => {
+	it('marks the click that the handler of a key repeat gives as a repeat, and no later click', () => {
+		const activation = new MouseEvent('click', { bubbles: true, detail: 0 })
+
+		const activate = () => document.body.dispatchEvent(activation)
+
+		document.body.addEventListener('keydown', activate)
+
 		document.body.dispatchEvent(
 			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat: true }),
 		)
 
-		const activation = new MouseEvent('click', { bubbles: true, detail: 0 })
-
-		document.body.dispatchEvent(activation)
+		document.body.removeEventListener('keydown', activate)
 
 		expect(lastInputEvent()).toMatchObject({ event: activation, repeat: true })
+
+		// A click of a script after the key event, such as from a timer.
+		document.body.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat: true }),
+		)
+
+		document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+
+		expect(lastInputEvent().repeat).toBe(false)
+	})
+
+	it('clears the repeat on a press', () => {
+		document.body.dispatchEvent(
+			new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight', repeat: true }),
+		)
 
 		document.body.dispatchEvent(
 			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),

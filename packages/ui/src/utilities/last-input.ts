@@ -11,8 +11,8 @@ let currentEvent: Event | null = null
 let held = false
 
 /**
- * Whether the last input is a repeat of a key that is held down, until the key
- * comes up.
+ * Whether {@link currentEvent} is a repeat of a held key, or a click that the
+ * handler of that repeat gives.
  */
 let repeat = false
 
@@ -38,18 +38,21 @@ function recordKey(event: KeyboardEvent) {
 	repeat = event.repeat
 }
 
-function recordKeyUp() {
-	repeat = false
-}
-
 /**
  * Records a click that no press started: the click of `Enter` on a link, or
  * the `click()` of a script, such as a list that activates its active row. The
- * click of a press is the same input as the press. A click while a key repeats
- * is an action of that key, so it keeps the repeat.
+ * click of a press is the same input as the press. A click that a handler of
+ * a key repeat gives while the key event dispatches is a repeat too.
  */
 function recordClick(event: MouseEvent) {
-	if (event.detail === 0) currentEvent = event
+	if (event.detail !== 0) return
+
+	repeat =
+		currentEvent instanceof KeyboardEvent &&
+		currentEvent.repeat &&
+		currentEvent.eventPhase !== Event.NONE
+
+	currentEvent = event
 }
 
 /**
@@ -80,8 +83,6 @@ function watchInput() {
 	window.addEventListener('pointercancel', recordRelease, options)
 
 	window.addEventListener('keydown', recordKey, options)
-
-	window.addEventListener('keyup', recordKeyUp, options)
 
 	window.addEventListener('click', recordClick, options)
 

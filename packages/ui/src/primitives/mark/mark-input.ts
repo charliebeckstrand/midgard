@@ -26,11 +26,9 @@ export function takeInput(scope: object, group: Element): boolean {
 		return false
 	}
 
-	if (repeat) return false
-
 	if (spent.get(scope) === event && !held) return false
 
 	spent.set(scope, event)
 
-	return true
+	return !repeat
 }

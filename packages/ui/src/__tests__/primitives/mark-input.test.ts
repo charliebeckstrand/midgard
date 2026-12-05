@@ -58,14 +58,16 @@ describe('takeInput', () => {
 		// `click()`, so the click is the last input of the travel.
 		const { root, item } = group()
 
-		key(item, true)
+		const select = () => item.click()
 
-		item.click()
+		item.addEventListener('keydown', select)
+
+		key(item, true)
 
 		expect(takeInput({}, root)).toBe(false)
 	})
 
-	it('travels again on the next press after the key comes up', () => {
+	it('travels again on the next first press of a key', () => {
 		const { root, item } = group()
 
 		const scope = {}
@@ -73,8 +75,6 @@ describe('takeInput', () => {
 		key(item, true)
 
 		expect(takeInput(scope, root)).toBe(false)
-
-		item.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'ArrowRight' }))
 
 		key(item, false)
 
