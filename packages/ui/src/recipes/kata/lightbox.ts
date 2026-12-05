@@ -1,7 +1,7 @@
 import { defineKata } from '../../core/recipe'
 import { dan, kasane, narabi, omote, sen, ugoki } from '../kiso'
 
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex } = narabi
 const { focus, ring } = sen
 const { rail, scrollbar } = omote
@@ -229,7 +229,7 @@ export const k = defineKata(
 					mark: [
 						'rounded-[inherit] bg-transparent dark:bg-transparent',
 						'outline-2 outline-solid outline-white forced-colors:outline-2',
-						'data-traveling:z-1',
+						travel.over,
 					],
 				},
 			},
