@@ -174,7 +174,7 @@ The DOM order of the portals cannot tell.
 | `requestIdle` | Calls a callback in idle time. A browser with no `requestIdleCallback`, such as Safari, calls it after a fallback delay, with no deadline. Import it from `utilities/idle`. |
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Import it from `utilities/last-input`. |
-| `lastInputEvent` | The event of the last press or key on the page, whether its press is still down, and whether it is a repeat of a held key. `null` before the first input and after a scroll of the wheel. Import it from `utilities/last-input`. |
+| `lastInputEvent` | The event of the last press or key on the page, and whether its press is still down. `repeat` is true for a repeat of a held key. `null` before the first input and after a scroll of the wheel. Import it from `utilities/last-input`. |
 
 ## Tab order
 
