@@ -13,12 +13,14 @@ const spent = new WeakMap<object, Event>()
  * new input, such as a step of the history, paints at once. A scroll of the
  * wheel forgets the input (`lastInputEvent`).
  * A press that is still down moves them again, as a drag across the items
- * does.
+ * does. A repeat of a held key does not move them: each repeat changes the
+ * item before a travel can end, so the mark paints at once at each item. The
+ * first press of the key travels.
  *
  * @internal
  */
 export function takeInput(scope: object, group: Element): boolean {
-	const { event, held } = lastInputEvent()
+	const { event, held, repeat } = lastInputEvent()
 
 	if (event === null || !(event.target instanceof Node) || !group.contains(event.target)) {
 		return false
@@ -28,5 +30,5 @@ export function takeInput(scope: object, group: Element): boolean {
 
 	spent.set(scope, event)
 
-	return true
+	return !repeat
 }
