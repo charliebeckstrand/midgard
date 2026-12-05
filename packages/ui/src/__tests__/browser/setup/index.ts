@@ -43,7 +43,7 @@ declare module 'vitest/browser' {
 		releasePointer: (selector?: string) => Promise<void>
 		/** Taps a real finger at the center of the element that `selector` matches, or at the fraction `at` of its box, through whatever covers it. `vitest.browser.config.ts` defines it. */
 		tapPointer: (selector: string, at?: { x: number; y: number }) => Promise<void>
-		/** Drags a real finger across the element that `selector` matches, from `from` through each point of `path`, as fractions of its box. `vitest.browser.config.ts` defines it. */
+		/** Drags a real finger across the element that `selector` matches, from `from` through each point of `path`, as fractions of its box, and lifts it at rest, with no fling. `vitest.browser.config.ts` defines it. */
 		swipeTouch: (
 			selector: string,
 			from: { x: number; y: number },
