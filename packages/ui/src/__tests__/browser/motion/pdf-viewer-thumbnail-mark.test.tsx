@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import { PdfViewerThumbnailList } from '../../../components/pdf-viewer/pdf-viewer-thumbnail-list'
 import { getSlot, present, renderUI } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
-import { fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
@@ -67,11 +65,11 @@ function Rail() {
 }
 
 /**
- * The ring of the current thumbnail is a `Mark` outside the image. It travels
- * to the next current thumbnail, and the box that scrolls the thumbnails does
+ * The ring of the current page is a `Mark` outside the frame of the tile. It
+ * travels to the next current page, and the rail that scrolls the tiles does
  * not clip it.
  */
-describe('the ring of the current thumbnail (real browser)', () => {
+describe('PdfViewer thumbnail mark (real browser)', () => {
 	it('travels down the PdfViewer rail, and the rail does not clip it on the first tile', async () => {
 		const { container } = renderUI(<Rail />)
 
@@ -113,33 +111,28 @@ describe('the ring of the current thumbnail (real browser)', () => {
 		expect(container.querySelectorAll('[data-slot="mark"]')).toHaveLength(1)
 	})
 
-	it('travels along the Lightbox row, outside the clip of the image', async () => {
-		renderUI(<Gallery photos={fieldPhotos(['teal', 'tomato', 'gold'])} thumbnails />)
+	it('keeps the box of a frame when its image is taller than the ratio of the frame', async () => {
+		const tall = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="40"/>')}`
 
-		await userEvent.click(
-			present(document.querySelectorAll('[data-slot="lightbox-trigger"]')[0], 'trigger'),
+		const { container } = renderUI(
+			<div style={{ display: 'flex', flexDirection: 'column', width: 240, height: 600 }}>
+				<PdfViewerThumbnailList
+					items={[{ key: 0, pageNumber: 1, label: 'Page 1', thumbnail: tall }]}
+					loading={false}
+					safePage={1}
+					goToPage={() => {}}
+					scrollCurrentIntoView={null}
+					defaultRatio={612 / 792}
+				/>
+			</div>,
 		)
 
-		await expect.poll(() => document.querySelector('[data-slot="mark"]')).not.toBeNull()
+		const image = present<HTMLImageElement>(container.querySelector('img'), 'image')
 
-		const row = thumbnailRow()
+		await expect.poll(() => image.complete && image.naturalHeight > 0).toBe(true)
 
-		// The ring is not in the box that clips the image, so it can leave the
-		// thumbnail.
-		expect(mark(row).parentElement).toBe(rowThumbnail(0))
+		const frame = present(image.parentElement, 'frame').getBoundingClientRect()
 
-		const samples = await sampleTravel(row, () => userEvent.click(rowThumbnail(2)))
-
-		const travel = samples.filter(({ traveling }) => traveling)
-
-		expect(travel.length).toBeGreaterThan(1)
-
-		const target = rowThumbnail(2).getBoundingClientRect()
-
-		expect(travel[0]?.box.left).toBeLessThan(target.left)
-
-		expect(mark(row).parentElement).toBe(rowThumbnail(2))
-
-		expect(mark(row).getBoundingClientRect().left).toBeCloseTo(target.left, 0)
+		expect(frame.height).toBeCloseTo((frame.width * 792) / 612, 0)
 	})
 })

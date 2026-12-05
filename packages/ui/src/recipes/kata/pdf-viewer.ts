@@ -288,7 +288,11 @@ export const k = defineKata({
 			},
 		},
 		thumbnail: {
-			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', ...cursor],
+			/**
+			 * The button of a tile. Its scroll margin holds the ring of the current page
+			 * (`mark`), so a scroll of the rail to the tile does not clip the ring.
+			 */
+			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', 'scroll-my-1', ...cursor],
 			slots: {
 				/** The box of a tile while the document loads: a tile with no button. */
 				placeholder: tile,
@@ -305,7 +309,9 @@ export const k = defineKata({
 				 * keeps the edge there.
 				 */
 				frame: [
-					'relative block w-full',
+					// `min-h-0`: a box with a ratio and no clip takes the height of its content as
+					// its least height, so an image taller than the ratio would grow the tile.
+					'relative block w-full min-h-0',
 					'shadow-sm',
 					forced.outline,
 					'opacity-50',
@@ -332,7 +338,7 @@ export const k = defineKata({
 				 */
 				mark: [
 					'rounded-none bg-transparent dark:bg-transparent',
-					'outline-2 outline-offset-2 outline-solid',
+					'outline-2 outline-offset-2 outline-solid forced-colors:outline-2',
 					...mode('outline-zinc-950', 'dark:outline-white'),
 					'data-traveling:z-1',
 				],

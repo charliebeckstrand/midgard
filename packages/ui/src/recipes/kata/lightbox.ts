@@ -228,7 +228,7 @@ export const k = defineKata(
 					 */
 					mark: [
 						'rounded-[inherit] bg-transparent dark:bg-transparent',
-						'outline-2 outline-solid outline-white',
+						'outline-2 outline-solid outline-white forced-colors:outline-2',
 						'data-traveling:z-1',
 					],
 				},
