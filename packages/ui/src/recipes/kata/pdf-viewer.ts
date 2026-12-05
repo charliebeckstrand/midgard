@@ -16,7 +16,7 @@ const { cursor } = hannou
 const { text } = iro
 const { size } = ji
 const { rounded } = kasane
-const { flex, offcanvas } = narabi
+const { flex, offcanvas, touch } = narabi
 const { bg, rail } = omote
 const { border, focus, forced, ring } = sen
 const { css } = ugoki
@@ -174,12 +174,25 @@ export const k = defineKata({
 		/**
 		 * The search panel: the field, the position of the current match, and the two steps, in
 		 * one row. The field takes the free width, and the position keeps its own.
+		 *
+		 * The position and the two steps are one group, `steps`, after the gap of the bar. The
+		 * position has the padding of the `xs` stop on each side, and the steps touch it and each
+		 * other. The glyph of a step is in the padding of its button, so the space from the
+		 * position to the glyph of the first step is near to the gap of the bar plus the padding
+		 * of the position: the space from the field to the position. The hit areas of the steps
+		 * touch, so they do not overlap, and the pointer meets no dead space between them.
 		 */
 		search: {
 			slots: {
-				bar: [flex.row, dan.gap.scale.xs, 'w-80 max-w-full'],
+				bar: [flex.row, dan.gap.scale.md, 'w-80 max-w-full'],
 				field: ['min-w-0 flex-1'],
-				count: [size.sm, text.muted, 'tabular-nums select-none whitespace-nowrap'],
+				steps: [flex.row, touch.flush.x],
+				count: [
+					size.sm,
+					text.muted,
+					dan.space.scale.px.xs,
+					'tabular-nums select-none whitespace-nowrap',
+				],
 			},
 		},
 		sidebar: {
