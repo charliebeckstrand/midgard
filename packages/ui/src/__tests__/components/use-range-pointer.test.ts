@@ -28,7 +28,8 @@ function makeEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerEven
 
 	vi.spyOn(target, 'setPointerCapture')
 
-	return makePointerEvent({ currentTarget: target, ...overrides })
+	// A mouse press on the root, unless the case states another pointer.
+	return makePointerEvent({ currentTarget: target, target, pointerType: 'mouse', ...overrides })
 }
 
 function setup(
@@ -169,13 +170,13 @@ describe('useRangePointer', () => {
 	})
 
 	// Each pointer type has its own primary pointer, so a palm is primary while a
-	// pen drags. It grabs no thumb, and its moves and release leave the drag alone.
+	// mouse drags. It grabs no thumb, and its moves and release leave the drag alone.
 	it('keeps the drag on the pointer that started it when a palm presses', () => {
 		const { api, setRange, onDragStart, onDragEnd } = setup({ current: [20, 80] })
 
 		const palm = { pointerId: 2, pointerType: 'touch', isPrimary: true } as const
 
-		api.onPointerDown(makeEvent({ clientX: 30, pointerType: 'pen' }))
+		api.onPointerDown(makeEvent({ clientX: 30 }))
 
 		setRange.mockClear()
 
@@ -189,11 +190,11 @@ describe('useRangePointer', () => {
 
 		expect(onDragEnd).not.toHaveBeenCalled()
 
-		api.onPointerMove(makeEvent({ clientX: 40, pointerType: 'pen' }))
+		api.onPointerMove(makeEvent({ clientX: 40 }))
 
 		expect(firstUpdate(setRange, [30, 80])).toEqual([40, 80])
 
-		api.onPointerUp(makeEvent({ pointerType: 'pen' }))
+		api.onPointerUp(makeEvent())
 
 		expect(onDragStart).toHaveBeenCalledExactlyOnceWith(0)
 
@@ -447,6 +448,109 @@ describe('useRangePointer', () => {
 			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(0)
 
 			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(0)
+		})
+	})
+
+	describe('a finger', () => {
+		const touch = { pointerType: 'touch', clientY: 5 } as const
+
+		it('moves no thumb on the touch-down', () => {
+			const { api, setRange, onDragStart } = setup({ current: [20, 80] })
+
+			const down = makeEvent({ ...touch, clientX: 30 })
+
+			api.onPointerDown(down)
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			expect(onDragStart).not.toHaveBeenCalled()
+
+			expect(down.currentTarget.setPointerCapture).toHaveBeenCalledWith(1)
+		})
+
+		it('moves no thumb on a move inside the slop of a tap', () => {
+			const { api, setRange } = setup({ current: [20, 80] })
+
+			api.onPointerDown(makeEvent({ ...touch, clientX: 30 }))
+
+			api.onPointerMove(makeEvent({ ...touch, clientX: 36, clientY: 9 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+		})
+
+		it('ends the press on a swipe along the block axis, and moves no thumb', () => {
+			const { api, setRange, onDragStart, onDragEnd } = setup({ current: [20, 80] })
+
+			api.onPointerDown(makeEvent({ ...touch, clientX: 30 }))
+
+			api.onPointerMove(makeEvent({ ...touch, clientX: 35, clientY: 25 }))
+
+			api.onPointerMove(makeEvent({ ...touch, clientX: 50, clientY: 26 }))
+
+			api.onPointerUp(makeEvent({ ...touch, clientX: 50 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			expect(onDragStart).not.toHaveBeenCalled()
+
+			expect(onDragEnd).not.toHaveBeenCalled()
+		})
+
+		it('drags the thumb nearest to the touch-down on a swipe along the track', () => {
+			const { api, setRange, onDragStart, onDragEnd } = setup({ current: [40, 80] })
+
+			// The press lands nearer the start thumb, and moves along the track.
+			api.onPointerDown(makeEvent({ ...touch, clientX: 55 }))
+
+			api.onPointerMove(makeEvent({ ...touch, clientX: 70, clientY: 7 }))
+
+			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(0)
+
+			expect(setRange).toHaveBeenCalledOnce()
+
+			expect(firstUpdate(setRange, [40, 80])).toEqual([70, 80])
+
+			api.onPointerUp(makeEvent({ ...touch, clientX: 70 }))
+
+			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(0)
+		})
+
+		it('moves the nearest thumb on the release of a tap', () => {
+			const { api, setRange, thumbs, onDragStart, onDragEnd } = setup({ current: [20, 80] })
+
+			api.onPointerDown(makeEvent({ ...touch, clientX: 90 }))
+
+			expect(setRange).not.toHaveBeenCalled()
+
+			api.onPointerUp(makeEvent({ ...touch, clientX: 92 }))
+
+			expect(firstUpdate(setRange, [20, 80])).toEqual([20, 92])
+
+			expect(document.activeElement).toBe(thumbs[1])
+
+			expect(onDragStart).toHaveBeenCalledExactlyOnceWith(1)
+
+			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(1)
+		})
+
+		it('keeps the press when the element under the finger loses its implicit capture', () => {
+			const { api, setRange } = setup({ current: [20, 80] })
+
+			const down = makeEvent({ ...touch, clientX: 30 })
+
+			api.onPointerDown(down)
+
+			api.onLostPointerCapture(
+				makeEvent({
+					...touch,
+					currentTarget: down.currentTarget,
+					target: document.createElement('button'),
+				}),
+			)
+
+			api.onPointerMove(makeEvent({ ...touch, clientX: 45 }))
+
+			expect(setRange).toHaveBeenCalled()
 		})
 	})
 })
