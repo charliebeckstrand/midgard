@@ -343,8 +343,8 @@ export type CartesianLayoutInput = {
 	 * the label fit of each layout reads ({@link labelFit}). `width` gives the
 	 * width of a label: the horizontal layout sizes its left gutter to it, and
 	 * `fit` gives the label as it draws there, cut with an ellipsis to the
-	 * gutter. The vertical layout reads no `fit`: its labels draw cut to the
-	 * width of their fit ({@link rowLabels}). Unset, each layout estimates the labels
+	 * gutter. The vertical layout reads no `fit`: a name draws cut to the
+	 * width of its fit after the layout ({@link bandCutWidth}). Unset, each layout estimates the labels
 	 * at {@link TICK_CHAR_WIDTH} for each character, and the horizontal layout
 	 * draws them whole.
 	 */

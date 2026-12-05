@@ -348,14 +348,21 @@ describe('verticalLayout ordered labels at the frame edge', () => {
 		labeled: 'x',
 	})
 
-	it('draws each label whole, at the width of the widest', () => {
-		expect(layout.bandFit?.width).toBe(
-			Math.max(...amounts.map((label) => label.length * TICK_CHAR_WIDTH)),
-		)
-	})
-
 	it('anchors a label that would pass the frame edge inward', () => {
 		expect(layout.bandTicks[0]?.anchor).toBe('start')
+	})
+
+	it('shows no label that passes the frame at each anchor', () => {
+		const long = vertical({
+			...input(400),
+			frameWidth: 150,
+			categories: ['September 30, 2024 11:59 PM'],
+			bandKind: 'ordered',
+			count: 1,
+			labeled: 'x',
+		})
+
+		expect(long.bandTicks).toEqual([])
 	})
 })
 

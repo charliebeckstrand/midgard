@@ -243,16 +243,26 @@ export function labelLayout<L>(
 }
 
 /**
- * The anchor of a label of `width` px centered at `at`: `'start'` where it
- * would pass the left edge of a frame `frameWidth` px wide, `'end'` where it
- * would pass the right edge, else none.
+ * The tick of a label of `width` px, anchored inward where its centered label
+ * would pass an edge of a frame `frameWidth` px wide, or `undefined` where
+ * the label passes an edge at each anchor.
  *
  * @internal
  */
-function edgeAnchor(at: number, width: number, frameWidth: number): ChartAxisTick['anchor'] {
-	if (at - width / 2 < 0) return 'start'
+function inFrame(
+	tick: ChartAxisTick,
+	width: number,
+	frameWidth: number,
+): ChartAxisTick | undefined {
+	if (width > frameWidth) return undefined
 
-	return at + width / 2 > frameWidth ? 'end' : undefined
+	if (tick.at - width / 2 < 0)
+		return tick.at + width <= frameWidth ? { ...tick, anchor: 'start' } : undefined
+
+	if (tick.at + width / 2 > frameWidth)
+		return tick.at - width >= 0 ? { ...tick, anchor: 'end' } : undefined
+
+	return tick
 }
 
 /**
@@ -270,18 +280,18 @@ export function fitTicks(
 }
 
 /**
- * The labels of a row under an x axis at their fit: every `step`th tick, cut
- * to the width of the fit, and anchored inward where a centered label would
- * pass an edge of the frame. Thus no label is cut to stay inside the frame.
- * An anchored label moves toward its neighbor, so an ordered row raises its
- * step until its labels clear each other ({@link rowClears}). A name is at
- * most one share of the axis wide, so it never passes an edge, and a row of
- * names keeps its step. Each tick keeps its whole label: the caller draws the
- * cut.
+ * The labels of a row under an x axis at their fit: every `step`th tick,
+ * anchored inward where a centered label would pass an edge of the frame.
+ * Thus no label is cut to stay inside the frame. An anchored label moves
+ * toward its neighbor, so an ordered row raises its step until its labels
+ * clear each other ({@link rowClears}). A name is at most one share of the
+ * axis wide, so it never passes an edge, and a row of names keeps its step.
+ * Each tick keeps its whole label: the caller draws it cut to the width of
+ * the fit.
  *
  * @param cut - The cut of a label to a width, which gives its width as it draws.
  * @returns The fit with the step that clears, and its ticks, or `undefined`
- * where no fit or no step gives labels that clear.
+ * where no step gives labels that clear and stay inside the frame.
  * @internal
  */
 export function rowLabels(
@@ -293,21 +303,28 @@ export function rowLabels(
 ): { fit: ChartLabelFit; ticks: ChartAxisTick[] } | undefined {
 	if (!fit) return undefined
 
-	const width = (label: string) => cut(label, fit.width).width
+	const widths = new Map(ticks.map((tick) => [tick.label, cut(tick.label, fit.width).width]))
 
-	const placedAt = (step: number) =>
-		fitTicks(ticks, { ...fit, step }).map((tick) => {
-			const anchor = edgeAnchor(tick.at, width(tick.label), frameWidth)
+	const width = (label: string) => widths.get(label) ?? 0
 
-			return anchor ? { ...tick, anchor } : tick
-		})
+	const placedAt = (step: number) => {
+		const placed = fitTicks(ticks, { ...fit, step }).map((tick) =>
+			inFrame(tick, width(tick.label), frameWidth),
+		)
 
-	if (kind === 'names' || ticks.length < 2) return { fit, ticks: placedAt(fit.step) }
+		return placed.every((tick): tick is ChartAxisTick => tick !== undefined) ? placed : undefined
+	}
+
+	if (kind === 'names' || ticks.length < 2) {
+		const placed = placedAt(fit.step)
+
+		return placed && { fit, ticks: placed }
+	}
 
 	for (let step = fit.step; step < ticks.length; step++) {
 		const placed = placedAt(step)
 
-		if (rowClears(placed, width)) return { fit: { ...fit, step }, ticks: placed }
+		if (placed && rowClears(placed, width)) return { fit: { ...fit, step }, ticks: placed }
 	}
 
 	return undefined

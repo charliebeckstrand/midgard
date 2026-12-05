@@ -63,7 +63,7 @@ export type PrepaintMarks = { parts: ScenePart[]; text?: ScenePart[] } & Partial
  */
 function drawingKey(drawing: CartesianDrawing): string {
 	const ticks = (list: ChartAxisTick[]) =>
-		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label])
+		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label, tick.anchor])
 
 	return JSON.stringify([
 		drawing.tier === 'spark',
