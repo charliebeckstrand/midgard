@@ -14,14 +14,14 @@ import { type AxisGate, type AxisPoint, createAxisGate } from './touch-axis-inte
  *
  * @internal
  */
-export type TouchAxisPressStart = 'press' | 'drag'
+export type TouchAxisStart = 'press' | 'drag'
 
 /**
  * What a surface does with a press. Each call gets a point in client px.
  *
  * @internal
  */
-export type TouchAxisPressActions = {
+export type TouchAxisActions = {
 	/**
 	 * The press starts to act, at the point where it started. A mouse press,
 	 * and each press of a surface with no `orientation`, starts at the
@@ -30,7 +30,7 @@ export type TouchAxisPressActions = {
 	 * stays a tap (`press`). Return `false` to end the press there, such as on
 	 * a read-only control that only takes the focus.
 	 */
-	onStart: (point: AxisPoint, start: TouchAxisPressStart) => boolean | undefined
+	onStart: (point: AxisPoint, start: TouchAxisStart) => boolean | undefined
 	/** A move of a press that acts. The move that starts a drag comes here too. */
 	onMove: (point: AxisPoint) => void
 	/** The end of each press that the hook owns, also of a press that did not act. */
@@ -64,8 +64,8 @@ export type TouchAxisPressActions = {
  * @returns The pointer handlers to spread on the surface.
  * @internal
  */
-export function useTouchAxisPress(
-	options: TouchAxisPressActions & {
+export function useTouchAxis(
+	options: TouchAxisActions & {
 		orientation?: Orientation
 		disabled: boolean
 		cursor: DragCursor
@@ -111,7 +111,7 @@ export function useTouchAxisPress(
 	}
 
 	/** Starts to act. A start that the surface refuses ends the press. */
-	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisPressStart) {
+	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisStart) {
 		if (onStart(point, kind) === false) {
 			end(event)
 

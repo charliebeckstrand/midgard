@@ -20,7 +20,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // change, and then leaves the list.
 //
 // The press of such a surface reads its intent through `createAxisGate`, or
-// runs through `useTouchAxisPress`, so each surface keeps one press rule.
+// runs through `useTouchAxis`, so each surface keeps one press rule.
 
 // Every layer that spells Tailwind classes.
 const SCAN_ROOTS = [
@@ -96,7 +96,7 @@ describe('touch-axis boundary', () => {
 		).toEqual([])
 	})
 
-	it('reads the intent of a press only through createAxisGate or useTouchAxisPress', () => {
+	it('reads the intent of a press only through createAxisGate or useTouchAxis', () => {
 		const found: string[] = []
 
 		for (const root of SCAN_ROOTS) {
@@ -115,7 +115,7 @@ describe('touch-axis boundary', () => {
 
 		expect(
 			found,
-			`files that read axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxisPress\`):\n  ${found.join('\n  ')}`,
+			`files that read axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxis\`):\n  ${found.join('\n  ')}`,
 		).toEqual([])
 	})
 
