@@ -19,7 +19,6 @@ import {
 import { type ChartLabelAxes, rowClears } from '../../modules/chart/engine/chart-label-fit'
 import {
 	axisTitleAt,
-	bandLabelRoom,
 	buildValueTicks,
 	type CartesianLayoutInput,
 	horizontalLayout,
@@ -335,24 +334,35 @@ describe('band label fit', () => {
 	})
 })
 
-describe('bandLabelRoom', () => {
-	it('gives two centered neighbors their spacing, less the gap', () => {
-		const ticks = [
-			{ at: 100, label: 'A', key: 0 },
-			{ at: 180, label: 'B', key: 1 },
-		]
+describe('verticalLayout ordered labels at the frame edge', () => {
+	// Wide ordered labels where the value labels drop: the first band center
+	// sits about 20 px from the frame edge.
+	const amounts = Array.from({ length: 24 }, (_, index) => `${(index + 1) * 125},000`)
 
-		expect(bandLabelRoom(ticks, 400)).toBe(80 - GUTTER_GAP)
+	const layout = vertical({
+		...input(400),
+		frameWidth: 240,
+		categories: amounts,
+		bandKind: 'ordered',
+		count: amounts.length,
+		labeled: 'x',
 	})
 
-	it('keeps a centered label inside the frame', () => {
-		expect(bandLabelRoom([{ at: 60, label: 'A', key: 0 }], 400)).toBe(120)
-
-		expect(bandLabelRoom([{ at: 380, label: 'A', key: 0 }], 400)).toBe(40)
+	it('anchors a label that would pass the frame edge inward', () => {
+		expect(layout.bandTicks[0]?.anchor).toBe('start')
 	})
 
-	it('leaves an empty axis uncut', () => {
-		expect(bandLabelRoom([], 400)).toBe(Number.POSITIVE_INFINITY)
+	it('shows no label that passes the frame at each anchor', () => {
+		const long = vertical({
+			...input(400),
+			frameWidth: 150,
+			categories: ['September 30, 2024 11:59 PM'],
+			bandKind: 'ordered',
+			count: 1,
+			labeled: 'x',
+		})
+
+		expect(long.bandTicks).toEqual([])
 	})
 })
 

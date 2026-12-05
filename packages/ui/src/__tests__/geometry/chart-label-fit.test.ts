@@ -12,10 +12,12 @@ import {
 	type ChartLabelAxis,
 	type ChartLabelShown,
 	clearTicks,
+	fitTicks,
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
 	oneAxisOrder,
+	rowLabels,
 	thinStep,
 } from '../../modules/chart/engine/chart-label-fit'
 import {
@@ -391,5 +393,53 @@ describe('clearTicks', () => {
 		const ticksAt = (target: number) => row(target > 2 ? target : target - 1, wide / 2)
 
 		expect(clearTicks(ticksAt, (ticks) => [ticks], 4, width)).toBeUndefined()
+	})
+})
+
+describe('rowLabels', () => {
+	/** `count` ticks `gap` px apart from `start`, each labeled `label`. */
+	const makeRow = (count: number, start: number, gap: number, label: string) =>
+		Array.from({ length: count }, (_, index) => ({ at: start + index * gap, label, key: index }))
+
+	it('anchors a label that would pass an edge of the frame inward', () => {
+		const ticks = makeRow(3, 10, 140, '2,000,000')
+
+		const placed = rowLabels(ticks, { step: 1, width: width('2,000,000') }, 'ordered', cut, 300)
+
+		expect(placed?.ticks.map((tick) => tick.anchor)).toEqual(['start', undefined, 'end'])
+	})
+
+	it('raises the step of an ordered row until its anchored labels clear', () => {
+		const label = '2,000,000'
+
+		const ticks = makeRow(9, 4, width(label) + GUTTER_GAP, label)
+
+		const frame = 8 * (width(label) + GUTTER_GAP) + 8
+
+		const placed = rowLabels(ticks, { step: 1, width: width(label) }, 'ordered', cut, frame)
+
+		expect(placed?.fit.step).toBeGreaterThan(1)
+	})
+
+	it('keeps the step of a row of names', () => {
+		const ticks = makeRow(3, 50, 50, 'North')
+
+		expect(rowLabels(ticks, { step: 1, width: 40 }, 'names', cut, 200)?.fit.step).toBe(1)
+	})
+
+	it('gives no labels without a fit', () => {
+		expect(rowLabels(makeRow(3, 50, 50, 'A'), undefined, 'names', cut, 200)).toBeUndefined()
+	})
+})
+
+describe('fitTicks', () => {
+	const ticks = Array.from({ length: 5 }, (_, index) => ({ at: index, label: '', key: index }))
+
+	it('keeps every step-th tick', () => {
+		expect(fitTicks(ticks, { step: 2, width: 0 }).map((tick) => tick.key)).toEqual([0, 2, 4])
+	})
+
+	it('keeps no tick without a fit', () => {
+		expect(fitTicks(ticks, undefined)).toEqual([])
 	})
 })

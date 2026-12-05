@@ -27,8 +27,10 @@ import {
 	type ChartLabelFit,
 	type ChartLabelKind,
 	clearTicks,
+	fitTicks,
 	gutterLabelRoom,
 	labelFit,
+	rowLabels,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
@@ -240,7 +242,10 @@ export type CartesianLayout = {
 	 * still keeps its ticks, which place the gridlines.
 	 */
 	valueAxisLabels: Record<ChartValueAxisId, boolean>
-	/** Category labels, thinned, at their band-axis centers. */
+	/**
+	 * Category labels, thinned, at their band-axis centers. Under an x axis, a
+	 * label that would pass an edge of the frame anchors inward ({@link rowLabels}).
+	 */
 	bandTicks: ChartAxisTick[]
 	/**
 	 * The fit of the category labels in their room ({@link labelFit}), or
@@ -338,8 +343,8 @@ export type CartesianLayoutInput = {
 	 * the label fit of each layout reads ({@link labelFit}). `width` gives the
 	 * width of a label: the horizontal layout sizes its left gutter to it, and
 	 * `fit` gives the label as it draws there, cut with an ellipsis to the
-	 * gutter. The vertical layout reads no `fit`: it cuts its labels after it
-	 * resolves ({@link bandLabelRoom}). Unset, each layout estimates the labels
+	 * gutter. The vertical layout reads no `fit`: a name draws cut to the
+	 * width of its fit after the layout ({@link bandCutWidth}). Unset, each layout estimates the labels
 	 * at {@link TICK_CHAR_WIDTH} for each character, and the horizontal layout
 	 * draws them whole.
 	 */
@@ -567,47 +572,15 @@ function bandCenters(band: BandScale, count: number): number[] {
 }
 
 /**
- * Every `step`th category label at its band center.
+ * Each category label at its band center.
  *
  * @internal
  */
-function steppedTicks(categories: string[], band: BandScale, step: number): ChartAxisTick[] {
-	const ticks: ChartAxisTick[] = []
-
+export function categoryTicks(categories: readonly string[], band: BandScale): ChartAxisTick[] {
 	// Keyed by the category index, not the band center `at`: a zero-width band
 	// collapses every center onto one coordinate, so `at` collides while the index
 	// stays the category's stable identity across resizes and thinning changes.
-	for (let index = 0; index < categories.length; index += step) {
-		ticks.push({ at: band.center(index), label: categories[index] ?? '', key: index })
-	}
-
-	return ticks
-}
-
-/**
- * The room of one flat category label along a vertical chart's x axis: the
- * widest label that stays clear of its neighbors and inside the frame. A
- * label centers under its tick, so it spreads half its width to each side.
- * Two neighbors keep {@link GUTTER_GAP} between them. A label wider than the room draws cut
- * with an ellipsis, and the tooltip and the data table show it whole.
- *
- * @param ticks - The band ticks in axis order, at their frame positions.
- * @param frameWidth - The width of the frame, which the labels stay inside.
- * @returns The room in px, or `Infinity` when no tick constrains it.
- * @internal
- */
-export function bandLabelRoom(ticks: readonly ChartAxisTick[], frameWidth: number): number {
-	let room = Number.POSITIVE_INFINITY
-
-	for (const [index, tick] of ticks.entries()) {
-		room = Math.min(room, 2 * tick.at, 2 * (frameWidth - tick.at))
-
-		const next = ticks[index + 1]
-
-		if (next) room = Math.min(room, next.at - tick.at - GUTTER_GAP)
-	}
-
-	return Math.max(0, room)
+	return categories.map((label, index) => ({ at: band.center(index), label, key: index }))
 }
 
 /** The estimate of the cut of a label, before a measure ({@link TICK_CHAR_WIDTH} for each character). @internal */
@@ -643,7 +616,7 @@ function bandLabelTicks(
 			})
 		: null
 
-	return ticks && ticks.length > 1 ? ticks : steppedTicks(input.categories, band, 1)
+	return ticks && ticks.length > 1 ? ticks : categoryTicks(input.categories, band)
 }
 
 /**
@@ -670,17 +643,6 @@ function bandLabelFit(
 		},
 		input.bandLabel?.cut ?? estimateCut,
 	)
-}
-
-/**
- * Every `step`th tick of `ticks` at its `fit`, or none with no fit.
- *
- * @internal
- */
-function fittedTicks(ticks: ChartAxisTick[], fit: ChartLabelFit | undefined): ChartAxisTick[] {
-	if (!fit) return []
-
-	return fit.step === 1 ? ticks : ticks.filter((_, index) => index % fit.step === 0)
 }
 
 /** One value axis's scale over its inputs, or `null` when nothing yields a domain. @internal */
@@ -842,7 +804,8 @@ function verticalTickTarget(
  * exists. The right gutter appears only once a right scale resolves.
  *
  * The category labels then fit the room that the gutters leave
- * ({@link labelFit}). A label fit with no labels that a reader can use draws
+ * ({@link labelFit}), and a label at an edge of the frame anchors inward
+ * ({@link rowLabels}). A label fit with no labels that a reader can use draws
  * no labels, and the band row keeps its room.
  *
  * @internal
@@ -910,7 +873,15 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const labelTicks = drawBand ? bandLabelTicks(input, frame, band, plot.width) : []
 
-	const bandFit = drawBand ? bandLabelFit(input, frame, labelTicks, plot.width) : undefined
+	const row = drawBand
+		? rowLabels(
+				labelTicks,
+				bandLabelFit(input, frame, labelTicks, plot.width),
+				input.bandKind,
+				input.bandLabel?.cut ?? estimateCut,
+				width,
+			)
+		: undefined
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
 
@@ -927,8 +898,8 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		valueTicks,
 		value2Ticks,
 		valueAxisLabels,
-		bandTicks: fittedTicks(labelTicks, bandFit),
-		bandFit,
+		bandTicks: row?.ticks ?? [],
+		bandFit: row?.fit,
 		valueClear: true,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
@@ -1115,7 +1086,7 @@ function transposedLayout(
 		? bandLabelFit(input, frame, labelTicks, plotHeight, gutterLabelRoom(width))
 		: undefined
 
-	const bandTicks = fittedTicks(labelTicks, bandFit)
+	const bandTicks = fitTicks(labelTicks, bandFit)
 
 	const gutter = horizontalBandGutter(input, bandTicks, bandTitle)
 

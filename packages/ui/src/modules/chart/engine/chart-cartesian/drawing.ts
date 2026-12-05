@@ -18,7 +18,6 @@ import {
 	type oneAxisOrder,
 } from '../chart-label-fit'
 import {
-	bandLabelRoom,
 	type CartesianLayout,
 	type CartesianLayoutInput,
 	horizontalLayout,
@@ -147,9 +146,9 @@ export type CartesianBox = { width: number; height: number; policy: ChartPolicy 
 
 /**
  * The drawing of a cartesian chart at a box. The band labels fit their room
- * ({@link labelFit}). A vertical chart cuts its labels to their room after
- * ({@link fitBandLabels}), and a horizontal chart cuts them to its gutter
- * here.
+ * ({@link labelFit}). A vertical chart cuts its names to the width of their
+ * fit after ({@link bandCutWidth}), and a horizontal chart cuts them to its
+ * gutter here.
  *
  * @param bandLabel - The widths and the cuts of the band labels, and their fit
  * to the gutter of a horizontal chart.
@@ -241,6 +240,18 @@ function drawingRules(
 }
 
 /**
+ * The width that each band label of a vertical drawing draws cut to: the
+ * width of the fit of a name. An ordered label thins and never cuts, so it
+ * draws whole, even where its measure is wider than the estimate that fitted
+ * it, as for a calendar tick that the measure does not hold.
+ *
+ * @internal
+ */
+export function bandCutWidth(source: CartesianSource, layout: CartesianLayout): number | undefined {
+	return source.input.bandKind === 'names' ? layout.bandFit?.width : undefined
+}
+
+/**
  * A vertical drawing with each band label cut to its room by `fit`.
  *
  * @internal
@@ -259,7 +270,8 @@ export function fitBandLabels<L extends CartesianLayout>(
  * The drawing of a chart at a box that no element has yet, for the prepaint.
  * The table of text widths takes the place of the measure, which is what the
  * first render of the measured chart reads. A horizontal chart cuts its labels
- * to its gutter, and a vertical chart cuts them to their room.
+ * to its gutter, and a vertical chart cuts its names to the width of their
+ * fit ({@link bandCutWidth}).
  *
  * @internal
  */
@@ -274,9 +286,10 @@ export function tableDrawing(source: CartesianSource, box: CartesianBox): Cartes
 
 	const drawing = cartesianDrawing(source, box, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH))
 
-	const room = bandLabelRoom(drawing.bandTicks, box.width)
-
-	return fitBandLabels(drawing, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, room).fit)
+	return fitBandLabels(
+		drawing,
+		tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, bandCutWidth(source, drawing)).fit,
+	)
 }
 
 /**
