@@ -25,16 +25,18 @@ let keyTarget: EventTarget | null = null
 /** Whether the press of {@link currentEvent} is still down. */
 let held = false
 
+/** The `pointerId` of the last press. */
+let pressPointer: number | null = null
+
 /**
- * The target of the release of the last press, when it is not the target of
- * the press, or `null`. A finger has an implicit capture on the element that
- * it pressed, so its release goes there. The release goes to another element
- * when an element captured the pointer, such as the host of a drag. The drag
- * can change the element under the pointer, and the browser can then send the
- * click of the release to an element in the host that is not on the path of
- * the press.
+ * The element that captured the pointer of the last press away from its
+ * target, or `null`. The host of a drag does this. The drag can change the
+ * element under the pointer, and the browser can then send the click of the
+ * release to an element in the host that is not on the path of the press. A
+ * finger has an implicit capture on the element that it pressed, which is
+ * not such a capture.
  */
-let releaseTarget: EventTarget | null = null
+let captureTarget: EventTarget | null = null
 
 /**
  * Whether {@link currentEvent} is a repeat of a held key, or a click that the
@@ -53,15 +55,21 @@ function recordPress(event: PointerEvent) {
 
 	held = true
 
-	releaseTarget = null
+	pressPointer = event.pointerId
+
+	captureTarget = null
 
 	repeat = false
 }
 
-function recordRelease(event: PointerEvent) {
+function recordRelease() {
 	held = false
+}
 
-	releaseTarget = event.target === pressPath[0] ? null : event.target
+function recordCapture(event: PointerEvent) {
+	if (event.pointerId === pressPointer && event.target !== pressPath[0]) {
+		captureTarget = event.target
+	}
 }
 
 function recordKey(event: KeyboardEvent) {
@@ -78,13 +86,13 @@ function recordKey(event: KeyboardEvent) {
  * Whether `event` is the click of the last press. The click of a press goes to
  * an element on the path of the press: its target, or an element around it
  * when the pointer moved, when the target left the document, or when that
- * element captured the pointer. After a release on another element, such as
- * the host that captured the pointer, the click can also go to an element in
- * that element ({@link releaseTarget}). A browser hit-tests the click of a tap at the
+ * element captured the pointer. A browser hit-tests the click of a tap at the
  * finger, so the click of a short drag goes to the element that is now under
- * the finger. A phone can move the click of a tap to a control near the
- * finger, such as an item at the edge of a Segment, while the press stays on
- * the element under the finger. That click is a different input.
+ * the finger. Thus a click in the element that captured the pointer away from
+ * the target is also the click of the press ({@link captureTarget}). A phone
+ * can move the click of a tap to a control near the finger, such as an item at
+ * the edge of a Segment, while the press stays on the element under the
+ * finger. That click is a different input.
  */
 function clickOfPress(event: MouseEvent): boolean {
 	const { target } = event
@@ -93,7 +101,7 @@ function clickOfPress(event: MouseEvent): boolean {
 
 	return (
 		pressPath.includes(target) ||
-		(releaseTarget instanceof Node && target instanceof Node && releaseTarget.contains(target))
+		(captureTarget instanceof Node && target instanceof Node && captureTarget.contains(target))
 	)
 }
 
@@ -149,6 +157,8 @@ function watchInput() {
 
 	window.addEventListener('pointercancel', recordRelease, options)
 
+	window.addEventListener('gotpointercapture', recordCapture, options)
+
 	window.addEventListener('keydown', recordKey, options)
 
 	window.addEventListener('click', recordClick, options)
@@ -172,7 +182,8 @@ export function lastInput(): string | null {
  * The event of the last press or key on the page, whether its press is still
  * down, and whether it is a repeat of a held key. A click with no press, such
  * as `Enter` on a link, is a key input. A click that a phone moved from its
- * press to a control near the finger is an input of its own. The event is
+ * press to a control near the finger is an input of its own, unless the
+ * click goes into an element that captured the pointer of the press. The event is
  * `null` before the first input, and after a scroll of the wheel.
  *
  * @internal
@@ -211,7 +222,9 @@ export function __resetLastInput(): void {
 
 	held = false
 
-	releaseTarget = null
+	pressPointer = null
+
+	captureTarget = null
 
 	repeat = false
 }

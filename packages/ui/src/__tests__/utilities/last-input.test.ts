@@ -166,11 +166,15 @@ describe('lastInputEvent', () => {
 
 		document.body.append(host)
 
-		const press = new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })
+		const finger = { bubbles: true, pointerId: 2, pointerType: 'touch' }
+
+		const press = new PointerEvent('pointerdown', finger)
 
 		grip.dispatchEvent(press)
 
-		host.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }))
+		host.dispatchEvent(new PointerEvent('gotpointercapture', finger))
+
+		host.dispatchEvent(new PointerEvent('pointerup', finger))
 
 		input.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
 
@@ -180,9 +184,9 @@ describe('lastInputEvent', () => {
 	})
 
 	it('records a click that a phone moved onto an item in the element of the press', () => {
-		// A tap beside the items presses the frame around them, and its release
-		// stays on the frame. The click that the phone moves onto an item is a
-		// different input.
+		// A tap beside the items presses the frame around them. The finger has
+		// an implicit capture on the frame, so its release stays there. The
+		// click that the phone moves onto an item is a different input.
 		const frame = document.createElement('div')
 
 		const item = document.createElement('button')
@@ -191,9 +195,13 @@ describe('lastInputEvent', () => {
 
 		document.body.append(frame)
 
-		frame.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+		const finger = { bubbles: true, pointerId: 2, pointerType: 'touch' }
 
-		frame.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }))
+		frame.dispatchEvent(new PointerEvent('pointerdown', finger))
+
+		frame.dispatchEvent(new PointerEvent('gotpointercapture', finger))
+
+		frame.dispatchEvent(new PointerEvent('pointerup', finger))
 
 		const moved = new MouseEvent('click', { bubbles: true, detail: 1 })
 
