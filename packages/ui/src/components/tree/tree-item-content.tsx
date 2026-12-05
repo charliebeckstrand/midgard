@@ -143,7 +143,7 @@ export function TreeItemContent({
 	// not show the pointer.
 	const interactive = hasChildren || checkable || onAction !== undefined
 
-	const slots = k({ current, interactive })
+	const slots = k({ closed: hasChildren && !open, current, interactive })
 
 	// The mark paints a wash, so the content of the row takes its ink on the mark
 	// from `data-marked`, and splits while the mark travels across it.

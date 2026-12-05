@@ -6,7 +6,7 @@
  * gives the same rung to a label under a mark with a wash, and to its copy
  * inside a traveling mark, via `data-marked` (`useMarkLabel`).
  * `open` and `expanded` give a muted disclosure trigger the strong text while
- * its content shows: `open` reads `data-open` (a Tree row, a JsonTree toggle),
+ * its content shows: `open` reads `data-open` (a JsonTree toggle),
  * and `expanded` reads the `aria-expanded` of the trigger itself (Accordion,
  * Collapse).
  *

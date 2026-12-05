@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Tree, TreeItem, TreeSkeleton } from '../../components/tree'
-import { narabi } from '../../recipes/kiso'
+import { iro, narabi } from '../../recipes/kiso'
 import { act, ariaTarget, bySlot, getSlot, present, renderUI, screen } from '../helpers'
 import { axe } from '../helpers/axe'
 
@@ -813,6 +813,37 @@ describe('TreeItem', () => {
 		expect(row).not.toHaveClass('cursor-pointer')
 
 		expect(row.className).not.toMatch(/(^|\s)(dark:)?hover:/)
+	})
+
+	// Only the row of a closed branch is muted. A leaf and an open branch have the
+	// strong ink, and a branch takes the strong ink when it opens.
+	it('mutes only the row of a closed branch', () => {
+		renderUI(
+			<Tree aria-label="Animals">
+				<TreeItem label="Mammals" defaultOpen>
+					<TreeItem label="Dog" />
+				</TreeItem>
+				<TreeItem label="Birds">
+					<TreeItem label="Owl" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		const row = (name: string) => screen.getByRole('treeitem', { name })
+
+		expect(row('Birds')).toHaveClass(...iro.text.muted)
+
+		for (const name of ['Mammals', 'Dog']) {
+			expect(row(name)).toHaveClass(...iro.text.default)
+
+			expect(row(name)).not.toHaveClass(...iro.text.muted)
+		}
+
+		fireEvent.click(row('Birds'))
+
+		expect(row('Birds')).toHaveClass(...iro.text.default)
+
+		expect(row('Birds')).not.toHaveClass(...iro.text.muted)
 	})
 
 	it('honors controlled open=true and ignores defaultOpen', () => {
