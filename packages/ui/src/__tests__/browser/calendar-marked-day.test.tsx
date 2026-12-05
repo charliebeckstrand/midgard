@@ -20,8 +20,9 @@ function renderSelected() {
 
 /**
  * The selected day of a calendar that selects one day is plain, and its `Mark`
- * paints the fill. The mark covers the inset ring and the hover wash of a plain
- * day, so the day keeps the focus ring and the hover of a solid day.
+ * paints the fill. The day drops the inset ring of a plain day, and the mark
+ * covers its hover wash, so the day keeps the focus ring and the hover of a
+ * solid day.
  *
  * Rides the real browser because each claim is a computed style.
  */
@@ -41,6 +42,34 @@ describe('the marked day of a Calendar (real browser)', () => {
 		const style = getComputedStyle(day)
 
 		expect(style.outlineStyle).toBe('solid')
+
+		expect(style.outlineWidth).toBe('2px')
+
+		expect(style.outlineOffset).toBe('2px')
+	})
+
+	it('takes only the outside ring in the commit that selects the focused day', async () => {
+		const { container, day } = renderSelected()
+
+		await nextPaint()
+
+		for (let i = 0; i < 6 && document.activeElement !== day; i++) await userEvent.tab()
+
+		await userEvent.keyboard('{ArrowRight}')
+
+		const next = container.querySelector<HTMLElement>('[data-date="2025-06-16"]')
+
+		expect(next).toHaveFocus()
+
+		await userEvent.keyboard('{Enter}')
+
+		expect(next).toHaveAttribute('aria-selected', 'true')
+
+		// The mark is still on its travel, so it does not cover an inset ring yet.
+		// Each shadow of the day has a spread of 0, so no inset ring shows.
+		const style = getComputedStyle(next as HTMLElement)
+
+		expect(style.boxShadow).not.toMatch(/0px 0px 0px [1-9]/)
 
 		expect(style.outlineWidth).toBe('2px')
 
