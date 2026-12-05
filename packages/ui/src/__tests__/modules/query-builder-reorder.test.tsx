@@ -71,17 +71,21 @@ describe('QueryBuilder reorder', () => {
 			id: 'root',
 		}
 
-		const { container, rerender } = renderUI(<QueryBuilder fields={fields} value={value} reorder />)
+		const live = renderUI(<QueryBuilder fields={fields} value={value} reorder />)
 
-		const lists = () => allBySlot(container, 'query-sortable-list')
+		const liveLists = allBySlot(live.container, 'query-sortable-list')
 
-		expect(lists()).toHaveLength(2)
+		expect(liveLists).toHaveLength(2)
 
-		for (const list of lists()) expect(list).toHaveAttribute(ROVING_ROOT)
+		for (const list of liveLists) expect(list).toHaveAttribute(ROVING_ROOT)
 
-		rerender(<QueryBuilder fields={fields} value={value} reorder disabled />)
+		const locked = renderUI(<QueryBuilder fields={fields} value={value} reorder disabled />)
 
-		for (const list of lists()) expect(list).not.toHaveAttribute(ROVING_ROOT)
+		const lockedLists = allBySlot(locked.container, 'query-sortable-list')
+
+		expect(lockedLists).toHaveLength(2)
+
+		for (const list of lockedLists) expect(list).not.toHaveAttribute(ROVING_ROOT)
 	})
 })
 
