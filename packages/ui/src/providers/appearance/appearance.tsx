@@ -43,7 +43,8 @@ export type AppearanceMarkOptions = {
 	 * The most motion that a mark of the app takes. The Mark motion choice of
 	 * the reader can reduce it, but not raise it: with `'reduced'`, a reader
 	 * who chooses `'default'` gets `'reduced'`. Give `'none'` to move each mark
-	 * at once for each reader.
+	 * at once for each reader. `AppearanceSettings` then shows no Mark motion
+	 * picker, because one mode remains.
 	 *
 	 * @defaultValue 'default'
 	 */

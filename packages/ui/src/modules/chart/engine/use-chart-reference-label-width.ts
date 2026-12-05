@@ -7,6 +7,7 @@ import { k } from '../../../recipes/kata/chart'
 import { TICK_CHAR_WIDTH } from './chart-constants'
 import {
 	type ChartReferenceLine,
+	type ChartReferenceValue,
 	isCategoryReference,
 	type ReferenceFormat,
 } from './chart-reference'
@@ -44,6 +45,20 @@ export function referenceLabelParts(
 	if (!line.label) return { lead: value, tail: '' }
 
 	return { lead: line.label, tail: withValue && line.valueDisplay !== 'hover' ? value : '' }
+}
+
+/**
+ * The parts of the standing label of a value rule on a value axis that draws
+ * no tick labels: its value alone. The value stands in for the tick that the
+ * axis does not draw, so the label of the rule does not show.
+ *
+ * @internal
+ */
+export function bareValueParts(
+	line: ChartReferenceValue,
+	format: (value: number) => string,
+): ReferenceLabelParts {
+	return { lead: format(line.value), tail: '' }
 }
 
 /** The space between the two parts of a standing label. @internal */
@@ -108,7 +123,8 @@ export type ReferenceLabelMeasure = {
  * real width of the text. The lead and the tail measure in their own weights
  * ({@link useChartTextWidth}), and a label is the two widths and the
  * {@link LABEL_PART_SPACE} between them. Each cut of a lead measures with it,
- * so a cut label takes its width from the font too.
+ * so a cut label takes its width from the font too. A value rule also
+ * measures its value alone ({@link bareValueParts}).
  *
  * @internal
  */
@@ -116,9 +132,14 @@ export function useReferenceLabelWidth(
 	reference: ChartReferenceLine[] | undefined,
 	format: ReferenceFormat,
 ): ReferenceLabelMeasure {
-	const parts = (reference ?? []).map((line) =>
-		referenceLabelParts(line, (value) => format(value, line.axis ?? 'y')),
-	)
+	// A value rule measures its bare value too, which it shows where its axis
+	// draws no tick labels (`bareValueParts`).
+	const parts = (reference ?? []).flatMap((line) => {
+		const lineFormat = (value: number) => format(value, line.axis ?? 'y')
+		const own = referenceLabelParts(line, lineFormat)
+
+		return isCategoryReference(line) ? [own] : [own, bareValueParts(line, lineFormat)]
+	})
 
 	const leads = useChartTextWidth(
 		parts.flatMap(({ lead }) => [lead, ...leadCuts(lead)]),

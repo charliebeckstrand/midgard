@@ -35,7 +35,7 @@ const DASH_PERIOD = 0.035
 const DASH_RATIO = 0.6
 
 /** The gap between the majority label and the top of the line, in px. @internal */
-const LABEL_GAP = 2
+const MAJORITY_LABEL_GAP = 2
 
 /** One seat in unit space: its center, and its angle and arc radius. @internal */
 export type Seat = {
@@ -422,7 +422,7 @@ export function seatFit(
 ): SeatFit {
 	const { top, across, down } = extent
 
-	const topMargin = label ? Math.max(margin, CALLOUT_LINE + LABEL_GAP) : margin
+	const topMargin = label ? Math.max(margin, CALLOUT_LINE + MAJORITY_LABEL_GAP) : margin
 
 	const scale = Math.max(
 		0,
@@ -486,7 +486,7 @@ export function majorityLabel({
 
 	const x = fit.cx + mark.top.x * fit.scale
 
-	const bottom = fit.cy + mark.top.y * fit.scale - LABEL_GAP
+	const bottom = fit.cy + mark.top.y * fit.scale - MAJORITY_LABEL_GAP
 
 	const top = bottom - CALLOUT_LINE
 
