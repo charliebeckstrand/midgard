@@ -6,9 +6,9 @@ import { renderUI, screen, waitFor } from '../helpers'
 
 /**
  * The focus ring of a Wysiwyg that a script focuses. ProseMirror gives no focus
- * options, so the view gets the focus through `focusFromInput` first. After a
- * press of a pointer, the field then shows no ring. After a key press, it
- * shows the ring.
+ * options, so the view gets the focus through `focusFromInput` first. The
+ * field is editable content, so it shows the ring after a press of a pointer
+ * and after a key press, as it does after a click.
  */
 describe('Wysiwyg focus ring (real browser)', () => {
 	async function render() {
@@ -37,7 +37,7 @@ describe('Wysiwyg focus ring (real browser)', () => {
 		return { field, focus }
 	}
 
-	it('gives the field the focus without a ring after a press of a pointer', async () => {
+	it('gives the field the focus with a ring after a press of a pointer', async () => {
 		const { field, focus } = await render()
 
 		await userEvent.click(screen.getByRole('button', { name: 'Before' }))
@@ -46,7 +46,7 @@ describe('Wysiwyg focus ring (real browser)', () => {
 
 		await waitFor(() => expect(field).toHaveFocus())
 
-		expect(field.matches(':focus-visible')).toBe(false)
+		expect(field.matches(':focus-visible')).toBe(true)
 	})
 
 	it('gives the field the focus with a ring after a key press', async () => {

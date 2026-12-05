@@ -31,7 +31,8 @@ const ACTIVE_ROW = -1
  * scrolls the row in first and focuses it when it mounts. The hook also
  * answers the `wantsFocus` request of the picker: it focuses the active row
  * when the rows have loaded, or the search box when there are no rows. Each
- * focus goes through `focusFromInput`, so a pointer press shows no ring.
+ * focus goes through `focusFromInput`, so a pointer press shows no ring on
+ * a checkbox. The search box shows its ring, as a text field does.
  *
  * @internal
  */

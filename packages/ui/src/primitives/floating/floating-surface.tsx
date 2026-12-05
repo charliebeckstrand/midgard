@@ -112,7 +112,7 @@ export type FloatingSurfaceProps = {
  * `focus.mode` sets. The manager turns off at the close, so the page is not
  * sealed and has no Tab guards through the exit. The manager moves no focus.
  * The surface gives the arrival focus (`initialFocus`) through
- * `focusArrival`, so the focus ring follows the last input
+ * `focusArrival`, so the focus ring follows the last input and the target
  * (`focusFromInput`).
  *
  * The positioned wrapper carries `data-slot="floating-surface"`, and it stamps

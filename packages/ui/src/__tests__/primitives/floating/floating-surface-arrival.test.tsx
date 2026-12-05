@@ -5,9 +5,10 @@ import { getSlot, renderUI, screen, setupUser, waitFor } from '../../helpers'
 
 /**
  * The arrival focus of a picker panel goes through `focusFromInput`, as each
- * focus that the library moves does. After a pointer press, the focus thus asks
- * for no ring (`focusVisible: false`). WebKit shows the ring for a focus from a
- * script, also after a tap, so a focus that the engine gives shows a ring there.
+ * focus that the library moves does. After a pointer press, the focus on a
+ * target that takes no typed text thus asks for no ring (`focusVisible: false`).
+ * WebKit shows the ring for a focus from a script, also after a tap, so a focus
+ * that the engine gives shows a ring there.
  */
 describe('the arrival focus of a picker panel', () => {
 	it.each([
