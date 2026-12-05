@@ -7,7 +7,6 @@
 
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
 import { getOrCompute } from '../../../utilities/get-or-compute'
-import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
 import type { ChartPaint } from '../engine/chart-color/paint'
@@ -35,9 +34,9 @@ import {
 } from '../engine/chart-geometry/scatter'
 import {
 	type ChartLabelAxes,
+	clearTicks,
 	labelAxes,
 	labelOrder,
-	rowFit,
 	VALUE_FIT,
 } from '../engine/chart-label-fit'
 import {
@@ -458,7 +457,9 @@ export function scatterScales(args: {
 	// as the y axis drops ticks until they keep their gap. Where no count clears,
 	// the x axis keeps the ticks of its target and draws no labels, and its row
 	// stays empty.
-	const cleared = labels.x ? clearTicks(xAt, scaleTicks) : undefined
+	const cleared = labels.x
+		? clearTicks(xAt, (placed) => [placed.ticks], scaleTicks, tickLabelWidth)
+		: undefined
 
 	const x = cleared ?? xAt(scaleTicks)
 
@@ -485,26 +486,6 @@ export function scatterScales(args: {
 }
 
 /**
- * The ticks of the largest target, from `target` down to 1, whose labels clear
- * each other in their row ({@link rowFit}), or `undefined` where no target
- * clears.
- *
- * @internal
- */
-function clearTicks<T extends { ticks: readonly ChartAxisTick[] }>(
-	ticksAt: (target: number) => T,
-	target: number,
-): T | undefined {
-	for (let next = target; next >= 1; next--) {
-		const placed = ticksAt(next)
-
-		if (rowFit(placed.ticks, tickLabelWidth)) return placed
-	}
-
-	return undefined
-}
-
-/**
  * The scales of a point chart whose labels show where they fit
  * ({@link labelAxes}). Both axes are value axes, and the y axis drops ticks
  * until its labels clear, so the y labels always fit. The x labels fit where
@@ -527,7 +508,7 @@ function labeledScales(
 	const order = labelOrder({ x: 'ordered', y: 'ordered' }, { x: height, y: width }, priority)
 
 	const fits = (labeled: ChartLabelAxes) => ({
-		x: rowFit(at(labeled).xTicks, tickLabelWidth),
+		x: at(labeled).labels.x ? VALUE_FIT : undefined,
 		y: VALUE_FIT,
 	})
 

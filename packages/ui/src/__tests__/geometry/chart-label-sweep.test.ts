@@ -217,15 +217,25 @@ function nameProblems(drawn: readonly string[], names: readonly string[]): strin
 }
 
 /** The layout of the labels of a drawing: the axes that show labels. */
-function labeledAxes(drawing: CartesianDrawing): ChartLabelAxes {
+function labeledAxes(drawing: CartesianDrawing): Labeled {
 	return labeledPair({ x: drawing.bandTicks.length > 0, y: drawing.valueAxisLabels.y })
 }
 
+/** The axes that show labels, or `'none'` where no axis shows labels. */
+type Labeled = ChartLabelAxes | 'none'
+
 /** The layout of the labels of a pair of axes that each show labels or not. */
-function labeledPair({ x, y }: { x: boolean; y: boolean }): ChartLabelAxes {
+function labeledPair({ x, y }: { x: boolean; y: boolean }): Labeled {
 	if (x && y) return 'both'
 
-	return x ? 'x' : 'y'
+	if (x || y) return x ? 'x' : 'y'
+
+	return 'none'
+}
+
+/** The rank of a layout in `order`. A drawing with no labels comes after each layout. */
+function findRank(order: readonly ChartLabelAxes[], labeled: Labeled): number {
+	return labeled === 'none' ? order.length : order.indexOf(labeled)
 }
 
 /** Each problem of the drawing at a width. */
@@ -289,7 +299,7 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 
 			const order = labelOrder({ x: data.kind, y: 'ordered' }, sides)
 
-			const at = order.indexOf(labeledAxes(drawing))
+			const at = findRank(order, labeledAxes(drawing))
 
 			if (at > rank) problems.push(`${width}px: moves back to ${labeledAxes(drawing)}`)
 
@@ -347,7 +357,7 @@ describe('point chart label sweep', () => {
 
 			const labeled = labeledPair(drawing.labels)
 
-			const at = order.indexOf(labeled)
+			const at = findRank(order, labeled)
 
 			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
 
@@ -439,7 +449,7 @@ describe('heatmap label sweep', () => {
 
 			const labeled = labeledPair({ x: ticks.x.length > 0, y: ticks.y.length > 0 })
 
-			const at = order.indexOf(labeled)
+			const at = findRank(order, labeled)
 
 			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
 

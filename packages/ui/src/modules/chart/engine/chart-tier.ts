@@ -59,8 +59,10 @@ export type ChartPolicy = {
 	 * How many ticks a horizontal value axis or a time axis aims for, driven by
 	 * height (about one per {@link TICK_SPACING} px). The fixed `TICK_TARGET`
 	 * caps it, so space can only take ticks away, never add past the cap. `0` at
-	 * spark, where the axis is off. A vertical value axis aims for the gap on its
-	 * own length instead ({@link valueTickTarget}).
+	 * spark, where the axis is off. A horizontal value axis takes fewer ticks
+	 * where its labels do not clear each other in their row (`clearTicks`).
+	 * A vertical value axis aims for the gap on its own length instead
+	 * ({@link valueTickTarget}).
 	 */
 	tickTarget: number
 	/**

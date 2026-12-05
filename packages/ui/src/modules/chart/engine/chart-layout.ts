@@ -26,9 +26,9 @@ import {
 	type ChartLabelFit,
 	type ChartLabelKind,
 	type ChartTextCut,
+	clearTicks,
 	gutterLabelRoom,
 	labelFit,
-	rowFit,
 	VALUE_FIT,
 } from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
@@ -1001,31 +1001,6 @@ export function valueAxisRange(probes: ValueAxisProbe[], span: [number, number])
 export const tickLabelWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
 
 /**
- * The value axes at the largest tick target, from `target` down to 1, whose
- * labels clear each other in their row ({@link rowFit}), or `undefined` where
- * no target clears. An axis that draws no labels has nothing to clear.
- *
- * @internal
- */
-function clearValueAxes(
-	axesAt: (target: number) => ValueAxes,
-	target: number,
-	labels: Record<ChartValueAxisId, boolean>,
-): ValueAxes | undefined {
-	for (let next = target; next >= 1; next--) {
-		const placed = axesAt(next)
-
-		const y = !labels.y || rowFit(placed.valueTicks, tickLabelWidth)
-
-		const y2 = !labels.y2 || rowFit(placed.value2Ticks, tickLabelWidth)
-
-		if (y && y2) return placed
-	}
-
-	return undefined
-}
-
-/**
  * The horizontal layout's left gutter: the label gutter plus a title band
  * where the axis is titled. The label gutter is the widest band label of
  * `ticks` as it draws, or none where no label draws.
@@ -1145,7 +1120,15 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 	// each other, as the x labels of a point chart do. Where no count clears, the
 	// value axes keep the ticks of the policy and draw no labels, and their rows
 	// stay empty.
-	const cleared = clearValueAxes(axesAt, frame.policy.tickTarget, valueAxisLabels)
+	const cleared = clearTicks(
+		axesAt,
+		(placed) => [
+			...(valueAxisLabels.y ? [placed.valueTicks] : []),
+			...(valueAxisLabels.y2 ? [placed.value2Ticks] : []),
+		],
+		frame.policy.tickTarget,
+		tickLabelWidth,
+	)
 
 	const { valueScale, value2Scale, valueTicks, value2Ticks } =
 		cleared ?? axesAt(frame.policy.tickTarget)
