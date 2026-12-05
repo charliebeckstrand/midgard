@@ -306,6 +306,14 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 
 /**
+ * A width at which the six rows of a heatmap are 8.5 px high, so the edges of
+ * every second row are on a half pixel. Chromium shades a round corner in rows
+ * of a quarter pixel, so a prepaint edge that misses the half pixel by a part
+ * of a pixel changes the shade of each corner on it.
+ */
+const HEATMAP_HALF_PIXEL_WIDTH = 336
+
+/**
  * The heatmaps. The side rail narrows the plot from the `@sm` width of the
  * chart, and a bottom rail does not. The spark tier reads the width of the
  * chart, so the narrow case draws the spark side.
@@ -612,7 +620,7 @@ describe('chart prepaint (real browser)', () => {
 			WIDTHS.map((width) => ({ name, chart, width })),
 		),
 		...Object.entries(HEATMAPS).flatMap(([name, chart]) => [
-			...WIDTHS.map((width) => ({ name, chart, width })),
+			...[...WIDTHS, HEATMAP_HALF_PIXEL_WIDTH].map((width) => ({ name, chart, width })),
 			...HEATMAP_PART_WIDTHS.map((width) => ({ name, chart, width, plotWidth: width })),
 		]),
 	])(

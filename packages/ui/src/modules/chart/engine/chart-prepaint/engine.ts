@@ -485,9 +485,23 @@ export function between(from: DrawingLength, to: DrawingLength): DrawingLength {
 	return { px: to.px - from.px, width: to.width - from.width, height: to.height - from.height }
 }
 
-/** A number in CSS, at a precision far below a pixel, with no `-0`. @internal */
-function cssNumber(value: number, digits: number): string {
-	const rounded = Number(value.toFixed(digits))
+/**
+ * The decimals of a share of the drawing box in CSS. At the widest box that the
+ * search reads ({@link PREPAINT_SEARCH_LIMIT}), the rounded share moves an edge
+ * by less than 0.00000001 px. Chromium keeps SVG geometry in 32-bit floats,
+ * which are coarser, so the share adds no error to the edge.
+ *
+ * Chromium shades a curved edge in rows of a quarter pixel. A share at seven
+ * decimals can move an edge on a half pixel by 0.000003 px, and the corner of
+ * a heatmap cell then takes a different shade than the measured cell.
+ *
+ * @internal
+ */
+const SHARE_DIGITS = 12
+
+/** A share of the drawing box in CSS, at {@link SHARE_DIGITS}, with no `-0`. @internal */
+function cssShare(value: number): string {
+	const rounded = Number(value.toFixed(SHARE_DIGITS))
 
 	return String(rounded === 0 ? 0 : rounded)
 }
@@ -496,8 +510,8 @@ function cssNumber(value: number, digits: number): string {
  * A {@link DrawingLength} in CSS: px, plus the shares of the width and the height
  * of the drawing box. The px rounds as each coordinate of the measured drawing
  * rounds ({@link round}), so the two drawings have one precision. The shares
- * add to the rounded px, so an edge can differ from the measured edge by that
- * precision.
+ * keep the precision of the fit ({@link SHARE_DIGITS}). Thus an edge can
+ * differ from the measured edge only by the precision of the px.
  *
  * The query container of the prepaint is the drawing box, and it gives its
  * size in whole px, as the measure reads it, through `--chart-drawing-width`
@@ -509,9 +523,9 @@ function cssNumber(value: number, digits: number): string {
 export function cssLength(length: DrawingLength): string {
 	const terms = [`${round(length.px)}px`]
 
-	const width = cssNumber(length.width, 7)
+	const width = cssShare(length.width)
 
-	const height = cssNumber(length.height, 7)
+	const height = cssShare(length.height)
 
 	if (width !== '0') terms.push(`${width} * var(--chart-drawing-width)`)
 

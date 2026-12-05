@@ -197,7 +197,29 @@ describe('cssLength', () => {
 		expect(Number(coord(edge))).toBeNear(edge, 0.0005)
 	})
 
-	it('drops a share below the precision of a pixel', () => {
-		expect(cssLength({ px: 2, width: FLOAT / 10, height: 0 })).toBe('2px')
+	it('writes a share that puts the edge on the float of the measured edge', () => {
+		// Chromium keeps SVG geometry in 32-bit floats, and shades a curved edge in
+		// rows of a quarter pixel. On a drawing 84 px high, six rows put the top of
+		// the second row on a half pixel, so a share that misses the float moves
+		// the shade of each round corner on that edge.
+		const css = cssLength({ px: 9.5, width: 0, height: 1 / 6 })
+
+		const share = Number(css.match(/([\d.]+) \* var\(--chart-drawing-height\)/)?.[1])
+
+		expect(Math.fround(9.5 + share * 84)).toBe(23.5)
+	})
+
+	it('keeps the edge on its float at the widest box that the search reads', () => {
+		const css = cssLength({ px: 2, width: 1 / 24, height: 0 })
+
+		const share = Number(css.match(/([\d.]+) \* var\(--chart-drawing-width\)/)?.[1])
+
+		expect(Math.fround(2 + share * PREPAINT_SEARCH_LIMIT)).toBe(
+			Math.fround(2 + PREPAINT_SEARCH_LIMIT / 24),
+		)
+	})
+
+	it('drops a share that moves no edge at the widest box', () => {
+		expect(cssLength({ px: 2, width: FLOAT / 1e4, height: 0 })).toBe('2px')
 	})
 })
