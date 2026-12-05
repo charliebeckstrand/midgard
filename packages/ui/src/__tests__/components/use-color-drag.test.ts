@@ -205,3 +205,124 @@ describe('useColorDrag', () => {
 		expect(onPosition).toHaveBeenCalledTimes(1)
 	})
 })
+
+/**
+ * A track that drags along one axis (`axis`). A finger or a pen waits for the
+ * intent of its press, so a swipe along the other axis is the scroll of the page.
+ * The touch half, which reads `touch-action` in a real browser, is in
+ * `browser/coarse/color-slider-swipe.test.tsx`.
+ */
+describe('useColorDrag on a one-axis track', () => {
+	function setupTrack() {
+		const node = makeNode()
+
+		const onPosition = vi.fn<(position: DragPosition) => void>()
+
+		const { result } = renderHook(() =>
+			useColorDrag({ current: node }, onPosition, false, 'pointer', 'horizontal'),
+		)
+
+		return { api: result.current, node, onPosition }
+	}
+
+	const touch = { pointerType: 'touch' } as const
+
+	it('waits for the intent of a touch press before it drags', () => {
+		const { api, node, onPosition } = setupTrack()
+
+		const down = makeEvent(node, { ...touch, clientX: 20, clientY: 50 })
+
+		api.onPointerDown(down)
+
+		// Inside the slop of a tap: no intent yet.
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 26, clientY: 52 }))
+
+		expect(node.focus).not.toHaveBeenCalled()
+
+		expect(onPosition).not.toHaveBeenCalled()
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 60, clientY: 54 }))
+
+		expect(node.focus).toHaveBeenCalled()
+
+		// The drag starts where the press landed, and the same move follows.
+		expect(onPosition).toHaveBeenNthCalledWith(1, { x: 0.1, y: 0.5 })
+
+		expect(onPosition).toHaveBeenLastCalledWith({ x: 0.3, y: 0.54 })
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 100, clientY: 90 }))
+
+		expect(onPosition).toHaveBeenLastCalledWith({ x: 0.5, y: 0.9 })
+	})
+
+	it('sets nothing on a swipe along the other axis, and ignores the rest of it', () => {
+		const { api, node, onPosition } = setupTrack()
+
+		api.onPointerDown(makeEvent(node, { ...touch, clientX: 20, clientY: 50 }))
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 24, clientY: 70 }))
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 120, clientY: 72 }))
+
+		api.onPointerUp(makeEvent(node, { ...touch, clientX: 120, clientY: 72 }))
+
+		expect(node.focus).not.toHaveBeenCalled()
+
+		expect(onPosition).not.toHaveBeenCalled()
+	})
+
+	it('focuses at the release of a tap, and sets the position where the press landed', () => {
+		const { api, node, onPosition } = setupTrack()
+
+		api.onPointerDown(makeEvent(node, { ...touch, clientX: 50, clientY: 50 }))
+
+		api.onPointerUp(makeEvent(node, { ...touch, clientX: 54, clientY: 50 }))
+
+		expect(node.focus).toHaveBeenCalled()
+
+		// The touch is the aim, so the drift of the lift moves nothing.
+		expect(onPosition).toHaveBeenCalledWith({ x: 0.25, y: 0.5 })
+
+		onPosition.mockClear()
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 150, clientY: 50 }))
+
+		expect(onPosition).not.toHaveBeenCalled()
+	})
+
+	// A pen has no implicit capture, so a press that waits and leaves the thin
+	// track would give its release to another element.
+	it('captures a press that waits, so its release reaches the track', () => {
+		const { api, node } = setupTrack()
+
+		api.onPointerDown(makeEvent(node, { pointerType: 'pen', clientX: 50, clientY: 50 }))
+
+		expect(node.setPointerCapture).toHaveBeenCalledWith(1)
+	})
+
+	it('sets nothing when the browser cancels a press that waits', () => {
+		const { api, node, onPosition } = setupTrack()
+
+		api.onPointerDown(makeEvent(node, { ...touch, clientX: 50, clientY: 50 }))
+
+		api.onPointerCancel(makeEvent(node, touch))
+
+		api.onPointerMove(makeEvent(node, { ...touch, clientX: 150, clientY: 50 }))
+
+		expect(onPosition).not.toHaveBeenCalled()
+	})
+
+	it('drags a mouse press at once', () => {
+		const { api, node, onPosition } = setupTrack()
+
+		const down = makeEvent(node, { pointerType: 'mouse', clientX: 50, clientY: 50 })
+
+		api.onPointerDown(down)
+
+		expect(down.preventDefault).toHaveBeenCalled()
+
+		expect(node.setPointerCapture).toHaveBeenCalledWith(1)
+
+		expect(onPosition).toHaveBeenCalledWith({ x: 0.25, y: 0.5 })
+	})
+})

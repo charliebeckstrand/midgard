@@ -26,7 +26,8 @@ type ColorSliderProps = {
  * A native `<input type="range">` covers the track and holds the focus, the
  * keys, and the slider semantics. The input lets the pointer through, so the
  * track keeps the drag. The input has the same box as the track, so the drag
- * measures the input and focuses it on a press.
+ * measures the input and focuses it on a press. The track drags along the
+ * inline axis only, so a vertical swipe of a finger on it scrolls the page.
  *
  * @internal
  */
@@ -49,7 +50,7 @@ export function ColorSlider({ channel }: ColorSliderProps) {
 
 	const onPosition = ({ x }: DragPosition) => setValue(x * max)
 
-	const drag = useColorDrag(ref, onPosition, disabled, 'pointer')
+	const drag = useColorDrag(ref, onPosition, disabled, 'pointer', 'horizontal')
 
 	// The native keys step by `step` only, and the Page keys of a range input
 	// differ by browser. This handler keeps the Shift step and the Page step. A key
