@@ -234,6 +234,51 @@ describe('a touch hold on a chart', () => {
 		expect(track).toHaveAttribute('aria-valuenow', '0')
 	})
 
+	// The press follows one pointer. The lift of a second finger, or the touch of
+	// a palm while a pen presses, does not end it or take it.
+	it('keeps the press of the range legend through the events of another pointer', () => {
+		const { container } = renderUI(
+			<HeatmapChart
+				aria-label="Commits"
+				width={400}
+				data={[
+					{ day: 'Mon', hour: '9', commits: 0 },
+					{ day: 'Tue', hour: '9', commits: 10 },
+				]}
+				series={[{ xKey: 'hour', yKey: 'day', colorKey: 'commits', colorRange: ['#fff', '#000'] }]}
+			/>,
+		)
+
+		const track = getSlot(container, 'heatmap-range-track')
+
+		measure(track)
+
+		const pen = { pointerType: 'pen', isPrimary: true, pointerId: 1, clientY: 40 }
+
+		const palm = { pointerType: 'touch', isPrimary: true, pointerId: 2, clientY: 40 }
+
+		fireEvent.pointerDown(track, { ...pen, clientX: 80 })
+
+		fireEvent.pointerDown(track, { ...palm, clientX: 20 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '5')
+
+		fireEvent.pointerUp(track, palm)
+
+		fireEvent.pointerLeave(track, palm)
+
+		fireEvent.pointerMove(track, { ...pen, clientX: 96 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '6')
+
+		// The lift of the pen ends its press, and a new press of the palm reads.
+		fireEvent.pointerUp(track, pen)
+
+		fireEvent.pointerDown(track, { ...palm, clientX: 32 })
+
+		expect(track).toHaveAttribute('aria-valuenow', '2')
+	})
+
 	/** Holds a touch still on the element past the tap window, then lifts it. */
 	const hold = vi.defineHelper(async (target: Element, clock: FakeClock) => {
 		fireEvent.pointerOver(target, touch)

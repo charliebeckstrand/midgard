@@ -30,7 +30,7 @@ import { clamp } from '../../../../utilities/clamp'
 import { binIndex, quantileBinIndex } from '../../../../utilities/color-scale'
 import { holdTextSelection } from '../../../../utilities/hold-text-selection'
 import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
-import { isPrimaryPress } from '../../../../utilities/primary-press'
+import { createPressOwner, isPrimaryPress } from '../../../../utilities/primary-press'
 import { chartMessages } from '../chart-messages'
 import type { LegendBandBreakpoint } from './band'
 
@@ -599,9 +599,12 @@ export function RangeLegend({
 		readValue(min + fraction * span)
 	}
 
-	// The press of a finger or a pen, from its start to its end, and its intent
-	// (`axisIntent`) once it has one.
-	const pressRef = useRef<{ id: number; x: number; y: number; intent: AxisIntent } | null>(null)
+	// The finger or the pen that presses the bar. While it holds the press, the
+	// bar reads the events of no other pointer, such as the touch of a palm.
+	const [owner] = useState(createPressOwner)
+
+	// Where the press of the owner started, and its intent (`axisIntent`) once it has one.
+	const pressRef = useRef<{ x: number; y: number; intent: AxisIntent } | null>(null)
 
 	// A pointer that leaves the bar clears the reading, unless the keyboard owns it.
 	// A keyboard user owns the probe while the track shows its ring; a pointer
@@ -618,9 +621,9 @@ export function RangeLegend({
 	const movesRead = (event: PointerEvent<HTMLDivElement>): boolean => {
 		const press = pressRef.current
 
-		if (press === null) return true
+		if (!owner.held() || press === null) return true
 
-		if (press.id !== event.pointerId) return false
+		if (!owner.owns(event)) return false
 
 		if (press.intent === 'press') {
 			const axis = drawnAxis(event.currentTarget.getBoundingClientRect())
@@ -633,7 +636,12 @@ export function RangeLegend({
 		return press.intent === 'drag'
 	}
 
-	const endPress = () => {
+	// Ends the press of the owner, at its lift, its cancel, or its leave.
+	const endPress = (event: PointerEvent<HTMLDivElement>) => {
+		if (!owner.owns(event)) return
+
+		owner.release()
+
 		pressRef.current = null
 	}
 
@@ -691,16 +699,13 @@ export function RangeLegend({
 					onPointerDown={(event) => {
 						if (!isPrimaryPress(event)) return
 
-						holdTextSelection(event)
-
 						if (event.pointerType !== 'mouse') {
-							pressRef.current = {
-								id: event.pointerId,
-								x: event.clientX,
-								y: event.clientY,
-								intent: 'press',
-							}
+							if (!owner.claim(event)) return
+
+							pressRef.current = { x: event.clientX, y: event.clientY, intent: 'press' }
 						}
+
+						holdTextSelection(event)
 
 						track(event)
 					}}
@@ -713,7 +718,10 @@ export function RangeLegend({
 					// click, or a tab that comes back, focuses the track with no ring, so
 					// it reads nothing and keeps nothing.
 					onPointerLeave={(event) => {
-						endPress()
+						// Another pointer leaves the bar while the owner reads it.
+						if (owner.held() && !owner.owns(event)) return
+
+						endPress(event)
 
 						clearPointer(event.currentTarget)
 					}}

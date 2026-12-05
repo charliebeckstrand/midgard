@@ -100,4 +100,48 @@ describe('Lightbox thumbnail scrub with a finger (real browser)', () => {
 
 		expect(centerAlt()).toBe(photos[0]?.alt)
 	})
+
+	// The row scrolls along the line, so it is a scroll container, and the pan of
+	// the overlay (`touch-none`) does not reach it. A swipe across the row must not
+	// chain to the page under the modal viewer.
+	it('scrolls nothing under the viewer on a swipe across a row that scrolls', async () => {
+		const photos = fieldPhotos(
+			Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`),
+		)
+
+		renderUI(
+			<div className="h-[3000px]">
+				<Gallery photos={photos} thumbnails />
+			</div>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: photos[0]?.alt }))
+
+		await expect.poll(() => document.querySelector(ROW)).not.toBeNull()
+
+		const row = thumbnailRow()
+
+		expect(row.scrollWidth).toBeGreaterThan(row.clientWidth)
+
+		const page = document.scrollingElement as Element
+
+		const before = { top: page.scrollTop, row: row.scrollTop }
+
+		for (const path of [
+			[-1, -3, -5, -7],
+			[2, 4, 6, 8],
+		]) {
+			await commands.swipeTouch(
+				ROW,
+				{ x: 0.2, y: 0.5 },
+				path.map((y) => ({ x: 0.2, y })),
+			)
+		}
+
+		await frames()
+
+		expect({ top: page.scrollTop, row: row.scrollTop }).toEqual(before)
+
+		expect(window.visualViewport?.offsetTop ?? 0).toBe(0)
+	})
 })

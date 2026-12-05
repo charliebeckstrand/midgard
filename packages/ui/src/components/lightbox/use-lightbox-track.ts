@@ -102,8 +102,10 @@ export type LightboxTrack = {
 	 * The pointer handlers of a control that a swipe along the line moves the
 	 * track from, such as the pill of the step buttons. A press on the control
 	 * takes the track only when `axisIntent` gives a drag along the line, so a
-	 * press that does not travel stays the press of the control. A finger that
-	 * moves more across the line ends the press, and the browser pans.
+	 * press that does not travel stays the press of the control. A finger or a
+	 * pen that moves more across the line ends the press, as the one-axis touch
+	 * rule does where the browser pans. The modal overlay of the viewer takes
+	 * each pan of the page, so here the press only ends.
 	 */
 	controlHandlers: LightboxPointerHandlers
 }
@@ -127,9 +129,9 @@ type Press = {
 	/** The travel that the track painted when the press started, in px. */
 	base: number
 	/**
-	 * What the press does once it travels past the threshold: `'swipe'` along the line
-	 * steps, `'dismiss'` closes, and `'pan'` moves a zoomed photo. A second
-	 * finger makes the press a `'pinch'`.
+	 * What the press does once it has an intent (see `resolveIntent`): `'swipe'`
+	 * along the line steps, `'dismiss'` closes, and `'pan'` moves a zoomed
+	 * photo. A second finger makes the press a `'pinch'`.
 	 */
 	mode: 'wait' | 'swipe' | 'dismiss' | 'pan' | 'pinch'
 	/** The point of each finger on the stage now. */
@@ -177,9 +179,10 @@ function createPress(event: PointerEvent, base: number, along: boolean): Press {
 }
 
 /**
- * Whether a press holds the track. A press on a control that has not traveled
- * past the threshold does not, so its lift or its cancel leaves the track as it is,
- * and a press of a step button stays the press of the button.
+ * Whether a press holds the track. A press on a control that does not drag
+ * along the line yet (see `controlIntent`) does not, so its lift or its cancel
+ * leaves the track as it is, and a press of a step button stays the press of
+ * the button.
  */
 function holdsTrack(press: Press): boolean {
 	return !press.along || press.mode !== 'wait'
@@ -632,8 +635,8 @@ export function useLightboxTrack(
 		if (press.current?.points.has(pointerId)) abandon()
 	}
 
-	// A press that travels past the threshold starts a swipe along the line or up and
-	// down. It reads the layout once, here, and never during the moves.
+	// A press with an intent (see `resolveIntent`) starts a swipe along the line or
+	// up and down. It reads the layout once, here, and never during the moves.
 	const begin = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
 		// A finger or a pen on a control that moves more across the line is a pan of
 		// the browser, so the press ends, and the control keeps no press.

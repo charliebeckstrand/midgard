@@ -176,9 +176,10 @@ export const k = defineKata(
 					...ring.line[1].outset,
 				],
 				/**
-				 * A pill that a swipe along the line moves the photos from. It keeps the
-				 * pans along the block axis (`hannou.drag.horizontal`), as each surface
-				 * that a finger drags along one axis does.
+				 * A pill that a swipe along the line moves the photos from. It takes the
+				 * touch rule of each surface that a finger drags along one axis
+				 * (`hannou.drag.horizontal`). The modal overlay of the viewer takes each
+				 * pan of the page, so no swipe on the pill pans.
 				 */
 				swipe: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
@@ -201,7 +202,9 @@ export const k = defineKata(
 				/**
 				 * A row that a press scrubs along the line. It keeps only the pans along
 				 * the block axis (`hannou.drag.horizontal`), so a finger does not pan the
-				 * row along the line, and a wheel still scrolls it.
+				 * row along the line, and a wheel still scrolls it. The row is a scroll
+				 * container, so the overlay does not take its pans. The scroll lock of
+				 * the overlay keeps a pan across the row off the page.
 				 */
 				scrub: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
