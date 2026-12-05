@@ -115,7 +115,7 @@ const SERVER_CUT_MAX_ENTRIES = 64
  * widths, so the server can cut the row before the measure. The layout of the
  * browser rounds a width to 1/64 px, so the width of a name does too.
  *
- * @returns The widths, or `null` when the table does not hold a character of a
+ * @returns The widths, or `null` when the table cannot give the extent of a
  * name, an entry has a readout, or the legend has more than
  * {@link SERVER_CUT_MAX_ENTRIES} switches.
  * @internal

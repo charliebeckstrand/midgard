@@ -41,6 +41,7 @@ import {
 import {
 	axisTitles,
 	buildValueTicks,
+	fitSlack,
 	plotRect,
 	tickLabelWidth,
 	valueAxisRange,
@@ -324,7 +325,8 @@ export function scatterScales(args: {
 	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
 	 * taller than the `height` of the policy ({@link tickHeight}).
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'height'>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> &
+		Partial<Pick<ChartPolicy, 'width' | 'fitHeight'>>
 	pins: ScatterPins
 	/** The y tick labels' format: compact in a narrow frame, unless the caller sets one. */
 	format: (value: number) => string
@@ -448,23 +450,37 @@ export function scatterScales(args: {
 		frameWidth,
 	)
 
-	const xAt = (tickTarget: number) => {
-		const scale = valueScale(spacing.x, { values: xValues, range: xRange, ...xOptions, tickTarget })
+	const xAt = (tickTarget: number, range: [number, number] = xRange) => {
+		const scale = valueScale(spacing.x, { values: xValues, range, ...xOptions, tickTarget })
 
 		const ticks = buildValueTicks(scale, formatX)
 
-		return { scale, ticks: labels.x ? anchorEndTicks(ticks, xRange[0], xRange[1]) : ticks }
+		return {
+			tickTarget,
+			scale,
+			ticks: labels.x ? anchorEndTicks(ticks, range[0], range[1]) : ticks,
+		}
 	}
 
 	// The x labels thin to fewer ticks until they clear each other in their row,
-	// as the y axis drops ticks until they keep their gap. Where no count clears,
+	// as the y axis drops ticks until they keep their gap. They clear along the
+	// range of the box of the policy ({@link fitSlack}). Where no count clears,
 	// the x axis keeps the ticks of its target and draws no labels. The chooser
 	// then lays the chart out again without the row ({@link labelLayout}).
+	const slack = fitSlack({ width: frameWidth, height: frameHeight, policy })
+
+	const fitRange: [number, number] = [xRange[0], Math.max(xRange[0], xRange[1] - slack.x)]
+
 	const cleared = labels.x
-		? clearTicks(xAt, (placed) => [placed.ticks], scaleTicks, tickLabelWidth)
+		? clearTicks(
+				(target) => xAt(target, fitRange),
+				(placed) => [placed.ticks],
+				scaleTicks,
+				tickLabelWidth,
+			)
 		: undefined
 
-	const x = cleared ?? xAt(scaleTicks)
+	const x = xAt(cleared?.tickTarget ?? scaleTicks)
 
 	const xLabels = cleared !== undefined
 
@@ -493,22 +509,18 @@ export function scatterScales(args: {
  * ({@link labelLayout}). Both axes are value axes, and the y axis drops ticks
  * until its labels clear, so the y labels always show. The x labels show
  * where they clear each other in their row ({@link rowClears}). Where both
- * axes do not show, the `priority` axis takes the labels, else the axis whose
- * labels take room from the longer side of the plot.
+ * axes do not show, the `priority` axis takes the labels, else the y axis.
  *
  * @internal
  */
 function labeledScales(
 	scalesAt: (labeled: ChartLabelAxes) => ScatterScales,
-	{ width, height }: { width: number; height: number },
 	priority: 'x' | 'y' | false | undefined,
 ): ScatterScales {
-	// The x labels take a row of the height, and the y labels a gutter of the width.
-	return labelLayout(
-		{ kinds: { x: 'ordered', y: 'ordered' }, sides: { x: height, y: width }, priority },
-		scalesAt,
-		(scales) => ({ x: scales.labels.x, y: true }),
-	)
+	return labelLayout({ kinds: { x: 'ordered', y: 'ordered' }, priority }, scalesAt, (scales) => ({
+		x: scales.labels.x,
+		y: true,
+	}))
 }
 
 /**
@@ -575,8 +587,7 @@ export function scatterDrawing(
 			spacing: { x: axes.x?.scale, y: axes.y?.scale },
 		})
 
-	const scales =
-		draw && !spark ? labeledScales(scalesAt, { width, height }, axes.priority) : scalesAt('both')
+	const scales = draw && !spark ? labeledScales(scalesAt, axes.priority) : scalesAt('both')
 
 	const { xScale, yScale } = scales
 

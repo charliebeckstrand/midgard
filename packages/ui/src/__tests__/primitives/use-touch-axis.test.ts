@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useTouchAxisPress } from '../../primitives/touch/use-touch-axis-press'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { makePointerEvent } from '../helpers'
 
 /**
@@ -9,7 +9,7 @@ import { makePointerEvent } from '../helpers'
  * intent, a pan ends the press, and a tap acts at the point where it landed. The touch half, which
  * reads `touch-action` in a real browser, is in `browser/coarse/color-slider-swipe.test.tsx`.
  */
-describe('useTouchAxisPress', () => {
+describe('useTouchAxis', () => {
 	function setup(options: { disabled?: boolean; refuse?: boolean } = {}) {
 		const node = document.createElement('div')
 
@@ -23,7 +23,7 @@ describe('useTouchAxisPress', () => {
 
 		const { result, rerender } = renderHook(
 			({ disabled }) =>
-				useTouchAxisPress({
+				useTouchAxis({
 					orientation: 'horizontal',
 					disabled,
 					cursor: 'pointer',

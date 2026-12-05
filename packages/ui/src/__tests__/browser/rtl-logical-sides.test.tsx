@@ -179,9 +179,24 @@ describe('logical sides under dir=rtl', () => {
 				<Slider aria-label="Volume" defaultValue={20} />
 			</div>,
 		)
-		const input = present(container.querySelector('input[type=range]'), 'slider')
-		// A script cannot read the style of the track pseudo-element, so read the
-		// direction that its gradient takes.
-		expect(getComputedStyle(input).getPropertyValue('--slider-run').trim()).toBe('to left')
+		const track = present(
+			container.querySelector('[data-slot=slider-track]'),
+			'track',
+		).getBoundingClientRect()
+		const fill = present(
+			container.querySelector('[data-slot=slider-fill]'),
+			'fill',
+		).getBoundingClientRect()
+		const thumb = present(
+			container.querySelector('[data-slot=slider-thumb]'),
+			'thumb',
+		).getBoundingClientRect()
+		expect(fill.right).toBe(track.right)
+
+		expect(fill.width).toBeCloseTo(track.width * 0.2, 0)
+
+		// The thumb stays inside the track, as a native thumb does: its end edge
+		// sits 20% of its own width past the end of the fill.
+		expect(thumb.right).toBeCloseTo(track.right - track.width * 0.2 + thumb.width * 0.2, 0)
 	})
 })

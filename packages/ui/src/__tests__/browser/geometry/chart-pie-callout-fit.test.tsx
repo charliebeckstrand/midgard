@@ -8,7 +8,7 @@ import { hydrate, serverMarkup } from '../../helpers/hydrate'
 import { installDocsFont } from '../helpers/docs-font'
 
 /**
- * A callout label stays inside the frame. From 480 px wide and up, the frame
+ * A callout label stays inside the frame. From 512 px wide and up, the frame
  * reserves a 120 px label column on each side from its width alone. The pie
  * places each callout from the rendered width of its text, not from a
  * per-glyph estimate. A name too long for the column is cut, and its share
@@ -36,7 +36,7 @@ const TINY = [
 
 /** The box height of a callout pie `width` px wide: the leader band and two columns, or a square. */
 function boxHeight(width: number): number {
-	return width >= 480 ? Math.max(58, width - 242) : width
+	return width >= 512 ? Math.max(58, width - 242) : width
 }
 
 /** A callout pie in the docs font, at `width`. */
@@ -94,7 +94,7 @@ describe('pie callout fit (real browser)', () => {
 
 	installDocsFont()
 
-	for (const width of [480, 640, 800]) {
+	for (const width of [512, 640, 800]) {
 		it(`keeps every callout label inside a ${width}px frame`, async () => {
 			const { labels, svg } = await callouts(width)
 
@@ -124,7 +124,7 @@ describe('pie callout fit (real browser)', () => {
 		}
 	}
 
-	for (const width of [390, 479]) {
+	for (const width of [390, 480, 511]) {
 		it(`draws no callouts at ${width}px, and the legend names each slice whole`, async () => {
 			const { container, svg } = await pie(width)
 
@@ -139,7 +139,7 @@ describe('pie callout fit (real browser)', () => {
 	}
 
 	// No text width enters the box: labels of any length give the same height.
-	for (const width of [390, 479, 480, 800]) {
+	for (const width of [390, 511, 512, 800]) {
 		it(`sizes the box from the width alone at ${width}px`, async () => {
 			const long = DATA.map((row) => ({ ...row, source: `${row.source} across every region` }))
 
@@ -155,7 +155,7 @@ describe('pie callout fit (real browser)', () => {
 
 	// The drawing reads a whole-px width, and the box reads the CSS width. Both
 	// take the step at the same width, so the box never clips the drawing.
-	for (const width of [479.4, 479.6, 480.4]) {
+	for (const width of [511.4, 511.6, 512.4]) {
 		it(`takes the step with the drawing at ${width}px`, async () => {
 			const { svg, box } = await pie(width)
 
@@ -188,7 +188,7 @@ describe('pie callout fit (real browser)', () => {
 	}
 
 	it('cuts a long name to the column and keeps its share whole', async () => {
-		const width = 480
+		const width = 512
 
 		const { labels } = await callouts(width, [
 			{ source: 'Organic search across every partner network', visits: 4200 },

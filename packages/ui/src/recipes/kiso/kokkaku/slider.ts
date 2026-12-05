@@ -3,7 +3,7 @@
  * vertical margins reserve the hit-area box the real slider pads around
  * the track.
  *
- * The line is the height of the real track of RangeSlider (`dan.size.slider.track`).
+ * The line is the height of the real track of each slider (`dan.size.slider.track`).
  * Each measure is a stepped `density-*` class, so the silhouette takes
  * the step of its nearest density scope, as the slider does.
  *

@@ -599,7 +599,8 @@ const NO_RULES: ReadonlySet<number> = new Set()
  * category labels. The labels are proportional text, so each takes the width
  * that it draws at, cut with an ellipsis to the room of one label. A
  * horizontal chart lines its left gutter with them: the gutter holds their
- * widths, and the room is a share of the frame ({@link gutterLabelRoom}). A
+ * widths, and the room is a share of the width of the policy
+ * ({@link gutterLabelRoom}). A
  * vertical chart fits its labels to the room of the plot by their whole
  * widths ({@link labelFit}). Those widths do not depend on the layout, so the
  * measure cannot feed back. The labels then draw along the x axis, each name
@@ -620,7 +621,7 @@ function useCartesianDrawing(
 		labelled ? source.input.categories : NO_LABELS,
 		TICK_TEXT_STYLE,
 		horizontal ? LABEL_CHAR_WIDTH : TICK_CHAR_WIDTH,
-		horizontal ? gutterLabelRoom(box.width) : undefined,
+		horizontal ? gutterLabelRoom(box.policy.width) : undefined,
 	)
 
 	const laid = useMemo(

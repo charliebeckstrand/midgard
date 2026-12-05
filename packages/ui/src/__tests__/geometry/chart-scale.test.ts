@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
+import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	bandBoundaries,
 	bandScale,
 	linearScale,
 	logScale,
 	nearestBandIndex,
+	thinTicks,
 	valueScale,
 } from '../../modules/chart/engine/chart-scale'
 import { FLOAT } from '../helpers/geometry/tolerance'
@@ -33,6 +35,20 @@ describe('linearScale', () => {
 		expect(scale?.ticks.at(0)).toBe(scale?.domain[0])
 
 		expect(scale?.ticks.at(-1)).toBe(scale?.domain[1])
+	})
+
+	it('keeps the domain of a large box where a short box aims for fewer ticks', () => {
+		const options = { values: [42, 71], range: [96, 0] as [number, number], zeroBaseline: true }
+
+		const large = linearScale({ ...options, tickTarget: 4 })
+
+		const short = linearScale({ ...options, tickTarget: 3 })
+
+		expect(large?.domain).toEqual([0, 80])
+
+		expect(short?.domain).toEqual([0, 80])
+
+		expect(short?.ticks).toEqual([0, 40, 80])
 	})
 
 	it('maps the domain onto the range with out-of-domain values clamped', () => {
@@ -155,7 +171,7 @@ describe('linearScale', () => {
 		}
 	})
 
-	it('reserves nothing on a side whose room is past a quarter of the range', () => {
+	it('reserves a quarter of the range on a side whose room is past a quarter', () => {
 		const values = [12, -6, 9, -14, 18, 7]
 
 		const scale = linearScale({
@@ -165,12 +181,44 @@ describe('linearScale', () => {
 			headroom: { ceiling: 26, floor: 18 },
 		})
 
-		const base = linearScale({ values, range: [100, 0], tickTarget: 4 })
+		const [low, high] = scale?.domain ?? [0, 0]
 
-		// The ceiling room (26 of 100px) is past the cap; the floor room (18) is not.
-		expect(scale?.domain[1]).toBe(base?.domain[1])
+		// The ceiling room (26 of 100px) is past the cap, so the peak clears the
+		// ceiling by the cap; the floor room (18) is not.
+		expect((high - 18) / (high - low)).toBeNear(0.25, FLOAT)
+	})
 
-		expect(scale?.domain[0]).toBeLessThanOrEqual(base?.domain[0] ?? 0)
+	it('never takes back a widened bound as the plot shrinks', () => {
+		// The step search of the prepaint finds no decision that changes and
+		// changes back in a few px. As the plot shrinks, the share of a room grows
+		// to the cap and stays there, so the floor only steps down and the ceiling
+		// only rises. At a room past the cap, a bound that came back to its nice
+		// value moved the marks two times in a few px of a resize.
+		for (const values of [
+			[380, 900, 520],
+			[12, -6, 9, -14, 18, 7],
+		]) {
+			let previous: readonly [number, number] | undefined
+
+			for (let rangePx = 400; rangePx >= 24; rangePx--) {
+				const scale = linearScale({
+					values,
+					range: [rangePx, 0],
+					tickTarget: 4,
+					headroom: { ceiling: 26, floor: 18 },
+				})
+
+				if (!scale) throw new Error('scale must resolve')
+
+				if (previous) {
+					expect(scale.domain[0]).toBeLessThanOrEqual(previous[0])
+
+					expect(scale.domain[1]).toBeGreaterThanOrEqual(previous[1] - FLOAT)
+				}
+
+				previous = scale.domain
+			}
+		}
 	})
 
 	it.each([
@@ -604,9 +652,13 @@ describe('linearScale · tick properties', () => {
 	)
 
 	test.prop([values(), range(), tickTarget()])(
-		'steps by one, two, or five over a power of ten',
+		'steps by one, two, or five over a power of ten at the full tick target',
 		(series, extent, target) => {
-			const scale = linearScale({ values: series, range: extent, tickTarget: target })
+			const scale = linearScale({
+				values: series,
+				range: extent,
+				tickTarget: Math.max(target, TICK_TARGET),
+			})
 
 			if (!scale || scale.ticks.length < 2) return
 
@@ -615,6 +667,25 @@ describe('linearScale · tick properties', () => {
 			const unit = mantissa(step)
 
 			expect(Number(unit.toPrecision(6))).toBeOneOf([1, 2, 5])
+		},
+	)
+
+	test.prop([values(), range(), tickTarget(), fc.boolean()])(
+		'keeps the domain of the full tick target, and draws a subset of its ticks with its zero',
+		(series, extent, target, zeroBaseline) => {
+			const options = { values: series, range: extent, zeroBaseline }
+
+			const scale = linearScale({ ...options, tickTarget: target })
+
+			const full = linearScale({ ...options, tickTarget: Math.max(target, TICK_TARGET) })
+
+			if (!scale || !full) throw new Error('a finite series must resolve')
+
+			expect(scale.domain).toEqual(full.domain)
+
+			for (const tick of scale.ticks) expect(full.ticks).toContain(tick)
+
+			if (full.ticks.includes(0)) expect(scale.ticks).toContain(0)
 		},
 	)
 
@@ -751,6 +822,16 @@ describe('bandScale · properties', () => {
 describe('logScale', () => {
 	const range: [number, number] = [100, 0]
 
+	it('fits a spark scale to the data, with no tick', () => {
+		const scale = logScale({ values: [3, 70, 450], range: [40, 0], tickTarget: 0 })
+
+		expect(scale?.domain[0]).toBeNear(3, FLOAT)
+
+		expect(scale?.domain[1]).toBeNear(450, FLOAT)
+
+		expect(scale?.ticks).toEqual([])
+	})
+
 	it('rounds out to whole powers of ten and ticks on each', () => {
 		const scale = logScale({ values: [3, 4500], range, tickTarget: 5 })
 
@@ -840,5 +921,49 @@ describe('valueScale', () => {
 			domain: linear?.domain,
 			ticks: linear?.ticks,
 		})
+	})
+})
+
+describe('thinTicks', () => {
+	it('keeps every nth tick from zero, so the axis keeps its zero label', () => {
+		expect(thinTicks([0, 20, 40, 60, 80], 3)).toEqual([0, 40, 80])
+
+		expect(thinTicks([0, 20, 40, 60, 80, 100], 3)).toEqual([0, 40, 80])
+
+		expect(thinTicks([-20, 0, 20, 40, 60], 2)).toEqual([0, 40])
+
+		expect(thinTicks([-40, -20, 0, 20, 40, 60], 3)).toEqual([-40, 0, 40])
+	})
+
+	it('counts from the first multiple of the new step where the ticks do not hold zero', () => {
+		expect(thinTicks([20, 40, 60, 80, 100], 3)).toEqual([40, 80])
+
+		expect(thinTicks([-30, -20, -10, 0, 10, 20, 30], 2)).toEqual([-20, 0, 20])
+
+		expect(thinTicks([1, 2, 3, 4, 5], 2)).toEqual([2, 4])
+	})
+
+	it('counts from the first tick where no tick is a multiple of the new step', () => {
+		expect(thinTicks([0.5, 1.5, 2.5, 3.5, 4.5], 2)).toEqual([0.5, 2.5, 4.5])
+	})
+
+	it('keeps each tick at the full tick target, or where the ticks already fit', () => {
+		expect(thinTicks([0, 20, 40, 60, 80, 100], TICK_TARGET)).toEqual([0, 20, 40, 60, 80, 100])
+
+		expect(thinTicks([0, 50, 100], 2)).toEqual([0, 50, 100])
+
+		expect(thinTicks([0, 50, 100], 0)).toEqual([0, 50, 100])
+	})
+})
+
+describe('logScale · fewer ticks', () => {
+	it('thins the decades after it drops the decades under one', () => {
+		// Most decades of the domain are under one. A thinning before the filter
+		// keeps -4, -2 and 0, and the filter then leaves only one decade.
+		const scale = logScale({ values: [0.0001, 10], range: [96, 0], tickTarget: 2, integer: true })
+
+		expect(scale?.ticks.length).toBeGreaterThanOrEqual(2)
+
+		expect(scale?.ticks.at(0)).toBe(1)
 	})
 })

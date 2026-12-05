@@ -65,6 +65,12 @@ const LABELS = [
 	'Taxes 2026',
 	'Café',
 	'fifty',
+	// The font joins `ffi` into one glyph. A ligature of three letters kerns as one glyph,
+	// which a table of letter pairs cannot give.
+	'Traffic',
+	'fff ttt',
+	// The browser composes `e` and a combining acute into `é`.
+	'Cafe\u0301',
 ]
 
 /** Reads `node` from a text in `className`, in the font of ui, while the text is in the DOM. */

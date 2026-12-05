@@ -19,14 +19,10 @@ import {
 	type HeatmapText,
 	heatmapPlane,
 } from '../../modules/chart/engine/chart-geometry/heatmap'
-import {
-	type ChartLabelAxes,
-	type ChartLabelKind,
-	oneAxisOrder,
-} from '../../modules/chart/engine/chart-label-fit'
+import type { ChartLabelAxes, ChartLabelKind } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
-import { chartPolicy, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import { chartPolicy, ladderFloor, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
 import {
 	scatterDrawing,
 	scatterMetas,
@@ -37,7 +33,7 @@ import { FLOAT } from '../helpers/geometry/tolerance'
  * A sweep of the drawing of a chart across each whole px of width,
  * as the prepaint reads it. At each width, no label is clipped by the frame
  * or overlaps its neighbor, a name draws whole or cut to a legible prefix,
- * and more room never moves the labels to a layout later in the order.
+ * and more room never takes the labels of an axis away.
  */
 
 /** The widest frame of the sweep. */
@@ -151,15 +147,41 @@ function source(data: Data, orientation: ChartOrientation): CartesianSource {
 	}
 }
 
-/** The drawing at a width, at the height of the box at that width. */
+/**
+ * The drawing at a width, at the height of the box at that width. The policy
+ * reads the box at the floor of the width on the ladder, as the sizing gives it.
+ */
 function drawingAt(
 	chart: CartesianSource,
 	width: number,
 	boxHeight: (width: number) => number,
 ): CartesianDrawing {
-	const height = boxHeight(width)
+	const floor = ladderFloor(width)
 
-	return tableDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+	return tableDrawing(chart, {
+		width,
+		height: boxHeight(width),
+		policy: chartPolicy(floor, boxHeight(floor)),
+	})
+}
+
+/** The text of each label of a drawing, so that two widths compare their labels. */
+function labelText(drawing: CartesianDrawing): string {
+	const value = drawing.valueAxisLabels.y ? drawing.valueTicks : []
+
+	return JSON.stringify([
+		drawing.bandTicks.map((tick) => tick.label),
+		value.map((tick) => tick.label),
+	])
+}
+
+/** A label that changes at a width that is not a step of the ladder. */
+function offLadder(width: number, previous: string | undefined, labels: string): string[] {
+	const step = ladderFloor(width) === width
+
+	return previous !== undefined && previous !== labels && !step
+		? [`changes its labels off the ladder: ${previous} to ${labels}`]
+		: []
 }
 
 /** The span, in px, of a label along an axis of labels in a row. */
@@ -247,9 +269,20 @@ function labeledPair({ x, y }: { x: boolean; y: boolean }): Labeled {
 	return 'none'
 }
 
-/** The rank of a layout in `order`. A drawing with no labels comes after each layout. */
-function findRank(order: readonly ChartLabelAxes[], labeled: Labeled): number {
-	return labeled === 'none' ? order.length : order.indexOf(labeled)
+/**
+ * The axes that showed labels at the narrower width and show none at this
+ * width. More room never takes the labels of an axis away, so the labels
+ * never move from one axis to the other as the box changes.
+ */
+function lostAxes(previous: Labeled, labeled: Labeled): string[] {
+	return (['x', 'y'] as const)
+		.filter((axis) => showsAxis(previous, axis) && !showsAxis(labeled, axis))
+		.map((axis) => `loses the ${axis} labels with more room (${previous} to ${labeled})`)
+}
+
+/** Whether a layout shows the labels of `axis`. */
+function showsAxis(labeled: Labeled, axis: 'x' | 'y'): boolean {
+	return labeled === 'both' || labeled === axis
 }
 
 /** Each problem of the drawing at a width. */
@@ -301,7 +334,9 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 
 		const problems: string[] = []
 
-		let rank = Number.POSITIVE_INFINITY
+		let previous: Labeled = 'none'
+
+		let previousText: string | undefined
 
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const drawing = drawingAt(chart, width, boxHeight)
@@ -309,22 +344,21 @@ describe.each<ChartOrientation>(['vertical', 'horizontal'])('%s label sweep', (o
 			for (const problem of problemsAt(chart, data, drawing))
 				problems.push(`${width}px: ${problem}`)
 
-			// A row of labels takes height, and a gutter takes width.
-			const sides =
-				orientation === 'horizontal'
-					? { x: width, y: drawing.height }
-					: { x: drawing.height, y: width }
+			const text = labelText(drawing)
 
-			const order = [
-				'both' as const,
-				...oneAxisOrder({ kinds: { x: data.kind, y: 'ordered' }, sides }),
-			]
+			for (const problem of offLadder(width, previousText, text))
+				problems.push(`${width}px: ${problem}`)
 
-			const at = findRank(order, labeledAxes(drawing))
+			previousText = text
 
-			if (at > rank) problems.push(`${width}px: moves back to ${labeledAxes(drawing)}`)
+			const labeled = labeledAxes(drawing)
 
-			rank = Math.min(rank, at)
+			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
+
+			// The value labels thin, so they keep the labels over names, which only cut.
+			if (data.kind === 'names' && labeled === 'x') problems.push(`${width}px: names over values`)
+
+			previous = labeled
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])
@@ -353,12 +387,20 @@ describe('point chart label sweep', () => {
 	])('draws usable labels at each width of %s box', (_, boxHeight) => {
 		const problems: string[] = []
 
-		let rank = Number.POSITIVE_INFINITY
+		let previous: Labeled = 'none'
+
+		let previousText: string | undefined
 
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const height = boxHeight(width)
 
-			const drawing = scatterDrawing(chart, { width, height, policy: chartPolicy(width, height) })
+			const floor = ladderFloor(width)
+
+			const drawing = scatterDrawing(chart, {
+				width,
+				height,
+				policy: chartPolicy(floor, boxHeight(floor)),
+			})
 
 			const x = drawing.labels.x ? drawing.xTicks : []
 
@@ -373,19 +415,18 @@ describe('point chart label sweep', () => {
 				problems.push(`${width}px: ${problem}`)
 			}
 
-			// A row of labels takes height, and a gutter takes width.
-			const order = [
-				'both' as const,
-				...oneAxisOrder({ kinds: { x: 'ordered', y: 'ordered' }, sides: { x: height, y: width } }),
-			]
-
 			const labeled = labeledPair(drawing.labels)
 
-			const at = findRank(order, labeled)
+			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
 
-			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
+			const text = JSON.stringify([x.map((tick) => tick.label), y.map((tick) => tick.label)])
 
-			rank = Math.min(rank, at)
+			for (const problem of offLadder(width, previousText, text))
+				problems.push(`${width}px: ${problem}`)
+
+			previous = labeled
+
+			previousText = text
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])
@@ -444,12 +485,21 @@ describe('heatmap label sweep', () => {
 
 		const problems: string[] = []
 
-		let rank = Number.POSITIVE_INFINITY
+		let previous: Labeled = 'none'
+
+		let previousText: string | undefined
 
 		for (let width = SPARK_WIDTH; width <= SWEEP_MAX; width++) {
 			const height = width / ratio
 
-			const { plot, ticks } = heatmapPlane(grid, text, { width, height, axes: true })
+			const floor = ladderFloor(width)
+
+			const { plot, ticks } = heatmapPlane(grid, text, {
+				width,
+				height,
+				fit: { width: floor, height: floor / ratio },
+				axes: true,
+			})
 
 			const names = (axis: 'x' | 'y', labels: string[]) =>
 				grid.kinds[axis] === 'names'
@@ -468,19 +518,21 @@ describe('heatmap label sweep', () => {
 				problems.push(`${width}px: ${problem}`)
 			}
 
-			// A row of labels takes height, and a gutter takes width.
-			const order = [
-				'both' as const,
-				...oneAxisOrder({ kinds: grid.kinds, sides: { x: height, y: width } }),
-			]
-
 			const labeled = labeledPair({ x: ticks.x.length > 0, y: ticks.y.length > 0 })
 
-			const at = findRank(order, labeled)
+			for (const problem of lostAxes(previous, labeled)) problems.push(`${width}px: ${problem}`)
 
-			if (at > rank) problems.push(`${width}px: moves back to ${labeled}`)
+			const labels = JSON.stringify([
+				ticks.x.map((tick) => tick.label),
+				ticks.y.map((tick) => tick.label),
+			])
 
-			rank = Math.min(rank, at)
+			for (const problem of offLadder(width, previousText, labels))
+				problems.push(`${width}px: ${problem}`)
+
+			previous = labeled
+
+			previousText = labels
 		}
 
 		expect(problems.slice(0, 12)).toEqual([])

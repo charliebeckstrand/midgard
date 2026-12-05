@@ -8,6 +8,7 @@
 import { clamp } from '../../../utilities/clamp'
 import { valueExtent } from '../../../utilities/color-scale'
 import { finiteOrUndefined } from '../../../utilities/parse-numeric'
+import { TICK_TARGET } from './chart-constants'
 
 /**
  * A value scale, linear or log: the resolved `domain`, the `ticks` spanning
@@ -20,7 +21,9 @@ export type ValueScale = {
 	domain: [number, number]
 	/**
 	 * Tick values, ascending, inside the domain: clean 1/2/5 steps on a linear
-	 * scale, and whole powers of ten on a log scale.
+	 * scale, and whole powers of ten on a log scale, at `TICK_TARGET`. A lower
+	 * target keeps every `n`th of these ticks ({@link thinTicks}), so its step
+	 * is `n` times a clean step.
 	 */
 	ticks: number[]
 	/** Maps a domain value into the range; out-of-domain values clamp to its edges. */
@@ -33,7 +36,11 @@ export type LinearScaleOptions = {
 	values: number[]
 	/** Output coordinates for the domain floor and ceiling, in that order. */
 	range: [number, number]
-	/** Tick count to aim for; the 1/2/5 stepping lands near it, not exactly on it. */
+	/**
+	 * The count of tick intervals to aim for; the 1/2/5 stepping lands near it,
+	 * not exactly on it. The domain does not read it below `TICK_TARGET`
+	 * ({@link linearScale}). A lower target draws fewer of the same ticks.
+	 */
 	tickTarget: number
 	/**
 	 * Anchor the domain at zero (bars grow from a zero baseline).
@@ -171,6 +178,50 @@ function stepTicks(low: number, high: number, step: number): number[] {
 }
 
 /**
+ * Every `n`th tick of `ticks`, for the least `n` that draws at most `target`
+ * intervals. The count starts at the first tick that is a multiple of the new
+ * step, so the axis keeps its zero label and reads round values, else at the
+ * first tick. A target of `TICK_TARGET` or
+ * more keeps each tick, as the ticks already step at that target. A target of
+ * `0` or less also keeps each tick.
+ *
+ * @param ticks - Ticks at one step, ascending.
+ * @internal
+ */
+export function thinTicks(ticks: readonly number[], target: number): number[] {
+	const most = Math.max(1, Math.floor(target))
+
+	if (target <= 0 || target >= TICK_TARGET || ticks.length - 1 <= most) return [...ticks]
+
+	const first = ticks[0] ?? 0
+
+	const gap = (ticks[1] ?? first) - first
+
+	// The index of the first tick on a multiple of `every` steps, else 0.
+	const anchor = (every: number) =>
+		Math.max(
+			0,
+			ticks.findIndex((tick) => {
+				const steps = tick / (gap * every)
+
+				return Math.abs(steps - Math.round(steps)) < 1e-6
+			}),
+		)
+
+	const kept = (every: number) => {
+		const from = anchor(every)
+
+		return ticks.filter((_, index) => (((index - from) % every) + every) % every === 0)
+	}
+
+	let every = 2
+
+	while (kept(every).length - 1 > most) every++
+
+	return kept(every)
+}
+
+/**
  * One domain bound: the pin when given, else the data extent on a tight (spark)
  * scale, else `raw` rounded outward to a clean tick step.
  *
@@ -192,8 +243,11 @@ function niceBound(
  * The largest share of the range a headroom reservation can take per side. At
  * the cap, the gaps reserved on both sides still leave the data half the plot.
  * The floor rounds down to its tick past its gap, which can add up to one step.
- * Past the cap the plot is too short to afford the room, so that side reserves
- * nothing, and a label that then has no room drops.
+ * Past the cap the plot is too short to afford the full room, so that side
+ * reserves the cap, and a label that then has no room drops. The share thus
+ * never falls as the plot shrinks, and a bound that widens at one height stays
+ * widened at each smaller height. A bound that widened and then came back as
+ * the plot shrinks would move the marks two times in a few px of a resize.
  *
  * @internal
  */
@@ -203,15 +257,15 @@ const HEADROOM_CAP = 0.25
 const NO_HEADROOM: ValueHeadroom = { ceiling: 0, floor: 0 }
 
 /**
- * A `headroom` px reservation as a share of a `rangePx`-long range, or `0`
- * where it is more than {@link HEADROOM_CAP} of the range.
+ * A `headroom` px reservation as a share of a `rangePx`-long range, at most
+ * {@link HEADROOM_CAP}.
  *
  * @internal
  */
 function headroomShare(headroom: number, rangePx: number): number {
-	const share = rangePx > 0 ? headroom / rangePx : 0
+	const share = rangePx > 0 && headroom > 0 ? headroom / rangePx : 0
 
-	return share > 0 && share <= HEADROOM_CAP ? share : 0
+	return Math.min(share, HEADROOM_CAP)
 }
 
 /**
@@ -221,8 +275,10 @@ function headroomShare(headroom: number, rangePx: number): number {
  * ({@link headroomShare}). A bound is left alone when it is pinned, or when
  * its nice step already clears the extreme by its share.
  *
- * The floor widens by whole steps, so it keeps a tick: the category axis rules
- * the floor, and a gridline a few px above that rule would draw a second line.
+ * The floor widens by whole steps, so it is a tick of the full stepping: the
+ * category axis rules the floor, and a gridline a few px above that rule would
+ * draw a second line. A thinned axis can drop the tick of the floor, and then
+ * its lowest gridline is a whole step or more above the rule.
  * The ceiling has no rule. It widens by the exact amount, and the widened edge
  * carries no tick. The ceiling is solved over the floor, so its share holds in
  * the final scale. A naive px→value pass under-reserves, since widening grows
@@ -285,6 +341,10 @@ function reserveHeadroom(args: {
  * @remarks Non-finite entries are ignored so a stray `NaN` doesn't collapse
  * the scale. A pinned `min`/`max` is kept exact (pinning exists to compare
  * charts on one scale), and out-of-domain values clamp to the range edges.
+ * The domain steps at the full `TICK_TARGET` where the target is lower, and
+ * the ticks thin to every `n`th of that step ({@link thinTicks}). A smaller
+ * box thus draws fewer ticks over the same domain, and its marks keep their
+ * share of the plot.
  * @internal
  */
 export function linearScale({
@@ -329,7 +389,9 @@ export function linearScale({
 	// still win on their own side either way.
 	const tight = tickTarget <= 0
 
-	const step = tight ? 0 : tickStep(rawHigh - rawLow, tickTarget, integer)
+	// The domain reads at least the full tick target, so a box that aims for
+	// fewer ticks keeps the domain of a large box and the marks do not move.
+	const step = tight ? 0 : tickStep(rawHigh - rawLow, Math.max(tickTarget, TICK_TARGET), integer)
 
 	const [low, high] = reserveHeadroom({
 		low: niceBound(min, rawLow, step, tight, Math.floor),
@@ -347,7 +409,7 @@ export function linearScale({
 	const span = high - low
 
 	// A tight spark scale draws no ticks.
-	const ticks = tight ? [] : stepTicks(low, high, step)
+	const ticks = tight ? [] : thinTicks(stepTicks(low, high, step), tickTarget)
 
 	const [from, to] = range
 
@@ -462,10 +524,13 @@ export function logScale({
 			? flatDecade(exponents)
 			: { min: toExponent(pinMin), max: toExponent(pinMax) }
 
+	// The decades thin after the filter of the decades under one, so the
+	// filter cannot take a tick that the thinning kept.
 	const inner = linearScale({
 		values: exponents,
 		range,
-		tickTarget,
+		// A spark target (0) keeps its tight domain.
+		tickTarget: tickTarget <= 0 ? tickTarget : Math.max(tickTarget, TICK_TARGET),
 		...pins,
 		integer: true,
 		headroom,
@@ -484,7 +549,10 @@ export function logScale({
 
 	return {
 		domain: [bound(lowExponent, pinMin), bound(highExponent, pinMax)],
-		ticks: inner.ticks.filter((exponent) => !integer || exponent >= 0).map(decade),
+		ticks: thinTicks(
+			inner.ticks.filter((exponent) => !integer || exponent >= 0),
+			tickTarget,
+		).map(decade),
 		map: (value) => (value > 0 ? inner.map(Math.log10(value)) : from),
 	}
 }

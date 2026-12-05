@@ -181,26 +181,13 @@ describe('Slider edge contrast', () => {
 	})
 
 	it('each slider paints the ring of the track', () => {
-		const native = classNames([slider({}).base])
-
-		expect(native).toContain('[&::-webkit-slider-runnable-track]:ring-(--slider-track-ring)')
-
-		expect(native).toContain('[&::-moz-range-track]:ring-(--slider-track-ring)')
+		expect(classNames([slider({}).track])).toContain('ring-(--slider-track-ring)')
 
 		expect(classNames([rangeSlider({}).track])).toContain('ring-(--slider-track-ring)')
 	})
 
 	it.for([
-		{
-			name: 'native WebKit',
-			classes: sen.ring.thumb,
-			ring: /^(dark:)?\[&::-webkit-slider-thumb\]:ring-(zinc|white)/,
-		},
-		{
-			name: 'native Gecko',
-			classes: sen.ring.thumb,
-			ring: /^(dark:)?\[&::-moz-range-thumb\]:ring-(zinc|white)/,
-		},
+		{ name: 'Slider', classes: slider({}).thumb, ring: /^(dark:)?ring-(zinc|white)/ },
 		{ name: 'RangeSlider', classes: rangeSlider({}).thumb, ring: /^(dark:)?ring-(zinc|white)/ },
 	])('the $name thumb ring clears 3:1 against the page in each mode', ({ classes, ring }) => {
 		const rings = classNames([classes]).filter((className) => ring.test(className))

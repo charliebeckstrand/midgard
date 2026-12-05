@@ -312,7 +312,8 @@ export type LayoutFrame = {
 	 * than the `height` of the policy ({@link tickHeight}), and reads `0` as
 	 * spark.
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'height'>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> &
+		Partial<Pick<ChartPolicy, 'width' | 'fitHeight'>>
 	/**
 	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
 	 * axes show labels. Under `'x'` no value axis draws labels,
@@ -328,6 +329,23 @@ export type LayoutFrame = {
 	 * labels only where the primary has no scale.
 	 */
 	oneAxis?: boolean
+}
+
+/**
+ * The px by which the box of `frame` passes the box of its policy, along each
+ * axis. The box of the policy is at the floor of the width on the ladder. A
+ * label fit reads each length less this slack. Thus a label changes only where
+ * the box passes a step. A frame with no policy width has no slack.
+ *
+ * @internal
+ */
+export function fitSlack(frame: Pick<LayoutFrame, 'width' | 'height' | 'policy'>): {
+	x: number
+	y: number
+} {
+	const { width = frame.width, height, fitHeight = height } = frame.policy
+
+	return { x: Math.max(0, frame.width - width), y: Math.max(0, frame.height - fitHeight) }
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -881,14 +899,38 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input, frame)),
 	})
 
-	const labelTicks = drawBand ? bandLabelTicks(input, frame, band, plot.width) : []
+	// The labels fit the plot of the box of the policy ({@link fitSlack}). The
+	// step of the labels clears on a band over that plot. The labels then place
+	// at the band of the plot.
+	const slackX = fitSlack(frame).x
 
-	const row = drawBand
+	const fitWidth = Math.max(0, plot.width - slackX)
+
+	const cut = input.bandLabel?.cut ?? estimateCut
+
+	const fitBand = bandScale({
+		count,
+		range: markInsetRange([plot.x, plot.x + fitWidth], getBandPad(input, frame)),
+	})
+
+	const fitBandTicks = drawBand ? bandLabelTicks(input, frame, fitBand, fitWidth) : []
+
+	const fitRow = drawBand
 		? rowLabels(
-				labelTicks,
-				bandLabelFit(input, frame, labelTicks, plot.width),
+				fitBandTicks,
+				bandLabelFit(input, frame, fitBandTicks, fitWidth),
 				input.bandKind,
-				input.bandLabel?.cut ?? estimateCut,
+				cut,
+				width - slackX,
+			)
+		: undefined
+
+	const row = fitRow
+		? rowLabels(
+				bandLabelTicks(input, frame, band, fitWidth),
+				fitRow.fit,
+				input.bandKind,
+				cut,
 				width,
 			)
 		: undefined
@@ -1070,11 +1112,16 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		range: markInsetRange([plotY, plotY + plotHeight], getBandPad(input, frame)),
 	})
 
-	const labelTicks = drawBand ? bandLabelTicks(input, frame, band, plotHeight) : []
+	// The labels fit the box of the policy ({@link fitSlack}).
+	const slack = fitSlack(frame)
+
+	const fitHeight = Math.max(0, plotHeight - slack.y)
+
+	const labelTicks = drawBand ? bandLabelTicks(input, frame, band, fitHeight) : []
 
 	// Each label stacks in a row of the plot, and takes a share of the frame width.
 	const bandFit = drawBand
-		? bandLabelFit(input, frame, labelTicks, plotHeight, gutterLabelRoom(width))
+		? bandLabelFit(input, frame, labelTicks, fitHeight, gutterLabelRoom(width - slack.x))
 		: undefined
 
 	const bandTicks = fitTicks(labelTicks, bandFit)
@@ -1099,22 +1146,25 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 	// reserve for and the scales fill the whole span, less the marks' own reach.
 	// Only an axis with labels has end labels to clear the frame. The end labels
 	// change with the tick count, so the range insets at each target.
-	const axesAt = (target: number) => {
+	const axesAt = (target: number, along: [number, number] = span) => {
 		const probes = [
 			valueAxisLabels.y ? buildProbe(input.value, target, input.zeroBaseline) : null,
 			valueAxisLabels.y2 ? buildProbe(input.value2, target, input.zeroBaseline) : null,
 		].filter((probe) => probe !== null)
 
-		const range = axes ? valueAxisRange(probes, span) : markInsetRange(span, markPad)
+		const range = axes ? valueAxisRange(probes, along) : markInsetRange(along, markPad)
 
-		return buildValueAxes(input, range, target)
+		return { target, ...buildValueAxes(input, range, target) }
 	}
 
 	// The value labels share a row, so they thin to fewer ticks until they clear
-	// each other, as the x labels of a point chart do. An axis that draws no
-	// labels clears at the target of the policy.
+	// each other, as the x labels of a point chart do. They clear along the span
+	// of the box of the policy ({@link fitSlack}). An axis that draws no labels
+	// clears at the target of the policy.
+	const fitSpan: [number, number] = [span[0], Math.max(span[0], span[1] - slack.x)]
+
 	const cleared = clearTicks(
-		axesAt,
+		(target) => axesAt(target, fitSpan),
 		(placed) => [
 			...(valueAxisLabels.y ? [placed.valueTicks] : []),
 			...(valueAxisLabels.y2 ? [placed.value2Ticks] : []),
@@ -1123,8 +1173,9 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		tickLabelWidth,
 	)
 
-	const { valueScale, value2Scale, valueTicks, value2Ticks } =
-		cleared ?? axesAt(frame.policy.tickTarget)
+	const { valueScale, value2Scale, valueTicks, value2Ticks } = axesAt(
+		cleared?.target ?? frame.policy.tickTarget,
+	)
 
 	const valueLabels = cleared ? valueAxisLabels : NO_VALUE_LABELS
 

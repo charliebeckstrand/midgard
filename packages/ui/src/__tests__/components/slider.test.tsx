@@ -83,7 +83,9 @@ describe('Slider', () => {
 
 		expect(el).toHaveAttribute('aria-valuetext', `${shown} units`)
 
-		expect(el.style.getPropertyValue('--slider-value')).toBe(`${(shown / max) * 100}%`)
+		expect(getSlot(container, 'slider-control').style.getPropertyValue('--slider-value')).toBe(
+			`${(shown / max) * 100}%`,
+		)
 	})
 
 	// A native range input ignores `readonly`, so the Slider keeps the value itself.
@@ -147,14 +149,38 @@ describe('Slider', () => {
 		expect(onValueChange).toHaveBeenCalledWith(50)
 	})
 
-	it('merges caller-supplied inline style with the slider --slider-value var', () => {
+	it('merges caller-supplied inline style with the slider --slider-value var on the host', () => {
 		const { container } = renderUI(<Slider defaultValue={25} style={{ width: '300px' }} />)
 
-		const el = getSlot<HTMLInputElement>(container, 'slider')
+		const host = getSlot(container, 'slider-control')
 
-		expect(el.style.width).toBe('300px')
+		expect(host.style.width).toBe('300px')
 
-		expect(el.style.getPropertyValue('--slider-value')).toBe('25%')
+		expect(host.style.getPropertyValue('--slider-value')).toBe('25%')
+	})
+
+	it('puts the className and the pointer handlers on the host, and the ref and other props on the input', () => {
+		const ref = vi.fn()
+
+		const onPointerDown = vi.fn()
+
+		const { container } = renderUI(
+			<Slider ref={ref} className="w-40" aria-label="Volume" onPointerDown={onPointerDown} />,
+		)
+
+		const host = getSlot(container, 'slider-control')
+
+		const input = getSlot<HTMLInputElement>(container, 'slider')
+
+		expect(host).toHaveClass('w-40')
+
+		expect(input).toHaveAttribute('aria-label', 'Volume')
+
+		expect(ref).toHaveBeenCalledWith(input)
+
+		fireEvent.pointerDown(host)
+
+		expect(onPointerDown).toHaveBeenCalledOnce()
 	})
 })
 

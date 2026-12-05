@@ -116,8 +116,8 @@ function drawnExtent(text: string, { face, keepsSpaces }: ChartTextStyle) {
  * past the advance does not change. The advance is the same on the server and
  * in the browser.
  *
- * @returns The advance, or `null` when the table does not hold a character of
- * `text`.
+ * @returns The advance, or `null` when the table cannot give the extent of
+ * `text`, as {@link textExtent} says.
  * @internal
  */
 export function tableTextAdvance(text: string, style: ChartTextStyle): number | null {
@@ -130,8 +130,8 @@ export function tableTextAdvance(text: string, style: ChartTextStyle): number | 
  * its longest start that fits with the {@link ELLIPSIS}, cut at a whole
  * character. The fit is the same on the server and in the browser.
  *
- * @returns The fit, or `null` when the table does not hold a character of
- * `text`.
+ * @returns The fit, or `null` when the table cannot give the extent of
+ * `text`, as {@link textExtent} says.
  * @internal
  */
 export function tableTextFit(

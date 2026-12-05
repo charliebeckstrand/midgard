@@ -6,13 +6,11 @@ import { allBySlot, present, renderUI } from '../helpers'
 import { holdRootClass } from './helpers/root-state'
 
 /**
- * A `RangeSlider` thumb shows the rings of the native thumb of `Slider` (`kata/slider.ts`), in
- * each mode.
+ * A `RangeSlider` thumb shows the rings of the thumb of `Slider` (`kata/slider.ts`), in each mode.
  *
  * Before, an invalid range thumb set `data-invalid` but kept its 1px rest ring, and a focused range
- * thumb kept the light-mode blue ring in dark mode. Chromium gives no computed style for
- * `::-webkit-slider-thumb`, so each case reads the ring of the range thumb from its `box-shadow`
- * and compares it with the width and the color that the `Slider` recipe names. A probe span gives
+ * thumb kept the light-mode blue ring in dark mode. Each case reads the ring of the range thumb from
+ * its `box-shadow`, and compares it with the width and the color that the `Slider` recipe names. A probe span gives
  * the color in each mode, so the case does not copy a color value. The invalid ring takes the shade
  * of the red series slot: red-600 in light mode and red-500 in dark mode. The focus ring is
  * blue-600 in light mode and blue-500 in dark mode, as `sen.focus` gives.

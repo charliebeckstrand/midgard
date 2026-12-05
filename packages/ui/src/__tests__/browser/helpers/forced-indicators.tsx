@@ -209,10 +209,11 @@ export const focusMarks = {
 		ui: <RangeSlider aria-label="Price" value={[10, 40]} />,
 		mark: (focused: Element) => focused,
 	},
-	// The thumb ring of the native range is a box-shadow on a pseudo-element.
+	// The focus goes to the hidden native input, and the thumb after it draws the ring.
 	slider: {
 		ui: <Slider aria-label="Volume" value={10} />,
-		mark: (focused: Element) => focused,
+		mark: (focused: Element) =>
+			focused.parentElement?.querySelector('[data-slot="slider-thumb"]') ?? null,
 	},
 	// The focus ring of the chart plot is a box-shadow on its `::after`, over the
 	// drawing (`focus.overlay`). The `::after` draws the outline too.

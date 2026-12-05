@@ -105,6 +105,7 @@ describe('chart prepaint text', () => {
 				data={DATA.slice(0, 3)}
 				series={[FIRST]}
 				orientation="horizontal"
+				axes={{ priority: 'x' }}
 				height={100}
 				reference={[{ value: 600, label: 'Target' }]}
 			/>,
