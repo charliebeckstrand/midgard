@@ -123,6 +123,30 @@ describe('lastInputEvent', () => {
 		expect(lastInputEvent().repeat).toBe(false)
 	})
 
+	it('records a click that a phone moved from its press to a control near it', () => {
+		// A tap beside a Segment presses the frame around it, and the phone
+		// sends the click of the tap to the nearest item.
+		const frame = document.createElement('div')
+
+		const item = document.createElement('button')
+
+		document.body.append(frame, item)
+
+		frame.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+
+		frame.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }))
+
+		const moved = new MouseEvent('click', { bubbles: true, detail: 1 })
+
+		item.dispatchEvent(moved)
+
+		frame.remove()
+
+		item.remove()
+
+		expect(lastInputEvent()).toEqual({ event: moved, held: false, repeat: false })
+	})
+
 	it('forgets the input on a scroll of the wheel', () => {
 		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
 

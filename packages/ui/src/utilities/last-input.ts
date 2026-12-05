@@ -39,13 +39,31 @@ function recordKey(event: KeyboardEvent) {
 }
 
 /**
- * Records a click that no press started: the click of `Enter` on a link, or
- * the `click()` of a script, such as a list that activates its active row. The
- * click of a press is the same input as the press. A click that a handler of
- * a key repeat gives while the key event dispatches is a repeat too.
+ * Whether `event` is the click of the press of {@link currentEvent}. The click
+ * of a press goes to an element that holds the target of the press: the
+ * target, or an element around it when the pointer moved. A phone can move the
+ * click of a tap to a control near the finger, such as a tap at the edge of a
+ * Segment, and the press stays on the element under the finger. That click is
+ * a different input.
+ */
+function clickOfPress(event: MouseEvent): boolean {
+	if (event.detail === 0 || !(currentEvent instanceof PointerEvent)) return false
+
+	const { target } = currentEvent
+
+	return event.target instanceof Node && target instanceof Node && event.target.contains(target)
+}
+
+/**
+ * Records a click that is not the click of the last press: the click of
+ * `Enter` on a link, the `click()` of a script, such as a list that activates
+ * its active row, or a click that a phone moved from the press to a control
+ * near it ({@link clickOfPress}). The click of a press is the same input as
+ * the press. A click that a handler of a key repeat gives while the key event
+ * dispatches is a repeat too.
  */
 function recordClick(event: MouseEvent) {
-	if (event.detail !== 0) return
+	if (clickOfPress(event)) return
 
 	repeat =
 		currentEvent instanceof KeyboardEvent &&
@@ -104,8 +122,9 @@ export function lastInput(): string | null {
 /**
  * The event of the last press or key on the page, whether its press is still
  * down, and whether it is a repeat of a held key. A click with no press, such
- * as `Enter` on a link, is a key input. The event is `null` before the first
- * input, and after a scroll of the wheel.
+ * as `Enter` on a link, is a key input. A click that a phone moved from its
+ * press to a control near the finger is an input of its own. The event is
+ * `null` before the first input, and after a scroll of the wheel.
  *
  * @internal
  */
