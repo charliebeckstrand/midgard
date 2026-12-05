@@ -312,7 +312,8 @@ export type LayoutFrame = {
 	 * than the `height` of the policy ({@link tickHeight}), and reads `0` as
 	 * spark.
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> & Partial<Pick<ChartPolicy, 'width'>>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> &
+		Partial<Pick<ChartPolicy, 'width' | 'fitHeight'>>
 	/**
 	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
 	 * axes show labels. Under `'x'` no value axis draws labels,
@@ -342,9 +343,9 @@ export function fitSlack(frame: Pick<LayoutFrame, 'width' | 'height' | 'policy'>
 	x: number
 	y: number
 } {
-	const { width = frame.width, height } = frame.policy
+	const { width = frame.width, height, fitHeight = height } = frame.policy
 
-	return { x: Math.max(0, frame.width - width), y: Math.max(0, frame.height - height) }
+	return { x: Math.max(0, frame.width - width), y: Math.max(0, frame.height - fitHeight) }
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */

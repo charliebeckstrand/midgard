@@ -116,7 +116,10 @@ type ChartFrameSize = {
 	ref: PlotFrameRef
 	/** The box that the chart passes to `ChartFrame`. */
 	frame: ChartFrameBox
-	/** The tier of the measured box, and the budgets that the tier sets. */
+	/**
+	 * The tier of the box at the floor of the width on the ladder, and the
+	 * budgets that the tier sets.
+	 */
 	policy: ChartPolicy
 	/** The legend is a side panel, so it bands beside the plot. */
 	aside: boolean
@@ -225,7 +228,13 @@ export function ladderBox(
 ): { width: number; height: number } {
 	const floor = frameFloor(width, fixedWidth)
 
-	return { width: floor, height: height * floorShare(sizing, width, floor) }
+	const share = floorShare(sizing, width, floor)
+
+	// A cap does not follow the width, so the floor box keeps a cap that is
+	// under the height that the sizing gives the floor.
+	const natural = resolveFrameSizing(sizing, width, 0).natural
+
+	return { width: floor, height: natural > 0 ? Math.min(height, natural * share) : height * share }
 }
 
 /**
@@ -257,9 +266,74 @@ function figurePlotHeight(height: number, figureHeight: number, chrome: ChartChr
 	return figureHeight > 0 ? Math.max(0, figureHeight - chartChromeReserve(chrome)) : height
 }
 
+/** What {@link framePolicy} reads. @internal */
+type FramePolicyInput = SparkSizing & {
+	/** A `beside` panel bands beside the plot in a figure that carries the ratio. */
+	beside: boolean
+	/** The measured box ({@link usePlotFrame}). */
+	box: { width: number; height: number; natural: number; containerHeight: number }
+	/** The fixed width of the caller, where it sets one. */
+	fixedWidth: number | undefined
+}
+
 /**
- * Measures a chart frame, and resolves the tier of the measured box. The
- * cartesian charts, the scatter, the pie, and the seat chart share it. A live
+ * The policy of a measured frame. The decisions read the box at the floor of
+ * the width on the ladder ({@link frameFloor}). A height that follows the
+ * width takes its share of the floor box there. A cap does not follow the
+ * width, so the floor box keeps a cap that is under the height that the
+ * sizing gives the floor. The `fitHeight` is the drawing at the floor: in a
+ * stacked figure that carries the ratio, the floor figure less the measured
+ * chrome. Thus the label fits do not read the estimate of the chrome.
+ *
+ * @internal
+ */
+export function framePolicy({
+	sizing,
+	aspect,
+	chrome,
+	beside,
+	box: { width, height, natural, containerHeight },
+	fixedWidth,
+}: FramePolicyInput): ChartPolicy {
+	const floor = frameFloor(width, fixedWidth)
+
+	const share = floorShare(sizing, width, floor)
+
+	const floorPlot = Math.min(height, natural * share)
+
+	// The figure of a `beside` panel is wider than the plot, so it takes the
+	// share of the plot.
+	if (beside && aspect !== undefined) {
+		return {
+			...chartPolicy(
+				floor,
+				floorPlot,
+				false,
+				Math.min(figurePlotHeight(floorPlot, containerHeight * share, chrome), floor),
+			),
+			fitHeight: floorPlot,
+		}
+	}
+
+	// A stacked figure that carries the ratio has the height of the ratio at the
+	// floor, or less where a parent caps it. Before the measure, it has no height.
+	const floorFigure =
+		aspect !== undefined && containerHeight > 0 ? Math.min(containerHeight, floor / aspect) : 0
+
+	return {
+		...chartPolicy(
+			floor,
+			policyPlotHeight(floorPlot, floor, aspect, chrome, containerHeight),
+			sizing.mode === 'fill',
+			policyPlotHeight(natural * share, floor, aspect, chrome),
+		),
+		fitHeight: floorFigure > 0 ? Math.max(0, floorFigure - (containerHeight - height)) : floorPlot,
+	}
+}
+
+/**
+ * Measures a chart frame, and resolves the tier of the measured box at the
+ * floor of its width on the ladder ({@link frameFloor}). The cartesian charts, the scatter, the pie, and the seat chart share it. A live
  * ratio moves to the figure, unless a side legend bands beside the plot
  * ({@link chartFrameLayout}).
  *
@@ -302,26 +376,14 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// less the chrome, which the tier does not change either. Below `@sm`, the
 	// legend under the plot is in that box too, so the square caps it at the
 	// width of the plot.
-	// The decisions read the box at the floor of the width on the ladder. A
-	// height that follows the width takes its share of the floor box there.
-	const floor = frameFloor(width, input.width)
-
-	const share = floorShare(sizing, width, floor)
-
-	const policy =
-		aside && input.beside && aspect !== undefined
-			? chartPolicy(
-					floor,
-					height * share,
-					false,
-					Math.min(figurePlotHeight(height * share, containerHeight * share, chrome), floor),
-				)
-			: chartPolicy(
-					floor,
-					policyPlotHeight(height * share, floor, aspect, chrome, containerHeight * share),
-					sizing.mode === 'fill',
-					policyPlotHeight(natural * share, floor, aspect, chrome),
-				)
+	const policy = framePolicy({
+		sizing,
+		aspect,
+		chrome,
+		beside: aside && input.beside === true,
+		box: { width, height, natural, containerHeight },
+		fixedWidth: input.width,
+	})
 
 	const fill = sizing.mode === 'fill' || sizing.mode === 'aspect-fill'
 

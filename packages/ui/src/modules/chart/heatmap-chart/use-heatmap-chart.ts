@@ -43,7 +43,13 @@ import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
-import { COMPACT_WIDTH, chartPolicy, findStepWidth, SPARK_HEIGHT } from '../engine/chart-tier'
+import {
+	COMPACT_WIDTH,
+	chartPolicy,
+	findStepWidth,
+	SPARK_HEIGHT,
+	SPARK_WIDTH,
+} from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
 import { type ChartFrameBox, ladderBox } from '../engine/use-chart-frame-sizing'
@@ -233,8 +239,9 @@ export type HeatmapSides = {
  * the axes on the framed side where `axes` draw them, and with none on the
  * spark side. The framed side shows only where the chart is at the spark width
  * or wider. A side rail then takes a part of that width, so the plot of the
- * framed side can be narrower than the spark width, and it draws its labels at
- * each plot width.
+ * framed side can be narrower than the spark width of the chart. It is never
+ * narrower than {@link SPARK_WIDTH}, so a narrower plot draws no labels there,
+ * and takes no steps of its own.
  *
  * @internal
  */
@@ -254,7 +261,7 @@ function heatmapSides(
 						width,
 						height,
 						fit: ladderBox(sizing, width, height),
-						axes: content.axes && !spark,
+						axes: content.axes && !spark && width >= SPARK_WIDTH,
 					}),
 			},
 			content,
@@ -348,7 +355,7 @@ export function useHeatmapChart<T>(
 	// spark width, and a container query shows one. A box whose height also waits
 	// for the measure reads as spark at each width, so it gets no spark width.
 	const isSparkAt = (chartWidth: number) => {
-		const box = ladderBox(sizing, chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0))
+		const box = ladderBox(sizing, chartWidth, resolveBoxHeight(sizing, chartWidth, 0, 0), width)
 
 		return chartPolicy(box.width, box.height).tier === 'spark'
 	}

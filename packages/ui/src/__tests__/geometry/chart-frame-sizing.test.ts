@@ -9,7 +9,7 @@ import {
 } from '../../modules/chart/engine/chart-constants'
 import { chartFrameLayout, chartFrameSizing } from '../../modules/chart/engine/chart-frame/sizing'
 import { plotRect } from '../../modules/chart/engine/chart-layout'
-import { ladderBox } from '../../modules/chart/engine/use-chart-frame-sizing'
+import { framePolicy, ladderBox } from '../../modules/chart/engine/use-chart-frame-sizing'
 
 describe('plotRect', () => {
 	it('reserves the label gutter and axis band with edge slack', () => {
@@ -124,6 +124,15 @@ describe('ladderBox', () => {
 		expect(ladderBox(sizing, 400, 200)).toEqual({ width: 384, height: 192 })
 	})
 
+	it('keeps a cap under the height that the ratio gives the floor', () => {
+		// The ratio gives 200 px at 400 px and 192 px at the floor, 384 px. A
+		// parent caps the box at 150 px, so the floor box keeps the cap.
+		expect(ladderBox(chartFrameSizing(undefined, 2), 400, 150)).toEqual({
+			width: 384,
+			height: 150,
+		})
+	})
+
 	it('keeps a fixed height at the floor of the width', () => {
 		expect(ladderBox(chartFrameSizing(240, 2), 400, 240)).toEqual({ width: 384, height: 240 })
 	})
@@ -133,5 +142,59 @@ describe('ladderBox', () => {
 			width: 400,
 			height: 200,
 		})
+	})
+})
+
+describe('framePolicy', () => {
+	// A 16:9 chart whose figure carries the ratio, with a header and a stacked
+	// legend.
+	const layout = chartFrameLayout(chartFrameSizing(undefined, 16 / 9), false)
+
+	const chrome = { headerLines: 1, legend: true }
+
+	/** The policy at `width`, in a figure `figure` px high with `chromePx` of measured chrome. */
+	const at = (width: number, figure: number, chromePx: number) =>
+		framePolicy({
+			sizing: layout.sizing,
+			aspect: layout.aspect,
+			chrome,
+			beside: false,
+			box: {
+				width,
+				height: figure - chromePx,
+				natural: figure - chromePx,
+				containerHeight: figure,
+			},
+			fixedWidth: undefined,
+		})
+
+	it('keeps the box of a capped figure in each width of a step', () => {
+		// A parent caps the figure at 220 px. 896 px and 1023 px share the floor 896 px,
+		// whose ratio gives 504 px, so both read the cap.
+		const low = at(896, 220, 80)
+
+		const high = at(1023, 220, 80)
+
+		expect(high.width).toBe(896)
+
+		expect(high.height).toBe(low.height)
+
+		expect(high.tickTarget).toBe(low.tickTarget)
+
+		expect(high.fitHeight).toBe(low.fitHeight)
+	})
+
+	it('fits the labels to the floor figure less the measured chrome', () => {
+		// The legend takes a second row, so the measured chrome is one row more
+		// than the estimate. The fit keeps the measured chrome at each width.
+		const ratio = 16 / 9
+
+		const fits = [896, 960, 1023].map(
+			(width) => at(width, Math.round(width / ratio), 112).fitHeight,
+		)
+
+		expect(new Set(fits.map(Math.round)).size).toBe(1)
+
+		expect(Math.round(fits[0] ?? 0)).toBe(Math.round(896 / ratio - 112))
 	})
 })

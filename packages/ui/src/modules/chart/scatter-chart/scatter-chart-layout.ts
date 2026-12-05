@@ -325,7 +325,8 @@ export function scatterScales(args: {
 	 * aims for the gap on its length ({@link valueTickTarget}), in a frame no
 	 * taller than the `height` of the policy ({@link tickHeight}).
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> & Partial<Pick<ChartPolicy, 'width'>>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> &
+		Partial<Pick<ChartPolicy, 'width' | 'fitHeight'>>
 	pins: ScatterPins
 	/** The y tick labels' format: compact in a narrow frame, unless the caller sets one. */
 	format: (value: number) => string

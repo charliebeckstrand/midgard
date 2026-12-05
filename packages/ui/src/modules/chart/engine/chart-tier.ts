@@ -54,6 +54,12 @@ export type ChartPolicy = {
 	 */
 	width: number
 	/**
+	 * The height, in px, of the drawing at {@link ChartPolicy.width}, where the
+	 * frame measured it. The label fits of a layout read it. Absent, they
+	 * read {@link ChartPolicy.height}.
+	 */
+	fitHeight?: number
+	/**
 	 * The plot height, in px, that the decisions of the policy read, at the
 	 * {@link ChartPolicy.width}. For a figure that carries a ratio and stacks its
 	 * chrome, it is the height that the ratio gives the width less the chrome,

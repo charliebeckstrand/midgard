@@ -306,7 +306,6 @@ const HEAT_SERIES: [HeatmapChartSeries<(typeof HOURS)[number]>] = [
 const HEATMAP_PART_WIDTHS = [641.6, 701.8]
 
 /**
-/**
  * A width at which the six rows of a heatmap are 8.5 px high, so the edges of
  * every second row are on a half pixel. Chromium shades a round corner in rows
  * of a quarter pixel, so a prepaint edge that misses the half pixel by a part
