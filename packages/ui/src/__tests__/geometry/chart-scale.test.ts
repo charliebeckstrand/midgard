@@ -958,7 +958,9 @@ describe('thinTicks', () => {
 
 describe('logScale · fewer ticks', () => {
 	it('thins the decades after it drops the decades under one', () => {
-		const scale = logScale({ values: [0.05, 2000], range: [96, 0], tickTarget: 2, integer: true })
+		// Most decades of the domain are under one. A thinning before the filter
+		// keeps -4, -2 and 0, and the filter then leaves only one decade.
+		const scale = logScale({ values: [0.0001, 10], range: [96, 0], tickTarget: 2, integer: true })
 
 		expect(scale?.ticks.length).toBeGreaterThanOrEqual(2)
 
