@@ -4,6 +4,7 @@ import { type ReactNode, type Ref, type RefObject, useEffect, useId, useRef, use
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
+import { Mark, MarkScope } from '../../primitives/mark'
 import { k, type PdfViewerVariants } from '../../recipes/kata/pdf-viewer'
 import { getScroller } from '../../utilities/get-scroller'
 import { rangeKeys } from '../../utilities/range-keys'
@@ -179,84 +180,87 @@ export function PdfViewerThumbnailList({
 	const placeholdersOnly = items.length === 0
 
 	return (
-		<ul
-			ref={listRef}
-			data-slot="pdf-viewer-thumbnails"
-			aria-hidden={ariaAttr(placeholdersOnly)}
-			className={k({ layout }).thumbnails.base}
-		>
-			{placeholdersOnly
-				? PLACEHOLDER_KEYS.map((key) => (
-						<li key={key}>
-							{/* The box of a tile: a skeleton frame over a blank label line. */}
-							<span
-								aria-hidden="true"
-								data-slot="pdf-viewer-thumbnail-placeholder"
-								className={k().thumbnail.placeholder}
-							>
-								<span className={k().thumbnail.frame} style={{ aspectRatio: defaultRatio }}>
-									<span className={k({ pulse: true }).thumbnail.skeleton} />
+		<MarkScope orientation={layout === 'list' ? 'vertical' : undefined}>
+			<ul
+				ref={listRef}
+				data-slot="pdf-viewer-thumbnails"
+				aria-hidden={ariaAttr(placeholdersOnly)}
+				className={k({ layout }).thumbnails.base}
+			>
+				{placeholdersOnly
+					? PLACEHOLDER_KEYS.map((key) => (
+							<li key={key}>
+								{/* The box of a tile: a skeleton frame over a blank label line. */}
+								<span
+									aria-hidden="true"
+									data-slot="pdf-viewer-thumbnail-placeholder"
+									className={k().thumbnail.placeholder}
+								>
+									<span className={k().thumbnail.frame} style={{ aspectRatio: defaultRatio }}>
+										<span className={k({ pulse: true }).thumbnail.skeleton} />
+									</span>
+									<span className={k().thumbnail.label}>{'\u00a0'}</span>
 								</span>
-								<span className={k().thumbnail.label}>{'\u00a0'}</span>
-							</span>
-						</li>
-					))
-				: null}
+							</li>
+						))
+					: null}
 
-			{items.map((item) => {
-				const isCurrent = item.pageNumber === safePage
+				{items.map((item) => {
+					const isCurrent = item.pageNumber === safePage
 
-				const descriptionId = `${scope}-${item.pageNumber}`
+					const descriptionId = `${scope}-${item.pageNumber}`
 
-				return (
-					<li key={item.key} data-index={item.pageNumber - 1}>
-						<button
-							ref={isCurrent ? scrollCurrentIntoView : undefined}
-							type="button"
-							data-slot="pdf-viewer-thumbnail"
-							data-current={dataAttr(isCurrent)}
-							aria-label={intl.formatMessage(pdfViewerMessages.goTo, { page: item.label })}
-							aria-current={isCurrent ? 'page' : undefined}
-							aria-describedby={marker ? descriptionId : undefined}
-							className={k().thumbnail.base}
-							onClick={() => {
-								goToPage(item.pageNumber)
+					return (
+						<li key={item.key} data-index={item.pageNumber - 1}>
+							<button
+								ref={isCurrent ? scrollCurrentIntoView : undefined}
+								type="button"
+								data-slot="pdf-viewer-thumbnail"
+								data-current={dataAttr(isCurrent)}
+								aria-label={intl.formatMessage(pdfViewerMessages.goTo, { page: item.label })}
+								aria-current={isCurrent ? 'page' : undefined}
+								aria-describedby={marker ? descriptionId : undefined}
+								className={k().thumbnail.base}
+								onClick={() => {
+									goToPage(item.pageNumber)
 
-								onSelect?.()
-							}}
-						>
-							<span
-								className={k().thumbnail.frame}
-								style={{ aspectRatio: item.ratio ?? defaultRatio }}
+									onSelect?.()
+								}}
 							>
-								{item.thumbnail ? (
-									<img
-										src={item.thumbnail}
-										alt=""
-										// A tile in the view of the rail loads now. The browser decides a lazy load
-										// from the place of the image in the viewport, and the Sheet moves that
-										// place while it slides in. The observer of the rail is inside the Sheet,
-										// so the slide does not change what it sees.
-										loading={visible.includes(item.pageNumber - 1) ? 'eager' : 'lazy'}
-										className={k().thumbnail.image}
-									/>
-								) : (
-									<span
-										data-slot="pdf-viewer-thumbnail-skeleton"
-										className={
-											k({ pulse: visible.includes(item.pageNumber - 1) }).thumbnail.skeleton
-										}
-									/>
-								)}
-							</span>
-							<span className={k({ marked: marker !== undefined }).thumbnail.caption}>
-								<span className={k().thumbnail.label}>{intl.formatNumber(item.pageNumber)}</span>
-								{marker?.(item.pageNumber, descriptionId)}
-							</span>
-						</button>
-					</li>
-				)
-			})}
-		</ul>
+								<span
+									className={k().thumbnail.frame}
+									style={{ aspectRatio: item.ratio ?? defaultRatio }}
+								>
+									{item.thumbnail ? (
+										<img
+											src={item.thumbnail}
+											alt=""
+											// A tile in the view of the rail loads now. The browser decides a lazy load
+											// from the place of the image in the viewport, and the Sheet moves that
+											// place while it slides in. The observer of the rail is inside the Sheet,
+											// so the slide does not change what it sees.
+											loading={visible.includes(item.pageNumber - 1) ? 'eager' : 'lazy'}
+											className={k().thumbnail.image}
+										/>
+									) : (
+										<span
+											data-slot="pdf-viewer-thumbnail-skeleton"
+											className={
+												k({ pulse: visible.includes(item.pageNumber - 1) }).thumbnail.skeleton
+											}
+										/>
+									)}
+									{isCurrent && <Mark className={k().thumbnail.mark} />}
+								</span>
+								<span className={k({ marked: marker !== undefined }).thumbnail.caption}>
+									<span className={k().thumbnail.label}>{intl.formatNumber(item.pageNumber)}</span>
+									{marker?.(item.pageNumber, descriptionId)}
+								</span>
+							</button>
+						</li>
+					)
+				})}
+			</ul>
+		</MarkScope>
 	)
 }

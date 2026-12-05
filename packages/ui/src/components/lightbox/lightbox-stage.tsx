@@ -19,6 +19,7 @@ import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'
+import { Mark, MarkScope } from '../../primitives/mark'
 import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/lightbox'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -562,31 +563,36 @@ export function LightboxStage({
 					{bar && (
 						<div className={slots.bar}>
 							{thumbnails ? (
-								<div
-									ref={setRow}
-									className={slots.thumbnails}
-									{...(scrubs ? scrub.handlers : undefined)}
-								>
-									{photos.map((photo, place) => (
-										<button
-											key={photo.index}
-											type="button"
-											aria-current={place === at ? 'true' : undefined}
-											// One tab stop: the arrow keys move the focus along the row.
-											tabIndex={place === at ? 0 : -1}
-											className={k({ current: place === at }).thumbnail.base}
-											onClick={() => track.go(place)}
-										>
-											<img
-												src={getThumbnail(photo)}
-												alt={photo.alt}
-												draggable={false}
-												decoding="async"
-												className={slots.thumbnail.image}
-											/>
-										</button>
-									))}
-								</div>
+								<MarkScope orientation="horizontal">
+									<div
+										ref={setRow}
+										className={slots.thumbnails}
+										{...(scrubs ? scrub.handlers : undefined)}
+									>
+										{photos.map((photo, place) => (
+											<button
+												key={photo.index}
+												type="button"
+												aria-current={place === at ? 'true' : undefined}
+												// One tab stop: the arrow keys move the focus along the row.
+												tabIndex={place === at ? 0 : -1}
+												className={slots.thumbnail.base}
+												onClick={() => track.go(place)}
+											>
+												<span className={k({ current: place === at }).thumbnail.clip}>
+													<img
+														src={getThumbnail(photo)}
+														alt={photo.alt}
+														draggable={false}
+														decoding="async"
+														className={slots.thumbnail.image}
+													/>
+												</span>
+												{place === at && <Mark className={slots.thumbnail.mark} />}
+											</button>
+										))}
+									</div>
+								</MarkScope>
 							) : (
 								<div
 									className={slots.pill}

@@ -268,9 +268,14 @@ export const k = defineKata({
 					dan.gap.scale.sm,
 					// The end padding is 8px less than the start padding, because the rail adds the
 					// 8px gutter of its resize handle after it. The tiles thus have 16px on each side.
-					'overflow-y-auto ps-4 pe-2 pb-4',
+					// The top padding holds the ring of the current page (`thumbnail.mark`), which the
+					// scroll box would clip at the first tile.
+					'overflow-y-auto ps-4 pe-2 pt-1 pb-4',
 				],
-				grid: ['grid grid-cols-2', dan.gap.scale.sm],
+				// The padding holds the ring of the current page (`thumbnail.mark`), which the body
+				// of the Sheet, the scroll box, would clip at the tiles of its edges. It is 8px, so the
+				// rounded corners of the body (4px) do not cut the corner of the ring.
+				grid: ['grid grid-cols-2 p-2', dan.gap.scale.sm],
 			},
 			slots: {
 				/**
@@ -284,7 +289,11 @@ export const k = defineKata({
 			},
 		},
 		thumbnail: {
-			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', ...cursor],
+			/**
+			 * The button of a tile. Its scroll margin holds the ring of the current page
+			 * (`mark`), so a scroll of the rail to the tile does not clip the ring.
+			 */
+			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', 'scroll-my-1', ...cursor],
 			slots: {
 				/** The box of a tile while the document loads: a tile with no button. */
 				placeholder: tile,
@@ -301,8 +310,9 @@ export const k = defineKata({
 				 * keeps the edge there.
 				 */
 				frame: [
-					'relative block w-full',
-					'overflow-hidden',
+					// `min-h-0`: a box with a ratio and no clip takes the height of its content as
+					// its least height, so an image taller than the ratio would grow the tile.
+					'relative block w-full min-h-0',
 					'shadow-sm',
 					forced.outline,
 					'opacity-50',
@@ -321,6 +331,18 @@ export const k = defineKata({
 				],
 				/** The page image. It fills the frame, and keeps its own ratio where the page gives no size. */
 				image: ['block w-full h-full object-contain'],
+				/**
+				 * The ring around the frame of the current page: a `Mark` that travels to the next
+				 * current page. It is an outline outside the frame, past a gap of the ground of the
+				 * rail, because a ring on or next to a white page would not show in dark mode. The
+				 * frame thus does not clip. While it travels, it paints over the tiles that it crosses.
+				 */
+				mark: [
+					'rounded-none bg-transparent dark:bg-transparent',
+					'outline-2 outline-offset-2 outline-solid forced-colors:outline-2',
+					...mode('outline-zinc-950', 'dark:outline-white'),
+					'data-traveling:z-1',
+				],
 				/**
 				 * Fills the frame until the image of the page lands, so the tile has its final box. Only
 				 * a tile in view of the rail pulses. A long document has a tile for each page, and a pulse
