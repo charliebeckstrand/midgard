@@ -3,7 +3,7 @@ import { defineKata, mode, type VariantProps } from '../../core/recipe'
 import { dan, hannou, kasane, sen, ugoki } from '../kiso'
 import { scale, slider } from '../kumi/slider'
 
-const { cursor, disabled } = hannou
+const { cursor, disabled, drag } = hannou
 const { rounded } = kasane
 const { css } = ugoki
 const { forced, ring } = sen
@@ -18,7 +18,9 @@ export const k = defineKata({
 		'w-full',
 		...cursor,
 		'select-none',
-		'touch-none',
+		// The thumbs drag along the track, so a finger keeps the pan along the
+		// block axis: a vertical swipe on the slider scrolls the page.
+		...drag.horizontal,
 		disabled.base,
 		dan.space.slider.y,
 	],

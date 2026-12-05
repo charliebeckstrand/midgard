@@ -47,7 +47,6 @@ const EXEMPT: Record<string, string> = {
 		'The area drags along both axes. The hue and alpha tracks drag along one axis and move to `hannou.drag`.',
 	'recipes/kata/lightbox.ts':
 		'The stage pans a zoomed photo along both axes. The swipe pill and the scrub row drag along one axis and move to `hannou.drag`.',
-	'recipes/kata/slider-range.ts': 'One axis: moves to `hannou.drag`.',
 	'recipes/kata/resizable.ts': 'One axis: moves to `hannou.drag`.',
 	'recipes/kata/grid.ts': 'The column resize handle drags along one axis: moves to `hannou.drag`.',
 	'recipes/kata/pdf-viewer.ts':

@@ -5,6 +5,7 @@ import { isRtl } from '../../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
+import { axisIntent } from '../../../primitives/touch/touch-axis-intent'
 import { clamp } from '../../../utilities/clamp'
 import { holdTextSelection } from '../../../utilities/hold-text-selection'
 import { createPressOwner } from '../../../utilities/primary-press'
@@ -67,10 +68,20 @@ function focusThumb(thumbRefs: ThumbButtonRefs, thumb: ThumbIndex): void {
 }
 
 /**
- * Pointer control for a range slider's two thumbs. Pointerdown grabs the
- * closest thumb, or on a stack defers to the first move's direction. A drag
- * writes the snapped value, and capture-end resets the drag. The track mirrors
- * in a right-to-left layout, so the value grows from right to left there.
+ * Pointer control for a range slider's two thumbs. A grab takes the closest
+ * thumb, or on a stack defers to the first move's direction. A drag writes the
+ * snapped value, and capture-end resets the drag. The track mirrors in a
+ * right-to-left layout, so the value grows from right to left there.
+ *
+ * A mouse press grabs at once. A press of a finger or a pen grabs only when it
+ * has an intent from `axisIntent`. The root takes the touch rule of
+ * `hannou.drag.horizontal`, so the browser gives a swipe along the block axis
+ * to the page. A press that moves more along the track, past the slop of a
+ * tap, grabs the thumb nearest to where it landed, and the thumb then follows
+ * it. A press that moves more along the block axis is a scroll, and sets
+ * nothing. A press that stays inside the slop is a tap, and its release grabs
+ * the thumb nearest to the release. Thus a swipe that scrolls the page does
+ * not move a thumb on the touch-down.
  *
  * @returns Pointer handlers to spread on the track.
  * @remarks
@@ -117,6 +128,9 @@ export function useRangePointer(options: {
 	// first move reveals direction, then resolves which thumb to drag.
 	const pendingStackedRef = useRef<number | null>(null)
 
+	// Where a press of a finger or a pen landed, until the press has an intent.
+	const touchRef = useRef<{ x: number; y: number } | null>(null)
+
 	// Whether the track lays out right to left. The press reads it, and it holds
 	// for the whole gesture.
 	const rtlRef = useRef(false)
@@ -138,7 +152,7 @@ export function useRangePointer(options: {
 
 	const reportDragEnd = useStableEvent((thumb: ThumbIndex) => onDragEnd?.(thumb))
 
-	// One entry point for the four routes that grab a thumb. Every grab reports
+	// One entry point for each route that grabs a thumb. Every grab reports
 	// once, and `endDrag` always has a start to pair with.
 	const beginDrag = useCallback(
 		(thumb: ThumbIndex) => {
@@ -184,6 +198,70 @@ export function useRangePointer(options: {
 		[current],
 	)
 
+	/**
+	 * Grabs the thumb nearest to `clientX`, focuses it, and moves it there when
+	 * `jump` is set. On a stack, the press grabs the thumb on its side, or
+	 * defers to the direction of the first move. A read-only press only focuses
+	 * the nearest thumb, and ends.
+	 */
+	const grab = useCallback(
+		(clientX: number, jump: boolean) => {
+			const raw = valueFromPointer(clientX)
+
+			// A read-only press sets the keyboard focus, as on a live slider, and
+			// then ends, so no move or lift reaches the drag.
+			if (readOnly) {
+				press.release()
+
+				focusThumb(thumbRefs, closestThumb(raw))
+
+				return
+			}
+
+			const grabThumb = (thumb: ThumbIndex) => {
+				beginDrag(thumb)
+				focusThumb(thumbRefs, thumb)
+
+				if (jump) update(thumb, raw)
+			}
+
+			if (current[0] === current[1]) {
+				const snapped = snapValue(raw, min, max, step)
+
+				// Pointer off the stack: pick the thumb on that side and jump it.
+				if (snapped !== current[0]) {
+					grabThumb(snapped < current[0] ? 0 : 1)
+
+					return
+				}
+
+				// Pointer on the stack: defer until the first move shows direction.
+				// Thumb 1 matches `closestThumb`'s equidistant tie-break, and keeps
+				// a press with no move keyboard-operable.
+				pendingStackedRef.current = inlinePosition(clientX)
+				focusThumb(thumbRefs, 1)
+
+				return
+			}
+
+			grabThumb(closestThumb(raw))
+		},
+		[
+			readOnly,
+			press,
+			closestThumb,
+			update,
+			valueFromPointer,
+			current,
+			min,
+			max,
+			step,
+			thumbRefs,
+			beginDrag,
+			inlinePosition,
+		],
+	)
+
 	const onPointerDown = useCallback(
 		(event: PointerEvent) => {
 			// A context-menu press, a macOS Ctrl-click included, writes no value.
@@ -196,77 +274,93 @@ export function useRangePointer(options: {
 
 			rtlRef.current = isRtl(event.currentTarget)
 
-			// A read-only press sets the keyboard focus, as on a live slider. It
-			// captures no pointer, so no move or lift reaches the drag.
-			if (readOnly) {
-				press.release()
+			// A finger or a pen waits for the intent of the press. The capture
+			// sends its moves and its release to the root, also off the track.
+			if (event.pointerType !== 'mouse') {
+				touchRef.current = { x: event.clientX, y: event.clientY }
 
-				focusThumb(thumbRefs, closestThumb(valueFromPointer(event.clientX)))
+				event.currentTarget.setPointerCapture(event.pointerId)
 
 				return
 			}
 
-			event.currentTarget.setPointerCapture(event.pointerId)
+			// A read-only press captures no pointer.
+			if (!readOnly) {
+				event.currentTarget.setPointerCapture(event.pointerId)
+
+				cursorHold.start()
+			}
+
+			grab(event.clientX, true)
+		},
+		[disabled, readOnly, press, grab, cursorHold],
+	)
+
+	const endDrag = useCallback(
+		(event: PointerEvent) => {
+			// The release of another pointer does not end the drag.
+			if (!press.owns(event)) return
+
+			press.release()
+
+			const grabbed = gestureThumbRef.current
+
+			draggingRef.current = null
+			pendingStackedRef.current = null
+			touchRef.current = null
+			gestureThumbRef.current = null
+
+			cursorHold.end()
+
+			// A press on the stack that did not move grabbed no thumb, so it closes no
+			// bracket. Every other route latched a thumb and owes one end.
+			if (grabbed !== null) reportDragEnd(grabbed)
+		},
+		[press, reportDragEnd, cursorHold],
+	)
+
+	/**
+	 * Reads the intent of a press of a finger or a pen that waits for one.
+	 * A drag grabs the thumb nearest to where the press landed, and the move
+	 * then takes it to the pointer. A pan, the scroll of the page, ends the
+	 * press.
+	 *
+	 * @returns Whether the move drives a thumb: a mouse press, or a press of a finger or a pen that drags.
+	 */
+	const startTouchDrag = useCallback(
+		(event: PointerEvent) => {
+			const origin = touchRef.current
+
+			if (origin === null) return true
+
+			const intent = axisIntent(origin, { x: event.clientX, y: event.clientY }, 'horizontal')
+
+			if (intent === 'press') return false
+
+			touchRef.current = null
+
+			if (intent === 'pan') {
+				endDrag(event)
+
+				return false
+			}
+
+			grab(origin.x, false)
+
+			if (readOnly) return false
 
 			cursorHold.start()
 
-			const raw = valueFromPointer(event.clientX)
-
-			if (current[0] === current[1]) {
-				const snapped = snapValue(raw, min, max, step)
-
-				// Pointer off the stack: pick the thumb on that side and jump it.
-				if (snapped < current[0]) {
-					beginDrag(0)
-					focusThumb(thumbRefs, 0)
-					update(0, raw)
-
-					return
-				}
-
-				if (snapped > current[0]) {
-					beginDrag(1)
-					focusThumb(thumbRefs, 1)
-					update(1, raw)
-
-					return
-				}
-
-				// Pointer on the stack: defer until the first move shows direction.
-				// Thumb 1 matches `closestThumb`'s equidistant tie-break, and keeps
-				// a press with no move keyboard-operable.
-				pendingStackedRef.current = inlinePosition(event.clientX)
-				focusThumb(thumbRefs, 1)
-
-				return
-			}
-
-			const thumb = closestThumb(raw)
-			beginDrag(thumb)
-			focusThumb(thumbRefs, thumb)
-			update(thumb, raw)
+			return true
 		},
-		[
-			disabled,
-			readOnly,
-			press,
-			closestThumb,
-			update,
-			valueFromPointer,
-			current,
-			min,
-			max,
-			step,
-			thumbRefs,
-			beginDrag,
-			cursorHold,
-			inlinePosition,
-		],
+		[grab, endDrag, readOnly, cursorHold],
 	)
 
 	const onPointerMove = useCallback(
 		(event: PointerEvent) => {
 			if (!press.owns(event)) return
+
+			if (!startTouchDrag(event)) return
 
 			const wasPending = pendingStackedRef.current !== null
 
@@ -315,6 +409,7 @@ export function useRangePointer(options: {
 		},
 		[
 			press,
+			startTouchDrag,
 			update,
 			valueFromPointer,
 			inlinePosition,
@@ -328,36 +423,39 @@ export function useRangePointer(options: {
 		],
 	)
 
-	const endDrag = useCallback(
+	// The release of a tap of a finger or a pen grabs the thumb nearest to it,
+	// and the press then ends.
+	const onPointerUp = useCallback(
 		(event: PointerEvent) => {
-			// The release of another pointer does not end the drag.
-			if (!press.owns(event)) return
+			if (press.owns(event) && touchRef.current !== null) {
+				touchRef.current = null
 
-			press.release()
+				grab(event.clientX, true)
+			}
 
-			const grabbed = gestureThumbRef.current
-
-			draggingRef.current = null
-			pendingStackedRef.current = null
-			gestureThumbRef.current = null
-
-			cursorHold.end()
-
-			// A press on the stack that did not move grabbed no thumb, so it closes no
-			// bracket. Every other route latched a thumb and owes one end.
-			if (grabbed !== null) reportDragEnd(grabbed)
+			endDrag(event)
 		},
-		[press, reportDragEnd, cursorHold],
+		[press, grab, endDrag],
 	)
 
 	// `lostpointercapture` fires on every capture end: normal release,
 	// `pointercancel` (browser-claimed gesture), or node removal. It is the
-	// authoritative reset, mirroring `use-color-drag.ts`.
+	// authoritative reset, mirroring `use-color-drag.ts`. A touch starts with an
+	// implicit capture on the element under the finger, and the press moves it
+	// to the root. The loss of that capture bubbles to the root, and it does not
+	// end the press.
+	const onLostPointerCapture = useCallback(
+		(event: PointerEvent) => {
+			if (event.target === event.currentTarget) endDrag(event)
+		},
+		[endDrag],
+	)
+
 	return {
 		onPointerDown,
 		onPointerMove,
-		onPointerUp: endDrag,
+		onPointerUp,
 		onPointerCancel: endDrag,
-		onLostPointerCapture: endDrag,
+		onLostPointerCapture,
 	}
 }
