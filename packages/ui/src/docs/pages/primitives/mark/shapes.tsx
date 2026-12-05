@@ -5,15 +5,14 @@ import { Flex } from 'ui/structure/flex'
 import { regions } from '../../../data/commerce.ts'
 
 // Each item gives its mark another form with `className`: the fill of a
-// Button, the fill of a rounded Button, an outline, and an underline. The
-// mark travels from the form of the last item and arrives in the form of the
-// next one, so its width, its height, and its corners change in one motion.
-// The outline and the underline are borders of a clear mark that fills its
-// item: a solid bar would scale up from the box of the last mark, and cover
-// the labels as a solid box.
-// A Button is a stacking context, so its label paints over the mark
-// (`relative z-1`), and while the mark travels, its Button goes under the
-// others (`has-data-traveling:-z-1`) in a group that is `isolate`.
+// Button, the fill of a rounded Button, an outline, and an underline. The mark
+// travels from the box of the last mark. Its position, its width, and its
+// corners move in one motion, and the form of the next item paints from the
+// start. The outline and the underline are borders of a clear mark that fills
+// its item. A solid bar scales up from the box of the last mark, so it covers
+// the labels on the way. A Button is a stacking context, so its label paints
+// over the mark (`relative z-1`). While the mark travels, its Button goes under
+// the others (`has-data-traveling:-z-1`) in a group that is `isolate`.
 const ITEM = 'has-data-traveling:-z-1 aria-pressed:text-zinc-950 dark:aria-pressed:text-white'
 
 const forms = {
@@ -27,7 +26,7 @@ const forms = {
 		button: '',
 		mark: 'rounded-none border-b-2 border-zinc-950 bg-transparent dark:border-white dark:bg-transparent',
 	},
-}
+} satisfies Record<keyof typeof regions, { button: string; mark: string }>
 
 export default function Shapes() {
 	const [region, setRegion] = useState('north')
@@ -36,8 +35,8 @@ export default function Shapes() {
 		<MarkScope>
 			<fieldset aria-label="Region" className="isolate">
 				<Flex gap="xs" wrap>
-					{Object.entries(regions).map(([value, label]) => {
-						const form = forms[value as keyof typeof forms]
+					{Object.entries(forms).map(([value, form]) => {
+						const label = regions[value as keyof typeof regions]
 
 						return (
 							<Button
