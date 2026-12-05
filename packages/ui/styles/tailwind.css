@@ -8,7 +8,6 @@
  *   explains its classes or its styles.
  * - The `2xs` step of the text scale and the keyframes of the endless loops.
  * - The rainbow fill of a skeleton: `halo`.
- * - The offset of a focus ring, for the ring that travels.
  * - The colors of a focus ring, and the hue that turns with the `halo` Focus
  *   setting.
  * - The breakpoint classes that the scanner does not find in the source.
@@ -214,18 +213,6 @@
 			content: none;
 		}
 	}
-}
-
-/*
- * The offset of the focus ring of an element, as the `outline-offset` of a
- * ring of 2 px. Each `sen.focus` shape sets it on the element that paints its
- * ring, while the ring shows. The focus ring that travels reads it to find
- * that element and the box of its ring. It does not inherit, so a child of a
- * row that paints the ring of its control does not take the offset of the row.
- */
-@property --focus-offset {
-	syntax: '*';
-	inherits: false;
 }
 
 /*

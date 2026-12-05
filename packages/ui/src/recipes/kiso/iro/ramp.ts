@@ -41,7 +41,7 @@ export const strong: [light: string, dark: string] = ['text-zinc-950', 'dark:tex
  *
  * One rung spans both neutral washes, which differ only in dark:
  * `omote.bg.tint` (`bg-zinc-950/5` · `dark:bg-white/10`) and `hannou.tint` /
- * the cursor mark (`bg-zinc-950/5` · `dark:bg-white/5`). Dark's harder case is
+ * `hannou.active` (`bg-zinc-950/5` · `dark:bg-white/5`). Dark's harder case is
  * the heavier overlay, since a lighter ground costs light ink contrast.
  * `zinc-400` already clears it at 5.07:1 over `dark:bg-white/10` on `zinc-900`.
  *
@@ -62,7 +62,7 @@ export const strong: [light: string, dark: string] = ['text-zinc-950', 'dark:tex
  * `__tests__/recipes/contrast.test.ts` measures this rung against the wash for
  * every kata registered in `TINT_CONSUMERS`. That registry reconciles on every
  * spelling that reaches a wash: `bg.tint` for the opaque fill, `hannou.tint` /
- * the item group (`kumi/item`) for the interaction ones. Each entry names
+ * `hannou.active` / the item group (`kumi/item`) for the interaction ones. Each entry names
  * the ground its inks land on, so the two grounds are measured apart where dark
  * parts them.
  */

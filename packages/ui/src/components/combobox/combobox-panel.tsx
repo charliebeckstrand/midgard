@@ -9,7 +9,6 @@ import type { ScaleStep } from '../../core/density/scale'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { useMarkCursor } from '../../primitives/mark/use-mark-cursor'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
 import type { scale } from '../../recipes/kata/combobox'
@@ -75,8 +74,6 @@ export function ComboboxPanel({
 	onClose,
 	children,
 }: ComboboxPanelProps) {
-	const attachCursor = useMarkCursor()
-
 	const intl = useIntl()
 
 	// The ref keeps one identity, so the panel attaches and scrolls to the
@@ -125,7 +122,6 @@ export function ComboboxPanel({
 						    text, because the announcer speaks the status. A live line would
 						    speak it two times. */}
 						<div
-							ref={attachCursor}
 							role="listbox"
 							id={id}
 							aria-label={ariaLabel}

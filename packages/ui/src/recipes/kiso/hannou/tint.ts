@@ -67,15 +67,6 @@ export const tint = {
 		'dark:not-disabled:not-data-disabled:hover:bg-zinc-800 dark:not-disabled:not-data-disabled:focus:bg-zinc-800',
 	),
 	/**
-	 * The wash of the cursor mark of a list (`kata/mark`), with no state gate:
-	 * the mark exists only on the roved row. It is `base` at rest, with the
-	 * glass step of `glass.base` inside a glass parent.
-	 */
-	cursor: mode(
-		'bg-zinc-950/5 group-data-glass/glass:bg-zinc-950/10',
-		'dark:bg-white/5 dark:group-data-glass/glass:bg-white/10',
-	),
-	/**
 	 * The wash on an item inside a glass parent, where 5% reads as nothing.
 	 * `omote.glass` paints the parent fill.
 	 *

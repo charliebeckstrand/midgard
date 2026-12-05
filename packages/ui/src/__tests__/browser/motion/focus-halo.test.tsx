@@ -11,8 +11,8 @@ import { nextPaint } from '../../helpers/frames'
 
 /**
  * Real-browser check of the `halo` Focus setting: the hue of the focus ring
- * turns on the element that paints it, and the ring that travels turns in the
- * same phase, so the hue does not jump at the handover.
+ * turns on the element that paints it, and each ring turns in the phase of the
+ * document, so the hue does not jump when the focus moves.
  */
 
 /** The turn of the hue on `element`, if one runs. */
@@ -93,15 +93,13 @@ describe('the halo focus ring (real Motion)', () => {
 		expect(hueTurn(screen.getByRole('button', { name: 'Save' }))).toBeUndefined()
 	})
 
-	it('turns the ring that travels in the phase of the ring that it goes to', async () => {
+	it('turns the ring of each new focus in the phase of the document at once', async () => {
 		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
 
 		renderUI(
 			<UIProvider>
-				<div style={{ display: 'flex', gap: 240 }}>
-					<Button>First</Button>
-					<Button>Second</Button>
-				</div>
+				<Button>First</Button>
+				<Button>Second</Button>
 			</UIProvider>,
 		)
 
@@ -109,19 +107,14 @@ describe('the halo focus ring (real Motion)', () => {
 
 		await nextPaint()
 
-		await userEvent.keyboard('{Tab}')
+		const second = screen.getByRole('button', { name: 'Second' })
 
-		const ring = document.querySelector('[data-slot="focus-mark"]')
+		// A focus after a key press shows the ring of the new element. Its
+		// `animationstart` comes a frame later, so the focus itself puts the turn
+		// in phase, before the next frame.
+		second.focus()
 
-		expect(ring).not.toBeNull()
-
-		const travel = hueTurn(ring as Element)
-
-		const rest = hueTurn(screen.getByRole('button', { name: 'Second' }))
-
-		expect(travel?.startTime).toBe(0)
-
-		expect(rest?.startTime).toBe(0)
+		expect(hueTurn(second)?.startTime).toBe(0)
 	})
 
 	it('turns a ring that no focus moves in the phase of the document', async () => {
@@ -136,5 +129,27 @@ describe('the halo focus ring (real Motion)', () => {
 		const cursor = screen.getByTestId('cursor')
 
 		await expect.poll(() => hueTurn(cursor)?.startTime).toBe(0)
+	})
+	it('turns the ring of each new roved row in the phase of the document at once', async () => {
+		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+
+		renderUI(
+			<UIProvider>
+				<div data-testid="row" className={focus.cursor.join(' ')} />
+			</UIProvider>,
+		)
+
+		await nextPaint()
+
+		const row = screen.getByTestId('row')
+
+		// A list that roves with `aria-activedescendant` moves no focus. The
+		// `animationstart` of the new ring comes a frame later, so the move of
+		// `data-active` itself puts the turn in phase, before the next frame.
+		row.setAttribute('data-active', '')
+
+		await Promise.resolve()
+
+		expect(hueTurn(row)?.startTime).toBe(0)
 	})
 })

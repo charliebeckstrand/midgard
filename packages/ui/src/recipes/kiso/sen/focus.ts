@@ -37,10 +37,9 @@
  *                 that a clipping ancestor holds, such as a tab panel. An
  *                 outline paints over the content, and it stays on the box
  *                 when the content scrolls
- *   - `cursor`    the outline of the keyboard cursor of a list: `row`, the
- *                 `inner` outline of the focused row, and `mark`, the outline
- *                 of the cursor mark on the roved row (`data-active`) of a
- *                 list that keeps the focus on its input
+ *   - `cursor`    the `inner` outline on the row of a list: the focused row,
+ *                 or the roved row (`data-active`) of a list that keeps the
+ *                 focus on its input
  *   - `lifted`    z-shift + shadow for a picked-up element, plus the violet
  *                 accent that reads against the panel backdrop. Split into
  *                 `raise`, its forced-colors `mark`, and one entry per
@@ -54,16 +53,6 @@
  *                 remove the shadow and force the accent, so under forced
  *                 colors a lift draws a 4 px outline, twice the width of a
  *                 focus outline.
- *
- * Each shape whose ring sits on the element that paints it, or on a box
- * around that element, also sets `--focus-offset` on that painter while the
- * ring shows: the offset of the ring, as the `outline-offset` of a 2 px ring.
- * The focus ring that travels on a change of the keyboard focus
- * (`primitives/mark/mark-focus.ts`) reads it to find the painter and the box
- * of its ring. While that ring travels to a painter, the painter has
- * `data-focus-arriving`, and its own ring is clear, so one ring shows at each
- * moment. A shape with no offset, such as `virtual`, moves no DOM focus, so
- * its ring does not travel.
  *
  * Focus is the `focus-600` color on light and `focus-500` on dark. A part
  * that paints its own focus, such as the resize grip (`grip.ts`) and the range
@@ -88,7 +77,6 @@ import { forced } from './forced'
 const inner = [
 	'focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2',
 	...mode('focus-visible:outline-focus-600', 'dark:focus-visible:outline-focus-500'),
-	'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:outline-transparent',
 	'focus-visible:focus-hue',
 ]
 
@@ -112,7 +100,6 @@ export const focus = {
 		// accent color.
 		'focus-visible:outline-2 focus-visible:outline-offset-2',
 		...mode('focus-visible:outline-focus-600', 'dark:focus-visible:outline-focus-500'),
-		'focus-visible:[--focus-offset:2px] focus-visible:data-focus-arriving:outline-transparent',
 		'focus-visible:focus-hue',
 	],
 	// `outline-solid` evicts `inset`'s ungated `outline-none` in
@@ -132,7 +119,6 @@ export const focus = {
 		'outline-none',
 		'focus-visible:ring-2 ring-inset',
 		...mode('focus-visible:ring-focus-600', 'dark:focus-visible:ring-focus-500'),
-		'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:ring-transparent',
 		'focus-visible:focus-hue',
 		// The variants keep the fallback out of the tailwind-merge group of `outline-none`.
 		...forced.ring.inset,
@@ -149,7 +135,6 @@ export const focus = {
 		'after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-inset',
 		'focus-visible:after:ring-2',
 		...mode('focus-visible:after:ring-focus-600', 'dark:focus-visible:after:ring-focus-500'),
-		'focus-visible:[--focus-offset:-2px] focus-visible:data-focus-arriving:after:ring-transparent',
 		'focus-visible:focus-hue',
 		'forced-colors:focus-visible:after:outline-solid forced-colors:focus-visible:after:outline-2',
 		'forced-colors:focus-visible:after:-outline-offset-2 forced-colors:focus-visible:after:outline-[Highlight]',
@@ -157,7 +142,6 @@ export const focus = {
 	outline: [
 		'has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
 		...mode('has-focus-visible:outline-focus-600', 'dark:has-focus-visible:outline-focus-500'),
-		'has-focus-visible:[--focus-offset:2px] has-focus-visible:data-focus-arriving:outline-transparent',
 		'has-focus-visible:focus-hue',
 		/** Swaps to a 2 px border inside `[data-scroll-region]` ancestors, where `overflow-y-auto` clips an outset outline. */
 		'[[data-scroll-region]_&]:has-focus-visible:outline-none [[data-scroll-region]_&]:has-focus-visible:border-2',
@@ -165,8 +149,6 @@ export const focus = {
 			'[[data-scroll-region]_&]:has-focus-visible:border-focus-600',
 			'dark:[[data-scroll-region]_&]:has-focus-visible:border-focus-500',
 		),
-		'[[data-scroll-region]_&]:has-focus-visible:[--focus-offset:-2px]',
-		'[[data-scroll-region]_&]:has-focus-visible:data-focus-arriving:border-transparent',
 	],
 	indicator: [
 		...mode('focus-visible:after:bg-focus-600', 'dark:focus-visible:after:bg-focus-500'),
@@ -190,24 +172,18 @@ export const focus = {
 	 */
 	inner,
 	/**
-	 * The keyboard cursor of a list. The wash of a roved row is about 1.1:1
-	 * against the panel, so the wash alone is not a visible focus (WCAG 2.4.7,
-	 * 1.4.11). The cursor is an outline inside the row, so a list that clips its
-	 * rows does not cut it.
+	 * The keyboard cursor of a list: the focused row, or the roved row
+	 * (`data-active`) of a list that roves with `aria-activedescendant`. The wash
+	 * of `hannou` is about 1.1:1 against the panel, so the wash alone is not a
+	 * visible focus (WCAG 2.4.7, 1.4.11). The mark is an outline inside the row,
+	 * so a list that clips its rows does not cut it, and forced colors keep it.
 	 */
-	cursor: {
-		/** The focused row of a list that roves by real focus, such as a menu. */
-		row: inner,
-		/**
-		 * The roved row of a list that roves with `aria-activedescendant`: the
-		 * cursor mark (`useMarkCursor`) paints it, and travels to the next row.
-		 */
-		mark: [
-			'outline-solid outline-2 -outline-offset-2',
-			...mode('outline-focus-600', 'dark:outline-focus-500'),
-			'focus-hue',
-		],
-	},
+	cursor: [
+		...inner,
+		'data-active:outline-solid data-active:outline-2 data-active:-outline-offset-2',
+		...mode('data-active:outline-focus-600', 'dark:data-active:outline-focus-500'),
+		'data-active:focus-hue',
+	],
 	/**
 	 * The inset ring of a box whose control has keyboard focus. The control
 	 * removes its own outline, and the box draws the ring around the control and
@@ -222,7 +198,6 @@ export const focus = {
 			...mode('has-[>:focus-visible]:ring-focus-600', 'dark:has-[>:focus-visible]:ring-focus-500'),
 			'forced-colors:has-[>:focus-visible]:outline-solid forced-colors:has-[>:focus-visible]:outline-2',
 			'forced-colors:has-[>:focus-visible]:-outline-offset-2 forced-colors:has-[>:focus-visible]:outline-[Highlight]',
-			'has-[>:focus-visible]:[--focus-offset:-2px] has-[>:focus-visible]:data-focus-arriving:ring-transparent',
 			'has-[>:focus-visible]:focus-hue',
 		],
 		/**
@@ -238,8 +213,6 @@ export const focus = {
 			),
 			'forced-colors:group-has-[>:focus-visible]:outline-solid forced-colors:group-has-[>:focus-visible]:outline-2',
 			'forced-colors:group-has-[>:focus-visible]:-outline-offset-2 forced-colors:group-has-[>:focus-visible]:outline-[Highlight]',
-			// The row paints the ring that travels, so the surface clears its ring with the ring of the row.
-			'group-has-[>:focus-visible]:group-data-focus-arriving:ring-transparent',
 			'group-has-[>:focus-visible]:focus-hue',
 		],
 		/** A section whose heading holds the control that has the focus: the item of Accordion. */
@@ -251,23 +224,9 @@ export const focus = {
 			),
 			'forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-solid forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-2',
 			'forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:-outline-offset-2 forced-colors:has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:outline-[Highlight]',
-			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:[--focus-offset:-2px]',
-			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:data-focus-arriving:ring-transparent',
 			'has-[>:is(h1,h2,h3,h4,h5,h6)>:focus-visible]:focus-hue',
 		],
 	},
-	/**
-	 * The ring that travels from the ring of the element that had the keyboard
-	 * focus to the ring of the element that has it. It is a box of its own, so
-	 * its stroke is a border of the width and the color of each ring here. It
-	 * shows only while it travels, and forced colors stop the travel, so it
-	 * needs no fallback.
-	 */
-	travel: [
-		'box-border border-2 border-solid',
-		...mode('border-focus-600', 'dark:border-focus-500'),
-		'focus-hue',
-	],
 	lifted: {
 		/**
 		 * The raise itself, for whichever box is picked up. The `!` beats the inline
@@ -287,11 +246,9 @@ export const focus = {
 		 */
 		ring: [
 			'focus-visible:ring-violet-600',
-			// The focus ring that travels does not travel to a violet ring.
-			'focus-visible:[--focus-offset:initial]',
 			'forced-colors:focus-visible:outline-4 forced-colors:focus-visible:-outline-offset-4',
 		],
 		/** Violet accent for a lifted host whose indicator is an outset outline. */
-		outline: ['focus-visible:outline-violet-600', 'focus-visible:[--focus-offset:initial]'],
+		outline: ['focus-visible:outline-violet-600'],
 	},
 } as const

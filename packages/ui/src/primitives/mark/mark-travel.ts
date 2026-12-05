@@ -46,9 +46,6 @@ export type MarkScopeState = { handoffs: MarkHandoff[]; ink?: string }
 /** The axis of the travel: `'x'` or `'y'`, or `undefined` for the two axes. @internal */
 export type MarkAxis = 'x' | 'y' | undefined
 
-/** The stop of the travel that runs for each cursor mark ({@link moveMark}). */
-const cursorTravels = new WeakMap<Element, () => void>()
-
 /** The corners that a mark paints while it travels, so that a mark that leaves mid-travel gives them on. */
 const travelCorners = new WeakMap<Element, MarkCorners>()
 
@@ -252,56 +249,4 @@ function travelMark(
 	)
 
 	return rest
-}
-
-/**
- * Moves the cursor mark `marker` into `item`, and travels from the box that it
- * painted before. The roving code of a list calls it when the active row
- * changes, so a move of the cursor renders no row. The mark is an element that
- * the list makes, not one that React renders. A mark with no parent, or with a
- * parent that left the document, paints at `item` with no travel. With the
- * `'none'` motion, the mark paints at `item` with no travel.
- *
- * @returns A function that stops the travel and puts the mark at rest, or
- * `undefined` when the mark does not travel.
- * @internal
- */
-export function moveMark(
-	marker: HTMLElement,
-	item: Element,
-	axis: MarkAxis,
-	motion: MarkMotion,
-): (() => void) | undefined {
-	if (marker.parentElement === item) return undefined
-
-	const scope: MarkScopeState = { handoffs: [] }
-
-	// The handoff reads the box that the mark paints now, also mid-travel, so
-	// the travel that runs stops only after it.
-	if (marker.parentElement?.isConnected) leaveMark(marker, scope)
-
-	cursorTravels.get(marker)?.()
-
-	item.append(marker)
-
-	const stop = arriveMark(marker, scope, axis, motion)
-
-	if (stop) cursorTravels.set(marker, stop)
-	else cursorTravels.delete(marker)
-
-	return stop
-}
-
-/**
- * Stops the travel of the cursor mark `marker` that {@link moveMark} started,
- * and removes the mark from the document.
- *
- * @internal
- */
-export function dropMark(marker: HTMLElement): void {
-	cursorTravels.get(marker)?.()
-
-	cursorTravels.delete(marker)
-
-	marker.remove()
 }
