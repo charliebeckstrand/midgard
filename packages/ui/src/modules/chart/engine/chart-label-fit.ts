@@ -153,12 +153,32 @@ function keptChars(text: string): number {
 }
 
 /**
- * The axes that show labels: `'both'`, or one axis, which takes the room of
- * the labels of the other.
+ * The axes that show labels: `'both'`, one axis, which takes the room of the
+ * labels of the other, or `'none'`, where each axis gives its room to the
+ * plot.
  *
  * @internal
  */
-export type ChartLabelAxes = 'both' | 'x' | 'y'
+export type ChartLabelAxes = 'both' | 'x' | 'y' | 'none'
+
+/**
+ * Whether `axis` shows its labels where the `labeled` axes do. Absent, both
+ * axes show labels.
+ *
+ * @internal
+ */
+export function showsLabels(labeled: ChartLabelAxes | undefined, axis: 'x' | 'y'): boolean {
+	return labeled === undefined || labeled === 'both' || labeled === axis
+}
+
+/** The axes that show labels where each axis of `shown` does. @internal */
+function shownAxes({ x, y }: ChartLabelShown): ChartLabelAxes {
+	if (x && y) return 'both'
+
+	if (x || y) return x ? 'x' : 'y'
+
+	return 'none'
+}
 
 /** Whether each axis of a layout shows its labels. @internal */
 export type ChartLabelShown = Readonly<Record<'x' | 'y', boolean>>
@@ -214,8 +234,9 @@ function namesAxis(kinds: ChartLabelPlan['kinds']): 'x' | 'y' | undefined {
  * The layout of a chart whose labels show where they fit. The layout with the
  * labels of both axes comes first. Where an axis of it does not show its
  * labels, each axis of {@link oneAxisOrder} shows its labels alone in turn,
- * and the first that shows them wins. Where none does, the last layout stands,
- * with each label that it shows.
+ * and the first that shows them wins. Where none does, the last layout lays
+ * out again with only the labels that it shows, so that an axis with no
+ * labels gives its room to the plot. With no axis, that is `'none'`.
  *
  * @param layoutAt - The layout where the `axes` show labels. The room of each
  * axis depends on which axes show labels.
@@ -227,19 +248,22 @@ export function labelLayout<L>(
 	layoutAt: (axes: ChartLabelAxes) => L,
 	labeled: (layout: L) => ChartLabelShown,
 ): L {
-	let layout = layoutAt('both')
+	const both = layoutAt('both')
 
-	const both = labeled(layout)
+	let shown = labeled(both)
 
-	if (both.x && both.y) return layout
+	if (shown.x && shown.y) return both
 
 	for (const axis of oneAxisOrder(plan)) {
-		layout = layoutAt(axis)
+		const layout = layoutAt(axis)
 
 		if (labeled(layout)[axis]) return layout
+
+		// A layout of one axis that does not show its labels shows none.
+		shown = { x: false, y: false }
 	}
 
-	return layout
+	return layoutAt(shownAxes(shown))
 }
 
 /**

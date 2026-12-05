@@ -36,6 +36,7 @@ import {
 	clearTicks,
 	labelLayout,
 	type rowClears,
+	showsLabels,
 } from '../engine/chart-label-fit'
 import {
 	axisTitles,
@@ -272,7 +273,10 @@ function scatterAxisText(
 	labeled: ChartLabelAxes | undefined,
 	titles: { xTitle?: string; yTitle?: string },
 ) {
-	const labels = { x: drawAxes && labeled !== 'y', y: drawAxes && labeled !== 'x' }
+	const labels = {
+		x: drawAxes && showsLabels(labeled, 'x'),
+		y: drawAxes && showsLabels(labeled, 'y'),
+	}
 
 	const xTitle = labels.x ? titles.xTitle : undefined
 
@@ -453,8 +457,8 @@ export function scatterScales(args: {
 
 	// The x labels thin to fewer ticks until they clear each other in their row,
 	// as the y axis drops ticks until they keep their gap. Where no count clears,
-	// the x axis keeps the ticks of its target and draws no labels, and its row
-	// stays empty.
+	// the x axis keeps the ticks of its target and draws no labels. The chooser
+	// then lays the chart out again without the row ({@link labelLayout}).
 	const cleared = labels.x
 		? clearTicks(xAt, (placed) => [placed.ticks], scaleTicks, tickLabelWidth)
 		: undefined

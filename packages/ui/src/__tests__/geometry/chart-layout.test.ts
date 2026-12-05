@@ -295,7 +295,7 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueClear).toBe(true)
 	})
 
-	it('draws no value labels, keeps the ticks, and gives back the row, where no count clears', () => {
+	it('draws no value labels and keeps the ticks where no count clears', () => {
 		const layout = horizontal({ ...base, frameWidth: 120, value: { ...value, title: 'Revenue' } })
 
 		expect(layout.valueTicks.length).toBeGreaterThan(0)
@@ -305,6 +305,10 @@ describe('horizontalLayout value labels', () => {
 		expect(layout.valueClear).toBe(false)
 
 		expect(layout.titles).toEqual([])
+	})
+
+	it('gives the value row to the plot where the value axis shows no labels', () => {
+		const layout = horizontal({ ...base, frameWidth: 120, labeled: 'x' })
 
 		expect(layout.plot.y + layout.plot.height).toBe(300)
 	})

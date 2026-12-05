@@ -20,6 +20,7 @@ import {
 	labelLayout,
 	type oneAxisOrder,
 	rowLabels,
+	showsLabels,
 } from '../chart-label-fit'
 import { categoryTicks } from '../chart-layout'
 import type { PlotRect } from '../chart-orientation'
@@ -167,17 +168,11 @@ export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapB
 	if (!box.axes) return labeledPlane(grid, text, box, 'none')
 
 	// A row of labels takes height, and a gutter takes width.
-	const plane = labelLayout(
+	return labelLayout(
 		{ kinds: grid.kinds, sides: { x: box.height, y: box.width } },
 		(labeled) => labeledPlane(grid, text, box, labeled),
 		({ fits }) => ({ x: fits.x !== undefined, y: fits.y !== undefined }),
 	)
-
-	// Where no layout fits, the last one shows no labels, and its axis gives
-	// its room back to the cells too.
-	if (!plane.fits.x && !plane.fits.y) return labeledPlane(grid, text, box, 'none')
-
-	return plane
 }
 
 /**
@@ -191,11 +186,11 @@ function labeledPlane(
 	grid: HeatmapGrid,
 	text: HeatmapText,
 	{ width, height }: Pick<HeatmapBox, 'width' | 'height'>,
-	labeled: ChartLabelAxes | 'none',
+	labeled: ChartLabelAxes,
 ): HeatmapPlane {
-	const showX = labeled === 'both' || labeled === 'x'
+	const showX = showsLabels(labeled, 'x')
 
-	const showY = labeled === 'both' || labeled === 'y'
+	const showY = showsLabels(labeled, 'y')
 
 	const plotHeight = Math.max(0, height - PLOT_TOP_PAD - (showX ? X_AXIS_HEIGHT : 0))
 

@@ -334,16 +334,34 @@ describe('labelLayout', () => {
 		expect(labelLayout(makePlan(), at, labeled).axes).toBe('y')
 	})
 
-	it('keeps the last layout alone where no layout shows its labels', () => {
+	it('lays out no labels where no axis shows its labels alone', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true } })
 
-		expect(labelLayout(makePlan(), at, labeled)).toEqual({ axes: 'y', x: false, y: false })
+		expect(labelLayout(makePlan(), at, labeled).axes).toBe('none')
 	})
 
-	it('keeps both axes at a priority of false', () => {
+	it('lays out again with the labels that both axes show, at a priority of false', () => {
 		const { at, labeled } = makeLayouts({ both: { y: true } })
 
-		expect(labelLayout(makePlan(false), at, labeled)).toEqual({ axes: 'both', x: false, y: true })
+		expect(labelLayout(makePlan(false), at, labeled).axes).toBe('y')
+	})
+
+	it('tries no axis alone at a priority of false', () => {
+		const axes: ChartLabelAxes[] = []
+
+		const { at, labeled } = makeLayouts({ both: { y: true } })
+
+		labelLayout(
+			makePlan(false),
+			(labels) => {
+				axes.push(labels)
+
+				return at(labels)
+			},
+			labeled,
+		)
+
+		expect(axes).toEqual(['both', 'y'])
 	})
 
 	it('lays each layout out once', () => {
