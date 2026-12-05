@@ -9,7 +9,6 @@ import {
 } from '../../../hooks/use-plot-frame'
 import { chartFrameLayout } from './chart-frame/sizing'
 import { legendAside, legendBands, type ResolvedLegend } from './chart-legend/schema'
-import type { ChartOrientation } from './chart-orientation'
 import {
 	type ChartChrome,
 	type ChartPolicy,
@@ -38,8 +37,6 @@ type ChartFrameSizingInput = {
 	title?: string
 	/** The `subtitle` prop, which the header draws above the plot. */
 	subtitle?: string
-	/** The direction of the bars of a cartesian chart, which the band axis reads. */
-	orientation?: ChartOrientation
 	/**
 	 * A side legend and the plot are one group, as the legend and the pie are.
 	 * The figure then carries a live ratio from `@sm` ({@link chartFrameLayout}).
@@ -145,7 +142,6 @@ type SparkSizing = {
 	sizing: FrameSizing
 	aspect: number | undefined
 	chrome: ChartChrome
-	orientation: ChartOrientation | undefined
 }
 
 /**
@@ -177,12 +173,12 @@ function isOneLegendRowAt(frame: SparkSizing, width: number): boolean {
  *
  * @internal
  */
-function boxAt({ sizing, aspect, chrome, orientation }: SparkSizing, width: number) {
+function boxAt({ sizing, aspect, chrome }: SparkSizing, width: number) {
 	const { natural } = resolveFrameSizing(sizing, width, 0)
 
 	const height = policyPlotHeight(natural, width, aspect, chrome)
 
-	const policy = chartPolicy(width, height, sizing.mode === 'fill', orientation)
+	const policy = chartPolicy(width, height, sizing.mode === 'fill')
 
 	// The spark tier drops the header and the legend, so the plot takes the whole
 	// box of the figure.
@@ -256,14 +252,12 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 					width,
 					height,
 					false,
-					input.orientation,
 					Math.min(figurePlotHeight(height, containerHeight, chrome), width),
 				)
 			: chartPolicy(
 					width,
 					policyPlotHeight(height, width, aspect, chrome, containerHeight),
 					sizing.mode === 'fill',
-					input.orientation,
 					policyPlotHeight(natural, width, aspect, chrome),
 				)
 
@@ -274,7 +268,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 	// the chart, and the policy reads the width of the plot. A side legend takes a
 	// part of that width from the container step of the figure, so the plot can be
 	// spark where the chart is wide: a frame with a side legend gets no query.
-	const sparkSizing = { sizing, aspect, chrome, orientation: input.orientation }
+	const sparkSizing = { sizing, aspect, chrome }
 
 	const sparkWidth =
 		width > 0 || aside

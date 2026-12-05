@@ -475,10 +475,10 @@ export type CartesianFrameProps = {
 	 * at their defaults; `false` drops the axis chrome for a bare-marks plot.
 	 * The object form configures each axis under its own key, matching the names a
 	 * series' `axis` binding uses. The category axis is `x`
-	 * (`{ type, format, separator, title, tickLayout }`), and a value axis is `y` or `y2`
+	 * (`{ type, format, separator, title }`), and a value axis is `y` or `y2`
 	 * (`{ min, max, format, title, grid }`). An omitted key keeps that axis's
 	 * defaults, so a chart names only the axes it tunes. `priority` names the
-	 * axis that keeps its labels in a frame with room for one axis only.
+	 * axis that keeps its labels in a frame with no room for the labels of both.
 	 * @defaultValue true
 	 * @see {@link ChartCartesianAxesOptions}
 	 */

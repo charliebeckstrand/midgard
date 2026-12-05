@@ -17,7 +17,7 @@ import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { inkClass, rawColor, resolvePaint } from '../chart-color/paint'
-import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
+import { GUTTER_GAP } from '../chart-constants'
 import { findOccupants, RULE_BREAKS } from '../chart-geometry/occupancy'
 import { rulePieces } from '../chart-geometry/rule'
 import type { ChartAxisTitlePlacement } from '../chart-layout'
@@ -63,7 +63,7 @@ export type PrepaintMarks = { parts: ScenePart[]; text?: ScenePart[] } & Partial
  */
 function drawingKey(drawing: CartesianDrawing): string {
 	const ticks = (list: ChartAxisTick[]) =>
-		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label, tick.rotate, tick.lines])
+		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label])
 
 	return JSON.stringify([
 		drawing.tier === 'spark',
@@ -107,25 +107,12 @@ const Y_END: TextAlign = { anchor: 'start', baseline: 'central' }
 const TITLE: TextAlign = { anchor: 'middle', baseline: 'central' }
 
 /**
- * The label of an axis tick at a point. A date label draws no text, and a
- * label of a y axis draws on one line.
+ * The label of an axis tick at a point. A date label draws no text.
  *
  * @internal
  */
-function tickLabel(
-	tick: ChartAxisTick,
-	at: Vec,
-	align: TextAlign,
-	{ dates, wraps }: { dates: boolean; wraps: boolean },
-): ScenePart {
-	return textPart(at, {
-		role: 'tick',
-		text: dates ? '' : tick.label,
-		lines: dates || !wraps ? null : (tick.lines ?? null),
-		align,
-		rotate: tick.rotate ?? 0,
-		leading: BAND_LABEL_HEIGHT,
-	})
+function tickLabel(tick: ChartAxisTick, at: Vec, align: TextAlign, dates: boolean): ScenePart {
+	return textPart(at, { role: 'tick', text: dates ? '' : tick.label, align, rotate: 0 })
 }
 
 /** Where an axis draws, as `ChartAxis` takes it. @internal */
@@ -160,18 +147,13 @@ export function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPl
 	return [
 		...line,
 		...ticks.map((tick) =>
-			tickLabel(tick, { x, y: tick.at }, place.far ? Y_END : Y_START, {
-				dates: place.dates,
-				wraps: false,
-			}),
+			tickLabel(tick, { x, y: tick.at }, place.far ? Y_END : Y_START, place.dates),
 		),
 	]
 }
 
-/** The alignment of a label of an x axis: hung below the plot or set above it, or tilted to end at its point. @internal */
+/** The alignment of a label of an x axis: hung below the plot or set above it. @internal */
 function xAlign(tick: ChartAxisTick, far: boolean): TextAlign {
-	if (tick.rotate) return { anchor: 'end', baseline: 'middle' }
-
 	return { anchor: tick.anchor ?? 'middle', baseline: far ? 'auto' : 'hanging' }
 }
 
@@ -205,10 +187,7 @@ export function xAxisParts(
 	return [
 		...line,
 		...ticks.map((tick) =>
-			tickLabel(tick, { x: tick.at, y }, xAlign(tick, place.far), {
-				dates: place.dates,
-				wraps: true,
-			}),
+			tickLabel(tick, { x: tick.at, y }, xAlign(tick, place.far), place.dates),
 		),
 	]
 }
@@ -294,10 +273,8 @@ export function titleParts(titles: readonly ChartAxisTitlePlacement[]): ScenePar
 		textPart(title, {
 			role: 'title',
 			text: title.text,
-			lines: null,
 			align: TITLE,
 			rotate: title.rotate,
-			leading: 0,
 		}),
 	)
 }

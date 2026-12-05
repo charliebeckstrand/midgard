@@ -4,7 +4,6 @@ import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	AXIS_TITLE_HEIGHT,
 	AXIS_TITLE_WIDTH,
-	BAND_ROW_HEIGHT,
 	CHART_FIGURE_GAP,
 	CHART_HEADER_LINE_GAP,
 	CHART_HEADER_LINE_HEIGHT,
@@ -16,7 +15,6 @@ import {
 	EXPANDED_WIDTH,
 	findStepWidth,
 	headerLineCount,
-	labelAxis,
 	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
@@ -77,42 +75,6 @@ describe('chartPolicy tier', () => {
 
 		// A fill frame never sparks by height.
 		expect(chartPolicy(0, SPARK_HEIGHT - 1, true).tier).toBe('compact')
-	})
-})
-
-describe('chartPolicy band axis', () => {
-	it('thins labels in a wide box and in a compact-width one', () => {
-		expect(chartPolicy(COMPACT_WIDTH, 300).bandAxis).toBe('thinned')
-
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300).bandAxis).toBe('thinned')
-	})
-
-	it('drops the band row below the band-row height even while the gutter stays', () => {
-		// A short, wide banner: band row gone, value gutter kept; the two bind to
-		// different dimensions, so a single breakpoint could not say both.
-		const policy = chartPolicy(800, BAND_ROW_HEIGHT - 1)
-
-		expect(policy.bandAxis).toBe('off')
-
-		expect(policy.tier).toBe('compact')
-
-		expect(policy.tickTarget).toBeGreaterThan(0)
-	})
-
-	it('keeps the band labels of a short horizontal chart, whose width pays for them', () => {
-		// The labels of a horizontal chart sit in a column at the start, so the
-		// short frame that drops a vertical band row keeps them.
-		expect(chartPolicy(800, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe('thinned')
-
-		expect(chartPolicy(COMPACT_WIDTH - 1, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe(
-			'thinned',
-		)
-	})
-
-	it('drops the band at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300).bandAxis).toBe('off')
-
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, false, 'horizontal').bandAxis).toBe('off')
 	})
 })
 
@@ -195,22 +157,6 @@ describe('chartPolicy axis labels', () => {
 	})
 })
 
-describe('labelAxis', () => {
-	it('labels both axes where the box has room', () => {
-		expect(labelAxis({ axisLabels: 'both', bandAxis: 'thinned' }, 'x')).toBeUndefined()
-	})
-
-	it('gives the labels to the priority axis where the box has room for one', () => {
-		expect(labelAxis({ axisLabels: 'narrow', bandAxis: 'thinned' }, 'x')).toBe('x')
-
-		expect(labelAxis({ axisLabels: 'short', bandAxis: 'thinned' }, 'y')).toBe('y')
-	})
-
-	it('gives the labels to the value axis where the box drops the band row', () => {
-		expect(labelAxis({ axisLabels: 'short', bandAxis: 'off' }, 'x')).toBe('y')
-	})
-})
-
 describe('chartPolicy axis titles', () => {
 	it('draws titles only past both title bounds', () => {
 		expect(chartPolicy(AXIS_TITLE_WIDTH, AXIS_TITLE_HEIGHT).axisTitles).toBe(true)
@@ -279,10 +225,8 @@ describe('chartPolicy fill frame', () => {
 
 	it('keeps the plot-internal anatomy height-responsive', () => {
 		// Nothing inside the plot box can reflow it (the SVG is out of flow) so
-		// the band row, tick target, and tier label still read the measured height.
-		const short = chartPolicy(800, BAND_ROW_HEIGHT - 1, true)
-
-		expect(short.bandAxis).toBe('off')
+		// the tick target and the tier still read the measured height.
+		const short = chartPolicy(800, SPARK_HEIGHT + 1, true)
 
 		expect(short.tickTarget).toBe(MIN_TICK_TARGET)
 

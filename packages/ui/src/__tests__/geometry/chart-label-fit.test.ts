@@ -265,9 +265,10 @@ describe('gutterLabelRoom', () => {
 })
 
 describe('labelOrder', () => {
-	const WIDE = { width: 320, height: 180 }
+	// The x labels of a vertical chart take height, and its y labels take width.
+	const WIDE = { x: 180, y: 320 }
 
-	const TALL = { width: 180, height: 320 }
+	const TALL = { x: 320, y: 180 }
 
 	it('tries both axes, then the names, then the other axis', () => {
 		expect(labelOrder({ x: 'names', y: 'ordered' }, WIDE)).toEqual(['both', 'x', 'y'])

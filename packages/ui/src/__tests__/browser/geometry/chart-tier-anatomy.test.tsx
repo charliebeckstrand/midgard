@@ -1,24 +1,27 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { BarChart } from '../../../modules/chart/bar-chart'
+import { FLOOR_LABEL_PAD, X_AXIS_HEIGHT } from '../../../modules/chart/engine/chart-constants'
 import { allBySlot, bySlot, present, renderUI } from '../../helpers'
 import { measureBox } from '../../helpers/geometry/box'
+import { PIXEL } from '../../helpers/geometry/tolerance'
 
 // The edge of a text box can extend this far past the plot from glyph metrics.
 const LABEL_SLACK = 0.6
 
 /**
  * The intrinsic tiers resolved in a real browser, where computed layout is real:
- * a chart carves a different anatomy from each box (a full gutter and thinned
- * band when it has room, a compact-format gutter when it narrows, a floor pad where a short frame sheds its band row, and bare marks
- * at spark) and no tick label ever crosses the plot's own edge. jsdom resolves
+ * a chart carves a different anatomy from each box (a full gutter and each
+ * name when it has room, a compact-format gutter when it narrows, one axis of
+ * labels where the names cannot keep a legible cut beside the gutter, and bare
+ * marks at spark) and no tick label ever crosses the plot's own edge. jsdom resolves
  * none of these (no layout, no text metrics), so they live here.
  */
 
 describe('chart intrinsic tiers (real browser)', () => {
 	beforeAll(() => page.viewport(1200, 800))
 
-	// Long month names so the band must thin, and five-figure values so the compact format visibly differs from the full.
+	// Long month names so the band must cut them, and five-figure values so the compact format visibly differs from the full.
 	const MONTHS = [
 		{ month: 'January', revenue: 42_000 },
 		{ month: 'February', revenue: 58_000 },
@@ -28,7 +31,7 @@ describe('chart intrinsic tiers (real browser)', () => {
 		{ month: 'June', revenue: 68_000 },
 	]
 
-	const chart = (width: number, height: number, priority?: 'x' | 'y') => (
+	const chart = (width: number, height: number, priority?: 'x' | 'y' | false) => (
 		<BarChart
 			aria-label="Revenue by month"
 			data={MONTHS}
@@ -87,24 +90,33 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expect(bySlot(container, 'chart-grid-lines')).toBeNull()
 	})
 
-	it('labels one axis of a compact frame, and keeps the gridlines', () => {
+	it('labels one axis of a compact frame where the names cannot keep a legible cut', () => {
 		const { container } = renderUI(chart(300, 190))
 
-		// The category axis names the bars, so it keeps its labels.
-		expect(axisTexts(container, 'chart-axis-x').length).toBeGreaterThan(0)
+		// Six names in 300px cut to stubs beside the value gutter, and alone too,
+		// so the value axis keeps its labels and the gridlines stay.
+		expect(axisTexts(container, 'chart-axis-x')).toHaveLength(0)
 
-		expect(bySlot(container, 'chart-axis-y')).toBeNull()
+		expect(axisTexts(container, 'chart-axis-y').length).toBeGreaterThan(0)
 
 		expect(bySlot(container, 'chart-grid-lines')).not.toBeNull()
 
-		// The value gutter gives its width to the plot: the first bar sits further
-		// left than it does beside a value axis with labels.
-		const firstBar = (root: HTMLElement) =>
-			measureBox(present(allBySlot(root, 'chart-bar')[0], 'a bar')).left
+		// The band row gives its height to the plot: the bars reach lower in the
+		// drawing than they do above a band row that `priority={false}` keeps.
+		const floor = (root: HTMLElement) => {
+			const svg = present(bySlot(root, 'chart-plot')?.querySelector('svg'), 'the plot drawing')
 
-		const labelled = renderUI(chart(300, 190, 'y'))
+			return (
+				measureBox(present(allBySlot(root, 'chart-bar')[0], 'a bar')).bottom - measureBox(svg).top
+			)
+		}
 
-		expect(firstBar(container)).toBeLessThan(firstBar(labelled.container) - 16)
+		const kept = renderUI(chart(300, 190, false))
+
+		expect(floor(container) - floor(kept.container)).toBeNear(
+			X_AXIS_HEIGHT - FLOOR_LABEL_PAD,
+			PIXEL,
+		)
 	})
 
 	it('keeps a compact gutter but compacts its number format', () => {
@@ -125,22 +137,17 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expectClearsHorizontally(container, 'chart-axis-y')
 	})
 
-	it('thins the band labels of a compact frame, each whole and centered under its bar', () => {
-		const { container } = renderUI(chart(300, 190))
+	it('cuts the names that do not fit whole, each kept and centered under its bar', () => {
+		const { container } = renderUI(chart(460, 190))
 
 		const band = axisTexts(container, 'chart-axis-x')
 
-		// The widest label sets the thinning, so some labels drop and each kept
-		// label draws whole.
-		expect(band.length).toBeGreaterThan(1)
+		// Names never thin: each one draws, whole or cut to its room.
+		expect(band).toHaveLength(MONTHS.length)
 
-		expect(band.length).toBeLessThan(MONTHS.length)
+		expect(band.some((text) => text.textContent?.endsWith('…'))).toBe(true)
 
-		for (const text of band) {
-			expect(text).toHaveAttribute('text-anchor', 'middle')
-
-			expect(text.textContent).not.toContain('…')
-		}
+		for (const text of band) expect(text).toHaveAttribute('text-anchor', 'middle')
 
 		// Two neighbors never meet.
 		for (const [index, text] of band.entries()) {
@@ -152,16 +159,14 @@ describe('chart intrinsic tiers (real browser)', () => {
 		expectClearsHorizontally(container, 'chart-axis-x')
 	})
 
-	it('drops the band row of a short frame yet clears the floor value label', () => {
-		// A wide, short box: compact by height, the band row shed, the value gutter
-		// kept. The floor tick label needs its lower half below the plot floor, which
-		// the floor pad reserves, so it stays inside the SVG instead of clipping.
+	it('keeps the band row of a short frame where its names fit, and clears the floor value label', () => {
+		// A wide, short box: compact by height, but each name fits, so both axes
+		// keep their labels. The floor tick label stays inside the SVG.
 		const { container } = renderUI(chart(700, 112))
 
 		expect(bySlot(container, 'chart')).toHaveAttribute('data-tier', 'compact')
 
-		// No band labels: the row is gone.
-		expect(axisTexts(container, 'chart-axis-x')).toHaveLength(0)
+		expect(axisTexts(container, 'chart-axis-x')).toHaveLength(MONTHS.length)
 
 		const gutter = axisTexts(container, 'chart-axis-y')
 
@@ -180,18 +185,11 @@ describe('chart intrinsic tiers (real browser)', () => {
 		}
 	})
 
-	it('thins the band and keeps full-format ticks in a standard frame', () => {
-		// A standard-but-not-wide frame, where the six long month names still collide
-		// and thin: a wider frame would simply fit them all, which is not the case
-		// under test here.
-		const { container } = renderUI(chart(420, 280))
+	it('keeps each name and full-format ticks in a standard frame', () => {
+		const { container } = renderUI(chart(560, 300))
 
-		const band = axisTexts(container, 'chart-axis-x')
-
-		// More than the two ends, fewer than all six long labels: thinned.
-		expect(band.length).toBeGreaterThan(2)
-
-		expect(band.length).toBeLessThan(MONTHS.length)
+		// Names never thin: each one draws beside the value gutter.
+		expect(axisTexts(container, 'chart-axis-x')).toHaveLength(MONTHS.length)
 
 		// Full format returns past the compact width: a grouping comma appears.
 		const gutter = axisTexts(container, 'chart-axis-y').map((text) => text.textContent ?? '')

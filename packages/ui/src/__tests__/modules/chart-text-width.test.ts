@@ -4,7 +4,6 @@ import {
 	type ChartTextStyle,
 	ELLIPSIS,
 	estimateTextFit,
-	estimateTextWrap,
 	tableTextFit,
 } from '../../modules/chart/engine/chart-text-width'
 import { textExtent } from '../../utilities/text-extent'
@@ -81,32 +80,5 @@ describe('tableTextFit', () => {
 
 	it('gives null for a text that the table does not hold', () => {
 		expect(tableTextFit('東京', SM, 100)).toBeNull()
-	})
-})
-
-describe('estimateTextWrap', () => {
-	it('breaks a text at its spaces, with as many words on each line as fit', () => {
-		expect(estimateTextWrap('Net revenue by region', 11, 3)).toEqual(['Net revenue', 'by region'])
-	})
-
-	it('keeps a text that fits on one line', () => {
-		expect(estimateTextWrap('Direct', 10, 3)).toEqual(['Direct'])
-	})
-
-	it('cuts the rest of a long text on its last line, with an ellipsis', () => {
-		const lines = estimateTextWrap('one two three four five six', 9, 2)
-
-		expect(lines).toEqual(['one two', 'three fo…'])
-
-		expect(lines?.every((line) => line.length <= 9)).toBe(true)
-	})
-
-	it('keeps the words that a no-break space joins on one line', () => {
-		// ICU writes a narrow no-break space (U+202F) before the day period.
-		expect(estimateTextWrap('Opens 10:00\u202FAM', 9, 3)).toEqual(['Opens', '10:00\u202FAM'])
-	})
-
-	it('gives no lines when one word is longer than a line', () => {
-		expect(estimateTextWrap('Supercalifragilistic sales', 10, 3)).toBeNull()
 	})
 })

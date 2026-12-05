@@ -169,23 +169,26 @@ export type ChartLabelAxes = 'both' | 'x' | 'y'
  *
  * - The `priority` axis of the caller.
  * - Else a name axis, as a reader can infer an ordered label but not a name.
- * - Else the labels whose room costs the longer side of the plot. The x labels
- *   cost height, and the y labels cost width.
+ * - Else the axis whose labels take room from the longer side of the plot.
+ *   The other axis gives way on the side that is short of room.
  *
- * A `priority` of `false` keeps both axes only.
+ * A `priority` of `false` keeps both axes only. The `x` and `y` keys name
+ * the axes by role, so `sides` gives the side that each axis takes room from:
+ * a row of labels takes height, and a gutter takes width.
  *
  * @param kinds - The kind of the labels of each axis.
- * @param plot - The size of the plot, in px.
+ * @param sides - The length, in px, of the side of the plot that the labels
+ * of each axis take room from.
  * @internal
  */
 export function labelOrder(
 	kinds: Readonly<Record<'x' | 'y', ChartLabelKind>>,
-	plot: { width: number; height: number },
+	sides: Readonly<Record<'x' | 'y', number>>,
 	priority?: 'x' | 'y' | false,
 ): ChartLabelAxes[] {
 	if (priority === false) return ['both']
 
-	const first = priority ?? namesAxis(kinds) ?? (plot.width < plot.height ? 'x' : 'y')
+	const first = priority ?? namesAxis(kinds) ?? (sides.x > sides.y ? 'x' : 'y')
 
 	return ['both', first, first === 'x' ? 'y' : 'x']
 }

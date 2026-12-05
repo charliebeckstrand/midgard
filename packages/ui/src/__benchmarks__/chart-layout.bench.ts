@@ -38,7 +38,7 @@ const FRAME: LayoutFrame = {
 	width: WIDTH,
 	height: HEIGHT,
 	axes: true,
-	policy: { tickTarget: 5, bandAxis: 'thinned', height: HEIGHT },
+	policy: { tickTarget: 5, height: HEIGHT },
 }
 
 /** A layout input over `count` categories of `seriesCount` series. */
@@ -55,6 +55,7 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 		zeroBaseline: true,
 		value: { domainValues: values.flat(), format: (value) => value.toFixed(0) },
 		categories,
+		bandKind: 'names',
 		count,
 		visibleValues,
 	}

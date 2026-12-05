@@ -118,27 +118,6 @@ export type ChartCategoryAxis = {
 	separator?: 'solid' | 'dashed'
 	/** A short title drawn along the band axis, naming what the categories enumerate. */
 	title?: string
-	/**
-	 * Lay out category labels that would collide flat:
-	 *
-	 * - `'thin'` keeps every nth label, so no two labels overlap.
-	 * - `'rotate'` tilts the labels. A long tilted label takes less room along
-	 *   the axis than a flat one, so more of the labels draw. Short labels that
-	 *   take less room flat stay flat. Where the bands are narrower than a
-	 *   tilted label needs, the tilted run also thins to every nth.
-	 * - `'wrap'` breaks each label at its spaces onto at most three lines inside
-	 *   its band, so every label draws flat. A longer label ends its last line
-	 *   with an ellipsis, and the tooltip and the data table read it in full. A
-	 *   word wider than its band cannot wrap, so the axis thins instead.
-	 *
-	 * Labels that fit flat stay flat and whole.
-	 * @remarks Vertical orientation only: under `orientation="horizontal"`
-	 * category labels already run down the gutter and read straight, so this has
-	 * no effect there. A `type: 'time'` axis draws its own calendar ticks, so it
-	 * has no effect there either.
-	 * @defaultValue 'thin'
-	 */
-	tickLayout?: 'thin' | 'rotate' | 'wrap'
 }
 
 /**
@@ -164,24 +143,28 @@ export type ChartCartesianAxesOptions = {
 	 */
 	y2?: ChartValueAxis
 	/**
-	 * The axis that keeps its tick labels when the chart has room for the
-	 * labels of one axis only, as in a narrow or a short frame. The other axis
-	 * draws no labels, and its room goes to the plot and to the labels that
-	 * stay. The gridlines stay, and the tooltip and the data table still read
-	 * each value. `'x'` is the category axis and `'y'` the value axis in each
-	 * orientation.
+	 * The axis that keeps its tick labels when the chart has no room for the
+	 * labels of both axes. Both axes show their labels wherever both fit. The
+	 * other axis then draws no labels, and its room goes to the plot and to the
+	 * labels that stay. The gridlines stay, and the tooltip and the data table
+	 * still read each value. `'x'` is the category axis and `'y'` the value
+	 * axis in each orientation. With two value axes, `'y'` keeps the labels of
+	 * `y`, and of `y2` only where nothing reads `y`.
 	 *
-	 * A category axis that the frame drops for its height cannot keep its
-	 * labels, so the value axis keeps them in its place. With two value axes,
-	 * `'y'` keeps the labels of `y`, and of `y2` only where nothing reads `y`.
+	 * A category label must stay legible. A name (text) cuts to its room with
+	 * an ellipsis, but keeps at least five characters, and two cut names never
+	 * read the same. Dates and numbers thin to every nth label. Where the
+	 * category labels cannot fit, the value axis keeps its labels in their
+	 * place.
 	 *
-	 * `'auto'` gives the labels to the category axis, which names the marks.
-	 * Where the category axis reads dates (a `type: 'time'` axis, or one whose
-	 * every value is a date), the order shows the time, so `'auto'` gives the
-	 * labels to the value axis.
-	 * @defaultValue 'auto'
+	 * Absent, a category axis of names keeps its labels, since a reader cannot
+	 * infer a name. A category axis of dates or numbers reads in order, so the
+	 * axis whose labels cost the short side of the plot gives way. `false`
+	 * always keeps room for the labels of both axes, and each shows the labels
+	 * that fit.
+	 * @defaultValue The category axis where it holds names, else the axis on the long side of the plot.
 	 */
-	priority?: 'auto' | 'x' | 'y'
+	priority?: 'x' | 'y' | false
 }
 
 /**

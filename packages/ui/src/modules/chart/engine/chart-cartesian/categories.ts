@@ -16,10 +16,12 @@ type ResolvedCategories = {
 	/** The raw `String`-coerced values, which the click callback keys off. */
 	rawCategories: string[]
 	/**
-	 * Whether the band axis reads dates: a time axis, or a plain axis whose
-	 * every value is a date. An explicit `formatCategory` does not change it.
+	 * Whether the band axis reads in order: a time axis, or a plain axis whose
+	 * every value is a date or a number. A reader can infer an ordered label
+	 * between two others, so the axis can thin its labels. An explicit
+	 * `formatCategory` does not change it.
 	 */
-	dated: boolean
+	ordered: boolean
 }
 
 /** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
@@ -79,7 +81,7 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
-		dated: timeAxis || plainDates !== null,
+		ordered: timeAxis || plainDates !== null || rawValues.every(Number.isFinite),
 	}
 }
 

@@ -253,8 +253,34 @@ export type ChartTextWidth = {
 	width: TextWidth
 	/** The text as it draws: whole, or cut with an ellipsis to fit `maxWidth`. */
 	fit: (text: string) => string
+	/**
+	 * The fit of a text in any room. A room other than `maxWidth` that the
+	 * table does not give is not measured, so the cut there is an estimate at
+	 * the mean advance of the text.
+	 */
+	cut: (text: string, room: number) => TextFit
 	/** Attach to an element inside the chart, so that the probe inherits its font. */
 	hostRef: RefObject<HTMLDivElement | null>
+}
+
+/**
+ * The cut of a text to `room` from its measured `width`: the whole text where
+ * it fits, else the estimate at the mean advance of the measure, or at
+ * `charWidth` where the text has no measure.
+ *
+ * @internal
+ */
+function measuredCut(
+	text: string,
+	width: number | undefined,
+	charWidth: number,
+	room: number,
+): TextFit {
+	if (width !== undefined && width <= room) return { text, width }
+
+	const advance = width !== undefined && text.length > 0 ? width / text.length : charWidth
+
+	return estimateTextFit(text, advance, room)
 }
 
 /**
@@ -409,9 +435,20 @@ export function useChartTextWidth(
 
 		const getFit = (text: string): TextFit => getOrCompute(fits, text, findFit)
 
+		const cut = (text: string, room: number): TextFit => {
+			if (room === maxWidth) return getFit(text)
+
+			const table = useTable ? tableTextFit(text, style, room) : null
+
+			if (table) return table
+
+			return measuredCut(text, widths.get(text), charWidth, room)
+		}
+
 		return {
 			width: (text) => getFit(text).width,
 			fit: (text) => getFit(text).text,
+			cut,
 			hostRef,
 		}
 	}, [useTable, style, widths, cuts, charWidth, maxWidth])

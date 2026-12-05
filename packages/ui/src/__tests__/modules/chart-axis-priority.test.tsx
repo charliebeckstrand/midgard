@@ -6,10 +6,11 @@ import { bySlot, renderUI } from '../helpers'
 import { axisLabels } from '../helpers/axis-labels'
 
 /**
- * A chart in a narrow or a short frame has room for the labels of one axis
- * only. The `priority` of `axes` names it. Unset, a category axis keeps its labels, a
- * date axis gives them to the value axis, and a point chart gives them to the
- * axis that does not cost the short side.
+ * A chart labels both axes where both fit. Where they do not, one axis takes
+ * the labels: the `priority` of `axes`, else a name axis, as a reader can
+ * infer a value or a date but not a name. A name axis whose cut names keep too
+ * few characters gives the labels to the value axis. A point chart gives them
+ * to the axis that does not cost the short side.
  */
 
 const SALES = [
@@ -18,6 +19,11 @@ const SALES = [
 	{ region: 'East', sales: 47_000 },
 	{ region: 'West', sales: 63_000 },
 ]
+
+/** Six names that fit, cut, on an x axis of 440px alone, but not beside a value gutter. */
+const REGIONS = ['Northeast', 'Southeast', 'Midwest', 'Southwest', 'Mountain', 'Pacific'].map(
+	(region, index) => ({ region, sales: (index + 1) * 9000 }),
+)
 
 const DAILY = [
 	{ day: '2026-03-02', visits: 420 },
@@ -33,60 +39,73 @@ const POINTS = [
 ]
 
 /** Which axes of a rendered chart draw tick labels. */
-function labelled(container: HTMLElement) {
+function labeled(container: HTMLElement) {
 	const count = (slot: string) => (bySlot(container, slot) ? axisLabels(container, slot).length : 0)
 
 	return { x: count('chart-axis-x') > 0, y: count('chart-axis-y') > 0 }
 }
 
 function bars({
+	data = SALES,
 	priority,
 	...size
 }: {
+	data?: readonly { region: string; sales: number }[]
 	width: number
 	height?: number
-	priority?: 'auto' | 'x' | 'y'
+	priority?: 'x' | 'y' | false
 }) {
-	return renderUI(
-		<BarChart
-			aria-label="Sales by region"
-			data={SALES}
-			axes={{ priority }}
-			series={[{ xKey: 'region', yKey: 'sales', yName: 'Sales' }]}
-			{...size}
-		/>,
+	return labeled(
+		renderUI(
+			<BarChart
+				aria-label="Sales by region"
+				data={[...data]}
+				axes={{ priority }}
+				series={[{ xKey: 'region', yKey: 'sales', yName: 'Sales' }]}
+				{...size}
+			/>,
+		).container,
 	)
 }
 
 describe('axes priority', () => {
 	it('labels both axes in a frame with room', () => {
-		expect(labelled(bars({ width: 480, height: 280 }).container)).toEqual({ x: true, y: true })
+		expect(bars({ width: 480, height: 280 })).toEqual({ x: true, y: true })
 	})
 
-	it('keeps the labels of a category axis in a narrow frame', () => {
-		expect(labelled(bars({ width: 300, height: 220 }).container)).toEqual({ x: true, y: false })
+	it('labels both axes of a compact frame where both fit', () => {
+		expect(bars({ width: 300, height: 220 })).toEqual({ x: true, y: true })
 
-		expect(labelled(bars({ width: 300, height: 220, priority: 'auto' }).container)).toEqual({
-			x: true,
-			y: false,
+		// A short frame keeps its band row where the labels fit.
+		expect(bars({ width: 700, height: 112 })).toEqual({ x: true, y: true })
+	})
+
+	it('gives the labels to a name axis where both axes do not fit', () => {
+		expect(bars({ data: REGIONS, width: 440, height: 220 })).toEqual({ x: true, y: false })
+	})
+
+	it('gives the labels to the priority axis where both axes do not fit', () => {
+		expect(bars({ data: REGIONS, width: 440, height: 220, priority: 'y' })).toEqual({
+			x: false,
+			y: true,
 		})
+
+		// The priority does not apply where both axes fit.
+		expect(bars({ width: 300, height: 220, priority: 'y' })).toEqual({ x: true, y: true })
 	})
 
-	it('gives the labels to the value axis when the caller asks', () => {
-		expect(labelled(bars({ width: 300, height: 220, priority: 'y' }).container)).toEqual({
+	it('keeps the value gutter under a priority of false', () => {
+		expect(bars({ data: REGIONS, width: 440, height: 220, priority: false })).toEqual({
 			x: false,
 			y: true,
 		})
 	})
 
-	it('gives the labels to the value axis where a short frame drops the band row', () => {
-		expect(labelled(bars({ width: 700, height: 112, priority: 'x' }).container)).toEqual({
-			x: false,
-			y: true,
-		})
+	it('gives the labels to the value axis where cut names keep too few characters', () => {
+		expect(bars({ data: REGIONS, width: 360, height: 220 })).toEqual({ x: false, y: true })
 	})
 
-	it('gives the labels of a date axis to the value axis', () => {
+	it('labels both axes of a date axis that fits', () => {
 		const { container } = renderUI(
 			<LineChart
 				aria-label="Visits by day"
@@ -97,27 +116,38 @@ describe('axes priority', () => {
 			/>,
 		)
 
-		expect(labelled(container)).toEqual({ x: false, y: true })
+		expect(labeled(container)).toEqual({ x: true, y: true })
 	})
 
-	it('reads a date axis with a caller format as a date axis', () => {
+	it('thins a date axis with a caller format, as its labels are ordered', () => {
+		const days = Array.from({ length: 30 }, (_, index) => ({
+			day: `2026-03-${String(index + 1).padStart(2, '0')}`,
+			visits: 400 + index * 7,
+		}))
+
 		const { container } = renderUI(
 			<LineChart
 				aria-label="Visits by day"
-				data={DAILY}
-				width={300}
+				data={days}
+				width={200}
 				height={220}
 				axes={{ x: { format: (value) => String(value).slice(5) } }}
 				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
 			/>,
 		)
 
-		expect(labelled(container)).toEqual({ x: false, y: true })
+		const ticks = axisLabels(container, 'chart-axis-x')
+
+		expect(ticks.length).toBeGreaterThan(1)
+
+		expect(ticks.length).toBeLessThan(days.length)
+
+		expect(labeled(container).y).toBe(true)
 	})
 
 	it('gives the labels of a point chart to the axis that keeps its room', () => {
 		const points = (width: number, height: number) =>
-			labelled(
+			labeled(
 				renderUI(
 					<ScatterChart
 						aria-label="Revenue against spend"
