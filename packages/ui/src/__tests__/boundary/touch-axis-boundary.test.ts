@@ -14,9 +14,10 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // surface that must stop each pan for another reason, takes it.
 //
 // No file but `recipes/kiso/hannou/cursor.ts` (`grab.default`, for a drag along
-// both axes) spells `touch-none`, except the files below, each with its reason.
-// A one-axis surface in the list moves to `hannou.drag` in its own change, and
-// then leaves the list.
+// both axes) spells `touch-none`. No file but `recipes/kiso/hannou/drag.ts`
+// spells the pan of one axis. The files below are the exceptions, each with its
+// reason. A one-axis surface in the list moves to `hannou.drag` in its own
+// change, and then leaves the list.
 
 // Every layer that spells Tailwind classes.
 const SCAN_ROOTS = [
@@ -27,10 +28,14 @@ const SCAN_ROOTS = [
 	join(srcDir, 'layouts'),
 	join(srcDir, 'hooks'),
 	join(srcDir, 'structure'),
+	join(srcDir, 'docs'),
 ].filter((root) => existsSync(root))
 
-/** The one file that spells `touch-none` for a drag along both axes. */
-const HOME = 'recipes/kiso/hannou/cursor.ts'
+/** The files that spell the touch rules of a drag: along both axes, and along one axis. */
+const HOMES = new Set(['recipes/kiso/hannou/cursor.ts', 'recipes/kiso/hannou/drag.ts'])
+
+/** A touch rule that takes each pan, or that keeps the pan of one axis only. */
+const TOUCH_RULE = /\btouch-(?:none|pan-[xy])\b|touch-action:\s*pan-[xy]/
 
 const EXEMPT: Record<string, string> = {
 	'modules/map/map-frame.tsx': 'The map pans and zooms along both axes.',
@@ -50,10 +55,15 @@ const EXEMPT: Record<string, string> = {
 	'recipes/kata/textarea.ts': 'The resize grip drags along one axis: moves to `hannou.drag`.',
 	'recipes/kata/dashboard.ts':
 		'The resize edges of a tile: move to `hannou.drag` where an edge drags along one axis.',
+	'modules/chart/engine/chart-legend/range-legend.tsx':
+		'The track turns with a container query, so it writes the pan of each layout: moves to `hannou.drag` with a variant.',
+	'docs/kit/example/example.tsx':
+		'The width and height splitters drag along one axis: move to `hannou.drag`.',
+	'docs/app/index-rail/index-rail.tsx': 'The rail scrubs along one axis: moves to `hannou.drag`.',
 }
 
 describe('touch-axis boundary', () => {
-	it('spells touch-none only in hannou, or in a listed file', () => {
+	it('spells the touch rules of a drag only in hannou, or in a listed file', () => {
 		const found = new Set<string>()
 
 		for (const root of SCAN_ROOTS) {
@@ -62,10 +72,10 @@ describe('touch-axis boundary', () => {
 
 				const rel = srcRelative(path)
 
-				if (rel === HOME) return
+				if (HOMES.has(rel)) return
 
 				// Prose that names the class is not a use of it.
-				if (/\btouch-none\b/.test(stripSourceComments(source))) found.add(rel)
+				if (TOUCH_RULE.test(stripSourceComments(source))) found.add(rel)
 			})
 		}
 
@@ -73,14 +83,14 @@ describe('touch-axis boundary', () => {
 
 		expect(
 			violations,
-			`files spelling touch-none (a one-axis drag spreads \`hannou.drag\`, a two-axis drag \`hannou.grab.default\`):\n  ${violations.join('\n  ')}`,
+			`files spelling a touch rule (a one-axis drag spreads \`hannou.drag\`, a two-axis drag \`hannou.grab.default\`):\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 
 		const stale = Object.keys(EXEMPT).filter((rel) => !found.has(rel))
 
 		expect(
 			stale,
-			`exemptions that spell no touch-none now (remove them):\n  ${stale.join('\n  ')}`,
+			`exemptions that spell no touch rule now (remove them):\n  ${stale.join('\n  ')}`,
 		).toEqual([])
 	})
 

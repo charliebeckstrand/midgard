@@ -143,10 +143,12 @@ export function Switch({
 	// A drag sets its end through a click of the input, so the change is the
 	// change of a click: the read-only undo, a canceled click, and the bound
 	// field each apply.
+	const live = !resolvedDisabled && !resolvedReadOnly
+
 	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
 		stop: on ? 1 : 0,
 		stops: 2,
-		live: !resolvedDisabled && !resolvedReadOnly,
+		live,
 		onDrop: (stop) => {
 			if (stop !== (on ? 1 : 0)) inputRef.current?.click()
 		},
@@ -212,7 +214,11 @@ export function Switch({
 				<MarkScope orientation="horizontal" animate={animate}>
 					<span data-slot="switch-stops" className={k().stops.base}>
 						{[false, true].map((at) => (
-							<span key={String(at)} data-grip={dataAttr(on === at)} className={k().stops.stop}>
+							<span
+								key={String(at)}
+								data-grip={dataAttr(on === at)}
+								className={k({ grip: live && on === at }).stops.stop}
+							>
 								{on === at && (
 									<Mark
 										key={markKey}

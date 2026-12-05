@@ -14,10 +14,11 @@ export type AxisIntent = 'press' | 'drag' | 'pan'
 /**
  * The intent of a press that moved from `from` to `to`, for a surface that
  * drags along `orientation`. A `pan` is the scroll of the page, or a press that
- * is not a drag, so the surface ends the press. A touch surface takes the
- * touch rule of `hannou.drag` for the same orientation: the browser then gives
- * a pan along the other axis to the page with the same test, before the slop
- * of a tap ends, so it cannot cancel a drag that this call starts.
+ * is not a drag, so a touch surface ends the press. A touch surface takes the
+ * touch rule of `hannou.drag` for the same orientation. The browser then gives
+ * a pan along the other axis to the page with the same test. Chromium does
+ * this before the slop of a tap ends, so it cannot cancel a drag that this
+ * call starts.
  *
  * @param from - Where the press started, in client px.
  * @param to - Where the pointer is now, in client px.

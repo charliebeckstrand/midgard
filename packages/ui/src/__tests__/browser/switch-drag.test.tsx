@@ -474,7 +474,7 @@ describe('Switch thumb drag (real browser)', () => {
 		expect(input.checked).toBe(true)
 	})
 
-	it('keeps the default of a finger press, and cancels the default of a mouse press', () => {
+	it('cancels the default of the mousedown of a mouse press, and not of a finger tap', () => {
 		const { container } = renderUI(<Switch aria-label="Notify" />)
 
 		const [off] = stops(container, 'switch-stops')
@@ -487,14 +487,59 @@ describe('Switch thumb drag (real browser)', () => {
 
 		const finger: PointerEventInit = { ...MOUSE, pointerType: 'touch' }
 
-		expect(fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })).toBe(true)
+		// A tap gives its `mousedown` after the release.
+		fireEvent.pointerDown(grip, { ...finger, clientX: from.x, clientY: from.y })
 
 		fireEvent.pointerUp(grip, { ...finger, clientX: from.x, clientY: from.y })
 
+		expect(fireEvent.mouseDown(grip, { clientX: from.x, clientY: from.y })).toBe(true)
+
 		// `fireEvent` gives `false` for an event that a handler canceled.
-		expect(fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })).toBe(false)
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		expect(fireEvent.mouseDown(grip, { clientX: from.x, clientY: from.y })).toBe(false)
 
 		fireEvent.pointerUp(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+	})
+
+	it('gives the mousedown of a real press to each ancestor, such as a grid cell', async () => {
+		const onMouseDown = vi.fn()
+
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		container.addEventListener('mousedown', onMouseDown)
+
+		await press('[data-slot="control"]', { x: 0.3, y: 0.5 })
+
+		expect(onMouseDown).toHaveBeenCalledOnce()
+
+		expect(getSlot(container, 'switch')).toHaveFocus()
+
+		await commands.releasePointer()
+	})
+
+	it('keeps the press of a mouse that first moves along the block axis', async () => {
+		const { container } = renderUI(<Switch aria-label="Notify" />)
+
+		const input = getSlot<HTMLInputElement>(container, 'switch')
+
+		const [off, on] = stops(container, 'switch-stops')
+
+		if (!off || !on) throw new Error('the switch has no stops')
+
+		const from = center(off)
+
+		const grip = hit(from)
+
+		fireEvent.pointerDown(grip, { ...MOUSE, clientX: from.x, clientY: from.y })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: from.x + 2, clientY: from.y + 4 })
+
+		fireEvent.pointerMove(grip, { ...MOUSE, clientX: center(on).x, clientY: from.y + 4 })
+
+		fireEvent.pointerUp(grip, { ...MOUSE, clientX: center(on).x, clientY: from.y + 4 })
+
+		expect(input.checked).toBe(true)
 	})
 
 	it('starts no native drag of a selection that holds the switch', async () => {

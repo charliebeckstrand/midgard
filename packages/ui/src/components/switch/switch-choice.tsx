@@ -239,7 +239,7 @@ export function SwitchChoice<T extends string = string>({
 				key={at}
 				data-slot="switch-choice-zone"
 				data-grip={dataAttr(position === at)}
-				className={k({ grip: position === at }).choice.zone}
+				className={k({ grip: live && position === at }).choice.zone}
 			>
 				<input
 					// The off radio carries the reset, because it renders in each state.

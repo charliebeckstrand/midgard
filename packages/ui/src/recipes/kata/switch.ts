@@ -66,8 +66,11 @@ const track = [
 // along the block axis, so a vertical swipe scrolls the page and a sideways
 // swipe drags. In a box that scrolls sideways, `swipe` is off and the host
 // keeps each pan, so a sideways swipe there scrolls the box. The grip, the part
-// under the thumb, takes the rule at all times, so the thumb drags there too.
+// under the thumb, takes the rule while the switch is live (`grip`), so the
+// thumb drags there too.
 const swipe = { true: drag.horizontal, false: '' }
+
+const grip = swipe
 
 // The thumb: the `Mark` of the stop that is on. It fills its stop, and it
 // takes the colors of the switch while the stop is on (`data-checked`). The
@@ -91,12 +94,11 @@ const thumb = [
 const stops = {
 	base: 'pointer-events-none absolute inset-1 flex',
 	slots: {
-		stop: [
-			'relative shrink-0',
-			dan.size.switch.thumb,
-			'data-grip:pointer-events-auto',
-			...drag.horizontal,
-		],
+		stop: {
+			base: ['relative shrink-0', dan.size.switch.thumb, 'data-grip:pointer-events-auto'],
+			/** Whether the stop is the grip of a live switch: it drags in each box. */
+			grip,
+		},
 	},
 }
 
@@ -172,8 +174,8 @@ export const k = defineKata(
 					/** One third of the track: the `<label>` over the radio of one position. The zone of the thumb is the grip. */
 					zone: {
 						base: ['relative flex-1', ...cursor],
-						/** Whether the zone holds the thumb: the grip, which drags in each box. */
-						grip: { true: drag.horizontal, false: '' },
+						/** Whether the zone is the grip of a live switch: it drags in each box. */
+						grip,
 					},
 					/** The text of an option beside the track. The option that is on takes the default text color. */
 					label: [
