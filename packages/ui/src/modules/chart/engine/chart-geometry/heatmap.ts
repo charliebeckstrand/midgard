@@ -392,8 +392,10 @@ export function cellRing(cell: HeatmapCell, side: 'outer' | 'inner'): CellRingRe
 }
 
 /**
- * The row-major index of the cell at a pair of band labels, or `null` when a
- * label names no column or no row of the grid. @internal
+ * The row-major index of the cell at a pair of keys, or `null` when a key
+ * names no column or no row of the grid. A key is the `String` of the raw
+ * value of a column or a row, not its drawn label, which an axis `format`
+ * can change. @internal
  */
 export function cellIndex(
 	columns: readonly string[],

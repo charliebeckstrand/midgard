@@ -132,7 +132,7 @@ describe('cellIndex', () => {
 
 	const rows = ['Mon', 'Tue']
 
-	it('finds the row-major index of a pair of band labels', () => {
+	it('finds the row-major index of a pair of keys', () => {
 		expect(cellIndex(columns, rows, { x: '9', y: 'Mon' })).toBe(0)
 
 		expect(cellIndex(columns, rows, { x: '11', y: 'Tue' })).toBe(5)

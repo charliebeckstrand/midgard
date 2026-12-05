@@ -612,7 +612,7 @@ describe('HeatmapChart', () => {
 })
 
 describe('HeatmapChart cell clicks', () => {
-	// A heatmap cell is named by a pair of band labels and not by one id, so it
+	// A heatmap cell is named by a pair of keys and not by one id, so it
 	// reports its own identity rather than the `(id, index)` a map region does.
 	it('mounts the hit layer for a cell-click report alone', () => {
 		const onCellClick = vi.fn()
@@ -635,7 +635,7 @@ describe('HeatmapChart cell clicks', () => {
 		expect(hit?.getAttribute('class')).toContain('cursor-pointer')
 	})
 
-	it('reports the clicked cell by its two band labels and its matrix position', () => {
+	it('reports the clicked cell by its two keys and its matrix position', () => {
 		const onCellClick = vi.fn()
 
 		const { container } = renderUI(
