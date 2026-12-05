@@ -1973,7 +1973,7 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
-	/** A press on another region moves the selection to it, and does not put it down on the way. */
+	/** A press on another region moves the selection to it, and does not clear the selection first. */
 	it('does not clear the selection on a press that lands on another region', () => {
 		const onActiveHighlightIdChange = vi.fn()
 
