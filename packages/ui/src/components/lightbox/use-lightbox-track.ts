@@ -7,8 +7,8 @@ import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { axisIntent } from '../../primitives/touch/touch-axis-intent'
-import { isTouchFollowOnTap, TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
+import { type AxisIntent, axisIntent } from '../../primitives/touch/touch-axis-intent'
+import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -209,18 +209,20 @@ function travelTo(track: HTMLElement, offset: number): number {
 }
 
 /**
- * What a press on a control means now, by the one-axis touch rule
- * (`axisIntent`): a drag along the line, a press, or a pan. A finger or a pen
- * keeps the slop of a tap, so that the browser decides first. A mouse keeps
- * the threshold of a swipe.
+ * What a press on a control means now: a drag along the line, a press, or a
+ * pan. A finger or a pen follows the one-axis touch rule (`axisIntent`), with
+ * the slop of a tap, so that the browser decides first. A mouse does not pan,
+ * so it drags past the threshold of a swipe in any direction, and the swipe
+ * reads only its move along the line.
  */
-function controlIntent(press: Press, event: PointerEvent) {
-	return axisIntent(
-		press,
-		{ x: event.clientX, y: event.clientY },
-		'horizontal',
-		press.type === 'mouse' ? SWIPE_THRESHOLD : TOUCH_TAP_THRESHOLD,
-	)
+function controlIntent(press: Press, event: PointerEvent): AxisIntent {
+	const to = { x: event.clientX, y: event.clientY }
+
+	if (press.type !== 'mouse') return axisIntent(press, to, 'horizontal')
+
+	return Math.max(Math.abs(to.x - press.x), Math.abs(to.y - press.y)) < SWIPE_THRESHOLD
+		? 'press'
+		: 'drag'
 }
 
 /**
@@ -640,7 +642,7 @@ export function useLightboxTrack(
 	const begin = (current: Press, track: HTMLElement, event: PointerEvent<HTMLElement>) => {
 		// A finger or a pen on a control that moves more across the line is a pan of
 		// the browser, so the press ends, and the control keeps no press.
-		if (current.along && current.type !== 'mouse' && controlIntent(current, event) === 'pan') {
+		if (current.along && controlIntent(current, event) === 'pan') {
 			abandon()
 
 			return false

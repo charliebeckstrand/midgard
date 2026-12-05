@@ -1261,15 +1261,13 @@ describe('Lightbox', () => {
 			expect(centerPhoto()).toHaveAttribute('alt', 'Harbor at dawn')
 		})
 
-		// A mouse does not pan, so its press waits for a move along the line.
-		it('moves the photos once a mouse moves more along the pill than across it', () => {
+		// A mouse does not pan, so the touch rule does not hold its press.
+		it('moves the photos with a mouse that starts across the pill', () => {
 			const { pill, track } = openAt(0)
 
 			press(pill, 'pointerDown', 200, 700, 1000)
 
 			press(pill, 'pointerMove', 200, 680, 1050)
-
-			expect(track.style.transform).toBe('')
 
 			press(pill, 'pointerMove', 160, 680, 1100)
 

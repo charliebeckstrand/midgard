@@ -3,7 +3,6 @@
 import { type PointerEvent, type RefObject, useCallback, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { axisIntent } from '../../primitives/touch/touch-axis-intent'
-import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -34,7 +33,7 @@ export type LightboxScrub = {
 /** A press on the row of thumbnails, from the first contact to the lift. */
 type ScrubPress = {
 	id: number
-	/** Whether a mouse presses. A mouse does not pan, so its press waits for a drag along the line. */
+	/** Whether a mouse presses. A mouse does not pan, so the touch rule does not hold its press. */
 	mouse: boolean
 	x: number
 	y: number
@@ -78,13 +77,12 @@ function nearest(centers: readonly number[], x: number): number {
  * a thumbnail that the reader can see. A press that does not travel stays the
  * press of its thumbnail.
  *
- * The scrub follows the one-axis touch rule. The row keeps the pans along the
- * block axis (`hannou.drag.horizontal`), and a press starts a scrub only when
- * `axisIntent` gives a drag along the line. A finger or a pen keeps the slop
- * of a tap, so that the browser decides first, and a mouse keeps the
- * threshold of a swipe. A finger or a pen that moves more across the line
- * pans, so the press ends. A mouse does not pan, so its press waits for a
- * move along the line.
+ * A finger or a pen follows the one-axis touch rule. The row keeps the pans
+ * along the block axis (`hannou.drag.horizontal`), and the press starts a
+ * scrub only when `axisIntent` gives a drag along the line, past the slop of a
+ * tap, so that the browser decides first. A finger or a pen that moves more
+ * across the line pans, so the press ends. A mouse does not pan, so its press
+ * scrubs past the threshold of a swipe in any direction.
  *
  * The scrub reads the layout of the row once, when it starts, and the row does
  * not scroll to the current thumbnail while it runs. A thumbnail thus stays
@@ -128,16 +126,17 @@ export function useLightboxScrub(
 
 		if (!row) return false
 
-		const intent = axisIntent(
-			current,
-			{ x: event.clientX, y: event.clientY },
-			'horizontal',
-			current.mouse ? SWIPE_THRESHOLD : TOUCH_TAP_THRESHOLD,
-		)
+		const to = { x: event.clientX, y: event.clientY }
 
-		if (intent === 'pan' && !current.mouse) end(current.id)
+		if (current.mouse) {
+			if (Math.hypot(to.x - current.x, to.y - current.y) < SWIPE_THRESHOLD) return false
+		} else {
+			const intent = axisIntent(current, to, 'horizontal')
 
-		if (intent !== 'drag') return false
+			if (intent === 'pan') end(current.id)
+
+			if (intent !== 'drag') return false
+		}
 
 		const box = row.getBoundingClientRect()
 
