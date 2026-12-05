@@ -270,7 +270,7 @@ export function Slider({
 
 	// A disabled `<fieldset>` disables the input with no prop, so the press reads the input too.
 	const pressUnlessDisabled = (event: PointerEvent<HTMLSpanElement>) => {
-		if (!inputRef.current?.matches(':disabled')) pointer.onPointerDown(event)
+		if (!event.currentTarget.querySelector(':disabled')) pointer.onPointerDown(event)
 	}
 
 	const slots = k({ color })
