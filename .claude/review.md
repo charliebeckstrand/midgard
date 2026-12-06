@@ -7,7 +7,7 @@ A `pull_request` run reads the workflow file of the pull request, so a pull requ
 
 ## 1. Inputs
 
-1.1 Read CLAUDE.md and STE.md.
+1.1 Read CLAUDE.md, STE.md, and the [`rubric`](skills/rubric/SKILL.md) skill.
 
 1.2 CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers.
 Read each rule file whose paths match a file that the diff changes.
@@ -28,9 +28,10 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 - a break of a rule in CLAUDE.md, STE.md, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
-2.2 Give each finding the concrete input or state that fails.
+2.2 Give each finding the file, the concrete input or state that fails, and the wrong result (`rubric` §1).
+Quote the written rule when one applies (`rubric` §2.1).
 
-2.3 Do not report what Biome, the type check, or Knip catches.
+2.3 Do not report an item of `rubric` §2.3 or §2.4.
 Do not restate the diff, and do not praise.
 
 2.4 Challenge each finding before you report it (CLAUDE.md §1.5).
