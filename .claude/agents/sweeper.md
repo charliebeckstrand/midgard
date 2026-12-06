@@ -36,7 +36,7 @@ Drop a claim that lacks a part, and drop each item that `rubric` §2.3 to §2.5 
 
 - The intent sources.
 
-- In a `unit` audit, the lens ids that apply.
+- In a `unit` audit, the lens ids that apply, and the numbered contract list.
   In a `class` audit, the rule of the class and the candidate sites.
 
 - The output path, and the output shape with the rules of its fields.
@@ -74,11 +74,16 @@ When two files in the list carry a claim, anchor it to the file that holds the m
 
 3.3 Test each written contract of the scope.
 A contract sentence is a TSDoc sentence that states a behavior: a result, a limit, a default, or a word such as "never", "always", "only", or "when".
-Take the contract sentences of each export in the list, and of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
+In a `unit` audit, the caller gives each TSDoc sentence of the exports as a numbered list: treat each one as a contract, also one that says what a part is for.
+In other modes, take the contract sentences of each export in the list.
+In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
 Test it also through each wrapper of that element in the scope, such as the root and item slots of a recipe.
-A wrapper can break a sentence that the file of the element keeps: an `overflow-hidden` on an item clips what a panel says it shows.
+A wrapper can break a sentence that the file of the element keeps.
+For example, a `<div>` grouped the DatePicker trigger, and so came between a `Field` label and its control.
+The `Field` rule that spaces a label from its control then did not apply.
 A sentence that the code does not keep in one state is a claim.
+In a `unit` audit, write one ledger line for each sentence of the list, by the rules of the output shape.
 
 3.4 Check each lens of `rubric` §4 whose "Applies when" cell the code meets, on each of its paths.
 In an `area` audit, the lens table is a checklist, and you write no lens lines.

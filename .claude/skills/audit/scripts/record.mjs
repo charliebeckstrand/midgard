@@ -306,7 +306,19 @@ function write() {
 
 	if (plan.mode === 'unit') {
 		const lensLines = sweeps.flatMap(({ sweep }) => sweep.lensLines ?? [])
-		const contractLines = sweeps.flatMap(({ sweep }) => sweep.contractLines ?? [])
+		// Each ledger line `<n> <result> [<claims or reason>]` takes its sentence
+		// from the list that `contracts.mjs` wrote for the scope.
+		const ledger = sweeps.flatMap(({ scope, sweep }) => {
+			const contractsPath = join(work, 'contracts', `${scope.id}.json`)
+			const contracts = existsSync(contractsPath) ? read(contractsPath) : []
+
+			return (sweep.ledger ?? []).map((line) => {
+				const [, n, result, rest = ''] = String(line).match(/^(\d+) (\S+)(?: (.*))?$/) ?? [null, '', String(line)]
+				const contract = contracts.find((entry) => String(entry.n) === n)
+
+				return [`${scope.id}-${n}`, contract ? `${contract.path}:${contract.line} ${contract.export}: ${contract.sentence}` : '', result, rest]
+			})
+		})
 
 		sections.push(
 			'## Lens and contract lines',
@@ -318,10 +330,7 @@ function write() {
 					line.claims?.length ? line.claims.join(', ') : line.result === 'n/a' ? line.reason : (line.paths ?? []).map((path) => `${path.path}: ${path.guard}`).join('; '),
 				]),
 			),
-			table(
-				['Contract', 'Result', 'Code or claims'],
-				contractLines.map((line) => [line.sentence, line.result, line.claims?.length ? line.claims.join(', ') : (line.code ?? []).join('; ')]),
-			),
+			table(['Contract', 'Sentence', 'Result', 'Checked, claims, or reason'], ledger),
 		)
 	}
 

@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -135,6 +135,233 @@ describe('coverage.mjs', () => {
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain('B01: coverage.read is 1, not 2. Run the sweep of B01 again.')
+	})
+})
+
+describe('contracts.mjs and the ledger', () => {
+	const SOURCE = [
+		'/** Props for {@link Box}. */',
+		'export type BoxProps = {',
+		'	/**',
+		'	 * The size of the box.',
+		'	 * @defaultValue 3',
+		'	 */',
+		'	size?: number',
+		'	/** Fires when the box opens. Never fires for a close. */',
+		'	onOpen?: () => void',
+		'}',
+		'',
+		'type Held = {',
+		'	/** Fires when the box opens. Never fires for a close. */',
+		'	onOpen?: () => void',
+		'}',
+		'',
+		'/** Reads a flag. It builds a set only once. */',
+		'function read() {}',
+		'',
+		'/**',
+		' * A box. It clips its content only while its height moves.',
+		' * @internal',
+		' */',
+		'export function Inner() {}',
+		'',
+		'/**',
+		' * A box.',
+		' *',
+		' * @remarks',
+		' * A focus ring at the edge shows in full when it is at rest.',
+		' * @see {@link Inner}',
+		' */',
+		'export function Box() {}',
+		'/**',
+		' * Reads the size.',
+		' * @param box - The box.',
+		' * @returns The size, never `undefined`.',
+		' */',
+		'export function size(box) {',
+		'	/** Runs once on mount. */',
+		'	useEffect(() => {})',
+		'	return (',
+		'		box',
+		'	)',
+		'}',
+		'export type Other = {',
+		'	/** @defaultValue 3 */',
+		'	count?: number',
+		'}',
+		'/** Closes the box. */',
+		'const Close = () => {}',
+		'/** The keys that the box owns. @internal */',
+		'type Owned = {}',
+		'export { Close as BoxClose }',
+	].join('\n')
+
+	/** A `unit` work folder whose one scope holds `src/a.ts`, with its contract list. */
+	function unit(ledger: string[], claims: unknown[] = []): string {
+		const dir = work(claims, { findings: [] })
+		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
+
+		plan.mode = 'unit'
+		plan.files = [{ path: 'src/a.ts', lines: 54 }]
+		plan.scopes[0].files = ['src/a.ts']
+		writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
+		mkdirSync(join(dir, 'src'))
+		writeFileSync(join(dir, 'src', 'a.ts'), SOURCE)
+		execFileSync('node', [join(SCRIPTS, 'contracts.mjs'), dir], { cwd: dir })
+
+		const sweep = JSON.parse(readFileSync(join(dir, 'sweep', 'B01.json'), 'utf8'))
+
+		writeFileSync(
+			join(dir, 'sweep', 'B01.json'),
+			JSON.stringify({ ...sweep, coverage: { listed: 1, read: 1, unopened: [] }, ledger }),
+		)
+
+		return dir
+	}
+
+	it('lists each sentence of an export once, with its path, line, and owner, and leaves out internal comments', () => {
+		const dir = unit([])
+
+		expect(readFileSync(join(dir, 'contracts', 'B01.txt'), 'utf8')).toBe(
+			[
+				'1. src/a.ts:1 BoxProps: Props for {@link Box}.',
+				'2. src/a.ts:4 BoxProps.size: The size of the box.',
+				'3. src/a.ts:5 BoxProps.size: @defaultValue 3',
+				'4. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
+				'5. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
+				'6. src/a.ts:27 Box: A box.',
+				'7. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'8. src/a.ts:35 size: Reads the size.',
+				'9. src/a.ts:36 size: @param box - The box.',
+				'10. src/a.ts:37 size: @returns The size, never `undefined`.',
+				'11. src/a.ts:40 (module): Runs once on mount.',
+				'12. src/a.ts:47 Other.count: @defaultValue 3',
+				'13. src/a.ts:50 BoxClose: Closes the box.',
+				'',
+			].join('\n'),
+		)
+	})
+
+	it('passes a ledger with one line for each sentence', () => {
+		const dir = unit(
+			[
+				'1 kept Box props',
+				'2 kept size prop',
+				'3 kept size default',
+				'4 broken B01-C01',
+				'5 untestable advice to the consumer',
+				'6 kept Box',
+				'7 kept box, its wrapper; open and at rest',
+				'8 kept size',
+				'9 kept box argument',
+				'10 kept return value',
+				'11 kept effect',
+				'12 kept count default',
+				'13 kept close',
+			],
+			[claim('B01-C01')],
+		)
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.stderr).toBe('')
+
+		expect(result.status).toBe(0)
+	})
+
+	it('fails a ledger that misses a sentence or names a claim that the sweep lacks', () => {
+		const dir = unit([
+			'1 kept',
+			'2 kept one two three four five six seven eight nine ten eleven twelve thirteen',
+			'3 untestable',
+			'4 broken B01-C09',
+			'5 kept b',
+			'6 kept c',
+		])
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12, 13 of')
+
+		expect(result.stderr).toContain(
+			'the kept line of contract 1 does not name what the sweep checked',
+		)
+
+		expect(result.stderr).toContain('the kept line of contract 2 is longer than 12 words')
+
+		expect(result.stderr).toContain('names B01-C09, which is not a claim of the sweep')
+
+		expect(result.stderr).toContain('the untestable line of contract 3 gives no reason')
+	})
+
+	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
+		const lines = Array.from({ length: 13 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '14 kept z', 'kept all'])
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('contract 2 has two ledger lines')
+
+		expect(result.stderr).toContain('the ledger holds contracts 14, which')
+
+		expect(result.stderr).toContain('the ledger line "kept all" is not')
+	})
+
+	it('fails a unit sweep when the contract list does not exist', () => {
+		const dir = unit([])
+
+		rmSync(join(dir, 'contracts'), { recursive: true })
+
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('Run "node .claude/skills/audit/scripts/contracts.mjs')
+	})
+
+	it('keeps the ledger from the judge, and gives it to the record with its sentence', () => {
+		const dir = unit(
+			[
+				'1 kept a',
+				'2 kept b',
+				'3 kept c',
+				'4 kept d',
+				'5 kept e',
+				'6 kept f',
+				'7 broken B01-C01',
+				'8 kept g',
+				'9 kept h',
+				'10 kept i',
+				'11 kept j',
+				'12 kept k',
+				'13 kept l',
+			],
+			[claim('B01-C01')],
+		)
+
+		expect(run(join(SCRIPTS, 'strip.sh'), dir, 'B01').status).toBe(0)
+
+		expect(JSON.parse(readFileSync(join(dir, 'blind', 'B01.json'), 'utf8'))).not.toHaveProperty(
+			'ledger',
+		)
+
+		writeFileSync(
+			join(dir, 'sheets', 'judge-B01.json'),
+			JSON.stringify({
+				scopes: ['B01'],
+				findings: [finding('B01-C01', 'independent')],
+				groups: [],
+				steps: [],
+				questions: [],
+				ruledOut: [],
+				leads: [],
+			}),
+		)
+
+		expect(record(dir)).toContain(
+			'| B01-7 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
+		)
 	})
 })
 
