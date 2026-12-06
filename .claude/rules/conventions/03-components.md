@@ -93,8 +93,8 @@ Thus a frame can show half a page.
 In the apps, `AppProviders` puts an empty `template` mark at the end of the shell.
 A `link` with `rel="expect"` and `blocking="render"` in the head names that mark.
 The browser holds the first paint until it parses the mark.
-A browser without support for the link paints as before.
-A Suspense boundary streams after the shell, as before.
+A browser without support for the link can paint a part of the shell.
+A Suspense boundary streams its content after the shell.
 
 A setting that the reader stored is the one exception, because it changes the root element of each page.
 The theme, the density, the motion, and the sidebar are such settings.
@@ -107,9 +107,9 @@ Thus no page has a script for the paint, and a `dark` variant follows the OS whi
 `next dev` has no such layer, so there the settings apply at hydration.
 In JS, the server render and the hydration render read the default of a stored setting.
 The stored value applies in the render after hydration.
+Thus a reader can put the value in the markup, and the CSS of the root marks shows the setting until then.
 The Motion setting is the one exception, because Motion reads it one time, when an element mounts.
 Its hydration render reads the root mark (`useReducedMotionSetting`), and no reader puts it in the markup.
-Thus a reader can put the value in the markup, and the CSS of the root marks shows the setting until then.
 A context carries the store of a setting, not its value (`ReadableStore` in `utilities/emitter.ts`), so a change renders only the readers.
 The one inline script of the docs recovers a page whose module files fail to load (`StaleBuildScript`).
 It must listen before a module file can fail, so it cannot load as a file.

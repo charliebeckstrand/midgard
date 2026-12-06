@@ -45,7 +45,8 @@ Chat is exempt, and §2.1 to §2.3 govern it.
 3.1 Start from the docs of the area, not from a search of the code.
 For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths.
 For an app or another package, read its README.
-The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
+The sections of [CONVENTIONS.md](CONVENTIONS.md) are rule files in `.claude/rules/conventions/`, which load by file path (CONVENTIONS.md, "Sections").
+Do not read a section file that the task does not reach.
 
 3.2 Get assent to the approach before you start a change of these kinds:
 
@@ -77,9 +78,9 @@ Update the related surface index in `packages/ui/docs` in the same commit ([CONV
 When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
 Correct each sentence that the change makes false.
 
-3.6 When the answer needs more than about ten files that you do not know, delegate the research to subagents, one task each.
+3.6 When the answer needs more than about ten files that you do not know, delegate the research to the `scout` agent, one task each.
 Read a smaller set, or a set that you know, directly.
-A subagent loads this file, but not your context.
+`scout` loads neither this file nor your context, so give it each rule that the task needs.
 Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
@@ -103,18 +104,12 @@ A UI change is one that can alter what a page renders.
 Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
-The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
+Give the check to the [`attester`](.claude/agents/attester.md) agent, or follow its [`attest`](.claude/skills/attest/SKILL.md) skill when you cannot start an agent.
 
-3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
-A local branch can be old, so review the diff against the base on `origin`.
-Run the `code-review` skill at the `high` level with `--max-findings all` on `origin/<base>...HEAD`.
-Then review the diff, the title, and the description against [`.claude/review.md`](.claude/review.md).
-Fix each finding, or reject it under §1.5.
-Write the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
-
-The review is done when no finding is open.
-When a commit after the review changes more than the fixes of its findings, do the review again.
-The `code-review` skill keeps the cap of the last run, so pass `--max-findings default` before a run that is not under this rule.
+3.10 Before you open a pull request, run the [`review`](.claude/skills/review/SKILL.md) skill on the branch.
+Fix or reject each finding under §1.5, and stop when the skill says that the review is done.
+The skill writes the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
+When a commit after the review changes more than the fixes of its findings, run the skill again.
 
 3.11 When the `Claude review` workflow posts a finding that you accept, reply with the reason that §3.10 did not find it.
 When no rule of [`.claude/review.md`](.claude/review.md) covers the finding, propose a rule.
@@ -152,3 +147,4 @@ Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it
 A second failure of the same job is a real failure.
 A failure in a test that the change reaches is real until you find its cause.
 Report each flake, so that it gets a fix of its own ([CONVENTIONS.md](CONVENTIONS.md) §10.11).
+The `triage` agent reads the failed jobs of a run, and gives the class, the cause, and the next step of each.
