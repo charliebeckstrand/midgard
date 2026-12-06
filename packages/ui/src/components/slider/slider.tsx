@@ -241,7 +241,7 @@ export function Slider({
 		if (inputRef.current) writeNativeValue(inputRef.current, String(min + ratio * (max - min)))
 	}
 
-	const pointer = useSliderPress({
+	const { ref: holdRef, ...pointer } = useSliderPress({
 		disabled: controlProps.disabled === true,
 		readOnly: controlProps.readOnly === true,
 		trackRef,
@@ -277,7 +277,7 @@ export function Slider({
 
 	return (
 		<span
-			ref={pointer.ref}
+			ref={holdRef}
 			data-slot="slider-control"
 			data-density={size}
 			data-disabled={dataAttr(controlProps.disabled)}
