@@ -332,11 +332,16 @@ function MotionConfig({
 	return createElement(MotionConfigContext, { value: { ...parent, ...config } }, children)
 }
 
-// A stable no-op, as the real hook's `animate` is stable. A `vi.fn()` here was
+// A stable function, as the real hook's `animate` is stable. A `vi.fn()` here was
 // a new spy on every render, and each one stays in Vitest's worker-wide mock
-// registry, which `clearMocks` walks before every test.
-function useAnimate(): [{ current: null }, (...args: unknown[]) => void] {
-	return [{ current: null }, noop]
+// registry, which `clearMocks` walks before every test. Like the real
+// `animate`, it gives a control, so a caller can set its `speed`.
+function animateNothing(): { speed: number; stop: () => void } {
+	return { speed: 1, stop: noop }
+}
+
+function useAnimate(): [{ current: null }, (...args: unknown[]) => { speed: number }] {
+	return [{ current: null }, animateNothing]
 }
 
 // The real motion values, so a value an animation drives reaches what reads it,
