@@ -106,6 +106,16 @@ A run of `ui` that does not pass prints the command that replays it, with its se
 A test that fails only on some runs has a cause.
 Report it, and fix the cause in a change of its own.
 Do not skip the test.
+Prove the fix with a failure count, through the count mode of the [`bencher`](../../agents/bencher.md) agent.
+The count runs the test on the base and on the fix in interleaved pairs.
+The two sides get the same load, such as one busy loop for each core.
+The fix is `fixed` when the base fails 5 times or more and the fix fails 0 times.
+It is `not fixed` when the base fails 5 times or more and the fix fails one time or more, because a fix removes the cause.
+A change is `regressed` when it fails 5 times or more and the base fails 0 times.
+Any other count is `none`: it proves nothing, so make the load heavier or run more pairs.
+When a change does nothing, each of the k failures of a count can be on either side with the same chance.
+All k are then on the base with a chance of C(N, k) / C(2N, k) for N pairs, which is at most 1 in 2^k.
+Thus a change that does nothing gets `fixed` at most 1 time in 32.
 Re-run a failed job only as [`ci.md`](../../skills/workflow/ci.md) §1 of the `workflow` skill says.
 
 10.12 Each case in `ui` makes at least one assertion at run time.
