@@ -66,6 +66,8 @@ Report each Important finding.
 
 3.1 The description of a pull request ends with a `## Review` section.
 The `review` skill writes it from the record of its rounds (`workflow` §5).
+When the change has no behavior, the author can skip the skill (`workflow` §5.1).
+Then the author writes the section, and its `Not verified` part names the skip.
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
@@ -88,3 +90,4 @@ When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
+A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.1, so it is a finding.
