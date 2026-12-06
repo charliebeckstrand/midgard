@@ -9,7 +9,7 @@ description: |
 model: opus
 effort: high
 maxTurns: 150
-tools: Read, Grep, Glob, Write
+tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
@@ -237,6 +237,9 @@ Each other call writes only these parts of it:
 
 5.1 Never write a step that changes `CLAUDE.md`, `CONVENTIONS.md`, `STE.md`, or another rule document.
 A fix to a TSDoc sentence or a comment is a code change, and a step can make it.
+
+5.2 Use Bash only to read and search: `git grep`, `rg`, `grep`, `find`, `ls`, `wc`, `sed -n`, `git log`, and `git show`.
+Some sessions have no Grep or Glob tool, and Bash then does the search.
 
 ---
 

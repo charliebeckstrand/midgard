@@ -9,7 +9,7 @@ description: |
 model: opus
 effort: high
 maxTurns: 150
-tools: Read, Grep, Glob, Write
+tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
@@ -62,6 +62,8 @@ Issue the reads in parallel batches of eight to twelve calls in one turn, becaus
 Never read the same lines twice.
 Find the test names of a test file before you read it, and read a test body only when a claim quotes it.
 Count the files that you read, and name each file that did not open.
+Use Bash only to read and search: `git grep`, `rg`, `grep`, `find`, `ls`, `wc`, `sed -n`, `git log`, and `git show`.
+Some sessions have no Grep or Glob tool, and Bash then does the search.
 
 3.2 Read past the list when a mechanism needs it: an import, a hook two hops out, or a dependency under `node_modules`.
 The read has no limit, but each claim anchors to a file in the list.
