@@ -69,7 +69,8 @@ When the contract changes, update that file in asgard.
 
 3.4 When the answer needs more than about ten files that you do not know, delegate the research to the [`scout`](.claude/agents/scout.md) agent, one task each.
 Read a smaller set, or a set that you know, directly.
-`scout` reads neither this file nor your context, so give it the question, the form of the answer, the paths, and each rule that the task needs.
+`scout` reads neither this file nor your context.
+Give it the question, the form of the answer, the paths, and each rule that the task needs.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
 
