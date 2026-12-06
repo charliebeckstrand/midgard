@@ -10,7 +10,10 @@ import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
  */
 describe('the intent of a finger', () => {
 	const intent = (to: { x: number; y: number }, orientation: 'horizontal' | 'vertical') =>
-		createAxisGate({ clientX: 100, clientY: 100, pointerType: 'touch' }, orientation).read(to)
+		createAxisGate(
+			{ clientX: 100, clientY: 100, pointerId: 1, pointerType: 'touch' },
+			orientation,
+		).read(to)
 
 	it('is a press inside the slop of a tap', () => {
 		expect(intent({ x: 100 + TOUCH_TAP_THRESHOLD, y: 100 }, 'horizontal')).toBe('press')
@@ -40,7 +43,7 @@ describe('the intent of a finger', () => {
  * mouse does not scroll the page, so it drags at once.
  */
 describe('createAxisGate', () => {
-	const at = (pointerType: string) => ({ clientX: 100, clientY: 100, pointerType })
+	const at = (pointerType: string) => ({ clientX: 100, clientY: 100, pointerId: 1, pointerType })
 
 	it('holds the first verdict of a finger, so a drag that turns stays a drag', () => {
 		const gate = createAxisGate(at('touch'), 'horizontal')
