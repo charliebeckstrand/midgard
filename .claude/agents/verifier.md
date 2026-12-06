@@ -1,9 +1,9 @@
 ---
 name: verifier
 description: |
-  Judges the claims of a bug audit. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
+  Judges the claims of a bug audit, and the Important findings of a review. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
 
-  USE WHEN: the `/bug-audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, and an output path.
+  USE WHEN: the `/bug-audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, and an output path. The `review` skill makes judge calls only.
 
   DO NOT USE FOR: a new claim, the record, or a fix. `sweeper` raises claims, the caller writes the record, and a fix session fixes.
 model: opus
@@ -96,6 +96,13 @@ Never widen the read to find prior art.
 
 9. Name each question that the reader must settle before a step can run, with its axes, what each answer changes, and a recommended answer with one sentence of reason.
    Do not write a step for each answer.
+
+In a judge call of the `review` skill, the scope id starts with `R`.
+Do steps 1 to 6 only, and write only `scopes`, `findings`, `ruledOut`, and `leads`, with `group` set to `independent`.
+The caller also gives the base ref and the title and description of the change.
+A TSDoc sentence, a comment, or a test that the diff adds or changes is under review, so it does not show intent.
+The intent of a change comes from the title, the description, and the code at the base.
+Read the base with `git diff <base>...HEAD -- <path>` and `git show <base>:<path>`, the only history commands of this call.
 
 3.2 Quote each line that you rely on as `path:line` plus its literal text.
 A citation that you did not quote from the file that you opened is not a citation.
