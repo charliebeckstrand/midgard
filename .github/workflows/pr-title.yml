@@ -5,6 +5,9 @@ name: PR title
 # `commit-msg` hook never sees it. A workflow of its own, not a step in
 # ci.yml's `gate`, because a retitle fires `edited`, and a full gate run on
 # every edit of the body buys nothing.
+#
+# The `review-section` job checks the description in the same way: a body edit
+# fires `edited` too.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -33,3 +36,25 @@ jobs:
       - run: printf '%s\n' "$TITLE" | pnpm exec commitlint
         env:
           TITLE: ${{ github.event.pull_request.title }}
+
+  # The `review` skill writes a `## Review` section at the end of the
+  # description before the pull request opens (CLAUDE.md §3.10, and
+  # `.claude/review.md` §3). This job fails when the body has no line
+  # `## Review`, so the CI review does not report a missing section.
+  # Renovate and Dependabot open pull requests as bots and run no review, so
+  # the `if` skips them.
+  review-section:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The body goes through the environment. An inline expression would
+      # splice untrusted text into the script. GitHub can store the body with
+      # CRLF line ends.
+      - run: |
+          if ! printf '%s\n' "$BODY" | tr -d '\r' | grep -qE '^## Review[[:space:]]*$'; then
+            echo "::error::The description has no line '## Review'. Run the review skill, and add its section (CLAUDE.md §3.10)."
+            exit 1
+          fi
+        env:
+          BODY: ${{ github.event.pull_request.body }}

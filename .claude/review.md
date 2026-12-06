@@ -87,4 +87,4 @@ It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
-A description with no `## Review` section breaks CLAUDE.md §3.10, so it is a finding (§2.1).
+The `review-section` check of the `PR title` workflow fails when the description has no `## Review` section, so the review does not report it.

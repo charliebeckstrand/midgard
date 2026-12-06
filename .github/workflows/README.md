@@ -68,6 +68,8 @@ The `ci-ok` job needs each other job of CI, except `coverage` and `coverage-uplo
 The coverage is a report, so the check does not wait for the merge and the upload.
 The two jobs continue on an error, so a fault in them cannot stop a deploy either.
 A merge requires `ci-ok` and the `commitlint` check of the `PR title` workflow (`pr-title.yml`).
+The `PR title` workflow also has a `review-section` check, which fails when the description of a pull request that a person opens has no `## Review` section.
+A merge does not require it.
 Thus a new CI job goes in the `needs` of `ci-ok`.
 The ruleset of `main` does not require a branch that is up to date with its base (`strict_required_status_checks_policy` is false).
 
@@ -95,7 +97,9 @@ A comment of a collaborator that starts with `@claude review` also starts a revi
 A pull request from a fork gets no review, and the job passes with a notice.
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
-It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`CLAUDE.md`](../../CLAUDE.md) §3.10).
+It runs one round of the [`review`](../../.claude/skills/review/SKILL.md) skill, the same skill that a session runs before a pull request opens ([`CLAUDE.md`](../../CLAUDE.md) §3.10).
+The `reviewer` agent finds by the rules of [`.claude/review.md`](../../.claude/review.md), and the `verifier` agent judges each Important finding blind.
+The workflow posts only the findings that the verifier does not refute.
 
 ## Behaviors that surprise
 
