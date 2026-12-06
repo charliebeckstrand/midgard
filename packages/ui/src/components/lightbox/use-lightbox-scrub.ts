@@ -2,6 +2,8 @@
 
 import { type PointerEvent, type RefObject, useCallback, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
+import { axisIntent } from '../../primitives/touch/touch-axis-intent'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -32,6 +34,8 @@ export type LightboxScrub = {
 /** A press on the row of thumbnails, from the first contact to the lift. */
 type ScrubPress = {
 	id: number
+	/** Whether a mouse presses. A mouse does not pan, so its press waits for a drag along the line. */
+	mouse: boolean
 	x: number
 	y: number
 	/**
@@ -40,7 +44,7 @@ type ScrubPress = {
 	 * client px. The scrub reads them once, when it starts. A scroll of the row
 	 * moves the content and not the box, so the centers stay true through a
 	 * scroll that runs, such as the one of the last scrub or of a wheel. `null`
-	 * until the press travels past the threshold.
+	 * until the press drags along the line.
 	 */
 	layout: { centers: number[]; start: number; end: number } | null
 	/** The place of the thumbnail that the scrub showed last. */
@@ -67,12 +71,20 @@ function nearest(centers: readonly number[], x: number): number {
 }
 
 /**
- * Lets a press scrub the row of thumbnails of a lightbox: a press that travels
- * past the threshold shows the photo of each thumbnail that the pointer comes
- * to, at once. The thumbnail is the one nearest to the pointer along the line.
+ * Lets a press scrub the row of thumbnails of a lightbox: a press that drags
+ * along the line shows the photo of each thumbnail that the pointer comes to,
+ * at once. The thumbnail is the one nearest to the pointer along the line.
  * A pointer past the end of the row stays at that end, so the scrub shows only
  * a thumbnail that the reader can see. A press that does not travel stays the
  * press of its thumbnail.
+ *
+ * The scrub follows the one-axis touch rule. The row keeps the pans along the
+ * block axis (`hannou.drag.horizontal`), and a press starts a scrub only when
+ * `axisIntent` gives a drag along the line. A finger or a pen keeps the slop
+ * of a tap, so that the browser decides first, and a mouse keeps the
+ * threshold of a swipe. A finger or a pen that moves more across the line
+ * pans, so the press ends. A mouse does not pan, so its press waits for a
+ * move along the line.
  *
  * The scrub reads the layout of the row once, when it starts, and the row does
  * not scroll to the current thumbnail while it runs. A thumbnail thus stays
@@ -80,7 +92,7 @@ function nearest(centers: readonly number[], x: number): number {
  * wheel, can move the row, and the scrub reads that scroll on each move. When the scrub ends, `onEnd` can scroll the row to the current
  * thumbnail.
  *
- * Once the press travels, the row captures its pointer, so the scrub follows
+ * Once the scrub starts, the row captures its pointer, so the scrub follows
  * the pointer off the row, and the lift is not the click of a thumbnail. A
  * press ends at its lift, at a cancel, at a loss of the capture, and at a move
  * with no button down. The page holds the cursor of a thumbnail while the
@@ -109,16 +121,23 @@ export function useLightboxScrub(
 		if (current.layout) onEnd()
 	}
 
-	// Reads the layout and captures the pointer. It returns `false` while the
-	// press stays inside the threshold.
+	// Reads the layout and captures the pointer once the press drags along the
+	// line. It returns `false` until then.
 	const begin = (current: ScrubPress, event: PointerEvent<HTMLElement>): boolean => {
 		const row = rowRef.current
 
 		if (!row) return false
 
-		if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < SWIPE_THRESHOLD) {
-			return false
-		}
+		const intent = axisIntent(
+			current,
+			{ x: event.clientX, y: event.clientY },
+			'horizontal',
+			current.mouse ? SWIPE_THRESHOLD : TOUCH_TAP_THRESHOLD,
+		)
+
+		if (intent === 'pan' && !current.mouse) end(current.id)
+
+		if (intent !== 'drag') return false
 
 		const box = row.getBoundingClientRect()
 
@@ -174,6 +193,7 @@ export function useLightboxScrub(
 
 				press.current = {
 					id: event.pointerId,
+					mouse: event.pointerType === 'mouse',
 					x: event.clientX,
 					y: event.clientY,
 					layout: null,

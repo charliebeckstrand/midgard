@@ -16,21 +16,28 @@ import {
 	type PointerEvent,
 	type ReactNode,
 	useEffect,
+	useRef,
 	useState,
 } from 'react'
 import { Text } from '../../../../components/text'
 import { cn } from '../../../../core/cn'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/context'
+import { type AxisIntent, axisIntent } from '../../../../primitives/touch/touch-axis-intent'
 import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { clamp } from '../../../../utilities/clamp'
 import { binIndex, quantileBinIndex } from '../../../../utilities/color-scale'
 import { holdTextSelection } from '../../../../utilities/hold-text-selection'
 import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
-import { isPrimaryPress } from '../../../../utilities/primary-press'
+import { createPressOwner, isPrimaryPress } from '../../../../utilities/primary-press'
 import { chartMessages } from '../chart-messages'
 import type { LegendBandBreakpoint } from './band'
+
+/** The axis that a bar runs along, by its drawn box: a vertical bar is taller than it is wide. */
+function drawnAxis(rect: DOMRect): Orientation {
+	return rect.width >= rect.height ? 'horizontal' : 'vertical'
+}
 
 /**
  * The classes of each part of the bar, for each layout. A `flat` bar lies
@@ -50,7 +57,7 @@ const LAYOUT = {
 	flat: {
 		box: 'flex justify-center',
 		bar: 'w-40 flex-col',
-		track: 'h-5 w-full touch-pan-y',
+		track: ['h-5 w-full', ...k.drag.flat],
 		ramp: 'bg-[linear-gradient(to_right,var(--range-ramp))]',
 		labels: 'flex-row',
 		value: 'top-0 start-[calc(var(--range-probe)*100%)] -translate-x-1/2',
@@ -61,7 +68,7 @@ const LAYOUT = {
 	sm: {
 		box: 'flex justify-center @sm:shrink-0',
 		bar: 'w-40 flex-col @sm:h-40 @sm:w-auto @sm:flex-row',
-		track: 'h-5 w-full touch-pan-y @sm:h-auto @sm:w-5 @sm:[touch-action:pan-x]',
+		track: ['h-5 w-full @sm:h-auto @sm:w-5', ...k.drag.sm],
 		ramp: 'bg-[linear-gradient(to_right,var(--range-ramp))] @sm:bg-[linear-gradient(to_top,var(--range-ramp))]',
 		labels: 'flex-row @sm:flex-col-reverse',
 		value:
@@ -74,7 +81,7 @@ const LAYOUT = {
 	lg: {
 		box: 'flex justify-center @lg:shrink-0',
 		bar: 'w-40 flex-col @lg:h-40 @lg:w-auto @lg:flex-row',
-		track: 'h-5 w-full touch-pan-y @lg:h-auto @lg:w-5 @lg:[touch-action:pan-x]',
+		track: ['h-5 w-full @lg:h-auto @lg:w-5', ...k.drag.lg],
 		ramp: 'bg-[linear-gradient(to_right,var(--range-ramp))] @lg:bg-[linear-gradient(to_top,var(--range-ramp))]',
 		labels: 'flex-row @lg:flex-col-reverse',
 		value:
@@ -378,7 +385,14 @@ function probeFraction(value: number, [min, max]: [number, number]): number {
 /** Props for {@link RangeTrack}. @internal */
 type RangeTrackProps = Pick<
 	DOMAttributes<HTMLDivElement>,
-	'onPointerDown' | 'onPointerMove' | 'onPointerLeave' | 'onFocus' | 'onBlur' | 'onKeyDown'
+	| 'onPointerDown'
+	| 'onPointerMove'
+	| 'onPointerUp'
+	| 'onPointerCancel'
+	| 'onPointerLeave'
+	| 'onFocus'
+	| 'onBlur'
+	| 'onKeyDown'
 > & {
 	/** The host's `data-slot` prefix: the track, marker, and value key off it. */
 	slot: string
@@ -408,8 +422,10 @@ type RangeTrackProps = Pick<
  * therefore reads either way.
  *
  * A touch scrubs the bar. The press reads the value under the finger, and a
- * drag along the bar reads on. A drag across the bar scrolls the page. A hold
- * on the bar opens no context menu, because the finger reads the scale there.
+ * drag along the bar reads on. A drag across the bar scrolls the page, and the
+ * reading ends. The bar follows the one-axis touch rule (`k.drag` and
+ * `axisIntent`). A hold on the bar opens no context menu, because the finger
+ * reads the scale there.
  *
  * @internal
  */
@@ -576,11 +592,57 @@ export function RangeLegend({
 		const rect = event.currentTarget.getBoundingClientRect()
 
 		const fraction =
-			rect.width >= rect.height
+			drawnAxis(rect) === 'horizontal'
 				? (event.clientX - rect.left) / rect.width
 				: 1 - (event.clientY - rect.top) / rect.height
 
 		readValue(min + fraction * span)
+	}
+
+	// The finger or the pen that presses the bar. While it holds the press, the
+	// bar reads the events of no other pointer, such as the touch of a palm.
+	const [owner] = useState(createPressOwner)
+
+	// Where the press of the owner started, and its intent (`axisIntent`) once it has one.
+	const pressRef = useRef<{ x: number; y: number; intent: AxisIntent } | null>(null)
+
+	// A pointer that leaves the bar clears the reading, unless the keyboard owns it.
+	// A keyboard user owns the probe while the track shows its ring; a pointer
+	// passing off the bar must not wipe their marker, emphasis, and
+	// aria-valuenow. A real blur still clears it (onBlur).
+	const clearPointer = (bar: HTMLElement) => {
+		if (!bar.matches(':focus-visible')) clear()
+	}
+
+	// Whether a move reads the bar. A move of a mouse reads at once, and so does
+	// the hover of a pen. A press of a finger or a pen reads on only once
+	// `axisIntent` gives a drag along the bar. A move across the bar is the pan
+	// of the page, so the reading ends, and the press reads nothing more.
+	const movesRead = (event: PointerEvent<HTMLDivElement>): boolean => {
+		const press = pressRef.current
+
+		if (!owner.held() || press === null) return true
+
+		if (!owner.owns(event)) return false
+
+		if (press.intent === 'press') {
+			const axis = drawnAxis(event.currentTarget.getBoundingClientRect())
+
+			press.intent = axisIntent(press, { x: event.clientX, y: event.clientY }, axis)
+
+			if (press.intent === 'pan') clearPointer(event.currentTarget)
+		}
+
+		return press.intent === 'drag'
+	}
+
+	// Ends the press of the owner, at its lift, its cancel, or its leave.
+	const endPress = (event: PointerEvent<HTMLDivElement>) => {
+		if (!owner.owns(event)) return
+
+		owner.release()
+
+		pressRef.current = null
 	}
 
 	// Arrow keys walk whole classes off the shared {@link rangeKeyValue}: both
@@ -637,19 +699,31 @@ export function RangeLegend({
 					onPointerDown={(event) => {
 						if (!isPrimaryPress(event)) return
 
+						if (event.pointerType !== 'mouse') {
+							if (!owner.claim(event)) return
+
+							pressRef.current = { x: event.clientX, y: event.clientY, intent: 'press' }
+						}
+
 						holdTextSelection(event)
 
 						track(event)
 					}}
-					onPointerMove={track}
+					onPointerMove={(event) => {
+						if (movesRead(event)) track(event)
+					}}
+					onPointerUp={endPress}
+					onPointerCancel={endPress}
 					// The keyboard side rides `:focus-visible`, the same gate as the ring. A
 					// click, or a tab that comes back, focuses the track with no ring, so
 					// it reads nothing and keeps nothing.
 					onPointerLeave={(event) => {
-						// A keyboard user owns the probe while the track shows its ring; a
-						// pointer passing off the bar must not wipe their marker, emphasis,
-						// and aria-valuenow. A real blur still clears it (onBlur).
-						if (!event.currentTarget.matches(':focus-visible')) clear()
+						// Another pointer leaves the bar while the owner reads it.
+						if (owner.held() && !owner.owns(event)) return
+
+						endPress(event)
+
+						clearPointer(event.currentTarget)
 					}}
 					onFocus={(event) => {
 						if (event.currentTarget.matches(':focus-visible')) readValue(probe ?? min)

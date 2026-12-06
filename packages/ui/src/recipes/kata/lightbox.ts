@@ -1,8 +1,9 @@
 import { defineKata } from '../../core/recipe'
-import { dan, kasane, narabi, omote, sen, ugoki } from '../kiso'
+import { dan, hannou, kasane, narabi, omote, sen, ugoki } from '../kiso'
 
 const { rounded, travel } = kasane
 const { flex } = narabi
+const { drag } = hannou
 const { focus, ring } = sen
 const { rail, scrollbar } = omote
 const { duration, ease } = ugoki
@@ -175,10 +176,12 @@ export const k = defineKata(
 					...ring.line[1].outset,
 				],
 				/**
-				 * A pill that a swipe moves the photos from. It takes each touch, so the
-				 * browser does not pan the page.
+				 * A pill that a swipe along the line moves the photos from. It takes the
+				 * touch rule of each surface that a finger drags along one axis
+				 * (`hannou.drag.horizontal`). The modal overlay of the viewer takes each
+				 * pan of the page, so no swipe on the pill pans.
 				 */
-				swipe: { true: 'touch-none select-none', false: '' },
+				swipe: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
 			/**
 			 * The row of thumbnails that `thumbnails` shows in place of the pill. It has
@@ -197,10 +200,13 @@ export const k = defineKata(
 					...scrollbar.hidden,
 				],
 				/**
-				 * A row that a press scrubs. It takes each touch, so the browser does not
-				 * pan the row or the page, and a wheel still scrolls it.
+				 * A row that a press scrubs along the line. It keeps only the pans along
+				 * the block axis (`hannou.drag.horizontal`), so a finger does not pan the
+				 * row along the line, and a wheel still scrolls it. The row is a scroll
+				 * container, so the overlay does not take its pans. The scroll lock of
+				 * the overlay keeps a pan across the row off the page.
 				 */
-				scrub: { true: 'touch-none select-none', false: '' },
+				scrub: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
 			thumbnail: {
 				/**

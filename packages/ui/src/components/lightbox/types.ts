@@ -51,8 +51,9 @@ export type LightboxControlsOptions = {
 	 * Lets a swipe along the pill of the controls step, as a swipe on the photo
 	 * does. The photos follow the finger, so the reader sees the photo that the
 	 * swipe goes to before the lift. A press on a step button that does not
-	 * travel stays a press of the button. It has no effect with `thumbnails`,
-	 * because the row of thumbnails scrolls.
+	 * travel stays a press of the button, and a swipe across the pill steps
+	 * nothing. It has no effect with `thumbnails`, because the row of
+	 * thumbnails scrolls.
 	 * @defaultValue true
 	 */
 	swipe?: boolean
@@ -78,8 +79,9 @@ export type LightboxThumbnailsOptions = {
 	 * while the scrub runs, and it scrolls that thumbnail to its center when
 	 * the scrub ends. A wheel still scrolls the row during a scrub. A
 	 * press that does not travel stays a press of its thumbnail. The row then
-	 * takes each touch, so a finger scrubs it and does not scroll it. Set it to
-	 * `false` to let a finger scroll the row.
+	 * keeps only the pans across the line, so a finger scrubs it and does not
+	 * scroll it, and a swipe across the row scrubs nothing. Set it to `false` to
+	 * let a finger scroll the row.
 	 * @defaultValue true
 	 */
 	scrub?: boolean

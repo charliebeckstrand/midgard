@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui/core'
 import { MotionRoot } from 'ui/primitives/motion'
+import { hannou } from '../../../recipes/kiso/index.ts'
 import { scrollToEntry } from './body.ts'
 import {
 	getEntries,
@@ -143,8 +144,13 @@ export function IndexRail({
 					data-slot="index-rail-track"
 					// The press area reaches 0.5rem past each side of the track: the gap to
 					// the body and the rest of the sidebar to its edge. The track is 1.75rem
-					// wide, so the area is 2.75rem (44 px), the size of a touch target.
-					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
+					// wide, so the area is 2.75rem (44 px), the size of a touch target. A finger
+					// slides along the rail, so the track keeps the pans along the inline axis
+					// (`hannou.drag.vertical`).
+					className={cn(
+						'relative flex min-h-0 cursor-pointer select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2',
+						hannou.drag.vertical,
+					)}
 					{...handlers}
 				>
 					{/* The dots and the letters of each section animate with Motion. */}
