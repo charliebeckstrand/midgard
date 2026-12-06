@@ -45,6 +45,13 @@ export function axisIntent(
 	return along > across ? 'drag' : 'pan'
 }
 
+/**
+ * Whether a gate started a drag of the touch that is down. The touch starts
+ * on an element that took {@link holdTouchScroll}, and that element clears it
+ * at the next touch.
+ */
+let touchDrags = false
+
 /** A point in client px. @internal */
 export type AxisPoint = { x: number; y: number }
 
@@ -81,7 +88,8 @@ export type AxisGate = {
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
  * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
- * a drag at once.
+ * a drag at once. The drag of a finger or a pen holds the page still until the
+ * touch ends, on a surface that takes {@link holdTouchScroll}.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
@@ -113,7 +121,54 @@ export function createAxisGate(
 
 			verdict = intent
 
+			// A drag of a finger or a pen holds the page still until the touch ends.
+			if (verdict === 'drag' && pointer !== 'mouse') touchDrags = true
+
 			return verdict
 		},
+	}
+}
+
+/**
+ * Holds the page still while a drag along one axis runs: the ref callback of
+ * each surface that reads its press through {@link createAxisGate}.
+ *
+ * `hannou.drag` gives a swipe along the other axis to the page only at the
+ * start of a touch. WebKit on iOS can still scroll the page along that axis
+ * after a drag has started, while the drag follows the finger. A canceled
+ * `touchmove` scrolls nothing in each engine, so the element cancels each
+ * move of a touch whose drag a gate started. A move before the drag starts,
+ * and each move of a pan, still scrolls the page.
+ *
+ * The listener is native and not passive, because React attaches its touch
+ * listeners as passive, and a passive listener cannot cancel. The ref adds it,
+ * so it is on the element before the finger lands. A browser decides at the
+ * start of a touch whether a listener can cancel its scroll, and a listener
+ * that it adds later cannot.
+ *
+ * @param element - The surface, or `null` when it leaves the page.
+ * @returns The cleanup that removes the listeners.
+ * @internal
+ */
+export function holdTouchScroll(element: HTMLElement | null) {
+	if (!element) return
+
+	// A new touch has no drag yet. A second finger keeps the drag of the first.
+	function onTouchStart(event: TouchEvent) {
+		if (event.touches.length === 1) touchDrags = false
+	}
+
+	function onTouchMove(event: TouchEvent) {
+		if (touchDrags && event.cancelable) event.preventDefault()
+	}
+
+	element.addEventListener('touchstart', onTouchStart, { passive: true })
+
+	element.addEventListener('touchmove', onTouchMove, { passive: false })
+
+	return () => {
+		element.removeEventListener('touchstart', onTouchStart)
+
+		element.removeEventListener('touchmove', onTouchMove)
 	}
 }

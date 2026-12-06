@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui/core'
 import { MotionRoot } from 'ui/primitives/motion'
+import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
 import { hannou } from '../../../recipes/kiso/index.ts'
 import { scrollToEntry } from './body.ts'
 import {
@@ -141,6 +142,7 @@ export function IndexRail({
 		>
 			{entries.length > 0 && (
 				<div
+					ref={holdTouchScroll}
 					data-slot="index-rail-track"
 					// The press area reaches 0.5rem past each side of the track: the gap to
 					// the body and the rest of the sidebar to its edge. The track is 1.75rem

@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -7,6 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { Splitter } from '../../primitives/splitter/splitter'
+import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { k } from '../../recipes/kata/resizable'
 import { useResizable, useResizableIndex } from './context'
 import { pairRange } from './use-resizable-panel'
@@ -61,6 +63,7 @@ const PAGE_STEP = 10
  * splitter.
  */
 export function ResizableHandle({
+	ref,
 	'aria-label': ariaLabel,
 	className,
 	onPointerDown,
@@ -84,9 +87,13 @@ export function ResizableHandle({
 
 	const isDragging = dragging === handleIndex
 
+	// A finger that drags the handle holds the page still.
+	const setRef = useComposedRefs(ref, holdTouchScroll)
+
 	return (
 		<Splitter
 			{...props}
+			ref={setRef}
 			label={ariaLabel ?? intl.formatMessage(messages.label)}
 			// A separator's orientation is its own, not the group's flex axis: the
 			// handle between side-by-side panels is a vertical bar.

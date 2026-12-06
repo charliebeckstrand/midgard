@@ -1,12 +1,17 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import { type AxisGate, createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import {
+	type AxisGate,
+	createAxisGate,
+	holdTouchScroll,
+} from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { clamp } from '../../utilities/clamp'
@@ -92,6 +97,9 @@ export function PdfViewerRailHandle({
 	const [press] = useState(createPressOwner)
 
 	const ref = useRef<HTMLHRElement>(null)
+
+	// A finger that drags the handle holds the page still.
+	const setRef = useComposedRefs(ref, holdTouchScroll)
 
 	// Whether the last press moved past a tap. The second press of a double-click
 	// can drag, and the drag must stay, so a double-click after it resets nothing.
@@ -191,7 +199,7 @@ export function PdfViewerRailHandle({
 
 	return (
 		<Splitter
-			ref={ref}
+			ref={setRef}
 			data-slot="pdf-viewer-rail-handle"
 			data-dragging={dataAttr(dragging)}
 			label={intl.formatMessage(pdfViewerMessages.resizeThumbnails)}

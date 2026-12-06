@@ -27,6 +27,7 @@ import {
 	type AxisGate,
 	type AxisIntent,
 	createAxisGate,
+	holdTouchScroll,
 } from '../../../../primitives/touch/touch-axis-intent'
 import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
@@ -460,6 +461,7 @@ function RangeTrack({
 	return (
 		<div
 			{...handlers}
+			ref={holdTouchScroll}
 			data-slot={`${slot}-track`}
 			role="slider"
 			tabIndex={0}

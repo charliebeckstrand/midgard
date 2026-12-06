@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type FocusEvent, useMemo, useRef } from 'react'
 import { ariaAttr } from '../../../core/aria-attr'
 import { cn } from '../../../core/cn'
@@ -9,6 +10,7 @@ import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../../primitives/form/use-form-value'
 import { useIntl } from '../../../primitives/intl/context'
 import { defineMessages } from '../../../primitives/intl/intl-messages'
+import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent'
 import { k, type RangeSliderVariants } from '../../../recipes/kata/slider-range'
 import { invalidAttrs } from '../../../utilities/invalid-attrs'
 import { pct } from '../../../utilities/pct'
@@ -371,10 +373,12 @@ export function RangeSlider({
 			? { role: 'group', 'aria-label': groupLabel, 'aria-labelledby': groupLabelledBy }
 			: undefined
 
+	const rootRef = useComposedRefs(ref, holdTouchScroll)
+
 	return (
 		<div
 			{...props}
-			ref={ref}
+			ref={rootRef}
 			data-slot="slider-range"
 			{...group}
 			data-density={size}

@@ -23,6 +23,7 @@ import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
+import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
 import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { hannou, sen } from '../../../recipes/kiso/index.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
@@ -802,6 +803,7 @@ export function ExampleFrame(
 								{/* A window splitter across the bottom border of the area, as the
 								    width splitter is across the end border. */}
 								<Splitter
+									ref={holdTouchScroll}
 									data-slot="example-resize-height"
 									label={intl.formatMessage(messages.resizeHeight)}
 									orientation="horizontal"
@@ -833,6 +835,7 @@ export function ExampleFrame(
 				    (WCAG 2.1.1). It comes after the box, so the Tab order reaches it
 				    after the content that it sizes. */}
 				<Splitter
+					ref={holdTouchScroll}
 					data-slot="example-resize"
 					label={intl.formatMessage(messages.resizeWidth)}
 					orientation="vertical"
