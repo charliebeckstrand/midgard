@@ -146,6 +146,29 @@ describe('holdTouchScroll', () => {
 		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
 	})
 
+	it('records no drag while no surface holds the page, as on the Lightbox', () => {
+		const thumb = document.createElement('span')
+
+		document.body.append(thumb)
+
+		const press = { clientX: 100, clientY: 100, pointerId: 1, pointerType: 'touch', target: thumb }
+
+		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
+
+		thumb.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }))
+
+		// A surface mounts around the element later. Two fingers keep any drag on it.
+		const surface = document.createElement('div')
+
+		surface.append(thumb)
+
+		document.body.append(surface)
+
+		release = holdTouchScroll(surface)
+
+		expect(touch(thumb, 'touchmove', 2).defaultPrevented).toBe(false)
+	})
+
 	it('removes its listeners when the surface leaves the page', () => {
 		const { thumb, press } = makeSurface()
 
