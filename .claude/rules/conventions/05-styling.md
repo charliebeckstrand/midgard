@@ -39,8 +39,10 @@ The X close of a panel header comes from its `closable` prop.
 A state change on a resting element, such as a disabled dim, takes effect at once (`hannou.disabled`).
 A part that eases in or out can fade its opacity, such as a veil that shows on a hover.
 Do not add `will-change` to a resting element to keep a fade.
-A layer whose opacity a gesture sets on each frame can take `will-change`, as the dim of `Lightbox` does.
-`resting-fade-boundary.test.ts` holds the rule, and it lists each file whose part eases in or out, with the reason.
+An opacity that a gesture sets on each frame is not a transition, so its layer can take `will-change`.
+An example is the swipe-to-close dim of `Lightbox`.
+`resting-fade-boundary.test.ts` holds the rule in `ui`.
+It lists each file whose opacity transition is on a part that eases in or out, with the reason.
 
 5.15 A component does not calculate contrast at run time to choose a color.
 It takes a fixed look whose contrast holds for each input, such as a white mark with a black outline.
