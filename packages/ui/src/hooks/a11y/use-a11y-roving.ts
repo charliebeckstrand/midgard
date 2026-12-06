@@ -87,7 +87,9 @@ export function queryItems(container: HTMLElement | null, selector: string): HTM
 /**
  * The items that a key can reach: each `selector` match inside `container`
  * that is not `inert` and has no `inert` ancestor. An `m` element is such an
- * ancestor while it exits.
+ * ancestor while it exits. In focus mode, an item that is not rendered is not
+ * reachable either, such as an item in a `display: none` part. Such an item
+ * cannot take the focus, so a move to it would leave the focus where it was.
  *
  * @remarks
  * The caller makes sure that `container` itself has no inert ancestor, so the
@@ -95,8 +97,14 @@ export function queryItems(container: HTMLElement | null, selector: string): HTM
  *
  * @internal
  */
-function reachableItems(container: HTMLElement | null, selector: string): HTMLElement[] {
-	return queryItems(container, `:is(${selector}):not([inert], [inert] *)`)
+function reachableItems(
+	container: HTMLElement | null,
+	selector: string,
+	virtual: boolean,
+): HTMLElement[] {
+	const items = queryItems(container, `:is(${selector}):not([inert], [inert] *)`)
+
+	return virtual ? items : items.filter((item) => item.checkVisibility?.() ?? true)
 }
 
 /**
@@ -745,7 +753,7 @@ function resolveContext(
 	const indexed =
 		config.itemSource && (!virtual || config.activeIndexRef) ? config.itemSource : null
 
-	const items = indexed ? [] : reachableItems(container, itemSelector)
+	const items = indexed ? [] : reachableItems(container, itemSelector, virtual)
 
 	const itemCount = indexed ? indexed.count : items.length
 
