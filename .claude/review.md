@@ -75,12 +75,13 @@ A part with no item holds the word "None".
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do (CLAUDE.md §1.6). Examples are a browser check, a full suite, and an input that the author could not make. |
+| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
 Then it uses the section to extend its review.
 It checks each fix, and it reads each area that a Fixed or a Look again item names.
 It does each Not verified check that its tools permit.
+It does not run a test suite, a build, or another check of the CI, and it does not report that it did not run one, because the CI of the pull request runs these checks.
 
 3.3 The workflow reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
