@@ -469,8 +469,8 @@ describe('useAccordionItem in a custom panel', () => {
 		return open ? <div {...panelProps}>Custom body</div> : null
 	}
 
-	const customTree = (props: TreeProps = {}) => (
-		<Accordion defaultValue="a" {...props}>
+	const customTree = (region?: boolean) => (
+		<Accordion defaultValue="a" region={region}>
 			<AccordionItem value="a">
 				<AccordionTrigger>Toggle</AccordionTrigger>
 				<CustomPanel />
@@ -485,7 +485,7 @@ describe('useAccordionItem in a custom panel', () => {
 	})
 
 	it('gives a custom panel only its id with region={false}', () => {
-		renderUI(customTree({ region: false }))
+		renderUI(customTree(false))
 
 		const panel = screen.getByText('Custom body')
 
