@@ -3,7 +3,7 @@ name: bencher
 description: |
   Compares a base build and a change build on one metric by the noise rule or the count rule of the repository, and returns a verdict with its samples.
 
-  USE WHEN: a session must prove that a change moves a time or a size, or that a flake fix stops a test that fails on some runs. Examples are a bench row, a test run, a build, a bundle or chunk size, a page metric from a probe, and the failures of one test under load. The caller gives the metric, its exact command, the two refs, the pair count, the load of a count, and an output path.
+  USE WHEN: a session must prove that a change moves a time or a size, or that a flake fix stops a flaky test. Examples are a bench row, a test run, a build, a bundle or chunk size, a page metric from a probe, and the failures of one test under load. The caller gives the metric, its exact command, the two refs, the pair count, the load of a count, and an output path.
 
   DO NOT USE FOR: a visible behavior, a profile, the cause of a cost, or a fix. `attester` examines what a page shows, and the caller profiles and fixes.
 model: sonnet
@@ -60,7 +60,7 @@ With 3 pairs, a change that does nothing passes the same-direction test one time
 A count runs 20 pairs when the caller gives none, and never less than 8, so that the base can fail 5 times.
 
 2.5 For a count: the test file, the full name of the test, and the load beside each run.
-The load is K busy loops (`nproc` when the caller gives no K), a list of `VITEST_SEED` values, or both.
+The load is K busy loops (`nproc` when the caller names loops with no K), a list of `VITEST_SEED` values, or both.
 Use only the load that the caller names.
 
 2.6 An output path outside the repository.
@@ -104,6 +104,7 @@ Two scenarios can hold rows with the same name, so key each row by the `fullName
 The unit is the mean ms of a row in one run.
 Read the rows with one `node -e` script over all the reports, not one call for each file.
 For a count, the same report gives the test at `assertionResults[]` by `fullName`, with `status` and `failureMessages`.
+A `fullName` joins the titles with a space, and a red run prints them with ` > `: match the name in each form.
 In the same script, count the first line of each failure message on each side.
 
 3.6 For each pair, the change is `(change - base) / base`.
@@ -119,7 +120,7 @@ Read a log only when its run fails.
 3.8 Before you return, also with `none`, stop the load and remove each worktree that you added: `git worktree remove --force <path>`.
 
 3.9 For a count, start the load after 3.1 and before the warmups.
-Start K busy loops with `sh -c 'while :; do :; done' &` at the priority of the runs, and keep their PIDs.
+When the load has busy loops, start K of them with `sh -c 'while :; do :; done' &` at the priority of the runs, and keep their PIDs.
 With seeds, the two sides of pair n get the seed n of the list, from its start again when the list ends.
 Set `VITEST_SEED`, never `--sequence.seed` (CONVENTIONS §10.12).
 Add a JSON reporter when the command has none, and `--retry=0`.
@@ -134,7 +135,8 @@ Give `none` when you remove 2 pairs or more.
 Start it with this header line: `ref`, `pair`, `scenario`, `row`, `figure`, and `unit`, separated by tabs.
 Then write one line for each row of each run.
 In the `pair` column, write `warmup` for a warmup and `-` for a size.
-For a count, the scenario is the test file, the row is the test, the figure is `1` (fail), `0` (pass), or `error`, and the unit is `fail`.
+For a count, the scenario is the test file, and the row is the test.
+The figure is `1` (fail), `0` (pass), or `error`, and the unit is `fail`.
 Write the first three lines of each failure message, with its ref and pair, to `<out>/failures.txt`.
 For a command that has no scenario or no row, write `-` in that column.
 This file is data for the caller, not a report.
@@ -166,7 +168,7 @@ For a size, give one row with the two measures and the delta in bytes and in per
 
 Base: <b> of <n> runs failed. Change: <c> of <n> runs failed. Pairs removed for an error: <e>.
 Verdict: <fixed, not fixed, regressed, or none>.
-Chance that a change that does nothing gives this count: <the figure of §10.11>.
+Chance that a change that does nothing gives this count: <C(N, b) / C(2N, b) of §10.11 for `fixed`, or `-`>.
 Failure messages: <each first line, with its count on each side>.
 Command: <the command of each side>. Load: <the load, and the result of 3.1>.
 Samples: <out>/samples.tsv
