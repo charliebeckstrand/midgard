@@ -2,7 +2,7 @@
 
 This file is the one rule set of a review of a change.
 The [`reviewer`](agents/reviewer.md) agent applies it.
-The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens (CLAUDE.md §3.10), and the `Claude review` workflow reviews each pull request.
+The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens ([`ship`](skills/ship/SKILL.md) §5), and the `Claude review` workflow reviews each pull request.
 The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change this file for its own review.
 A `pull_request` run reads the workflow file of the pull request, so a pull request that changes the workflow can change its own review.
 
@@ -25,7 +25,7 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 - a bug, a wrong result, or an edge case that fails;
 - a security problem;
 - a regression;
-- a changed behavior with no test that fails without the change (CLAUDE.md §3.4);
+- a changed behavior with no test that fails without the change (`ship` §1.1);
 - a break of a rule in CLAUDE.md, STE.md, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
@@ -56,16 +56,16 @@ Report each Important finding.
 
 2.9 Always check these items:
 
-- Each changed behavior has a test that fails without the change (CLAUDE.md §3.4).
-- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (CLAUDE.md §3.5).
-- No sentence in Markdown, TSDoc, or a comment is false after the change (CLAUDE.md §3.5).
+- Each changed behavior has a test that fails without the change (`ship` §1.1).
+- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`ship` §2.1).
+- No sentence in Markdown, TSDoc, or a comment is false after the change (`ship` §2.2).
 - The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
 - The title and the description agree with the diff.
 
 ## 3. The review section of the description
 
 3.1 The description of a pull request ends with a `## Review` section.
-The `review` skill writes it from the record of its rounds (CLAUDE.md §3.10).
+The `review` skill writes it from the record of its rounds (`ship` §5).
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
@@ -75,7 +75,7 @@ A part with no item holds the word "None".
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do (CLAUDE.md §3.4). Examples are a browser check, a full suite, and an input that the author could not make. |
+| Not verified | A check that the author did not do (CLAUDE.md §1.6). Examples are a browser check, a full suite, and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
 Then it uses the section to extend its review.
@@ -87,4 +87,4 @@ It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
-A description with no `## Review` section breaks CLAUDE.md §3.10, so it is a finding (§2.1).
+A description with no `## Review` section breaks `ship` §5.1, so it is a finding (§2.1).

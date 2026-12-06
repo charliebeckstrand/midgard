@@ -41,7 +41,7 @@ Each of them cites a section here, and none keeps its own copy.
 
 2.3 What Biome, the type check, or Knip catches is not a defect, such as style, names, and format.
 
-2.4 A wish for a test, a document, or a refactor is not a defect, unless a written rule requires it, such as `CLAUDE.md` §3.4 for a changed behavior.
+2.4 A wish for a test, a document, or a refactor is not a defect, unless a written rule requires it, such as `ship` §1.1 for a changed behavior.
 
 2.5 A behavior that an intent source makes deliberate is not a defect.
 An intent source is a TSDoc sentence, a comment, a test, a ruling of the reader, or a convention.

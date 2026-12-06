@@ -1,0 +1,76 @@
+---
+name: ship
+description: Take a change from the first edit to an open draft pull request, and through its CI. Gives the tests, the docs, the commit, the gate, the browser check, the review, and the pull request. Use when you change a file of the repository, and before you report a change as done.
+---
+
+# Ship
+
+Do the steps in order.
+Skip a step that the change does not need, and say in the pull request why a reviewer does not see it.
+Each step names the agent or the skill that holds its detail.
+
+## 1. Test
+
+1.1 When you change behavior, add a test that fails without the change.
+Behavior is each effect that a test can observe, such as a return value, a render, a call, or a log line.
+A change to only comments, types, or Markdown changes no behavior.
+
+1.2 While you edit, run only the tests of the unit that you change: `pnpm -F <package> test <path>`, with the path relative to the package.
+A path such as `src/__tests__/components/badge` selects each test file whose name starts with the name of the unit ([CONVENTIONS.md](../../../CONVENTIONS.md) §10.1).
+A test outside the projects of the `test` script runs through its own script, such as `test:browser <path>` for a browser test.
+
+1.3 Do not run `test:related`, `test:changed`, or `test:boundary` yourself.
+The gate of §3 runs the tests that the change reaches.
+
+## 2. Docs
+
+2.1 When you change a public `ui` export, update its TSDoc.
+Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](../../../CONVENTIONS.md) §12).
+
+2.2 When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
+Correct each sentence that the change makes false.
+
+## 3. Commit and gate
+
+3.1 A commit message follows Conventional Commits, with a scope from the `scope-enum` in [`commitlint.config.mjs`](../../../commitlint.config.mjs).
+Use `midgard` for a change outside one package.
+
+3.2 Run `pnpm check` from the root, or push: the pre-push hook runs the same gate.
+Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
+A hook runs Biome on each file that you edit.
+Leave the full suites, the builds, and the browser suite to the CI of the pull request.
+
+3.3 A wide diff can push the gate past a two-minute timeout.
+Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
+
+3.4 When the gate fails in a cloud session before it tests anything, give its output to the [`triage`](../../agents/triage.md) agent.
+
+## 4. Browser check
+
+4.1 Examine a UI change in a real browser before you report it as done.
+A UI change is one that can alter what a page renders, such as a change to a component, a hook, a recipe, a style, a catalog, or a demo.
+A change to only comments or types is not a UI change.
+For a refactor, also compare the docs app with main.
+
+4.2 Give the check to the [`attester`](../../agents/attester.md) agent, or follow the [`attest`](../attest/SKILL.md) skill when you cannot start an agent.
+
+## 5. Review
+
+5.1 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
+Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
+The skill writes the `## Review` section of the description ([`.claude/review.md`](../../review.md) §3).
+
+5.2 When a commit after the review changes more than the fixes of its findings, run the skill again.
+
+## 6. Pull request
+
+6.1 Open the pull request as a draft.
+It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.
+
+6.2 Name each adjacent issue (CLAUDE.md §1.2) and each check that you did not do, outside the `## Review` section.
+
+6.3 To merge the base branch in, follow [`base.md`](base.md).
+
+## 7. CI
+
+7.1 When a CI job fails, or the `Claude review` workflow posts a finding, follow [`ci.md`](ci.md).

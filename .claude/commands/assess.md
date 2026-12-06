@@ -46,7 +46,7 @@ Put files that share one theme in the same pass, and put each source file in exa
 Do not wait for an answer.
 
 2.7 When the area holds more than one pass, run each pass in its own `general-purpose` agent, one pass at a time.
-Passes in sequence are not a fan-out under [`CLAUDE.md`](../../CLAUDE.md) §3.6, so they need no assent.
+Passes in sequence are not a fan-out under [`CLAUDE.md`](../../CLAUDE.md) §3.4, so they need no assent.
 Run passes in parallel only when the reader tells you to.
 
 2.8 Tell each agent to read `.claude/commands/assess.md` and `.claude/skills/rubric/SKILL.md`, and follow §3 to §5 of the command.

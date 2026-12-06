@@ -106,7 +106,7 @@ A run of `ui` that does not pass prints the command that replays it, with its se
 A test that fails only on some runs has a cause.
 Report it, and fix the cause in a change of its own.
 Do not skip the test.
-Re-run a failed job only as [CLAUDE.md](../../../CLAUDE.md) §4.7 says.
+Re-run a failed job only as [`ci.md`](../../skills/ship/ci.md) §1 of the `ship` skill says.
 
 10.12 Each case in `ui` makes at least one assertion at run time.
 A case that makes none fails, because its pass checks nothing.

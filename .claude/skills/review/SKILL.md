@@ -6,7 +6,7 @@ argument-hint: "[base branch, default main]"
 
 # Review
 
-This skill is the review of CLAUDE.md §3.10.
+This skill is the review of [`ship`](../ship/SKILL.md) §5.
 It has three steps in each round: find, verify, and rank.
 The author then fixes or rejects each finding, and runs the skill again on the new commits.
 The base branch is `main`, or the branch that the argument of the skill names.

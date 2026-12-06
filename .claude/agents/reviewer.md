@@ -58,7 +58,7 @@ Read the full file when the diff does not show the effect, and read each caller 
 
 3.4 For each changed behavior, find the test that fails without the change.
 Read the names of the tests first, and read a test body only for a finding that you judge.
-A test that passes on the base too does not prove the change (CLAUDE.md §3.4).
+A test that passes on the base too does not prove the change (`ship` skill, §1.1).
 
 3.5 Do each check of the "Always check" list of `.claude/review.md` §2.
 

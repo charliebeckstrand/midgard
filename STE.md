@@ -147,8 +147,8 @@ Use them in that meaning, and do not use another word for the same thing.
 | static tier | The `ui` components that read no context and carry no `'use client'`. | `packages/ui/REFERENCE.md` §2 |
 | client tier | The `ui` components that carry `'use client'` and can read context. | `packages/ui/REFERENCE.md` §2 |
 | seam | The synchronous part of a behavior that a test can drive: a reducer, a callback, or a typed harness. | `CONVENTIONS.md` §10.3 |
-| gate | One check that fails the build on a break: a boundary test, a Biome rule, or a Biome plugin. | `CLAUDE.md` §3.8 |
-| the gate | `pnpm check` and the pre-push hook, which run the gates that a change reaches. | `CLAUDE.md` §3.8 |
+| gate | One check that fails the build on a break: a boundary test, a Biome rule, or a Biome plugin. | `ship` skill §3.2 |
+| the gate | `pnpm check` and the pre-push hook, which run the gates that a change reaches. | `ship` skill §3.2 |
 | recipe | The styling definition of a unit, built in the Kiso, Kumi, and Kata layers. | `packages/ui/src/recipes/README.md` |
 
 ## Example

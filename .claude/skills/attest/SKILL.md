@@ -6,7 +6,7 @@ argument-hint: <docs pages, such as /button /modules/chart> [what to examine]
 
 # Attest
 
-Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done (CLAUDE.md §3.9).
+Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done ([`ship`](../ship/SKILL.md) §4).
 The skill uses two scripts of `ui`, so you do not write a Playwright script for each task:
 
 | Command | Job |
