@@ -31,6 +31,8 @@ node .claude/skills/diagram/scripts/render.mjs <out>/<name>.mmd ...
 ```
 
 Each `<name>.mmd` gives `<name>.png` in the same folder, at a scale of 2.
+The script sets one theme for each diagram: the Inter font, neutral ink on white, rounded nodes, and dashed boxes for a boundary.
+Do not set a theme or colors in the source, except the `flaw` class of the `architect` agent.
 The script prints the path of each PNG.
 
 2.2 When a file does not parse, the script prints the error and exits with 1.
