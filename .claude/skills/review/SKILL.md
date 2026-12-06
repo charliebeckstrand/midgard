@@ -87,7 +87,7 @@ Then put at most three Nits.
 4.2 Show the author one line for each finding: its id, the severity, the kind, `path:line`, the input, and the wrong result.
 Add one line for each finding that the verifier refuted, with its reason.
 
-4.3 Keep the record in `$W/record.md`: one row for each finding of each round, with its status.
+4.3 Keep the record in `$W/record.md`: one row for each finding of each round, with the head of the round, the id, and the status.
 The status is `open`, `fixed <commit>`, `rejected <reason>`, or `refuted <reason>`.
 A finding that a later round names in `closed` is `fixed`.
 
