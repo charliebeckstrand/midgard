@@ -13,6 +13,12 @@ const { cursor, disabled } = hannou
 const { text } = iro
 const { field } = narabi
 
+// The label, the description, and the message are never disabled themselves, so they read the
+// disabled state of their Field or Control. A disabled Fieldset dims each part already, so a part in
+// one does not dim a second time.
+const dim =
+	'[:is([data-slot=field],[data-slot=control])[data-disabled]:not(fieldset:disabled_*)_&]:opacity-50'
+
 export const k = defineKata({
 	base: [dan.space.fieldset.legend, ...disabled.base],
 	slots: {
@@ -24,7 +30,7 @@ export const k = defineKata({
 		// is a sibling of the label, so the rule reads the Field. It sits in `:where()` (`in-[…]`), as
 		// in `hannou.cursor`, so the disabled rule replaces it.
 		label: {
-			base: ['flex w-fit', text.default, dan.text.body, ...disabled.base],
+			base: ['flex w-fit', text.default, dan.text.body, dim],
 			as: {
 				label: [
 					'select-none',
@@ -35,9 +41,9 @@ export const k = defineKata({
 				span: [],
 			},
 		},
-		description: [text.muted, dan.text.body, ...disabled.base],
+		description: [text.muted, dan.text.body, dim],
 		message: {
-			base: [dan.text.body, ...disabled.base],
+			base: [dan.text.body, dim],
 			severity: {
 				error: text.error,
 				warning: text.warning,
