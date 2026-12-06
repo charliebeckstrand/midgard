@@ -1,9 +1,11 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { useReportedChange } from '../../hooks/use-reported-change'
+import { usePanelFocusReturn } from '../../primitives/focus/use-panel-focus-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountHold } from '../../primitives/mount'
 import {
@@ -54,12 +56,21 @@ export type CollapsePanelProps = Omit<
  * policy the panel animates between its open and closed states in place. It
  * unmounts or drops into the hold only once the closing height transition
  * lands: an unmount or `display: none` cannot animate, so the panel has to
- * wait for it.
+ * wait for it. A close with the focus in the panel gives the focus to the
+ * trigger.
  */
-export function CollapsePanel({ children, className, ...props }: CollapsePanelProps) {
-	const { open, animate, mount, onOpenComplete, onCloseComplete, panelProps } = useCollapseContext()
+export function CollapsePanel({ children, className, ref, ...props }: CollapsePanelProps) {
+	const { open, animate, mount, onOpenComplete, onCloseComplete, triggerProps, panelProps } =
+		useCollapseContext()
 
 	const hold = useMountHold(open, mount, { defer: animate !== false })
+
+	// A close with the focus in the panel gives the focus to the trigger.
+	const returnRef = usePanelFocusReturn(open, (panel) =>
+		panel.ownerDocument.getElementById(triggerProps.id),
+	)
+
+	const setPanel = useComposedRefs(ref, returnRef)
 
 	// The preset itself rather than its key, so one `undefined` covers `animate={false}`
 	// and narrows every read below it.
@@ -99,6 +110,7 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 		<m.div
 			data-slot="collapse-panel"
 			{...props}
+			ref={setPanel}
 			id={id}
 			{...motionProps}
 			data-open={dataAttr(open)}
@@ -129,6 +141,7 @@ export function CollapsePanel({ children, className, ...props }: CollapsePanelPr
 				<div
 					data-slot="collapse-panel"
 					{...props}
+					ref={setPanel}
 					id={id}
 					data-open={dataAttr(open)}
 					className={k().panel}

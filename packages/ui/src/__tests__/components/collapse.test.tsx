@@ -7,7 +7,7 @@ import {
 	useCollapseContext,
 } from '../../components/collapse'
 import type { Mount } from '../../primitives/mount'
-import { bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import { act, bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 describe('Collapse', () => {
@@ -536,4 +536,33 @@ describe('Collapse onCloseComplete', () => {
 
 		expect(onCloseComplete).not.toHaveBeenCalled()
 	})
+})
+
+describe('Collapse focus on a close', () => {
+	const disclosure = (open: boolean, mount: Mount, animate: false | undefined) => (
+		<Collapse open={open} mount={mount} animate={animate}>
+			<CollapseTrigger>Toggle</CollapseTrigger>
+			<CollapsePanel>
+				<button type="button">Done</button>
+			</CollapsePanel>
+		</Collapse>
+	)
+
+	it.each<[Mount, false | undefined]>([
+		['active', undefined],
+		['always', undefined],
+		['active', false],
+		['always', false],
+	])(
+		'gives the focus to the trigger when the panel closes with the focus in it (mount="%s", animate=%s)',
+		(mount, animate) => {
+			const { rerender } = renderUI(disclosure(true, mount, animate))
+
+			act(() => screen.getByRole('button', { name: 'Done' }).focus())
+
+			rerender(disclosure(false, mount, animate))
+
+			expect(screen.getByRole('button', { name: 'Toggle' })).toHaveFocus()
+		},
+	)
 })

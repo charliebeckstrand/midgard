@@ -1,6 +1,6 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useCallback, useMemo } from 'react'
+import { type ComponentProps, type ReactNode, useCallback, useLayoutEffect, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -16,7 +16,8 @@ export type AccordionItemProps = Omit<ComponentProps<'div'>, 'children'> & {
 	value: string
 	/**
 	 * Prevents toggling, and removes the trigger from the Tab sequence and from
-	 * arrow-key navigation.
+	 * arrow-key navigation. When the trigger has the focus, the focus moves to
+	 * the next enabled header.
 	 * @defaultValue false
 	 */
 	disabled?: boolean
@@ -47,6 +48,7 @@ export function AccordionItem({
 		openStore,
 		toggle: toggleValue,
 		onTriggerKeyDown,
+		focusNextHeader,
 	} = useAccordion()
 
 	// The item reads its own value, so a toggle renders only the items that open
@@ -63,6 +65,18 @@ export function AccordionItem({
 	// is in the DOM, and a closed panel only under `mount="always"` after
 	// hydration, because the server markup does not hold it.
 	const disclosure = useA11yDisclosure({ expanded: open, present: open || inactiveMounted })
+
+	// A disabled button loses the focus, and the browser moves it to the body.
+	// The header gives it to the next enabled header first.
+	const { triggerId } = disclosure
+
+	useLayoutEffect(() => {
+		if (!disabled) return
+
+		const header = document.getElementById(triggerId)
+
+		if (header && header === header.ownerDocument.activeElement) focusNextHeader(header)
+	}, [disabled, triggerId, focusNextHeader])
 
 	// The wiring is whole here, so each reader of `useAccordionItem` gets all of
 	// it. An open section that a toggle cannot close is `aria-disabled`, per the
