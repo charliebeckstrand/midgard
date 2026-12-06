@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { type ReactNode, type SyntheticEvent, useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
@@ -113,9 +114,12 @@ const pendingIt = it.extend('pending', ({ onTestFinished }) => {
 
 /** A submit event for a handler of {@link useFormReducer} called directly. */
 function submitEvent(): SyntheticEvent<HTMLFormElement> {
+	const form = document.createElement('form')
+
 	return {
 		preventDefault: vi.fn(),
-		currentTarget: document.createElement('form'),
+		target: form,
+		currentTarget: form,
 	} as unknown as SyntheticEvent<HTMLFormElement>
 }
 
@@ -2387,5 +2391,70 @@ describe('Form focus on a refused submit', () => {
 		await submit(container)
 
 		expect(screen.getByRole('button', { name: 'Submit' })).toHaveFocus()
+	})
+})
+
+// React sends a synthetic event up the tree of components, so a `submit` or a
+// `reset` of a form in a portal, such as the portal of an overlay, also gets to
+// the Form around the portal. Each Form acts only on the events of its own `<form>`.
+describe('Form around a form in a portal', () => {
+	function renderNested(inner: ReactNode) {
+		const outer = { onSubmit: vi.fn(), onSettled: vi.fn(), onReset: vi.fn() }
+
+		renderUI(
+			<Form defaultValues={{ name: '' }} aria-label="Outer" {...outer}>
+				{createPortal(inner, document.body)}
+			</Form>,
+		)
+
+		return { outer, inner: screen.getByRole('form', { name: 'Inner' }) }
+	}
+
+	it('does not submit when a Form in the portal submits', async () => {
+		const innerSubmit = vi.fn()
+
+		const { outer, inner } = renderNested(
+			<Form defaultValues={{ title: '' }} aria-label="Inner" onSubmit={innerSubmit}>
+				<input name="title" aria-label="Title" />
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(inner)
+		})
+
+		expect(innerSubmit).toHaveBeenCalledTimes(1)
+
+		expect(outer.onSubmit).not.toHaveBeenCalled()
+
+		expect(outer.onSettled).not.toHaveBeenCalled()
+	})
+
+	it('does not reset when a Form in the portal resets', () => {
+		const innerReset = vi.fn()
+
+		const { outer, inner } = renderNested(
+			<Form defaultValues={{ title: '' }} aria-label="Inner" onReset={innerReset}>
+				<input name="title" aria-label="Title" />
+			</Form>,
+		)
+
+		fireEvent.reset(inner)
+
+		expect(innerReset).toHaveBeenCalledTimes(1)
+
+		expect(outer.onReset).not.toHaveBeenCalled()
+	})
+
+	it('does not cancel the submit or the reset of a native form in the portal', () => {
+		const { outer, inner } = renderNested(<form aria-label="Inner" />)
+
+		expect(fireEvent.submit(inner)).toBe(true)
+
+		expect(fireEvent.reset(inner)).toBe(true)
+
+		expect(outer.onSubmit).not.toHaveBeenCalled()
+
+		expect(outer.onReset).not.toHaveBeenCalled()
 	})
 })

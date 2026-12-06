@@ -223,6 +223,10 @@ export function useFormReducer<T extends Record<string, unknown>>({
 
 	const handleReset = useCallback(
 		(event: SyntheticEvent<HTMLFormElement>) => {
+			// React sends the event up the tree of components, so the reset of a
+			// form in a portal also gets here. It belongs to that form.
+			if (event.target !== event.currentTarget) return
+
 			event.preventDefault()
 
 			reset()
