@@ -9,7 +9,7 @@
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import { dan, hannou, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
 
@@ -211,6 +211,17 @@ export const k = {
 	 * an outline in `CanvasText` there.
 	 */
 	track: [sen.forced.outline, 'forced-color-adjust-none forced-colors:outline-[CanvasText]'],
+	/**
+	 * The touch rule of the range legend's track, by its layout (`hannou.drag`).
+	 * A finger scrubs the bar along its axis and pans the page across it. A
+	 * `flat` bar lies horizontal at every width. An `sm` or `lg` bar turns to
+	 * stand vertical from that container breakpoint, and its rule turns with it.
+	 */
+	drag: {
+		flat: hannou.drag.horizontal,
+		sm: hannou.drag.standing.sm,
+		lg: hannou.drag.standing.lg,
+	},
 	/**
 	 * The range legend's hover arrow: foreground ink (via `currentColor`), so the
 	 * class glyph reads over the panel. The track does not adjust its colors, so

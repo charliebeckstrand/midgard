@@ -79,7 +79,8 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 	it('shows the photo of each thumbnail that a held mouse comes to, at once', async () => {
 		await open(['teal', 'tomato', 'gold', 'navy', 'plum'])
 
-		expect(getComputedStyle(thumbnailRow()).touchAction).toBe('none')
+		// A finger scrubs the row along the line, and does not pan it (`hannou.drag.horizontal`).
+		expect(getComputedStyle(thumbnailRow()).touchAction).toBe('pan-y pinch-zoom')
 
 		await press(SELECTOR)
 

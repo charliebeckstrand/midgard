@@ -598,6 +598,48 @@ describe('IndexRail', () => {
 		expect(selected()).toBe('components')
 	})
 
+	// The one-axis touch rule: a finger slides only once it drags along the rail,
+	// past the slop of a tap. A mouse does not pan, so it slides from its first move.
+	it('slides a touch only past the slop of a tap, and a mouse at once', () => {
+		const { track, selected } = renderSidebar()
+
+		press(track, inBand(1, DOT - 1))
+
+		// Into the next band, but inside the slop.
+		fireEvent.pointerMove(track, { clientY: inBand(2, 2), pointerId: 1 })
+
+		expect(selected()).toBe('components/A')
+
+		fireEvent.pointerMove(track, { clientY: inBand(2, 10), pointerId: 1 })
+
+		expect(selected()).toBe('components/B')
+
+		release(track)
+
+		press(track, inBand(1, DOT - 1), 'mouse')
+
+		fireEvent.pointerMove(track, { clientY: inBand(2, 2), pointerId: 1, pointerType: 'mouse' })
+
+		expect(selected()).toBe('components/B')
+
+		release(track)
+	})
+
+	// A move across the rail is the pan of the browser, so the gesture ends.
+	it('ends the gesture of a touch that moves across the rail', () => {
+		const { track, selected, bubble } = renderSidebar()
+
+		press(track, inBand(1))
+
+		fireEvent.pointerMove(track, { clientX: 20, clientY: inBand(1), pointerId: 1 })
+
+		fireEvent.pointerMove(track, { clientX: 20, clientY: inBand(4), pointerId: 1 })
+
+		expect(selected()).toBe('components/A')
+
+		expect(bubble()).toBe(false)
+	})
+
 	/** The marks of the open components and of the open modules. */
 	const LETTERS = ['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => `components/${letter}`)
 
