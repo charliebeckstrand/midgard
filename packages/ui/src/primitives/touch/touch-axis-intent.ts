@@ -65,9 +65,9 @@ export type AxisGate = {
 	/**
 	 * The intent of the press with the pointer at `to`. The first `drag` holds
 	 * for the rest of the press, so a drag that then turns along the other axis
-	 * stays a drag. The first `pan` of a finger holds too. A pen or a mouse
-	 * that moves along the other axis keeps its wait, and a later move along
-	 * the axis can still drag.
+	 * stays a drag. The first `pan` of a finger holds too. A pen that moves
+	 * along the other axis keeps its wait, and a later move along the axis can
+	 * still drag.
 	 */
 	read: (to: AxisPoint) => AxisIntent
 }
@@ -80,31 +80,24 @@ export type AxisGate = {
  * of a tap, because the browser can give its swipe to the page. A finger that
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
- * the pointer. A mouse does not scroll the page by a drag. By default, a mouse
- * press is a drag at once. With a `mouseSlop`, a mouse press waits for a move
- * along the axis past that distance, and a move along the other axis does not
- * end it.
+ * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
+ * a drag at once.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
- * @param options.mouseSlop - The distance, in px, that a mouse press moves along the axis before
- *   it is a drag. Leave it out for a mouse press that is a drag at once.
  * @returns The gate of the press.
  * @internal
  */
 export function createAxisGate(
 	press: { clientX: number; clientY: number; pointerType: string },
 	orientation: Orientation,
-	options: { mouseSlop?: number } = {},
 ): AxisGate {
 	const origin = { x: press.clientX, y: press.clientY }
 
 	const pointer =
 		press.pointerType === 'touch' || press.pointerType === 'pen' ? press.pointerType : 'mouse'
 
-	const { mouseSlop } = options
-
-	let verdict: AxisIntent = pointer !== 'mouse' || mouseSlop !== undefined ? 'press' : 'drag'
+	let verdict: AxisIntent = pointer === 'mouse' ? 'drag' : 'press'
 
 	return {
 		origin,
@@ -112,12 +105,10 @@ export function createAxisGate(
 		read(to) {
 			if (verdict !== 'press') return verdict
 
-			const slop = pointer === 'mouse' ? mouseSlop : TOUCH_TAP_THRESHOLD
+			const intent = axisIntent(origin, to, orientation, TOUCH_TAP_THRESHOLD)
 
-			const intent = axisIntent(origin, to, orientation, slop)
-
-			// Only the pan of a finger is the scroll of the page for sure. A pen or
-			// a mouse that moves along the other axis can still drag.
+			// Only the pan of a finger is the scroll of the page for sure. A pen
+			// that moves along the other axis can still drag.
 			if (intent === 'pan' && pointer !== 'touch') return verdict
 
 			verdict = intent
