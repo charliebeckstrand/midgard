@@ -100,8 +100,8 @@ export type FormProps<T extends Record<string, unknown>> = {
  * unmount superseded it. A native reset of the `<form>` does not change the
  * inputs: the form cancels it and resets its bound fields. The form acts only
  * on the submit and the reset of its own `<form>`. React sends the events of a
- * form in a portal, such as a form in a `Dialog`, up the tree of components,
- * but they do not submit or reset this form.
+ * form in a portal, such as a form in a `Dialog`, up the tree of components.
+ * These events do not submit or reset this form.
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,

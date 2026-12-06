@@ -2394,9 +2394,8 @@ describe('Form focus on a refused submit', () => {
 	})
 })
 
-// React sends a synthetic event up the tree of components, so a `submit` or a
-// `reset` of a form in a portal, such as the portal of an overlay, also gets to
-// the Form around the portal. Each Form acts only on the events of its own `<form>`.
+// React sends a synthetic event up the tree of components. A `submit` or a
+// `reset` of a form in a portal thus also gets to the Form around the portal. Each Form acts only on the events of its own `<form>`.
 describe('Form around a form in a portal', () => {
 	function renderNested(inner: ReactNode) {
 		const outer = { onSubmit: vi.fn(), onSettled: vi.fn(), onReset: vi.fn() }
