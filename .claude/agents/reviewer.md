@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a caller, such as the `review` skill, gives you a base ref, the title, and the description up to `## Review`.
 
-  DO NOT USE FOR: a verdict on a claim, an audit of an area, or a fix. `verifier` judges, `/assess` and `/bug-audit` audit, and the author fixes.
+  DO NOT USE FOR: a verdict on a claim, an audit of an area, or a fix. `verifier` judges, `/assess` and `/audit` audit, and the author fixes.
 model: opus
 effort: high
 maxTurns: 60

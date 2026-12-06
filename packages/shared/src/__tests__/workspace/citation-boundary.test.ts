@@ -75,7 +75,7 @@ function scannedFiles(): string[] {
 		...readdirSync(join(workspaceRoot, '.claude'))
 			.filter((name) => name.endsWith('.md'))
 			.map((name) => join(workspaceRoot, '.claude', name)),
-		...['agents', 'commands', 'rules', 'skills'].flatMap((dir) =>
+		...['agents', 'rules', 'skills'].flatMap((dir) =>
 			files(join(workspaceRoot, '.claude', dir), isSource),
 		),
 		...files(join(workspaceRoot, 'apps'), isSource),

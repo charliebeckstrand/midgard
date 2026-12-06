@@ -1,0 +1,287 @@
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { workspaceRoot } from './roots'
+
+// The audit skill moves the data between its passes with these scripts, so
+// that a hand copy cannot leak evidence to a blind judge or drop a claim from
+// the record. Each case builds a work folder from fixture JSON.
+
+const SCRIPTS = join(workspaceRoot, '.claude', 'skills', 'audit', 'scripts')
+
+const FILES = ['src/a.ts', 'src/b.ts']
+
+function claim(id: string, extra: Record<string, unknown> = {}) {
+	return {
+		id,
+		file: 'src/a.ts',
+		symbol: 'a',
+		trigger: 'The user presses Enter.',
+		wrongResult: 'Nothing opens.',
+		contract: 'The TSDoc says that Enter opens.',
+		lens: 'keyboard',
+		evidence: { lines: ['src/a.ts:3 open()'], trace: 't', severity: 'low', fix: 'f' },
+		...extra,
+	}
+}
+
+function finding(id: string, group: string, verdict = 'CONFIRMED') {
+	return {
+		id,
+		verdict,
+		mechanism: ['src/a.ts:3 const id = `tab`'],
+		trigger: 't',
+		intent: 'i',
+		reach: { class: 'none', sites: [], search: 's' },
+		severity: verdict === 'UNLOCATED' ? null : { level: 'low', reason: 'r' },
+		kind: verdict === 'UNLOCATED' ? null : 'correctness',
+		group,
+		priorArt: 'NONE',
+		known: false,
+		overturn: null,
+	}
+}
+
+function step(id: string, closes: string[], gate = 'none') {
+	return {
+		id,
+		change: 'c',
+		closes,
+		files: ['src/a.ts'],
+		order: 'o',
+		dependsOn: [],
+		gate,
+		seam: 's',
+	}
+}
+
+/** A work folder with one scope, its sweep, and the given judge sheet. */
+function work(claims: unknown[], judge: Record<string, unknown>): string {
+	const dir = mkdtempSync(join(tmpdir(), 'audit-'))
+
+	mkdirSync(join(dir, 'sweep'))
+	mkdirSync(join(dir, 'sheets'))
+	writeFileSync(
+		join(dir, 'plan.json'),
+		JSON.stringify({
+			area: 'src',
+			mode: 'area',
+			date: '2026-12-06',
+			topic: 'SRC',
+			files: FILES.map((path) => ({ path, lines: 10 })),
+			scopes: [{ id: 'B01', theme: 't', files: FILES }],
+			notes: { scope: 's', method: 'm' },
+		}),
+	)
+	writeFileSync(
+		join(dir, 'sweep', 'B01.json'),
+		JSON.stringify({
+			scope: 'B01',
+			coverage: { listed: 2, read: 2, unopened: [] },
+			claims,
+			leads: [],
+		}),
+	)
+	writeFileSync(
+		join(dir, 'sheets', 'judge-B01.json'),
+		JSON.stringify({ scopes: ['B01'], ruledOut: [], leads: [], ...judge }),
+	)
+
+	return dir
+}
+
+function run(command: string, ...args: string[]) {
+	return spawnSync(command, args, { encoding: 'utf8' })
+}
+
+function record(dir: string): string {
+	execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'fold', dir])
+	execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'write', dir, join(dir, 'record.md')])
+
+	return readFileSync(join(dir, 'record.md'), 'utf8')
+}
+
+describe('coverage.mjs', () => {
+	it('fails when a file of the plan is in no scope, and names the fix', () => {
+		const dir = work([], { findings: [] })
+		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
+
+		plan.scopes[0].files = ['src/a.ts']
+		writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
+
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'plan', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('src/b.ts is in no scope. Put it in exactly one scope.')
+	})
+
+	it('fails on a sweep that did not read each file of its scope', () => {
+		const dir = work([], { findings: [] })
+
+		writeFileSync(
+			join(dir, 'sweep', 'B01.json'),
+			JSON.stringify({
+				scope: 'B01',
+				coverage: { listed: 2, read: 1, unopened: ['src/b.ts'] },
+				claims: [],
+			}),
+		)
+
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01: coverage.read is 1, not 2. Run the sweep of B01 again.')
+	})
+})
+
+describe('strip.sh', () => {
+	it('writes the claims with no evidence to a folder that holds no sweep', () => {
+		const dir = work([claim('B01-C01')], { findings: [] })
+
+		expect(run(join(SCRIPTS, 'strip.sh'), dir, 'B01').status).toBe(0)
+
+		const blind = JSON.parse(readFileSync(join(dir, 'blind', 'B01.json'), 'utf8'))
+
+		expect(blind.claims[0]).not.toHaveProperty('evidence')
+	})
+
+	it.each([
+		'see a.ts:3',
+		'see Dockerfile:12',
+		'line 3 opens it',
+		'Line 3 opens it',
+		'see #L3',
+		'a.ts (3) opens it',
+	])('fails on a line reference outside the evidence: %s', (text) => {
+		const dir = work([claim('B01-C01', { trigger: text })], { findings: [] })
+		const result = run(join(SCRIPTS, 'strip.sh'), dir, 'B01')
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('claim B01-C01')
+	})
+})
+
+describe('record.mjs', () => {
+	it('gives the groups and steps of a locate call ids that the judge did not use', () => {
+		const dir = work([claim('B01-C01'), claim('B01-C02')], {
+			findings: [finding('B01-C01', 'B01-G1'), finding('B01-C02', 'independent', 'UNLOCATED')],
+			groups: [{ id: 'B01-G1', cause: 'judge cause', members: ['B01-C01'] }],
+			steps: [step('B01-S1', ['B01-C01'])],
+			questions: [],
+			unlocated: ['B01-C02'],
+		})
+
+		writeFileSync(
+			join(dir, 'sheets', 'locate-B01-C02.json'),
+			JSON.stringify({
+				findings: [finding('B01-C02', 'B01-G1')],
+				groups: [{ id: 'B01-G1', cause: 'locate cause', members: ['B01-C02'] }],
+				steps: [step('B01-S1', ['B01-C02'])],
+				questions: [],
+			}),
+		)
+
+		const text = record(dir)
+
+		expect(text).toContain('- M1: judge cause')
+
+		expect(text).toContain('- M2: locate cause')
+
+		expect(text.match(/^### S1$/gm)).toHaveLength(1)
+
+		expect(text.match(/^### S2$/gm)).toHaveLength(1)
+
+		expect(text).toContain('| Judge | 2 claims | CONFIRMED 1, UNLOCATED 1 |')
+
+		expect(text).toContain('Not judged blind')
+	})
+
+	it('refuses to write a record while a claim is left unlocated', () => {
+		const dir = work([claim('B01-C01')], {
+			findings: [finding('B01-C01', 'independent', 'UNLOCATED')],
+			groups: [],
+			steps: [],
+			questions: [],
+			unlocated: ['B01-C01'],
+		})
+
+		execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'fold', dir])
+
+		const result = run('node', join(SCRIPTS, 'record.mjs'), 'write', dir, join(dir, 'record.md'))
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01-C01 UNLOCATED. Run a locate call')
+	})
+
+	it('drops a refuted finding, its step, and the question that gated only that step', () => {
+		const dir = work([claim('B01-C01'), claim('B01-C02')], {
+			findings: [finding('B01-C01', 'independent'), finding('B01-C02', 'independent')],
+			groups: [],
+			steps: [step('B01-S1', ['B01-C01'], 'B01-Q1'), step('B01-S2', ['B01-C02'])],
+			questions: [{ id: 'B01-Q1', question: 'q', axes: 'a', recommended: 'r' }],
+		})
+
+		writeFileSync(
+			join(dir, 'sheets', 'overturn.json'),
+			JSON.stringify({
+				findings: [{ id: 'B01-C01', overturn: { result: 'REFUTED', reason: 'deliberate' } }],
+			}),
+		)
+
+		const text = record(dir)
+
+		expect(text).toContain('- B01-C01: Overturn: deliberate')
+
+		expect(text).not.toMatch(/^### S1$/m)
+
+		expect(text).not.toMatch(/^### Q1$/m)
+
+		expect(text).toMatch(/^### S2$/m)
+	})
+
+	it('applies a settle step and an answer under the ids of a one-scope record', () => {
+		const dir = work([claim('B01-C01')], {
+			findings: [finding('B01-C01', 'independent')],
+			groups: [],
+			steps: [step('B01-S1', ['B01-C01'], 'B01-Q1')],
+			questions: [{ id: 'B01-Q1', question: 'q', axes: 'a', recommended: 'r' }],
+		})
+		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
+
+		writeFileSync(
+			join(dir, 'plan.json'),
+			JSON.stringify({ ...plan, answers: { 'B01-Q1': 'Yes, but only on phones.' } }),
+		)
+		writeFileSync(
+			join(dir, 'sheets', 'settle.json'),
+			JSON.stringify({
+				steps: [{ ...step('B01-S1', ['B01-C01'], 'B01-Q1'), change: 'settled change' }],
+			}),
+		)
+
+		const text = record(dir)
+
+		expect(text.match(/^### S1$/gm)).toHaveLength(1)
+
+		expect(text).toContain('- Change: settled change')
+
+		expect(text).toContain('- Answer: Yes, but only on phones.')
+	})
+
+	it('fences a quoted line that holds a backtick', () => {
+		const dir = work([claim('B01-C01')], {
+			findings: [finding('B01-C01', 'independent')],
+			groups: [],
+			steps: [],
+			questions: [],
+		})
+
+		expect(record(dir)).toContain('  - `` src/a.ts:3 const id = `tab` ``')
+	})
+})
