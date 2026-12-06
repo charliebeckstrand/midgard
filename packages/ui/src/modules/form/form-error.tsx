@@ -18,7 +18,7 @@ export type FormErrorProps = Omit<ComponentProps<'div'>, 'title' | 'color' | 'ch
  * @remarks
  * A `{ formError }` return of `onSubmit`, `helpers.setFormError`,
  * `useFormActions().setFormError`, and the issue of the whole form of a
- * `zodResolver` schema set the issue. The next submit and a reset clear it.
+ * `schemaResolver` schema set the issue. The next submit and a reset clear it.
  * The alert has no close button: a closed alert unmounts with the focus in it,
  * and the issue stays until the next submit or a reset.
  *

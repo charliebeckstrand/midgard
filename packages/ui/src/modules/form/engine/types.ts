@@ -23,7 +23,7 @@ export type Validator<T, K extends keyof T> = (
 /**
  * A map of the {@link Validator} of each field of `T`. Each field is optional.
  * `Form` reads the map through its `validate` prop. Make one from a schema with
- * `zodResolver`.
+ * `schemaResolver`.
  */
 export type Validators<T> = { [K in keyof T]?: Validator<T, K> }
 

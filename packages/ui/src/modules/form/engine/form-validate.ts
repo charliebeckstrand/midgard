@@ -3,8 +3,8 @@ import type { Errors, Touched, ValidateOn, Validator, Validators } from './types
 /**
  * The key of the rule of the whole form on a {@link Validators} map. A symbol,
  * so the field loops, which read the string keys, never see it, and no field
- * name can take it. {@link zodResolver} sets it for the issues of a schema
- * with no field (`path: []`).
+ * name can take it. {@link schemaResolver} sets it for the issues of a
+ * schema with an empty or missing path.
  *
  * @internal
  */
