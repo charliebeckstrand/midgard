@@ -37,7 +37,7 @@ export type FormProps<T extends Record<string, unknown>> = {
 	 * Give a stable reference: a new object on each render syncs again and again.
 	 */
 	values?: T
-	/** A validator for each field. Make the map from a schema with {@link zodResolver}. */
+	/** A validator for each field. Make the map from a schema with {@link schemaResolver}. */
 	validate?: Validators<T>
 	/**
 	 * When validators run.
@@ -64,7 +64,7 @@ export type FormProps<T extends Record<string, unknown>> = {
 	 * focus wins. Server-side issues arrive through `helpers.setErrors` or a
 	 * `{ fieldErrors }` return, not here. Every field present carries at least
 	 * one issue. The map is empty only when the rule of the whole form alone
-	 * refuses the submit (see `zodResolver`). Then `formError` holds its issue,
+	 * refuses the submit (see `schemaResolver`). Then `formError` holds its issue,
 	 * and the focus stays where it is, because no field has an issue.
 	 */
 	onInvalidSubmit?: (errors: Partial<Record<keyof T, string[]>>, formError: string | null) => void

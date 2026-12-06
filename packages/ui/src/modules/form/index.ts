@@ -9,12 +9,7 @@ export {
 	useFormStatus,
 } from '../../primitives/form/context'
 export { type FormValueResult, useFormValue } from '../../primitives/form/use-form-value'
-export {
-	type ZodIssue,
-	type ZodLike,
-	type ZodParseResult,
-	zodResolver,
-} from './engine/form-zod-resolver'
+export { type FormSchema, schemaResolver } from './engine/form-schema-resolver'
 export type {
 	FormFiltersLayout,
 	FormHelpers,

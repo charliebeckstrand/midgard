@@ -23,7 +23,7 @@ export type FormStateValue = {
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
 	 * `{ formError }` return of `onSubmit`, `setFormError`, and the rule of the
-	 * whole form of `zodResolver` set it. The next submit and a reset clear it.
+	 * whole form of `schemaResolver` set it. The next submit and a reset clear it.
 	 */
 	formError: string | null
 }

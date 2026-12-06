@@ -1,35 +1,29 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
+import { type FormSchema, schemaResolver } from '../../modules/form/engine/form-schema-resolver'
 import { runFormRule, runValidators } from '../../modules/form/engine/form-validate'
-import {
-	type ZodIssue,
-	type ZodLike,
-	zodResolver,
-} from '../../modules/form/engine/form-zod-resolver'
 
 type Values = { name: string; age: number; passwordConfirm: string }
 
 const defaults: Values = { name: '', age: 0, passwordConfirm: '' }
 
-function makeSchema(issues: ZodIssue[]): ZodLike {
-	return {
-		safeParse: vi.fn(() =>
-			issues.length === 0
-				? ({ success: true } as const)
-				: ({ success: false, error: { issues } } as const),
-		),
-	}
+type Issue = { message: string; path?: ReadonlyArray<PropertyKey | { key: PropertyKey }> }
+
+function makeSchema(issues: Issue[]) {
+	const validate = vi.fn((value: unknown) => (issues.length === 0 ? { value } : { issues }))
+
+	return { '~standard': { version: 1, vendor: 'test', validate } } satisfies FormSchema
 }
 
-describe('zodResolver', () => {
+describe('schemaResolver', () => {
 	it('returns a Validators map keyed by every defaultValues field', () => {
-		const validators = zodResolver(makeSchema([]), defaults)
+		const validators = schemaResolver(makeSchema([]), defaults)
 
 		expect(Object.keys(validators).sort()).toEqual(['age', 'name', 'passwordConfirm'])
 	})
 
 	it('collects every issue per field in schema order', () => {
-		const validators = zodResolver(
+		const validators = schemaResolver(
 			makeSchema([
 				{ path: ['name'], message: 'required' },
 				{ path: ['name'], message: 'too short' },
@@ -44,7 +38,7 @@ describe('zodResolver', () => {
 	})
 
 	it('deduplicates identical messages on the same field', () => {
-		const validators = zodResolver(
+		const validators = schemaResolver(
 			makeSchema([
 				{ path: ['name'], message: 'too short' },
 				{ path: ['name'], message: 'too short' },
@@ -57,7 +51,10 @@ describe('zodResolver', () => {
 	})
 
 	it('returns undefined for fields without an issue', () => {
-		const validators = zodResolver(makeSchema([{ path: ['name'], message: 'required' }]), defaults)
+		const validators = schemaResolver(
+			makeSchema([{ path: ['name'], message: 'required' }]),
+			defaults,
+		)
 
 		expect(validators.age?.(30, defaults)).toBeUndefined()
 
@@ -65,7 +62,7 @@ describe('zodResolver', () => {
 	})
 
 	it('routes cross-field refinement issues to the path the schema specifies', () => {
-		const validators = zodResolver(
+		const validators = schemaResolver(
 			makeSchema([{ path: ['passwordConfirm'], message: 'must match' }]),
 			defaults,
 		)
@@ -76,7 +73,7 @@ describe('zodResolver', () => {
 	})
 
 	it('gives the first issue with no field (empty path) to the rule of the whole form, not to a field', () => {
-		const validators = zodResolver(
+		const validators = schemaResolver(
 			makeSchema([
 				{ path: [], message: 'global' },
 				{ path: [], message: 'second' },
@@ -95,7 +92,7 @@ describe('zodResolver', () => {
 	})
 
 	it('gives no issue of the whole form when the schema passes', () => {
-		expect(runFormRule(zodResolver(makeSchema([]), defaults), defaults)).toBeNull()
+		expect(runFormRule(schemaResolver(makeSchema([]), defaults), defaults)).toBeNull()
 	})
 
 	it('parses once per values identity and caches across fields', () => {
@@ -104,7 +101,7 @@ describe('zodResolver', () => {
 			{ path: ['age'], message: 'too young' },
 		])
 
-		const validators = zodResolver(schema, defaults)
+		const validators = schemaResolver(schema, defaults)
 
 		const values: Values = { ...defaults }
 
@@ -114,19 +111,19 @@ describe('zodResolver', () => {
 
 		validators.passwordConfirm?.('', values)
 
-		expect(schema.safeParse).toHaveBeenCalledTimes(1)
+		expect(schema['~standard'].validate).toHaveBeenCalledTimes(1)
 	})
 
 	it('re-parses when the values reference changes', () => {
 		const schema = makeSchema([])
 
-		const validators = zodResolver(schema, defaults)
+		const validators = schemaResolver(schema, defaults)
 
 		validators.name?.('', { ...defaults, name: 'a' })
 
 		validators.name?.('', { ...defaults, name: 'b' })
 
-		expect(schema.safeParse).toHaveBeenCalledTimes(2)
+		expect(schema['~standard'].validate).toHaveBeenCalledTimes(2)
 	})
 
 	it('plugs into runValidators end-to-end with one parse per pass', () => {
@@ -135,7 +132,7 @@ describe('zodResolver', () => {
 			{ path: ['age'], message: 'too young' },
 		])
 
-		const validators = zodResolver(schema, defaults)
+		const validators = schemaResolver(schema, defaults)
 
 		const errors = runValidators(validators, defaults, {}, 'change')
 
@@ -145,15 +142,42 @@ describe('zodResolver', () => {
 			passwordConfirm: undefined,
 		})
 
-		expect(schema.safeParse).toHaveBeenCalledTimes(1)
+		expect(schema['~standard'].validate).toHaveBeenCalledTimes(1)
 	})
 
 	it('coerces non-string path segments to string keys', () => {
-		const validators = zodResolver(
+		const validators = schemaResolver(
 			makeSchema([{ path: ['age', 0], message: 'too young' }]),
 			defaults,
 		)
 
 		expect(validators.age?.(0, defaults)).toEqual(['too young'])
+	})
+
+	it('reads the key of a path segment that is an object', () => {
+		const validators = schemaResolver(
+			makeSchema([{ path: [{ key: 'name' }, { key: 0 }], message: 'required' }]),
+			defaults,
+		)
+
+		expect(validators.name?.('', defaults)).toEqual(['required'])
+	})
+
+	it('gives an issue with no path to the rule of the whole form', () => {
+		const validators = schemaResolver(makeSchema([{ message: 'global' }]), defaults)
+
+		expect(runFormRule(validators, defaults)).toBe('global')
+
+		expect(validators.name?.('', defaults)).toBeUndefined()
+	})
+
+	it('throws when the schema validates asynchronously, so the form never passes as valid', () => {
+		const schema = {
+			'~standard': { version: 1, vendor: 'test', validate: async () => ({ issues: [] }) },
+		} satisfies FormSchema
+
+		const validators = schemaResolver(schema, defaults)
+
+		expect(() => validators.name?.('', defaults)).toThrow(TypeError)
 	})
 })

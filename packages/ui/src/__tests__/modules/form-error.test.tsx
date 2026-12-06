@@ -7,9 +7,9 @@ import {
 	FormError,
 	FormErrorSummary,
 	type FormProps,
+	type FormSchema,
+	schemaResolver,
 	useFormActions,
-	type ZodLike,
-	zodResolver,
 } from '../../modules/form'
 import { bySlot, deferred, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
@@ -140,16 +140,17 @@ describe('FormError', () => {
 		expect(getSlot(container, 'form-error')).toHaveTextContent('Session expired')
 	})
 
-	it('refuses a submit on an issue of the whole form from a zodResolver schema', async () => {
+	it('refuses a submit on an issue of the whole form from a schemaResolver schema', async () => {
 		// A schema whose rule over the whole record has no field (`path: []`).
-		const schema: ZodLike = {
-			safeParse: (input) =>
-				(input as Values).password === 'x'
-					? {
-							success: false,
-							error: { issues: [{ path: [], message: 'Pick a stronger password' }] },
-						}
-					: { success: true },
+		const schema: FormSchema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				validate: (value) =>
+					(value as Values).password === 'x'
+						? { issues: [{ path: [], message: 'Pick a stronger password' }] }
+						: { value },
+			},
 		}
 
 		const onSubmit = vi.fn()
@@ -157,7 +158,7 @@ describe('FormError', () => {
 		const onInvalidSubmit = vi.fn()
 
 		const { container } = renderLogin({
-			validate: zodResolver(schema, defaults),
+			validate: schemaResolver(schema, defaults),
 			onSubmit,
 			onInvalidSubmit,
 		})
@@ -175,14 +176,15 @@ describe('FormError', () => {
 	it('shows a new alert when a second submit fails with the same issue', async () => {
 		// The rule of the whole form refuses each submit with the same issue, so the
 		// issue does not clear between the two submits.
-		const schema: ZodLike = {
-			safeParse: () => ({
-				success: false,
-				error: { issues: [{ path: [], message: 'Pick a stronger password' }] },
-			}),
+		const schema: FormSchema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				validate: () => ({ issues: [{ path: [], message: 'Pick a stronger password' }] }),
+			},
 		}
 
-		const { container } = renderLogin({ validate: zodResolver(schema, defaults) })
+		const { container } = renderLogin({ validate: schemaResolver(schema, defaults) })
 
 		await submit(container)
 
