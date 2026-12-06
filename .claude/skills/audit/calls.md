@@ -74,7 +74,7 @@ The fields:
 
 - `ledger`, in a `unit` audit: one line for each sentence of the contract list, in its order, after you test it (`sweeper.md` §3.3).
   `<n> kept <what you checked>`: the code keeps the sentence in each state of `sweeper.md` §3.3, and through each wrapper.
-  In at most 12 words, name the mechanism that keeps it.
+  In at most 12 words for the whole line, name the mechanism that keeps it.
   Then name each element, wrapper, and state that you checked, with no code.
   That an export exists does not keep a sentence about what the export does.
   `<n> broken <claim id>`: name each claim that the sentence breaks, separated by spaces.
