@@ -37,9 +37,10 @@ The X close of a panel header comes from its `closable` prop.
 
 5.14 An element that rests in view does not fade its opacity, because WebKit can move it by a device pixel during the fade.
 A state change on a resting element, such as a disabled dim, takes effect at once (`hannou.disabled`).
-A part that must ease in or out changes its scale or its color, not its opacity.
-Do not use `will-change` to keep a fade on one layer, because `will-change` is a last resort.
-`resting-fade-boundary.test.ts` holds the rule.
+A part that eases in or out can fade its opacity, such as a veil that shows on a hover.
+Do not add `will-change` to a resting element to keep a fade.
+A layer whose opacity a gesture sets on each frame can take `will-change`, as the dim of `Lightbox` does.
+`resting-fade-boundary.test.ts` holds the rule, and it lists each file whose part eases in or out, with the reason.
 
 5.15 A component does not calculate contrast at run time to choose a color.
 It takes a fixed look whose contrast holds for each input, such as a white mark with a black outline.
