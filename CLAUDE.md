@@ -78,7 +78,8 @@ Each pull request of a plan is one item.
 Get assent to the list of items before you start the threads.
 Run at most five of these threads at a time, and queue the other items.
 
-3.6 When you change a file of the repository, follow the [`ship`](.claude/skills/ship/SKILL.md) skill: the tests, the docs, the gate, the browser check, the review, the pull request, and its CI.
+3.6 When you change a file of the repository, follow the [`ship`](.claude/skills/ship/SKILL.md) skill.
+It gives the tests, the docs, the gate, the browser check, the review, the pull request, and its CI.
 
 ## 4. Version Control and Deployment
 
