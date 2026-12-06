@@ -490,7 +490,9 @@ describe('useAccordionItem in a custom panel', () => {
 		const panel = screen.getByText('Custom body')
 
 		expect(screen.queryByRole('region')).not.toBeInTheDocument()
+
 		expect(panel).not.toHaveAttribute('aria-labelledby')
+
 		expect(screen.getByRole('button', { name: 'Toggle' })).toControl(panel)
 	})
 })

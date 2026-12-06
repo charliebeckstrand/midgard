@@ -49,8 +49,9 @@ type AccordionItemContextValue = {
 		onKeyDown: (event: KeyboardEvent) => void
 	}
 	/**
-	 * The props of the panel: its `id`. While the accordion sets `region`, also
-	 * `role="region"` and the `aria-labelledby` that names it by its header button.
+	 * The props of the panel: its `id`. While the accordion sets `region`, the
+	 * props also hold `role="region"` and an `aria-labelledby` that names the
+	 * panel by its header button.
 	 */
 	panelProps: { id: string; role?: 'region'; 'aria-labelledby'?: string }
 }
