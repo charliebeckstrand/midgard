@@ -60,7 +60,7 @@ export type SliderPressActions = {
  *   track. Without it, the thumb centers on its value. A press on this thumb
  *   takes it where it landed, as a native thumb does: the value does not jump,
  *   and the drag keeps the point of the thumb under the pointer.
- * @returns Pointer handlers to spread on the root of the slider.
+ * @returns The pointer handlers and the `ref` of the root of the slider.
  * @internal
  */
 export function useSliderPress(

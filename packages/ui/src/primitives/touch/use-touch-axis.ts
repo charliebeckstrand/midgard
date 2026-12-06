@@ -51,8 +51,9 @@ type TouchAxisActions = {
  * that stays inside the slop is a tap, and its release acts at the point where
  * it landed, as a mouse press does. Without an `orientation`, the surface
  * drags along both axes and takes `touch-none`, so each press acts at once.
- * The element of the surface takes the returned `ref` ({@link holdTouchScroll}),
- * so the page stays still while a drag runs.
+ * The element of a one-axis surface takes the returned `ref`
+ * ({@link holdTouchScroll}), so the page stays still while a drag runs. Its
+ * test drags a finger and reads that the touch moves are canceled.
  *
  * The press captures the pointer at the `pointerdown`, also a press that waits
  * for its intent. A pen has no implicit capture, so a press that leaves a thin
