@@ -13,8 +13,9 @@
  * that distance, so it cannot take a drag that has started. An engine that
  * decides later can still take a swipe that turns in that gap. The drag then
  * ends as a cancel. WebKit on iOS can also scroll the page along the other
- * axis while a drag runs, so the surface takes `holdTouchScroll` as its ref,
- * which cancels the touch moves of the drag.
+ * axis while a drag runs, so the element of the surface cancels the touch
+ * moves of the drag: it takes the `ref` of `useTouchAxis`, or
+ * `holdTouchScroll`.
  *
  * A surface that drags along both axes, such as a color area or a map, takes
  * `touch-none`, as `grab.default` does.

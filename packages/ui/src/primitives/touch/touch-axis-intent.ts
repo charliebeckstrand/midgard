@@ -13,32 +13,19 @@ export type AxisIntent = 'press' | 'drag' | 'pan'
 
 /**
  * The intent of a press that moved from `from` to `to`, for a surface that
- * drags along `orientation`. A `pan` is the scroll of the page, or a press that
- * is not a drag, so a touch surface ends the press. A touch surface takes the
- * touch rule of `hannou.drag` for the same orientation. The browser then gives
- * a pan along the other axis to the page with the same test. Chromium does
- * this before the slop of a tap ends, so it cannot cancel a drag that this
- * call starts.
- *
- * @param from - Where the press started, in client px.
- * @param to - Where the pointer is now, in client px.
- * @param orientation - The axis of the drag.
- * @param slop - The distance, in px, that the press moves before it has an intent. A finger
- *   keeps {@link TOUCH_TAP_THRESHOLD}, so that the browser decides first.
- * @returns The intent of the press.
- * @internal
+ * drags along `orientation`. The press keeps the slop of a tap
+ * ({@link TOUCH_TAP_THRESHOLD}) before it has an intent, so that the browser
+ * decides first. A touch surface takes the touch rule of `hannou.drag` for the
+ * same orientation, and the browser gives a pan along the other axis to the
+ * page with the same test. Chromium does this before the slop ends, so it
+ * cannot cancel a drag that this call starts.
  */
-export function axisIntent(
-	from: { x: number; y: number },
-	to: { x: number; y: number },
-	orientation: Orientation,
-	slop = TOUCH_TAP_THRESHOLD,
-): AxisIntent {
+function axisIntent(from: AxisPoint, to: AxisPoint, orientation: Orientation): AxisIntent {
 	const dx = Math.abs(to.x - from.x)
 
 	const dy = Math.abs(to.y - from.y)
 
-	if (Math.max(dx, dy) <= slop) return 'press'
+	if (Math.max(dx, dy) <= TOUCH_TAP_THRESHOLD) return 'press'
 
 	const [along, across] = orientation === 'horizontal' ? [dx, dy] : [dy, dx]
 
@@ -66,11 +53,6 @@ export type AxisGate = {
 	/** Where the press started, in client px. */
 	readonly origin: AxisPoint
 	/**
-	 * The pointer of the press. A press of another type, or of no type, acts
-	 * as a mouse.
-	 */
-	readonly pointer: 'mouse' | 'pen' | 'touch'
-	/**
 	 * The intent of the press with the pointer at `to`. The first `drag` holds
 	 * for the rest of the press, so a drag that then turns along the other axis
 	 * stays a drag. The first `pan` of a finger holds too. A pen that moves
@@ -81,8 +63,13 @@ export type AxisGate = {
 }
 
 /**
- * The gate of one press on a surface that drags along `orientation`: the one
- * rule of the `hannou.drag` touch rule for each such surface.
+ * The gate of one press on a surface that drags along `orientation`. It tells
+ * a drag along the axis from a press, and from a move across the axis. On a
+ * surface that keeps the pan of the other axis (`hannou.drag`), the move
+ * across is the scroll of the page. On a control that also takes a press,
+ * such as a button that a swipe passes over, the move across is a press that
+ * slipped. Each surface that drags along one axis reads its press through this
+ * gate, so each surface has the same rule.
  *
  * A finger or a pen waits for its intent ({@link axisIntent}) past the slop
  * of a tap, because the browser can give its swipe to the page. A finger that
@@ -110,11 +97,10 @@ export function createAxisGate(
 
 	return {
 		origin,
-		pointer,
 		read(to) {
 			if (verdict !== 'press') return verdict
 
-			const intent = axisIntent(origin, to, orientation, TOUCH_TAP_THRESHOLD)
+			const intent = axisIntent(origin, to, orientation)
 
 			// Only the pan of a finger is the scroll of the page for sure. A pen
 			// that moves along the other axis can still drag.

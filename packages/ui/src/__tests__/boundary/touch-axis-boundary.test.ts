@@ -19,10 +19,10 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // reason. A one-axis surface in the list moves to `hannou.drag` in its own
 // change, and then leaves the list.
 //
-// The press of such a surface reads its intent through `createAxisGate`, or
-// runs through `useTouchAxis`, so each surface keeps one press rule. The
-// element of the surface takes `holdTouchScroll` as its ref, so the page stays
-// still while a drag runs.
+// The press of such a surface runs through `useTouchAxis`, or reads its intent
+// through `createAxisGate`, so each surface keeps one press rule. The element of
+// the surface holds the page still while a drag runs. It takes the ref that
+// `useTouchAxis` returns, under the name `holdRef`, or `holdTouchScroll`.
 
 // Every layer that spells Tailwind classes.
 const SCAN_ROOTS = [
@@ -55,7 +55,7 @@ const EXEMPT: Record<string, string> = {
 
 /**
  * Each file with a one-axis press, and the files that render the element of its surface. Each of
- * those takes `holdTouchScroll` as its ref.
+ * those takes the `holdRef` of `useTouchAxis`, or `holdTouchScroll`, as its ref.
  */
 const PRESS_ELEMENTS: Record<string, string[]> = {
 	'components/color/use-color-drag.ts': ['components/color/color-slider.tsx'],
@@ -120,29 +120,6 @@ describe('touch-axis boundary', () => {
 		).toEqual([])
 	})
 
-	it('reads the intent of a press only through createAxisGate or useTouchAxis', () => {
-		const found: string[] = []
-
-		for (const root of SCAN_ROOTS) {
-			walkSource(root, (path, source) => {
-				if (!/\.(?:tsx?|mts|cts)$/.test(path)) return
-
-				const rel = srcRelative(path)
-
-				if (rel === 'primitives/touch/touch-axis-intent.ts') return
-
-				// A surface that reads `axisIntent` writes its own press rule. The
-				// name also finds an import under another name.
-				if (/\baxisIntent\b/.test(stripSourceComments(source))) found.push(rel)
-			})
-		}
-
-		expect(
-			found,
-			`files that read axisIntent (a press reads its intent through \`createAxisGate\` or \`useTouchAxis\`):\n  ${found.join('\n  ')}`,
-		).toEqual([])
-	})
-
 	it('gives each one-axis press an element that holds the page during its drag', () => {
 		const presses = new Set<string>()
 
@@ -160,7 +137,8 @@ describe('touch-axis boundary', () => {
 
 				if (/\b(?:createAxisGate|useTouchAxis)\(/.test(code)) presses.add(rel)
 
-				if (/\bholdTouchScroll\b/.test(code)) holds.add(rel)
+				// The ref of `useTouchAxis` takes the name `holdRef` in the element file.
+				if (/\b(?:holdTouchScroll|holdRef)\b/.test(code)) holds.add(rel)
 			})
 		}
 
@@ -168,7 +146,7 @@ describe('touch-axis boundary', () => {
 
 		expect(
 			unlisted,
-			`files with a one-axis press that are not in PRESS_ELEMENTS (list the files that render its element, which take \`holdTouchScroll\` as their ref):\n  ${unlisted.join('\n  ')}`,
+			`files with a one-axis press that are not in PRESS_ELEMENTS (list the files that render its element, which take the \`holdRef\` of \`useTouchAxis\`, or \`holdTouchScroll\`, as their ref):\n  ${unlisted.join('\n  ')}`,
 		).toEqual([])
 
 		const missing = Object.values(PRESS_ELEMENTS)
@@ -177,7 +155,7 @@ describe('touch-axis boundary', () => {
 
 		expect(
 			missing,
-			`element files that do not take \`holdTouchScroll\`:\n  ${missing.join('\n  ')}`,
+			`element files that take neither the \`holdRef\` of \`useTouchAxis\` nor \`holdTouchScroll\`:\n  ${missing.join('\n  ')}`,
 		).toEqual([])
 
 		const stale = [...Object.keys(PRESS_ELEMENTS), ...Object.keys(HOLD_EXEMPT)].filter(

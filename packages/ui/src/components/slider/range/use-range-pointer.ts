@@ -68,7 +68,7 @@ function focusThumb(thumbRefs: ThumbButtonRefs, thumb: ThumbIndex): void {
  * mirrors in a right-to-left layout, so the value grows from right to left
  * there.
  *
- * @returns Pointer handlers to spread on the root.
+ * @returns The pointer handlers and the `ref` of the root.
  * @remarks
  * A primary press focuses the button of the thumb it resolves, so the press
  * also sets the keyboard focus (WAI-ARIA slider). A drag that crosses the

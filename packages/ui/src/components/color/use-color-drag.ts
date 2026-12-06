@@ -25,6 +25,8 @@ export type DragPosition = { x: number; y: number }
  * @internal
  */
 export type ColorDragHandlers = {
+	/** The ref of the element, which holds the page still while a drag runs ({@link useTouchAxis}). */
+	ref: (element: HTMLElement | null) => (() => void) | undefined
 	/**
 	 * Cancels the mousedown of a press, so the press does not move the focus that
 	 * the drag gives. Only a drag surface holds the press. Each other part of a
@@ -81,7 +83,8 @@ function holdPress(event: ReactMouseEvent<HTMLElement>): void {
  * @param cursor - The cursor of the track at rest, which the page holds while the press holds.
  * @param axis - The axis of a track that drags along one axis. Leave it out for
  *   a surface that drags along both axes, such as the area.
- * @returns The {@link ColorDragHandlers} bag to spread onto `ref`'s element.
+ * @returns The {@link ColorDragHandlers} of `ref`'s element. A track with an
+ *   `axis` takes its `ref` too.
  * @remarks
  * The start of a press focuses `ref`, so the press doubles as the keyboard-focus
  * path (WAI-ARIA slider), and reports the position where the press landed.

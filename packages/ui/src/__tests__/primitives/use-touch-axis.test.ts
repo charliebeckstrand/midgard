@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
-import { makePointerEvent } from '../helpers'
+import { makePointerEvent, touchMoveCanceled } from '../helpers'
 
 /**
  * The press rule of a surface that drags: a mouse acts at once, a finger or a pen waits for its
@@ -144,5 +144,25 @@ describe('useTouchAxis', () => {
 		api().onLostPointerCapture(event(touch))
 
 		expect(onEnd).toHaveBeenCalledTimes(1)
+	})
+
+	it('holds the page still through its ref while a finger drags', () => {
+		const { api, event, node } = setup()
+
+		document.body.append(node)
+
+		const release = api().ref(node)
+
+		api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+		expect(touchMoveCanceled(node)).toBe(false)
+
+		api().onPointerMove(event({ ...touch, clientX: 30, clientY: 8 }))
+
+		expect(touchMoveCanceled(node)).toBe(true)
+
+		release?.()
+
+		node.remove()
 	})
 })
