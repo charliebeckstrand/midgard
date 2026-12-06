@@ -54,6 +54,8 @@ Browser test files run only when you name them.
 
 2.3 For each `code` hunk, the script puts the base lines of the hunk back, runs the baseline test files, and restores the file.
 A test that fails then, and passed in the baseline, kills the hunk.
+A hunk holds each line that changed together, so a kill proves the hunk, not each edit in it.
+To prove one edit of a branch with many commits, give the commit before the edit as the base.
 
 2.4 The first line of the error sorts each kill:
 
