@@ -41,7 +41,7 @@ Write one JSON file at the output path, in this shape:
       "reason": ""
     }
   ],
-  "ledger": ["1 kept tabs, list, panel; each state", "2 broken B01-C01", "3 untestable advice to the consumer"]
+  "ledger": ["1 kept roving handler; tabs, list, panel; each orientation and direction", "2 broken B01-C01", "3 untestable advice to the consumer"]
 }
 ```
 
@@ -74,7 +74,8 @@ The fields:
 
 - `ledger`, in a `unit` audit: one line for each sentence of the contract list, in its order, after you test it (`sweeper.md` §3.3).
   `<n> kept <what you checked>`: the code keeps the sentence in each state of `sweeper.md` §3.3, and through each wrapper.
-  In at most 12 words, name the mechanism that keeps it, and each element, wrapper, and state that you checked, with no code.
+  In at most 12 words, name the mechanism that keeps it.
+  Then name each element, wrapper, and state that you checked, with no code.
   That an export exists does not keep a sentence about what the export does.
   `<n> broken <claim id>`: name each claim that the sentence breaks, separated by spaces.
   `<n> untestable <reason>`: no code of the scope decides the sentence, such as advice to the consumer; give the reason in a few words.
