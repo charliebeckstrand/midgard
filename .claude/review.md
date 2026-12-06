@@ -1,7 +1,8 @@
 # Review
 
 This file is the one rule set of a review of a change.
-The review before a pull request opens (CLAUDE.md §3.10) and the `Claude review` workflow both use it.
+The [`reviewer`](agents/reviewer.md) agent applies it.
+The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens (CLAUDE.md §3.10), and the `Claude review` workflow reviews each pull request.
 The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change this file for its own review.
 A `pull_request` run reads the workflow file of the pull request, so a pull request that changes the workflow can change its own review.
 
@@ -38,10 +39,33 @@ Do not restate the diff, and do not praise.
 Drop a finding that is only a different way to write the same code.
 Also drop a finding that you cannot support from the code.
 
+2.5 A behavior claim cites the `path:line` of the code that does it, not an inference from a name.
+
+2.6 Give each finding one of two severities:
+
+| Severity | Findings |
+|---|---|
+| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md or of a rule file, except a break that `rubric` §6.3 lists. |
+| Nit | Each other finding that §2.1 permits. Examples are a break of STE.md, a stray from the scale, and a description that does not agree with the diff. |
+
+2.7 Give each finding the kind of `rubric` §6.
+Put the Important findings first, in the order of `rubric` §7.
+
+2.8 Report at most three Nits in a review.
+Report each Important finding.
+
+2.9 Always check these items:
+
+- Each changed behavior has a test that fails without the change (CLAUDE.md §3.4).
+- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (CLAUDE.md §3.5).
+- No sentence in Markdown, TSDoc, or a comment is false after the change (CLAUDE.md §3.5).
+- The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
+- The title and the description agree with the diff.
+
 ## 3. The review section of the description
 
 3.1 The description of a pull request ends with a `## Review` section.
-The author writes it after the review of CLAUDE.md §3.10.
+The `review` skill writes it from the record of its rounds (CLAUDE.md §3.10).
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
