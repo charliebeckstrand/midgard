@@ -74,12 +74,16 @@ When two files in the list carry a claim, anchor it to the file that holds the m
 
 3.3 Test each written contract of the scope.
 A contract sentence is a TSDoc sentence that states a behavior: a result, a limit, a default, or a word such as "never", "always", "only", or "when".
-In a `unit` audit, the caller gives each TSDoc sentence of the exports as a numbered list: treat each one as a contract, also one that says what a part is for.
+In a `unit` audit, the caller gives each TSDoc sentence of the scope as a numbered list: treat each one as a contract, also one that says what a part is for.
+The list includes `@internal` comments and the comments of values that the scope does not export.
+A line comment that states a result, a limit, or a condition is a contract too.
+Test it as you test a sentence of the list, and raise a claim when the code breaks it, but do not write a ledger line for it.
 In other modes, take the contract sentences of each export in the list.
 In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
 Test it also in each state that the rest of the scope gives a consumer.
 These states are each prop, variant, and mode that another sentence or a type offers, and the element that gets `className`.
+They are also each callback that the consumer gives: a callback that throws, and an async callback that settles late.
 A sentence can hold at the defaults and fail when a consumer uses one of these inputs.
 Test it also through each wrapper of that element in the scope, such as the root and item slots of a recipe.
 A wrapper can break a sentence that the file of the element keeps.

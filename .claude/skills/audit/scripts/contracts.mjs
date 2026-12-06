@@ -5,11 +5,11 @@
  *
  * Usage: node contracts.mjs <work folder>
  *
- * Reads `<work>/plan.json`. For each scope, it reads the TSDoc of each export
- * and of each member of a type, and keeps each sentence once. It leaves out a
- * comment marked `@internal`, the comment of a function or a value that the
- * file does not export (by its keyword or by an `export { ... }` clause), and the `@see` and `@example` tags. It keeps `@param`,
- * `@returns`, and `@throws`. It keeps a sentence with
+ * Reads `<work>/plan.json`. For each scope, it reads each TSDoc comment, and
+ * keeps each sentence once. An `@internal` comment and the comment of a value
+ * that the file does not export are contracts too, because the code of the
+ * scope keeps them as it keeps an export. It leaves out the `@see` and
+ * `@example` tags. It keeps `@param`, `@returns`, and `@throws`. It keeps a sentence with
  * no word of behavior too, because a filter by words drops real contracts,
  * such as a sentence that says what a hook is for. It writes the numbered list to
  * `<work>/contracts/<id>.txt` for the prompt of the sweep, and to
@@ -52,27 +52,24 @@ function owner(lines, after, parent, clauses) {
 			/^export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|type|interface|class|enum)\s+(?:\[\s*)?([A-Za-z_$][\w$]*)/,
 		)
 
-		if (declared) return { name: declared[1], top: true, exported: true }
+		if (declared) return declared[1]
 
 		const local = line.match(/^(?:async\s+)?(function\*?|const|let|type|interface|class|enum)\s+([A-Za-z_$][\w$]*)/)
 
 		// A local declaration that an `export { ... }` clause exports takes its
-		// exported name. A type that no file exports can still be a part of an
-		// exported type, such as the props of one mode of a union. A function or a
-		// value that no file exports is an internal step, and its comment is not a
-		// contract.
-		if (local && clauses.has(local[2])) return { name: clauses.get(local[2]), top: true, exported: true }
+		// exported name.
+		if (local && clauses.has(local[2])) return clauses.get(local[2])
 
-		if (local) return { name: local[2], top: true, exported: /^(?:type|interface)$/.test(local[1]) }
+		if (local) return local[2]
 
 		const member = line.match(/^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/)
 
-		if (member) return { name: parent ? `${parent}.${member[1]}` : member[1], top: false, exported: true }
+		if (member) return parent ? `${parent}.${member[1]}` : member[1]
 
-		return { name: parent ?? '(module)', top: false, exported: true }
+		return parent ?? '(module)'
 	}
 
-	return { name: '(module)', top: false, exported: true }
+	return '(module)'
 }
 
 /** Maps each local name that an `export { ... }` clause exports to its exported name. */
@@ -185,6 +182,8 @@ for (const scope of plan.scopes) {
 					.replace(/^\s*\/\*\*\s?/, '')
 					.replace(/\s*\*\/\s*$/, '')
 					.replace(/^\s*\*\s?/, '')
+					// An inline tag such as `@internal` at the end of a line states no behavior.
+					.replace(/\s*@internal\b/, '')
 					.trim()
 
 				rows.push({ line: end + 1, content })
@@ -192,18 +191,15 @@ for (const scope of plan.scopes) {
 				if (lines[end].includes('*/')) break
 			}
 
-			const named = owner(lines, end + 1, parent, clauses)
-			const internal = rows.some((row) => /(^|\s)@internal\b/.test(row.content))
+			const name = owner(lines, end + 1, parent, clauses)
 
 			index = end
-
-			if (internal || !named.exported) continue
 
 			// A member that each mode of a union repeats with the same words, such as
 			// the `onValueChange` of each mode, gets one ledger line. The key is the
 			// member name and the sentence, so two members with the same words, such
 			// as two `@defaultValue false`, keep a line each.
-			const member = named.name.split('.').at(-1)
+			const member = name.split('.').at(-1)
 
 			for (const { line, sentence } of sentences(rows)) {
 				const key = `${member}\u0000${sentence}`
@@ -211,7 +207,7 @@ for (const scope of plan.scopes) {
 				if (seen.has(key)) continue
 
 				seen.add(key)
-				entries.push({ path, line, export: named.name, sentence })
+				entries.push({ path, line, export: name, sentence })
 			}
 		}
 	}

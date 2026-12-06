@@ -219,7 +219,7 @@ describe('contracts.mjs and the ledger', () => {
 		return dir
 	}
 
-	it('lists each sentence of an export once, with its path, line, and owner, and leaves out internal comments', () => {
+	it('lists each TSDoc sentence once, with its path, line, and owner, and also the internal and local comments', () => {
 		const dir = unit([])
 
 		expect(readFileSync(join(dir, 'contracts', 'B01.txt'), 'utf8')).toBe(
@@ -229,14 +229,19 @@ describe('contracts.mjs and the ledger', () => {
 				'3. src/a.ts:5 BoxProps.size: @defaultValue 3',
 				'4. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
 				'5. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
-				'6. src/a.ts:27 Box: A box.',
-				'7. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
-				'8. src/a.ts:35 size: Reads the size.',
-				'9. src/a.ts:36 size: @param box - The box.',
-				'10. src/a.ts:37 size: @returns The size, never `undefined`.',
-				'11. src/a.ts:40 (module): Runs once on mount.',
-				'12. src/a.ts:47 Other.count: @defaultValue 3',
-				'13. src/a.ts:50 BoxClose: Closes the box.',
+				'6. src/a.ts:17 read: Reads a flag.',
+				'7. src/a.ts:17 read: It builds a set only once.',
+				'8. src/a.ts:21 Inner: A box.',
+				'9. src/a.ts:21 Inner: It clips its content only while its height moves.',
+				'10. src/a.ts:27 Box: A box.',
+				'11. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'12. src/a.ts:35 size: Reads the size.',
+				'13. src/a.ts:36 size: @param box - The box.',
+				'14. src/a.ts:37 size: @returns The size, never `undefined`.',
+				'15. src/a.ts:40 (module): Runs once on mount.',
+				'16. src/a.ts:47 Other.count: @defaultValue 3',
+				'17. src/a.ts:50 BoxClose: Closes the box.',
+				'18. src/a.ts:52 Owned: The keys that the box owns.',
 				'',
 			].join('\n'),
 		)
@@ -250,14 +255,19 @@ describe('contracts.mjs and the ledger', () => {
 				'3 kept size default',
 				'4 broken B01-C01',
 				'5 untestable advice to the consumer',
-				'6 kept Box',
-				'7 kept box, its wrapper; open and at rest',
-				'8 kept size',
-				'9 kept box argument',
-				'10 kept return value',
-				'11 kept effect',
-				'12 kept count default',
-				'13 kept close',
+				'6 kept flag read',
+				'7 kept set built once',
+				'8 kept Inner',
+				'9 kept motion clip; moving and at rest',
+				'10 kept Box',
+				'11 kept box, its wrapper; open and at rest',
+				'12 kept size',
+				'13 kept box argument',
+				'14 kept return value',
+				'15 kept effect',
+				'16 kept count default',
+				'17 kept close',
+				'18 kept owned keys',
 			],
 			[claim('B01-C01')],
 		)
@@ -281,7 +291,7 @@ describe('contracts.mjs and the ledger', () => {
 
 		expect(result.status).toBe(1)
 
-		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12, 13 of')
+		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 of')
 
 		expect(result.stderr).toContain(
 			'the kept line of contract 1 does not name what the sweep checked',
@@ -295,15 +305,15 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
-		const lines = Array.from({ length: 13 }, (_, index) => `${index + 1} kept x`)
-		const dir = unit([...lines, '2 kept y', '14 kept z', 'kept all'])
+		const lines = Array.from({ length: 18 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '19 kept z', 'kept all'])
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
 
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain('contract 2 has two ledger lines')
 
-		expect(result.stderr).toContain('the ledger holds contracts 14, which')
+		expect(result.stderr).toContain('the ledger holds contracts 19, which')
 
 		expect(result.stderr).toContain('the ledger line "kept all" is not')
 	})
@@ -329,13 +339,18 @@ describe('contracts.mjs and the ledger', () => {
 				'4 kept d',
 				'5 kept e',
 				'6 kept f',
-				'7 broken B01-C01',
-				'8 kept g',
-				'9 kept h',
-				'10 kept i',
-				'11 kept j',
+				'7 kept g',
+				'8 kept h',
+				'9 kept i',
+				'10 kept j',
+				'11 broken B01-C01',
 				'12 kept k',
 				'13 kept l',
+				'14 kept m',
+				'15 kept n',
+				'16 kept o',
+				'17 kept p',
+				'18 kept q',
 			],
 			[claim('B01-C01')],
 		)
@@ -360,7 +375,7 @@ describe('contracts.mjs and the ledger', () => {
 		)
 
 		expect(record(dir)).toContain(
-			'| B01-7 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
+			'| B01-11 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
 		)
 	})
 })
