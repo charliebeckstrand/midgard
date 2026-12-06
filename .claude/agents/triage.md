@@ -93,7 +93,8 @@ The class is `real` when the chain passes a barrel that re-exports a module of t
 The class is also `real` when you cannot close the chain.
 
 3.6 For a `real` failure, find the line of the change that causes it.
-Give its `path:line` at the head commit.
+Read the diff of each file of the change that reaches the test, and read the test file first.
+Give the `path:line` of the cause at the head commit.
 For a `flake`, look for the cause in the log, the test, and the setup of its project.
 When you do not find the cause, write "cause not found".
 
