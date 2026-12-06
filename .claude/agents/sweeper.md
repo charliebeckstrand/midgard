@@ -62,7 +62,10 @@ Issue the reads in parallel batches of eight to twelve calls in one turn, becaus
 Never read the same lines twice.
 Find the test names of a test file before you read it, and read a test body only when a claim quotes it.
 Count the files that you read, and name each file that did not open.
-Use Bash only to read and search: `git grep`, `rg`, `grep`, `find`, `ls`, `wc`, `sed -n`, `git log`, and `git show`.
+Use Bash only to read and search the working tree: `rg`, `git grep`, `grep`, `find`, `ls`, `wc`, and `sed -n`.
+Do not read the git history, because an old commit can show a prior record (§2.3).
+Do not write with Bash: no output redirect, no `find -exec`, and no `find -delete`.
+`rg` and `git grep` skip `node_modules`, so search a dependency with `grep -r` on its path.
 Some sessions have no Grep or Glob tool, and Bash then does the search.
 
 3.2 Read past the list when a mechanism needs it: an import, a hook two hops out, or a dependency under `node_modules`.
