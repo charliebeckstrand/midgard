@@ -8,7 +8,8 @@
  * Reads `<work>/plan.json`. For each scope, it reads the TSDoc of each export
  * and of each member of a type, and keeps each sentence once. It leaves out a
  * comment marked `@internal`, the comment of a function or a value that no
- * file exports, and the `@see` and `@example` tags. It keeps a sentence with
+ * file exports, and the `@see` and `@example` tags. It keeps `@param`,
+ * `@returns`, and `@throws`. It keeps a sentence with
  * no word of behavior too, because a filter by words drops real contracts,
  * such as a sentence that says what a hook is for. It writes the numbered list to
  * `<work>/contracts/<id>.txt` for the prompt of the sweep, and to
@@ -33,7 +34,8 @@ if (!existsSync(planPath)) {
 	process.exit(2)
 }
 
-const TAG = /^@(?:see|internal|example|param|returns|typeParam|deprecated|public|beta|alpha|packageDocumentation)\b/
+/** The tags whose text states no behavior of the code. `@param`, `@returns`, and `@throws` stay. */
+const TAG = /^@(?:see|internal|example|public|beta|alpha|packageDocumentation)\b/
 
 /** Gives the name that a comment documents, from the first code line after it. */
 function owner(lines, after, parent) {
@@ -55,7 +57,7 @@ function owner(lines, after, parent) {
 		// exports is an internal step, and its comment is not a contract.
 		if (local) return { name: local[2], top: true, exported: /^(?:type|interface)$/.test(local[1]) }
 
-		const member = line.match(/^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*[:(]/)
+		const member = line.match(/^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/)
 
 		if (member) return { name: parent ? `${parent}.${member[1]}` : member[1], top: false, exported: true }
 
@@ -143,6 +145,7 @@ for (const scope of plan.scopes) {
 			const declared = lines[index].match(/^(?:export\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/)
 
 			if (declared) parent = declared[1]
+			else if (/^}/.test(lines[index])) parent = undefined
 
 			if (!lines[index].trim().startsWith('/**')) continue
 

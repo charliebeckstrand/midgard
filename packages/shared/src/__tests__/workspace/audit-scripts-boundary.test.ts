@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -173,6 +173,16 @@ describe('contracts.mjs and the ledger', () => {
 		' * @see {@link Inner}',
 		' */',
 		'export function Box() {}',
+		'/**',
+		' * Reads the size.',
+		' * @param box - The box.',
+		' * @returns The size, never `undefined`.',
+		' */',
+		'export function size(box) {',
+		'	return (',
+		'		box',
+		'	)',
+		'}',
 	].join('\n')
 
 	/** A `unit` work folder whose one scope holds `src/a.ts`, with its contract list. */
@@ -181,7 +191,7 @@ describe('contracts.mjs and the ledger', () => {
 		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
 
 		plan.mode = 'unit'
-		plan.files = [{ path: 'src/a.ts', lines: 33 }]
+		plan.files = [{ path: 'src/a.ts', lines: 43 }]
 		plan.scopes[0].files = ['src/a.ts']
 		writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
 		mkdirSync(join(dir, 'src'))
@@ -210,6 +220,9 @@ describe('contracts.mjs and the ledger', () => {
 				'5. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
 				'6. src/a.ts:27 Box: A box.',
 				'7. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'8. src/a.ts:35 size: Reads the size.',
+				'9. src/a.ts:36 size: @param box - The box.',
+				'10. src/a.ts:37 size: @returns The size, never `undefined`.',
 				'',
 			].join('\n'),
 		)
@@ -225,6 +238,9 @@ describe('contracts.mjs and the ledger', () => {
 				'5 untestable advice to the consumer',
 				'6 kept Box',
 				'7 kept box, its wrapper; open and at rest',
+				'8 kept size',
+				'9 kept box argument',
+				'10 kept return value',
 			],
 			[claim('B01-C01')],
 		)
@@ -248,7 +264,7 @@ describe('contracts.mjs and the ledger', () => {
 
 		expect(result.status).toBe(1)
 
-		expect(result.stderr).toContain('B01: contracts 7 of')
+		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10 of')
 
 		expect(result.stderr).toContain(
 			'the kept line of contract 1 does not name what the sweep checked',
@@ -261,9 +277,46 @@ describe('contracts.mjs and the ledger', () => {
 		expect(result.stderr).toContain('the untestable line of contract 3 gives no reason')
 	})
 
+	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
+		const lines = Array.from({ length: 10 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '11 kept z', 'kept all'])
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('contract 2 has two ledger lines')
+
+		expect(result.stderr).toContain('the ledger holds contracts 11, which')
+
+		expect(result.stderr).toContain('the ledger line "kept all" is not')
+	})
+
+	it('fails a unit sweep when the contract list does not exist', () => {
+		const dir = unit([])
+
+		rmSync(join(dir, 'contracts'), { recursive: true })
+
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('Run "node .claude/skills/audit/scripts/contracts.mjs')
+	})
+
 	it('keeps the ledger from the judge, and gives it to the record with its sentence', () => {
 		const dir = unit(
-			['1 kept a', '2 kept b', '3 kept c', '4 kept d', '5 kept e', '6 kept f', '7 broken B01-C01'],
+			[
+				'1 kept a',
+				'2 kept b',
+				'3 kept c',
+				'4 kept d',
+				'5 kept e',
+				'6 kept f',
+				'7 broken B01-C01',
+				'8 kept g',
+				'9 kept h',
+				'10 kept i',
+			],
 			[claim('B01-C01')],
 		)
 

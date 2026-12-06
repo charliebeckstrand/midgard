@@ -330,7 +330,7 @@ function write() {
 					line.claims?.length ? line.claims.join(', ') : line.result === 'n/a' ? line.reason : (line.paths ?? []).map((path) => `${path.path}: ${path.guard}`).join('; '),
 				]),
 			),
-			table(['Contract', 'Sentence', 'Result', 'Claims or reason'], ledger),
+			table(['Contract', 'Sentence', 'Result', 'Checked, claims, or reason'], ledger),
 		)
 	}
 

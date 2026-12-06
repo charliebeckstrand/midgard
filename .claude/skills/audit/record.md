@@ -42,7 +42,7 @@ The script writes these sections, in this order:
 
 - `## Lens and contract lines`: in a `unit` audit only.
   One table with the columns `Lens`, `Result`, and `Guards or claims`, from the `lensLines` of the sweep.
-  One table with the columns `Contract`, `Sentence`, `Result`, and `Claims or reason`, from its `ledger` and the list of `contracts.mjs`.
+  One table with the columns `Contract`, `Sentence`, `Result`, and `Checked, claims, or reason`, from its `ledger` and the list of `contracts.mjs`.
 
 - `## Root-cause groups`: each group id, its cause in one sentence, and its members.
 

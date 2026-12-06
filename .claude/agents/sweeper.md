@@ -79,7 +79,9 @@ In other modes, take the contract sentences of each export in the list.
 In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
 Test it also through each wrapper of that element in the scope, such as the root and item slots of a recipe.
-A wrapper can break a sentence that the file of the element keeps: a `<div>` that grouped the DatePicker trigger came between a `Field` label and its control, so the `Field` rule that spaces a label from its control did not apply.
+A wrapper can break a sentence that the file of the element keeps.
+For example, a `<div>` grouped the DatePicker trigger, and so came between a `Field` label and its control.
+The `Field` rule that spaces a label from its control then did not apply.
 A sentence that the code does not keep in one state is a claim.
 In a `unit` audit, write one ledger line for each sentence of the list, by the rules of the output shape.
 
