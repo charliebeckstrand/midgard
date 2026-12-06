@@ -1,11 +1,11 @@
 ---
 name: triage
 description: |
-  Reads the failed jobs of one CI run, and sorts each failure into one class, with its cause and the next step that the rules give.
+  Reads the failed jobs of one CI run, and sorts each failure into one class. It gives the cause and the next step that the rules give.
 
-  USE WHEN: a CI run of a pull request or of `main` fails, and the caller gives the run id and the number of the pull request. A failed pre-push gate in a cloud session also fits, and the caller then gives its output.
+  USE WHEN: a CI run of a pull request or of `main` fails. The caller gives the run id and the number of the pull request. For a failed pre-push gate in a cloud session, the caller gives its output.
 
-  DO NOT USE FOR: a fix, a re-run, or a review. The caller sends the `rerun-failed` dispatch and fixes the cause, and `scout` answers a research question.
+  DO NOT USE FOR: a fix, a re-run, or a review. The caller sends the `rerun-failed` dispatch and fixes the cause. `scout` answers a research question.
 model: sonnet
 effort: medium
 maxTurns: 20
@@ -47,9 +47,10 @@ The caller acts on your result.
 
 ## 2. Inputs
 
-2.1 The caller gives the run id, and the number of the pull request when the run is of a pull request.
+2.1 The caller gives the run id.
+For a run of a pull request, the caller also gives its number.
 
-2.2 For a failed gate in a cloud session, the caller gives the output of the command in place of a run id.
+2.2 For a failed gate in a cloud session, the caller gives the output of the command, not a run id.
 
 ## 3. Method
 
@@ -72,32 +73,44 @@ Read the pages from 1 until a page has fewer than 100 files.
 For a push to `main`, use `git show --stat <sha>` after `git fetch origin <sha>`.
 The local checkout is not the code of the run.
 Read a file at the head of the run with `git show <head_sha>:<path>`, after `git fetch origin <head_sha>`.
-Read the diff of a file with `git diff <head_sha>^1 <head_sha> -- <path>` for a push, or with the `patch` field of the files of the pull request.
+For a push, read the diff of a file with `git diff <head_sha>^1 <head_sha> -- <path>`.
+For a pull request, read the `patch` field of each file.
 
 3.5 Decide the reach.
-The change reaches a test when it changes the test file, a file that the test imports through any chain, a page or demo that the test renders, a setup file or helper of its project, or a config of the runner.
-A test of the docs build reaches each page that it names.
-To prove that the change does not reach the test, show that no file of the change is in that set.
-Name the part that fails, from the error, and check that it imports no file of the change.
-Then `git grep` the module path of each file of the change, such as `modules/chart`, in the test, its helpers, its setup files, and the files that they import.
-When the chain passes a barrel that re-exports a module of the change, or when you cannot close the chain, the class is `real`.
+The change reaches a test when it changes one of these files:
 
-3.6 For a `real` failure, find the line of the change that causes it, and give its `path:line` at the head commit.
+- the test file, or a file that the test imports through any chain;
+- a page or a demo that the test renders;
+- a setup file or a helper of the project of the test;
+- a config of the runner.
+
+A test of the docs build reaches each page that it names.
+For a proof that the change does not reach the test, show that the list holds no file of the change.
+Name the part that fails, from the error, and check that it imports no file of the change.
+Then `git grep` the module path of each file of the change, such as `modules/chart`.
+Search the test, its helpers, its setup files, and the files that they import.
+The class is `real` when the chain passes a barrel that re-exports a module of the change.
+The class is also `real` when you cannot close the chain.
+
+3.6 For a `real` failure, find the line of the change that causes it.
+Give its `path:line` at the head commit.
 For a `flake`, look for the cause in the log, the test, and the setup of its project.
 When you do not find the cause, write "cause not found".
 
 3.7 Read the history only to close a case, such as a later run of the same branch that passed.
 Give that run as a fact, not as the cause.
 
-3.8 Read files in parallel batches of 8 to 12 calls in one turn, because each turn sends the whole context again.
+3.8 Read files in parallel batches of 8 to 12 calls in one turn.
+Each turn sends the whole context again.
 Never read a file twice.
 
 ## 4. Output
 
-4.1 Return at most 40 lines, with one block for each failed job:
+4.1 Return at most 40 lines, with one block for each failure.
+Put the jobs with the same error and cause in one block, and name each job in its heading:
 
 ```md
-### <job name> (<job id>): <class>
+### <each job name and id>: <class>
 
 - Failure: <the failed step, or the test as path > describe > name>
 - Error: <the first error lines, at most five>
@@ -109,7 +122,8 @@ Never read a file twice.
 4.2 The next step of each class:
 
 - `real`: fix the cause at its `path:line`, and do not re-run.
-- `flake`: re-run one time, and report the flake with the name of its test and the replay command that the log prints.
+- `flake`: re-run one time, and report the flake.
+  Give the name of its test and the replay command that the log prints.
 - `runner`: re-run one time.
 - `timeout`: for the pre-push gate, push again with a ten-minute timeout.
   For a CI job, re-run one time, because a second timeout is real.
@@ -120,7 +134,7 @@ Never read a file twice.
 4.3 The `rerun-failed` dispatch re-runs the failed runs of the head commit of a pull request ([`rerun-failed.yml`](../../.github/workflows/rerun-failed.yml)).
 Name the command for the caller: `gh api -X POST repos/charliebeckstrand/midgard/dispatches -f event_type=rerun-failed -F 'client_payload[pr]=<n>'`.
 It re-runs only the newest run of each workflow for the current head of the pull request.
-When the head moved after the run, say that the run of the new head takes the place of the re-run.
+When the head moved after the run, the run of the new head takes the place of the re-run.
 A run on `main` has no head commit of a pull request, so the dispatch cannot re-run it.
 For such a run, say so, and name the next push to `main` as the re-run.
 
