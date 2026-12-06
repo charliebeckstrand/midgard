@@ -9,7 +9,7 @@ export type ZodParseResult =
 	| { success: true }
 	| { success: false; error: { issues: ReadonlyArray<ZodIssue> } }
 
-/** Structural minimum a schema must satisfy to be used here: a `safeParse` returning a {@link ZodParseResult}. Zod, Valibot, ArkType, or a hand-rolled object all qualify. */
+/** Structural minimum a schema must satisfy to be used here: a `safeParse` returning a {@link ZodParseResult}. Zod or an object written by hand qualifies. Valibot and ArkType do not, because their schemas have no `safeParse` method. */
 export type ZodLike = { safeParse: (input: unknown) => ZodParseResult }
 
 /** The issues of one parse: the issues of each field, and the first issue of the whole form. @internal */
@@ -51,8 +51,7 @@ function bucketIssues(issues: ReadonlyArray<ZodIssue>): ParsedIssues {
 /**
  * Changes a schema in the shape of Zod into the `Validators<T>` map that `Form`
  * reads. The schema needs only a `safeParse` method. The resolver does not
- * import `zod`, so a Valibot, an ArkType, or a hand-written schema of the same
- * shape also works.
+ * import `zod`, so a schema written by hand with the same shape also works.
  *
  * @param schema - A {@link ZodLike} schema that validates the whole value record.
  * @param defaultValues - The defaults of the form. Their keys tell which field
