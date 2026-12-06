@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
 // A session in a project thread runs no hook of `.claude/settings.json`, so
-// `biome-format.sh` does not format its edits. The pre-commit Biome job fixes
-// each staged file with `--write`, and `stage_fixed` stages the fixes again.
-// Without `stage_fixed`, Biome fixes only the worktree, and the commit takes
-// the content of the index that Biome did not fix.
+// `biome-format.sh` does not format its edits. The pre-commit Biome job corrects
+// each staged file with `--write`, and `stage_fixed` stages the changes again.
+// Without `stage_fixed`, Biome changes only the worktree, and the commit takes
+// the content of the index that Biome did not correct.
 
 /** The lines of the `biome check` job of the `pre-commit` hook in `lefthook.yml`. */
 function biomeJob(): string[] {
@@ -20,13 +20,13 @@ function biomeJob(): string[] {
 }
 
 describe('the pre-commit Biome job', () => {
-	it('fixes each staged file', () => {
+	it('corrects each staged file', () => {
 		expect(
 			biomeJob().some((line) => /^\s*run: .*\bbiome check\b.*--staged\b.*--write\b/.test(line)),
 		).toBe(true)
 	})
 
-	it('stages the fixes again', () => {
+	it('stages the changes again', () => {
 		expect(biomeJob()).toContainEqual(expect.stringMatching(/^\s*stage_fixed: true$/))
 	})
 })
