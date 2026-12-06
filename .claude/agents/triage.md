@@ -113,7 +113,9 @@ Never read a file twice.
 - `runner`: re-run one time.
 - `timeout`: for the pre-push gate, push again with a ten-minute timeout.
   For a CI job, re-run one time, because a second timeout is real.
-- `cloud-setup`: run `.claude/hooks/session-start.sh` again to repair the container, then run the gate again.
+- `cloud-setup`: repair the container, then run the gate again.
+  For "Exec format error", run `node install.js` in each `~/.local/share/pnpm/.tools/pnpm/<version>*/node_modules/pnpm` whose `pnpm` file is not an ELF binary.
+  The steps of `.claude/hooks/session-start.sh` give the other repairs.
 
 4.3 The `rerun-failed` dispatch re-runs the failed runs of the head commit of a pull request ([`rerun-failed.yml`](../../.github/workflows/rerun-failed.yml)).
 Name the command for the caller: `gh api -X POST repos/charliebeckstrand/midgard/dispatches -f event_type=rerun-failed -F 'client_payload[pr]=<n>'`.
