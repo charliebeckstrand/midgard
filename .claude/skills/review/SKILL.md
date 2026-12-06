@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review the branch against its base before a pull request opens, by the rules of `.claude/review.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks, caps, and writes the `## Review` section. Use it in place of the built-in `/code-review`, which `.claude/settings.json` turns off.
+description: Review the branch against its base before a pull request opens, by the rules of `.claude/review.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks, caps, and writes the `## Review` section. Use it in place of the built-in `/code-review`, which reads CLAUDE.md and not `.claude/review.md`.
 argument-hint: "[base branch, default main]"
 ---
 
@@ -9,17 +9,16 @@ argument-hint: "[base branch, default main]"
 This skill is the review of CLAUDE.md §3.10.
 It has three steps in each round: find, verify, and rank.
 The author then fixes or rejects each finding, and runs the skill again on the new commits.
-`$ARGUMENTS` names the base branch.
-When it is empty, the base is `main`.
+The base branch is `main`, or the branch that the argument of the skill names.
 The skill takes no level and no cap.
-`.claude/settings.json` turns off the built-in `code-review` skill, so that each review uses one rule set.
+Do not use the built-in `code-review` skill for this review, because it reads CLAUDE.md and not `.claude/review.md`.
 
 ## 1. Set up
 
 1.1 Fetch the base, and make the work folder in the git folder, so that no file of the review gets into a commit:
 
 ```sh
-BASE="main" # or the branch that $ARGUMENTS names
+BASE="main" # or the branch that the argument names
 git fetch origin "$BASE"
 W="$(git rev-parse --git-dir)/review"
 mkdir -p "$W"

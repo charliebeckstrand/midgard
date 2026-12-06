@@ -36,6 +36,7 @@ Do not fix, praise, or restate the diff.
 
 2.2 In a later round, the caller also gives the head of the last review and the findings of that round, in the form of §4.
 Review the new commits, and tell for each earlier finding whether the new code closes it.
+A merge of the base brings in commits that are not part of the change: read the new commits with `git log <base>..HEAD` and `git diff <base>...HEAD`, and skip each file that only the base changed.
 
 2.3 Never read the `## Review` section, a note of the author, or the reasoning of the author.
 The caller does not give them, so that the claims of the author do not steer the review.
