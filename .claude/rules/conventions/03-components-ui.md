@@ -85,7 +85,7 @@ A gate holds each home:
 | A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |
 | A React context, in the required mode (it throws when no provider encloses the reader) or the optional mode (it gives a default) | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves, with the focus ring that the last input and the target ask for | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
-| The focus of a disclosure panel that closes, or leaves the tree, while a control inside it has the focus: it goes to the trigger | `usePanelFocusReturn` in `primitives/focus/use-panel-focus-return.ts`. The panel element takes the ref that the hook returns | `panel-focus-return-boundary.test.ts` |
+| The focus of a disclosure panel that closes, or leaves the tree, while a control inside it has the focus: it goes to the trigger | `useFocusPanelReturn` in `primitives/focus/use-focus-panel-return.ts`. The panel element takes the ref that the hook returns | `focus-panel-return-boundary.test.ts` |
 | A value held inside a range | `clamp` in `utilities/clamp.ts` | `no-hand-written-clamp` |
 | The fold of a text for a search: no accents, and lower case, so that "cafe" finds "Café" | `foldText` in `core/fold-text.ts`. An app imports it from `ui/core` | `no-hand-written-fold` |
 | A style flush, so that a CSS transition starts from the current style (§10.7) | `forceStyleFlush` in `utilities/force-style-flush.ts` | `no-unused-layout-read` |

@@ -27,7 +27,7 @@ import { focusFromInput } from './focus-from-input'
  * @returns The ref of the panel element.
  * @internal
  */
-export function usePanelFocusReturn(
+export function useFocusPanelReturn(
 	open: boolean,
 	target: (panel: HTMLElement) => HTMLElement | null,
 ): RefCallback<HTMLElement> {

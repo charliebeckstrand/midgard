@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { useReportedChange } from '../../hooks/use-reported-change'
-import { usePanelFocusReturn } from '../../primitives/focus/use-panel-focus-return'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountHold } from '../../primitives/mount'
 import {
@@ -66,7 +66,7 @@ export function CollapsePanel({ children, className, ref, ...props }: CollapsePa
 	const hold = useMountHold(open, mount, { defer: animate !== false })
 
 	// A close with the focus in the panel gives the focus to the trigger.
-	const returnRef = usePanelFocusReturn(open, (panel) =>
+	const returnRef = useFocusPanelReturn(open, (panel) =>
 		panel.ownerDocument.getElementById(triggerProps.id),
 	)
 

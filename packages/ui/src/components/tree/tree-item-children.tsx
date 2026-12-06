@@ -3,7 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import { createElement, isValidElement, type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { usePanelFocusReturn } from '../../primitives/focus/use-panel-focus-return'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
@@ -121,7 +121,7 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 	}, [open, id])
 
 	// A close with the focus in the group gives the focus to the branch row.
-	const returnRef = usePanelFocusReturn(open, branchRow)
+	const returnRef = useFocusPanelReturn(open, branchRow)
 
 	const setGroup = useComposedRefs(seatStopOnRemove, returnRef)
 
