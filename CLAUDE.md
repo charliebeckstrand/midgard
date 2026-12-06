@@ -45,7 +45,8 @@ Chat is exempt, and §2.1 to §2.3 govern it.
 3.1 Start from the docs of the area, not from a search of the code.
 For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths.
 For an app or another package, read its README.
-The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
+The sections of [CONVENTIONS.md](CONVENTIONS.md) are rule files in `.claude/rules/conventions/`, which load by file path (CONVENTIONS.md, "Sections").
+Do not read a section file that the task does not reach.
 
 3.2 Get assent to the approach before you start a change of these kinds:
 
@@ -77,9 +78,9 @@ Update the related surface index in `packages/ui/docs` in the same commit ([CONV
 When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
 Correct each sentence that the change makes false.
 
-3.6 When the answer needs more than about ten files that you do not know, delegate the research to subagents, one task each.
+3.6 When the answer needs more than about ten files that you do not know, delegate the research to the `scout` agent, one task each.
 Read a smaller set, or a set that you know, directly.
-A subagent does not load your context, and it loads this file unless its definition sets `omitClaudeMd`.
+`scout` loads neither this file nor your context, so give it each rule that the task needs.
 Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
@@ -152,3 +153,4 @@ Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it
 A second failure of the same job is a real failure.
 A failure in a test that the change reaches is real until you find its cause.
 Report each flake, so that it gets a fix of its own ([CONVENTIONS.md](CONVENTIONS.md) §10.11).
+The `triage` agent reads the failed jobs of a run, and gives the class, the cause, and the next step of each.

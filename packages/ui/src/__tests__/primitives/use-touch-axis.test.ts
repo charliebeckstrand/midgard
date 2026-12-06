@@ -21,7 +21,7 @@ describe('useTouchAxis', () => {
 
 		const onEnd = vi.fn()
 
-		const { result, rerender } = renderHook(
+		const { result, rerender, unmount } = renderHook(
 			({ disabled }) =>
 				useTouchAxis({
 					orientation: 'horizontal',
@@ -37,7 +37,7 @@ describe('useTouchAxis', () => {
 		const event = (overrides: Partial<ReactPointerEvent<HTMLElement>> = {}) =>
 			makePointerEvent<HTMLElement>({ currentTarget: node, target: node, ...overrides })
 
-		return { api: () => result.current, rerender, node, event, onStart, onMove, onEnd }
+		return { api: () => result.current, rerender, unmount, node, event, onStart, onMove, onEnd }
 	}
 
 	const touch = { pointerType: 'touch' } as const
@@ -97,7 +97,7 @@ describe('useTouchAxis', () => {
 
 		api().onPointerUp(event({ ...touch, clientX: 17, clientY: 6 }))
 
-		expect(onStart).toHaveBeenCalledWith({ x: 10, y: 5 }, 'press')
+		expect(onStart).toHaveBeenCalledWith({ x: 10, y: 5 }, 'tap')
 
 		expect(onEnd).toHaveBeenCalledTimes(1)
 	})
@@ -126,6 +126,24 @@ describe('useTouchAxis', () => {
 		expect(onMove).not.toHaveBeenCalled()
 
 		expect(onEnd).toHaveBeenCalledTimes(1)
+	})
+
+	it('ends a press that runs when the surface leaves the page, and no press after it', () => {
+		const { api, event, unmount, onEnd } = setup()
+
+		api().onPointerDown(event({ pointerType: 'mouse', clientX: 10, clientY: 5 }))
+
+		unmount()
+
+		expect(onEnd).toHaveBeenCalledTimes(1)
+	})
+
+	it('ends nothing when a surface with no press leaves the page', () => {
+		const { unmount, onEnd } = setup()
+
+		unmount()
+
+		expect(onEnd).not.toHaveBeenCalled()
 	})
 
 	it('keeps the press through the loss of the implicit capture of a child', () => {

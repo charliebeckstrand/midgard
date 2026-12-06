@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PdfViewer, type PdfViewerPage } from '../../components/pdf-viewer'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
-import { allBySlot, fireEvent, getSlot, renderUI, screen, stubMatchMedia } from '../helpers'
+import {
+	allBySlot,
+	fireEvent,
+	getSlot,
+	renderUI,
+	screen,
+	stubMatchMedia,
+	touchMoveCanceled,
+} from '../helpers'
 
 beforeEach(() => {
 	// A wide viewport, so the thumbnails are a rail and not a Sheet.
@@ -238,6 +246,30 @@ describe('PdfViewer rail resize handle', () => {
 		expect(handle).not.toHaveAttribute('data-dragging')
 	})
 
+	it('holds the page still while a finger drags, and moves nothing on a tap', () => {
+		const { handle } = renderRail()
+
+		const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(handle).toHaveAttribute('aria-valuenow', '240')
+
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		expect(touchMoveCanceled(handle)).toBe(false)
+
+		fireEvent.pointerMove(handle, { ...finger, clientX: 270, clientY: 102 })
+
+		expect(touchMoveCanceled(handle)).toBe(true)
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 270, clientY: 102 })
+	})
+
 	// A pen has no implicit capture. A pen that leaves the thin handle while the
 	// press waits must still send its release to the handle.
 	it('captures a pen at the press, before the press drags', () => {
@@ -310,6 +342,25 @@ describe('PdfViewer rail resize handle', () => {
 		fireEvent.click(screen.getByLabelText('Show thumbnails'))
 
 		expect(railWidth(rail)).toBe('160px')
+	})
+
+	it('keeps the width of a drag that runs when the rail becomes a Sheet', () => {
+		const { rerender } = renderUI(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		const handle = screen.getByRole('separator', { name: 'Resize thumbnails' })
+
+		fireEvent.pointerDown(handle, { pointerId: 1, isPrimary: true, button: 0, clientX: 240 })
+
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 300 })
+
+		rerender(<PdfViewer pages={pages} thumbnails="sheet" />)
+
+		rerender(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		expect(screen.getByRole('separator', { name: 'Resize thumbnails' })).toHaveAttribute(
+			'aria-valuenow',
+			'300',
+		)
 	})
 
 	// A narrow viewer shows the thumbnails in a Sheet, and the handle unmounts with the rail.
