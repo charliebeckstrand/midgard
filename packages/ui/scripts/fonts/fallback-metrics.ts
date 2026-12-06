@@ -14,7 +14,7 @@
 
 import type { FontMetrics } from '@capsizecss/core'
 
-/** Arial, the system sans font of macOS, iOS, and Windows. */
+/** Arial, a sans font that macOS, iOS, and Windows install. */
 export const arial: FontMetrics = {
 	familyName: 'Arial',
 	fullName: 'Arial',
@@ -33,7 +33,7 @@ export const arial: FontMetrics = {
 	},
 }
 
-/** Roboto, the system sans font of Android. */
+/** Roboto, the sans font that Android installs. */
 export const roboto: FontMetrics = {
 	familyName: 'Roboto',
 	fullName: 'Roboto Regular',
@@ -52,7 +52,7 @@ export const roboto: FontMetrics = {
 	},
 }
 
-/** Courier New, the system mono font of macOS, iOS, and Windows. */
+/** Courier New, a mono font that macOS, iOS, and Windows install. */
 export const courierNew: FontMetrics = {
 	familyName: 'Courier New',
 	fullName: 'Courier New',
