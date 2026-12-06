@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Slider } from '../../../components/slider'
-import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
+import { ROOT_FOCUS_AURORA_CLASS } from '../../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../../core/motion/root'
 import { UIProvider } from '../../../providers/ui'
 import { focus } from '../../../recipes/kiso/sen/focus'
@@ -10,7 +10,7 @@ import { present, renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 
 /**
- * Real-browser check of the `halo` Focus setting: the hue of the focus ring
+ * Real-browser check of the `aurora` Focus setting: the hue of the focus ring
  * turns on the element that paints it, and each ring turns in the phase of the
  * document, so the hue does not jump when the focus moves.
  */
@@ -23,12 +23,12 @@ function hueTurn(element: Element): Animation | undefined {
 }
 
 afterEach(() => {
-	document.documentElement.classList.remove(ROOT_FOCUS_HALO_CLASS, ROOT_REDUCED_MOTION_CLASS)
+	document.documentElement.classList.remove(ROOT_FOCUS_AURORA_CLASS, ROOT_REDUCED_MOTION_CLASS)
 })
 
-describe('the halo focus ring (real Motion)', () => {
+describe('the aurora focus ring (real Motion)', () => {
 	it('turns the hue of the ring on the focused element', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(<Button>Save</Button>)
 
@@ -46,7 +46,7 @@ describe('the halo focus ring (real Motion)', () => {
 	})
 
 	it('holds the hue still with the "Reduced" Motion setting', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS, ROOT_REDUCED_MOTION_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS, ROOT_REDUCED_MOTION_CLASS)
 
 		renderUI(<Button>Save</Button>)
 
@@ -58,11 +58,11 @@ describe('the halo focus ring (real Motion)', () => {
 
 		expect(hueTurn(button)).toBeUndefined()
 
-		expect(getComputedStyle(button).getPropertyValue('--focus-halo-600')).not.toBe('')
+		expect(getComputedStyle(button).getPropertyValue('--focus-aurora-600')).not.toBe('')
 	})
 
 	it('turns the hue of the ring of a range thumb', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(<Slider aria-label="Volume" defaultValue={50} />)
 
@@ -86,7 +86,7 @@ describe('the halo focus ring (real Motion)', () => {
 		await expect.poll(thumb).not.toBe(first)
 	})
 
-	it('has no turn without the halo setting', async () => {
+	it('has no turn without the aurora setting', async () => {
 		renderUI(<Button>Save</Button>)
 
 		await userEvent.keyboard('{Tab}')
@@ -97,7 +97,7 @@ describe('the halo focus ring (real Motion)', () => {
 	})
 
 	it('turns the ring of each new focus in the phase of the document at once', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(
 			<UIProvider>
@@ -121,7 +121,7 @@ describe('the halo focus ring (real Motion)', () => {
 	})
 
 	it('turns a ring that no focus moves in the phase of the document', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(
 			<UIProvider>
@@ -134,7 +134,7 @@ describe('the halo focus ring (real Motion)', () => {
 		await expect.poll(() => hueTurn(cursor)?.startTime).toBe(0)
 	})
 	it('turns the ring of each new roved row in the phase of the document at once', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(
 			<UIProvider>

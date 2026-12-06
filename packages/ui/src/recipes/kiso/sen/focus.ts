@@ -64,7 +64,7 @@
  * (2.97:1), a dark field (2.96:1), and a dark soft fill. Blue-500 clears 3:1
  * against each of them (WCAG 1.4.11).
  *
- * Each painter also takes `focus-hue` while its ring shows. With the `halo`
+ * Each painter also takes `focus-hue` while its ring shows. With the `aurora`
  * Focus setting, the class turns the hue of the two colors on that painter
  * and on its `::after` (`core/focus/base.ts`). With another setting, it does
  * nothing.

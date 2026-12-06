@@ -7,14 +7,14 @@ import { getSlot, renderUI } from '../helpers'
  * A placeholder takes the fill of the nearest `data-skeleton` mark: its own mark, else the mark
  * of its nearest marked ancestor.
  *
- * The first selector of the `halo` fill read any `halo` ancestor. A `solid` mark between that
- * ancestor and the placeholder had no effect, so a `solid` region in a `halo` layout showed the
+ * The first selector of the `aurora` fill read any `aurora` ancestor. A `solid` mark between that
+ * ancestor and the placeholder had no effect, so a `solid` region in an `aurora` layout showed the
  * rainbow fill.
  *
  * Rides the real browser because the claim is a computed one: jsdom loads no stylesheet.
  */
 describe('the fill of a placeholder (real browser)', () => {
-	function hasHalo(element: ReactElement) {
+	function hasAurora(element: ReactElement) {
 		const { container } = renderUI(element)
 
 		const ring = getComputedStyle(getSlot(container, 'placeholder'), '::before')
@@ -22,20 +22,20 @@ describe('the fill of a placeholder (real browser)', () => {
 		return ring.backgroundImage.includes('conic-gradient')
 	}
 
-	it('takes the halo fill of a marked ancestor', () => {
+	it('takes the aurora fill of a marked ancestor', () => {
 		expect(
-			hasHalo(
-				<div data-skeleton="halo">
+			hasAurora(
+				<div data-skeleton="aurora">
 					<Placeholder />
 				</div>,
 			),
 		).toBe(true)
 	})
 
-	it('keeps the gray fill under a solid mark inside a halo mark', () => {
+	it('keeps the gray fill under a solid mark inside an aurora mark', () => {
 		expect(
-			hasHalo(
-				<div data-skeleton="halo">
+			hasAurora(
+				<div data-skeleton="aurora">
 					<div data-skeleton="solid">
 						<Placeholder />
 					</div>
@@ -44,11 +44,11 @@ describe('the fill of a placeholder (real browser)', () => {
 		).toBe(false)
 	})
 
-	it('takes the halo fill under a halo mark inside a solid mark', () => {
+	it('takes the aurora fill under an aurora mark inside a solid mark', () => {
 		expect(
-			hasHalo(
+			hasAurora(
 				<div data-skeleton="solid">
-					<div data-skeleton="halo">
+					<div data-skeleton="aurora">
 						<Placeholder />
 					</div>
 				</div>,
@@ -56,10 +56,10 @@ describe('the fill of a placeholder (real browser)', () => {
 		).toBe(true)
 	})
 
-	it('keeps its own solid variant inside a halo mark', () => {
+	it('keeps its own solid variant inside an aurora mark', () => {
 		expect(
-			hasHalo(
-				<div data-skeleton="halo">
+			hasAurora(
+				<div data-skeleton="aurora">
 					<Placeholder variant="solid" />
 				</div>,
 			),
@@ -70,14 +70,14 @@ describe('the fill of a placeholder (real browser)', () => {
 		const { container } = renderUI(
 			<>
 				<Placeholder className="h-auto py-2" />
-				<div data-skeleton="halo">
+				<div data-skeleton="aurora">
 					<Placeholder className="h-auto py-2" />
 				</div>
 			</>,
 		)
 
-		const [solid, halo] = container.querySelectorAll('[data-slot="placeholder"]')
+		const [solid, aurora] = container.querySelectorAll('[data-slot="placeholder"]')
 
-		expect(halo?.getBoundingClientRect().height).toBe(solid?.getBoundingClientRect().height)
+		expect(aurora?.getBoundingClientRect().height).toBe(solid?.getBoundingClientRect().height)
 	})
 })

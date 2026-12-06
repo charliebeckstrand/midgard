@@ -8,11 +8,11 @@
  * (`FOCUS_DEFAULT`). The class of a preset (`focusToneClass`), such as
  * `focus-rose`, gives an element and its contents the two colors of the
  * preset. On the root, it gives them to the page. An app can also set the two
- * variables to a color of its own. The plugin also adds the `focus-halo`
- * variant, which applies under the class of the `'halo'` setting.
+ * variables to a color of its own. The plugin also adds the `focus-aurora`
+ * variant, which applies under the class of the `'aurora'` setting.
  *
  * The `focus-hue` utility goes on each element that paints a focus ring,
- * while the ring shows. With the `halo` setting, it gives the element and its
+ * while the ring shows. With the `aurora` setting, it gives the element and its
  * `::after` the two focus colors at the hue of `--focus-hue`, and turns the
  * hue through the spectrum. The ring is one color at each moment. Each hue
  * has the same lightness, so it keeps 3:1 against each ground of a ring
@@ -27,11 +27,11 @@ import {
 	FOCUS_PRESETS,
 	type FocusColors,
 	focusToneClass,
-	ROOT_FOCUS_HALO_CLASS,
+	ROOT_FOCUS_AURORA_CLASS,
 } from './root.ts'
 
-/** The selector of the `focus-halo` variant. */
-const HALO = `&:where(.${ROOT_FOCUS_HALO_CLASS} *)`
+/** The selector of the `focus-aurora` variant. */
+const AURORA = `&:where(.${ROOT_FOCUS_AURORA_CLASS} *)`
 
 /**
  * The root with the `'reduced'` Motion setting, as the `motion-safe` variant
@@ -65,14 +65,14 @@ export const handler: PluginCreator = ({ addBase, addUtilities, addVariant }) =>
 		),
 	})
 
-	addVariant('focus-halo', HALO)
+	addVariant('focus-aurora', AURORA)
 
 	addUtilities({
 		'.focus-hue': {
-			[HALO]: {
+			[AURORA]: {
 				'&, &::after': {
-					'--focus-halo-600': 'oklch(0.55 0.2 var(--focus-hue))',
-					'--focus-halo-500': 'oklch(0.7 0.16 var(--focus-hue))',
+					'--focus-aurora-600': 'oklch(0.55 0.2 var(--focus-hue))',
+					'--focus-aurora-500': 'oklch(0.7 0.16 var(--focus-hue))',
 				},
 				'@media (prefers-reduced-motion: no-preference)': {
 					[`&:not(${REDUCED}), &:not(${REDUCED})::after`]: {

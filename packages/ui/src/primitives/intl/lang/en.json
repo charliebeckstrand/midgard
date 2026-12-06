@@ -2267,6 +2267,10 @@
 		"defaultMessage": "Focus",
 		"description": "The label of the picker for the look of the focus ring: the default color, a ring whose color turns, or a color."
 	},
+	"ui.settings.mark.focus.aurora": {
+		"defaultMessage": "Aurora",
+		"description": "A Focus setting: the color of the focus ring turns through the spectrum."
+	},
 	"ui.settings.mark.focus.default": {
 		"defaultMessage": "Default",
 		"description": "A Focus setting: the focus ring of the app, blue unless the app sets another."
@@ -2274,10 +2278,6 @@
 	"ui.settings.mark.focus.emerald": {
 		"defaultMessage": "Emerald",
 		"description": "A Focus setting: the focus ring is emerald."
-	},
-	"ui.settings.mark.focus.halo": {
-		"defaultMessage": "Halo",
-		"description": "A Focus setting: the color of the focus ring turns through the spectrum."
 	},
 	"ui.settings.mark.focus.rose": {
 		"defaultMessage": "Rose",

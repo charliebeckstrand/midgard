@@ -30,23 +30,23 @@ describe('Placeholder', () => {
 	})
 
 	it('writes its variant as the fill mark', () => {
-		const { container } = renderUI(<Placeholder variant="halo" />)
+		const { container } = renderUI(<Placeholder variant="aurora" />)
 
-		expect(bySlot(container, 'placeholder')).toHaveAttribute('data-skeleton', 'halo')
+		expect(bySlot(container, 'placeholder')).toHaveAttribute('data-skeleton', 'aurora')
 	})
 
 	it('moves a rainbow fill in place of the pulse, and stays still when pulse is false', () => {
 		const { container } = renderUI(
 			<>
-				<Placeholder variant="halo" />
-				<Placeholder variant="halo" pulse={false} />
+				<Placeholder variant="aurora" />
+				<Placeholder variant="aurora" pulse={false} />
 			</>,
 		)
 
 		const [moving, still] = container.querySelectorAll('[data-slot="placeholder"]')
 
-		expect(moving?.className).toContain('skeleton-halo:motion-safe:animate-skeleton-halo')
+		expect(moving?.className).toContain('skeleton-aurora:motion-safe:animate-skeleton-aurora')
 
-		expect(still?.className).not.toContain('animate-skeleton-halo')
+		expect(still?.className).not.toContain('animate-skeleton-aurora')
 	})
 })

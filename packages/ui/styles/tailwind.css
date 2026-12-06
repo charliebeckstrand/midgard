@@ -7,8 +7,8 @@
  * - The plugins: the variants, the utilities, and the base styles. Each plugin
  *   explains its classes or its styles.
  * - The `2xs` step of the text scale and the keyframes of the endless loops.
- * - The rainbow fill of a skeleton: `halo`.
- * - The colors of a focus ring, and the hue that turns with the `halo` Focus
+ * - The rainbow fill of a skeleton: `aurora`.
+ * - The colors of a focus ring, and the hue that turns with the `aurora` Focus
  *   setting.
  * - The breakpoint classes that the scanner does not find in the source.
  */
@@ -58,7 +58,7 @@
  * right edge. The `direction` prop of ShinyText selects one of the two, and
  * ShinyText sets the duration from its `speed` prop.
  *
- * `animate-skeleton-halo` turns the ring of a `halo` skeleton through one
+ * `animate-skeleton-aurora` turns the ring of an `aurora` skeleton through one
  * full turn.
  *
  * `animate-focus-hue` turns the hue of a focus ring through one full turn
@@ -73,7 +73,7 @@
 	--animate-shiny-text: shiny-text 2s linear infinite;
 	--animate-shiny-text-reverse: shiny-text-reverse 2s linear infinite;
 	--animate-drop-in: drop-in 150ms ease-out;
-	--animate-skeleton-halo: skeleton-halo 3.5s linear infinite;
+	--animate-skeleton-aurora: skeleton-aurora 3.5s linear infinite;
 	--animate-focus-hue: focus-hue 3.5s linear infinite;
 
 	@keyframes progress-sweep {
@@ -101,7 +101,7 @@
 		}
 	}
 
-	@keyframes skeleton-halo {
+	@keyframes skeleton-aurora {
 		to {
 			--skeleton-spin: 360deg;
 		}
@@ -134,15 +134,15 @@
 
 /*
  * The rainbow fill of a skeleton. A placeholder takes it when it, or its
- * nearest ancestor with the attribute, has `data-skeleton="halo"`. The
+ * nearest ancestor with the attribute, has `data-skeleton="aurora"`. The
  * `variant` prop of Placeholder and the `skeleton` prop of Reveal write the
  * attribute. A placeholder with its own attribute does not read an ancestor,
  * so `variant="solid"` keeps the gray fill. The nearest mark wins, so a
- * `solid` mark inside a `halo` mark keeps the gray fill, and a `halo` mark
+ * `solid` mark inside an `aurora` mark keeps the gray fill, and an `aurora` mark
  * inside a `solid` mark gives the rainbow fill. The selector holds these two
  * levels of nesting, not more.
  *
- * `halo` is a fill of the page color, a little clear, over a spectrum, in a
+ * `aurora` is a fill of the page color, a little clear, over a spectrum, in a
  * thin ring of brighter spectrum. The animation turns the ring. Each spectrum
  * is a full turn of hue in oklch, so each color has the same lightness.
  *
@@ -161,15 +161,15 @@
 	initial-value: 0deg;
 }
 
-@custom-variant skeleton-halo (
+@custom-variant skeleton-aurora (
 	&:where(
-		[data-skeleton='halo'],
-		[data-skeleton='halo'] :not([data-skeleton], [data-skeleton='solid'] *),
-		[data-skeleton='solid'] [data-skeleton='halo'] :not([data-skeleton])
+		[data-skeleton='aurora'],
+		[data-skeleton='aurora'] :not([data-skeleton], [data-skeleton='solid'] *),
+		[data-skeleton='solid'] [data-skeleton='aurora'] :not([data-skeleton])
 	)
 );
 
-@utility skeleton-halo {
+@utility skeleton-aurora {
 	--skeleton-l: 0.86;
 	--skeleton-ring: 0.72;
 	--skeleton-fill: oklch(1 0 0 / 0.82);
@@ -218,17 +218,17 @@
 /*
  * The colors of a focus ring: `focus-600` on light and `focus-500` on dark
  * (`sen.focus`). `core/focus/base.ts` sets `--focus-600` and `--focus-500` on
- * the root element, from the Focus setting of the reader. With the `halo`
+ * the root element, from the Focus setting of the reader. With the `aurora`
  * setting, the `focus-hue` utility of that plugin gives a painter the two
- * halo colors, which come first.
+ * aurora colors, which come first.
  */
 @theme inline {
-	--color-focus-600: var(--focus-halo-600, var(--focus-600));
-	--color-focus-500: var(--focus-halo-500, var(--focus-500));
+	--color-focus-600: var(--focus-aurora-600, var(--focus-600));
+	--color-focus-500: var(--focus-aurora-500, var(--focus-500));
 }
 
 /*
- * The hue of a halo ring, and the two colors at that hue. The `focus-hue`
+ * The hue of an aurora ring, and the two colors at that hue. The `focus-hue`
  * utility sets them on the painter and on its `::after`, and turns the hue.
  * They do not inherit, so each frame of the turn restyles only the painter,
  * and not the elements in it.
@@ -239,12 +239,12 @@
 	initial-value: 0deg;
 }
 
-@property --focus-halo-600 {
+@property --focus-aurora-600 {
 	syntax: '*';
 	inherits: false;
 }
 
-@property --focus-halo-500 {
+@property --focus-aurora-500 {
 	syntax: '*';
 	inherits: false;
 }

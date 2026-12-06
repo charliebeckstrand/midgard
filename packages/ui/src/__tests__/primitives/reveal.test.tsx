@@ -46,12 +46,12 @@ describe('Reveal', () => {
 
 	it('writes its skeleton fill on the fallback layer', () => {
 		renderUI(
-			<Reveal loading skeleton="halo" fallback={<span>P</span>}>
+			<Reveal loading skeleton="aurora" fallback={<span>P</span>}>
 				<span>C</span>
 			</Reveal>,
 		)
 
-		expect(screen.getByText('P').parentElement).toHaveAttribute('data-skeleton', 'halo')
+		expect(screen.getByText('P').parentElement).toHaveAttribute('data-skeleton', 'aurora')
 	})
 
 	it('writes no fill mark without a skeleton fill', () => {

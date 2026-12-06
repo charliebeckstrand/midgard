@@ -62,9 +62,9 @@ const modeMessages = defineMessages({
 		defaultMessage: 'Default',
 		description: 'A Focus setting: the focus ring of the app, blue unless the app sets another.',
 	},
-	focusHalo: {
-		id: 'ui.settings.mark.focus.halo',
-		defaultMessage: 'Halo',
+	focusAurora: {
+		id: 'ui.settings.mark.focus.aurora',
+		defaultMessage: 'Aurora',
 		description: 'A Focus setting: the color of the focus ring turns through the spectrum.',
 	},
 	focusEmerald: {
@@ -194,7 +194,7 @@ export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): M
 /**
  * Focus preference an `<AppearanceProvider>` holds: the look of the focus
  * ring. `'default'` takes the look that the app gives (`focus`), the
- * blue ring unless the app sets another. `'halo'` turns the color of the ring
+ * blue ring unless the app sets another. `'aurora'` turns the color of the ring
  * through the spectrum. A preset paints the ring in its color. Each preset
  * keeps 3:1 against each ground of a ring, as the blue ring does. With presets
  * of the app, the choice is `'default'` or the name of one of them.
@@ -215,7 +215,7 @@ const presetMessages: Record<FocusPreset, MessageDescriptor> = {
  */
 export const focusModes: { message: MessageDescriptor; value: FocusMode }[] = [
 	{ message: modeMessages.focusDefault, value: 'default' },
-	{ message: modeMessages.focusHalo, value: 'halo' },
+	{ message: modeMessages.focusAurora, value: 'aurora' },
 	...Object.keys(FOCUS_PRESETS).map((preset) => ({
 		message: presetMessages[preset as FocusPreset],
 		value: preset as FocusPreset,

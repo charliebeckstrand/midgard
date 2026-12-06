@@ -36,17 +36,17 @@ export function isFocusPreset(value: string): value is FocusPreset {
 
 /**
  * A look of the focus ring that a class gives: `'default'`, the colors of
- * {@link FOCUS_DEFAULT}; `'halo'`, a ring whose hue turns; or a preset of
+ * {@link FOCUS_DEFAULT}; `'aurora'`, a ring whose hue turns; or a preset of
  * {@link FOCUS_PRESETS}.
  */
-export type FocusTone = 'default' | 'halo' | FocusPreset
+export type FocusTone = 'default' | 'aurora' | FocusPreset
 
 /**
- * The class that marks the root element when the Focus setting is `'halo'`.
- * The `focus-halo` variant reads it (`core/focus/base.ts`), and the
+ * The class that marks the root element when the Focus setting is `'aurora'`.
+ * The `focus-aurora` variant reads it (`core/focus/base.ts`), and the
  * `focus-hue` utility of that plugin turns the hue of a ring under it.
  */
-export const ROOT_FOCUS_HALO_CLASS = 'focus-halo'
+export const ROOT_FOCUS_AURORA_CLASS = 'focus-aurora'
 
 /**
  * The class of the root element for `tone`, or `undefined` for `'default'`,
@@ -66,11 +66,11 @@ export function focusRootClass(tone: FocusTone): string | undefined {
  * {@link FOCUS_DEFAULT}, also while the root has another tone.
  */
 export function focusToneClass(tone: FocusTone): string {
-	return tone === 'halo' ? ROOT_FOCUS_HALO_CLASS : `focus-${tone}`
+	return tone === 'aurora' ? ROOT_FOCUS_AURORA_CLASS : `focus-${tone}`
 }
 
 /** Each class of the root element for a tone of the focus ring. */
 export const FOCUS_ROOT_CLASSES: readonly string[] = [
-	ROOT_FOCUS_HALO_CLASS,
+	ROOT_FOCUS_AURORA_CLASS,
 	...Object.keys(FOCUS_PRESETS).map((preset) => `focus-${preset}`),
 ]

@@ -1,8 +1,8 @@
-import { ROOT_FOCUS_HALO_CLASS } from '../../core/focus/root'
+import { ROOT_FOCUS_AURORA_CLASS } from '../../core/focus/root'
 
 /**
  * Puts each turn of the hue of a ring on `element` or in it in phase with the
- * document. With the `halo` Focus setting, the `focus-hue` utility turns the
+ * document. With the `aurora` Focus setting, the `focus-hue` utility turns the
  * hue of each ring (`core/focus/base.ts`). Each turn starts when its ring
  * shows, so two rings, or one ring before and after a move of the focus,
  * would have two hues. A turn that starts at the start of the document
@@ -14,7 +14,7 @@ import { ROOT_FOCUS_HALO_CLASS } from '../../core/focus/root'
  * @internal
  */
 export function alignHue(element: Element): void {
-	if (!element.ownerDocument.documentElement.classList.contains(ROOT_FOCUS_HALO_CLASS)) return
+	if (!element.ownerDocument.documentElement.classList.contains(ROOT_FOCUS_AURORA_CLASS)) return
 
 	for (const animation of element.getAnimations?.({ subtree: true }) ?? []) {
 		if (

@@ -10,7 +10,7 @@ import { srcDir } from '../helpers/walk-source'
 /**
  * The colors of the focus ring keep 3:1 against each ground that carries a
  * ring (WCAG 1.4.11): the default blue, each preset of the Focus setting, and
- * each hue of the turn of the `halo` setting. Each color takes the first step
+ * each hue of the turn of the `aurora` setting. Each color takes the first step
  * from 600 on light, and from 500 on dark, that keeps 3:1. The colors come from the theme of
  * Tailwind and from `core/focus/base.ts`, so a change to either one runs the
  * check again.
@@ -43,8 +43,8 @@ function firstStep(
 	return steps.find((step) => least(themeColor(`${hue}-${step}`), grounds) >= WCAG_NON_TEXT)
 }
 
-/** The lightness and the chroma of a halo color in the `focus-hue` utility. */
-function halo(name: string): [number, number] {
+/** The lightness and the chroma of an aurora color in the `focus-hue` utility. */
+function aurora(name: string): [number, number] {
 	const match = new RegExp(`'${name}': 'oklch\\(([\\d.]+) ([\\d.]+) var\\(--focus-hue\\)\\)'`).exec(
 		plugin,
 	)
@@ -64,10 +64,10 @@ describe('the colors of the focus ring', () => {
 		},
 	)
 
-	it('keeps 3:1 on each ground at each hue of the turn of the halo', () => {
-		const [lightL, lightC] = halo('--focus-halo-600')
+	it('keeps 3:1 on each ground at each hue of the turn of the aurora', () => {
+		const [lightL, lightC] = aurora('--focus-aurora-600')
 
-		const [darkL, darkC] = halo('--focus-halo-500')
+		const [darkL, darkC] = aurora('--focus-aurora-500')
 
 		for (let hue = 0; hue < 360; hue += 5) {
 			expect(least(`oklch(${lightL} ${lightC} ${hue})`, LIGHT)).toBeGreaterThan(3.3)

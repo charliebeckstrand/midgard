@@ -80,7 +80,7 @@ The skeleton of an inline component (Badge, Avatar) is an inline-block `<span>`,
 Thus it can sit in a line of text.
 
 A skeleton takes its fill from the DOM, as it takes its density.
-The `data-skeleton` attribute of a placeholder or of its nearest marked ancestor selects the fill: `solid` or `halo`.
+The `data-skeleton` attribute of a placeholder or of its nearest marked ancestor selects the fill: `solid` or `aurora`.
 The `variant` prop of Placeholder and the `skeleton` prop of Reveal write the attribute.
 A Suspense fallback or a `loading.tsx` writes it on its own region.
 `ui/tailwind.css` holds the rainbow fill.

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { writeCookie } from '../../core/cookie'
 import {
+	parseChoice,
 	readChoice,
 	restoreChoiceCookie,
 	type StoredChoice,
@@ -55,5 +56,27 @@ describe('readChoice', () => {
 		localStorage.removeItem(CHOICE.key)
 
 		expect(readChoice(CHOICE)).toBe('b')
+	})
+
+	it('reads a renamed value as its new value', async () => {
+		const renamed: StoredChoice<'a' | 'b'> = { ...CHOICE, renamed: { old: 'b' } }
+
+		localStorage.setItem(CHOICE.key, 'old')
+
+		expect(readChoice(renamed)).toBe('b')
+
+		writeCookie(CHOICE.key, 'old')
+
+		await tick()
+
+		expect(readChoice(renamed)).toBe('b')
+
+		// The server reads the cookie.
+		expect(parseChoice(renamed, 'old')).toBe('b')
+
+		// Only the old values count, not a key that each object has.
+		expect(parseChoice(renamed, 'constructor')).toBe('a')
+
+		expect(parseChoice(CHOICE, 'old')).toBe('a')
 	})
 })

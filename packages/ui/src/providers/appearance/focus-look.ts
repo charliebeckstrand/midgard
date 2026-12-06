@@ -5,21 +5,21 @@ import { FOCUS } from './appearance-storage.ts'
 import { focusModes } from './modes.ts'
 
 /**
- * A color of the focus ring that an app gives: `'halo'`, the name of a preset
+ * A color of the focus ring that an app gives: `'aurora'`, the name of a preset
  * (`'emerald'`, `'violet'`, `'rose'`, or `'stone'`), or a CSS color,
  * such as `'red'`, `'#e11d48'`, or `'oklch(0.6 0.2 20)'`. A preset name wins
  * over a CSS color of the same name. A CSS color paints the ring on light and
  * on dark, so the app keeps its contrast (WCAG 1.4.11).
  */
-export type AppearanceFocusColor = 'halo' | FocusPreset | (string & {})
+export type AppearanceFocusColor = 'aurora' | FocusPreset | (string & {})
 
 /**
- * A preset of the Focus picker that an app gives: `'halo'`, the name of a
+ * A preset of the Focus picker that an app gives: `'aurora'`, the name of a
  * built-in preset, or a `name` and a CSS `color`. The `name` is the label of
  * the preset and the value that the reader's choice stores. It can be the name
  * of a built-in preset.
  */
-export type AppearanceFocusPreset = 'halo' | FocusPreset | { name: string; color: string }
+export type AppearanceFocusPreset = 'aurora' | FocusPreset | { name: string; color: string }
 
 /**
  * The focus ring of an app: the `focus` of `AppearanceProvider`.
@@ -34,7 +34,7 @@ export type AppearanceFocusOptions = {
 	/**
 	 * The presets of the Focus picker, after "Default". With presets, the
 	 * picker offers "Default" and these presets only. Without them, it offers
-	 * "Default", "Halo", and the built-in presets. Each name names one preset:
+	 * "Default", "Aurora", and the built-in presets. Each name names one preset:
 	 * a later preset with the name of an earlier one, or with the name
 	 * `'default'`, does not count.
 	 */
@@ -73,7 +73,7 @@ function builtInMessage(value: string): MessageDescriptor | undefined {
 function toLook(color: AppearanceFocusColor | undefined): FocusLook {
 	if (color === undefined || color === 'default') return { tone: 'default' }
 
-	if (color === 'halo') return { tone: 'halo' }
+	if (color === 'aurora') return { tone: 'aurora' }
 
 	if (isFocusPreset(color)) return { tone: color }
 
@@ -137,7 +137,12 @@ export function resolveFocus(
 	return {
 		fallback,
 		options,
-		choice: { key: FOCUS.key, values: options.map((option) => option.value), fallback: 'default' },
+		choice: {
+			key: FOCUS.key,
+			values: options.map((option) => option.value),
+			fallback: 'default',
+			renamed: FOCUS.renamed,
+		},
 	}
 }
 

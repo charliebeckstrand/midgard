@@ -63,7 +63,7 @@ import { TouchTarget } from 'ui/primitives/touch'
 
 | Primitive | Summary | Key exports |
 |---|---|---|
-| `focus` | Internal, with no entry point. The focus management of ui: the one focus move (`focusFromInput`), the press guards, the arrival, keep, and return rules, and `FocusManager`. It also keeps the hue of each `halo` ring in phase. Roving focus stays in `hooks/a11y`. | `focusFromInput`, `delayFocus`, `DelayedFocus`, `DelayFocusOptions`, `opensKeyboard`, `takesText`, `focusDropped`, `keepFocusOnPress`, `keepInputFocus`, `useFocusLeave`, `useInitialFocus`, `useFocusKeep`, `FocusKeepOptions`, `useFocusReturn`, `returnFocus`, `returnPath`, `focusArrival`, `FocusManager`, `FocusManagerMode`, `FocusManagerProps`, `useFocusReachable`, `alignHue`, `useFocusHue` (`@internal`) |
+| `focus` | Internal, with no entry point. The focus management of ui: the one focus move (`focusFromInput`), the press guards, the arrival, keep, and return rules, and `FocusManager`. It also keeps the hue of each `aurora` ring in phase. Roving focus stays in `hooks/a11y`. | `focusFromInput`, `delayFocus`, `DelayedFocus`, `DelayFocusOptions`, `opensKeyboard`, `takesText`, `focusDropped`, `keepFocusOnPress`, `keepInputFocus`, `useFocusLeave`, `useInitialFocus`, `useFocusKeep`, `FocusKeepOptions`, `useFocusReturn`, `returnFocus`, `returnPath`, `focusArrival`, `FocusManager`, `FocusManagerMode`, `FocusManagerProps`, `useFocusReachable`, `alignHue`, `useFocusHue` (`@internal`) |
 
 ## Motion & hit area
 

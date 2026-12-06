@@ -62,7 +62,8 @@ export const MARK_MOTION: StoredChoice<MarkMotionMode> = {
 
 /**
  * The Focus choice. With no stored choice, the focus ring takes the look that
- * the app gives.
+ * the app gives. A stored `'halo'`, the old name of `'aurora'`, reads as
+ * `'aurora'`.
  *
  * @internal
  */
@@ -70,6 +71,7 @@ export const FOCUS: StoredChoice<FocusMode> = {
 	key: 'focus',
 	values: focusModes.map((option) => option.value),
 	fallback: 'default',
+	renamed: { halo: 'aurora' },
 }
 
 /**

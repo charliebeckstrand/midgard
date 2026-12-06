@@ -100,7 +100,7 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * its item, so the ring and the mark arrive together. Only a solid outline
  * rides, as the focus ring of each item of the library is. The ring keeps the
  * width and the gap of the outline, and paints in the focus colors, also with
- * the `halo` Focus setting. At rest, the outline of the item shows again at
+ * the `aurora` Focus setting. At rest, the outline of the item shows again at
  * the same place. A focus that came to the item before the mark keeps its ring at
  * the item. A mark that does not travel, such as a mark that dissolves, and
  * each mark under forced colors, carries no ring.
