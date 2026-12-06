@@ -54,7 +54,8 @@ For a run of a pull request, the caller also gives its number.
 
 ## 3. Method
 
-3.1 Use Bash only for reads: `gh api` GET calls, `git log`, `git show`, `git diff`, `git fetch`, `tail`, and `grep`.
+3.1 Use Bash only for reads: `gh api` GET calls, `git log`, `git show`, `git diff`, `git fetch`, `git grep`, `rg`, `grep`, `find`, `tail`, and `sed -n`.
+Use Grep and Glob when the session has them.
 Only `gh api` reaches GitHub, and the cloud proxy blocks the zip of a run log.
 
 3.2 Read the run with `gh api repos/charliebeckstrand/midgard/actions/runs/<run>`: its `head_sha`, its `run_attempt`, and its `event`.

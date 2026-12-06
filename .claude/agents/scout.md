@@ -44,10 +44,11 @@ Read those paths first.
 - The root `README.md` gives the root commands, and `.github/workflows/README.md` gives each CI job.
 - `CONVENTIONS.md` lists the rule files in `.claude/rules/conventions/`.
 
-3.2 Go from the doc to the source with Grep or Glob on the name, such as `export function useControllable`.
-Give each Grep a narrow path and a narrow pattern.
+3.2 Go from the doc to the source with a search on the name, such as `export function useControllable`.
+Use Grep or Glob when the session has them, else `git grep`, `rg`, or `find` in Bash.
+Give each search a narrow path and a narrow pattern.
 
-3.3 Use Bash only for commands that change nothing: `git log`, `git show`, `git grep`, `git blame`, `wc`, and `ls`.
+3.3 Use Bash only for commands that change nothing: `git grep`, `rg`, `grep`, `find`, `ls`, `wc`, `sed -n`, `git log`, `git show`, and `git blame`.
 For a question about the history, use `git log -S<name>` or `git log -- <path>`.
 The subject of a squash commit ends with the number of its pull request, such as `(#4655)`.
 
