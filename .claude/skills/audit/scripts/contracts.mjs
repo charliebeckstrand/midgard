@@ -171,12 +171,18 @@ for (const scope of plan.scopes) {
 
 			if (internal || !named.exported) continue
 
-			// A sentence that a type repeats for each mode of a union, such as the
-			// `onValueChange` of each mode, gets one ledger line.
-			for (const { line, sentence } of sentences(rows)) {
-				if (seen.has(sentence)) continue
+			// A member that each mode of a union repeats with the same words, such as
+			// the `onValueChange` of each mode, gets one ledger line. The key is the
+			// member name and the sentence, so two members with the same words, such
+			// as two `@defaultValue false`, keep a line each.
+			const member = named.name.split('.').at(-1)
 
-				seen.add(sentence)
+			for (const { line, sentence } of sentences(rows)) {
+				const key = `${member}\u0000${sentence}`
+
+				if (seen.has(key)) continue
+
+				seen.add(key)
 				entries.push({ path, line, export: named.name, sentence })
 			}
 		}
