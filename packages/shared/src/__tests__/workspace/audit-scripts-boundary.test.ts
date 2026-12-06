@@ -214,7 +214,7 @@ describe('contracts.mjs and the ledger', () => {
 
 	it('passes a ledger with one line for each sentence', () => {
 		const dir = unit(
-			['1 kept', '2 broken B01-C01', '3 untestable needs a real layout', '4 kept'],
+			['1 kept', '2 broken B01-C01', '3 untestable advice to the consumer', '4 kept'],
 			[claim('B01-C01')],
 		)
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)

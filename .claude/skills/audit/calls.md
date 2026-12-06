@@ -41,7 +41,7 @@ Write one JSON file at the output path, in this shape:
       "reason": ""
     }
   ],
-  "ledger": ["1 kept", "2 broken B01-C01", "3 untestable the state needs a real layout engine"]
+  "ledger": ["1 kept", "2 broken B01-C01", "3 untestable advice to the consumer"]
 }
 ```
 
@@ -75,7 +75,8 @@ The fields:
 - `ledger`, in a `unit` audit: one line for each sentence of the contract list, in its order, after you test it (`sweeper.md` §3.3).
   `<n> kept`: the code keeps the sentence in each state that it names, and through each wrapper.
   `<n> broken <claim id>`: name each claim that the sentence breaks, separated by spaces.
-  `<n> untestable <reason>`: a reason of a few words, such as a state that the code cannot reach.
+  `<n> untestable <reason>`: no code of the scope decides the sentence, such as advice to the consumer; give the reason in a few words.
+  A style or a layout is code: read the classes of the element and of each wrapper.
   Quote no code and add no other text: `coverage.mjs` fails a ledger that misses a sentence or adds text to a `kept` line.
   `strip.sh` keeps the ledger from the judge.
 
