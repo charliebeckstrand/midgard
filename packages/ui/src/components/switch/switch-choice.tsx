@@ -84,7 +84,7 @@ export type SwitchChoiceProps<T extends string = string> = Pick<SwitchVariants, 
 	 */
 	offLabel?: string
 	/**
-	 * Whether the thumb moves: it travels to the next position. Set `false` to
+	 * Whether the thumb moves: it travels to the new position. Set `false` to
 	 * paint it at its position with no motion. Under reduced motion, or with the Mark motion
 	 * setting `'reduced'` of `AppearanceProvider`, it fades to its position and
 	 * does not travel. With the setting `'none'`, it never moves.
@@ -114,7 +114,7 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * either option.
  *
  * The thumb is a `Mark` at the stop of the position, so a press or a key
- * travels it to the next position, as the mark of a Segment travels.
+ * travels it to the new position, as the mark of a Segment travels.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.

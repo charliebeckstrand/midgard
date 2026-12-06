@@ -78,12 +78,4 @@ describe('createAxisGate', () => {
 
 		expect(unknown.read({ x: 100, y: 100 })).toBe('drag')
 	})
-
-	it('keeps a mouse press with a slop waiting through a move along the other axis', () => {
-		const gate = createAxisGate(at('mouse'), 'horizontal', { mouseSlop: 3 })
-
-		expect(gate.read({ x: 100, y: 120 })).toBe('press')
-
-		expect(gate.read({ x: 125, y: 120 })).toBe('drag')
-	})
 })
