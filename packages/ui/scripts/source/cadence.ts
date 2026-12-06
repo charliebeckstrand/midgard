@@ -216,7 +216,16 @@ export function assertionBreaks(file: string, source: SourceFile): string[] {
 			breaks.push(`${file}:${line} rule 1: no blank line between two assertions`)
 		}
 
-		node.forEachChild(visit)
+		// A block opens with a brace, and a case clause holds its list with no
+		// brace of its own. Thus a node that is not a clause, and that has no
+		// brace in its text, holds no list to read.
+		node.forEachChild((child) => {
+			const brace = source.text.indexOf('{', child.pos)
+
+			if ((brace !== -1 && brace < child.end) || isCaseClause(child) || isDefaultClause(child)) {
+				visit(child)
+			}
+		})
 	}
 
 	visit(source)

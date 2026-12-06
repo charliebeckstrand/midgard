@@ -31,11 +31,12 @@ describe('cadence boundary', () => {
 
 	afterAll(() => server.close())
 
-	it('each test file puts a blank line between two assertions (STE.md cadence rule 1)', () => {
-		const violations = [...server.parse(testFiles(uiRoot))].flatMap(([file, source]) =>
-			assertionBreaks(relative(uiRoot, file).split(sep).join('/'), source),
-		)
+	// The scan runs at collection, under no budget (vitest.config.ts, `nodeScan`).
+	const violations = [...server.parse(testFiles(uiRoot))].flatMap(([file, source]) =>
+		assertionBreaks(relative(uiRoot, file).split(sep).join('/'), source),
+	)
 
+	it('each test file puts a blank line between two assertions (STE.md cadence rule 1)', () => {
 		expect(violations, `cadence break in a test file:\n${violations.join('\n')}`).toEqual([])
 	})
 })
@@ -118,6 +119,17 @@ describe('cadence reader', () => {
 		it('reads the end of an assertion that spans lines, and a comment before the next', () => {
 			expect(assertions('expect(\n\ta,\n).toBe(1)\n// Why.\nexpect(b).toBe(2)\n')).toEqual([
 				'probe.test.ts:5 rule 1: no blank line between two assertions',
+			])
+		})
+
+		it('reads the lists of statements in a case clause, and in a callback inside a call', () => {
+			expect(
+				assertions(
+					'switch (a) {\n\tcase 1:\n\t\texpect(a).toBe(1)\n\t\texpect(b).toBe(2)\n}\nrun(() => {\n\texpect(c).toBe(3)\n\texpect(d).toBe(4)\n})\n',
+				),
+			).toEqual([
+				'probe.test.ts:4 rule 1: no blank line between two assertions',
+				'probe.test.ts:8 rule 1: no blank line between two assertions',
 			])
 		})
 
