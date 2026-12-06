@@ -67,7 +67,7 @@ Report each Important finding.
 3.1 The description of a pull request ends with a `## Review` section.
 The `review` skill writes it from the record of its rounds (`workflow` §5).
 When the change has no behavior, the author can skip the skill (`workflow` §5.1).
-Then the author writes the section, and its `Not verified` part names the skip.
+Then the author writes the section, and its `Not verified` part names the skip and its reason.
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
