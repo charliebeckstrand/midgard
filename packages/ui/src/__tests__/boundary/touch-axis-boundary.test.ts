@@ -59,11 +59,7 @@ const EXEMPT: Record<string, string> = {
  * Each of those takes `holdTouchScroll` as its ref.
  */
 const PRESS_ELEMENTS: Record<string, string[]> = {
-	'components/pdf-viewer/pdf-viewer-rail-handle.tsx': [
-		'components/pdf-viewer/pdf-viewer-rail-handle.tsx',
-	],
 	'components/resizable/use-resizable-panel.ts': ['components/resizable/resizable-handle.tsx'],
-	'components/textarea/textarea-grip.tsx': ['components/textarea/textarea-grip.tsx'],
 	'docs/app/index-rail/use-rail-gesture.ts': ['docs/app/index-rail/index-rail.tsx'],
 	'hooks/use-panel-resize.ts': [
 		'primitives/panel/panel-handle.tsx',

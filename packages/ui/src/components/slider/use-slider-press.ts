@@ -115,7 +115,7 @@ export function useSliderPress(
 				return false
 			}
 
-			onGrab(ratioAt(point), start === 'press')
+			onGrab(ratioAt(point), start !== 'drag')
 
 			return true
 		},

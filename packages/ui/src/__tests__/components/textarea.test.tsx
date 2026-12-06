@@ -13,6 +13,7 @@ import {
 	renderUI,
 	screen,
 	setupUser,
+	touchMoveCanceled,
 } from '../helpers'
 
 describe('Textarea', () => {
@@ -409,6 +410,32 @@ describe('Textarea touch grip', () => {
 		drag(grip, { x: 100, y: 100 }, { x: 104, y: 140 })
 
 		expect(field.style.height).toBe('120px')
+	})
+
+	it('holds the page still while a finger drags the grip, and not for a tap', () => {
+		const { container } = renderUI(<Textarea resize="vertical" />)
+
+		const field = sized(container, 300, 80)
+
+		const grip = getSlot(container, 'textarea-grip')
+
+		const finger = { isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' }
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: 100, clientY: 100 })
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: 100, clientY: 100 })
+
+		expect(field.style.height).toBe('')
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: 100, clientY: 100 })
+
+		expect(touchMoveCanceled(grip)).toBe(false)
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 100, clientY: 140 })
+
+		expect(touchMoveCanceled(grip)).toBe(true)
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: 100, clientY: 140 })
 	})
 
 	// A pen has no implicit capture. A pen that leaves the small grip while the

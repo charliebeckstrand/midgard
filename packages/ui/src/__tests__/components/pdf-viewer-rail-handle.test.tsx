@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PdfViewer, type PdfViewerPage } from '../../components/pdf-viewer'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
-import { allBySlot, fireEvent, getSlot, renderUI, screen, stubMatchMedia } from '../helpers'
+import {
+	allBySlot,
+	fireEvent,
+	getSlot,
+	renderUI,
+	screen,
+	stubMatchMedia,
+	touchMoveCanceled,
+} from '../helpers'
 
 beforeEach(() => {
 	// A wide viewport, so the thumbnails are a rail and not a Sheet.
@@ -236,6 +244,30 @@ describe('PdfViewer rail resize handle', () => {
 		fireEvent.pointerUp(handle, { ...finger, clientX: 260, clientY: 104 })
 
 		expect(handle).not.toHaveAttribute('data-dragging')
+	})
+
+	it('holds the page still while a finger drags, and moves nothing on a tap', () => {
+		const { handle } = renderRail()
+
+		const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(handle).toHaveAttribute('aria-valuenow', '240')
+
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		expect(touchMoveCanceled(handle)).toBe(false)
+
+		fireEvent.pointerMove(handle, { ...finger, clientX: 270, clientY: 102 })
+
+		expect(touchMoveCanceled(handle)).toBe(true)
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 270, clientY: 102 })
 	})
 
 	// A pen has no implicit capture. A pen that leaves the thin handle while the
