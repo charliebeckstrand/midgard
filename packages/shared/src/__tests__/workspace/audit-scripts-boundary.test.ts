@@ -198,15 +198,18 @@ describe('contracts.mjs and the ledger', () => {
 		return dir
 	}
 
-	it('lists each sentence of an export that states a behavior, once, with its path and line', () => {
+	it('lists each sentence of an export once, with its path and line, and leaves out internal comments', () => {
 		const dir = unit([])
 
 		expect(readFileSync(join(dir, 'contracts', 'B01.txt'), 'utf8')).toBe(
 			[
-				'1. src/a.ts:5 BoxProps.size: @defaultValue 3',
-				'2. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
-				'3. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
-				'4. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'1. src/a.ts:1 BoxProps: Props for {@link Box}.',
+				'2. src/a.ts:4 BoxProps.size: The size of the box.',
+				'3. src/a.ts:5 BoxProps.size: @defaultValue 3',
+				'4. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
+				'5. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
+				'6. src/a.ts:27 Box: A box.',
+				'7. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
 				'',
 			].join('\n'),
 		)
@@ -214,7 +217,15 @@ describe('contracts.mjs and the ledger', () => {
 
 	it('passes a ledger with one line for each sentence', () => {
 		const dir = unit(
-			['1 kept', '2 broken B01-C01', '3 untestable advice to the consumer', '4 kept'],
+			[
+				'1 kept Box props',
+				'2 kept size prop',
+				'3 kept size default',
+				'4 broken B01-C01',
+				'5 untestable advice to the consumer',
+				'6 kept Box',
+				'7 kept box, its wrapper; open and at rest',
+			],
 			[claim('B01-C01')],
 		)
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
@@ -225,12 +236,25 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('fails a ledger that misses a sentence or names a claim that the sweep lacks', () => {
-		const dir = unit(['1 kept', '2 broken B01-C09', '3 untestable'])
+		const dir = unit([
+			'1 kept',
+			'2 kept one two three four five six seven eight nine ten eleven twelve thirteen',
+			'3 untestable',
+			'4 broken B01-C09',
+			'5 kept b',
+			'6 kept c',
+		])
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
 
 		expect(result.status).toBe(1)
 
-		expect(result.stderr).toContain('B01: contracts 4 of')
+		expect(result.stderr).toContain('B01: contracts 7 of')
+
+		expect(result.stderr).toContain(
+			'the kept line of contract 1 does not name what the sweep checked',
+		)
+
+		expect(result.stderr).toContain('the kept line of contract 2 is longer than 12 words')
 
 		expect(result.stderr).toContain('names B01-C09, which is not a claim of the sweep')
 
@@ -238,7 +262,10 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('keeps the ledger from the judge, and gives it to the record with its sentence', () => {
-		const dir = unit(['1 kept', '2 kept', '3 kept', '4 broken B01-C01'], [claim('B01-C01')])
+		const dir = unit(
+			['1 kept a', '2 kept b', '3 kept c', '4 kept d', '5 kept e', '6 kept f', '7 broken B01-C01'],
+			[claim('B01-C01')],
+		)
 
 		expect(run(join(SCRIPTS, 'strip.sh'), dir, 'B01').status).toBe(0)
 
@@ -260,7 +287,7 @@ describe('contracts.mjs and the ledger', () => {
 		)
 
 		expect(record(dir)).toContain(
-			'| B01-4 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
+			'| B01-7 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
 		)
 	})
 })

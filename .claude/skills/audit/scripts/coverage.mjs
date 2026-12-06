@@ -12,8 +12,9 @@
  * `coverage.listed` and `coverage.read` equal the count of files of the scope,
  * and `coverage.unopened` is empty. In a `unit` audit, `sweep` also checks the
  * ledger against `<work>/contracts/<id>.json`, which `contracts.mjs` writes:
- * each contract sentence has exactly one line, a `broken` line names a claim
- * of the sweep, and an `untestable` line gives a reason. Each failure names the
+ * each contract sentence has exactly one line, a `kept` line names what the
+ * sweep checked in at most 12 words, a `broken` line names a claim of the
+ * sweep, and an `untestable` line gives a reason. Each failure names the
  * fix, and the script exits with 1.
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -112,7 +113,7 @@ function checkLedger(id, path, fix) {
 		const match = String(line).match(/^(\d+) (kept|broken|untestable)(?: (.+))?$/)
 
 		if (!match) {
-			failures.push(`${id}: the ledger line "${line}" is not "<n> kept", "<n> broken <claim id>", or "<n> untestable <reason>". ${fix}`)
+			failures.push(`${id}: the ledger line "${line}" is not "<n> kept <what you checked>", "<n> broken <claim id>", or "<n> untestable <reason>". ${fix}`)
 			continue
 		}
 
@@ -122,7 +123,8 @@ function checkLedger(id, path, fix) {
 
 		lines.set(n, result)
 
-		if (result === 'kept' && rest) failures.push(`${id}: the kept line of contract ${n} holds more than its result. ${fix}`)
+		if (result === 'kept' && !rest) failures.push(`${id}: the kept line of contract ${n} does not name what the sweep checked. ${fix}`)
+		if (result === 'kept' && rest && rest.split(/\s+/).length > 12) failures.push(`${id}: the kept line of contract ${n} is longer than 12 words. ${fix}`)
 		if (result === 'untestable' && !rest) failures.push(`${id}: the untestable line of contract ${n} gives no reason. ${fix}`)
 
 		if (result === 'broken') {

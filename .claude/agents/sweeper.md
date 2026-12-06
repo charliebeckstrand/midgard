@@ -74,7 +74,7 @@ When two files in the list carry a claim, anchor it to the file that holds the m
 
 3.3 Test each written contract of the scope.
 A contract sentence is a TSDoc sentence that states a behavior: a result, a limit, a default, or a word such as "never", "always", "only", or "when".
-In a `unit` audit, the caller gives the contract sentences of the scope as a numbered list.
+In a `unit` audit, the caller gives each TSDoc sentence of the exports as a numbered list: treat each one as a contract, also one that says what a part is for.
 In other modes, take the contract sentences of each export in the list.
 In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.

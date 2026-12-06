@@ -5,9 +5,12 @@
  *
  * Usage: node contracts.mjs <work folder>
  *
- * Reads `<work>/plan.json`. For each scope, it reads the TSDoc of each file,
- * and keeps each sentence that states a behavior (`sweeper.md` §3.3): a
- * result, a limit, a default, or a condition. It writes the numbered list to
+ * Reads `<work>/plan.json`. For each scope, it reads the TSDoc of each export
+ * and of each member of a type, and keeps each sentence once. It leaves out a
+ * comment marked `@internal`, the comment of a function or a value that no
+ * file exports, and the `@see` and `@example` tags. It keeps a sentence with
+ * no word of behavior too, because a filter by words drops real contracts,
+ * such as a sentence that says what a hook is for. It writes the numbered list to
  * `<work>/contracts/<id>.txt` for the prompt of the sweep, and to
  * `<work>/contracts/<id>.json` for `coverage.mjs` and `record.mjs`.
  * Each entry has its number, its `path:line`, the export that the comment
@@ -29,15 +32,6 @@ if (!existsSync(planPath)) {
 	console.error(`contracts: ${planPath} does not exist. Write the plan first (SKILL.md §3).`)
 	process.exit(2)
 }
-
-/**
- * A sentence states a behavior when it has one of these words. The list
- * follows `sweeper.md` §3.3: a result, a limit, a default, or a condition.
- * A sentence with none of them only names or describes the thing, such as
- * "Props for Accordion.", and the ledger leaves it out.
- */
-const BEHAVIOR =
-	/\b(always|never|only|when|while|whenever|unless|until|once|if|each|every|all|none|no|not|cannot|can't|without|except|instead|so|so that|default|defaults|fires|calls|returns|throws|keeps|holds|stays|shows|hides|clips|moves|skips|takes|gives|wins|lands|stamps|carries|marks|names|resets|preserves|mounts|unmounts|renders|wraps|requires|prevents|removes|adds|matches|reads|reports|toggles|opens|closes|at most|at least|per)\b|@defaultValue/i
 
 const TAG = /^@(?:see|internal|example|param|returns|typeParam|deprecated|public|beta|alpha|packageDocumentation)\b/
 
@@ -177,7 +171,7 @@ for (const scope of plan.scopes) {
 			// A sentence that a type repeats for each mode of a union, such as the
 			// `onValueChange` of each mode, gets one ledger line.
 			for (const { line, sentence } of sentences(rows)) {
-				if (!BEHAVIOR.test(sentence) || seen.has(sentence)) continue
+				if (seen.has(sentence)) continue
 
 				seen.add(sentence)
 				entries.push({ path, line, export: named.name, sentence })
