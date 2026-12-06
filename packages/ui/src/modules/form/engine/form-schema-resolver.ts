@@ -1,25 +1,15 @@
 import { FORM_RULE, type WithFormRule } from './form-validate'
 import type { Validators } from './types'
 
-/** One segment of the path of an issue: a key, or an object that holds the key. @internal */
-type FormSchemaPathSegment = PropertyKey | { readonly key: PropertyKey }
-
-/** One issue of a validation: a message, and the path of the value that it is about. @internal */
-type FormSchemaIssue = {
-	readonly message: string
-	readonly path?: ReadonlyArray<FormSchemaPathSegment> | undefined
-}
-
-/** The result of one validation: a value when it passes, or a list of issues. @internal */
-type FormSchemaResult =
-	| { readonly value: unknown; readonly issues?: undefined }
-	| { readonly issues: ReadonlyArray<FormSchemaIssue> }
-
 /**
  * A schema that gives the [Standard Schema](https://standardschema.dev) v1
  * interface under its `~standard` property. Zod from 3.24, Valibot from 1,
  * and ArkType from 2 give it. `ui` copies the part of the interface that
  * {@link schemaResolver} reads, and adds no dependency.
+ *
+ * `validate` gives a `value` when the input passes, or a list of `issues`.
+ * Each issue has a `message` and can have a `path`. A segment of the path is
+ * a key, or an object that holds the key.
  *
  * @remarks A schema with only a `safeParse` method, such as an older Zod or
  * an object written by hand, needs a `~standard` property that calls it.
@@ -28,9 +18,23 @@ export type FormSchema = {
 	readonly '~standard': {
 		readonly version: 1
 		readonly vendor: string
-		readonly validate: (value: unknown) => FormSchemaResult | Promise<FormSchemaResult>
+		readonly validate: (value: unknown) =>
+			| { readonly value: unknown; readonly issues?: undefined }
+			| {
+					readonly issues: ReadonlyArray<{
+						readonly message: string
+						readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined
+					}>
+			  }
+			| Promise<unknown>
 	}
 }
+
+/** The result of one validation that `validate` gives synchronously. @internal */
+type FormSchemaResult = Exclude<ReturnType<FormSchema['~standard']['validate']>, Promise<unknown>>
+
+/** One issue of a validation. @internal */
+type FormSchemaIssue = NonNullable<FormSchemaResult['issues']>[number]
 
 /** The issues of one validation: the issues of each field, and the first issue of the whole form. @internal */
 type ParsedIssues = { fields: Record<string, string[] | undefined>; form: string | undefined }
