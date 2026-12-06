@@ -3,26 +3,26 @@
  * `legend`, `label`, `description`, and `message` take the text step of their
  * nearest density scope through `dan.text.body`. The `as` axis of `label` gives the
  * element of the label, and the `severity` axis of `message` gives the
- * error/warning/success color. The `base` and `field` slots are static, and
- * they thread the disabled state down through the group.
+ * error/warning/success color. The `field` slot threads the disabled state
+ * down to its parts.
  */
 import { defineKata } from '../../core/recipe'
 import { dan, hannou, iro, narabi } from '../kiso'
 
-const { cursor, disabled } = hannou
+const { cursor } = hannou
 const { text } = iro
 const { field } = narabi
 
-// The label, the description, and the message are never disabled themselves, so they read the
-// disabled state of their Field or Control. A disabled Fieldset dims each part already, so a part in
-// one does not dim a second time.
-const dim =
-	'[:is([data-slot=field],[data-slot=control])[data-disabled]:not(fieldset:disabled_*)_&]:opacity-50'
+// Each part dims itself one time, and the Fieldset does not dim its box. A dim on the box would
+// stack on the dim of each control in it, and a Form draws no box (`contents`), so its dim did not
+// show. The label, the description, and the message are never disabled themselves, so they read the
+// disabled state of their Field or Control, which a disabled Fieldset or Form also disables.
+const dim = '[:is([data-slot=field],[data-slot=control])[data-disabled]_&]:opacity-50'
 
 export const k = defineKata({
-	base: [dan.space.fieldset.legend, ...disabled.base],
+	base: [dan.space.fieldset.legend],
 	slots: {
-		legend: [dan.text.body, 'font-semibold', text.default, ...disabled.base],
+		legend: [dan.text.body, 'font-semibold', text.default, '[fieldset:disabled>&]:opacity-50'],
 		field: [...field, 'data-disabled:cursor-not-allowed'],
 		// A `<label>` takes the press and passes it to its control, so it has the pointer and does not
 		// select its text. A `<span>` caption takes no press, so it has neither. The label of a
