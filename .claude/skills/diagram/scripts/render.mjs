@@ -11,7 +11,7 @@
  * error and makes the script exit with 1, so the caller corrects the source.
  */
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 const files = process.argv.slice(2)
@@ -21,7 +21,7 @@ if (files.length === 0) {
 	process.exit(2)
 }
 
-const mermaidPath = createRequire(import.meta.url).resolve('mermaid/dist/mermaid.min.js')
+const mermaidPath = fileURLToPath(import.meta.resolve('mermaid/dist/mermaid.min.js'))
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1600, height: 1200 } })
