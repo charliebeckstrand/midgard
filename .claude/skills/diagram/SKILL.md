@@ -46,3 +46,7 @@ Correct the source, and run the script again on that file.
 Put one sentence under each image that says what it shows.
 
 3.2 Do not paste the Mermaid source in the reply, unless the person asks for it.
+
+3.3 In the description of a pull request, put the Mermaid source of each diagram in a `mermaid` code block, because GitHub renders the block as a picture.
+Put the block in the section of the description that the diagram explains.
+Draw the design as the pull request builds it: remove each `flaw` mark, each flaw `Note`, and the `classDef flaw` line, and change each node or step that the fix of a flaw changed.
