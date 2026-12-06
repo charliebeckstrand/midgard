@@ -3,8 +3,12 @@
 # ran those files twice: 261 files for one helper edit.
 pre-commit:
   jobs:
+    # The job fixes the format and the safe lint fixes of each staged file, and
+    # `stage_fixed` stages the fixes again. A session in a project thread runs
+    # no hook of `.claude/settings.json`, so this job formats its edits.
     - name: biome check
-      run: pnpm biome check --staged --no-errors-on-unmatched --error-on-warnings
+      run: pnpm biome check --staged --write --no-errors-on-unmatched --error-on-warnings
+      stage_fixed: true
 
     # Biome reads no Markdown, so a merge can leave a conflict marker in a doc.
     # `--check` also finds whitespace errors, but some vendored files, such as

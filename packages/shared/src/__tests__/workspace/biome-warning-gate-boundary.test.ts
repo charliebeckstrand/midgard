@@ -8,7 +8,9 @@ import { workspaceRoot } from './roots'
 // merges with no failure. Each Biome run of the gate gives
 // `--error-on-warnings`, so a warning fails it as an error does. The gate is
 // the `gate` job of CI, the root `lint` script that `pnpm check` runs, and the
-// pre-commit hook. A run with `--write` fixes files and is not a gate.
+// pre-commit hook. A script of `package.json` with `--write`, such as
+// `lint:fix`, fixes files and is not a gate. The pre-commit hook also gives
+// `--write`, but it is a gate, because it stops the commit.
 
 /** The files that start a Biome run of the gate. Paths are relative to {@link workspaceRoot}. */
 const GATE_FILES: readonly string[] = ['.github/workflows/ci.yml', 'package.json', 'lefthook.yml']
@@ -44,7 +46,9 @@ describe('the Biome runs of the gate', () => {
 	})
 
 	it.each(GATE_FILES)('%s fails each Biome run on a warning', (file) => {
-		const runs = biomeRuns(file).filter((run) => !/--write\b/.test(run))
+		const runs = biomeRuns(file).filter(
+			(run) => !(file === 'package.json' && /--write\b/.test(run)),
+		)
 
 		expect(runs.filter((run) => !/--error-on-warnings\b/.test(run))).toEqual([])
 	})
