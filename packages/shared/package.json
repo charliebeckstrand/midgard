@@ -54,7 +54,8 @@
 		"test": "LANG=en-US vitest run --project unit",
 		"test:changed": "LANG=en-US vitest run --project unit",
 		"test:related": "LANG=en-US vitest related --run --passWithNoTests=false",
-		"test:workspace": "LANG=en-US vitest run --project workspace"
+		"test:workspace": "LANG=en-US vitest run --project workspace",
+		"test:diagram": "LANG=en-US vitest run --project diagram"
 	},
 	"dependencies": {
 		"@simplewebauthn/browser": "catalog:",
