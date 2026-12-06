@@ -38,10 +38,10 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 
 | Row | File | Symbol | Verdict | Severity | Reach | Kind | Group | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B01-C05 | `packages/ui/src/components/accordion/accordion.tsx` | `Accordion` | CONFIRMED | low | none | correctness | independent | ◯ OPEN |
-| B01-C06 | `packages/ui/src/components/accordion/accordion-trigger.tsx` | `AccordionTrigger` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN |
-| B01-C07 | `packages/ui/src/components/accordion/accordion-panel.tsx` | `AccordionPanel` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN |
-| B01-C10 | `packages/ui/src/components/accordion/context.ts` | `useAccordionItem` | CONFIRMED | low | none | correctness | independent | ◯ OPEN |
+| B01-C05 | `packages/ui/src/components/accordion/accordion.tsx` | `Accordion` | CONFIRMED | low | none | correctness | independent | ◯ OPEN (draft #4819) |
+| B01-C06 | `packages/ui/src/components/accordion/accordion-trigger.tsx` | `AccordionTrigger` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN (draft #4817) |
+| B01-C07 | `packages/ui/src/components/accordion/accordion-panel.tsx` | `AccordionPanel` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN (draft #4817) |
+| B01-C10 | `packages/ui/src/components/accordion/context.ts` | `useAccordionItem` | CONFIRMED | low | none | correctness | independent | ◯ OPEN (draft #4815) |
 
 ## Mechanisms
 
@@ -300,7 +300,7 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   (c) Keep the header focusable while disabled, with `aria-disabled` in place of native `disabled`: no focus moves, but AccordionItemProps.disabled ("removes the trigger from the Tab sequence") and the trigger kata (`disabled.base`, `aria-disabled:enabled:cursor-default`) change too, so the files add packages/ui/src/components/accordion/accordion-trigger.tsx and packages/ui/src/recipes/kata/accordion.ts.
   (d) Leave it and document the loss in the TSDoc of `disabled`: no behavior change, and B01-C06 stays open as a documented limit.
 - Recommended: (a), because it keeps the focus on an operable header in the same widget and leaves the documented Tab rule of `disabled` as it is.
-- Answer: open
+- Answer: "Fix all four as recommended" (Charlie, decision card, 2026-12-06).
 
 ### Q2
 - Question: Where does the accordion leave hidden headers out of the arrow keys?
@@ -310,7 +310,7 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   It covers the `hidden` attribute only, not a class or a style; the files are accordion.tsx and a jsdom test.
   (c) Document that an item must be removed, not hidden: no code change, and the TSDoc of AccordionItemProps says so.
 - Recommended: (a), because a display:none item stops the arrow keys of any roving container in the same way, and the hook already uses the same visibility filter for row controls.
-- Answer: open
+- Answer: "Fix all four as recommended" (Charlie, decision card, 2026-12-06).
 
 ### Q3
 - Question: How much of the root's panel behavior does useAccordionItem give a custom panel?
@@ -318,7 +318,7 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   (b) All of it: also give the mount hold and an arrival report through the item context, which makes the motion and the hold of AccordionPanel public surface (adds primitives/mount types to the context type).
   (c) None: narrow the TSDoc to say that a custom panel must render inside AccordionPanel (context.ts only).
 - Recommended: (a), because the role and the name are a11y wiring that the hook says it gives, while the hold and the arrival belong to the motion of AccordionPanel.
-- Answer: open
+- Answer: "Fix all four as recommended" (Charlie, decision card, 2026-12-06).
 
 ## Ruled out
 
@@ -352,3 +352,10 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 - `packages/ui/src/primitives/motion/motion-root.tsx`: The TSDoc at lines 61-63 says that under reduced motion "transform-based animations (translate, rotate, scale, skew) are skipped while opacity / fade still plays".
   The resolved motion-dom 14.14.0 also lands width, height, top, left, right, and bottom at once (`positionalKeys`, motion-dom dist/cjs/index.js:5556-5563), so the TSDoc understates what is skipped.
   (verifier)
+- `packages/ui/src/primitives/current/current-content.tsx`: `CurrentContent` (the panels of Tabs and Nav) swaps a panel out through `MountHold` with no focus return.
+  A control in a panel that switches the current value can drop the focus to the body, as B01-C07 did.
+  It is a tab pattern, not a disclosure, so its target needs its own decision.
+  (fix session, #4817)
+- `packages/ui/src/hooks/a11y/use-a11y-roving.ts`: the Tab-stop seat (`normalize`) filters only `inert` items, not items that are not rendered.
+  With `activeSelector`, the stop can rest on a `display: none` item, such as a `Sidebar` `[aria-current]` item in a closed section that is held hidden, and Tab then skips the nav.
+  (fix session, #4819)
