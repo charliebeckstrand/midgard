@@ -52,7 +52,7 @@ When `$ARGUMENTS` names no mode, the mode is `unit` when the area is one unit (i
 | Mode | Input | Scopes | Lenses | Floor |
 | --- | --- | --- | --- | --- |
 | `area` | A directory or a file set. | At most 5,000 lines each, grouped by theme. A single file of more than 5,000 lines is a scope of its own. | The sweeper uses the lens table of `rubric` §4 as a checklist. It writes no lens lines. | None. |
-| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`rubric` §4.2). The sweeper writes one lens line for each lens, and one contract line for each contract sentence. | `medium` (`rubric` §5.3). |
+| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`rubric` §4.2). The sweeper writes one lens line for each lens, and one ledger line for each contract sentence that `contracts.mjs` lists. | `medium` (`rubric` §5.3). |
 | `class` | One written rule over a wide area: a lens id of `rubric` §4, or another written rule of `rubric` §2 that the reader names or quotes. | Candidate sites from a search, cut to at most 5,000 lines each. A single file of more than 5,000 lines is a scope of its own. | The one rule of the class. | None. |
 
 ## 3. Plan
@@ -89,6 +89,8 @@ Write the plan to `$WORK/plan.json` in this shape.
 
 Cut the list into scopes by the mode (§2), and put each file in exactly one scope.
 Then run `node .claude/skills/audit/scripts/coverage.mjs plan "$WORK"`.
+In a `unit` audit, then run `node .claude/skills/audit/scripts/contracts.mjs "$WORK"`.
+It writes the numbered contract sentences of each scope to `$WORK/contracts/`.
 
 3.4 Take the intent sources, the consumer roots, and the record folder from the package part.
 When the package has no part, write the two lists yourself, put them in the record, and ask the reader one question for the record folder.
@@ -141,7 +143,8 @@ Give it no digest, no record, no `/assess` report, and no claim or sheet from an
 Do not start a new call: a new call reads the whole scope again.
 
 4.4 Run `node .claude/skills/audit/scripts/coverage.mjs sweep "$WORK"`.
-When a check fails, run the sweep of that scope again.
+When a check fails, do the fix that its message names.
+A file that did not open needs a new sweep of the scope; a ledger that misses a sentence needs only a resume (§4.3).
 
 4.5 Put each lead in the record under `Surfaced, not judged`.
 When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`sweeper.md` §2.4).

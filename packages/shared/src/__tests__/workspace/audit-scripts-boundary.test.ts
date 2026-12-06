@@ -138,6 +138,133 @@ describe('coverage.mjs', () => {
 	})
 })
 
+describe('contracts.mjs and the ledger', () => {
+	const SOURCE = [
+		'/** Props for {@link Box}. */',
+		'export type BoxProps = {',
+		'	/**',
+		'	 * The size of the box.',
+		'	 * @defaultValue 3',
+		'	 */',
+		'	size?: number',
+		'	/** Fires when the box opens. Never fires for a close. */',
+		'	onOpen?: () => void',
+		'}',
+		'',
+		'type Held = {',
+		'	/** Fires when the box opens. Never fires for a close. */',
+		'	onOpen?: () => void',
+		'}',
+		'',
+		'/** Reads a flag. It builds a set only once. */',
+		'function read() {}',
+		'',
+		'/**',
+		' * A box. It clips its content only while its height moves.',
+		' * @internal',
+		' */',
+		'export function Inner() {}',
+		'',
+		'/**',
+		' * A box.',
+		' *',
+		' * @remarks',
+		' * A focus ring at the edge shows in full when it is at rest.',
+		' * @see {@link Inner}',
+		' */',
+		'export function Box() {}',
+	].join('\n')
+
+	/** A `unit` work folder whose one scope holds `src/a.ts`, with its contract list. */
+	function unit(ledger: string[], claims: unknown[] = []): string {
+		const dir = work(claims, { findings: [] })
+		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
+
+		plan.mode = 'unit'
+		plan.files = [{ path: 'src/a.ts', lines: 33 }]
+		plan.scopes[0].files = ['src/a.ts']
+		writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
+		mkdirSync(join(dir, 'src'))
+		writeFileSync(join(dir, 'src', 'a.ts'), SOURCE)
+		execFileSync('node', [join(SCRIPTS, 'contracts.mjs'), dir], { cwd: dir })
+
+		const sweep = JSON.parse(readFileSync(join(dir, 'sweep', 'B01.json'), 'utf8'))
+
+		writeFileSync(
+			join(dir, 'sweep', 'B01.json'),
+			JSON.stringify({ ...sweep, coverage: { listed: 1, read: 1, unopened: [] }, ledger }),
+		)
+
+		return dir
+	}
+
+	it('lists each sentence of an export that states a behavior, once, with its path and line', () => {
+		const dir = unit([])
+
+		expect(readFileSync(join(dir, 'contracts', 'B01.txt'), 'utf8')).toBe(
+			[
+				'1. src/a.ts:5 BoxProps.size: @defaultValue 3',
+				'2. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
+				'3. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
+				'4. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'',
+			].join('\n'),
+		)
+	})
+
+	it('passes a ledger with one line for each sentence', () => {
+		const dir = unit(
+			['1 kept', '2 broken B01-C01', '3 untestable needs a real layout', '4 kept'],
+			[claim('B01-C01')],
+		)
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.stderr).toBe('')
+
+		expect(result.status).toBe(0)
+	})
+
+	it('fails a ledger that misses a sentence or names a claim that the sweep lacks', () => {
+		const dir = unit(['1 kept', '2 broken B01-C09', '3 untestable'])
+		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01: contracts 4 of')
+
+		expect(result.stderr).toContain('names B01-C09, which is not a claim of the sweep')
+
+		expect(result.stderr).toContain('the untestable line of contract 3 gives no reason')
+	})
+
+	it('keeps the ledger from the judge, and gives it to the record with its sentence', () => {
+		const dir = unit(['1 kept', '2 kept', '3 kept', '4 broken B01-C01'], [claim('B01-C01')])
+
+		expect(run(join(SCRIPTS, 'strip.sh'), dir, 'B01').status).toBe(0)
+
+		expect(JSON.parse(readFileSync(join(dir, 'blind', 'B01.json'), 'utf8'))).not.toHaveProperty(
+			'ledger',
+		)
+
+		writeFileSync(
+			join(dir, 'sheets', 'judge-B01.json'),
+			JSON.stringify({
+				scopes: ['B01'],
+				findings: [finding('B01-C01', 'independent')],
+				groups: [],
+				steps: [],
+				questions: [],
+				ruledOut: [],
+				leads: [],
+			}),
+		)
+
+		expect(record(dir)).toContain(
+			'| B01-4 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
+		)
+	})
+})
+
 describe('strip.sh', () => {
 	it('writes the claims with no evidence to a folder that holds no sweep', () => {
 		const dir = work([claim('B01-C01')], { findings: [] })

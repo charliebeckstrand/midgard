@@ -6,7 +6,7 @@ The agent files hold the method of a sweep ([`sweeper`](../../agents/sweeper.md)
 
 ## 1. sweep
 
-Inputs: the mode; the scope id and the file list, with a line count for each file; the intent sources; in a `unit` audit, the lens ids; in a `class` audit, the rule of the class and the candidate sites; the output path `$WORK/sweep/<scope id>.json`.
+Inputs: the mode; the scope id and the file list, with a line count for each file; the intent sources; in a `unit` audit, the lens ids and the numbered contract list `$WORK/contracts/<scope id>.txt`, pasted whole; in a `class` audit, the rule of the class and the candidate sites; the output path `$WORK/sweep/<scope id>.json`.
 
 Write one JSON file at the output path, in this shape:
 
@@ -41,14 +41,7 @@ Write one JSON file at the output path, in this shape:
       "reason": ""
     }
   ],
-  "contractLines": [
-    {
-      "sentence": "path:line plus the quoted TSDoc sentence",
-      "result": "kept",
-      "claims": [],
-      "code": ["path:line plus the quoted text, for each state that the sentence names"]
-    }
-  ]
+  "ledger": ["1 kept", "2 broken B01-C01", "3 untestable the state needs a real layout engine"]
 }
 ```
 
@@ -79,10 +72,14 @@ The fields:
   `n/a`: the unit does not meet the "Applies when" cell of the lens; give the reason under `reason`.
   Zero claims is a valid result: do not raise a claim to fill a lens.
 
-- `contractLines`, in a `unit` audit: one entry for each contract sentence (`sweeper.md` §3.3), quoted with its `path:line`.
-  `broken` with the ids of its claims, or `kept` with the code that keeps the sentence in each state that it names, quoted as `path:line` plus its text.
+- `ledger`, in a `unit` audit: one line for each sentence of the contract list, in its order, after you test it (`sweeper.md` §3.3).
+  `<n> kept`: the code keeps the sentence in each state that it names, and through each wrapper.
+  `<n> broken <claim id>`: name each claim that the sentence breaks, separated by spaces.
+  `<n> untestable <reason>`: a reason of a few words, such as a state that the code cannot reach.
+  Quote no code and add no other text: `coverage.mjs` fails a ledger that misses a sentence or adds text to a `kept` line.
+  `strip.sh` keeps the ledger from the judge.
 
-- In other modes, leave `lensLines` and `contractLines` empty.
+- In other modes, leave `lensLines` and `ledger` empty.
 
 After you write the file, return one line: the output path, the count of claims, and the count of leads.
 
