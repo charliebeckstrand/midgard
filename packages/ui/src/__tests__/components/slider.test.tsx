@@ -5,10 +5,36 @@ import { Description, Field, Label, Message } from '../../components/fieldset'
 import { RangeSlider, Slider } from '../../components/slider'
 import { snapValue } from '../../components/slider/range/range-utilities'
 import { Form } from '../../modules/form'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import {
+	allBySlot,
+	bySlot,
+	fireEvent,
+	getSlot,
+	holdPointer,
+	renderUI,
+	screen,
+	setupUser,
+	touchMoveCanceled,
+} from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 describe('Slider', () => {
+	it('holds the page still while a finger drags the track', () => {
+		const { container } = renderUI(<Slider defaultValue={50} />)
+
+		const root = getSlot(container, 'slider-control')
+
+		const finger = holdPointer(root, { pointerType: 'touch', clientX: 10, clientY: 10 })
+
+		expect(touchMoveCanceled(root)).toBe(false)
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(touchMoveCanceled(root)).toBe(true)
+
+		finger.release()
+	})
+
 	it('renders as a range input with data-slot="slider"', () => {
 		const { container } = renderUI(<Slider />)
 
@@ -185,6 +211,22 @@ describe('Slider', () => {
 })
 
 describe('RangeSlider', () => {
+	it('holds the page still while a finger drags the track', () => {
+		const { container } = renderUI(<RangeSlider defaultValue={[20, 80]} />)
+
+		const root = getSlot(container, 'slider-range')
+
+		const finger = holdPointer(root, { pointerType: 'touch', clientX: 10, clientY: 10 })
+
+		expect(touchMoveCanceled(root)).toBe(false)
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(touchMoveCanceled(root)).toBe(true)
+
+		finger.release()
+	})
+
 	it('names the pair as a group, and describes each thumb', () => {
 		const { container } = renderUI(
 			<>

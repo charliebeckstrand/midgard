@@ -6,22 +6,16 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
-import { type AxisGate, type AxisPoint, createAxisGate } from './touch-axis-intent'
+import { type AxisGate, type AxisPoint, createAxisGate, holdTouchScroll } from './touch-axis-intent'
 
 /**
  * How a press starts to act: `press` for a press that acts at once, or for the
  * tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
- *
- * @internal
  */
-export type TouchAxisStart = 'press' | 'drag'
+type TouchAxisStart = 'press' | 'drag'
 
-/**
- * What a surface does with a press. Each call gets a point in client px.
- *
- * @internal
- */
-export type TouchAxisActions = {
+/** What a surface does with a press. Each call gets a point in client px. */
+type TouchAxisActions = {
 	/**
 	 * The press starts to act, at the point where it started. A mouse press,
 	 * and each press of a surface with no `orientation`, starts at the
@@ -41,6 +35,12 @@ export type TouchAxisActions = {
  * The press of a pointer on a track or a surface that drags: the one press
  * rule of the touch rule of `hannou.drag`.
  *
+ * A press starts to act when its intent is known. A mouse does not scroll the
+ * page, so its press is known at the `pointerdown`. On a one-axis surface, a
+ * finger or a pen can scroll the page, so its press is known only at its first
+ * move along the axis, or at its release. A tap that does not move is thus
+ * never a drag.
+ *
  * The surface takes `hannou.drag` for `orientation`, so the browser gives a
  * swipe along the other axis to the page. A mouse press acts at once. A press
  * of a finger or a pen waits for its intent ({@link createAxisGate}). A press
@@ -51,8 +51,8 @@ export type TouchAxisActions = {
  * that stays inside the slop is a tap, and its release acts at the point where
  * it landed, as a mouse press does. Without an `orientation`, the surface
  * drags along both axes and takes `touch-none`, so each press acts at once.
- * The element of a one-axis surface takes `holdTouchScroll` as its ref, so the
- * page stays still while a drag runs.
+ * The element of the surface takes the returned `ref` ({@link holdTouchScroll}),
+ * so the page stays still while a drag runs.
  *
  * The press captures the pointer at the `pointerdown`, also a press that waits
  * for its intent. A pen has no implicit capture, so a press that leaves a thin
@@ -63,7 +63,7 @@ export type TouchAxisActions = {
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
  * @param options.disabled - Whether a press does nothing. It ends a press that runs.
  * @param options.cursor - The cursor that the page holds while a drag runs.
- * @returns The pointer handlers to spread on the surface.
+ * @returns The pointer handlers and the `ref` of the surface.
  * @internal
  */
 export function useTouchAxis(
@@ -138,11 +138,9 @@ export function useTouchAxis(
 		// surface, also while its intent waits. It does not stop the pan of the browser.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
-		const origin = { x: event.clientX, y: event.clientY }
-
 		const gate: AxisGate = orientation
 			? createAxisGate(event, orientation)
-			: { origin, pointer: 'mouse', read: () => 'drag' }
+			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' }
 
 		gateRef.current = gate
 
@@ -201,5 +199,12 @@ export function useTouchAxis(
 		if (event.target === event.currentTarget && owner.owns(event)) end(event)
 	}
 
-	return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture }
+	return {
+		ref: holdTouchScroll,
+		onPointerDown,
+		onPointerMove,
+		onPointerUp,
+		onPointerCancel,
+		onLostPointerCapture,
+	}
 }

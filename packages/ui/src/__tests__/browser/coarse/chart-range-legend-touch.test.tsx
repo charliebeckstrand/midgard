@@ -9,7 +9,7 @@ import { getSlot, renderUI, screen } from '../../helpers'
  * across the bar scrolls the box around it. A swipe along the bar scrubs it. A
  * side bar lies flat in a narrow box and stands beside the plot from the `sm`
  * container breakpoint, and its pan turns with it. The jsdom half, with the
- * press gate of `axisIntent`, is in `modules/chart-touch-hold.test.tsx`.
+ * press gate of `createAxisGate`, is in `modules/chart-touch-hold.test.tsx`.
  *
  * Rides the coarse instance because only a real touch through the input
  * pipeline of the browser reads `touch-action`, and a container query lays

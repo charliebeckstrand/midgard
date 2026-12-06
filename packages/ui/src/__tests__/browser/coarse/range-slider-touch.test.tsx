@@ -6,7 +6,7 @@ import { frames, renderUI, screen } from '../../helpers'
 /**
  * A finger on a RangeSlider. The root keeps the pan along the block axis (`hannou.drag.horizontal`),
  * so a vertical swipe from each part of the slider scrolls the page and moves no thumb. A press
- * moves a thumb only when it has an intent from `axisIntent`: a swipe along the track drags the
+ * moves a thumb only when it has an intent from `createAxisGate`: a swipe along the track drags the
  * thumb nearest to where it landed, and a tap moves that thumb on the release. The mouse grabs on
  * the press, and `browser/range-slider-step-grid.test.tsx` and `browser/range-slider-read-only.test.tsx`
  * hold that half.

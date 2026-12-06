@@ -6,7 +6,7 @@ import { centerAlt, fieldPhotos, Gallery } from '../helpers/lightbox'
 /**
  * A swipe of a finger on the pill of the step buttons of a `Lightbox`. The pill
  * keeps only the pans across the line (`hannou.drag.horizontal`), and its press
- * moves the photos only when `axisIntent` gives a drag along the line. A swipe
+ * moves the photos only when `createAxisGate` gives a drag along the line. A swipe
  * along the pill thus steps, and a swipe across it steps nothing. The mouse and
  * the jsdom halves are in `components/lightbox.test.tsx`.
  *

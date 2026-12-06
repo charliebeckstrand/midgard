@@ -25,6 +25,8 @@ export type DragPosition = { x: number; y: number }
  * @internal
  */
 export type ColorDragHandlers = {
+	/** The ref of the element, which holds the page still while a drag runs ({@link useTouchAxis}). */
+	ref: (element: HTMLElement | null) => (() => void) | undefined
 	/**
 	 * Cancels the mousedown of a press, so the press does not move the focus that
 	 * the drag gives. Only a drag surface holds the press. Each other part of a

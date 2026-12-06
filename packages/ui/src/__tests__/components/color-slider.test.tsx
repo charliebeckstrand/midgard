@@ -3,7 +3,15 @@ import { ColorPanel } from '../../components/color'
 import type { Hsva } from '../../components/color/types'
 import { Fieldset } from '../../components/fieldset'
 import { LocaleProvider } from '../../providers/locale'
-import { fireEvent, getAllSlots, getSlot, renderUI, screen } from '../helpers'
+import {
+	fireEvent,
+	getAllSlots,
+	getSlot,
+	holdPointer,
+	renderUI,
+	screen,
+	touchMoveCanceled,
+} from '../helpers'
 
 const start: Hsva = { h: 180, s: 50, v: 50, a: 0.5 }
 
@@ -68,6 +76,20 @@ describe('ColorSlider (semantics)', () => {
 		fireEvent.change(hue, { target: { value: '200' } })
 
 		expect(onValueChange).toHaveBeenLastCalledWith(expect.objectContaining({ h: 200 }))
+	})
+
+	it('holds the page still while a finger drags the track', () => {
+		const { hue } = setup()
+
+		const finger = holdPointer(track(hue), { pointerType: 'touch', clientX: 10, clientY: 10 })
+
+		expect(touchMoveCanceled(track(hue))).toBe(false)
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(touchMoveCanceled(track(hue))).toBe(true)
+
+		finger.release()
 	})
 
 	it('focuses the input on a press on the track', () => {

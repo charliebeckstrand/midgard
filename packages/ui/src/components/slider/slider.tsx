@@ -14,7 +14,6 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
-import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { k, type SliderVariants } from '../../recipes/kata/slider'
 import { clamp } from '../../utilities/clamp'
 import { invalidAttrs } from '../../utilities/invalid-attrs'
@@ -278,7 +277,7 @@ export function Slider({
 
 	return (
 		<span
-			ref={holdTouchScroll}
+			ref={pointer.ref}
 			data-slot="slider-control"
 			data-density={size}
 			data-disabled={dataAttr(controlProps.disabled)}

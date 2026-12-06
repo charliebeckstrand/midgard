@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { type KeyboardEvent, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useIntl } from '../../primitives/intl/context'
@@ -37,6 +38,8 @@ export function ColorArea() {
 		setHsva((prev) => ({ ...prev, s: x * 100, v: (1 - y) * 100 }))
 
 	const drag = useColorDrag(ref, onPosition, disabled, 'crosshair')
+
+	const setRef = useComposedRefs(ref, drag.ref)
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (disabled || hasBrowserModifier(event)) return
@@ -87,7 +90,7 @@ export function ColorArea() {
 
 	return (
 		<div
-			ref={ref}
+			ref={setRef}
 			data-slot="color-area"
 			role="slider"
 			tabIndex={disabled ? -1 : 0}

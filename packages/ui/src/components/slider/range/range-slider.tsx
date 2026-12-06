@@ -10,7 +10,6 @@ import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../../primitives/form/use-form-value'
 import { useIntl } from '../../../primitives/intl/context'
 import { defineMessages } from '../../../primitives/intl/intl-messages'
-import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent'
 import { k, type RangeSliderVariants } from '../../../recipes/kata/slider-range'
 import { invalidAttrs } from '../../../utilities/invalid-attrs'
 import { pct } from '../../../utilities/pct'
@@ -373,7 +372,7 @@ export function RangeSlider({
 			? { role: 'group', 'aria-label': groupLabel, 'aria-labelledby': groupLabelledBy }
 			: undefined
 
-	const rootRef = useComposedRefs(ref, holdTouchScroll)
+	const rootRef = useComposedRefs(ref, pointer.ref)
 
 	return (
 		<div
