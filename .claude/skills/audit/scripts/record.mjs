@@ -19,8 +19,8 @@
  * to `M1`, `B01-S1` to `S1`, `B01-Q1` to `Q1`). Each table cell comes from a
  * field of the JSON: the script writes no verdict, severity, reach, or kind
  * that an agent did not return. It puts each sentence of the prose on its own
- * line, with the rewrap script of the repository, so that the record passes
- * `sentence-line-boundary.test.ts` as the script writes it. In a `unit` audit,
+ * line, with the rewrap script of the repository. Thus the record passes
+ * `sentence-line-boundary.test.ts` with no step by hand. In a `unit` audit,
  * it reads the contract list of each scope, and fails when a list does not
  * exist.
  */
