@@ -23,6 +23,8 @@ Code is not correct because it exists.
 State each change that survives with confidence; when the code survives, say why.
 Never propose a change to fill a report, and never keep code only because it works.
 
+1.6 Prove it works; flag anything unverified.
+
 ## 2. Voice
 
 2.1 Write short, technical prose; assume domain fluency.
@@ -65,86 +67,28 @@ When the contract changes, update that file in asgard.
 
 ### While you work
 
-3.4 Prove it works; flag anything unverified.
-When you change behavior, add a test that fails without the change.
-While you edit, run only the tests of the unit that you change: `pnpm -F <package> test <path>`, with the path relative to the package.
-A path such as `src/__tests__/components/badge` selects each test file whose name starts with the name of the unit ([CONVENTIONS.md](CONVENTIONS.md) §10.1).
-A test outside the projects of the `test` script runs through its own script, such as `test:browser <path>` for a browser test.
-Do not run `test:related`, `test:changed`, or `test:boundary` yourself.
-`pnpm check` and the pre-push gate run the tests that the change reaches (§3.8).
-
-3.5 When you change a public `ui` export, update its TSDoc.
-Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](CONVENTIONS.md) §12).
-When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
-Correct each sentence that the change makes false.
-
-3.6 When the answer needs more than about ten files that you do not know, delegate the research to the `scout` agent, one task each.
+3.4 When the answer needs more than about ten files that you do not know, delegate the research to the [`scout`](.claude/agents/scout.md) agent, one task each.
 Read a smaller set, or a set that you know, directly.
-`scout` loads neither this file nor your context, so give it each rule that the task needs.
-Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
+`scout` reads neither this file nor your context.
+Give it the question, the form of the answer, the paths, and each rule that the task needs.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
 
-3.7 In a project with threads, give each independent item of a task its own thread.
+3.5 In a project with threads, give each independent item of a task its own thread.
 Each pull request of a plan is one item.
 Get assent to the list of items before you start the threads.
-Run at most five of these threads at a time.
-Queue the other items, and start the next one when a thread finishes.
-§3.6 covers subagents in one session.
+Run at most five of these threads at a time, and queue the other items.
 
-### Before you report
-
-3.8 Before you report a change as done, run `pnpm check` from the root, or push: the pre-push hook runs the same gate.
-Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
-A hook runs Biome on each file that you edit.
-Leave the full suites, the builds, and the browser suite to the CI of the pull request.
-
-3.9 Examine a UI change in a real browser before you report it as done.
-A UI change is one that can alter what a page renders.
-Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
-A change to only comments or types is not a UI change.
-For a refactor, also compare the docs app with main.
-Give the check to the [`attester`](.claude/agents/attester.md) agent, or follow its [`attest`](.claude/skills/attest/SKILL.md) skill when you cannot start an agent.
-
-3.10 Before you open a pull request, run the [`review`](.claude/skills/review/SKILL.md) skill on the branch.
-Fix or reject each finding under §1.5, and stop when the skill says that the review is done.
-The skill writes the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
-When a commit after the review changes more than the fixes of its findings, run the skill again.
-
-3.11 When the `Claude review` workflow posts a finding that you accept, reply with the reason that §3.10 did not find it.
-When no rule of [`.claude/review.md`](.claude/review.md) covers the finding, propose a rule.
+3.6 When you change a file of the repository, follow the [`workflow`](.claude/skills/workflow/SKILL.md) skill.
+It gives the tests, the docs, the gate, the browser check, the review, the pull request, and its CI.
 
 ## 4. Version Control and Deployment
 
-4.1 Commit messages follow Conventional Commits, with a scope from the `scope-enum` in [commitlint.config.mjs](commitlint.config.mjs).
-Use `midgard` for a change outside one package.
-
-4.2 A pull request merges by squash, so its title becomes the commit subject on `main`.
-The `PR title` workflow checks the title with commitlint.
-
-4.3 A wide diff can push the pre-push gate past a two-minute timeout.
-Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
-
-4.4 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
+4.1 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
 Merge the base branch in only to resolve a conflict, or to get a fix that the branch needs.
-An example is a fix to CI or to the gate.
-The merge of a pull request does not require an up-to-date branch ([`.github/workflows/README.md`](.github/workflows/README.md)).
-Each push of a merge commit runs the gate and all of CI again.
-To find a conflict, fetch the base branch.
-Then run `git merge-tree --write-tree origin/<base> HEAD`, which changes no file.
 
-4.5 Add each new MCP server to `.mcp.json` in its own pull request.
+4.2 Add each new MCP server to `.mcp.json` in its own pull request.
 
-4.6 A deployment comes only from `deploy.yml`.
+4.3 A deployment comes only from `deploy.yml`.
 Never create, change, or delete an App Platform app by hand.
 Each deployment applies `.do/app.yaml` again and removes a change by hand.
-
-4.7 When a CI job fails for a cause that is not in the change, re-run the job one time.
-Examples are a runner or network error, and a test that the change does not reach.
-Send a `rerun-failed` repository dispatch with the number of the pull request.
-Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it.
-[`rerun-failed.yml`](.github/workflows/rerun-failed.yml) gives the command.
-A second failure of the same job is a real failure.
-A failure in a test that the change reaches is real until you find its cause.
-Report each flake, so that it gets a fix of its own ([CONVENTIONS.md](CONVENTIONS.md) §10.11).
-The `triage` agent reads the failed jobs of a run, and gives the class, the cause, and the next step of each.

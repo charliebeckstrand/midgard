@@ -3,7 +3,7 @@ name: scout
 description: |
   Finds code, docs, and history in the repository, and answers one question with `path:line` findings.
 
-  USE WHEN: a session delegates research (CLAUDE.md §3.6), and gives one question and the form of the answer.
+  USE WHEN: a session delegates research (CLAUDE.md §3.4), and gives one question and the form of the answer.
 
   DO NOT USE FOR: a review, a bug claim, a CI failure, or an edit. `triage` sorts a CI failure. The agents of `/audit` write bug claims. The caller edits.
 model: haiku

@@ -51,7 +51,7 @@ Put files that share one theme in the same pass, and put each source file in exa
 Do not wait for an answer.
 
 2.7 Run each pass as an `assessor` call, one pass at a time.
-Passes in sequence are not a fan-out under [`CLAUDE.md`](../../../CLAUDE.md) §3.6, so they need no assent.
+Passes in sequence are not a fan-out under [`CLAUDE.md`](../../../CLAUDE.md) §3.4, so they need no assent.
 Run passes in parallel only when the reader tells you to.
 When the Agent tool does not list the type, run a `general-purpose` agent on the `opus` model, and start its prompt with "Read .claude/agents/assessor.md and .claude/skills/rubric/SKILL.md, and follow them as your instructions for this task."
 

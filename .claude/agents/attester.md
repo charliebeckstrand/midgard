@@ -3,7 +3,7 @@ name: attester
 description: |
   Examines pages of the docs app, or of an app, in Chromium against the expected behavior that the caller states, and reports what it saw.
 
-  USE WHEN: a session must examine a UI change in a browser (CLAUDE.md §3.9), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
+  USE WHEN: a session must examine a UI change in a browser (`workflow` skill, §4), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
   DO NOT USE FOR: a timed measure, a review of code, or a fix. `bencher` measures, the `review` skill reviews, and the caller fixes.
 model: sonnet
@@ -54,9 +54,10 @@ Serve each other ref from its own worktree in the output folder, with its own in
 
 ```sh
 git worktree add --detach <out>/wt-<ref> <ref>
-(cd <out>/wt-<ref> && pnpm install --prefer-offline --frozen-lockfile)
+pnpm -C <out>/wt-<ref> install --frozen-lockfile --prefer-offline --ignore-scripts
 ```
 
+With `--ignore-scripts`, the `prepare` step of the root does not write the git hooks of the repository.
 Do not link `node_modules` into a worktree: it breaks the installs of the repository.
 
 3.2 Give each server its own port, and start it with `run_in_background`.

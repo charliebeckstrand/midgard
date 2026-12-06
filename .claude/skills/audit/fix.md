@@ -5,7 +5,7 @@ This part of the [`audit`](SKILL.md) skill gives the hand-off of each step to a 
 ## 1. Sessions
 
 1.1 Give each step that the reader orders to its own session: one step, one session, one pull request.
-Each step is an item of [`CLAUDE.md`](../../../CLAUDE.md) §3.7: get the assent of the reader to the list of steps, and run at most five fix sessions at a time.
+Each step is an item of [`CLAUDE.md`](../../../CLAUDE.md) §3.5: get the assent of the reader to the list of steps, and run at most five fix sessions at a time.
 Never hand over a step whose gate question is open.
 
 1.2 Run in sequence two steps whose file sets share a file, in the merge order.
@@ -22,7 +22,7 @@ It tells the session to do these things:
 - Check the open pull requests.
   When one touches a file of the step, return with no change and name it.
 
-- Write a test that fails on its assertion before the change, not on an import or a crash ([`CLAUDE.md`](../../../CLAUDE.md) §3.4).
+- Write a test that fails on its assertion before the change, not on an import or a crash ([`workflow`](../workflow/SKILL.md) §1.1).
   When [`CONVENTIONS.md`](../../../CONVENTIONS.md) §10.3 bars a test of the machinery under the defect, test the seam that the step names.
   When no seam exists, give the reason in the pull request.
 
