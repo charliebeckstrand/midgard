@@ -136,6 +136,11 @@ describe('LeaderboardDialog', () => {
 
 		await waitFor(() => expect(table.closest('[aria-busy="true"]')).toBeTruthy())
 
+		// The table rests in view, so the dim takes effect at once, with no opacity transition.
+		expect(table).toHaveClass('opacity-50')
+
+		expect(table.className).not.toMatch(/\btransition/)
+
 		expect(within(table).getByText('Ada')).toBeInTheDocument()
 
 		arrive.get('solo')?.(board(1, [{ rank: 1, name: 'Grace', score: 9, you: false }]))

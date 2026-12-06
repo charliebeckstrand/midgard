@@ -92,10 +92,10 @@ function Board({ date, mode, viewer }: { date: string; mode: BoardMode; viewer: 
 
 	return (
 		<Stack gap="sm">
-			{/* Until the rows of a new day arrive, the rows of the last day stay, dimmed. */}
+			{/* Until the rows of a new day arrive, the rows of the last day stay, dimmed at once (CONVENTIONS §5.14). */}
 			<Table
 				aria-busy={isPlaceholderData || undefined}
-				className={isPlaceholderData ? 'opacity-50 transition-opacity' : 'transition-opacity'}
+				className={isPlaceholderData ? 'opacity-50' : undefined}
 			>
 				<TableHead>
 					<TableRow>
