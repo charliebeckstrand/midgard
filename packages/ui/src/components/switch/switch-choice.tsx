@@ -115,11 +115,13 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * the option that is on turns the switch off, and an arrow key reaches off from
  * either option.
  *
- * The thumb is a `Mark` at the stop of the position. A press on the thumb that
- * moves across the track drags the thumb, in either direction, and the release
- * sets the position that the thumb is nearest to. A press that moves less is
- * a click. A swipe along the block axis, or a swipe that starts off the thumb,
- * scrolls the page or the box around the switch.
+ * The thumb is a `Mark` at the stop of the position. A press on the track that
+ * moves more across the track than along the block axis drags the thumb, in
+ * either direction, and the release sets the position that the thumb is
+ * nearest to. A press that moves less is a click, and a swipe along the block
+ * axis scrolls the page, unless it starts on the thumb. In a box that scrolls
+ * sideways, a finger drags only from the thumb, so a sideways swipe off the
+ * thumb scrolls the box.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
@@ -209,7 +211,7 @@ export function SwitchChoice<T extends string = string>({
 
 	const values: readonly (T | null)[] = [start.value, null, end.value]
 
-	const { markRef, markKey, handlers } = useSwitchDrag({
+	const { markRef, markKey, hostProps } = useSwitchDrag({
 		stop: POSITIONS.indexOf(position),
 		stops: POSITIONS.length,
 		live,
@@ -314,7 +316,7 @@ export function SwitchChoice<T extends string = string>({
 				data-position={position}
 				data-static={dataAttr(!live)}
 				className={k().choice.track}
-				{...handlers}
+				{...hostProps}
 			>
 				{zone('start', start.value)}
 				{zone('center', null, offLabel ?? intl.formatMessage(messages.off))}
