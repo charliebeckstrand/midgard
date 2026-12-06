@@ -203,6 +203,9 @@ It runs a task when the branch changes a file in the `inputs` of that task or of
 The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule.
 The `inputs` of Biome and Knip are each file except the Markdown files, so a change to Markdown alone does not run them.
 Turbo caches each task on the machine, with no remote cache, so a second run with no edit replays the results.
+Turbo runs at most two tasks at a time (`--concurrency=2`).
+Each Vitest task uses a worker for each core.
+Thus more test tasks at a time make each test slower, but not the gate faster.
 A task shows its logs only when it fails.
 
 [`scripts/README.md`](scripts/README.md) gives the script files under `scripts/` and the rule that keeps them runnable.
