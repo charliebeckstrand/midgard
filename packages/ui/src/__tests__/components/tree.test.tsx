@@ -1352,3 +1352,26 @@ describe('TreeSkeleton', () => {
 		expect(Array.from(root.children, spacers)).toStrictEqual([0, 0, 0, 0, 0])
 	})
 })
+
+describe('Tree focus on a close', () => {
+	it.each([true, false])(
+		'gives the focus to the branch row when a caller closes the group that holds it (animate=%s)',
+		(animate) => {
+			const files = (open: boolean) => (
+				<Tree aria-label="Files" animate={animate}>
+					<TreeItem label="src" open={open}>
+						<TreeItem label="a.ts" />
+					</TreeItem>
+				</Tree>
+			)
+
+			const { rerender } = renderUI(files(true))
+
+			act(() => screen.getByRole('treeitem', { name: 'a.ts' }).focus())
+
+			rerender(files(false))
+
+			expect(screen.getByRole('treeitem', { name: 'src' })).toHaveFocus()
+		},
+	)
+})

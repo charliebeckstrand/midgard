@@ -462,6 +462,109 @@ describe('useAccordionItem in trigger children', () => {
 	})
 })
 
+describe('Accordion focus on a close or a disable', () => {
+	const sections = (value: string | null, mount: Mount, disabled = false) => (
+		<Accordion value={value} collapsible mount={mount}>
+			<AccordionItem value="a" disabled={disabled}>
+				<AccordionTrigger>First</AccordionTrigger>
+				<AccordionPanel>
+					<button type="button">Done</button>
+				</AccordionPanel>
+			</AccordionItem>
+			<AccordionItem value="b">
+				<AccordionTrigger>Second</AccordionTrigger>
+				<AccordionPanel>B</AccordionPanel>
+			</AccordionItem>
+		</Accordion>
+	)
+
+	it.each<Mount>(['active', 'always'])(
+		'gives the focus to the header button when a panel closes with the focus in it (mount="%s")',
+		(mount) => {
+			const { rerender } = renderUI(sections('a', mount))
+
+			act(() => screen.getByRole('button', { name: 'Done' }).focus())
+
+			rerender(sections(null, mount))
+
+			expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+		},
+	)
+
+	it('leaves the focus where it is when it is not in the panel that closes', () => {
+		const { rerender } = renderUI(sections('a', 'active'))
+
+		act(() => screen.getByRole('button', { name: 'Second' }).focus())
+
+		rerender(sections(null, 'active'))
+
+		expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus()
+	})
+
+	it('gives the focus back to the first enabled header when the focused last header turns disabled', () => {
+		const sections = (disabled: boolean) => (
+			<Accordion>
+				<AccordionItem value="a">
+					<AccordionTrigger>First</AccordionTrigger>
+					<AccordionPanel>A</AccordionPanel>
+				</AccordionItem>
+				<AccordionItem value="b" disabled={disabled}>
+					<AccordionTrigger>Last</AccordionTrigger>
+					<AccordionPanel>B</AccordionPanel>
+				</AccordionItem>
+			</Accordion>
+		)
+
+		const { rerender } = renderUI(sections(false))
+
+		act(() => screen.getByRole('button', { name: 'Last' }).focus())
+
+		rerender(sections(true))
+
+		expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+	})
+
+	it('keeps a focus that left the panel when a new consumer ref swaps in before the close', () => {
+		const sections = (value: string | null) => (
+			<Accordion value={value} collapsible>
+				<AccordionItem value="a">
+					<AccordionTrigger>First</AccordionTrigger>
+					<AccordionPanel ref={() => {}}>
+						<button type="button">Done</button>
+					</AccordionPanel>
+				</AccordionItem>
+				<AccordionItem value="b">
+					<AccordionTrigger>Second</AccordionTrigger>
+					<AccordionPanel>B</AccordionPanel>
+				</AccordionItem>
+			</Accordion>
+		)
+
+		const { rerender } = renderUI(sections('a'))
+
+		act(() => screen.getByRole('button', { name: 'Done' }).focus())
+
+		// The inline ref is new, so the panel detaches and attaches with the focus in it.
+		rerender(sections('a'))
+
+		act(() => screen.getByRole('button', { name: 'Second' }).focus())
+
+		rerender(sections(null))
+
+		expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus()
+	})
+
+	it('gives the focus to the next enabled header when the focused header turns disabled', () => {
+		const { rerender } = renderUI(sections(null, 'active'))
+
+		act(() => screen.getByRole('button', { name: 'First' }).focus())
+
+		rerender(sections(null, 'active', true))
+
+		expect(screen.getByRole('button', { name: 'Second' })).toHaveFocus()
+	})
+})
+
 describe('useAccordionItem in a custom panel', () => {
 	function CustomPanel() {
 		const { open, panelProps } = useAccordionItem()

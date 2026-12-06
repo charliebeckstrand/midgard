@@ -21,6 +21,8 @@ type AccordionContextValue = {
 	onOpenComplete?: (value: string) => void
 	/** The arrow-key navigation of the root, which each header button runs. */
 	onTriggerKeyDown: (event: KeyboardEvent) => void
+	/** Moves the focus from a header button to the next enabled header, after the last to the first. */
+	focusNextHeader: (from: HTMLElement) => void
 }
 
 /**

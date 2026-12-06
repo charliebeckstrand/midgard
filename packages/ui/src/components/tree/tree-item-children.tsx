@@ -1,7 +1,9 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { createElement, isValidElement, type ReactNode, useLayoutEffect, useMemo } from 'react'
 import { dataAttr } from '../../core/data-attr'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
@@ -49,11 +51,14 @@ function seatStopOnBranch(group: HTMLElement | null): void {
 
 	stop.tabIndex = -1
 
-	const branch = group
-		?.closest('[data-slot="tree-item"]')
-		?.querySelector<HTMLElement>(ITEM_SELECTOR)
+	const branch = group && branchRow(group)
 
 	if (branch) branch.tabIndex = 0
+}
+
+/** The row of the branch that owns `group`. */
+function branchRow(group: HTMLElement): HTMLElement | null {
+	return group.closest('[data-slot="tree-item"]')?.querySelector<HTMLElement>(ITEM_SELECTOR) ?? null
 }
 
 /**
@@ -115,6 +120,11 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 		if (!open) seatStopOnBranch(document.getElementById(id))
 	}, [open, id])
 
+	// A close with the focus in the group gives the focus to the branch row.
+	const returnRef = useFocusPanelReturn(open, branchRow)
+
+	const setGroup = useComposedRefs(seatStopOnRemove, returnRef)
+
 	const groupProps = {
 		id,
 		role: 'group',
@@ -127,7 +137,7 @@ export function TreeItemChildren({ id, open, disabled, label, children }: TreeIt
 
 	const group = (motionProps: MountPresenceMotion) => (
 		<TreeContext value={childContextValue}>
-			<m.div ref={seatStopOnRemove} {...groupProps} {...motionProps}>
+			<m.div ref={setGroup} {...groupProps} {...motionProps}>
 				{stampTreePositions(children)}
 			</m.div>
 		</TreeContext>

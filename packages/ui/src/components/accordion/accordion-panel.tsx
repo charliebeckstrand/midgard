@@ -1,9 +1,11 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useOpenComplete } from '../../hooks/use-open-complete'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
@@ -46,15 +48,23 @@ export type AccordionPanelProps = Omit<
  * `<Activity mode="hidden">`, with state preserved and effects torn down. Under
  * each policy it animates between its open and closed states in place, and
  * unmounts or drops into the hold once the closing height transition lands.
+ * A close with the focus in the panel gives the focus to its header button.
  *
  * @see {@link AccordionTrigger}
  */
-export function AccordionPanel({ className, children, ...props }: AccordionPanelProps) {
-	const { value, open, panelProps } = useAccordionItem()
+export function AccordionPanel({ className, children, ref, ...props }: AccordionPanelProps) {
+	const { value, open, triggerProps, panelProps } = useAccordionItem()
 
 	const { mount, onOpenComplete } = useAccordion()
 
 	const hold = useMountHold(open, mount, { defer: true })
+
+	// A close with the focus in the panel gives the focus to the header button.
+	const returnRef = useFocusPanelReturn(open, (panel) =>
+		panel.ownerDocument.getElementById(triggerProps.id),
+	)
+
+	const setPanel = useComposedRefs(ref, returnRef)
 
 	// The arrival target the motion library hands back on the way in, compared by
 	// identity; the preset is a module constant, so the identity holds. The section
@@ -71,6 +81,7 @@ export function AccordionPanel({ className, children, ...props }: AccordionPanel
 			// spread, and a wrapper can replace it (CONVENTIONS.md §3.9).
 			data-slot="accordion-panel"
 			{...props}
+			ref={setPanel}
 			{...panelProps}
 			{...motionProps}
 			data-open={dataAttr(open)}

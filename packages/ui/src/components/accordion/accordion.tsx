@@ -3,8 +3,9 @@
 import { useComposedRefs } from 'motion/react'
 import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
-import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
+import { queryItems, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Mount } from '../../primitives/mount'
 import { type AccordionVariants, k } from '../../recipes/kata/accordion'
 import { AccordionContext } from './context'
@@ -15,15 +16,16 @@ import {
 } from './use-accordion-selection'
 
 /**
- * The header buttons that the arrow keys move between: the enabled triggers of
- * this accordion. `:scope` is the root that the roving hook queries from. A nested
+ * The header buttons of this accordion. `:scope` is the root that the roving hook queries from. A nested
  * accordion is in a panel and moves between its own headers, so the query leaves
  * out each trigger in a nested root. A closed panel under `always` or `lazy` keeps
  * its nested root in the DOM but hidden. The roving hook also skips a hidden
  * header, such as the header of an item that the consumer hides.
  */
-const TRIGGER_SELECTOR =
-	'[data-slot="accordion-trigger"]:not(:disabled):not(:scope [data-slot="accordion"] *)'
+const HEADER_SELECTOR = '[data-slot="accordion-trigger"]:not(:scope [data-slot="accordion"] *)'
+
+/** The header buttons of {@link HEADER_SELECTOR} that are enabled. */
+const TRIGGER_SELECTOR = `${HEADER_SELECTOR}:not(:disabled)`
 
 /**
  * Props for {@link Accordion}. The `multiple` discriminant selects single- vs
@@ -131,6 +133,19 @@ export function Accordion(props: AccordionProps) {
 	// handler finds the buttons in the container.
 	const handleTriggerKeyDown = useA11yRoving(ref, { itemSelector: TRIGGER_SELECTOR })
 
+	// A header that turns disabled with the focus gives the focus to the next
+	// enabled header, so the focus stays in the accordion and does not fall to
+	// the body.
+	const focusNextHeader = useStableEvent((from: HTMLElement) => {
+		const headers = queryItems(ref.current, HEADER_SELECTOR)
+
+		const start = headers.indexOf(from)
+
+		const order = [...headers.slice(start + 1), ...headers.slice(0, start)]
+
+		focusFromInput(order.find((header) => !header.matches(':disabled')))
+	})
+
 	const context = useMemo(
 		() => ({
 			variant: variant ?? 'separated',
@@ -141,6 +156,7 @@ export function Accordion(props: AccordionProps) {
 			collapsible,
 			onOpenComplete: reportOpenComplete,
 			onTriggerKeyDown: handleTriggerKeyDown,
+			focusNextHeader,
 		}),
 		[
 			variant,
@@ -151,6 +167,7 @@ export function Accordion(props: AccordionProps) {
 			collapsible,
 			reportOpenComplete,
 			handleTriggerKeyDown,
+			focusNextHeader,
 		],
 	)
 
