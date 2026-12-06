@@ -69,8 +69,9 @@ Give it:
 - the base ref `origin/$BASE`, and the title and the description of §1.3;
 - the file list: `git diff --name-only origin/$BASE...HEAD`, with a line count for each file;
 - the intent sources: the rule files whose paths match a changed file, the README of each package that the diff touches, and the TSDoc, the comments, and the tests of the code;
-- the consumer roots: for `packages/ui`, the roots of [`/bug-audit`](../../commands/bug-audit.md) §3.4, and for another package, the apps and the packages that import it (`rubric` §3.4);
-- the digest `none`, and the output path `$W/verify-<n>.json`.
+- the consumer roots: for `packages/ui`, the roots of [`ui.md`](../audit/ui.md) §4 of the `audit` skill, and for another package, the apps and the packages that import it (`rubric` §3.4);
+- the digest `none`, and the output path `$W/verify-<n>.json`;
+- the output shape: §2 of [`calls.md`](../audit/calls.md) of the `audit` skill, word for word.
 
 3.3 Drop each finding that the verifier rules `REFUTED`, and keep its reason for the `## Review` section.
 Keep a finding that it rules `CONFIRMED`, `NARROWED`, or `RESTATED`, with the trigger that it gives.

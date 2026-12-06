@@ -62,7 +62,7 @@ Node runs each script, with no other runner.
 The `unit` project of Vitest holds the tests of this package.
 The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package.
 They hold the rules of `ui` on its consumers: the apps, `auth`, and `shared`.
-They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, and the release age of the dependencies.
+They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, the commitlint rule for Dependabot headers, and the release age of the dependencies.
 A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
 
 The checks read the source with the readers that `ui` exports from `ui/scripts/source/*`.

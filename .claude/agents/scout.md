@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a session delegates research (CLAUDE.md §3.4), and gives one question and the form of the answer.
 
-  DO NOT USE FOR: a review, a bug claim, a CI failure, or an edit. `triage` sorts a CI failure. The agents of `/bug-audit` write bug claims. The caller edits.
+  DO NOT USE FOR: a review, a bug claim, a CI failure, or an edit. `triage` sorts a CI failure. The agents of `/audit` write bug claims. The caller edits.
 model: haiku
 effort: low
 maxTurns: 12

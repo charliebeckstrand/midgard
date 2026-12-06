@@ -33,12 +33,20 @@ function axisIntent(from: AxisPoint, to: AxisPoint, orientation: Orientation): A
 }
 
 /**
- * The element under each finger or pen whose press a gate read as a drag. A
- * touch keeps the element where it started as its target, so the touch events
- * of the drag come from it. Its touch end, or a new touch on it with no other
- * touch down, removes it.
+ * The element under each finger or pen whose press a gate read as a drag, by
+ * the id of its pointer. A touch keeps the element where it started as its
+ * target, so the touch events of the drag come from it. The release or the
+ * cancel of that pointer removes it, so another finger that lifts from the same
+ * element does not end the hold.
  */
-const dragTargets = new WeakSet<EventTarget>()
+const dragTargets = new Map<number, EventTarget>()
+
+/** The surfaces on the page that hold it. While one is there, the window removes the drag of each pointer that ends. */
+let holders = 0
+
+function endDrag(event: PointerEvent) {
+	dragTargets.delete(event.pointerId)
+}
 
 /** A point in client px. @internal */
 export type AxisPoint = { x: number; y: number }
@@ -76,8 +84,8 @@ export type AxisGate = {
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
  * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
- * a drag at once. The drag of a finger or a pen holds the page still until the
- * touch ends, on a surface that takes {@link holdTouchScroll}.
+ * a drag at once. The drag of a finger or a pen holds the page still until its
+ * pointer ends, on a surface that takes {@link holdTouchScroll}.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
@@ -85,7 +93,13 @@ export type AxisGate = {
  * @internal
  */
 export function createAxisGate(
-	press: { clientX: number; clientY: number; pointerType: string; target?: EventTarget | null },
+	press: {
+		clientX: number
+		clientY: number
+		pointerType: string
+		pointerId: number
+		target?: EventTarget | null
+	},
 	orientation: Orientation,
 ): AxisGate {
 	const origin = { x: press.clientX, y: press.clientY }
@@ -108,8 +122,11 @@ export function createAxisGate(
 
 			verdict = intent
 
-			// A drag of a finger or a pen holds the page still until its touch ends.
-			if (verdict === 'drag' && pointer !== 'mouse' && press.target) dragTargets.add(press.target)
+			// A drag of a finger or a pen holds the page still until its pointer
+			// ends. With no surface that holds the page, there is nothing to hold.
+			if (verdict === 'drag' && pointer !== 'mouse' && press.target && holders > 0) {
+				dragTargets.set(press.pointerId, press.target)
+			}
 
 			return verdict
 		},
@@ -124,7 +141,7 @@ export function createAxisGate(
  * start of a touch. WebKit on iOS can still scroll the page along that axis
  * after a drag has started, while the drag follows the finger. A canceled
  * `touchmove` scrolls nothing in each engine, so the element cancels each
- * move of a touch that a gate read as a drag, until the touch ends. A move
+ * move of a touch that a gate read as a drag, until its pointer ends. A move
  * before that, and each move of a pan, still scrolls the page. A gate that
  * reads a drag on a read-only surface holds the page too, as Chromium does for
  * a touch that starts across the pan of `touch-action`.
@@ -142,35 +159,51 @@ export function createAxisGate(
 export function holdTouchScroll(element: HTMLElement | null) {
 	if (!element) return
 
-	// A touch with no other touch down has no drag yet, also where a pen that
-	// sent no touch events dragged before.
+	// The release of a pointer can come to another element than the surface,
+	// so the window removes each drag. A pointer listener holds no scroll.
+	if (holders++ === 0) {
+		window.addEventListener('pointerup', endDrag, { capture: true, passive: true })
+
+		window.addEventListener('pointercancel', endDrag, { capture: true, passive: true })
+	}
+
+	// A touch with no other touch down has no drag yet, also where the release
+	// of an earlier drag did not come.
 	function onTouchStart(event: TouchEvent) {
-		if (event.target && event.touches.length === 1) dragTargets.delete(event.target)
+		if (event.touches.length !== 1) return
+
+		for (const [pointerId, target] of dragTargets) {
+			if (target === event.target) dragTargets.delete(pointerId)
+		}
 	}
 
 	function onTouchMove(event: TouchEvent) {
-		if (event.target && dragTargets.has(event.target) && event.cancelable) event.preventDefault()
-	}
+		if (!event.cancelable) return
 
-	function onTouchEnd(event: TouchEvent) {
-		for (const touch of event.changedTouches) dragTargets.delete(touch.target)
+		for (const target of dragTargets.values()) {
+			if (target === event.target) {
+				event.preventDefault()
+
+				return
+			}
+		}
 	}
 
 	element.addEventListener('touchstart', onTouchStart, { passive: true })
 
 	element.addEventListener('touchmove', onTouchMove, { passive: false })
 
-	element.addEventListener('touchend', onTouchEnd, { passive: true })
-
-	element.addEventListener('touchcancel', onTouchEnd, { passive: true })
-
 	return () => {
 		element.removeEventListener('touchstart', onTouchStart)
 
 		element.removeEventListener('touchmove', onTouchMove)
 
-		element.removeEventListener('touchend', onTouchEnd)
+		if (--holders > 0) return
 
-		element.removeEventListener('touchcancel', onTouchEnd)
+		window.removeEventListener('pointerup', endDrag, { capture: true })
+
+		window.removeEventListener('pointercancel', endDrag, { capture: true })
+
+		dragTargets.clear()
 	}
 }

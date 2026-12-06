@@ -8,7 +8,7 @@ A `pull_request` run reads the workflow file of the pull request, so a pull requ
 
 ## 1. Inputs
 
-1.1 Read CLAUDE.md, STE.md, and the [`rubric`](skills/rubric/SKILL.md) skill.
+1.1 Read CLAUDE.md, STE.md, the [`ship`](skills/ship/SKILL.md) skill, and the [`rubric`](skills/rubric/SKILL.md) skill.
 
 1.2 CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers.
 Read each rule file whose paths match a file that the diff changes.
