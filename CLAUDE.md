@@ -79,7 +79,7 @@ Correct each sentence that the change makes false.
 
 3.6 When the answer needs more than about ten files that you do not know, delegate the research to subagents, one task each.
 Read a smaller set, or a set that you know, directly.
-A subagent loads this file, but not your context.
+A subagent does not load your context, and it loads this file unless its definition sets `omitClaudeMd`.
 Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
@@ -103,8 +103,7 @@ A UI change is one that can alter what a page renders.
 Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
-The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
-Give the check to the [`attester`](.claude/agents/attester.md) agent: the pages, one expected behavior for each page, and the refs.
+Give the check to the [`attester`](.claude/agents/attester.md) agent, which follows the [`attest`](.claude/skills/attest/SKILL.md) skill.
 
 3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
 A local branch can be old, so review the diff against the base on `origin`.
