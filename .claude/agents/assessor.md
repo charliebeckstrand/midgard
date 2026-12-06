@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: the `/assess` caller gives you a pass (a number and a file list of 20 source files or fewer), the focus, the consumer roots, the declined items, and an output path.
 
-  DO NOT USE FOR: a blind audit, a browser check, a review of a diff, or a fix. `sweeper` and `verifier` audit, `attester` checks a browser, the `code-review` skill reviews, and the caller fixes.
+  DO NOT USE FOR: a blind audit, a browser check, a review of a diff, or a fix. `sweeper` and `verifier` audit, `attester` checks a browser, `reviewer` reviews a diff, and the caller fixes.
 model: opus
 effort: high
 maxTurns: 80
