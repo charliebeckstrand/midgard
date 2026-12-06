@@ -40,7 +40,9 @@ pnpm bench:browser
 
 A change for speed lands only when it moves a row past the noise.
 It must also move no other row of the scenarios that it reaches past the noise in the other direction.
-Run the two builds in interleaved pairs on one machine: the base, then the change, for three pairs or more.
+Run the two builds in interleaved pairs on one machine, for three pairs or more.
+Alternate the order: the base runs first in an odd pair, and the change runs first in an even pair.
+The second run of a pair can be slower, so a fixed order can move a row that the change does not reach.
 The unit is the mean ms of a row in one run.
 A row moves past the noise when each pair moves in the same direction, and the median of the pair changes is 5% or more.
 A row that fails either test stays within the noise.
