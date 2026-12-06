@@ -144,7 +144,9 @@ jobs:
       # The tools can read the checkout and the pull request, start the two
       # agents, write in the work folder `.review/`, and write comments. They
       # cannot edit a file of the pull request or run a script of it. `jq`
-      # strips the findings to blind claims (`review` skill §3.1).
+      # strips the findings to blind claims (`review` skill §3.1). No rule
+      # allows `rg`, because `rg --pre` runs a program. The Grep tool searches
+      # in its place.
       #
       # A failure of this step does not fail the job. The next step does the
       # review again with the fallback token, and the last step fails the job
@@ -165,7 +167,7 @@ jobs:
           claude_args: &review-args >-
             --strict-mcp-config
             --model opus
-            --allowedTools "Read,Grep,Glob,Agent(reviewer),Agent(verifier),Edit(.review/**),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*),Bash(rg:*),Bash(jq:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Grep,Glob,Agent(reviewer),Agent(verifier),Edit(.review/**),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*),Bash(jq:*),mcp__github_inline_comment__create_inline_comment"
           prompt: &review-prompt |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
