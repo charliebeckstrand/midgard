@@ -9,8 +9,9 @@ const dependabotGroupHeader =
 
 export default {
 	extends: ['@commitlint/config-conventional'],
-	// Only a Dependabot group header skips the rules. Each other header keeps
-	// the limit of 100 characters.
+	// Commitlint also keeps its default ignores, such as a merge or a revert
+	// header. Each other header keeps all the rules, the limit of 100
+	// characters included.
 	ignores: [(message) => dependabotGroupHeader.test(message.split('\n')[0] ?? '')],
 	rules: {
 		'scope-enum': [2, 'always', ['admin', 'auth', 'docs', 'elections', 'numbers', 'picks', 'places', 'shared', 'ui', 'midgard']],

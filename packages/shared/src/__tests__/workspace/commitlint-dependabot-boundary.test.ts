@@ -8,7 +8,8 @@ import { workspaceRoot } from './roots'
 // action, the two versions, the group, and the count of directories. That title
 // can be longer than `header-max-length`, and no setting in
 // `.github/dependabot.yml` makes it shorter. Thus `commitlint.config.mjs`
-// ignores a Dependabot group header. Each other header keeps all the rules.
+// ignores a Dependabot group header. A conventional header keeps all the
+// rules.
 
 /** The commitlint command of the root package. */
 const commitlint = join(workspaceRoot, 'node_modules', '@commitlint', 'cli', 'cli.js')
@@ -34,7 +35,7 @@ describe('commitlint and Dependabot group headers', () => {
 		expect(lint(header)).toBe(0)
 	})
 
-	it('keeps the length limit on each other header', () => {
+	it('keeps the length limit on a conventional header', () => {
 		expect(lint(`chore: ${'a'.repeat(100)}`)).not.toBe(0)
 	})
 
