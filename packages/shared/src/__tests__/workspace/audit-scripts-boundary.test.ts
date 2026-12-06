@@ -156,7 +156,7 @@ describe('contracts.mjs and the ledger', () => {
 		'	onOpen?: () => void',
 		'}',
 		'',
-		'/** Reads a flag. It builds a set only once. */',
+		'/** @internal Reads a flag. It builds a set only once. */',
 		'function read() {}',
 		'',
 		'/**',

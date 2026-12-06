@@ -36,7 +36,7 @@ if (!existsSync(planPath)) {
 }
 
 /** The tags whose text states no behavior of the code. `@param`, `@returns`, and `@throws` stay. */
-const TAG = /^@(?:see|internal|example|public|beta|alpha|packageDocumentation)\b/
+const TAG = /^@(?:see|example|public|beta|alpha|packageDocumentation)\b/
 
 /**
  * Gives the name that a comment documents, from the first code line after it.
@@ -183,9 +183,9 @@ for (const scope of plan.scopes) {
 					.replace(/^\s*\/\*\*\s?/, '')
 					.replace(/\s*\*\/\s*$/, '')
 					.replace(/^\s*\*\s?/, '')
-					// An `@internal` tag at the end of a row states no behavior. A tag in
-					// the prose, such as one in backticks, stays.
-					.replace(/(^|\s)@internal\s*$/, '')
+					// An `@internal` tag states no behavior, at the start or the end of
+					// a row. A tag in backticks is prose, and stays.
+					.replace(/(^|\s)@internal(?=\s|$)/g, '')
 					.trim()
 
 				rows.push({ line: end + 1, content })
