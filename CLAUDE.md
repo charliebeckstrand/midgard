@@ -60,8 +60,9 @@ Do not read a section file that the task does not reach.
 - A visible change to the design.
 
 A draft pull request is not a proposal.
-Show a proposal of a feature, a data model, or a change of architecture with diagrams.
-The [`architect`](.claude/agents/architect.md) agent draws them.
+Give each proposal or explanation of a feature, a data model, or a change of architecture to the [`architect`](.claude/agents/architect.md) agent.
+Show the person its diagrams and each flaw that it finds.
+When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
 
 3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
 Read it before you change a call to bifrost.

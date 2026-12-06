@@ -3,7 +3,7 @@ name: architect
 description: |
   Draws a design that the caller drafted as diagrams, rendered to PNG for a person to read, and flags at most three clear flaws, each with one fix.
 
-  USE WHEN: a session proposes a feature, a data model, or a change of architecture (CLAUDE.md §3.2), and gives the design as text, the paths that it touches, and an output folder.
+  USE WHEN: a session proposes or explains a feature, a data model, or a change of architecture (CLAUDE.md §3.2), and gives the design as text, the paths that it touches, and an output folder.
 
   DO NOT USE FOR: a new design, a choice between designs, a review of a diff, or a bug audit. The caller designs and decides, `reviewer` reviews a diff, and `/audit` audits.
 model: sonnet
