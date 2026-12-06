@@ -68,15 +68,17 @@ Read the end of the log first, with `tail -n 120`.
 Then `grep -n` for ` FAIL `, `##[error]`, and `Error`, and read only the lines near each match.
 
 3.4 Get the files of the change.
-For a pull request, use `gh api 'repos/charliebeckstrand/midgard/pulls/<n>/files?per_page=100&page=<p>' --jq '.[].filename'`.
-Read the pages from 1 until a page has fewer than 100 files.
+For a pull request, read the change of the run, not the current head of the pull request.
+Use `gh api 'repos/charliebeckstrand/midgard/compare/main...<head_sha>' --jq '.files[].filename'`.
 For a push to `main`, use `git show --stat <sha>` after `git fetch origin <sha>`.
 The local checkout is not the code of the run.
 Read a file at the head of the run with `git show <head_sha>:<path>`, after `git fetch origin <head_sha>`.
 For a push, read the diff of a file with `git diff <head_sha>^1 <head_sha> -- <path>`.
-For a pull request, read the `patch` field of each file.
+For a pull request, read the `patch` field of each file of the compare.
+When GitHub gives no `patch` for a large file, use `git diff $(git merge-base origin/main <head_sha>) <head_sha> -- <path>`.
 
-3.5 Decide the reach.
+3.5 Decide `runner`, `timeout`, and `cloud-setup` from the error first.
+Decide the reach only for a failed test or a failed check.
 The change reaches a test when it changes one of these files:
 
 - the test file, or a file that the test imports through any chain;
@@ -85,7 +87,7 @@ The change reaches a test when it changes one of these files:
 - a config of the runner.
 
 A test of the docs build reaches each page that it names.
-For a proof that the change does not reach the test, show that the list holds no file of the change.
+To prove no reach, show that the list holds no file of the change.
 Name the part that fails, from the error, and check that it imports no file of the change.
 Then `git grep` the module path of each file of the change, such as `modules/chart`.
 Search the test, its helpers, its setup files, and the files that they import.
@@ -108,6 +110,7 @@ Never read a file twice.
 ## 4. Output
 
 4.1 Return at most 40 lines, with one block for each failure.
+When the blocks pass 40 lines, give each further failure one line: its jobs, its class, and its next step.
 Put the jobs with the same error and cause in one block, and name each job in its heading:
 
 ```md
@@ -129,7 +132,8 @@ Put the jobs with the same error and cause in one block, and name each job in it
 - `timeout`: for the pre-push gate, push again with a ten-minute timeout.
   For a CI job, re-run one time, because a second timeout is real.
 - `cloud-setup`: repair the container, then run the gate again.
-  For "Exec format error", run `node install.js` in each `~/.local/share/pnpm/.tools/pnpm/<version>*/node_modules/pnpm` whose `pnpm` file is not an ELF binary.
+  For "Exec format error", run `node install.js` in each `.tools/pnpm/<version>*/node_modules/pnpm` whose `pnpm` file is not an ELF binary.
+  The pnpm home is `$PNPM_HOME`, else `$XDG_DATA_HOME/pnpm`, else `~/.local/share/pnpm`.
   The steps of `.claude/hooks/session-start.sh` give the other repairs.
 
 4.3 The `rerun-failed` dispatch re-runs the failed runs of the head commit of a pull request ([`rerun-failed.yml`](../../.github/workflows/rerun-failed.yml)).
