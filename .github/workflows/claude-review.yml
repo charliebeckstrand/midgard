@@ -117,7 +117,7 @@ jobs:
           persist-credentials: false
 
       # The work folder of the review. The agents write their JSON files here,
-      # and the file tools may write only here.
+      # and the file tools can write only here.
       - if: steps.token.outputs.set
         run: mkdir .review
 
@@ -143,10 +143,14 @@ jobs:
       #
       # The tools can read the checkout and the pull request, start the two
       # agents, write in the work folder `.review/`, and write comments. They
-      # cannot edit a file of the pull request or run a script of it. `jq`
-      # strips the findings to blind claims (`review` skill §3.1). No rule
-      # allows `rg`, because `rg --pre` runs a program. The Grep tool searches
-      # in its place.
+      # cannot edit a file of the pull request or run a script of it. No rule
+      # allows `git` or `rg`: a prefix rule lets each flag through, and
+      # `git grep -O`, `git diff --output`, and `rg --pre` run a program or
+      # write a file. The agents read the diff and the history through the
+      # read-only `git` commands that Claude Code allows with no rule, and
+      # search with the Grep tool. No rule allows `jq`, because
+      # `jq --rawfile` reads any file. The session writes the blind claims of
+      # `review` skill §3.1 with the file tools.
       #
       # A failure of this step does not fail the job. The next step does the
       # review again with the fallback token, and the last step fails the job
@@ -167,7 +171,7 @@ jobs:
           claude_args: &review-args >-
             --strict-mcp-config
             --model opus
-            --allowedTools "Read,Grep,Glob,Agent(reviewer),Agent(verifier),Edit(.review/**),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*),Bash(jq:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Grep,Glob,Agent(reviewer),Agent(verifier),Edit(.review/**),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
           prompt: &review-prompt |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
@@ -177,7 +181,7 @@ jobs:
 
             1. In place of §1.1 and §1.2, use the folder `.review` as the work folder `$W`. It exists and is empty. Do not fetch.
             2. In place of §1.3, get the title and the description up to its `## Review` section with `gh pr view --json title,body --jq '.title, (.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[0][1:])'`.
-            3. Do §2, §3, §4.1, and §4.2. Skip §4.3, §5, and §6.
+            3. Do §2, §3, §4.1, and §4.2. Skip §4.3, §5, and §6. In §3.1, write `$W/claims-1.json` with the Write tool in place of `jq`, with the same shape and fields, and then read it again to check that no claim holds a line reference.
             4. Then get the `## Review` section with `gh pr view --json body --jq '.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[1] // ""'`, and use it as `.claude/review.md` §3.2 and §3.3 tell. A finding of this step does not go to the verifier, so mark it as not verified.
 
             Post each finding that has a line in the diff as an inline comment on that line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`: the severity, the kind, the input, the wrong result, and the fix idea. Post no finding that the verifier refuted. Then post one summary comment with `gh pr comment`: the findings, Important first, one line each, with the ruling of the verifier on each Important finding, and one line with the count of refuted findings. Do not list the items of the `## Review` section. When no finding survives, say so in one line.
