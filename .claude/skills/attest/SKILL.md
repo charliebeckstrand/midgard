@@ -139,13 +139,15 @@ Serve `main` from a worktree on a second port, shoot the same pages from the two
 
 ```sh
 git worktree add --detach <scratch>/main origin/main
-(cd <scratch>/main && pnpm install --prefer-offline --frozen-lockfile)
+pnpm -C <scratch>/main install --frozen-lockfile --prefer-offline --ignore-scripts
 pnpm -C <scratch>/main/packages/ui dev --port 3457 --strictPort   # with run_in_background
 
 pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:3457 --pages /button
 pnpm -F ui docs:shoot <scratch>/after --pages /button
 pnpm -F ui docs:compare <scratch>/before <scratch>/after --out <scratch>/diff
 ```
+
+With `--ignore-scripts`, the `prepare` step of the root does not write the git hooks of the repository.
 
 The compare prints `DIFF` with the count of pixels and the box for each pair that differs.
 In each image in `--out`, the red pixels are the pixels that differ.

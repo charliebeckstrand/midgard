@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Take a change from the first edit to an open draft pull request, and through its CI. Gives the tests, the docs, the commit, the gate, the browser check, the review, and the pull request. Use when you change a file of the repository, and before you report a change as done.
+description: Take a change from the first edit to an open draft pull request, and through its CI. It gives the tests, the docs, the commit, the gate, the browser check, the review, and the pull request. Use when you change a file of the repository, and before you report a change as done.
 ---
 
 # Ship
@@ -48,7 +48,8 @@ Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
 ## 4. Browser check
 
 4.1 Examine a UI change in a real browser before you report it as done.
-A UI change is one that can alter what a page renders, such as a change to a component, a hook, a recipe, a style, a catalog, or a demo.
+A UI change is one that can alter what a page renders.
+Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
 

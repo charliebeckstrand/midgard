@@ -26,7 +26,7 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 - a security problem;
 - a regression;
 - a changed behavior with no test that fails without the change (`ship` §1.1);
-- a break of a rule in CLAUDE.md, STE.md, or a rule file of 1.2;
+- a break of a rule in CLAUDE.md, STE.md, the `ship` skill, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
 2.2 Give each finding the file, the concrete input or state that fails, and the wrong result (`rubric` §1).
@@ -45,7 +45,7 @@ Also drop a finding that you cannot support from the code.
 
 | Severity | Findings |
 |---|---|
-| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md or of a rule file, except a break that `rubric` §6.3 lists. |
+| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md, of the `ship` skill, or of a rule file, except a break that `rubric` §6.3 lists. |
 | Nit | Each other finding that §2.1 permits. Examples are a break of STE.md, a stray from the scale, and a description that does not agree with the diff. |
 
 2.7 Give each finding the kind of `rubric` §6.

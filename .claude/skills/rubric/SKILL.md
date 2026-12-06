@@ -32,7 +32,7 @@ Each of them cites a section here, and none keeps its own copy.
 - a type;
 - an ARIA Authoring Practices pattern;
 - a section of [`CONVENTIONS.md`](../../../CONVENTIONS.md), which is a rule file of `.claude/rules/conventions/`, or of a document of the package, such as [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md);
-- a rule of [`CLAUDE.md`](../../../CLAUDE.md) or of [`STE.md`](../../../STE.md);
+- a rule of [`CLAUDE.md`](../../../CLAUDE.md), of [`STE.md`](../../../STE.md), or of the [`ship`](../ship/SKILL.md) skill;
 - a scale token;
 - the rule of a lens (§4);
 - an entry of the polish list (§6.3).
