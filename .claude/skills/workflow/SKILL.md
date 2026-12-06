@@ -58,6 +58,7 @@ For a refactor, also compare the docs app with main.
 ## 5. Review
 
 5.1 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
+Do not skip this step, also for a small diff or a diff with no behavior: the CI review reports a description with no `## Review` section ([`.claude/review.md`](../../review.md) §3.3).
 Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
 The skill writes the `## Review` section of the description ([`.claude/review.md`](../../review.md) §3).
 
