@@ -87,9 +87,9 @@ export function queryItems(container: HTMLElement | null, selector: string): HTM
 /**
  * The items that a key can reach: each `selector` match inside `container`
  * that is not `inert` and has no `inert` ancestor. An `m` element is such an
- * ancestor while it exits. In focus mode, an item that is not rendered, such as
- * an item in a `display: none` part, is not reachable either: it cannot take
- * the focus, so a move to it would leave the focus where it was.
+ * ancestor while it exits. In focus mode, an item that is not rendered is not
+ * reachable either, such as an item in a `display: none` part. Such an item
+ * cannot take the focus, so a move to it would leave the focus where it was.
  *
  * @remarks
  * The caller makes sure that `container` itself has no inert ancestor, so the
