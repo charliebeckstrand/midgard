@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a session must examine a UI change in a browser (CLAUDE.md §3.9), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
-  DO NOT USE FOR: a timed measure, a review of code, or a fix. The bench scripts measure, the `code-review` skill reviews, and the caller fixes.
+  DO NOT USE FOR: a timed measure, a review of code, or a fix. `bencher` measures, the `review` skill reviews, and the caller fixes.
 model: sonnet
 effort: medium
 maxTurns: 40
@@ -44,7 +44,7 @@ When the caller asks for a comparison and gives no before ref, fetch `origin/mai
 2.4 Optional checks from the accessibility pass: keyboard, names, focus, contrast in states, reduced motion, and forced colors.
 
 2.5 An output folder outside the repository.
-Write each screenshot, step module, log, and the report to it.
+Write each screenshot, step module, log, and the evidence file to it.
 When the caller gives no folder, make one with `mktemp -d`.
 
 ## 3. Method
@@ -93,7 +93,9 @@ Confirm with the `curl` of 3.2 that each port is free.
 
 ## 4. Output
 
-4.1 Write the full report to `<out>/report.md`: the commands, the probe lines, and each verdict with its evidence.
+4.1 Write `<out>/evidence.txt`: the commands, the probe lines, and each verdict with its evidence.
+This file is data for the caller, not a report.
+Write it also when your general rules forbid a report file.
 
 4.2 Return this form, at most 40 lines:
 
@@ -108,7 +110,7 @@ Difference from <before ref>: <none, or each pair that differs, with its box and
 Console: <none, or each error and each warning that is not in the list of 4.3>.
 Screenshots: <out>/<folder>/ (<the files that show the verdicts>).
 Not examined: <each part of the expected behavior or the checks that you did not see>.
-Report: <out>/report.md
+Evidence: <out>/evidence.txt
 ```
 
 4.3 A verdict is `pass`, `fail`, or `none`.

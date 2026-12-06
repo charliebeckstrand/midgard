@@ -106,16 +106,10 @@ A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
 Give the check to the [`attester`](.claude/agents/attester.md) agent, or follow its [`attest`](.claude/skills/attest/SKILL.md) skill when you cannot start an agent.
 
-3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
-A local branch can be old, so review the diff against the base on `origin`.
-Run the `code-review` skill at the `high` level with `--max-findings all` on `origin/<base>...HEAD`.
-Then review the diff, the title, and the description against [`.claude/review.md`](.claude/review.md).
-Fix each finding, or reject it under §1.5.
-Write the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
-
-The review is done when no finding is open.
-When a commit after the review changes more than the fixes of its findings, do the review again.
-The `code-review` skill keeps the cap of the last run, so pass `--max-findings default` before a run that is not under this rule.
+3.10 Before you open a pull request, run the [`review`](.claude/skills/review/SKILL.md) skill on the branch.
+Fix or reject each finding under §1.5, and stop when the skill says that the review is done.
+The skill writes the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
+When a commit after the review changes more than the fixes of its findings, run the skill again.
 
 3.11 When the `Claude review` workflow posts a finding that you accept, reply with the reason that §3.10 did not find it.
 When no rule of [`.claude/review.md`](.claude/review.md) covers the finding, propose a rule.
