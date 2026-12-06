@@ -32,7 +32,7 @@ function lift(target: Element, pointerId: number, fingers: number) {
 /**
  * `hannou.drag` gives a swipe along the other axis to the page only at the start of a touch, and
  * WebKit on iOS can scroll the page along that axis while a drag runs. The surface cancels each
- * touch move of a drag that a gate read, until its touch ends, and no move before it or of a pan.
+ * touch move of a drag that a gate read, until its pointer ends, and no move before it or of a pan.
  */
 describe('holdTouchScroll', () => {
 	let release: (() => void) | undefined

@@ -84,8 +84,8 @@ export type AxisGate = {
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
  * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
- * a drag at once. The drag of a finger or a pen holds the page still until the
- * touch ends, on a surface that takes {@link holdTouchScroll}.
+ * a drag at once. The drag of a finger or a pen holds the page still until its
+ * pointer ends, on a surface that takes {@link holdTouchScroll}.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
@@ -97,7 +97,7 @@ export function createAxisGate(
 		clientX: number
 		clientY: number
 		pointerType: string
-		pointerId?: number
+		pointerId: number
 		target?: EventTarget | null
 	},
 	orientation: Orientation,
@@ -122,13 +122,9 @@ export function createAxisGate(
 
 			verdict = intent
 
-			// A drag of a finger or a pen holds the page still until its pointer ends.
-			if (
-				verdict === 'drag' &&
-				pointer !== 'mouse' &&
-				press.target &&
-				press.pointerId !== undefined
-			) {
+			// A drag of a finger or a pen holds the page still until its pointer
+			// ends. With no surface that holds the page, there is nothing to hold.
+			if (verdict === 'drag' && pointer !== 'mouse' && press.target && holders > 0) {
 				dragTargets.set(press.pointerId, press.target)
 			}
 
