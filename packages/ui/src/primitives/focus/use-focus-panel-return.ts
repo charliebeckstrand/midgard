@@ -2,7 +2,18 @@
 
 import { type RefCallback, useCallback, useLayoutEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
+
+/**
+ * Whether the focus is still where `panel` left it: in the panel, which a hidden
+ * Activity keeps in the document, or on the body, after the panel left the tree.
+ */
+function holds(panel: HTMLElement): boolean {
+	const doc = panel.ownerDocument
+
+	return panel.contains(doc.activeElement) || focusDropped(doc)
+}
 
 /**
  * Gives the focus to the trigger of a disclosure panel when the panel closes
@@ -33,8 +44,9 @@ export function useFocusPanelReturn(
 ): RefCallback<HTMLElement> {
 	const panelRef = useRef<HTMLElement | null>(null)
 
-	// The target of a panel that left the tree while it held the focus.
-	const leftRef = useRef<HTMLElement | null>(null)
+	// A panel that left the tree, or went to a hidden Activity, while it held the
+	// focus, and its target.
+	const leftRef = useRef<{ panel: HTMLElement; target: HTMLElement | null } | null>(null)
 
 	const give = useStableEvent(target)
 
@@ -44,10 +56,17 @@ export function useFocusPanelReturn(
 
 			if (!panel) return
 
+			// A new ref, as from a consumer ref that changes on each render, detaches
+			// and attaches the same panel. The panel did not leave, so the target that
+			// its cleanup found is void.
+			leftRef.current = null
+
 			return () => {
 				panelRef.current = null
 
-				if (panel.contains(panel.ownerDocument.activeElement)) leftRef.current = give(panel)
+				if (panel.contains(panel.ownerDocument.activeElement)) {
+					leftRef.current = { panel, target: give(panel) }
+				}
 			}
 		},
 		[give],
@@ -64,8 +83,8 @@ export function useFocusPanelReturn(
 
 		if (panel?.contains(panel.ownerDocument.activeElement)) {
 			focusFromInput(give(panel), { preventScroll: true })
-		} else {
-			focusFromInput(left, { preventScroll: true })
+		} else if (left && holds(left.panel)) {
+			focusFromInput(left.target, { preventScroll: true })
 		}
 	}, [open, give])
 
