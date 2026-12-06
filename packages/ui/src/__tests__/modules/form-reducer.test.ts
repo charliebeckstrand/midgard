@@ -465,6 +465,35 @@ describe('formReducer', () => {
 
 			expect(next.external).toEqual({ name: true })
 		})
+
+		it('adds no entry for a cleared key that has none, so a sibling change does not validate it', () => {
+			const cleared = formReducer(initialState(), {
+				type: 'set-errors-external',
+				errors: { age: undefined },
+			})
+
+			// toStrictEqual also fails on an undefined `age` key.
+			expect(cleared.errors).toStrictEqual({})
+
+			const next = formReducer(cleared, {
+				type: 'set-value',
+				name: 'name',
+				value: '',
+				validate: validators,
+				validateOn: 'change',
+			})
+
+			expect(next.errors).toStrictEqual({ name: ['required'] })
+		})
+
+		it('clears the entry of a key that has one', () => {
+			const next = formReducer(
+				{ ...initialState(), errors: { age: ['too young'] } },
+				{ type: 'set-errors-external', errors: { age: undefined } },
+			)
+
+			expect(next.errors).toStrictEqual({ age: undefined })
+		})
 	})
 
 	describe('reset', () => {
