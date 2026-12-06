@@ -78,6 +78,8 @@ In a `unit` audit, the caller gives each TSDoc sentence of the exports as a numb
 In other modes, take the contract sentences of each export in the list.
 In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
+Test it also in each state that the rest of the scope gives a consumer: each prop, variant, and mode that another sentence or a type of the scope offers, and the element that `className` goes to.
+A sentence can hold at the defaults and fail when a consumer uses one of these inputs.
 Test it also through each wrapper of that element in the scope, such as the root and item slots of a recipe.
 A wrapper can break a sentence that the file of the element keeps.
 For example, a `<div>` grouped the DatePicker trigger, and so came between a `Field` label and its control.
@@ -85,19 +87,24 @@ The `Field` rule that spaces a label from its control then did not apply.
 A sentence that the code does not keep in one state is a claim.
 In a `unit` audit, write one ledger line for each sentence of the list, by the rules of the output shape.
 
-3.4 Check each lens of `rubric` §4 whose "Applies when" cell the code meets, on each of its paths.
+3.4 A sentence that offers an export for a custom part, such as a hook or a recipe type, says that a custom part made with the export can keep each sentence of the built-in part.
+Find each prop, handler, and attribute that the built-in part gets from outside the export, such as a handler from a context, or an attribute that a selector of the root reads.
+Each one that the export does not give is a claim on the export.
+For example, a recipe type was offered "for consumers composing custom slots", but no component took the type.
+
+3.5 Check each lens of `rubric` §4 whose "Applies when" cell the code meets, on each of its paths.
 In an `area` audit, the lens table is a checklist, and you write no lens lines.
 In a `unit` audit, check each lens that the caller names, and write its lens line by the rules of the output shape.
 In a `class` audit, check the one rule of the class at each candidate site.
 
-3.5 Put each line number, the trace, a suspected severity, and a fix idea in the `evidence` object, and nowhere else.
+3.6 Put each line number, the trace, a suspected severity, and a fix idea in the `evidence` object, and nowhere else.
 The caller strips that object before the verifier sees the claim.
 A line reference in another field breaks the blind pass.
 
-3.6 Do not drop a claim because it looks known or small.
+3.7 Do not drop a claim because it looks known or small.
 `verifier` dedupes and ranks.
 
-3.7 Do not search for a consumer or a call site, because reach is a question for `verifier`.
+3.8 Do not search for a consumer or a call site, because reach is a question for `verifier`.
 When a claim depends on whether a reader of a value exists, such as a selector that reads a `data-slot`, raise the claim and let the verifier answer.
 A test that you quote under `contract` is not a consumer search: quote the test beside the code that you read, and never count it as reach.
 
