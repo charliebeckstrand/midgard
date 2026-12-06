@@ -1,12 +1,13 @@
 ---
-description: Run a bug audit over one area with the bug-sweeper and bug-verifier agents, write its record, and hand each fix step to its own session
+description: Run a bug audit over one area with the sweeper and verifier agents, write its record, and hand each fix step to its own session
 argument-hint: <area, such as packages/ui/src/components/tabs> [unit | class <lens>]
 ---
 
 # Bug audit
 
 You are the caller.
-The two bug agents read and judge: `bug-sweeper` raises claims, and `bug-verifier` judges them.
+The two bug agents read and judge: `sweeper` raises claims, and `verifier` judges them.
+Both use the defect model of the [`rubric`](../skills/rubric/SKILL.md) skill.
 You plan the audit, cut the scopes, move the data between the passes with code, write the record, and hand each fix step to its own session.
 The reader is the human who approves the cost, settles the questions, and orders the fixes.
 
@@ -18,7 +19,7 @@ The reader is the human who approves the cost, settles the questions, and orders
 | Source file | A file of the area that is not a test, a benchmark, or a fixture (§3.2). |
 | Scope | A part of the area that one sweeper reads in full. It has an id (`B01`, `B02`, and so on) and an explicit file list with a line count for each file. |
 | Unit | One component, module, or hook of `packages/ui`: the source files in its folder, each recipe file named for it under `packages/ui/src/recipes` (such as `kata/accordion.ts` and `kiso/kokkaku/accordion.ts`), and its docs page folder `packages/ui/src/docs/pages/<tier>/<unit>`. |
-| Claim | A defect that a sweeper names: a file, a symbol, a trigger, and a wrong result. |
+| Claim | A defect that a sweeper names in the form of `rubric` §1. |
 | Evidence | The part of a claim that holds the line numbers, the trace, the suspected severity, and the fix idea. The verifier never sees it in a blind pass. |
 | Lead | A defect that an agent saw in a file outside its scope, or did not judge. A lead is not a finding. |
 | Sheet | The return of one verifier call. |
@@ -34,9 +35,9 @@ When `$ARGUMENTS` names no mode, the mode is `unit` when the area is one unit (i
 
 | Mode | Input | Scopes | Lenses | Floor |
 | --- | --- | --- | --- | --- |
-| `area` | A directory or a file set. | At most 5,000 lines each, grouped by theme. A single file of more than 5,000 lines is a scope of its own. | The sweeper uses the lens table of `bug-sweeper.md` §6 as a checklist. It writes no lens lines. | None. |
-| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`bug-sweeper.md` §6.3). The sweeper writes one lens line for each lens, and one contract line for each contract sentence. | `medium` (`bug-verifier.md` §6.2). |
-| `class` | One defect class over a wide area: a lens id from `bug-sweeper.md` §6.2, or a rule that the reader writes. | Candidate sites from a search, cut to at most 5,000 lines each. A single file of more than 5,000 lines is a scope of its own. | The one lens of the class. | None. |
+| `area` | A directory or a file set. | At most 5,000 lines each, grouped by theme. A single file of more than 5,000 lines is a scope of its own. | The sweeper uses the lens table of `rubric` §4 as a checklist. It writes no lens lines. | None. |
+| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`rubric` §4.2). The sweeper writes one lens line for each lens, and one contract line for each contract sentence. | `medium` (`rubric` §5.3). |
+| `class` | One defect class over a wide area: a lens id of `rubric` §4, or a rule that the reader writes. | Candidate sites from a search, cut to at most 5,000 lines each. A single file of more than 5,000 lines is a scope of its own. | The one lens of the class. | None. |
 
 ## 3. Plan
 
@@ -61,8 +62,7 @@ For `packages/ui` they are:
 - Intent sources: `CONVENTIONS.md` §3, §4, §5, §7, §10.7, §10.8, §11.3, and §12.1; `packages/ui/REFERENCE.md` §2; the ARIA Authoring Practices pattern of each role; and the TSDoc, the comments, and the tests of the code.
 
 - Consumer roots: each folder under `apps/`, `packages/ui/src/docs` (the pages, the kit, and the app), `packages/ui/src/modules`, `packages/ui/src/layouts`, and the shipped defaults of each component.
-  A shipped default is the props and the wiring that a component applies when a consumer passes none.
-  `packages/ui/src/__tests__` is a test root: it shows that a shape can be built, not that it ships.
+  `packages/ui/src/__tests__` is a test root (`rubric` §3).
 
 For another package, write the two lists yourself, and put them in the record.
 
@@ -107,17 +107,18 @@ To cut the cost, the plan can pair two scopes that share a theme in one judge ca
 Name each pair in the plan.
 Wait for the reader to approve the plan.
 
-3.8 Run each agent as its agent type: `bug-sweeper` or `bug-verifier`.
+3.8 Run each agent as its agent type: `sweeper` or `verifier`.
 When the Agent tool does not list the type, run a `general-purpose` agent on the `opus` model, and start its prompt with this text.
+That agent also loads `CLAUDE.md`, which the agent types omit.
 Then give the inputs.
 
 ```text
-Read .claude/agents/<type>.md and follow it as your instructions for this task. Use only the tools that its frontmatter names.
+Read .claude/agents/<type>.md and .claude/skills/rubric/SKILL.md, and follow them as your instructions for this task. Use only the tools that the frontmatter of the agent names.
 ```
 
 ## 4. Sweep
 
-4.1 Run one `bug-sweeper` call for each scope.
+4.1 Run one `sweeper` call for each scope.
 Give it exactly these inputs:
 
 - The mode, the scope id, and the file list with the line counts.
@@ -133,14 +134,14 @@ Give it no digest, no record, no `/assess` report, and no claim or sheet from an
 
 4.2 Run at most 20 agents at a time, and queue the rest.
 
-4.3 When an agent stops before it returns, such as at a usage limit, resume that agent with `SendMessage`.
+4.3 When an agent stops before it returns, such as at a usage limit or at the `maxTurns` of its frontmatter, resume that agent with `SendMessage`.
 Do not start a new call: a new call reads the whole scope again.
 
 4.4 Check the coverage of each scope with code: `coverage.listed` and `coverage.read` both equal the count of files that you sent, and `coverage.unopened` is empty.
 When a check fails, run the sweep of that scope again.
 
 4.5 Put each lead in the record under `Surfaced, not judged`.
-When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`bug-sweeper.md` §2.4).
+When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`sweeper.md` §2.4).
 
 ## 5. Verify
 
@@ -160,15 +161,15 @@ jq -r '.claims[] | del(.evidence) | tostring' "$WORK/sweep-B01.json" | grep -E '
 
 When it prints a claim, move the line reference of that claim into its evidence, and strip again.
 
-5.2 Run one `bug-verifier` judge call for each scope.
+5.2 Run one `verifier` judge call for each scope.
 Pair two scopes in one judge call only when they share a theme and the cost plan that the reader approved pairs them (§3.7).
 Give it the stripped claims, the scope ids, the file lists, the intent sources, the consumer roots, the digest, and the output path.
 
-5.3 Give each `UNLOCATED` claim to a locate call (`bug-verifier.md` §3.8), alone, with its evidence attached.
+5.3 Give each `UNLOCATED` claim to a locate call (`verifier.md` §3.8), alone, with its evidence attached.
 Write in the record that the claim was not judged blind.
 When the locate call returns `UNLOCATED` again, put the claim under `## Ruled out`, with the places that the call searched.
 
-5.4 Run the overturn call (`bug-verifier.md` §3.4) on each confirmed finding at `high` or `medium`, with its sweep evidence attached.
+5.4 Run the overturn call (`verifier.md` §3.4) on each confirmed finding at `high` or `medium`, with its sweep evidence attached.
 When no finding is at `high` or `medium`, run no overturn call.
 A `low` finding is not worth the cost of an overturn.
 When the findings are more than about 40, split the call by scope.
@@ -176,7 +177,7 @@ When the overturn call returns `REFUTED` for a finding, put it under `## Ruled o
 Then remove it from each group and each step with code.
 Drop each step that then closes no row, each group that then has no member, and each question that then gates no step.
 
-5.5 When the audit has two or more scopes, run one merge call (`bug-verifier.md` §3.5) over all the sheets, after the overturn.
+5.5 When the audit has two or more scopes, run one merge call (`verifier.md` §3.5) over all the sheets, after the overturn.
 When it has one scope, run no merge call.
 Renumber the ids with code instead: `B01-G1` to `M1`, `B01-S1` to `S1`, and `B01-Q1` to `Q1`.
 
@@ -189,6 +190,7 @@ Open no pull request: the record never merges, and each fix pull request leaves 
 
 6.2 Build the record with a script from the JSON sheets.
 Copy each table cell from the field of its row, because a cell typed by hand drifts.
+Write no verdict, severity, reach, or kind that an agent did not return: the agents judge, and you write the record.
 
 6.3 The record has these sections, in this order:
 
@@ -223,11 +225,11 @@ Copy each table cell from the field of its row, because a cell typed by hand dri
 
 6.4 The values are fixed:
 
-- Severity: `high`, `medium`, or `low` (`bug-verifier.md` §6.1).
+- Severity: `high`, `medium`, or `low` (`rubric` §5).
 
 - Reach: `shipped`, `test-only`, or `none`.
 
-- Kind: `bug`, `correctness`, or `polish` (`bug-verifier.md` §6.3).
+- Kind: `bug`, `correctness`, or `polish` (`rubric` §6).
 
 - Status: `◯ OPEN`; `✅ RESOLVED ([#NNN](https://github.com/charliebeckstrand/midgard/pull/NNN))` after the fix pull request merges; or `✖ DROPPED` with the reason of the reader.
 
@@ -243,7 +245,7 @@ When the reader says to proceed as recommended, each question settles on its rec
 
 7.2 Write each answer under its question, in the words of the reader, and commit it on the record branch.
 
-7.3 When an answer differs from the recommended answer, or adds a condition to it, run a settle call (`bug-verifier.md` §3.6) with the answers word for word, and replace each step that it derives again.
+7.3 When an answer differs from the recommended answer, or adds a condition to it, run a settle call (`verifier.md` §3.6) with the answers word for word, and replace each step that it derives again.
 When each answer is the recommended answer with no condition, run no settle call, because each step already follows the recommended answer.
 
 ## 8. Fix
@@ -281,20 +283,6 @@ When the reader declines a row, set `✖ DROPPED` with the reason.
 
 8.5 When each row is resolved or dropped, ask the reader to delete the record branch ([`CONVENTIONS.md`](../../CONVENTIONS.md) §12.4, [`CLAUDE.md`](../../CLAUDE.md) §1.3).
 
-## 9. Prohibitions
-
-9.1 Never let an agent derive or widen a file list.
-
-9.2 Never let the sweep evidence reach a judge call.
-
-9.3 Never give a sweeper the digest or a record.
-The digest and the overturn call are the only routes from a prior ruling to an agent.
-
-9.4 Never write a verdict, a severity, a reach, or a kind that an agent did not return.
-The agents judge; the caller writes the record.
-
-9.5 Never start an agent before the reader approves the cost plan (§3.7).
-
 ---
 
-**See also:** [`bug-sweeper`](../agents/bug-sweeper.md) · [`bug-verifier`](../agents/bug-verifier.md) · [`CONVENTIONS.md` §10, §12](../../CONVENTIONS.md).
+**See also:** [`sweeper`](../agents/sweeper.md) · [`verifier`](../agents/verifier.md) · [`rubric`](../skills/rubric/SKILL.md) · [`CONVENTIONS.md` §10, §12](../../CONVENTIONS.md).

@@ -33,6 +33,17 @@ A component page is at `/<name>`, such as `/checkbox`.
 Each other page is at its folder path under `src/docs/pages`, such as `/modules/chart`.
 A path that does not exist gives the "Page not found" page with status 200, so look at the screenshots.
 
+Stop a server with `kill $(lsof -ti tcp:<port> -sTCP:LISTEN)`.
+The process that holds the port stops, and its parent processes then stop.
+`pkill -f "react-router dev"` does not stop the relaunched child (`node --conditions=development ...`), so that child keeps the port.
+
+A dev server can serve a module that is older than its source.
+When one checkout serves the before screenshots and the after screenshots, restart its server between the two.
+To confirm the served code, run `curl -s http://localhost:3456/@fs/<absolute path of a changed file>`.
+Then find an identifier or a string literal of the change, because Vite transforms the JSX.
+Two docs dev servers that share one `.vite` folder break React with an invalid hook call.
+So each server runs from its own checkout.
+
 The dev server does not prerender, so it shows no server HTML.
 To check the first paint or the hydration of a page, stop the dev server, and serve the build at the same address.
 `docs:preview` serves at the port of `PORT`, 3456 by default, and stops when the port is in use:
@@ -42,7 +53,10 @@ pnpm -F ui docs:build
 pnpm -F ui docs:preview   # with run_in_background
 ```
 
-For a change to an app, start the dev server of the app, and examine its pages with the browser tools of the Playwright MCP server.
+For a change to an app, start the dev server of the app.
+Examine its pages with the browser tools of the Playwright MCP server, or with a Playwright script.
+The probes of `docs:shoot` wait for events of the docs app, so the script does not work on an app.
+A script outside the repository loads Playwright with `require('node:module').createRequire('<repo>/packages/ui/package.json')('playwright')`.
 
 In a cloud session, the session-start hook links the Playwright builds that the pinned Playwright asks for, so Chromium starts.
 A session can start without the hook, or on a machine that the hook does not set up.
@@ -92,6 +106,18 @@ export default async function (page: Page) {
 	await page.getByRole('tab', { name: 'Line', selected: true }).waitFor()
 }
 ```
+
+A step module runs in Node, so its `console.log` does not reach the `console.log` file of the output.
+Write each probe line with `appendFileSync` to a file in the output directory, with the theme and the width in the line.
+These steps do the checks of the accessibility pass:
+
+| Check | Step |
+| --- | --- |
+| Forced colors | `page.emulateMedia({ forcedColors: 'active' })`, then wait until `matchMedia('(forced-colors: active)').matches`. The theme of `docs:shoot` sets the color scheme, so one run covers both themes. |
+| Reduced motion | `docs:shoot` sets `reduce` and disables animations in each shot, so a shot cannot show motion. Emulate the preference, start the motion, and log `document.getAnimations()` and the computed `transition`. |
+| Keyboard and focus | `page.keyboard.press(...)`, then log the role and the name of `document.activeElement` after each key. |
+| Names | Log `locator.ariaSnapshot()` of the part, in each state. |
+| Contrast in states | Hover, focus, or select, then log the computed `color`, `background-color`, and `outline-color` of the part. |
 
 For an interaction that you must examine step by step, use the browser tools of the Playwright MCP server on the same server.
 
