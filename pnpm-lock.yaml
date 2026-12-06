@@ -305,12 +305,6 @@ importers:
       lefthook:
         specifier: ^2.1.10
         version: 2.2.4
-      mermaid:
-        specifier: ^12.4.1
-        version: 12.4.1
-      playwright:
-        specifier: 1.64.1
-        version: 1.64.1
       turbo:
         specifier: 2.11.13
         version: 2.11.13
@@ -994,6 +988,15 @@ importers:
       world-atlas:
         specifier: 'catalog:'
         version: 2.0.2
+
+  tools/diagram:
+    devDependencies:
+      mermaid:
+        specifier: ^12.4.1
+        version: 12.4.1
+      playwright:
+        specifier: 1.64.1
+        version: 1.64.1
 
 packages:
 

@@ -27,7 +27,7 @@ In a project thread, the output folder is under `/mnt/project-files/designs/<top
 2.1 Run the script from the root of the repository:
 
 ```sh
-node .claude/skills/diagram/scripts/render.mjs <out>/<name>.mmd ...
+node tools/diagram/render.mjs <out>/<name>.mmd ...
 ```
 
 Each `<name>.mmd` gives `<name>.png` in the same folder, at a scale of 2.

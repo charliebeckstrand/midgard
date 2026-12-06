@@ -5,6 +5,9 @@
 		".": {
 			"entry": ["postcss.config.mjs", ".claude/skills/*/scripts/*.mjs"]
 		},
+		"tools/*": {
+			"entry": ["*.mjs"]
+		},
 		"apps/*": {
 			"ignoreDependencies": ["@tailwindcss/postcss"],
 			"ignoreIssues": {

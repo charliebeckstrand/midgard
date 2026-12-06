@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - tools/*
 
 # This block holds one version for each dependency that two or more workspaces
 # share. A member manifest writes `catalog:` in place of the range, so a bump

@@ -286,7 +286,7 @@ jobs:
       - run: pnpm turbo run test:browser --filter=ui --summarize -- --shard=${{ matrix.shard }}/4
         env:
           COVERAGE: 1
-      # The render script of the `diagram` skill starts Chromium, which this
+      # The render script in `tools/diagram` starts Chromium, which this
       # job installs. One shard runs its test.
       - if: matrix.shard == 1
         run: pnpm -F shared test:diagram

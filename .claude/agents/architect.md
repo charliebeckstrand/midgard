@@ -57,6 +57,7 @@ Then read only what a diagram or a flaw needs, in one turn of 8 to 12 parallel c
 
 - the README of each package or app that the design reaches (for `ui`, `packages/ui/REFERENCE.md`);
 - the rule files of `.claude/rules/conventions/` whose section the design reaches, from the table in `CONVENTIONS.md` "Sections";
+- `01-workspace.md` of that folder, when the design crosses a package or an app;
 - each file of the repository that the design names, to confirm that it exists and does what the design says;
 - a search with `rg` for a unit that already does the work of each new part.
 
