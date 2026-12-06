@@ -211,6 +211,26 @@ describe('Slider', () => {
 })
 
 describe('RangeSlider', () => {
+	it('ends a drag that runs when the slider leaves the page', () => {
+		const onDragStart = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		const { container, unmount } = renderUI(
+			<RangeSlider defaultValue={[20, 80]} onDragStart={onDragStart} onDragEnd={onDragEnd} />,
+		)
+
+		holdPointer(getSlot(container, 'slider-range'), { clientX: 10, clientY: 10 })
+
+		expect(onDragStart).toHaveBeenCalledTimes(1)
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledTimes(1)
+
+		expect(onDragEnd).toHaveBeenCalledWith(onDragStart.mock.calls[0]?.[0])
+	})
+
 	it('holds the page still while a finger drags the track', () => {
 		const { container } = renderUI(<RangeSlider defaultValue={[20, 80]} />)
 

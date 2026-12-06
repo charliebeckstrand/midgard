@@ -108,8 +108,8 @@ export type RangeSliderProps = {
 	onDragStart?: (thumb: ThumbIndex) => void
 	/**
 	 * Fires when a pointer drag ends, with the grabbed thumb. The pointer lift, a
-	 * cancel, and a lost capture all end the drag. Exactly one end follows each
-	 * start.
+	 * cancel, a lost capture, and a slider that leaves the page all end the drag.
+	 * Exactly one end follows each start.
 	 *
 	 * The settled values already went through `onValueChange`. This callback marks
 	 * only the end of the drag. Use it to persist the range, or to release what

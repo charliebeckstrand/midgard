@@ -344,6 +344,25 @@ describe('PdfViewer rail resize handle', () => {
 		expect(railWidth(rail)).toBe('160px')
 	})
 
+	it('keeps the width of a drag that runs when the rail becomes a Sheet', () => {
+		const { rerender } = renderUI(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		const handle = screen.getByRole('separator', { name: 'Resize thumbnails' })
+
+		fireEvent.pointerDown(handle, { pointerId: 1, isPrimary: true, button: 0, clientX: 240 })
+
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 300 })
+
+		rerender(<PdfViewer pages={pages} thumbnails="sheet" />)
+
+		rerender(<PdfViewer pages={pages} thumbnails="rail" />)
+
+		expect(screen.getByRole('separator', { name: 'Resize thumbnails' })).toHaveAttribute(
+			'aria-valuenow',
+			'300',
+		)
+	})
+
 	// A narrow viewer shows the thumbnails in a Sheet, and the handle unmounts with the rail.
 	it('keeps the width when the rail becomes a Sheet and then a rail again', () => {
 		const { container, rerender } = renderUI(<PdfViewer pages={pages} thumbnails="rail" />)
