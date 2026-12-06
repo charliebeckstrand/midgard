@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { ROW_SELECTOR } from './column-picker-constants'
 
 /** Options for {@link useColumnPickerFocus}. @internal */
 type ColumnPickerFocusOptions = {
@@ -21,8 +22,6 @@ type ColumnPickerFocusOptions = {
 	onFocusHandled: () => void
 }
 
-const ROW_SELECTOR = '[data-slot="column-picker-row"]'
-
 /** Sentinel for "focus the active row once the rows exist". */
 const ACTIVE_ROW = -1
 
@@ -32,7 +31,8 @@ const ACTIVE_ROW = -1
  * scrolls the row in first and focuses it when it mounts. The hook also
  * answers the `wantsFocus` request of the picker: it focuses the active row
  * when the rows have loaded, or the search box when there are no rows. Each
- * focus goes through `focusFromInput`, so a pointer press shows no ring.
+ * focus goes through `focusFromInput`, so a pointer press shows no ring on
+ * a checkbox. The search box shows its ring, as a text field does.
  *
  * @internal
  */

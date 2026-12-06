@@ -56,7 +56,7 @@ describe('stepper markers under forced colors (real browser)', () => {
 				}
 
 				const current = present(
-					container.querySelector<HTMLElement>('[data-slot=active-indicator]'),
+					container.querySelector<HTMLElement>('[data-slot=mark]'),
 					'the fill of the current step',
 				)
 

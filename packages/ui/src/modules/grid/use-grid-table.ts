@@ -265,13 +265,12 @@ type GridTableResult<T> = {
  * The engine's drag state, held by the grid and updated at once.
  *
  * @remarks
- * A drag move fills the new widths inside the engine's `columnResizing`
- * updater, and then writes them through `onColumnSizingChange`. The width
- * binding applies its updater at once. React can defer an updater of the
- * engine's own state to the next render. That write then carries no width, so
- * the drag stays where it started. Held here, each drag update runs before the
- * width write reads it. The React Compiler changes which renders React defers,
- * which is how the fault showed.
+ * Each drag move writes the drag state through an updater, and the end of the
+ * drag reads the last state (`onEnd`) in the event that ends it. React can
+ * defer an updater of the engine's own state to the next render. The end then
+ * reads the state of an earlier move, or of no move. Held here, each drag
+ * update applies at once, before the next update or the end reads it. The
+ * React Compiler changes which renders React defers.
  *
  * @param onEnd - Called with the last drag state when a drag ends, in the
  * event that ends it.
@@ -362,10 +361,7 @@ function useResizeView<T>(args: {
 	manual: boolean
 	/** The widths of a controlled binding, or `undefined`. */
 	bound: ColumnSizingState | undefined
-	sizer: Pick<
-		GridColumnResizeActions,
-		'autoSizeColumn' | 'autoSizeAtDragEnd' | 'autoSizeAll' | 'resetWidths'
-	> & {
+	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
 		takeControl: () => void
 		syncWidths: () => void
 	}
@@ -378,18 +374,17 @@ function useResizeView<T>(args: {
 	// change, or a controlled binding that names a width.
 	const customized = args.manual || Object.keys(args.bound ?? {}).length > 0
 
-	const { autoSizeColumn, autoSizeAtDragEnd, autoSizeAll, resetWidths, takeControl, syncWidths } =
-		args.sizer
+	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths } = args.sizer
 
 	const actions = useMemo<GridColumnResizeActions>(() => {
 		const engine = columnResizeActions(table, columnFloors)
 
 		return {
 			// A drag starts from the widths on the screen, so the engine reads them first.
-			startResize: (id, event) => {
+			startResize: (id, at, rtl) => {
 				syncWidths()
 
-				engine.startResize(id, event)
+				return engine.startResize(id, at, rtl)
 			},
 			// A keyboard nudge takes manual control just like a drag: hold every column
 			// so the nudge stays confined to its own column and survives the autosizer's
@@ -402,20 +397,10 @@ function useResizeView<T>(args: {
 				takeControl()
 			},
 			autoSizeColumn,
-			autoSizeAtDragEnd,
 			autoSizeAll,
 			resetWidths,
 		}
-	}, [
-		table,
-		columnFloors,
-		takeControl,
-		syncWidths,
-		autoSizeColumn,
-		autoSizeAtDragEnd,
-		autoSizeAll,
-		resetWidths,
-	])
+	}, [table, columnFloors, takeControl, syncWidths, autoSizeColumn, autoSizeAll, resetWidths])
 
 	const resize = useMemo(
 		() =>
@@ -894,7 +879,6 @@ export function useGridTable<T>({
 	// header menu's width actions.
 	const {
 		autoSizeColumn,
-		autoSizeAtDragEnd,
 		autoSizeAll,
 		resetWidths,
 		takeControl,
@@ -950,7 +934,6 @@ export function useGridTable<T>({
 		bound: columnSizingConfig?.value,
 		sizer: {
 			autoSizeColumn,
-			autoSizeAtDragEnd,
 			autoSizeAll,
 			resetWidths,
 			takeControl,

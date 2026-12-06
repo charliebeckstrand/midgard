@@ -33,9 +33,9 @@
  * resolved it the wrong way: a tooltip mounted on selection portals after the
  * lens.
  *
- * `toast` is topmost and unconditional. A toast reports something that
- * happened to the application, not to the surface in front of the user. No
- * surface can therefore cover it, a lens included.
+ * `toast` is over each surface, and unconditional. A toast reports something
+ * that happened to the application, not to the surface in front of the user.
+ * No surface can therefore cover it, a lens included.
  *
  * Layer: kiso · Concern: stacking order
  */

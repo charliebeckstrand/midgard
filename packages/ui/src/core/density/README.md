@@ -102,7 +102,8 @@ The affix compensation constants of `kumi/control/affix` assume the stepped-down
 ## Density in JS
 
 A scope also opens the density context, one `DensityStep`.
-A client reader that needs the step as a JS value reads it: `Portal` and Grid.
+A client reader that needs the step as a JS value reads it.
+Examples are the portal host, which writes the step on its portal, and the Grid.
 The context does not hold the root.
 Outside each other scope, `useDensityStep` reads the root element, which the server cannot read.
 So a JS value takes the stored step one render after hydration.

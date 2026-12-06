@@ -1,8 +1,9 @@
 import { defineKata } from '../../core/recipe'
-import { dan, kasane, narabi, omote, sen, ugoki } from '../kiso'
+import { dan, hannou, kasane, narabi, omote, sen, ugoki } from '../kiso'
 
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex } = narabi
+const { drag } = hannou
 const { focus, ring } = sen
 const { rail, scrollbar } = omote
 const { duration, ease } = ugoki
@@ -175,47 +176,78 @@ export const k = defineKata(
 					...ring.line[1].outset,
 				],
 				/**
-				 * A pill that a swipe moves the photos from. It takes each touch, so the
-				 * browser does not pan the page.
+				 * A pill that a swipe along the line moves the photos from. It takes the
+				 * touch rule of each surface that a finger drags along one axis
+				 * (`hannou.drag.horizontal`). The modal overlay of the viewer takes each
+				 * pan of the page, so no swipe on the pill pans.
 				 */
-				swipe: { true: 'touch-none select-none', false: '' },
+				swipe: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
 			/**
 			 * The row of thumbnails that `thumbnails` shows in place of the pill. It has
 			 * the height of the pill. It is a rail, so it scrolls along the line when the
 			 * thumbnails do not fit, and the edge with more thumbnails behind it fades.
+			 * The padding and the gap hold the ring of the current thumbnail
+			 * (`thumbnail.mark`), which extends 4 px past the thumbnail. The scroll box
+			 * would clip it at the first and the last thumbnail. The gap is three
+			 * times the width of the ring, so the space between the ring and the next
+			 * thumbnail is equal to the space between the ring and its own thumbnail.
 			 */
 			thumbnails: {
 				base: [
 					...rail,
-					'flex max-w-full gap-1 scroll-smooth p-1 motion-reduce:scroll-auto',
+					'flex max-w-full gap-1.5 scroll-smooth p-1 motion-reduce:scroll-auto',
 					...scrollbar.hidden,
 				],
 				/**
-				 * A row that a press scrubs. It takes each touch, so the browser does not
-				 * pan the row or the page, and a wheel still scrolls it.
+				 * A row that a press scrubs along the line. It keeps only the pans along
+				 * the block axis (`hannou.drag.horizontal`), so a finger does not pan the
+				 * row along the line, and a wheel still scrolls it. The row is a scroll
+				 * container, so the overlay does not take its pans. The scroll lock of
+				 * the overlay keeps a pan across the row off the page.
 				 */
-				scrub: { true: 'touch-none select-none', false: '' },
+				scrub: { true: [...drag.horizontal, 'select-none'], false: '' },
 			},
 			thumbnail: {
 				/**
-				 * The button of one thumbnail. It does not follow the color scheme. A
-				 * thumbnail of a photo that the viewer does not show is dim, and a hover
-				 * makes it less dim. A scrim over the image changes its color for the dim.
-				 * The thumbnail rests in view, so its opacity does not change (CONVENTIONS
-				 * §5.14). The button clips the image and the scrim with one corner, so no
-				 * edge of the image shows around the scrim.
+				 * The button of one thumbnail. It does not follow the color scheme, and it
+				 * does not clip, so the ring of the current thumbnail can travel out of it.
+				 * The focus ring is inside the image, because the ring of the current
+				 * thumbnail holds the place outside it. The focus thus shows on the
+				 * current thumbnail too.
 				 */
-				base: [
-					'relative shrink-0 cursor-pointer overflow-hidden',
-					'after:pointer-events-none after:absolute after:inset-0 after:bg-zinc-800/70 after:transition-colors hover:after:bg-zinc-800/40',
-					dan.size.lightbox,
-					rounded.md,
-					focus.ring,
-				],
-				/** The thumbnail of the photo that the viewer shows. It is solid. */
-				current: { true: 'after:bg-transparent hover:after:bg-transparent', false: '' },
-				slots: { image },
+				base: ['relative shrink-0 cursor-pointer', dan.size.lightbox, rounded.md, focus.overlay],
+				slots: {
+					/**
+					 * The box of the image. A thumbnail of a photo that the viewer does not
+					 * show is dim, and a hover makes it less dim. A scrim over the image
+					 * changes its color for the dim. The thumbnail rests in view, so its
+					 * opacity does not change (CONVENTIONS §5.14). The box clips the image
+					 * and the scrim with one corner, so no edge of the image shows around the
+					 * scrim. The thumbnail of the photo that the viewer shows is solid.
+					 */
+					clip: {
+						base: [
+							'absolute inset-0 overflow-hidden rounded-[inherit]',
+							'after:pointer-events-none after:absolute after:inset-0 after:bg-zinc-800/70 after:transition-colors hover:after:bg-zinc-800/40',
+						],
+						current: { true: 'after:bg-transparent hover:after:bg-transparent', false: '' },
+					},
+					image,
+					/**
+					 * The ring around the thumbnail of the photo that the viewer shows: a
+					 * `Mark` that travels to the next current thumbnail. It is the gap ring
+					 * of a mark on an image (`sen.ring.gap`), so a light thumbnail does
+					 * not merge into the white ring. It sits in the gap of the row, and
+					 * paints over the thumbnails that it crosses while it travels.
+					 */
+					mark: [
+						'rounded-[inherit] bg-transparent dark:bg-transparent',
+						...ring.gap,
+						'outline-white',
+						travel.over,
+					],
+				},
 			},
 			step: {
 				/** A step button in the pill. */

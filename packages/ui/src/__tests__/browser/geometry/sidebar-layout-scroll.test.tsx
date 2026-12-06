@@ -1,7 +1,7 @@
 import { createRef, type ReactNode } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { SidebarLayout, SidebarLayoutHeader } from '../../../layouts'
+import { SidebarLayout } from '../../../layouts'
 import { frames, getSlot, present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { renderFloatingSidebar } from '../helpers/floating-sidebar'
@@ -24,8 +24,7 @@ import { renderFloatingSidebar } from '../helpers/floating-sidebar'
 
 function renderTallLayout(sidebar: ReactNode = <nav>Links</nav>) {
 	const { container, unmount } = renderUI(
-		<SidebarLayout stickyHeader sidebar={sidebar}>
-			<SidebarLayoutHeader>Title</SidebarLayoutHeader>
+		<SidebarLayout stickyHeader sidebar={sidebar} header="Title">
 			<div className="h-[3000px]">Content</div>
 		</SidebarLayout>,
 	)
@@ -144,8 +143,7 @@ describe('sidebar layout from lg up (real browser)', () => {
 
 	it('moves Tab from the end of the sidebar to the content, and not to the scroller', async () => {
 		const { unmount } = renderUI(
-			<SidebarLayout sidebar={<a href="#last">Last link</a>}>
-				<SidebarLayoutHeader>Title</SidebarLayoutHeader>
+			<SidebarLayout sidebar={<a href="#last">Last link</a>} header="Title">
 				<div className="h-[3000px]">
 					<button type="button">First control</button>
 				</div>
@@ -248,16 +246,11 @@ describe('sidebar layout from lg up (real browser)', () => {
 		expect(clippingAncestors(header)).toEqual(['div auto auto'])
 	})
 
-	it('sticks its own header in a wrapper, and not the header of a nested layout', async () => {
+	it('sticks its own header, and not the header of a nested layout', async () => {
 		renderUI(
-			<SidebarLayout stickyHeader sidebar={<nav>Links</nav>}>
-				<div>
-					<SidebarLayoutHeader>Outer</SidebarLayoutHeader>
-				</div>
+			<SidebarLayout stickyHeader sidebar={<nav>Links</nav>} header="Outer">
 				<div className="h-96 overflow-auto">
-					<SidebarLayout sidebar={<nav>Nested links</nav>}>
-						<SidebarLayoutHeader>Inner</SidebarLayoutHeader>
-					</SidebarLayout>
+					<SidebarLayout sidebar={<nav>Nested links</nav>} header="Inner" />
 				</div>
 			</SidebarLayout>,
 		)
@@ -356,8 +349,7 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 	it('follows a change of stickyHeader', async () => {
 		function Layout({ stickyHeader }: { stickyHeader: boolean }) {
 			return (
-				<SidebarLayout stickyHeader={stickyHeader} sidebar={<nav>Links</nav>}>
-					<SidebarLayoutHeader>Title</SidebarLayoutHeader>
+				<SidebarLayout stickyHeader={stickyHeader} sidebar={<nav>Links</nav>} header="Title">
 					<div className="h-[3000px]">Content</div>
 				</SidebarLayout>
 			)
@@ -397,8 +389,7 @@ describe('sidebar layout in a size container (real browser)', () => {
 	function renderInBox(children: ReactNode) {
 		const { container } = renderUI(
 			<div className="@container-size h-[400px] overflow-auto">
-				<SidebarLayout stickyHeader sidebar={<nav>Links</nav>}>
-					<SidebarLayoutHeader>Title</SidebarLayoutHeader>
+				<SidebarLayout stickyHeader sidebar={<nav>Links</nav>} header="Title">
 					{children}
 				</SidebarLayout>
 			</div>,

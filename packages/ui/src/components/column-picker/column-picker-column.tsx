@@ -17,6 +17,7 @@ import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { k } from '../../recipes/kata/column-picker'
+import { CHECK_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
 import { ColumnPickerHeader } from './column-picker-header'
 import { ColumnPickerList } from './column-picker-list'
 import { columnPickerMessages as messages } from './column-picker-messages'
@@ -63,8 +64,6 @@ type ColumnPickerColumnProps<T> = {
 
 /** Rows rendered outside the viewport on each side of a virtualized column. */
 const OVERSCAN = 8
-
-const ROW_SELECTOR = '[data-slot="column-picker-row"]'
 
 /** The size of the list before it measures, so that a server render paints the first rows of a long column. */
 const INITIAL_RECT = { width: 240, height: 480 }
@@ -264,11 +263,7 @@ export function ColumnPickerColumn<T>({
 	// toggles its checkbox natively instead) and moves the column's focus to
 	// it, so the arrow keys carry on from where the pointer left off.
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-		if (
-			event.target instanceof Element &&
-			event.target.closest('[data-slot="column-picker-check"]')
-		)
-			return
+		if (event.target instanceof Element && event.target.closest(CHECK_SELECTOR)) return
 
 		const hit = findRow(event.target)
 
@@ -388,6 +383,7 @@ export function ColumnPickerColumn<T>({
 					intl,
 				})}
 				rowHeight={rowHeight}
+				animate={shared.animate}
 				topSpacer={topSpacer}
 				bottomSpacer={bottomSpacer}
 				onKeyDown={handleKeyDown}

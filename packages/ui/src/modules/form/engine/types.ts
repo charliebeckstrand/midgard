@@ -1,7 +1,12 @@
 /** Per-field issue map: field key to its issue list, or `undefined` when the field is clean. */
 export type Errors = Record<string, string[] | undefined>
 
-/** Per-field touched map: field key to whether the user has blurred it. */
+/**
+ * Per-field touched map: field key to whether the field is touched. A blur,
+ * or a call to `setTouched`, marks its field touched. A submit marks each
+ * field touched. An external issue, such as a server issue, marks its field
+ * touched.
+ */
 export type Touched = Record<string, boolean>
 
 /**
@@ -63,7 +68,7 @@ export type FormAction<T> =
 	  }
 	| {
 			type: 'set-touched'
-			name: string
+			names: readonly string[]
 			validate: Validators<T> | undefined
 			validateOn: ValidateOn
 	  }

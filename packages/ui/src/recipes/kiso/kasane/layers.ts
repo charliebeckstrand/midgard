@@ -58,10 +58,11 @@ const hover = mode(
 )
 
 /**
- * `::after` 2 px focus ring: blue when no validation state is active. The ring
+ * `::after` 2 px focus ring: the focus color when no validation state is active. The ring
  * shows for a field that matches `:focus-visible`, as the ring of a button
- * does. A text field matches it after a click or a tap too. A field that a
- * script focuses after a press of a pointer (`focusFromInput`) shows no ring.
+ * does. A text field matches it after a click or a tap too, and after each
+ * focus from a script (`focusFromInput`). A button field, such as a Select,
+ * that a script focuses after a press of a pointer shows no ring.
  */
 const focus = [
 	// Lifts the focused element above its attached-group siblings via z-index;
@@ -77,13 +78,16 @@ const focus = [
 	'forced-colors:data-open:after:outline-solid forced-colors:data-open:after:outline-2',
 	'forced-colors:data-open:after:-outline-offset-2 forced-colors:data-open:after:outline-[Highlight]',
 	...mode(
-		'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-600',
-		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-blue-500',
+		'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-focus-600',
+		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:after:ring-focus-500',
 	),
 	...mode(
-		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-blue-600',
-		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-blue-500',
+		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-600',
+		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-500',
 	),
+	// The hue of the ring turns with the `halo` Focus setting (`sen.focus`).
+	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:focus-hue',
+	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:focus-hue',
 ]
 
 /**

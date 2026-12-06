@@ -24,7 +24,5 @@ This folder holds three kinds of material.
   The pull requests that carry the work hold its progress, and the plan holds none.
   Delete it once its last step lands ([`CONVENTIONS.md`](../../../CONVENTIONS.md) §12.5).
 
-New top-level subjects get their own folder here as they appear.
-
 [`CONVENTIONS.md`](../../../CONVENTIONS.md) §12.3 and §12.5 give the file names of an audit and a plan.
-Never name an audit or a plan from code, or from a document that outlives it.
+Never name an audit or a plan from code, or from a document that outlives it ([`CONVENTIONS.md`](../../../CONVENTIONS.md) §12.4).

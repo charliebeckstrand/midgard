@@ -1,8 +1,18 @@
-import { Tab, TabContent, TabContents, TabList, Tabs, type TabsProps } from 'ui/tabs'
+import {
+	Tab,
+	TabContent,
+	TabContents,
+	type TabContentsProps,
+	TabList,
+	Tabs,
+	type TabsProps,
+} from 'ui/tabs'
 import { Text } from 'ui/text'
 import { settings } from './settings.ts'
 
-export default function TabsPlayground(props: TabsProps) {
+type TabsPlaygroundProps = TabsProps & Pick<TabContentsProps, 'animate'>
+
+export default function TabsPlayground({ animate, ...props }: TabsPlaygroundProps) {
 	return (
 		<Tabs defaultValue="account" {...props}>
 			<TabList aria-label="Settings">
@@ -12,7 +22,7 @@ export default function TabsPlayground(props: TabsProps) {
 					</Tab>
 				))}
 			</TabList>
-			<TabContents>
+			<TabContents animate={animate}>
 				{settings.map((section) => (
 					<TabContent key={section.id} value={section.id}>
 						<Text tone="muted">{section.text}</Text>

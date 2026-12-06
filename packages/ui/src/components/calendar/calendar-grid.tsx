@@ -2,6 +2,7 @@
 
 import { type KeyboardEventHandler, memo, type RefObject } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { DateTimePending } from '../date-time/date-time-pending'
@@ -43,12 +44,26 @@ type CalendarGridProps = {
 	describedBy?: string
 	/** Marks the listbox `aria-multiselectable`, for a `getDayProps` that selects more than one day. */
 	multiselectable?: boolean
+	/** Whether the mark of the selected day travels to the next selected day. */
+	animate: boolean
 	/** Marks the listbox `aria-disabled`. `isDisabled` disables each day of a disabled calendar. */
 	disabled: boolean
 	/** Marks the listbox `aria-readonly`. The calendar refuses each pick. */
 	readOnly: boolean
 	/** The `data-*` and `aria-invalid` attributes of the validation state, on the listbox. */
 	validation: ValidationAttrs
+}
+
+/**
+ * Whether `getDayProps` gives the day a look of its own: a variant, a color, or
+ * a class. A mark would cover that look, so such a day takes no mark.
+ */
+function hasOwnLook(dayProps: CalendarDayProps | undefined): boolean {
+	return (
+		dayProps?.variant !== undefined ||
+		dayProps?.color !== undefined ||
+		dayProps?.className !== undefined
+	)
 }
 
 /**
@@ -79,6 +94,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	labelledBy,
 	describedBy,
 	multiselectable,
+	animate,
 	disabled,
 	readOnly,
 	validation,
@@ -107,34 +123,38 @@ export const CalendarGrid = memo(function CalendarGrid({
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
-				{days.map((date) => {
-					const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
+				<MarkScope animate={animate}>
+					{days.map((date) => {
+						const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
 
-					const gridColumnStart = date.getDate() === 1 ? firstDayColumn : undefined
+						const gridColumnStart = date.getDate() === 1 ? firstDayColumn : undefined
 
-					return (
-						<CalendarDayCell
-							key={date.toISOString()}
-							date={date}
-							disabled={context.disabled}
-							focusable={focusable}
-							isToday={context.today}
-							isActive={context.active}
-							selected={selected}
-							variant={dayProps?.variant}
-							color={dayProps?.color}
-							className={dayProps?.className}
-							id={listboxId ? dayOptionId(listboxId, date) : undefined}
-							gridColumnStart={gridColumnStart}
-							localeTag={localeTag}
-							named={!pending}
-							onSelect={onSelect}
-							onMouseEnter={dayProps?.onMouseEnter}
-							onMouseLeave={dayProps?.onMouseLeave}
-							onFocus={dayProps?.onFocus}
-						/>
-					)
-				})}
+						return (
+							<CalendarDayCell
+								key={date.toISOString()}
+								date={date}
+								disabled={context.disabled}
+								focusable={focusable}
+								isToday={context.today}
+								isActive={context.active}
+								selected={selected}
+								// One selected day takes the mark. A day that `getDayProps` styles keeps its own look.
+								marked={selected && !multiselectable && !hasOwnLook(dayProps)}
+								variant={dayProps?.variant}
+								color={dayProps?.color}
+								className={dayProps?.className}
+								id={listboxId ? dayOptionId(listboxId, date) : undefined}
+								gridColumnStart={gridColumnStart}
+								localeTag={localeTag}
+								named={!pending}
+								onSelect={onSelect}
+								onMouseEnter={dayProps?.onMouseEnter}
+								onMouseLeave={dayProps?.onMouseLeave}
+								onFocus={dayProps?.onFocus}
+							/>
+						)
+					})}
+				</MarkScope>
 			</div>
 		</div>
 	)

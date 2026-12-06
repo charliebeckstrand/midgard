@@ -30,9 +30,10 @@ export const k = defineKata({
 		// stroke while its canvas has the keyboard focus.
 		'has-[canvas:focus-visible]:outline-2 has-[canvas:focus-visible]:outline-offset-2',
 		...mode(
-			'has-[canvas:focus-visible]:outline-blue-600',
-			'dark:has-[canvas:focus-visible]:outline-blue-500',
+			'has-[canvas:focus-visible]:outline-focus-600',
+			'dark:has-[canvas:focus-visible]:outline-focus-500',
 		),
+		'has-[canvas:focus-visible]:focus-hue',
 		// The canvas carries the `data-*` validation state, so the pad paints the ring.
 		...validation,
 		...disabled.base,

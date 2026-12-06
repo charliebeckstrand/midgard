@@ -86,7 +86,9 @@ export type FormProps<T extends Record<string, unknown>> = {
  * the `validateOn` trigger, and locks its parts while a submit runs. It renders
  * a `<form>` with `display: contents`, so it adds no box to the layout. A field
  * reads and changes the state through the context hooks ({@link useFormField},
- * {@link useFormStatus}, {@link useFormActions}), not through props.
+ * {@link useFormStatus}, {@link useFormSelector}, {@link useFormActions}), not
+ * through props. A part that reads the whole form, such as the marks of a tab
+ * list or a Save button, goes inside the form and reads these hooks.
  *
  * @remarks
  * The form holds its own values from `defaultValues`. To control it, give a
@@ -96,7 +98,10 @@ export type FormProps<T extends Record<string, unknown>> = {
  * waits for `onSubmit`. It shows a returned `{ fieldErrors }`, a returned
  * `{ formError }` (an issue of the whole form), or a thrown error. A token that only goes up tells the submit when a newer reset or an
  * unmount superseded it. A native reset of the `<form>` does not change the
- * inputs: the form cancels it and resets its bound fields.
+ * inputs: the form cancels it and resets its bound fields. The form acts only
+ * on the submit and the reset of its own `<form>`. React sends the events of a
+ * form in a portal, such as a form in a `Dialog`, up the tree of components.
+ * These events do not submit or reset this form.
  *
  * A refused submit moves the focus to the first invalid control, in the order
  * of the document. In a set of radios, the focus goes to the checked radio,

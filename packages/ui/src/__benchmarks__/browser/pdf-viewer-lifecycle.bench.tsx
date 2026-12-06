@@ -26,7 +26,7 @@
  * implement. The viewer now loads the legacy build, and `pdf-viewer-open.bench.tsx` measures
  * the cold open, which is the saving that the cache gives.
  *
- * The finding is in the README (PDF viewer, Unpark of a resident document). The subtree rebuild
+ * The finding is in `findings/pdf-viewer.md` (Unpark of a resident document). The subtree rebuild
  * dominates, so the expensive half of an unpark is now the React tree rather than the document,
  * which is the whole point of the cache. And the cache-backed path costs a little more per mount
  * than pre-supplied pages: the store subscription plus the load-guard effect, paid once per mount,

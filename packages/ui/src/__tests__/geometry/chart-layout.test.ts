@@ -14,29 +14,22 @@ import {
 	MARKER_RING_WIDTH,
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
-	TICK_ROTATION_HEIGHT,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
+import { type ChartLabelAxes, rowClears } from '../../modules/chart/engine/chart-label-fit'
 import {
 	axisTitleAt,
-	bandLabelRoom,
-	buildBandTicks,
 	buildValueTicks,
 	type CartesianLayoutInput,
 	horizontalLayout,
 	type LayoutFrame,
 	markReach,
-	thinned,
+	tickLabelWidth,
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
-import { bandScale, tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
-import {
-	type ChartBandAxisMode,
-	chartPolicy,
-	MIN_TICK_GAP,
-	policyPlotHeight,
-} from '../../modules/chart/engine/chart-tier'
+import { tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { chartPolicy, MIN_TICK_GAP, policyPlotHeight } from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge
@@ -53,7 +46,10 @@ type LayoutCase = CartesianLayoutInput & {
 	frameHeight: number
 	axes: boolean
 	tickTarget: number
-	bandAxis?: ChartBandAxisMode
+	labeled?: ChartLabelAxes
+	oneAxis?: boolean
+	/** The plot height that the policy reads: `frameHeight` unless a parent grows the frame past it. */
+	policyHeight?: number
 }
 
 /** Splits a case into the input and the frame that a layout reads. */
@@ -62,10 +58,22 @@ function layoutArgs({
 	frameHeight,
 	axes,
 	tickTarget,
-	bandAxis = 'thinned',
+	labeled,
+	oneAxis,
+	policyHeight = frameHeight,
 	...input
 }: LayoutCase): [CartesianLayoutInput, LayoutFrame] {
-	return [input, { width: frameWidth, height: frameHeight, axes, policy: { tickTarget, bandAxis } }]
+	return [
+		input,
+		{
+			width: frameWidth,
+			height: frameHeight,
+			axes,
+			policy: { tickTarget, height: policyHeight },
+			labeled,
+			oneAxis,
+		},
+	]
 }
 
 const vertical = (layoutCase: LayoutCase) => verticalLayout(...layoutArgs(layoutCase))
@@ -80,6 +88,7 @@ const input = (frameHeight: number, valueHeadroom?: ValueHeadroom): LayoutCase =
 	zeroBaseline: false,
 	value: { domainValues: [12, -6, 9, -14, 18, 7], format: String },
 	categories: ['a', 'b', 'c', 'd', 'e', 'f'],
+	bandKind: 'names',
 	count: 6,
 	visibleValues: [],
 	valueHeadroom,
@@ -111,25 +120,25 @@ describe('verticalLayout value-label room', () => {
 })
 
 describe('verticalLayout value ticks', () => {
-	const sales = (frameHeight: number, bandAxis: 'thinned' | 'off'): LayoutCase => ({
+	const sales = (frameHeight: number, labeled?: 'y'): LayoutCase => ({
 		...input(frameHeight),
 		tickTarget: 2,
 		zeroBaseline: true,
 		value: { domainValues: [42_000, 118_000, 214_000, 23_000], format: String },
-		bandAxis,
+		labeled,
 	})
 
 	it('keeps the clean step while the ticks keep their gap', () => {
 		// A target from the frame height took a step of 200,000 here, so the axis
 		// ran to 400,000 and the bars filled half the plot.
-		for (const layout of [vertical(sales(129, 'thinned')), vertical(sales(124, 'off'))]) {
+		for (const layout of [vertical(sales(129)), vertical(sales(124, 'y'))]) {
 			expect(layout.valueScale?.ticks).toEqual([0, 100_000, 200_000, 300_000])
 		}
 	})
 
 	it('keeps the least gap between the ticks', () => {
 		for (let frameHeight = 130; frameHeight <= 400; frameHeight += 1) {
-			const layout = vertical(sales(frameHeight, 'thinned'))
+			const layout = vertical(sales(frameHeight))
 
 			expect(tickGap(layout.valueScale)).toBeGreaterThanOrEqual(MIN_TICK_GAP)
 		}
@@ -155,7 +164,7 @@ describe('verticalLayout tick step across widths', () => {
 	 * The tick step of a bar chart with a stacked legend at a frame `width`: the
 	 * docs "Reference lines" example, data from 42 to 71 and rules at 55 and 80.
 	 * The plot height and the policy come from the width the way the frame
-	 * resolves them, so the band row drops where the frame drops it.
+	 * resolves them.
 	 */
 	const stepAt = (width: number) => {
 		const frameHeight = policyPlotHeight(0, width, 16 / 9, { headerLines: 0, legend: true })
@@ -166,7 +175,6 @@ describe('verticalLayout tick step across widths', () => {
 			...input(frameHeight),
 			frameWidth: width,
 			tickTarget: policy.tickTarget,
-			bandAxis: policy.bandAxis,
 			zeroBaseline: true,
 			value: { domainValues: [42, 51, 47, 63, 58, 71, 55, 80], format: String },
 		}).valueScale?.ticks
@@ -181,12 +189,44 @@ describe('verticalLayout tick step across widths', () => {
 		for (let width = 384; width >= 250; width--) steps.push(stepAt(width))
 
 		// A band row that dropped gave its length back to the ticks, so the step
-		// went from 20 to 50 and back to 20 before it went to 50 again.
+		// went from 20 to a wider step and back to 20 before it widened again.
 		for (let index = 1; index < steps.length; index++) {
 			expect(steps[index]).toBeGreaterThanOrEqual(steps[index - 1] as number)
 		}
 
-		expect(new Set(steps)).toEqual(new Set([20, 50]))
+		// The domain stays 0 to 80, so the step thins to every second tick.
+		expect(new Set(steps)).toEqual(new Set([20, 40]))
+	})
+})
+
+describe('verticalLayout ticks in a grown frame', () => {
+	it('keeps the ticks of the height of the policy', () => {
+		// A 3:1 line chart, 365 px wide, that `flex-1` grows from 121.67 px to
+		// 132 px. The server draws the ticks of the ratio box, so the measured
+		// drawing must keep them.
+		const revenue = (frameHeight: number) =>
+			vertical({
+				...input(frameHeight),
+				frameWidth: 365,
+				tickTarget: 2,
+				labeled: 'y',
+				policyHeight: 365 / 3,
+				value: { domainValues: [4877, 4685, 4263, 4761, 4661, 4906], format: String },
+			}).valueScale?.ticks
+
+		const ticks = revenue(365 / 3)
+
+		for (let frameHeight = 122; frameHeight <= 240; frameHeight++) {
+			expect(revenue(frameHeight)).toEqual(ticks)
+		}
+	})
+
+	it('reads the frame where it is shorter than the height of the policy', () => {
+		const layout = vertical({ ...input(140), tickTarget: 2, policyHeight: 400 })
+
+		expect(layout.valueScale?.ticks).toEqual(
+			vertical({ ...input(140), tickTarget: 2 }).valueScale?.ticks,
+		)
 	})
 })
 
@@ -227,6 +267,57 @@ describe('horizontalLayout value bands', () => {
 	})
 })
 
+describe('horizontalLayout value labels', () => {
+	const value = {
+		domainValues: [0, 1_200_000],
+		format: (tick: number) => `$${tick.toLocaleString('en-US')}`,
+	}
+
+	const base: LayoutCase = { ...input(300), tickTarget: 6, value }
+
+	it('keeps the tick target where the labels clear', () => {
+		const layout = horizontal({ ...base, frameWidth: 1200 })
+
+		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(6)
+
+		expect(layout.valueClear).toBe(true)
+	})
+
+	it('takes fewer ticks until the labels clear each other in their row', () => {
+		const wide = horizontal({ ...base, frameWidth: 1200 })
+
+		const layout = horizontal({ ...base, frameWidth: 260 })
+
+		expect(layout.valueTicks.length).toBeLessThan(wide.valueTicks.length)
+
+		expect(layout.valueTicks.length).toBeGreaterThanOrEqual(2)
+
+		expect(rowClears(layout.valueTicks, tickLabelWidth)).toBe(true)
+
+		expect(layout.valueAxisLabels.y).toBe(true)
+
+		expect(layout.valueClear).toBe(true)
+	})
+
+	it('draws no value labels and keeps the ticks where no count clears', () => {
+		const layout = horizontal({ ...base, frameWidth: 120, value: { ...value, title: 'Revenue' } })
+
+		expect(layout.valueTicks.length).toBeGreaterThan(0)
+
+		expect(layout.valueAxisLabels.y).toBe(false)
+
+		expect(layout.valueClear).toBe(false)
+
+		expect(layout.titles).toEqual([])
+	})
+
+	it('gives the value row to the plot where the value axis shows no labels', () => {
+		const layout = horizontal({ ...base, frameWidth: 120, labeled: 'x' })
+
+		expect(layout.plot.y + layout.plot.height).toBe(300)
+	})
+})
+
 describe('band label fit', () => {
 	// Twelve categories down a 200px plot fit twelve 16px slots, but the band
 	// centers spread over the plot less the two edge pads.
@@ -251,146 +342,35 @@ describe('band label fit', () => {
 	})
 })
 
-describe('buildBandTicks tilted labels', () => {
-	it('thins a tilted run by the room each rotated label takes along the axis', () => {
-		// Sixty categories along 740px, about 12px a band. Each tilted label needs
-		// its line box across the slant, about 28px along the axis. Before, every
-		// label tilted, and the run overlapped.
-		const categories = Array.from({ length: 60 }, (_, index) => `Category ${index + 1}`)
+describe('verticalLayout ordered labels at the frame edge', () => {
+	// Wide ordered labels where the value labels drop: the first band center
+	// sits about 20 px from the frame edge.
+	const amounts = Array.from({ length: 24 }, (_, index) => `${(index + 1) * 125},000`)
 
-		const band = bandScale({ count: 60, range: [0, 740] })
-
-		const ticks = buildBandTicks(categories, band, 740, 0, true)
-
-		expect(ticks.length).toBeLessThan(60)
-
-		expect(ticks.every((tick) => tick.rotate !== undefined)).toBe(true)
-
-		const gaps = ticks.slice(1).map((tick, index) => tick.at - (ticks[index]?.at ?? 0))
-
-		expect(Math.min(...gaps)).toBeGreaterThanOrEqual(27)
+	const layout = vertical({
+		...input(400),
+		frameWidth: 240,
+		categories: amounts,
+		bandKind: 'ordered',
+		count: amounts.length,
+		labeled: 'x',
 	})
 
-	it('keeps every tilted label where the bands leave room', () => {
-		const categories = ['January Sales', 'February Sales', 'March Sales', 'April Sales']
-
-		const ticks = buildBandTicks(categories, bandScale({ count: 4, range: [0, 400] }), 400, 0, true)
-
-		expect(ticks).toHaveLength(4)
-	})
-})
-
-describe('verticalLayout tilt', () => {
-	/** A layout input of `categories` along a 600px frame, with the tilt asked for. */
-	const tilted = (categories: string[]): LayoutCase => ({
-		...input(300),
-		frameWidth: 600,
-		categories,
-		count: categories.length,
-		tickLayout: 'rotate',
+	it('anchors a label that would pass the frame edge inward', () => {
+		expect(layout.bandTicks[0]?.anchor).toBe('start')
 	})
 
-	it('keeps short labels flat, where a tilt would keep fewer of them', () => {
-		// Two-letter codes thin flat at about 20px. A tilted label takes about 28px,
-		// so a tilt showed fewer labels and still reserved the taller band.
-		const codes = Array.from({ length: 40 }, (_, index) => `C${index}`.slice(0, 2))
+	it('shows no label that passes the frame at each anchor', () => {
+		const long = vertical({
+			...input(400),
+			frameWidth: 150,
+			categories: ['September 30, 2024 11:59 PM'],
+			bandKind: 'ordered',
+			count: 1,
+			labeled: 'x',
+		})
 
-		const layout = vertical(tilted(codes))
-
-		expect(layout.bandTicks.every((tick) => tick.rotate === undefined)).toBe(true)
-	})
-
-	it('tilts long labels, where a tilt keeps more of them', () => {
-		const names = Array.from({ length: 40 }, (_, index) => `Category number ${index + 1}`)
-
-		const layout = vertical(tilted(names))
-
-		expect(layout.bandTicks.every((tick) => tick.rotate !== undefined)).toBe(true)
-	})
-})
-
-describe('verticalLayout wrap', () => {
-	/** A layout input of `categories` along a 600px frame, with the wrap asked for. */
-	const wrapped = (categories: string[], tickLayout: 'thin' | 'wrap' = 'wrap'): LayoutCase => ({
-		...input(300),
-		frameWidth: 600,
-		categories,
-		count: categories.length,
-		tickLayout,
-	})
-
-	const NAMES = Array.from({ length: 6 }, (_, index) => `Category number ${index + 1}`)
-
-	it('keeps every label, each broken at its spaces to fit its band', () => {
-		const layout = vertical(wrapped(NAMES))
-
-		expect(layout.bandTicks.map((tick) => tick.lines)).toEqual(
-			NAMES.map((name) => ['Category', name.slice('Category '.length)]),
-		)
-
-		expect(layout.bandTicks.every((tick) => tick.rotate === undefined)).toBe(true)
-	})
-
-	it('takes one label row more for each line it adds', () => {
-		const thin = vertical(wrapped(NAMES, 'thin'))
-
-		const wrap = vertical(wrapped(NAMES))
-
-		expect(thin.plot.height - wrap.plot.height).toBe(BAND_LABEL_HEIGHT)
-	})
-
-	it('thins flat when one word is wider than its band', () => {
-		const words = Array.from({ length: 6 }, (_, index) => `Supercalifragilistic ${index}`)
-
-		const thin = vertical(wrapped(words, 'thin'))
-
-		const wrap = vertical(wrapped(words))
-
-		expect(wrap.bandTicks).toEqual(thin.bandTicks)
-
-		expect(wrap.plot).toEqual(thin.plot)
-	})
-
-	it('keeps labels on one line when they fit flat', () => {
-		const layout = vertical(wrapped(['North', 'South', 'East', 'West']))
-
-		expect(layout.bandTicks.map((tick) => tick.lines)).toEqual([
-			undefined,
-			undefined,
-			undefined,
-			undefined,
-		])
-	})
-})
-
-describe('bandLabelRoom', () => {
-	it('gives two centered neighbors their spacing, less the gap', () => {
-		const ticks = [
-			{ at: 100, label: 'A', key: 0 },
-			{ at: 180, label: 'B', key: 1 },
-		]
-
-		expect(bandLabelRoom(ticks, 400)).toBe(80 - GUTTER_GAP)
-	})
-
-	it('keeps a centered label inside the frame', () => {
-		expect(bandLabelRoom([{ at: 60, label: 'A', key: 0 }], 400)).toBe(120)
-
-		expect(bandLabelRoom([{ at: 380, label: 'A', key: 0 }], 400)).toBe(40)
-	})
-
-	it('leaves tilted labels and an empty axis uncut', () => {
-		expect(bandLabelRoom([], 400)).toBe(Number.POSITIVE_INFINITY)
-
-		expect(bandLabelRoom([{ at: 60, label: 'A', key: 0, rotate: -45 }], 400)).toBe(
-			Number.POSITIVE_INFINITY,
-		)
-	})
-})
-
-describe('thinned', () => {
-	it('keeps no index for an empty axis', () => {
-		expect(thinned(0, 400, 20)).toEqual([])
+		expect(long.bandTicks).toEqual([])
 	})
 })
 
@@ -429,11 +409,6 @@ describe('axisTitleAt', () => {
 			y: 108 + X_AXIS_HEIGHT + half,
 			rotate: 0,
 		})
-
-		// A tilted band row is taller, and the title moves past it.
-		expect(axisTitleAt('bottom', 'Month', plot, 300, TICK_ROTATION_HEIGHT).y).toBe(
-			108 + TICK_ROTATION_HEIGHT + half,
-		)
 	})
 })
 
@@ -538,7 +513,7 @@ describe('verticalLayout without axes', () => {
 
 describe('verticalLayout band modes', () => {
 	it('drops the band row and its title, and keeps a floor pad for the zero label', () => {
-		const layout = vertical({ ...input(300), bandAxis: 'off', bandTitle: 'Month' })
+		const layout = vertical({ ...input(300), labeled: 'y', bandTitle: 'Month' })
 
 		expect(layout.bandTicks).toEqual([])
 
@@ -548,15 +523,120 @@ describe('verticalLayout band modes', () => {
 	})
 })
 
-describe('verticalLayout time axis', () => {
-	it('draws calendar ticks in place of the category labels', () => {
-		const times = [0, 1, 2, 3, 4, 5].map((month) => Date.UTC(2026, month, 15))
+describe('one labelled axis', () => {
+	const dual = (labeled?: 'x' | 'y'): LayoutCase => ({
+		...input(240),
+		labeled,
+		oneAxis: labeled !== undefined,
+		value2: { domainValues: [0.2, 0.9], format: String },
+	})
 
-		const layout = vertical({ ...input(300), frameWidth: 600, times, locale: 'en-US' })
+	it('labels each axis where the box has room', () => {
+		const layout = vertical(dual())
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: true })
 
 		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
 
-		expect(layout.bandTicks.some((tick) => /^[a-f]$/.test(tick.label))).toBe(false)
+	it('gives the value gutters to the plot where the band axis keeps the labels', () => {
+		const both = vertical(dual())
+
+		const layout = vertical(dual('x'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
+
+		expect(layout.plot.x).toBe(0)
+
+		expect(layout.plot.width).toBe(400)
+
+		// The ticks stay, so the gridlines stay.
+		expect(layout.valueTicks.map((tick) => tick.label)).toEqual(
+			both.valueTicks.map((tick) => tick.label),
+		)
+
+		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
+
+	it('drops the band row and the secondary labels where the value axis keeps the labels', () => {
+		const both = vertical(dual())
+
+		const layout = vertical(dual('y'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
+
+		expect(layout.bandTicks).toEqual([])
+
+		expect(layout.plot.height).toBeGreaterThan(both.plot.height)
+
+		// The right gutter gives its width to the plot.
+		expect(layout.plot.x + layout.plot.width).toBe(400)
+	})
+
+	it('keeps the secondary labels where the band axis shows no labels by fit', () => {
+		const layout = vertical({ ...dual('y'), oneAxis: false })
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: true })
+
+		expect(layout.bandTicks).toEqual([])
+	})
+
+	it('labels the secondary axis where the primary has no scale', () => {
+		const layout = vertical({ ...dual('y'), value: undefined })
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: true })
+	})
+
+	it('gives the value bands of a horizontal chart to the plot', () => {
+		const both = horizontal(dual())
+
+		const layout = horizontal(dual('x'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: false, y2: false })
+
+		expect(layout.plot.height).toBe(both.plot.height + 2 * X_AXIS_HEIGHT)
+
+		expect(layout.bandTicks.length).toBeGreaterThan(0)
+	})
+
+	it('drops the band gutter of a horizontal chart where the value axis keeps the labels', () => {
+		const layout = horizontal(dual('y'))
+
+		expect(layout.valueAxisLabels).toEqual({ y: true, y2: false })
+
+		expect(layout.plot.x).toBe(0)
+
+		expect(layout.bandTicks).toEqual([])
+	})
+})
+
+describe('verticalLayout time axis', () => {
+	/** A dated case of `months` rows, one each month from January 2026. */
+	const dated = (months: number): LayoutCase => ({
+		...input(300),
+		frameWidth: 600,
+		categories: Array.from({ length: months }, (_, index) => String.fromCharCode(97 + index)),
+		bandKind: 'ordered',
+		count: months,
+		times: Array.from({ length: months }, (_, index) => Date.UTC(2026, index, 15)),
+		locale: 'en-US',
+		timeZone: 'UTC',
+	})
+
+	it('draws calendar ticks in place of the category labels', () => {
+		const layout = vertical(dated(12))
+
+		expect(layout.bandTicks.length).toBeGreaterThan(1)
+
+		expect(layout.bandTicks.some((tick) => /^[a-l]$/.test(tick.label))).toBe(false)
+	})
+
+	it('draws the category labels where one calendar tick falls in the span', () => {
+		// Six months at a target of four ticks take a quarter step, and only
+		// April starts a quarter. One label does not show the order of the axis.
+		const layout = vertical(dated(6))
+
+		expect(layout.bandTicks.map((tick) => tick.label)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
 	})
 
 	it('falls back to the category labels when no row carries a date', () => {
@@ -676,7 +756,7 @@ describe('horizontalLayout gutter and titles', () => {
 	}
 
 	it('frees the gutter, and drops the band title, when the band is off', () => {
-		const layout = horizontal({ ...base, bandAxis: 'off', bandTitle: 'Region' })
+		const layout = horizontal({ ...base, labeled: 'y', bandTitle: 'Region' })
 
 		expect(layout.plot.x).toBe(0)
 
@@ -742,6 +822,7 @@ describe('cartesian layout', () => {
 		zeroBaseline: true,
 		value: { domainValues: [0, 40, 80], format: (value) => String(value) },
 		categories: ['Q1', 'Q2'],
+		bandKind: 'names',
 		count: 2,
 		visibleValues: [{ values: [40, 80], axis: 'y', index: 0 }],
 	}
@@ -781,9 +862,17 @@ describe('cartesian layout', () => {
 	it('sizes the horizontal gutter from the drawn band labels and cuts one past the room', () => {
 		// A drawn label wider than the room comes back cut, and its cut width fills
 		// the room. The gutter then stops at GUTTER_MAX.
+		const width = (label: string) => (label === 'Organic search' ? GUTTER_LABEL_ROOM : 40)
+
+		const fit = (label: string) => (label === 'Organic search' ? 'Organic se…' : label)
+
 		const bandLabel = {
-			width: (label: string) => (label === 'Organic search' ? GUTTER_LABEL_ROOM : 40),
-			fit: (label: string) => (label === 'Organic search' ? 'Organic se…' : label),
+			width,
+			fit,
+			cut: (label: string, room: number) =>
+				width(label) > room
+					? { text: fit(label), width: room }
+					: { text: label, width: width(label) },
 		}
 
 		const layout = horizontal({

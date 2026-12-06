@@ -59,7 +59,7 @@ describe('Card', () => {
 
 		expect(card?.tagName).toBe('A')
 
-		expect(card).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-blue-600')
+		expect(card).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-focus-600')
 	})
 })
 

@@ -15,7 +15,7 @@ export { readDensityStep } from './density-step'
 export { frame, frames, tick } from './frames'
 export { gridCells } from './grid-cells'
 export { sampleDrift, watchReveals, windowBody } from './grid-window'
-export { holdMouse } from './hold-mouse'
+export { type HeldPointer, holdPointer } from './hold-pointer'
 // `axe`/`axePage` are intentionally not re-exported here: this barrel is imported
 // by most test files, and a re-export evaluates ./axe in every one of them,
 // loading axe-core suite-wide. The a11y suites import them directly from './axe'.
@@ -34,3 +34,4 @@ export { setupUser } from './setup-user'
 export { allBySlot, bySlot, getAllSlots, getSlot } from './slot-queries'
 export { stubClipboard } from './stub-clipboard'
 export { stubMatchMedia } from './stub-match-media'
+export { touchMoveCanceled } from './touch-move'

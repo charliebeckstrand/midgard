@@ -22,6 +22,14 @@ export const tint = {
 	 */
 	hover: mode('hover:bg-zinc-950/5', 'dark:hover:bg-white/5'),
 	/**
+	 * `hover` with the disabled guard, for a row that can be disabled and marks
+	 * its focus with a ring. A Tree row takes it.
+	 */
+	hoverEnabled: mode(
+		'not-disabled:not-data-disabled:hover:bg-zinc-950/5',
+		'dark:not-disabled:not-data-disabled:hover:bg-white/5',
+	),
+	/**
 	 * `base` on the `::before` layer, not on the element. Use it where the
 	 * element keeps square corners and a rounded inner layer carries the wash. The
 	 * element state sets the wash, and the layer paints it. The composer gives the

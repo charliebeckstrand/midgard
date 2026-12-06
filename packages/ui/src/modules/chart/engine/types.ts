@@ -285,6 +285,8 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * To fill more room, size the chart itself, such as with `flex-1` in a flex
 	 * column of definite height. The drawing then fills that room. This applies to
 	 * a ratio with no legend, a legend above or below, or a `beside` panel.
+	 * A value axis along the height keeps the ticks of the preferred height in
+	 * that room, so its ticks do not change at the measure.
 	 * In a column of auto height, the ratio still gives the height. Use
 	 * a ratio, not `false`, for a chart in a box of fixed height, such as a
 	 * dashboard tile.
@@ -473,9 +475,10 @@ export type CartesianFrameProps = {
 	 * at their defaults; `false` drops the axis chrome for a bare-marks plot.
 	 * The object form configures each axis under its own key, matching the names a
 	 * series' `axis` binding uses. The category axis is `x`
-	 * (`{ type, format, separator, title, tickLayout }`), and a value axis is `y` or `y2`
+	 * (`{ type, format, separator, title }`), and a value axis is `y` or `y2`
 	 * (`{ min, max, format, title, grid }`). An omitted key keeps that axis's
-	 * defaults, so a chart names only the axes it tunes.
+	 * defaults, so a chart names only the axes it tunes. `priority` names the
+	 * axis that keeps its labels in a frame with no room for the labels of both.
 	 * @defaultValue true
 	 * @see {@link ChartCartesianAxesOptions}
 	 */
@@ -522,6 +525,13 @@ export type CartesianFrameProps = {
 	 * names itself in it as a switch that toggles the rule. A rule that the
 	 * legend names in place of its label (`legend` of the rule, or
 	 * `legend.references`) takes a switch there too, a category rule included.
+	 *
+	 * Where the axes draw and a value axis draws no tick labels, as in a box
+	 * that labels the category axis alone, each value rule on it shows its
+	 * value alone in a standing label, so that the rule reads without the axis.
+	 * Under `labels.references`, the rule shows its usual label. A rule that
+	 * the legend names in place of its label (`legend` of the rule, or
+	 * `legend.references`) takes none.
 	 *
 	 * The keyboard cursor stops on each value rule as it roves the value axis. A
 	 * key that moves the cursor onto a rule speaks its label and its value through

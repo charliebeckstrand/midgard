@@ -26,8 +26,11 @@ A kata takes one of three forms:
 - **A unit that extends a group** (`defineKata({ extends: <group>, … })`), when the kata is a member of a family, such as Input, Listbox, Checkbox, or Dialog.
   The unit gets each slot, axis, and default of the group, and adds its own.
 - **A unit with no group** (`defineKata({ … })`), when the kata has slots or axes that no other kata shares, such as Button.
-- **A sheet** (a plain object), when the kata has no axis: it holds only motion configs or skeleton data, or it is a sheet of class lists that many files read with no call, such as Chart, Map, and Grid.
+- **A sheet** (a plain object), when the kata has no axis.
+  It holds only motion configs or skeleton data, as `current`, `date-time`, `reveal`, `shiny-text`, and `control` do.
+  Or it is a sheet of class lists and inks that many files read with no call, as `chart`, `map`, and `grid` are.
   The kata composes kiso tokens itself.
+  A sheet with a part that changes with a prop is a unit.
 
 The config of a unit is the recipe of its root slot, `base`.
 `slots` holds only the child slots, and a child slot with no axes can be only its classes:
@@ -109,7 +112,8 @@ They keep a look short to read: each value has one name, and each slot reads in 
    Write the class.
 3. **A fragment lives with its readers.**
    A fragment that one kata reads stays in that kata.
-   A fragment that two kata or more read goes in kiso, or in a kumi group when it builds a part.
+   A fragment that two kata or more read goes in kiso, or in a kumi group when it builds a part of a component.
+   A frame, an affix, and a row are such parts.
    Today a density ramp is the exception: `size-scale-boundary.test.ts` keeps each ramp in `dan`.
    A set of sibling axis tokens, such as `x` and `y`, or `direction`, `align`, and `justify`, stays in one file.
    Move all of the set or none of it (#3625).

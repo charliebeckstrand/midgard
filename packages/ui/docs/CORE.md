@@ -48,6 +48,7 @@ Each importer reads the file that declares the helper (CONVENTIONS §9.3).
 |---|---|
 | `densitySteps`, `InnerStep` | `core/density/steps.ts` |
 | `defineScale`, `rampValue`, `Scale`, `ScaleStep` (the size scale engine) | `core/density/scale.ts` |
+| `FOCUS_DEFAULT`, `FOCUS_PRESETS`, `FocusPreset`, `FocusTone`, `focusRootClass`, `focusToneClass`, `FOCUS_ROOT_CLASSES`, `ROOT_FOCUS_HALO_CLASS` (the colors and the classes of the Focus) | `core/focus/root.ts` |
 
 ---
 

@@ -5,7 +5,7 @@ import { type ComponentProps, type KeyboardEvent, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
-import { ActiveIndicatorScope } from '../../primitives/active-indicator/active-indicator'
+import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/tabs'
 import type { AccessibleName } from '../../types/accessible-name'
 import { useTabsContext } from './context'
@@ -59,15 +59,24 @@ function observeTabbableFloor(list: HTMLDivElement) {
 
 /** Props for {@link TabList}. Requires an accessible name (`aria-label` or `aria-labelledby`). */
 export type TabListProps = AccessibleName &
-	Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'>
+	Omit<ComponentProps<'div'>, 'aria-label' | 'aria-labelledby'> & {
+		/**
+		 * Whether the mark of the current tab moves: it travels to the next
+		 * current tab, and dips on a press. Set `false` to paint it at its tab
+		 * with no motion. Under reduced motion, it fades to the next item and
+		 * does not travel. `TabContents` sets the motion of the panels with its
+		 * own `animate`.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
+	}
 
 /**
  * `role="tablist"` container for `<Tab>` children, or a `role="radiogroup"` in a
  * group that picks a value (see {@link Tabs}). Manages roving focus along
- * the resolved `orientation`, and scopes the shared `<ActiveIndicator>`
- * animation. The indicator morphs only along that orientation. A container that
- * moves the list, such as a Dialog that takes its height from the panel, thus
- * does not slide it off the line of the tabs. A MutationObserver keeps at least
+ * the resolved `orientation`, and scopes the `<Mark>` of the
+ * current tab. The mark travels only along that orientation. A MutationObserver keeps at least
  * one tab tabbable as a floor; the single Tab stop itself comes from each
  * `<Tab>`'s roving `tabIndex`. The list of each variant sits in an overflow
  * viewport, so an over-long tab row scrolls in place rather than widening the
@@ -80,6 +89,7 @@ export type TabListProps = AccessibleName &
  * `role="tablist"` element.
  */
 export function TabList({
+	animate = true,
 	className,
 	children,
 	onKeyDown,
@@ -168,12 +178,12 @@ export function TabList({
 	)
 
 	return (
-		// Each tab of a list has the same box across the list, so the marker
-		// morphs only along the list.
-		<ActiveIndicatorScope orientation={orientation}>
+		// Each tab of a list has the same box across the list, so the mark
+		// travels only along the list.
+		<MarkScope orientation={orientation} animate={animate}>
 			<div data-slot="tab-list-scroll" data-scroll-region className={slots.scroll}>
 				{list}
 			</div>
-		</ActiveIndicatorScope>
+		</MarkScope>
 	)
 }

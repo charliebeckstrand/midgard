@@ -9,7 +9,7 @@
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import { dan, hannou, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
 
@@ -86,6 +86,13 @@ export const k = {
 		 * readout on the end edge of the switch.
 		 */
 		text: ['flex min-w-0 grow items-baseline', dan.gap.button],
+		/**
+		 * The rendering of the name of a legend entry. The server cuts a capped
+		 * row from the table of text widths, so each name draws at the fractions
+		 * of a pixel that the font gives, as each chart text does. A button resets
+		 * the rendering of its text, so the name takes the class, not the row.
+		 */
+		exact: exactText,
 		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the
 		 * switch of its entry, and the switch has `aria-pressed="false"` while the
@@ -204,6 +211,17 @@ export const k = {
 	 * an outline in `CanvasText` there.
 	 */
 	track: [sen.forced.outline, 'forced-color-adjust-none forced-colors:outline-[CanvasText]'],
+	/**
+	 * The touch rule of the range legend's track, by its layout (`hannou.drag`).
+	 * A finger scrubs the bar along its axis and pans the page across it. A
+	 * `flat` bar lies horizontal at every width. An `sm` or `lg` bar turns to
+	 * stand vertical from that container breakpoint, and its rule turns with it.
+	 */
+	drag: {
+		flat: hannou.drag.horizontal,
+		sm: hannou.drag.standing.sm,
+		lg: hannou.drag.standing.lg,
+	},
 	/**
 	 * The range legend's hover arrow: foreground ink (via `currentColor`), so the
 	 * class glyph reads over the panel. The track does not adjust its colors, so

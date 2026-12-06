@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
+import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
@@ -9,10 +11,57 @@ const DATA = [
 	{ q: 'Q3', revenue: 24, costs: 18 },
 ]
 
+/** The regions of a chart with a legend that wraps past two rows at each width of the cases. */
+const REGIONS = [
+	'North America',
+	'South America',
+	'Western Europe',
+	'Eastern Europe',
+	'Middle East',
+	'North Africa',
+	'Southern Africa',
+	'Central Asia',
+	'South Asia',
+	'East Asia',
+	'Oceania',
+	'Antarctica',
+]
+
+const REGION_DATA = DATA.map(({ q }, row) =>
+	Object.fromEntries([['q', q], ...REGIONS.map((name, index) => [name, row + index])]),
+)
+
+/** A seat chart whose legend wraps under 384 px, as on the docs page. */
+const SEATS = (
+	<SeatChart
+		aria-label="House seats"
+		groups={[
+			{ seats: 214, color: 'blue', label: 'Democrats' },
+			{ seats: 18, color: 'zinc', label: 'Not called', hollow: true },
+			{ seats: 203, color: 'red', label: 'Republicans' },
+		]}
+	/>
+)
+
+/** A chart whose legend lists each of the {@link REGIONS}. */
+function regionChart(aspectRatio?: '4/1' | false) {
+	return (
+		<BarChart
+			aria-label="Regions"
+			data={REGION_DATA}
+			series={REGIONS.map((name) => ({ xKey: 'q', yKey: name }))}
+			aspectRatio={aspectRatio}
+			className={aspectRatio === false ? 'h-80' : undefined}
+		/>
+	)
+}
+
 /**
  * A chart at the default ratio, with a title and a legend. The ratio box less
  * the header and the legend row gives the plot height, so the chart is spark
- * below 313 px wide by its height, and below 160 px by its width.
+ * below 313 px wide by its height, and below 160 px by its width. The tier
+ * reads the box at the floor of the width on the ladder, so the spark edge
+ * moves up to the next step, 320 px.
  */
 const chart = (
 	<BarChart
@@ -59,9 +108,11 @@ describe('chart first paint tier (real browser)', () => {
 	it.each([
 		{ width: 140, tier: 'spark' },
 		{ width: 280, tier: 'spark' },
+		// Spark by its height at the floor of the width (288 px).
+		{ width: 313, tier: 'spark' },
 		// The two whole widths at the edge: the query and the measure take the same step.
-		{ width: 312, tier: 'spark' },
-		{ width: 313, tier: 'compact' },
+		{ width: 319, tier: 'spark' },
+		{ width: 320, tier: 'compact' },
 		{ width: 330, tier: 'compact' },
 		{ width: 640, tier: 'standard' },
 	])(
@@ -96,4 +147,156 @@ describe('chart first paint tier (real browser)', () => {
 			expect(container.querySelector('style')).toBeNull()
 		},
 	)
+})
+
+/** The height of the stacked legend in `container`, and of its plot. */
+function bandHeights(container: HTMLElement) {
+	return {
+		legend: getSlot(container, 'chart-legend').getBoundingClientRect().height,
+		plot: getSlot(container, 'chart-plot').getBoundingClientRect().height,
+	}
+}
+
+/**
+ * The server has no width, so the tier cannot give the rows of a stacked
+ * legend. Until the first fit, a container query clips the legend to the rows
+ * that the tier gives the width of the chart. The fit then folds the entries
+ * past those rows into the `+N` chip, and neither the legend nor the plot
+ * changes its height.
+ */
+describe('chart first paint legend rows (real browser)', () => {
+	it.each([
+		// Narrower than the compact width: one row.
+		{ name: 'narrow', chart: regionChart(), width: 320, rows: 1 },
+		// The ratio gives a plot too short for a second row.
+		{ name: 'short', chart: regionChart(), width: 400, rows: 1 },
+		{ name: 'wide', chart: regionChart(), width: 640, rows: 2 },
+		{ name: 'flat', chart: regionChart('4/1'), width: 640, rows: 1 },
+		// A free-form frame takes its rows from the width alone. The two whole
+		// widths at the step: the query and the measure take the same step.
+		{ name: 'free-form narrow', chart: regionChart(false), width: 383, rows: 1 },
+		{ name: 'free-form', chart: regionChart(false), width: 384, rows: 2 },
+	])(
+		'paints $rows legend rows of the $name chart at $width px before and after hydration',
+		async ({ chart, width, rows }) => {
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			const before = bandHeights(container)
+
+			const { onRecoverableError, consoleError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			// The fit folds the entries past the rows into the chip.
+			expect(getSlot(container, 'chart-legend-more')).toBeVisible()
+
+			const after = bandHeights(container)
+
+			expect(after.legend).toBeNear(rows * CHART_LEGEND_ROW_HEIGHT, 1)
+
+			expect(before.legend).toBeNear(after.legend, 0.5)
+
+			expect(before.plot).toBeNear(after.plot, 0.5)
+		},
+	)
+})
+
+/** The drawn box of each legend switch and of the `+N` chip in `container`, by its label. */
+function legendPlaces(container: HTMLElement): Map<string, string> {
+	const legend = getSlot(container, 'chart-legend')
+
+	const origin = legend.getBoundingClientRect()
+
+	const places = new Map<string, string>()
+
+	const controls = legend.querySelectorAll<HTMLElement>(
+		'[data-slot="chart-legend-item"], [data-slot="chart-legend-more"]',
+	)
+
+	for (const control of controls) {
+		if (!drawn(control)) continue
+
+		const box = control.getBoundingClientRect()
+
+		const name = control.dataset.slot === 'chart-legend-more' ? '+N' : (control.textContent ?? '')
+
+		places.set(
+			name,
+			[box.x - origin.x, box.y - origin.y, box.width].map((value) => value.toFixed(1)).join(' '),
+		)
+	}
+
+	return places
+}
+
+/**
+ * The server paint cuts a stacked legend where the fit cuts it. The table of
+ * text widths gives the width of each switch, and a container query shows
+ * the switches that fit the rows at the width of the chart, and the `+N` chip.
+ * Hydration then moves no switch.
+ */
+describe('chart first paint legend cut (real browser)', () => {
+	it.for([
+		...[300, 333, 360, 390, 420, 480, 527, 560, 640, 720].map((width) => ({
+			name: 'region',
+			chart: regionChart(),
+			width,
+		})),
+		...[320, 400, 640].map((width) => ({
+			name: 'free-form region',
+			chart: regionChart(false),
+			width,
+		})),
+		...[300, 390, 640].map((width) => ({ name: 'seat', chart: SEATS, width })),
+	])(
+		'places each switch of the $name legend at $width px before and after hydration',
+		async ({ chart, width }, { signal }) => {
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			signal.throwIfAborted()
+
+			const before = legendPlaces(container)
+
+			const { onRecoverableError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(Object.fromEntries(before)).toEqual(Object.fromEntries(legendPlaces(container)))
+		},
+	)
+
+	// With font hinting, as a Linux screen can set, the browser otherwise rounds
+	// each advance to a whole pixel, and the cut does not agree with the fit.
+	it('draws each name at the precision of the font', () => {
+		const container = attach(serverMarkup(regionChart()))
+
+		const names = container.querySelectorAll<HTMLElement>(
+			'[data-slot="chart-legend-item"] span, [data-slot="chart-legend-ghost"] span',
+		)
+
+		// The leaf that holds the text of each name, in each switch and in the ghost.
+		const named = [...names].filter(
+			(span) => span.childElementCount === 0 && REGIONS.includes(span.textContent ?? ''),
+		)
+
+		expect(named).toHaveLength(REGIONS.length * 2)
+
+		for (const span of named) {
+			expect(getComputedStyle(span).textRendering.toLowerCase(), span.textContent ?? '').toBe(
+				'geometricprecision',
+			)
+		}
+	})
 })

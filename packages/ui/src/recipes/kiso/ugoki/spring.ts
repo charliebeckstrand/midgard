@@ -7,7 +7,7 @@
  */
 
 export const spring = {
-	/** Fluid `layoutId` glide: the segment / tab active-indicator slide. */
+	/** Fluid glide: the travel of a `Mark`, and a `layoutId` morph. */
 	slide: { type: 'spring', stiffness: 300, damping: 30 },
 	/** Soft settle onto a value: the progress bar and gauge sweeping to their fill. */
 	settle: { type: 'spring', stiffness: 100, damping: 20 },

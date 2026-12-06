@@ -12,6 +12,7 @@ import {
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
@@ -30,6 +31,26 @@ type DragState = {
 	orientation: Orientation
 }
 
+// The draggable size of a group is its length less the widths of its handles.
+// Only the group's own handles count: a nested group's handles sit inside a
+// panel, whose size already holds them, and on the cross axis they would add a
+// wrong width.
+function measureDragRoom(group: HTMLElement, orientation: Orientation): number {
+	const rect = group.getBoundingClientRect()
+
+	let room = orientation === 'horizontal' ? rect.width : rect.height
+
+	for (const handle of group.querySelectorAll<HTMLElement>(
+		':scope > [data-slot="resizable-handle"]',
+	)) {
+		const box = handle.getBoundingClientRect()
+
+		room -= orientation === 'horizontal' ? box.width : box.height
+	}
+
+	return room
+}
+
 /**
  * How far a drag has moved the handle, as a percentage of the group: positive
  * grows the panel before the handle. In a right-to-left row that panel is on
@@ -45,6 +66,26 @@ function dragDeltaPercent(drag: DragState, event: PointerEvent): number {
 	const sign = horizontal && drag.rtl ? -1 : 1
 
 	return ((pos - drag.startPos) / drag.availableSize) * 100 * sign
+}
+
+/**
+ * The sizes at a move of a drag, before the clamp: the panel before the handle
+ * takes the travel of the drag from the panel after it.
+ *
+ * @internal
+ */
+function dragSizes(drag: DragState, event: PointerEvent): number[] {
+	const delta = dragDeltaPercent(drag, event)
+
+	const left = drag.handleIndex
+
+	const next = [...drag.startSizes]
+
+	next[left] = (drag.startSizes[left] ?? 0) + delta
+
+	next[left + 1] = (drag.startSizes[left + 1] ?? 0) - delta
+
+	return next
 }
 
 /**
@@ -226,7 +267,9 @@ type PanelResize = {
  * Resize engine for {@link ResizableGroup}: normalized panel sizes, the active
  * drag index, and the pointer/keyboard `startDrag`/`resize`/`reset` actions. Sizes are
  * percentages summing to 100; pointer drags attach document listeners and
- * redistribute adjacent panels within their min/max via `clampPair`.
+ * redistribute adjacent panels within their min/max via `clampPair`. A mouse
+ * drags from its press, and a finger or a pen from the move that
+ * `createAxisGate` reads as a drag.
  *
  * @internal
  */
@@ -355,24 +398,7 @@ export function useResizablePanel({
 
 		event.preventDefault()
 
-		const rect = group.getBoundingClientRect()
-
-		const totalSize = orientation === 'horizontal' ? rect.width : rect.height
-
-		// Handle widths don't count toward the draggable size. Only this group's own
-		// handles count: a nested group's handles sit inside a panel, whose size
-		// already holds them, and on the cross axis they would add a wrong width.
-		let handleWidth = 0
-
-		for (const handle of group.querySelectorAll<HTMLElement>(
-			':scope > [data-slot="resizable-handle"]',
-		)) {
-			const box = handle.getBoundingClientRect()
-
-			handleWidth += orientation === 'horizontal' ? box.width : box.height
-		}
-
-		const availableSize = totalSize - handleWidth
+		const availableSize = measureDragRoom(group, orientation)
 
 		if (availableSize <= 0) {
 			press.release()
@@ -380,11 +406,9 @@ export function useResizablePanel({
 			return
 		}
 
-		// Capture holds the handle as the pointer target for the whole drag, so
-		// the panel content under the pointer shows no hover. `useDragCursor`
-		// holds the resize cursor. The browser releases the capture on pointerup
-		// and pointercancel.
-		event.currentTarget.setPointerCapture(event.pointerId)
+		const target = event.currentTarget
+
+		const { pointerId } = event
 
 		const startPos = orientation === 'horizontal' ? event.clientX : event.clientY
 
@@ -397,9 +421,39 @@ export function useResizablePanel({
 			orientation,
 		}
 
-		setDragging(handleIndex)
+		// A finger or a pen starts the drag only when it moves along the axis of the
+		// group (`createAxisGate`), so a swipe along the other axis scrolls the page.
+		// A mouse starts it with the press.
+		const gate = createAxisGate(event, orientation)
 
-		reportResizeStart(handleIndex)
+		let started = false
+
+		// Capture holds the handle as the pointer target for the whole drag, so
+		// the panel content under the pointer shows no hover. `useDragCursor`
+		// holds the resize cursor. The browser releases the capture on pointerup
+		// and pointercancel.
+		const begin = () => {
+			started = true
+
+			target.setPointerCapture(pointerId)
+
+			setDragging(handleIndex)
+
+			reportResizeStart(handleIndex)
+		}
+
+		// Whether the press drags at this move. A press that waits starts the drag
+		// at its first move along the axis, and the pan of a finger ends the press.
+		const drags = (event: PointerEvent) => {
+			if (started) return true
+
+			const intent = gate.read({ x: event.clientX, y: event.clientY })
+
+			if (intent === 'drag') begin()
+			else if (intent === 'pan') onUp()
+
+			return started
+		}
 
 		// Pointermove can outpace the frame rate (coalesced move bursts), and each
 		// event would otherwise commit React state + fire onSizesChange, forcing a
@@ -431,27 +485,21 @@ export function useResizablePanel({
 				return
 			}
 
+			// A press that is still a tap moves nothing, and a press that pans the
+			// page is not a drag.
+			if (!drags(event)) return
+
 			const pos = drag.orientation === 'horizontal' ? event.clientX : event.clientY
 
 			if (Math.abs(pos - drag.startPos) > TOUCH_TAP_THRESHOLD) draggedRef.current = true
 
-			const deltaPercent = dragDeltaPercent(drag, event)
-
-			const leftIndex = drag.handleIndex
-			const rightIndex = drag.handleIndex + 1
-
-			const next = [...drag.startSizes]
-
-			next[leftIndex] = (drag.startSizes[leftIndex] ?? 0) + deltaPercent
-			next[rightIndex] = (drag.startSizes[rightIndex] ?? 0) - deltaPercent
-
-			pending = clampPair(next, leftIndex, constraints)
+			pending = clampPair(dragSizes(drag, event), drag.handleIndex, constraints)
 
 			if (frame === null) frame = requestAnimationFrame(commitPending)
 		}
 
 		const onUp = () => {
-			setDragging(null)
+			if (started) setDragging(null)
 
 			// Flush the final position synchronously so the last move isn't dropped
 			// when the pointer lifts before the pending frame runs.
@@ -475,9 +523,9 @@ export function useResizablePanel({
 			 * pointerup cannot re-enter. Clearing `cleanupRef` disarms the unmount exit,
 			 * so a consumer starting a fresh drag from inside this
 			 * callback gets a clean one. The flush above has already delivered the settled sizes
-			 * through `onSizesChange`.
+			 * through `onSizesChange`. A press that did not start a drag ends none.
 			 */
-			reportResizeEnd(handleIndex)
+			if (started) reportResizeEnd(handleIndex)
 		}
 
 		// One controller for the drag's whole listener set: `onUp` and the
@@ -514,10 +562,12 @@ export function useResizablePanel({
 
 			press.release()
 
-			// The unmount exit closes the bracket too. `onUp` clears
-			// `cleanupRef` before it reports, so a normal lift never reaches here.
-			reportResizeEnd(handleIndex)
+			// The unmount exit closes the bracket of a drag that started too. `onUp`
+			// clears `cleanupRef` before it reports, so a normal lift never reaches here.
+			if (started) reportResizeEnd(handleIndex)
 		}
+
+		if (gate.read(gate.origin) === 'drag') begin()
 	})
 
 	// Clean up document listeners on unmount.

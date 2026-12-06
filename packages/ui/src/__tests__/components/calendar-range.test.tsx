@@ -46,6 +46,14 @@ describe('CalendarRange', () => {
 		expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true')
 	})
 
+	it('gives no mark to its endpoints, which keep their own fill', () => {
+		const { container } = renderUI(
+			<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />,
+		)
+
+		expect(container.querySelector('[data-slot="mark"]')).toBeNull()
+	})
+
 	it('selects the cells inside the range and paints them with a soft background', () => {
 		renderUI(<CalendarRange rangeStart={d(2024, 3, 5)} rangeEnd={d(2024, 3, 10)} />)
 

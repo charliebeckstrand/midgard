@@ -4,8 +4,7 @@ import type { Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
-import { useActiveIndicatorRadius } from '../../primitives/active-indicator/use-active-indicator-radius'
+import { Mark } from '../../primitives/mark'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
 import { TouchTarget } from '../../primitives/touch'
 import { HeadlessProvider } from '../../providers/headless'
@@ -76,9 +75,6 @@ export function SidebarItem({
 		indicator: { ref: indicatorRef, tapHandlers },
 		handleClick,
 	} = useNavItem({ current, value, href: props.href, match, closeOnClick, onClick })
-
-	// The marker takes the radius of the item at each step.
-	const radius = useActiveIndicatorRadius(size)
 
 	// Inside a SidebarList the wrapper is an <li>; standalone it is a <div>. The
 	// wrapper holds the affix slots, which can hold flow content.
@@ -172,13 +168,9 @@ export function SidebarItem({
 				</div>
 			)}
 			{isCurrent && (
-				// A current affixed row re-draws its focus ring on the active indicator,
+				// A current affixed row re-draws its focus ring on the mark,
 				// the topmost full-row surface; a plain row keeps the default.
-				<ActiveIndicator
-					ref={indicatorRef}
-					className={cn(radius.className, slots.indicator)}
-					style={radius.style}
-				/>
+				<Mark ref={indicatorRef} className={slots.indicator} />
 			)}
 		</PolymorphicStatic>
 	)

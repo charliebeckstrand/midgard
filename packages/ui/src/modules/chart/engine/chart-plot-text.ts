@@ -57,6 +57,8 @@ export type PlotTextFrame = ChartReferenceFrame &
 		| 'callouts'
 		| 'listedReferences'
 		| 'hidden'
+		| 'axes'
+		| 'valueAxisLabels'
 	>
 
 /**
@@ -175,8 +177,9 @@ export function annotationFrame(
  * past the drawn edges of `marks.focusPoints`, and then the standing
  * reference labels, which keep off the badges. The point labels place last,
  * and drop where they meet a callout or a reference label. The spark tier
- * draws no label, so it places none, and a category rule stands its label
- * without the `labels.references` switch.
+ * draws no label, so it places none. Without the `labels.references` switch,
+ * a category rule stands its label, and a value rule on a value axis that
+ * draws no tick labels stands its value.
  *
  * @param labels - The `labels` prop of the chart.
  * @internal
@@ -226,6 +229,11 @@ export function plotText(
 			categories: !spark,
 			withValue: (references ?? REFERENCE_LABEL_DEFAULTS).value,
 			listed: frame.listedReferences,
+			// A value axis that draws no tick labels, where the axes draw.
+			bare: {
+				y: frame.axes && !spark && !frame.valueAxisLabels.y,
+				y2: frame.axes && !spark && !frame.valueAxisLabels.y2,
+			},
 		},
 		called,
 	)

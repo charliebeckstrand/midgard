@@ -4,18 +4,20 @@ import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
 	AXIS_TITLE_HEIGHT,
 	AXIS_TITLE_WIDTH,
-	BAND_ROW_HEIGHT,
 	CHART_FIGURE_GAP,
 	CHART_HEADER_LINE_GAP,
 	CHART_HEADER_LINE_HEIGHT,
+	CHART_LADDER,
 	CHART_LEGEND_ROW_HEIGHT,
 	COMPACT_HEIGHT,
 	COMPACT_WIDTH,
 	chartChromeReserve,
 	chartPolicy,
 	EXPANDED_WIDTH,
-	findSparkWidth,
+	findStepWidth,
 	headerLineCount,
+	LADDER_STRIDE,
+	ladderFloor,
 	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
 	policyPlotHeight,
@@ -76,42 +78,6 @@ describe('chartPolicy tier', () => {
 
 		// A fill frame never sparks by height.
 		expect(chartPolicy(0, SPARK_HEIGHT - 1, true).tier).toBe('compact')
-	})
-})
-
-describe('chartPolicy band axis', () => {
-	it('thins labels in a wide box and in a compact-width one', () => {
-		expect(chartPolicy(COMPACT_WIDTH, 300).bandAxis).toBe('thinned')
-
-		expect(chartPolicy(COMPACT_WIDTH - 1, 300).bandAxis).toBe('thinned')
-	})
-
-	it('drops the band row below the band-row height even while the gutter stays', () => {
-		// A short, wide banner: band row gone, value gutter kept; the two bind to
-		// different dimensions, so a single breakpoint could not say both.
-		const policy = chartPolicy(800, BAND_ROW_HEIGHT - 1)
-
-		expect(policy.bandAxis).toBe('off')
-
-		expect(policy.tier).toBe('compact')
-
-		expect(policy.tickTarget).toBeGreaterThan(0)
-	})
-
-	it('keeps the band labels of a short horizontal chart, whose width pays for them', () => {
-		// The labels of a horizontal chart sit in a column at the start, so the
-		// short frame that drops a vertical band row keeps them.
-		expect(chartPolicy(800, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe('thinned')
-
-		expect(chartPolicy(COMPACT_WIDTH - 1, BAND_ROW_HEIGHT - 1, false, 'horizontal').bandAxis).toBe(
-			'thinned',
-		)
-	})
-
-	it('drops the band at spark', () => {
-		expect(chartPolicy(SPARK_WIDTH - 1, 300).bandAxis).toBe('off')
-
-		expect(chartPolicy(SPARK_WIDTH - 1, 300, false, 'horizontal').bandAxis).toBe('off')
 	})
 })
 
@@ -240,10 +206,8 @@ describe('chartPolicy fill frame', () => {
 
 	it('keeps the plot-internal anatomy height-responsive', () => {
 		// Nothing inside the plot box can reflow it (the SVG is out of flow) so
-		// the band row, tick target, and tier label still read the measured height.
-		const short = chartPolicy(800, BAND_ROW_HEIGHT - 1, true)
-
-		expect(short.bandAxis).toBe('off')
+		// the tick target and the tier still read the measured height.
+		const short = chartPolicy(800, SPARK_HEIGHT + 1, true)
 
 		expect(short.tickTarget).toBe(MIN_TICK_TARGET)
 
@@ -381,15 +345,15 @@ describe('policyPlotHeight', () => {
 	})
 })
 
-describe('findSparkWidth', () => {
+describe('findStepWidth', () => {
 	it('gives the least whole width that is not spark', () => {
-		expect(findSparkWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
+		expect(findStepWidth((width) => width < SPARK_WIDTH)).toBe(SPARK_WIDTH)
 
-		expect(findSparkWidth((width) => width < 312.9)).toBe(313)
+		expect(findStepWidth((width) => width < 312.9)).toBe(313)
 	})
 
 	it('gives undefined when each width is spark', () => {
-		expect(findSparkWidth(() => true)).toBeUndefined()
+		expect(findStepWidth(() => true)).toBeUndefined()
 	})
 
 	it('agrees with the policy of a ratio box with chrome', () => {
@@ -400,10 +364,38 @@ describe('findSparkWidth', () => {
 		const spark = (width: number) =>
 			chartPolicy(width, policyPlotHeight(0, width, ratio, chrome)).tier === 'spark'
 
-		const sparkWidth = findSparkWidth(spark)
+		const sparkWidth = findStepWidth(spark)
 
 		expect(sparkWidth).toBe(Math.ceil((SPARK_HEIGHT + chartChromeReserve(chrome)) * ratio))
 
 		expect(spark((sparkWidth ?? 0) - 1)).toBe(true)
+	})
+})
+
+describe('ladderFloor', () => {
+	it('gives the widest step that is not wider than the width', () => {
+		for (const step of CHART_LADDER) {
+			expect(ladderFloor(step)).toBe(step)
+
+			expect(ladderFloor(step + 0.5)).toBe(step)
+		}
+
+		expect(ladderFloor(383)).toBe(320)
+	})
+
+	it('keeps a width under the first step as it is', () => {
+		expect(ladderFloor(SPARK_WIDTH - 1)).toBe(SPARK_WIDTH - 1)
+	})
+
+	it('continues the steps past the last step of the ladder', () => {
+		const top = CHART_LADDER[CHART_LADDER.length - 1] ?? 0
+
+		expect(ladderFloor(top + LADDER_STRIDE - 1)).toBe(top)
+
+		expect(ladderFloor(top + LADDER_STRIDE)).toBe(top + LADDER_STRIDE)
+
+		expect(ladderFloor(1920)).toBe(1920)
+
+		expect(ladderFloor(1919)).toBe(1792)
 	})
 })

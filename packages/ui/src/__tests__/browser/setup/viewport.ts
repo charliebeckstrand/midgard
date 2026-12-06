@@ -35,8 +35,9 @@ addEventListener('resize', () => {
  * The reset of the width at the end of a file sends `resize` before the next
  * file starts, so the event has come at the first wait of that file. A case
  * that renders and presses at once then presses inside the 250ms, and its
- * marker moves with no morph. `active-indicator-moving-list` failed on CI in
- * this way, as the first file of its page after `lightbox-corners`.
+ * layout node moves with no morph. A morph case failed on CI in this way, as
+ * the first file of its page after `lightbox-corners`.
+ * `motion/viewport-settle.test.tsx` holds this wait.
  *
  * The wait holds only when the page runs one file at a time
  * (`fileParallelism` in `vitest.browser.config.ts`). A file that runs beside

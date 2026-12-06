@@ -1,12 +1,14 @@
 # Review
 
 This file is the one rule set of a review of a change.
-The review before a pull request opens (CLAUDE.md §3.10) and the `Claude review` workflow both use it.
+The [`reviewer`](agents/reviewer.md) agent applies it.
+The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens ([`workflow`](skills/workflow/SKILL.md) §5), and the `Claude review` workflow reviews each pull request.
 The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change this file for its own review.
+A `pull_request` run reads the workflow file of the pull request, so a pull request that changes the workflow can change its own review.
 
 ## 1. Inputs
 
-1.1 Read CLAUDE.md and STE.md.
+1.1 Read CLAUDE.md, STE.md, the [`workflow`](skills/workflow/SKILL.md) skill, and the [`rubric`](skills/rubric/SKILL.md) skill.
 
 1.2 CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers.
 Read each rule file whose paths match a file that the diff changes.
@@ -23,23 +25,49 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 - a bug, a wrong result, or an edge case that fails;
 - a security problem;
 - a regression;
-- a changed behavior with no test that fails without the change (CLAUDE.md §3.4);
-- a break of a rule in CLAUDE.md, STE.md, or a rule file of 1.2;
+- a changed behavior with no test that fails without the change (`workflow` §1.1);
+- a break of a rule in CLAUDE.md, STE.md, the `workflow` skill, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
-2.2 Give each finding the concrete input or state that fails.
+2.2 Give each finding the file, the concrete input or state that fails, and the wrong result (`rubric` §1).
+Quote the written rule when one applies (`rubric` §2.1).
 
-2.3 Do not report what Biome, the type check, or Knip catches.
+2.3 Do not report an item of `rubric` §2.3 or §2.4.
 Do not restate the diff, and do not praise.
 
 2.4 Challenge each finding before you report it (CLAUDE.md §1.5).
 Drop a finding that is only a different way to write the same code.
 Also drop a finding that you cannot support from the code.
 
+2.5 A behavior claim cites the `path:line` of the code that does it, not an inference from a name.
+
+2.6 Give each finding one of two severities:
+
+| Severity | Findings |
+|---|---|
+| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md, of the `workflow` skill, or of a rule file, except a break that `rubric` §6.3 lists. |
+| Nit | Each other finding that §2.1 permits. Examples are a break of STE.md, a stray from the scale, and a description that does not agree with the diff. |
+
+2.7 Give each finding the kind of `rubric` §6.
+Put the Important findings first, in the order of `rubric` §7.
+
+2.8 Report at most three Nits in a review.
+Report each Important finding.
+
+2.9 Always check these items:
+
+- Each changed behavior has a test that fails without the change (`workflow` §1.1).
+- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`workflow` §2.1).
+- No sentence in Markdown, TSDoc, or a comment is false after the change (`workflow` §2.2).
+- The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
+- The title and the description agree with the diff.
+
 ## 3. The review section of the description
 
 3.1 The description of a pull request ends with a `## Review` section.
-The author writes it after the review of CLAUDE.md §3.10.
+The `review` skill writes it from the record of its rounds (`workflow` §5).
+When the change has no behavior, the author can skip the skill (`workflow` §5.1).
+Then the author writes the section, and its `Not verified` part names the skip and its reason.
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
@@ -49,7 +77,7 @@ A part with no item holds the word "None".
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do (CLAUDE.md §3.4). Examples are a browser check, a full suite, and an input that the author could not make. |
+| Not verified | A check that the author did not do (CLAUDE.md §1.6). Examples are a browser check, a full suite, and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
 Then it uses the section to extend its review.
@@ -61,4 +89,5 @@ It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
-A description with no `## Review` section breaks CLAUDE.md §3.10, so it is a finding (§2.1).
+A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
+A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.1, so it is a finding.

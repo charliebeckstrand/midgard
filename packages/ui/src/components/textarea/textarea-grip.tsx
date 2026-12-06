@@ -1,11 +1,9 @@
 'use client'
 
-import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react'
-import { holdDragCursor } from '../../hooks/use-drag-cursor'
+import { type RefObject, useRef } from 'react'
 import { HeadlessShell } from '../../primitives/headless/headless-shell'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
 
 /** Props for {@link TextareaGrip}. @internal */
 type TextareaGripProps = {
@@ -14,6 +12,11 @@ type TextareaGripProps = {
 	/** The axis of the drag: `vertical` sets the height, and `horizontal` sets the width. */
 	axis: Orientation
 	className: string
+}
+
+/** Sets the inline height or width of the field, in px, not below 0. */
+function resizeField(textarea: HTMLTextAreaElement, vertical: boolean, size: number) {
+	textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size)}px`
 }
 
 /**
@@ -25,96 +28,66 @@ type TextareaGripProps = {
  * shows this grip only where the primary pointer is coarse, and there it
  * removes the native grip. The `min-height` of the field still applies.
  *
+ * The press is the press of a one-axis drag ({@link useTouchAxis}). A finger
+ * drags the grip only when it moves along the axis of the grip past the slop of
+ * a tap. A swipe along the other axis scrolls the page, and a tap moves
+ * nothing.
+ *
  * The grip is `aria-hidden`, because it is a pointer target only, as the
  * native grip is. Under headless context, it does not render.
  *
  * @internal
  */
 export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
-	// The pointer that drives the drag. A palm that touches the grip mid-drag
-	// does not start a second drag.
-	const [press] = useState(createPressOwner)
+	const vertical = axis === 'vertical'
 
-	// Ends the live drag. A grip that unmounts mid-drag ends it through this ref.
-	const live = useRef<AbortController | null>(null)
+	// Where the drag started, the size of the field then, and the sign of its travel.
+	const grab = useRef({ at: { x: 0, y: 0 }, size: 0, sign: 1 })
 
-	useEffect(
-		() => () => {
-			live.current?.abort()
-
-			press.release()
-		},
-		[press],
-	)
-
-	const onPointerDown = (event: PointerEvent<HTMLSpanElement>) => {
-		const textarea = field.current
-
-		if (!textarea || !press.claim(event)) return
-
-		holdTextSelection(event)
-
-		event.preventDefault()
-
-		const grip = event.currentTarget
-
-		const vertical = axis === 'vertical'
-
-		// The end edge of a right-to-left field is its left edge, so a travel to the
-		// left widens the field.
-		const sign = vertical || getComputedStyle(textarea).direction !== 'rtl' ? 1 : -1
-
-		const origin = vertical ? event.clientY : event.clientX
-
-		// The preflight gives the field `border-box`, so the inline size is the
-		// border box, as the offset size is.
-		const size = vertical ? textarea.offsetHeight : textarea.offsetWidth
-
-		grip.setPointerCapture(event.pointerId)
-
+	const { ref: holdRef, ...press } = useTouchAxis({
+		orientation: axis,
+		disabled: false,
 		// The resize cursor stays on the page for the whole drag, as the cursor of
 		// the native grip does.
-		const releaseCursor = holdDragCursor(vertical ? 'ns-resize' : 'ew-resize')
+		cursor: vertical ? 'ns-resize' : 'ew-resize',
+		onStart: (point, start) => {
+			const textarea = field.current
 
-		const listening = new AbortController()
+			// A tap moves nothing.
+			if (!textarea || start === 'tap') return false
 
-		listening.signal.addEventListener('abort', releaseCursor)
+			grab.current = {
+				at: point,
+				// The preflight gives the field `border-box`, so the inline size is the
+				// border box, as the offset size is.
+				size: vertical ? textarea.offsetHeight : textarea.offsetWidth,
+				// The end edge of a right-to-left field is its left edge, so a travel to
+				// the left widens the field.
+				sign: vertical || getComputedStyle(textarea).direction !== 'rtl' ? 1 : -1,
+			}
 
-		live.current = listening
+			return true
+		},
+		onMove: (point) => {
+			const textarea = field.current
 
-		const move = (moveEvent: globalThis.PointerEvent) => {
-			if (!press.owns(moveEvent)) return
+			if (!textarea) return
 
-			const travel = sign * ((vertical ? moveEvent.clientY : moveEvent.clientX) - origin)
+			const { at, size, sign } = grab.current
 
-			textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size + travel)}px`
-		}
+			const travel = sign * (vertical ? point.y - at.y : point.x - at.x)
 
-		const end = (endEvent: globalThis.PointerEvent) => {
-			if (!press.owns(endEvent)) return
-
-			listening.abort()
-
-			live.current = null
-
-			press.release()
-		}
-
-		const { signal } = listening
-
-		grip.addEventListener('pointermove', move, { signal })
-
-		grip.addEventListener('pointerup', end, { signal })
-
-		grip.addEventListener('pointercancel', end, { signal })
-	}
+			resizeField(textarea, vertical, size + travel)
+		},
+	})
 
 	return (
 		<HeadlessShell
+			ref={holdRef}
+			{...press}
 			data-slot="textarea-grip"
 			aria-hidden="true"
 			className={className}
-			onPointerDown={onPointerDown}
 		/>
 	)
 }

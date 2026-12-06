@@ -129,6 +129,27 @@ describe('Calendar', () => {
 		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-multiselectable')
 	})
 
+	it('puts the mark on the selected day only', () => {
+		const { container } = renderUI(<Calendar defaultValue={new Date(2025, 5, 15)} />)
+
+		const marks = container.querySelectorAll('[data-slot="mark"]')
+
+		expect(marks).toHaveLength(1)
+
+		expect(marks[0]?.closest('[data-date]')).toHaveAttribute('data-date', '2025-06-15')
+	})
+
+	it('gives no mark to a selected day that getDayProps styles with a class', () => {
+		const { container } = renderUI(
+			<Calendar
+				defaultValue={new Date(2025, 5, 15)}
+				getDayProps={({ selected }) => (selected ? { className: 'rounded-full' } : {})}
+			/>,
+		)
+
+		expect(container.querySelector('[data-slot="mark"]')).toBeNull()
+	})
+
 	it('steps one month for each handle call in one event', () => {
 		const ref = createRef<CalendarHandle>()
 
@@ -256,10 +277,10 @@ describe('Calendar', () => {
 		renderUI(<Calendar defaultValue={defaultValue} active={{ zone: 'header', index: 1 }} />)
 
 		// index 1 is the center picker trigger; `k.day.active` (focus.virtual)
-		// paints its `outline-blue-600` ring. index 0 (Previous month) must stay bare.
-		expect(screen.getByRole('button', { name: /June 2025/ })).toHaveClass('outline-blue-600')
+		// paints its `outline-focus-600` ring. index 0 (Previous month) must stay bare.
+		expect(screen.getByRole('button', { name: /June 2025/ })).toHaveClass('outline-focus-600')
 
-		expect(screen.getByLabelText('Previous month')).not.toHaveClass('outline-blue-600')
+		expect(screen.getByLabelText('Previous month')).not.toHaveClass('outline-focus-600')
 	})
 
 	it('forwards day rendering through getDayProps to customize variants', () => {
@@ -290,7 +311,7 @@ describe('Calendar', () => {
 		const cell = selectedDay()
 
 		// The active ring paints, and the red solid fill holds under it.
-		expect(cell).toHaveClass('outline-blue-600')
+		expect(cell).toHaveClass('outline-focus-600')
 
 		expect(cell).toHaveClass('bg-red-600')
 

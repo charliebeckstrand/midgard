@@ -12,7 +12,7 @@ The `test:workspace` task of `shared` reads the apps, the packages, and the file
 CI keeps the Turbo cache in the cache of GitHub Actions (`.github/actions/turbo-cache`).
 
 The `gate` job runs Biome on the whole repository, then the type check and Knip of each package.
-The `compiler` job runs `test:compiler` in two shards.
+The `compiler` job runs `test:compiler` in shards.
 CI runs each test suite.
 
 The `bench` jobs run the jsdom and the browser benchmarks for one sample (`bench:smoke` and `bench:browser:smoke`).
@@ -21,7 +21,7 @@ Their figures are not measurements.
 No CI job runs `docs:bench`.
 
 The `test` jobs and the `browser` jobs measure the coverage of each shard.
-The `coverage` job merges the six reports into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`).
+The `coverage` job merges the report of each shard into one Cobertura report (`packages/ui/scripts/coverage/merge.ts`).
 A line is thus covered when a test of either suite runs it.
 The browser suite measures coverage only when `COVERAGE` is set.
 The block coverage of Chromium makes its heavy cases about three times slower, so its budgets scale by 3 under coverage.
@@ -39,7 +39,7 @@ The tag of that image is a literal in `ci.yml` and `density-stress.yml`.
 `playwright-image-boundary.test.ts` fails when the tag is not the version of Playwright that `ui` pins.
 A regex manager in `renovate.json` moves the tag with the package.
 
-The `docs` job runs `test:docs-build` on the docs build, in three shards.
+The `docs` job runs `test:docs-build` on the docs build, in shards.
 It fails when a prerendered page of the docs app reports a hydration error (`hydration.test.ts`).
 It also fails when a page whose HTML names a removed chunk does not reload one time and hydrate.
 It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab.
@@ -69,6 +69,7 @@ The coverage is a report, so the check does not wait for the merge and the uploa
 The two jobs continue on an error, so a fault in them cannot stop a deploy either.
 A merge requires `ci-ok` and the `commitlint` check of the `PR title` workflow (`pr-title.yml`).
 Thus a new CI job goes in the `needs` of `ci-ok`.
+The ruleset of `main` does not require a branch that is up to date with its base (`strict_required_status_checks_policy` is false).
 
 ## Other workflows
 
@@ -94,17 +95,18 @@ A comment of a collaborator that starts with `@claude review` also starts a revi
 A pull request from a fork gets no review, and the job passes with a notice.
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
-It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the review before a pull request opens ([`CLAUDE.md`](../../CLAUDE.md) §3.10) follows the same rules.
+It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
 
 ## Behaviors that surprise
 
 - A re-run of a job uses the commit and the workflow file of the first run.
   A fix to a workflow takes effect only in a new run.
-- A `pull_request_target` run reads the workflow file from the base branch, so a change to such a workflow takes effect only after it merges (#4589).
 - GitHub starts no `pull_request` run while a pull request has a merge conflict.
-  A `pull_request_target` run starts also then (#4589).
-- The token exchange of the Claude GitHub app refuses the OIDC token of a `pull_request_target` run.
-  Thus the review gives the job token to the action (#4592).
+  Thus a pull request that opens with a conflict gets no review until a comment starts one.
+- From 2026-12-02, GitHub blocks `pull_request_target` in a public repository ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2)).
+  A blocked run ends with `startup_failure` and no job (run 47171164303).
+- A `pull_request` run reads the workflow file of the pull request, so a pull request that changes `claude-review.yml` gets a review from its own version.
+  An `issue_comment` run reads the workflow file from the default branch, so an `@claude review` comment on the same pull request uses the version on `main`.
 - A comment that the job token writes starts no workflow run (#4592).
 
 ---

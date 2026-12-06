@@ -98,28 +98,30 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 						onKeyDown={handleKeyDown}
 						className={k().search.field}
 					/>
-					{/* The live region is always in the tree, so the first change of its text is spoken. */}
-					<span data-slot="pdf-viewer-search-status" {...status}>
-						{query === '' ? null : statusText}
-					</span>
-					<IconButton
-						variant="plain"
-						lockable={false}
-						tooltip
-						aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
-						icon={<Glyph icon={ChevronUp} />}
-						disabled={noMatch}
-						onClick={previous}
-					/>
-					<IconButton
-						variant="plain"
-						lockable={false}
-						tooltip
-						aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
-						icon={<Glyph icon={ChevronDown} />}
-						disabled={noMatch}
-						onClick={next}
-					/>
+					<div className={k().search.steps}>
+						{/* The live region is always in the tree, so the first change of its text is spoken. */}
+						<span data-slot="pdf-viewer-search-status" {...status}>
+							{query === '' ? null : statusText}
+						</span>
+						<IconButton
+							variant="plain"
+							lockable={false}
+							tooltip
+							aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
+							icon={<Glyph icon={ChevronUp} />}
+							disabled={noMatch}
+							onClick={previous}
+						/>
+						<IconButton
+							variant="plain"
+							lockable={false}
+							tooltip
+							aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
+							icon={<Glyph icon={ChevronDown} />}
+							disabled={noMatch}
+							onClick={next}
+						/>
+					</div>
 				</div>
 			</PopoverContent>
 		</Popover>

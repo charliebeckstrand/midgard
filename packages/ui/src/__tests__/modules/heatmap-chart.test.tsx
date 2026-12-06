@@ -1,5 +1,6 @@
 import { describe, expect, vi } from 'vitest'
 import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart'
+import { GUTTER_GAP } from '../../modules/chart/engine/chart-constants'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { textExtent } from '../../utilities/text-extent'
@@ -434,8 +435,8 @@ describe('HeatmapChart', () => {
 		// The widest label starts at the frame edge.
 		const widest = Math.max(...['Mon', 'Tue'].map((day) => textExtent(day, 'sm')?.width ?? 0))
 
-		// The gutter rounds up to a whole pixel.
-		expect(x).toBe(Math.ceil(widest))
+		// The coordinates round to a thousandth of a px.
+		expect(x).toBeNear(widest, 0.001)
 	})
 
 	it('cuts a row label past the gutter with an ellipsis and keeps it whole in the table', () => {
@@ -611,7 +612,7 @@ describe('HeatmapChart', () => {
 })
 
 describe('HeatmapChart cell clicks', () => {
-	// A heatmap cell is named by a pair of band labels and not by one id, so it
+	// A heatmap cell is named by a pair of keys and not by one id, so it
 	// reports its own identity rather than the `(id, index)` a map region does.
 	it('mounts the hit layer for a cell-click report alone', () => {
 		const onCellClick = vi.fn()
@@ -634,7 +635,7 @@ describe('HeatmapChart cell clicks', () => {
 		expect(hit?.getAttribute('class')).toContain('cursor-pointer')
 	})
 
-	it('reports the clicked cell by its two band labels and its matrix position', () => {
+	it('reports the clicked cell by its two keys and its matrix position', () => {
 		const onCellClick = vi.fn()
 
 		const { container } = renderUI(
@@ -654,6 +655,41 @@ describe('HeatmapChart cell clicks', () => {
 		fireEvent.click(hit, { clientX: 130, clientY: 70 })
 
 		expect(onCellClick).toHaveBeenCalledWith({ x: '9', y: 'Mon' }, [0, 0], CLICK)
+	})
+
+	it('draws the labels of an axis format, and reports the clicked cell by its raw keys', () => {
+		const onCellClick = vi.fn()
+
+		const { container } = renderUI(
+			<HeatmapChart
+				aria-label="Commits"
+				data={ROWS}
+				series={SERIES}
+				width={400}
+				axes={{ x: { format: (hour) => `${hour}h` } }}
+				onCellClick={onCellClick}
+			/>,
+		)
+
+		const columns = [...container.querySelectorAll('[data-slot="chart-axis-x"] text')].map(
+			(text) => text.textContent,
+		)
+
+		expect(columns).toEqual(['9h', '10h'])
+
+		fireEvent.click(hitLayer(container), { clientX: 130, clientY: 70 })
+
+		expect(onCellClick).toHaveBeenCalledWith({ x: '9', y: 'Mon' }, [0, 0], CLICK)
+	})
+
+	it('draws no axis labels under axes={false}, and the cells fill the frame', () => {
+		const { container } = renderUI(
+			<HeatmapChart aria-label="Commits" data={ROWS} series={SERIES} width={400} axes={false} />,
+		)
+
+		expect(container.querySelectorAll('[data-slot^="chart-axis"] text')).toHaveLength(0)
+
+		expect(Number(cellRects(container)[0]?.getAttribute('x'))).toBeLessThan(GUTTER_GAP)
 	})
 })
 

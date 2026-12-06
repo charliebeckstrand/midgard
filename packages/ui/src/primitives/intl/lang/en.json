@@ -2259,6 +2259,54 @@
 		"defaultMessage": "Language",
 		"description": "The label of the picker for the language and the formats of the interface."
 	},
+	"ui.settings.mark": {
+		"defaultMessage": "Mark",
+		"description": "The label of the tab of the settings dialog that holds the settings of the mark of the active item, such as the current tab."
+	},
+	"ui.settings.mark.focus": {
+		"defaultMessage": "Focus",
+		"description": "The label of the picker for the look of the focus ring: the default color, a ring whose color turns, or a color."
+	},
+	"ui.settings.mark.focus.default": {
+		"defaultMessage": "Default",
+		"description": "A Focus setting: the focus ring of the app, blue unless the app sets another."
+	},
+	"ui.settings.mark.focus.emerald": {
+		"defaultMessage": "Emerald",
+		"description": "A Focus setting: the focus ring is emerald."
+	},
+	"ui.settings.mark.focus.halo": {
+		"defaultMessage": "Halo",
+		"description": "A Focus setting: the color of the focus ring turns through the spectrum."
+	},
+	"ui.settings.mark.focus.rose": {
+		"defaultMessage": "Rose",
+		"description": "A Focus setting: the focus ring is rose."
+	},
+	"ui.settings.mark.focus.stone": {
+		"defaultMessage": "Stone",
+		"description": "A Focus setting: the focus ring is stone."
+	},
+	"ui.settings.mark.focus.violet": {
+		"defaultMessage": "Violet",
+		"description": "A Focus setting: the focus ring is violet."
+	},
+	"ui.settings.mark.motion": {
+		"defaultMessage": "Animate",
+		"description": "The label of the picker for how the mark of the active item, such as the current tab, moves to the next item."
+	},
+	"ui.settings.mark.motion.default": {
+		"defaultMessage": "Default",
+		"description": "A Mark animate setting: the mark of the active item, such as the current tab, travels to the next item with a stretch."
+	},
+	"ui.settings.mark.motion.none": {
+		"defaultMessage": "None",
+		"description": "A Mark animate setting: the mark of the active item moves to the next item at once, with no animation."
+	},
+	"ui.settings.mark.motion.reduced": {
+		"defaultMessage": "Reduced",
+		"description": "A Mark animate setting: the mark of the active item fades out, and the mark of the next item fades in, with no travel."
+	},
 	"ui.settings.motion": {
 		"defaultMessage": "Motion",
 		"description": "The label of the picker for animation."

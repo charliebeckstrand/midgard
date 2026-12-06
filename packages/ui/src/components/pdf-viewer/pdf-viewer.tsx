@@ -1,8 +1,9 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps } from 'react'
+import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
+import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import type { Responsive } from '../../utilities/responsive'
@@ -158,8 +159,8 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	defaultActiveHighlightId?: string
 	/**
 	 * Fires when the active region changes from inside the viewer: a click or
-	 * `Enter`/`Space` on a region, or `Escape` or a click on the page clearing it. Not fired
-	 * for a change the consumer drove through `activeHighlightId`.
+	 * `Enter`/`Space` on a region, or `Escape`, a click on the page, or a click on the active
+	 * region clearing it. Not fired for a change the consumer drove through `activeHighlightId`.
 	 *
 	 * @remarks A pointer press acts on its release, as a native button does. A press that
 	 * moves off the region before the release changes nothing (WCAG 2.5.2).
@@ -176,10 +177,10 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * @remarks It fires on the release of the press, so a press that moves off the region
 	 * before the release does not fire it.
 	 *
-	 * Distinct from {@link onActiveHighlightIdChange}, which reports *selection*:
-	 * re-pressing the active region changes nothing to select, so that callback stays silent.
-	 * Use this one when a press must do something every time. It can reveal the region's
-	 * row in a list beside the viewer, or put the caret in the field it was read from.
+	 * Distinct from {@link onActiveHighlightIdChange}, which reports *selection*: a press on
+	 * the active region clears it, so that callback receives `null`, and this one receives the
+	 * id. Use this one when each press must do something, such as reveal the row of the region
+	 * in a list beside the viewer.
 	 *
 	 * A keyboard activation arrives as a native click, so `Enter` on a region reports here too.
 	 */
@@ -273,7 +274,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 * The rail opens 240px wide. The reader can resize it from 160px to 320px with
 	 * the splitter on its edge, by a drag or by the arrow keys. A double-click on the
 	 * splitter sets 240px again, unless its second press dragged. The rail is one Tab stop,
-	 * and the arrow keys move between its pages. A `src` document renders each thumbnail
+	 * and the arrow keys move between its pages. A ring marks the thumbnail of the current
+	 * page. It travels to the thumbnail that the reader presses or reaches with a key (`Mark`),
+	 * and moves at once when a scroll changes the current page. A `src` document renders each thumbnail
 	 * for the widest rail, so a thumbnail is sharp at each width.
 	 * @defaultValue {@link PDF_VIEWER_THUMBNAILS}
 	 */
@@ -301,6 +304,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  *
  * A visually hidden status says "Loading PDF" while a `src` opens. When the document is ready,
  * it says "Page X of Y", and again on each page turn. A failed load speaks through its alert.
+ * When a focused part leaves, such as the Try again button after a retry that opens the document,
+ * the page picker takes the focus. While the document opens, the picker is disabled, and the
+ * focus goes to the surface that holds the viewer, where that surface keeps the focus.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The search reads
  * the OCR `data` that the consumer gives, not a text layer of the document. The page is an
@@ -382,6 +388,20 @@ export function PdfViewer({
 	// The viewer reads its root node, so a consumer `ref` joins it.
 	const rootRef = useComposedRefs<HTMLElement>(setRoot, ref)
 
+	const pagePickerRef = useRef<HTMLButtonElement>(null)
+
+	// A focused part of the viewer can leave the DOM, such as the Try again button when its retry
+	// opens the document. The focus then goes to the page picker, which shows the page that the
+	// viewer opened, and not to the body (WCAG 2.4.3). A disabled picker cannot take the focus, so
+	// the loss then goes to the keep around the viewer, such as the keep of a Dialog.
+	useFocusKeep(context.root, {
+		restore: () => {
+			const picker = pagePickerRef.current
+
+			return picker && !picker.disabled ? picker : null
+		},
+	})
+
 	return (
 		<PdfViewerContext value={context}>
 			{/* The root of the mobile thumbnail sheet. Its trigger is in the toolbar, and its
@@ -402,7 +422,7 @@ export function PdfViewer({
 						safePage={safePage}
 						goToPage={goToPage}
 					>
-						<PdfViewerToolbar />
+						<PdfViewerToolbar pagePickerRef={pagePickerRef} />
 						<div className={k().body}>
 							<PdfViewerThumbnails />
 							<PdfViewerMagnifierProvider settings={magnifierSettings}>

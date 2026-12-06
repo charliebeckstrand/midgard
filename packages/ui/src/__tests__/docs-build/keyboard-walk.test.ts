@@ -270,7 +270,7 @@ async function readStop(interactive: readonly string[]): Promise<Stop> {
 		cover = 'nothing, off the screen'
 	} else {
 		// A hit test skips an element with no pointer events, such as a splitter
-		// under its drag area. For the read, the host takes pointer events, so
+		// that takes the pointer only on its grip. For the read, the host takes pointer events, so
 		// that the stack holds it in its place.
 		const { pointerEvents } = host.style
 

@@ -7,7 +7,6 @@ import {
 	type CartesianLayoutInput,
 	horizontalLayout,
 	type LayoutFrame,
-	thinned,
 	type VisibleValues,
 	verticalLayout,
 } from '../modules/chart/engine/chart-layout'
@@ -38,7 +37,7 @@ const FRAME: LayoutFrame = {
 	width: WIDTH,
 	height: HEIGHT,
 	axes: true,
-	policy: { tickTarget: 5, bandAxis: 'thinned' },
+	policy: { tickTarget: 5, height: HEIGHT },
 }
 
 /** A layout input over `count` categories of `seriesCount` series. */
@@ -55,6 +54,7 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 		zeroBaseline: true,
 		value: { domainValues: values.flat(), format: (value) => value.toFixed(0) },
 		categories,
+		bandKind: 'names',
 		count,
 		visibleValues,
 	}
@@ -62,8 +62,8 @@ function layoutInput(count: number, seriesCount: number): CartesianLayoutInput {
 
 compareBenches('chart-layout · cartesian layout (every mount, every resize frame)', (bench) => {
 	// The whole pre-mark pass: resolve the value scales against the frame height,
-	// size the gutters from the tick labels, decide whether the band labels thin
-	// or tilt, then place the plot rect and the snap points. It runs before any
+	// size the gutters from the tick labels, fit the band labels to their room,
+	// then place the plot rect and the snap points. It runs before any
 	// geometry is built and again on every resize notification, so its cost sits
 	// under every mount and every drag frame in the browser suite.
 	for (const count of [100, 1_000, 10_000]) {
@@ -85,18 +85,6 @@ compareBenches('chart-layout · cartesian layout (every mount, every resize fram
 	bench('1,000 categories × 5 series · vertical', () => {
 		verticalLayout(wide, FRAME)
 	})
-})
-
-compareBenches('chart-layout · thinned (band label fit)', (bench) => {
-	// The category-label decimation the band axis runs whenever labels would
-	// collide. It steps by the thinning stride, so it is O(labels) and flat in
-	// the category count. The rows guard that it stays flat on a chart whose
-	// axis can only ever show a few dozen labels.
-	for (const count of [1_000, 10_000, 100_000]) {
-		bench(`${count.toLocaleString()} categories → ~${Math.floor(WIDTH / 60)} labels`, () => {
-			thinned(count, WIDTH, 60)
-		})
-	}
 })
 
 compareBenches('chart-layout · buildValueTicks (Intl format per tick)', (bench) => {

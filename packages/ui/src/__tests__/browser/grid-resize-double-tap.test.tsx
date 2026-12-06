@@ -7,11 +7,10 @@ import { resizeHandle } from './helpers/resize-handle'
 
 /**
  * A double tap on the column resize handle auto-sizes the column, as a
- * double-click does. A touch screen sends no double-click, and the touch end
- * of the drag-resize of the engine cancels the mouse events of each tap. The
- * engine ends the drag of the second tap from its touch end listener on the
- * document, and that end writes the width of the drag. Thus only real browser
- * events show that the auto-size comes after that write.
+ * double-click does. A touch screen does not send a double-click for each
+ * double tap, so the handle counts the taps. A tap is not a drag: a finger
+ * drags the handle only once it moves past the slop of a tap. Thus the drift
+ * of a tap moves no width, and the second tap auto-sizes the column at once.
  */
 describe('grid resize handle: double tap (real browser)', () => {
 	type Row = { id: number; name: string }
@@ -136,8 +135,8 @@ describe('grid resize handle: double tap (real browser)', () => {
 		// One tap is not a double tap.
 		expect(width()).toBe(start)
 
-		// The finger drifts on the second tap. The width of that drag must not
-		// take the place of the auto-size.
+		// The finger drifts on the second tap. The drift is inside the slop of a
+		// tap, so it moves no width that could take the place of the auto-size.
 		await tap(separator, 3)
 
 		await frames()
@@ -169,11 +168,10 @@ describe('grid resize handle: double tap (real browser)', () => {
 		expect(width()).toBe(start)
 	})
 
-	it('auto-sizes a column of the automatic layout in the commit that ends the drag', async () => {
+	it('auto-sizes a column of the automatic layout on a double tap', async () => {
 		const error = vi.spyOn(console, 'error')
 
-		// No column has a width, so the browser lays the columns out, and the end of
-		// the drag gives the layout back to the browser.
+		// No column has a width, so the browser lays the columns out.
 		const { separator, width } = await setup(columns.map(({ width: _, ...column }) => column))
 
 		await tap(separator)

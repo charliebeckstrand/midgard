@@ -38,9 +38,9 @@ const squeeze = (text: string) => text.replaceAll(/\s+/g, ' ')
 
 /**
  * A touch pitch sets the touch gaps to zero on a fine pointer. On a coarse
- * pointer, it gives each row the coarse floor of `TouchTarget`, puts each host
- * in the middle of its cell, and lets each hit area take the floor
- * (`core/touch/pitch.ts`).
+ * pointer, it gives each row and each implicit column the coarse floor of
+ * `TouchTarget`. It puts each host in the middle of its cell, and lets each
+ * hit area take the floor (`core/touch/pitch.ts`).
  */
 describe('the touch pitch utility', () => {
 	it('keeps each hit area to its host on a fine pointer', async () => {
@@ -49,11 +49,11 @@ describe('the touch pitch utility', () => {
 		expect(rule).toMatch(/^\.touch-pitch \{ --touch-target-gap-x: 0px; --touch-target-gap-y: 0px;/)
 	})
 
-	it('gives each cell the floor and each hit area the floor on a coarse pointer', async () => {
+	it('gives each row, each implicit column, and each hit area the floor on a coarse pointer', async () => {
 		const rule = squeeze(readRule(await buildCss(['touch-pitch']), 'touch-pitch'))
 
 		expect(rule).toContain(
-			'@media (pointer: coarse) { --touch-target-gap-x: initial; --touch-target-gap-y: initial; grid-auto-rows: minmax(2.75rem, auto); place-items: center; }',
+			'@media (pointer: coarse) { --touch-target-gap-x: initial; --touch-target-gap-y: initial; grid-auto-rows: minmax(2.75rem, auto); grid-auto-columns: minmax(2.75rem, auto); place-items: center; }',
 		)
 	})
 

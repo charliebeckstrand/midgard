@@ -1,7 +1,7 @@
 import { expect, onTestFinished, vi } from 'vitest'
 import { servePdf } from '../../../__benchmarks__/browser/pdf-fixtures'
 import { resetDocumentCache } from '../../../components/pdf-viewer/pdf-viewer-document-cache'
-import { bySlot, waitFor } from '../../helpers'
+import { bySlot, present, setupUser, waitFor } from '../../helpers'
 import { budget } from './wall-clock'
 
 /**
@@ -56,4 +56,93 @@ export const pageImage = vi.defineHelper(
 			},
 			{ timeout: budget(10_000) },
 		),
+)
+
+/**
+ * A blank page of white paper, as a data URL for the `src` of a page.
+ *
+ * @remarks
+ * Forced colors do not change an image, so the page stays white in each palette. A mark over
+ * the page then paints on a known color, which a test of contrast needs.
+ *
+ * @returns The PNG of a US Letter page at 72 dpi.
+ */
+export function whitePage(): string {
+	const canvas = document.createElement('canvas')
+
+	canvas.width = 612
+
+	canvas.height = 792
+
+	const context = canvas.getContext('2d')
+
+	if (!context) throw new Error('expected a 2D context')
+
+	context.fillStyle = '#ffffff'
+
+	context.fillRect(0, 0, canvas.width, canvas.height)
+
+	return canvas.toDataURL('image/png')
+}
+
+/** The parts of the search panel of a viewer, after {@link openSearch}. */
+type SearchParts = {
+	/** The frame of the field. */
+	field: HTMLElement
+	/** The position of the current match. */
+	status: HTMLElement
+	/** The previous step and the next step. */
+	steps: HTMLButtonElement[]
+}
+
+/**
+ * Opens the search panel of a viewer and types `query` into its field.
+ *
+ * @remarks
+ * The viewer must have the text of its pages (`data`), so that the search is offered. The
+ * helper waits until the position shows text, which can also say that nothing matches.
+ *
+ * @param container - The element that holds the viewer.
+ * @param query - The text to type.
+ * @returns The field, the position, and the two steps.
+ */
+export const openSearch = vi.defineHelper(
+	async (container: HTMLElement, query: string): Promise<SearchParts> => {
+		const user = setupUser()
+
+		// The control is disabled until the document has a page.
+		const trigger = await waitFor(() => {
+			const found = present<HTMLButtonElement>(
+				bySlot(container, 'pdf-viewer-search-trigger'),
+				'the search trigger',
+			)
+
+			expect(found.disabled).toBe(false)
+
+			return found
+		})
+
+		await user.click(trigger)
+
+		await user.keyboard(query)
+
+		const status = await waitFor(() => {
+			const found = present(bySlot(container, 'pdf-viewer-search-status'), 'the position')
+
+			expect(found.textContent).not.toBe('')
+
+			return found
+		})
+
+		const panel = present(bySlot(container, 'pdf-viewer-search'), 'the search panel')
+
+		const field = present(bySlot(panel, 'control-frame'), 'the frame of the field')
+
+		// The clear button of the field is an icon button too.
+		const steps = [
+			...panel.querySelectorAll<HTMLButtonElement>('button[data-slot="icon-button"]'),
+		].filter((button) => !field.contains(button))
+
+		return { field, status, steps }
+	},
 )

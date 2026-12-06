@@ -5,6 +5,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { Mark } from '../../primitives/mark'
 import { k } from '../../recipes/kata/column-picker'
 import { Checkbox } from '../checkbox'
 import { Icon } from '../icon'
@@ -81,6 +82,7 @@ export function ColumnPickerRow({
 			className={cn(k.row.base)}
 			style={{ height }}
 		>
+			{current && <Mark className={cn(k.row.mark)} />}
 			<span data-slot="column-picker-check" className={cn(k.row.check)}>
 				<Checkbox
 					id={checkboxId}

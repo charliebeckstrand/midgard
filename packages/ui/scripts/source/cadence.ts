@@ -25,7 +25,9 @@ import {
 //     lines in a row.
 //   - Rule 3: the numbered sections run with no gap from the first section of
 //     the document, and the clauses of section N run N.1, N.2, N.3 with no
-//     gap.
+//     gap. A file that holds part of a section, such as a rule file of a
+//     CONVENTIONS section that spans files, runs its clauses in order with
+//     gaps (`contiguous: false`), and its caller checks the section as a whole.
 //   - Rule 4: each numbered clause ends with sentence punctuation.
 //   - Rule 7: no trailing whitespace, and one newline at the end of the file.
 //
@@ -42,8 +44,11 @@ const TERMINAL = /[.!?:]$/
 
 type Report = (line: number, rule: number, text: string) => void
 
-/** The numbering of a document so far: the last section and the last clause. */
-type Numbering = { section: number | undefined; clause: number }
+/**
+ * The numbering of a document so far: the last section and the last clause,
+ * and whether a clause must follow the last one with no gap.
+ */
+type Numbering = { section: number | undefined; clause: number; contiguous: boolean }
 
 /** The index of the last line of the paragraph of the clause at `index`. */
 function clauseEnd(lines: readonly string[], index: number): number {
@@ -70,7 +75,9 @@ function clauseBreaks(
 ): void {
 	const line = index + 1
 
-	if (major !== numbering.section || minor !== numbering.clause + 1) {
+	const next = numbering.contiguous ? minor === numbering.clause + 1 : minor > numbering.clause
+
+	if (major !== numbering.section || !next) {
 		report(
 			line,
 			3,
@@ -99,8 +106,23 @@ function sectionBreaks(number: number, line: number, numbering: Numbering, repor
 	numbering.clause = 0
 }
 
+/** Options of {@link cadenceBreaks}. */
+type CadenceOptions = {
+	/**
+	 * Whether the clauses of a section run with no gap. Pass `false` for a file
+	 * that holds part of a section, whose clauses only run in order.
+	 *
+	 * @defaultValue true
+	 */
+	contiguous?: boolean
+}
+
 /** Every measurable cadence break in one Markdown document. */
-export function cadenceBreaks(file: string, source: string): string[] {
+export function cadenceBreaks(
+	file: string,
+	source: string,
+	{ contiguous = true }: CadenceOptions = {},
+): string[] {
 	const breaks: string[] = []
 	const report: Report = (line, rule, text) => breaks.push(`${file}:${line} rule ${rule}: ${text}`)
 
@@ -113,7 +135,7 @@ export function cadenceBreaks(file: string, source: string): string[] {
 	let fenced = false
 	// A section file of CONVENTIONS opens at its own number, so the first
 	// heading of a document sets the start of the sequence.
-	const numbering: Numbering = { section: undefined, clause: 0 }
+	const numbering: Numbering = { section: undefined, clause: 0, contiguous }
 
 	lines.forEach((text, index) => {
 		const line = index + 1

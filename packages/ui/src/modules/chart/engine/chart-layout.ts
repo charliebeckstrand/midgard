@@ -6,12 +6,11 @@
  */
 
 import type { ChartAxisTick } from './chart-axes/axis'
-import type { ChartCategoryAxis, ChartValueAxis, ChartValueAxisId } from './chart-axes/schema'
+import type { ChartValueAxis, ChartValueAxisId } from './chart-axes/schema'
 import {
 	AXIS_TITLE_BAND,
 	AXIS_TITLE_GAP,
 	BAND_EDGE_PAD,
-	BAND_LABEL_HEIGHT,
 	FLOOR_LABEL_PAD,
 	GUTTER_EDGE_PAD,
 	GUTTER_GAP,
@@ -20,12 +19,21 @@ import {
 	MARKER_REACH,
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
-	TICK_ROTATION_ANGLE,
-	TICK_ROTATION_HEIGHT,
-	TICK_WRAP_LINES,
 	X_AXIS_HEIGHT,
 } from './chart-constants'
 import { hasIsolatedPoint } from './chart-geometry/line'
+import {
+	type ChartLabelAxes,
+	type ChartLabelFit,
+	type ChartLabelKind,
+	clearTicks,
+	fitTicks,
+	gutterLabelRoom,
+	labelFit,
+	type labelLayout,
+	rowLabels,
+	showsLabels,
+} from './chart-label-fit'
 import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
 import {
 	type BandScale,
@@ -36,8 +44,15 @@ import {
 	valueScale,
 } from './chart-scale'
 import { categoryStops } from './chart-snap'
-import { estimateTextWrap, type TextWidth } from './chart-text-width'
-import { type ChartBandAxisMode, type ChartPolicy, valueTickTarget } from './chart-tier'
+import {
+	type ChartTextCut,
+	type ChartTextMeasure,
+	estimateTextFit,
+	type TextWidth,
+	TICK_TEXT_STYLE,
+	tableTextWidth,
+} from './chart-text-width'
+import { type ChartPolicy, tickHeight, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
 /**
@@ -72,10 +87,10 @@ function tickGutter(labels: string[]): number {
 }
 
 /**
- * The y gutter for proportional category labels (the heatmap's rows), from the
- * width that each label draws at. A proportional font has no one advance that
- * bounds every label, so the gutter reads each width and not a count of
- * characters. The widest label ends {@link GUTTER_GAP} before the plot and
+ * The y gutter for proportional category labels (the band labels of a
+ * horizontal chart), from the width that each label draws at. A proportional
+ * font has no one advance that bounds every label, so the gutter reads each
+ * width and not a count of characters. The widest label ends {@link GUTTER_GAP} before the plot and
  * starts at the frame edge. A label cut to `GUTTER_LABEL_ROOM` keeps the
  * gutter at {@link GUTTER_MAX}.
  *
@@ -93,18 +108,6 @@ function longestLength(labels: string[]): number {
 }
 
 /**
- * The width of the widest label in `labels`: the drawn width where `width` is
- * set, else the estimate at {@link TICK_CHAR_WIDTH} for each character.
- *
- * @internal
- */
-function widestLabel(labels: string[], width: TextWidth | undefined): number {
-	if (!width) return longestLength(labels) * TICK_CHAR_WIDTH
-
-	return labels.reduce((widest, label) => Math.max(widest, width(label)), 0)
-}
-
-/**
  * The gutter that a run of labels needs: the drawn width of each label where
  * `width` is set ({@link labelGutter}), else the estimate for tabular ticks
  * ({@link tickGutter}).
@@ -117,13 +120,11 @@ function measureGutter(labels: string[], width: TextWidth | undefined): number {
 
 /**
  * Reserves the y gutter and x-axis band inside a `width` × `height` frame and
- * returns the remaining plot rectangle.
+ * returns the remaining plot rectangle. The gutter holds tabular value ticks,
+ * estimated at {@link TICK_CHAR_WIDTH} for each character ({@link tickGutter}).
  *
  * @remarks With `axes` off both reservations collapse and the plot fills the
  * frame.
- * @param labelWidth - The drawn width of a gutter label. Set, the gutter holds
- * proportional category labels ({@link labelGutter}). Unset, it holds tabular
- * value ticks, estimated at {@link TICK_CHAR_WIDTH} for each character.
  * @internal
  */
 export function plotRect(
@@ -131,9 +132,8 @@ export function plotRect(
 	height: number,
 	axes: boolean,
 	tickLabels: string[],
-	labelWidth?: TextWidth,
 ): PlotRect {
-	const gutter = axes ? measureGutter(tickLabels, labelWidth) : 0
+	const gutter = axes ? tickGutter(tickLabels) : 0
 
 	const axisBand = axes ? X_AXIS_HEIGHT : 0
 
@@ -143,50 +143,6 @@ export function plotRect(
 		width: Math.max(0, width - gutter),
 		height: Math.max(0, height - PLOT_TOP_PAD - axisBand),
 	}
-}
-
-/**
- * The category indexes whose labels fit along an axis without colliding: every
- * label when there is room, else every nth (thinned by default). `slot` is one
- * label's footprint along the axis with a breath of air. The same math
- * therefore thins by row width (value on x) or by column height (categories
- * down y). A vertical chart opted into `'rotate'` or `'wrap'`
- * ({@link ChartCategoryAxis.tickLayout}) tilts or wraps instead of thinning
- * once the same fit check fails (see {@link willThin}).
- *
- * @internal
- */
-export function thinned(count: number, axisLength: number, slot: number): number[] {
-	const kept: number[] = []
-
-	if (count <= 0) return kept
-
-	const nth = Math.ceil(count / labelFit(axisLength, slot))
-
-	for (let index = 0; index < count; index += nth) kept.push(index)
-
-	return kept
-}
-
-/**
- * How many labels of `slot` room fit along a `axisLength` axis: at least one.
- * The one fit rule that {@link thinned} and {@link willThin} read.
- *
- * @internal
- */
-function labelFit(axisLength: number, slot: number): number {
-	return Math.max(1, Math.floor(axisLength / Math.max(1, slot)))
-}
-
-/**
- * Whether `count` labels collide at `slot` room along a `axisLength` axis. It
- * is the same fit check {@link thinned} thins by, exposed so a caller can tilt
- * instead of thin before the ticks are placed.
- *
- * @internal
- */
-function willThin(count: number, axisLength: number, slot: number): boolean {
-	return count > labelFit(axisLength, slot)
 }
 
 /**
@@ -212,7 +168,7 @@ export type AxisTitleEdge = 'left' | 'right' | 'top' | 'bottom'
  * One axis title, placed in the band that the layout reserved for it along
  * `edge`. A side title rotates into its gutter at the frame edge and centers on
  * the plot height. A top or bottom title centers on the plot width, past the
- * `labelBand` that its tick labels take.
+ * row of its tick labels ({@link X_AXIS_HEIGHT}).
  *
  * @internal
  */
@@ -221,7 +177,6 @@ export function axisTitleAt(
 	text: string,
 	plot: PlotRect,
 	frameWidth: number,
-	labelBand: number = X_AXIS_HEIGHT,
 ): ChartAxisTitlePlacement {
 	const midX = plot.x + plot.width / 2
 
@@ -235,16 +190,15 @@ export function axisTitleAt(
 		case 'right':
 			return { text, x: frameWidth - half, y: midY, rotate: 90 }
 		case 'top':
-			return { text, x: midX, y: plot.y - labelBand - half, rotate: 0 }
+			return { text, x: midX, y: plot.y - X_AXIS_HEIGHT - half, rotate: 0 }
 		case 'bottom':
-			return { text, x: midX, y: plot.y + plot.height + labelBand + half, rotate: 0 }
+			return { text, x: midX, y: plot.y + plot.height + X_AXIS_HEIGHT + half, rotate: 0 }
 	}
 }
 
 /**
  * The axis titles of a layout: one for each edge of `entries` that has a text,
- * in that order ({@link axisTitleAt}). The `labelBand` moves only a top or a
- * bottom title.
+ * in that order ({@link axisTitleAt}).
  *
  * @internal
  */
@@ -252,10 +206,9 @@ export function axisTitles(
 	entries: readonly (readonly [AxisTitleEdge, string | undefined])[],
 	plot: PlotRect,
 	frameWidth: number,
-	labelBand?: number,
 ): ChartAxisTitlePlacement[] {
 	return entries.flatMap(([edge, text]) =>
-		text ? [axisTitleAt(edge, text, plot, frameWidth, labelBand)] : [],
+		text ? [axisTitleAt(edge, text, plot, frameWidth)] : [],
 	)
 }
 
@@ -286,8 +239,30 @@ export type CartesianLayout = {
 	valueTicks: ChartAxisTick[]
 	/** Secondary value ticks; empty without a secondary scale. */
 	value2Ticks: ChartAxisTick[]
-	/** Category labels, thinned, at their band-axis centers. */
+	/**
+	 * Whether each value axis draws its tick labels. An axis that draws none
+	 * still keeps its ticks, which place the gridlines.
+	 */
+	valueAxisLabels: Record<ChartValueAxisId, boolean>
+	/**
+	 * Category labels, thinned, at their band-axis centers. Under an x axis, a
+	 * label that would pass an edge of the frame anchors inward ({@link rowLabels}).
+	 */
 	bandTicks: ChartAxisTick[]
+	/**
+	 * The fit of the category labels in their room ({@link labelFit}), or
+	 * `undefined` where no fit gives labels that a reader can use, or where the
+	 * band row does not draw.
+	 */
+	bandFit: ChartLabelFit | undefined
+	/**
+	 * Whether the value labels clear each other. A vertical value axis drops
+	 * ticks until its labels keep their gap, so its labels always clear. A
+	 * horizontal value axis is `false` where no tick count gives labels that
+	 * clear each other in their row ({@link clearTicks}). The value axes then
+	 * draw no labels.
+	 */
+	valueClear: boolean
 	/** Each category's band center: the crosshair's and tooltip's band snap. */
 	bandPositions: number[]
 	/** Per category, the visible series' value-axis positions: the value crosshair's snap targets. */
@@ -319,9 +294,6 @@ export type ChartValueAxisInput = {
 	title?: string
 }
 
-/** A drawn category label: its width, and its text as it draws. @internal */
-export type BandLabel = { width: TextWidth; fit: (label: string) => string }
-
 /**
  * The box that a layout fills, and what the policy of the frame decides for
  * its axes. The drawing of a chart gives its box and policy here as they are.
@@ -336,12 +308,44 @@ export type LayoutFrame = {
 	/**
 	 * The policy of the frame. A value axis across the plot (horizontal) and a
 	 * time axis aim for its `tickTarget`. A vertical value axis aims for the gap
-	 * on its own length instead ({@link valueTickTarget}), and reads `0` as
-	 * spark. Its `bandAxis` thins the category labels, or drops the band row
-	 * (`'off'`) in a short frame and gives its height to the plot. The value
-	 * gutter keeps a floor pad there for its zero label.
+	 * on its own length instead ({@link valueTickTarget}), in a frame no taller
+	 * than the `height` of the policy ({@link tickHeight}), and reads `0` as
+	 * spark.
 	 */
-	policy: Pick<ChartPolicy, 'tickTarget' | 'bandAxis'>
+	policy: Pick<ChartPolicy, 'tickTarget' | 'height'> &
+		Partial<Pick<ChartPolicy, 'width' | 'fitHeight'>>
+	/**
+	 * The axes that show their tick labels ({@link labelLayout}). Absent, both
+	 * axes show labels. Under `'x'` no value axis draws labels,
+	 * and the value gutters give their room to the plot. Under `'y'` the band
+	 * row drops, and its height goes to the plot. The value gutter keeps a floor
+	 * pad there for its zero label. Under `'none'` neither axis draws labels,
+	 * and each gives its room to the plot.
+	 */
+	labeled?: ChartLabelAxes
+	/**
+	 * Whether the chart chose to show the labels of one axis only
+	 * ({@link labelLayout}). Under `'y'` the secondary value axis then draws
+	 * labels only where the primary has no scale.
+	 */
+	oneAxis?: boolean
+}
+
+/**
+ * The px by which the box of `frame` passes the box of its policy, along each
+ * axis. The box of the policy is at the floor of the width on the ladder. A
+ * label fit reads each length less this slack. Thus a label changes only where
+ * the box passes a step. A frame with no policy width has no slack.
+ *
+ * @internal
+ */
+export function fitSlack(frame: Pick<LayoutFrame, 'width' | 'height' | 'policy'>): {
+	x: number
+	y: number
+} {
+	const { width = frame.width, height, fitHeight = height } = frame.policy
+
+	return { x: Math.max(0, frame.width - width), y: Math.max(0, frame.height - fitHeight) }
 }
 
 /** The resolved inputs both {@link verticalLayout} and {@link horizontalLayout} read. @internal */
@@ -361,15 +365,21 @@ export type CartesianLayoutInput = {
 	/** The category label per row: the band axis, and the gutter estimate when horizontal. */
 	categories: string[]
 	/**
-	 * The drawn category label. `width` gives the width of a label. The
-	 * horizontal layout sizes its left gutter to it, and `fit` gives the label
-	 * as it draws, cut with an ellipsis to the gutter. The vertical layout thins
-	 * its labels by the widest whole label, and reads no `fit`: it cuts its
-	 * labels after it resolves ({@link bandLabelRoom}). Unset, each layout
-	 * estimates the labels at {@link TICK_CHAR_WIDTH} for each character, and the
-	 * horizontal layout draws them whole.
+	 * The drawn category label. `cut` gives the fit of a label in a room, which
+	 * the label fit of each layout reads ({@link labelFit}). `width` gives the
+	 * width of a label: the horizontal layout sizes its left gutter to it, and
+	 * `fit` gives the label as it draws there, cut with an ellipsis to the
+	 * gutter. The vertical layout reads no `fit`: a name draws cut to the
+	 * width of its fit after the layout ({@link bandCutWidth}). Unset, each layout estimates the labels
+	 * at {@link TICK_CHAR_WIDTH} for each character, and the horizontal layout
+	 * draws them whole.
 	 */
-	bandLabel?: BandLabel
+	bandLabel?: ChartTextMeasure
+	/**
+	 * The kind of the category labels: `'ordered'` for dates and numbers, which
+	 * thin, and `'names'` for text, which cuts and never thins.
+	 */
+	bandKind: ChartLabelKind
 	/**
 	 * The band (category) axis's title, drawn past its labels with a band reserved
 	 * for it. It sits under them when vertical, and rotates into the left gutter
@@ -377,12 +387,6 @@ export type CartesianLayoutInput = {
 	 * always draws.
 	 */
 	bandTitle?: string
-	/**
-	 * Thin, tilt, or wrap the category labels that collide flat; the vertical
-	 * layout's own concern, ignored by the horizontal one. See {@link
-	 * ChartCategoryAxis.tickLayout}.
-	 */
-	tickLayout?: ChartCategoryAxis['tickLayout']
 	/**
 	 * Each row's instant as epoch ms, in row order (`null` where unparseable), when
 	 * the band axis is a time axis; `undefined` leaves it categorical.
@@ -594,118 +598,77 @@ function bandCenters(band: BandScale, count: number): number[] {
 }
 
 /**
- * The room a tilted category label takes along the axis. Tilted labels run
- * parallel, so two clear each other when their spacing across the slant holds
- * a line box: the spacing times the sine of the tilt. At {@link
- * TICK_ROTATION_ANGLE} that is about 28px, whatever the label length.
+ * Each category label at its band center.
  *
  * @internal
  */
-const TILTED_LABEL_SLOT =
-	BAND_LABEL_HEIGHT / Math.sin((Math.abs(TICK_ROTATION_ANGLE) * Math.PI) / 180)
-
-/**
- * The category labels at their band centers: tilted at {@link
- * TICK_ROTATION_ANGLE} when `tilt` is on and thinned by the room a tilted label
- * takes, else thinned by `slot` room along the axis.
- *
- * @internal
- */
-export function buildBandTicks(
-	categories: string[],
-	band: BandScale,
-	axisLength: number,
-	slot: number,
-	tilt: boolean,
-): ChartAxisTick[] {
+export function categoryTicks(categories: readonly string[], band: BandScale): ChartAxisTick[] {
 	// Keyed by the category index, not the band center `at`: a zero-width band
 	// collapses every center onto one coordinate, so `at` collides while the index
 	// stays the category's stable identity across resizes and thinning changes.
-	return thinned(categories.length, axisLength, tilt ? TILTED_LABEL_SLOT : slot).map((index) => ({
-		at: band.center(index),
-		label: categories[index] ?? '',
-		key: index,
-		...(tilt && { rotate: TICK_ROTATION_ANGLE }),
-	}))
+	return categories.map((label, index) => ({ at: band.center(index), label, key: index }))
 }
 
-/**
- * The room of one flat category label along a vertical chart's x axis: the
- * widest label that stays clear of its neighbors and inside the frame. A
- * label centers under its tick, so it spreads half its width to each side.
- * Two neighbors keep {@link GUTTER_GAP} between them. A label wider than the room draws cut
- * with an ellipsis, and the tooltip and the data table show it whole.
- *
- * @param ticks - The band ticks in axis order, at their frame positions.
- * @param frameWidth - The width of the frame, which the labels stay inside.
- * @returns The room in px, or `Infinity` when no tick constrains it: no flat
- * ticks, or tilted ones, which slant into a band of their own.
- * @internal
- */
-export function bandLabelRoom(ticks: readonly ChartAxisTick[], frameWidth: number): number {
-	let room = Number.POSITIVE_INFINITY
-
-	for (const [index, tick] of ticks.entries()) {
-		if (tick.rotate) return Number.POSITIVE_INFINITY
-
-		room = Math.min(room, 2 * tick.at, 2 * (frameWidth - tick.at))
-
-		const next = ticks[index + 1]
-
-		if (next) room = Math.min(room, next.at - tick.at - GUTTER_GAP)
-	}
-
-	return Math.max(0, room)
-}
+/** The estimate of the cut of a label, before a measure ({@link TICK_CHAR_WIDTH} for each character). @internal */
+const estimateCut: ChartTextCut = (text, maxWidth) =>
+	estimateTextFit(text, TICK_CHAR_WIDTH, maxWidth)
 
 /**
- * The band axis's ticks at its resolved `mode`:
- *
- * - `'off'`: none.
- * - Otherwise calendar-boundary time ticks, when the input carries row instants
- *   that span an axis; else the category labels, tilted or thinned.
+ * The labels that the band axis can draw, each at its place: the
+ * calendar-boundary ticks of a time axis, where the input carries row
+ * instants that span an axis, else each category label at its band center.
+ * One calendar tick does not show the order of the axis, so the axis then
+ * reads as its category labels.
  *
  * Both orientations share it. The band scale's range already faces the right
- * screen axis, so the tick positions land correctly either way. `tilt` only ever
- * arrives set from the vertical layout, since a horizontal chart's category
- * labels already run down the gutter and read straight.
- *
- * `fit` gives each category label as it draws. The horizontal layout passes it
- * to cut a label to its gutter. It does not apply to the calendar ticks, whose
- * labels the gutter does not size to.
+ * screen axis, so the tick positions land correctly either way.
  *
  * @internal
  */
-function bandAxisTicks(
+function bandLabelTicks(
 	input: CartesianLayoutInput,
 	frame: LayoutFrame,
 	band: BandScale,
 	axisLength: number,
-	slot: number,
-	mode: ChartBandAxisMode,
-	tilt = false,
-	fit?: (label: string) => string,
 ): ChartAxisTick[] {
-	if (mode === 'off') return []
+	const ticks = input.times
+		? timeTicks({
+				times: input.times,
+				band,
+				tickTarget: frame.policy.tickTarget,
+				axisLength: bandSpan(input, frame, axisLength),
+				locale: input.locale,
+				timeZone: input.timeZone,
+			})
+		: null
 
-	const span = bandSpan(input, frame, axisLength)
+	return ticks && ticks.length > 1 ? ticks : categoryTicks(input.categories, band)
+}
 
-	if (input.times) {
-		const ticks = timeTicks({
-			times: input.times,
-			band,
-			tickTarget: frame.policy.tickTarget,
-			axisLength: span,
-			locale: input.locale,
-			timeZone: input.timeZone,
-		})
-
-		if (ticks) return ticks
-	}
-
-	const ticks = buildBandTicks(input.categories, band, span, slot, tilt)
-
-	return fit ? ticks.map((tick) => ({ ...tick, label: fit(tick.label) })) : ticks
+/**
+ * The fit of the band labels that `ticks` hold along `axisLength` px of band
+ * axis ({@link labelFit}). The labels share the span of the band centers.
+ * `across` is the room of a label in a gutter, where the labels stack down the
+ * axis.
+ *
+ * @internal
+ */
+function bandLabelFit(
+	input: CartesianLayoutInput,
+	frame: LayoutFrame,
+	ticks: readonly ChartAxisTick[],
+	axisLength: number,
+	across?: number,
+): ChartLabelFit | undefined {
+	return labelFit(
+		{
+			kind: input.bandKind,
+			labels: ticks.map((tick) => tick.label),
+			length: bandSpan(input, frame, axisLength),
+			across,
+		},
+		input.bandLabel?.cut ?? estimateCut,
+	)
 }
 
 /** One value axis's scale over its inputs, or `null` when nothing yields a domain. @internal */
@@ -748,6 +711,25 @@ function valueGutter(on: boolean, ticks: ChartAxisTick[], title: string | undefi
 	)
 }
 
+/**
+ * Whether each value axis of a `frame` draws its tick labels, from whether
+ * each axis has a scale (`y`, `y2`). Where the band axis shows labels alone,
+ * or no axis does, no value axis draws labels. Where the chart chose the
+ * value axis alone, the secondary value axis stands in only where the
+ * primary has no scale.
+ *
+ * @internal
+ */
+function getValueAxisLabels(
+	frame: LayoutFrame,
+	y: boolean,
+	y2: boolean,
+): Record<ChartValueAxisId, boolean> {
+	const on = frame.axes && showsLabels(frame.labeled, 'y')
+
+	return { y: on && y, y2: on && y2 && (!frame.oneAxis || !y) }
+}
+
 /** The zero position of `scale`, else of `other`, else the plot-edge fallback. @internal */
 function getZero(scale: ValueScale | null, other: ValueScale | null, edge: number): number {
 	return scale?.map(0) ?? other?.map(0) ?? edge
@@ -755,21 +737,18 @@ function getZero(scale: ValueScale | null, other: ValueScale | null, edge: numbe
 
 /**
  * The titles of the two value axes along `edges`, for {@link axisTitles}. An
- * axis takes its title only where the axis chrome draws and its scale resolved.
+ * axis takes its title only where it draws its tick labels.
  *
  * @internal
  */
 function valueTitles(
 	input: CartesianLayoutInput,
-	frame: LayoutFrame,
-	scales: ValueScales,
+	labels: Record<ChartValueAxisId, boolean>,
 	edges: readonly [AxisTitleEdge, AxisTitleEdge],
 ): [AxisTitleEdge, string | undefined][] {
-	if (!frame.axes) return []
-
 	return [
-		[edges[0], scales.y ? input.value?.title : undefined],
-		[edges[1], scales.y2 ? input.value2?.title : undefined],
+		[edges[0], labels.y ? input.value?.title : undefined],
+		[edges[1], labels.y2 ? input.value2?.title : undefined],
 	]
 }
 
@@ -778,9 +757,8 @@ type ValueAxes = Pick<CartesianLayout, 'valueScale' | 'value2Scale' | 'valueTick
 
 /**
  * Both value scales and their tick labels over one screen `range`. Both
- * layouts read it. The vertical layout resolves it twice: once against the
- * flat x-axis band, to size the gutters and probe whether the category labels
- * fit, and again against a taller band once tilting them wins the room back.
+ * layouts read it. The vertical layout resolves it above the band row, and
+ * the tick labels then size the gutters.
  *
  * @internal
  */
@@ -814,108 +792,29 @@ function buildValueAxes(
 	return { valueScale, value2Scale, valueTicks, value2Ticks }
 }
 
-/** The band height of one line of category labels: the gap under the plot and the label. @internal */
-function wrapHeight(lines: number): number {
-	return GUTTER_GAP + lines * BAND_LABEL_HEIGHT
-}
-
-/** How the category labels of a vertical chart lay out, and the band height they take. @internal */
-type BandLabelLayout = {
-	tilt: boolean
-	/** The lines of each label, when the labels wrap. */
-	wrapped: string[][] | null
-	height: number
-}
-
-/** Flat labels on one line, thinned where they collide. @internal */
-const FLAT_LABELS: BandLabelLayout = { tilt: false, wrapped: null, height: X_AXIS_HEIGHT }
-
-/**
- * Lays out the category labels of a vertical chart along a `span` of band
- * axis. Labels that fit flat stay flat. Else `'rotate'` tilts them where a
- * tilted label takes less room than a flat one, and `'wrap'` breaks each at
- * its spaces to fit its band. A wrap that a word wider than its band defeats
- * falls back to the flat thinned labels.
- *
- * The fit check reads the measured label widths (`slot`). The line breaks
- * count characters at {@link TICK_CHAR_WIDTH}. The first render on the server
- * and in the browser reads estimated widths, so both reserve the same band
- * height. The layout effect then measures the labels and settles the band
- * height before the first paint.
- *
- * @param slot - The room of the longest flat label along the axis.
- * @internal
- */
-function bandLabelLayout(
-	tickLayout: ChartCategoryAxis['tickLayout'],
-	categories: string[],
-	span: number,
-	slot: number,
-): BandLabelLayout {
-	if (tickLayout === undefined || tickLayout === 'thin') return FLAT_LABELS
-
-	if (!willThin(categories.length, span, slot)) return FLAT_LABELS
-
-	if (tickLayout === 'rotate') {
-		return slot > TILTED_LABEL_SLOT
-			? { tilt: true, wrapped: null, height: TICK_ROTATION_HEIGHT }
-			: FLAT_LABELS
-	}
-
-	const maxChars = Math.floor((span / categories.length - GUTTER_GAP) / TICK_CHAR_WIDTH)
-
-	const wrapped: string[][] = []
-
-	for (const label of categories) {
-		const lines = estimateTextWrap(label, maxChars, TICK_WRAP_LINES)
-
-		if (!lines) return FLAT_LABELS
-
-		wrapped.push(lines)
-	}
-
-	return {
-		tilt: false,
-		wrapped,
-		height: wrapHeight(wrapped.reduce((most, lines) => Math.max(most, lines.length), 1)),
-	}
-}
-
-/**
- * The wrapped category labels at their band centers, one for each category,
- * since each label fits its own band.
- *
- * @internal
- */
-function wrappedBandTicks(wrapped: string[][], band: BandScale): ChartAxisTick[] {
-	return wrapped.map((lines, index) => ({
-		at: band.center(index),
-		label: lines.join(' '),
-		key: index,
-		lines,
-	}))
-}
-
 /**
  * The tick target of a vertical value axis ({@link valueTickTarget}). It reads
- * `flat`, the range over the band row, or the range over a standing row where
+ * `span`, the range over the band row, or the range over a standing row where
  * the row drops (`drawBand` is `false`). A dropped row gives its length to the
  * plot and not to the ticks. Thus the step changes in one direction as the box
- * shrinks.
+ * shrinks. A frame taller than the height of its policy gives its excess to
+ * the plot and not to the ticks ({@link tickHeight}).
  *
  * @internal
  */
 function verticalTickTarget(
 	input: CartesianLayoutInput,
 	frame: LayoutFrame,
-	flat: [number, number],
+	span: [number, number],
 	drawBand: boolean,
-	top: number,
 ): number {
 	const { zeroBaseline, valueHeadroom } = input
 
-	const range: [number, number] =
-		drawBand || !frame.axes ? flat : [frame.height - X_AXIS_HEIGHT, top]
+	const floor = drawBand || !frame.axes ? span[0] : frame.height - X_AXIS_HEIGHT
+
+	const excess = frame.height - tickHeight(frame.height, frame.policy)
+
+	const range: [number, number] = [floor - excess, span[1]]
 
 	return valueTickTarget(range[0] - range[1], frame.policy.tickTarget, (target) =>
 		Math.min(
@@ -931,24 +830,23 @@ function verticalTickTarget(
  * first, so their tick labels can size the side gutters before the plot rect
  * exists. The right gutter appears only once a right scale resolves.
  *
- * Category labels that would collide at the flat band height thin (the
- * default), tilt, or wrap, under {@link ChartCategoryAxis.tickLayout}. A tilt or
- * a wrap takes the band-height decision, so the value scales resolve a second
- * time against the taller band once it wins.
+ * The category labels then fit the room that the gutters leave
+ * ({@link labelFit}), and a label at an edge of the frame anchors inward
+ * ({@link rowLabels}). A label fit with no labels that a reader can use draws
+ * no labels. The chooser then lays the chart out again without the band row
+ * ({@link labelLayout}).
  *
  * @internal
  */
 export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
-	const { categories, count } = input
+	const { count } = input
 
 	const { axes, width, height } = frame
 
-	const bandMode = frame.policy.bandAxis
-
-	// The band row draws when a band is asked for; dropped, it still leaves a floor
-	// pad so the value gutter's zero label clears the frame, and nothing at all
-	// without axes.
-	const drawBand = axes && bandMode !== 'off'
+	// The band row draws where the band axis shows labels. Dropped, it still
+	// leaves a floor pad so the value gutter's zero label clears the frame, and
+	// nothing at all without axes.
+	const drawBand = axes && showsLabels(frame.labeled, 'x')
 
 	// The band axis titles only when its labels draw; the title band adds under them.
 	const bandTitle = drawBand ? input.bandTitle : undefined
@@ -957,7 +855,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const floorPad = axes ? FLOOR_LABEL_PAD : 0
 
-	const flatHeight = drawBand ? X_AXIS_HEIGHT + titleBand : floorPad
+	const axisBandHeight = drawBand ? X_AXIS_HEIGHT + titleBand : floorPad
 
 	// Without the axis chrome the marks border the frame directly, so each edge
 	// reserves the widest mark's painted reach instead: the floor takes it whole
@@ -969,57 +867,30 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 	// past the end of the value axis where it is more.
 	const top = Math.max(PLOT_TOP_PAD, input.endRoom ?? 0)
 
-	const flatRange: [number, number] = axes
-		? [height - flatHeight, top]
+	const range: [number, number] = axes
+		? [height - axisBandHeight, top]
 		: [height - markPad, Math.max(top, markPad)]
 
-	// A tilt or a wrap below keeps the target, so the ticks that sized the gutters
-	// stay the ticks that draw.
-	const tickTarget = verticalTickTarget(input, frame, flatRange, drawBand, top)
+	const tickTarget = verticalTickTarget(input, frame, range, drawBand)
 
-	const flatAxes = buildValueAxes(input, flatRange, tickTarget)
+	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(
+		input,
+		range,
+		tickTarget,
+	)
+
+	const valueAxisLabels = getValueAxisLabels(frame, valueScale !== null, value2Scale !== null)
 
 	// Each side reserves its own gutter (tick labels plus a title band where a
 	// title is set), so the plot narrows only for the chrome actually drawn.
-	// Independent of the x-axis band height, so it need not wait on the tilt
-	// decision below.
-	const leftGutter = valueGutter(
-		axes && flatAxes.valueScale !== null,
-		flatAxes.valueTicks,
-		input.value?.title,
-	)
+	const leftGutter = valueGutter(valueAxisLabels.y, valueTicks, input.value?.title)
 
-	const rightGutter = valueGutter(
-		axes && flatAxes.value2Scale !== null,
-		flatAxes.value2Ticks,
-		input.value2?.title,
-	)
-
-	const plotWidth = Math.max(0, width - leftGutter - rightGutter)
-
-	const slot = widestLabel(categories, input.bandLabel?.width) + GUTTER_GAP
-
-	// A tilt or a wrap applies only to a drawn band: a dropped band has nothing
-	// to lay out. A time axis lines calendar ticks in place of the labels, so it would
-	// reserve the taller band for nothing.
-	const labels =
-		drawBand && !input.times
-			? bandLabelLayout(input.tickLayout, categories, bandSpan(input, frame, plotWidth), slot)
-			: FLAT_LABELS
-
-	const { tilt, wrapped, height: labelHeight } = labels
-
-	const axisBandHeight = labelHeight === X_AXIS_HEIGHT ? flatHeight : labelHeight + titleBand
-
-	const { valueScale, value2Scale, valueTicks, value2Ticks } =
-		axisBandHeight === flatHeight
-			? flatAxes
-			: buildValueAxes(input, [height - axisBandHeight, top], tickTarget)
+	const rightGutter = valueGutter(valueAxisLabels.y2, value2Ticks, input.value2?.title)
 
 	const plot: PlotRect = {
 		x: leftGutter,
 		y: top,
-		width: plotWidth,
+		width: Math.max(0, width - leftGutter - rightGutter),
 		height: Math.max(0, height - top - axisBandHeight),
 	}
 
@@ -1027,6 +898,42 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		count,
 		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input, frame)),
 	})
+
+	// The labels fit the plot of the box of the policy ({@link fitSlack}). The
+	// step of the labels clears on a band over that plot. The labels then place
+	// at the band of the plot.
+	const slackX = fitSlack(frame).x
+
+	const fitWidth = Math.max(0, plot.width - slackX)
+
+	const cut = input.bandLabel?.cut ?? estimateCut
+
+	const fitBand = bandScale({
+		count,
+		range: markInsetRange([plot.x, plot.x + fitWidth], getBandPad(input, frame)),
+	})
+
+	const fitBandTicks = drawBand ? bandLabelTicks(input, frame, fitBand, fitWidth) : []
+
+	const fitRow = drawBand
+		? rowLabels(
+				fitBandTicks,
+				bandLabelFit(input, frame, fitBandTicks, fitWidth),
+				input.bandKind,
+				cut,
+				width - slackX,
+			)
+		: undefined
+
+	const row = fitRow
+		? rowLabels(
+				bandLabelTicks(input, frame, band, fitWidth),
+				fitRow.fit,
+				input.bandKind,
+				cut,
+				width,
+			)
+		: undefined
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
 
@@ -1042,17 +949,17 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 		value2Baseline: getZero(value2Scale, valueScale, floor),
 		valueTicks,
 		value2Ticks,
-		bandTicks: wrapped
-			? wrappedBandTicks(wrapped, band)
-			: bandAxisTicks(input, frame, band, plot.width, slot, bandMode, tilt),
+		valueAxisLabels,
+		bandTicks: row?.ticks ?? [],
+		bandFit: row?.fit,
+		valueClear: true,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// A rotated title in each titled value gutter, and the band title under its labels.
 		titles: axisTitles(
-			[...valueTitles(input, frame, scales, ['left', 'right']), ['bottom', bandTitle]],
+			[...valueTitles(input, valueAxisLabels, ['left', 'right']), ['bottom', bandTitle]],
 			plot,
 			width,
-			labelHeight,
 		),
 	}
 }
@@ -1113,25 +1020,46 @@ export function valueAxisRange(probes: ValueAxisProbe[], span: [number, number])
 	return insetFrom < insetTo ? [insetFrom, insetTo] : span
 }
 
+/** The width of a tick label as it draws, from the table of text widths. @internal */
+export const tickLabelWidth = tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).width
+
 /**
- * The horizontal layout's left gutter and its band title: the label gutter plus
- * a title band where the axis is titled. The label gutter is the widest drawn
- * band label, or none when the band is dropped. The title draws only when its
- * labels do, so the two resolve as one.
+ * The horizontal layout's left gutter: the label gutter plus a title band
+ * where the axis is titled. The label gutter is the widest band label of
+ * `ticks` as it draws, or none where no label draws.
  *
  * @internal
  */
 function horizontalBandGutter(
 	input: CartesianLayoutInput,
-	drawBand: boolean,
-	categories: string[],
-): { gutter: number; bandTitle: string | undefined } {
-	const bandTitle = drawBand ? input.bandTitle : undefined
+	ticks: readonly ChartAxisTick[],
+	bandTitle: string | undefined,
+): number {
+	const labels =
+		ticks.length > 0
+			? measureGutter(
+					ticks.map((tick) => tick.label),
+					input.bandLabel?.width,
+				)
+			: 0
 
-	const labels = drawBand ? measureGutter(categories, input.bandLabel?.width) : 0
-
-	return { gutter: labels + (bandTitle ? AXIS_TITLE_BAND + AXIS_TITLE_GAP : 0), bandTitle }
+	return labels + (bandTitle ? AXIS_TITLE_BAND + AXIS_TITLE_GAP : 0)
 }
+
+/**
+ * The height of the band of a horizontal value axis: its row of tick labels,
+ * and its title band where the axis has a title, or none without labels.
+ *
+ * @internal
+ */
+function valueBand(labeled: boolean, axis: ChartValueAxisInput | undefined): number {
+	if (!labeled) return 0
+
+	return X_AXIS_HEIGHT + (axis?.title ? AXIS_TITLE_BAND : 0)
+}
+
+/** The value axes of a layout that draws no value labels. @internal */
+const NO_VALUE_LABELS: Record<ChartValueAxisId, boolean> = { y: false, y2: false }
 
 /**
  * The transposed layout: value on x with the scales filling the plot width,
@@ -1140,46 +1068,74 @@ function horizontalBandGutter(
  * and the value scales fill the width it leaves. They are inset so the end
  * labels clear the frame. The secondary axis's labels line a band above the
  * plot (the transpose of the vertical layout's right gutter), and the band is
- * reserved only once its probe resolves.
+ * reserved only once its probe resolves. Where no tick count clears the value
+ * labels, the value axes draw no labels, and their rows stay. The chooser
+ * then lays the chart out again without them ({@link labelLayout}).
  *
  * @internal
  */
 export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
-	const { categories, count } = input
+	const { count } = input
 
 	const { axes, width, height } = frame
 
-	const bandMode = frame.policy.bandAxis
+	// The band labels line the left gutter here; a dropped band frees it. Its
+	// title, when set, rides a rotated band past them at the far left (the
+	// transpose of the vertical value title).
+	const drawBand = axes && showsLabels(frame.labeled, 'x')
 
-	// The band labels line the left gutter here; a dropped band frees it. Its title, when set, rides a
-	// rotated band past them at the far left (the transpose of the vertical value
-	// title), so the gutter and the title resolve together.
-	const drawBand = axes && bandMode !== 'off'
-
-	const { gutter, bandTitle } = horizontalBandGutter(input, drawBand, categories)
+	const bandTitle = drawBand ? input.bandTitle : undefined
 
 	const valueProbe = buildProbe(input.value, frame.policy.tickTarget, input.zeroBaseline)
 
 	const value2Probe = buildProbe(input.value2, frame.policy.tickTarget, input.zeroBaseline)
 
-	// Each value band holds the ticks of its axis, so an axis that stands down
-	// (nothing binds to it) reserves no band, as the vertical gutters do.
-	const bottomBand =
-		axes && valueProbe ? X_AXIS_HEIGHT + (input.value?.title ? AXIS_TITLE_BAND : 0) : 0
+	// A probe resolves where its scale does, so it gives which axes label
+	// before the scales exist.
+	const valueAxisLabels = getValueAxisLabels(frame, valueProbe !== null, value2Probe !== null)
 
-	const topBand =
-		axes && value2Probe ? X_AXIS_HEIGHT + (input.value2?.title ? AXIS_TITLE_BAND : 0) : 0
+	// Each value band holds the tick labels of its axis, so an axis that stands
+	// down (nothing binds to it, or the box labels another axis) reserves no
+	// band, as the vertical gutters do.
+	const bottomBand = valueBand(valueAxisLabels.y, input.value)
+
+	const topBand = valueBand(valueAxisLabels.y2, input.value2)
+
+	const plotHeight = Math.max(0, height - PLOT_TOP_PAD - topBand - bottomBand)
+
+	const plotY = PLOT_TOP_PAD + topBand
+
+	// The band runs down the plot, so it resolves before the gutter that its
+	// labels size.
+	const band = bandScale({
+		count,
+		range: markInsetRange([plotY, plotY + plotHeight], getBandPad(input, frame)),
+	})
+
+	// The labels fit the box of the policy ({@link fitSlack}).
+	const slack = fitSlack(frame)
+
+	const fitHeight = Math.max(0, plotHeight - slack.y)
+
+	const labelTicks = drawBand ? bandLabelTicks(input, frame, band, fitHeight) : []
+
+	// Each label stacks in a row of the plot, and takes a share of the frame width.
+	const bandFit = drawBand
+		? bandLabelFit(input, frame, labelTicks, fitHeight, gutterLabelRoom(width - slack.x))
+		: undefined
+
+	const bandTicks = fitTicks(labelTicks, bandFit)
+
+	const gutter = horizontalBandGutter(input, bandTicks, bandTitle)
 
 	const plot: PlotRect = {
 		x: gutter,
-		y: PLOT_TOP_PAD + topBand,
+		y: plotY,
 		width: Math.max(0, width - gutter - (input.endRoom ?? 0)),
-		height: Math.max(0, height - PLOT_TOP_PAD - topBand - bottomBand),
+		height: plotHeight,
 	}
 
 	const span = valueExtent('horizontal', plot)
-
-	const probes = [valueProbe, value2Probe].filter((probe) => probe !== null)
 
 	// Without the axis chrome the marks border the frame directly, so both layouts
 	// reserve the widest mark's painted reach on every plot edge: here the value
@@ -1188,20 +1144,45 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 
 	// The value labels center on their ticks, so without axes there is nothing to
 	// reserve for and the scales fill the whole span, less the marks' own reach.
-	const range = axes ? valueAxisRange(probes, span) : markInsetRange(span, markPad)
+	// Only an axis with labels has end labels to clear the frame. The end labels
+	// change with the tick count, so the range insets at each target.
+	const axesAt = (target: number, along: [number, number] = span) => {
+		const probes = [
+			valueAxisLabels.y ? buildProbe(input.value, target, input.zeroBaseline) : null,
+			valueAxisLabels.y2 ? buildProbe(input.value2, target, input.zeroBaseline) : null,
+		].filter((probe) => probe !== null)
 
-	const { valueScale, value2Scale, valueTicks, value2Ticks } = buildValueAxes(
-		input,
-		range,
+		const range = axes ? valueAxisRange(probes, along) : markInsetRange(along, markPad)
+
+		return { target, ...buildValueAxes(input, range, target) }
+	}
+
+	// The value labels share a row, so they thin to fewer ticks until they clear
+	// each other, as the x labels of a point chart do. They clear along the span
+	// of the box of the policy ({@link fitSlack}). An axis that draws no labels
+	// clears at the target of the policy.
+	const fitSpan: [number, number] = [span[0], Math.max(span[0], span[1] - slack.x)]
+
+	const cleared = clearTicks(
+		(target) => axesAt(target, fitSpan),
+		(placed) => [
+			...(valueAxisLabels.y ? [placed.valueTicks] : []),
+			...(valueAxisLabels.y2 ? [placed.value2Ticks] : []),
+		],
 		frame.policy.tickTarget,
+		tickLabelWidth,
 	)
 
-	const band = bandScale({
-		count,
-		range: markInsetRange(bandExtent('horizontal', plot), getBandPad(input, frame)),
-	})
+	const { valueScale, value2Scale, valueTicks, value2Ticks } = axesAt(
+		cleared?.target ?? frame.policy.tickTarget,
+	)
+
+	const valueLabels = cleared ? valueAxisLabels : NO_VALUE_LABELS
 
 	const scales: ValueScales = { y: valueScale, y2: value2Scale }
+
+	// Each label as it draws, cut to its gutter.
+	const drawn = input.bandLabel?.fit
 
 	return {
 		plot,
@@ -1213,22 +1194,16 @@ export function horizontalLayout(input: CartesianLayoutInput, frame: LayoutFrame
 		value2Baseline: getZero(value2Scale, valueScale, plot.x),
 		valueTicks,
 		value2Ticks,
-		bandTicks: bandAxisTicks(
-			input,
-			frame,
-			band,
-			plot.height,
-			BAND_LABEL_HEIGHT,
-			bandMode,
-			false,
-			input.bandLabel?.fit,
-		),
+		valueAxisLabels: valueLabels,
+		bandTicks: drawn ? bandTicks.map((tick) => ({ ...tick, label: drawn(tick.label) })) : bandTicks,
+		bandFit,
+		valueClear: cleared !== undefined,
 		bandPositions: bandCenters(band, count),
 		...buildSnap(scales, count, input.visibleValues),
 		// The value titles under the bottom axis and over the top one, and the band
 		// title rotated in the far-left gutter, past its labels.
 		titles: axisTitles(
-			[...valueTitles(input, frame, scales, ['bottom', 'top']), ['left', bandTitle]],
+			[...valueTitles(input, valueLabels, ['bottom', 'top']), ['left', bandTitle]],
 			plot,
 			width,
 		),

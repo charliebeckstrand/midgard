@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../../components/collapse'
-import { getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { budget } from '../helpers/wall-clock'
+import { act, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { sampleTravel, sampleWindow } from '../helpers/sample'
 
 /**
  * A Collapse panel under `mount="active"` animates in place, as a held panel
@@ -15,34 +15,12 @@ import { budget } from '../helpers/wall-clock'
  */
 const panel = () => document.querySelector<HTMLElement>('[data-slot="collapse-panel"]')
 
-/** The height of the panel on each frame for 300 ms, `-1` while it is not in the tree. */
-async function heightsAfter(during: () => unknown): Promise<number[]> {
-	const heights: number[] = []
+/** The height of the panel, `-1` while it is not in the tree. */
+const panelHeight = () => {
+	const element = panel()
 
-	const end = performance.now() + budget(300)
-
-	const sampled = new Promise<void>((resolve) => {
-		const step = () => {
-			const element = panel()
-
-			heights.push(element ? Math.round(element.getBoundingClientRect().height) : -1)
-
-			if (performance.now() < end) requestAnimationFrame(step)
-			else resolve()
-		}
-
-		requestAnimationFrame(step)
-	})
-
-	await during()
-
-	await sampled
-
-	return heights
+	return element ? Math.round(element.getBoundingClientRect().height) : -1
 }
-
-/** Whether the heights pass through a value strictly between the two ends. */
-const moves = (heights: number[]) => heights.some((height) => height > 0 && height < 120)
 
 function Disclosure({
 	defaultOpen,
@@ -63,11 +41,20 @@ function Disclosure({
 	)
 }
 
-const toggle = () => userEvent.click(screen.getByRole('button', { name: 'Toggle' }))
+const trigger = () => screen.getByRole('button', { name: 'Toggle' })
+
+const toggle = () => userEvent.click(trigger())
+
+/**
+ * Toggles the panel in one task, and commits the change before it returns.
+ * Thus a sampler that starts next reads the first frame of the tween, and no
+ * round trip of a user event can use the travel.
+ */
+const toggleNow = () => act(() => trigger().click())
 
 describe('a Collapse panel under mount="active" (real Motion)', () => {
 	it('skips the entrance of a panel that is open on the first render', async () => {
-		const heights = await heightsAfter(() => renderUI(<Disclosure defaultOpen />))
+		const heights = await sampleWindow(panelHeight, () => renderUI(<Disclosure defaultOpen />))
 
 		expect(heights.filter((height) => height !== 120)).toEqual([])
 	})
@@ -77,9 +64,12 @@ describe('a Collapse panel under mount="active" (real Motion)', () => {
 
 		renderUI(<Disclosure defaultOpen onCloseComplete={onCloseComplete} />)
 
-		const heights = await heightsAfter(toggle)
+		const element = getSlot(document, 'collapse-panel')
 
-		expect(moves(heights)).toBe(true)
+		toggleNow()
+
+		// A box that leaves the tree reads a height of 0.
+		await sampleTravel(element, 120, 0)
 
 		await waitFor(() => expect(panel()).toBeNull())
 
@@ -93,15 +83,9 @@ describe('a Collapse panel under mount="active" (real Motion)', () => {
 
 		await waitFor(() => expect(panel()).toBeNull())
 
-		const heights = await heightsAfter(toggle)
+		toggleNow()
 
-		expect(moves(heights)).toBe(true)
-
-		await waitFor(() =>
-			expect(Math.round(getSlot(document, 'collapse-panel').getBoundingClientRect().height)).toBe(
-				120,
-			),
-		)
+		await sampleTravel(getSlot(document, 'collapse-panel'), 0, 120)
 	})
 
 	it('plays the entrance of a panel that mounted closed', async () => {
@@ -109,9 +93,9 @@ describe('a Collapse panel under mount="active" (real Motion)', () => {
 
 		expect(panel()).toBeNull()
 
-		const heights = await heightsAfter(toggle)
+		toggleNow()
 
-		expect(moves(heights)).toBe(true)
+		await sampleTravel(getSlot(document, 'collapse-panel'), 0, 120)
 	})
 
 	it('keeps the same panel when it opens again during its close', async () => {

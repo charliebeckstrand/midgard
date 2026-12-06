@@ -5,6 +5,7 @@ import {
 	sameFieldElements,
 	sameMembers,
 	sameOptionalMembers,
+	sameShallow,
 } from '../../utilities/same-elements'
 
 describe('sameElements', () => {
@@ -94,5 +95,47 @@ describe('sameOptionalMembers', () => {
 		expect(sameOptionalMembers(undefined, new Set())).toBe(false)
 
 		expect(sameOptionalMembers(new Set(), undefined)).toBe(false)
+	})
+})
+
+describe('sameShallow', () => {
+	it('matches equal primitives by Object.is', () => {
+		expect(sameShallow('a', 'a')).toBe(true)
+
+		expect(sameShallow(Number.NaN, Number.NaN)).toBe(true)
+
+		expect(sameShallow(1, 2)).toBe(false)
+
+		expect(sameShallow(undefined, null)).toBe(false)
+	})
+
+	it('matches a new list or plain object with the same entries', () => {
+		const item = { id: 1 }
+
+		expect(sameShallow([item, 'b'], [item, 'b'])).toBe(true)
+
+		expect(sameShallow({ kind: 'admin', item }, { kind: 'admin', item })).toBe(true)
+
+		expect(sameShallow(Object.assign(Object.create(null), { a: 1 }), { a: 1 })).toBe(true)
+	})
+
+	it('matches NaN in a list item or a field', () => {
+		expect(sameShallow([Number.NaN], [Number.NaN])).toBe(true)
+
+		expect(sameShallow({ a: Number.NaN }, { a: Number.NaN })).toBe(true)
+	})
+
+	it('compares one level deep only', () => {
+		expect(sameShallow([{ id: 1 }], [{ id: 1 }])).toBe(false)
+
+		expect(sameShallow({ a: 1 }, { a: 2 })).toBe(false)
+
+		expect(sameShallow(['a'], { 0: 'a' })).toBe(false)
+	})
+
+	it('matches two dates or two maps only when they are the same object', () => {
+		expect(sameShallow(new Date(0), new Date(0))).toBe(false)
+
+		expect(sameShallow(new Map(), new Map())).toBe(false)
 	})
 })

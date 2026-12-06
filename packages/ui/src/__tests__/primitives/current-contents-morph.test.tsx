@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CurrentContext } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
+import { MotionHeightContext } from '../../primitives/motion/context'
 import { act, getSlot, renderUI } from '../helpers'
 import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
 
@@ -182,5 +183,53 @@ describe('CurrentContents morph pin arithmetic', () => {
 
 		// The switch tweens from the collapsed box to the incoming panel.
 		expect(animate).toHaveBeenCalledWith(0, 420, expect.anything())
+	})
+
+	// A `fit` Dialog or Drawer travels to each new height of its content. The
+	// morph already moves the height on each frame, so the panel must follow it,
+	// not start a travel of its own that chases the morph.
+	it('holds a move of the enclosing height host while a morph runs', () => {
+		const end = vi.fn()
+
+		const host = { move: vi.fn(() => end) }
+
+		const { container } = renderUI(
+			<MotionHeightContext value={host}>{tree('a')}</MotionHeightContext>,
+		)
+
+		const contents = getSlot(container, 'test-contents')
+
+		mockRect(contents, { width: 600, height: 300 })
+
+		fire({ inline: 600, block: 300 })
+
+		vi.mocked(animate).mockClear()
+
+		fire({ inline: 600, block: 420 })
+
+		expect(host.move).toHaveBeenCalledTimes(1)
+
+		expect(end).not.toHaveBeenCalled()
+
+		// A second morph replaces the tween in flight, and keeps its move.
+		mockRect(contents, { width: 600, height: 360 })
+
+		fire({ inline: 600, block: 480 })
+
+		expect(host.move).toHaveBeenCalledTimes(1)
+
+		// The morph lands.
+		act(() => vi.mocked(animate).mock.lastCall?.[2]?.onComplete?.())
+
+		expect(end).toHaveBeenCalledTimes(1)
+
+		// A width-coupled change stops the next morph, and ends its move.
+		fire({ inline: 600, block: 300 })
+
+		expect(host.move).toHaveBeenCalledTimes(2)
+
+		fire({ inline: 640, block: 320 })
+
+		expect(end).toHaveBeenCalledTimes(2)
 	})
 })

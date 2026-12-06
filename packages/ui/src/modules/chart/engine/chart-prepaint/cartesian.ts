@@ -17,7 +17,7 @@ import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { inkClass, rawColor, resolvePaint } from '../chart-color/paint'
-import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
+import { GUTTER_GAP } from '../chart-constants'
 import { findOccupants, RULE_BREAKS } from '../chart-geometry/occupancy'
 import { rulePieces } from '../chart-geometry/rule'
 import type { ChartAxisTitlePlacement } from '../chart-layout'
@@ -63,20 +63,21 @@ export type PrepaintMarks = { parts: ScenePart[]; text?: ScenePart[] } & Partial
  */
 function drawingKey(drawing: CartesianDrawing): string {
 	const ticks = (list: ChartAxisTick[]) =>
-		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label, tick.rotate, tick.lines])
+		list.map((tick) => [tick.key, drawing.dates ? '' : tick.label, tick.anchor])
 
 	return JSON.stringify([
 		drawing.tier === 'spark',
 		drawing.axes,
 		ticks(drawing.valueTicks),
 		ticks(drawing.value2Ticks),
+		drawing.valueAxisLabels,
 		ticks(drawing.bandTicks),
 		drawing.titles.map((title) => [title.text, title.rotate]),
 		drawing.gridPositions.length,
 		drawing.categoryGridPositions.length,
 		drawing.categoryBaseline === undefined,
-		// The value domains: a nice domain changes with the tick target, also where
-		// no tick draws.
+		// The value domains: the headroom and the pins change a domain with the
+		// size, also where no tick draws.
 		drawing.drawn.map((entry) => [entry.meta.index, entry.scale && domainKey(entry.scale)]),
 	])
 }
@@ -85,8 +86,10 @@ function drawingKey(drawing: CartesianDrawing): string {
  * The key of a value domain. A ceiling past the top of the box of the lines
  * ({@link boxCeiling}) is the exact room that the value labels take past the
  * data. It changes with the size, but each position on the scale stays affine
- * in the size, so the key names it and not its value. The fit check of the
- * steps finds where the ceiling changes to a tick, or the room stops.
+ * in the size, so the key names it and not its value. A thinned axis can drop
+ * the tick of a nice ceiling, and that ceiling then also keys as room. The fit
+ * check of the steps finds where the ceiling changes to a tick, or the room
+ * stops, so a run that holds both splits there.
  *
  * @internal
  */
@@ -106,25 +109,12 @@ const Y_END: TextAlign = { anchor: 'start', baseline: 'central' }
 const TITLE: TextAlign = { anchor: 'middle', baseline: 'central' }
 
 /**
- * The label of an axis tick at a point. A date label draws no text, and a
- * label of a y axis draws on one line.
+ * The label of an axis tick at a point. A date label draws no text.
  *
  * @internal
  */
-function tickLabel(
-	tick: ChartAxisTick,
-	at: Vec,
-	align: TextAlign,
-	{ dates, wraps }: { dates: boolean; wraps: boolean },
-): ScenePart {
-	return textPart(at, {
-		role: 'tick',
-		text: dates ? '' : tick.label,
-		lines: dates || !wraps ? null : (tick.lines ?? null),
-		align,
-		rotate: tick.rotate ?? 0,
-		leading: BAND_LABEL_HEIGHT,
-	})
+function tickLabel(tick: ChartAxisTick, at: Vec, align: TextAlign, dates: boolean): ScenePart {
+	return textPart(at, { role: 'tick', text: dates ? '' : tick.label, align, rotate: 0 })
 }
 
 /** Where an axis draws, as `ChartAxis` takes it. @internal */
@@ -159,18 +149,13 @@ export function yAxisParts(plot: PlotRect, ticks: ChartAxisTick[], place: AxisPl
 	return [
 		...line,
 		...ticks.map((tick) =>
-			tickLabel(tick, { x, y: tick.at }, place.far ? Y_END : Y_START, {
-				dates: place.dates,
-				wraps: false,
-			}),
+			tickLabel(tick, { x, y: tick.at }, place.far ? Y_END : Y_START, place.dates),
 		),
 	]
 }
 
-/** The alignment of a label of an x axis: hung below the plot or set above it, or tilted to end at its point. @internal */
+/** The alignment of a label of an x axis: hung below the plot or set above it. @internal */
 function xAlign(tick: ChartAxisTick, far: boolean): TextAlign {
-	if (tick.rotate) return { anchor: 'end', baseline: 'middle' }
-
 	return { anchor: tick.anchor ?? 'middle', baseline: far ? 'auto' : 'hanging' }
 }
 
@@ -204,10 +189,7 @@ export function xAxisParts(
 	return [
 		...line,
 		...ticks.map((tick) =>
-			tickLabel(tick, { x: tick.at, y }, xAlign(tick, place.far), {
-				dates: place.dates,
-				wraps: true,
-			}),
+			tickLabel(tick, { x: tick.at, y }, xAlign(tick, place.far), place.dates),
 		),
 	]
 }
@@ -249,9 +231,9 @@ function alongAxis(orientation: ChartOrientation): 'x' | 'y' {
 }
 
 /**
- * The value axes: the primary at the start, and the secondary on the far side.
- * A vertical chart draws them as y axes, and a horizontal chart as x axes with
- * no line.
+ * The value axes that draw their labels: the primary at the start, and the
+ * secondary on the far side. A vertical chart draws them as y axes, and a
+ * horizontal chart as x axes with no line.
  *
  * @internal
  */
@@ -265,8 +247,8 @@ function valueAxisParts({ plot, orientation, ...drawing }: CartesianDrawing): Sc
 	}
 
 	return [
-		...(drawing.valueScale ? axis(drawing.valueTicks, false) : []),
-		...(drawing.value2Scale ? axis(drawing.value2Ticks, true) : []),
+		...(drawing.valueAxisLabels.y ? axis(drawing.valueTicks, false) : []),
+		...(drawing.valueAxisLabels.y2 ? axis(drawing.value2Ticks, true) : []),
 	]
 }
 
@@ -293,10 +275,8 @@ export function titleParts(titles: readonly ChartAxisTitlePlacement[]): ScenePar
 		textPart(title, {
 			role: 'title',
 			text: title.text,
-			lines: null,
 			align: TITLE,
 			rotate: title.rotate,
-			leading: 0,
 		}),
 	)
 }

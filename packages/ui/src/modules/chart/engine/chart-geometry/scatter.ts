@@ -235,6 +235,12 @@ export type ScatterDrawing = {
 	spark: boolean
 	/** Whether the axes draw: the `axes` switch. */
 	axes: boolean
+	/**
+	 * Whether each axis draws its tick labels. A box with no room for the
+	 * labels of both axes labels one. An axis that draws none still rules its
+	 * gridlines.
+	 */
+	labels: { x: boolean; y: boolean }
 	/** Whether the ticks of each axis rule the grid. */
 	grid: { x: boolean; y: boolean }
 	/** The discs of each visible series, in the order of the series. */

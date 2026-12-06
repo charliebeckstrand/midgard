@@ -5,8 +5,8 @@ import { dirname } from 'node:path'
 import { fromFile } from '@capsizecss/unpack/fs'
 import { assert, describe, expect, it } from 'vitest'
 import {
+	EMBEDDED_SUBSET,
 	FAMILIES,
-	FIRST_SUBSET,
 	FONTS_CSS,
 	fontSubsets,
 	fontsCss,
@@ -19,9 +19,10 @@ import {
 
 // `pnpm fonts` writes the font files of ui and `src/fonts/fonts.css` from the
 // source fonts. The font files are subsets of the source fonts. The stylesheet
-// gives a face for each subset, the fallback faces, and the font stacks. A
-// change to a source font or to the script that does not run the script leaves
-// files that do not agree with the source fonts. Then the fallback metrics can
+// gives a face for each subset, with the bytes of each basic subset, the
+// fallback faces, and the font stacks. A change to a source font or to the
+// script that does not run the script leaves files that do not agree with the
+// source fonts. Then the fallback metrics can
 // be wrong, or the swap to the font moves the layout.
 
 /** Returns the text with all white space removed. */
@@ -41,7 +42,7 @@ describe('fonts.css', () => {
 
 describe('the table of text widths', () => {
 	// White space does not count, because Biome formats the file.
-	it('agrees with the latin subset of the sans family', async () => {
+	it('agrees with the basic and latin subsets of the sans family', async () => {
 		expect(
 			compact(readFileSync(TEXT_METRICS_TS, 'utf8')),
 			'run `pnpm -F ui fonts` to write the table of text widths',
@@ -83,19 +84,18 @@ describe('font files', () => {
 		},
 	)
 
-	// The fallback faces take their metrics from the source font. The provider
-	// preloads the latin subset of the sans family, which most text uses, so its
-	// metrics must be the same.
-	it('give the latin subset of the sans family the metrics of the source font', async () => {
-		const latin = (await fontSubsets()).find(
-			(subset) => subset.family === SANS && subset.name === FIRST_SUBSET,
+	// The fallback faces take their metrics from the source font. Most text uses
+	// the basic subset of the sans family, so its metrics must be the same.
+	it('give the basic subset of the sans family the metrics of the source font', async () => {
+		const basic = (await fontSubsets()).find(
+			(subset) => subset.family === SANS && subset.name === EMBEDDED_SUBSET,
 		)
 
-		assert(latin, 'The source font of the sans family has no latin subset.')
+		assert(basic, 'The source font of the sans family has no basic subset.')
 
 		expect(
-			await fromFile(latin.path),
-			'keep the metrics of the source font in the latin subset of the sans family, then run `pnpm -F ui fonts`',
+			await fromFile(basic.path),
+			'keep the metrics of the source font in the basic subset of the sans family, then run `pnpm -F ui fonts`',
 		).toEqual(await fromFile(SANS.source))
 	})
 })

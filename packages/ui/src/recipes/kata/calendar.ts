@@ -5,15 +5,18 @@
  * `grid`, `days`, `day`, and `picker.current` slots are static. The
  * `day.active` slot holds the state classes of a day, and the `inner`,
  * `start`, and `end` axes of the `day.range` slot give the classes of a range
- * band. `skeleton` is an extra.
+ * band. The `day.marked` and `day.mark` slots are the selected day that holds
+ * a `Mark` and its mark, and `day.label` is the label of each day. `skeleton`
+ * is an extra.
  */
 import { defineScale } from '../../core/density'
-import { defineKata } from '../../core/recipe'
-import { dan, iro, kokkaku, narabi, sen } from '../kiso'
+import { defineKata, mode } from '../../core/recipe'
+import { dan, iro, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { hover, palette, text } = iro
+const { travel } = kasane
 const { flex, touch } = narabi
-const { focus } = sen
+const { focus, forced } = sen
 
 /**
  * On a coarse pointer, the width gives each day a cell of 40, 44, or 48 px, so
@@ -54,9 +57,13 @@ const pickerGrid = [
  * The grid has six rows of a fixed height, the rows of a month that spans six
  * weeks. Thus each month, and the grid with no days that the server renders
  * before the calendar reads the clock, has the same box.
+ *
+ * The grid is a stacking context, so a marked day can go under the other days
+ * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	travel.group,
 	touch.flush.x,
 	touch.flush.y,
 ]
@@ -99,6 +106,34 @@ export const k = defineKata(
 					'forced-colors:aria-selected:bg-[Highlight]! forced-colors:aria-selected:text-[HighlightText]!',
 				],
 				slots: {
+					// The selected day of a calendar that selects one day: the day is plain,
+					// and its `Mark` paints the solid fill and travels to the next day. Under
+					// forced colors, the mark takes the `Highlight` of the selected day.
+					// A day is a stacking context, so while the mark travels, the day goes under
+					// the other days and their labels paint over the mark.
+					marked: [
+						'group/day',
+						travel.under,
+						// The focus ring of a marked day is outside the day, as on a solid day.
+						// The day drops the inset ring of a plain day in the same commit that
+						// selects it, so the ring changes one time and the mark travels into
+						// it. The day keeps its colors under forced colors, so the ring takes
+						// `CanvasText` there.
+						'focus-visible:ring-0 focus-visible:outline-solid',
+						...focus.ring,
+						'forced-colors:focus-visible:outline-[CanvasText]',
+					],
+					// The mark darkens on hover, as a solid day does.
+					mark: [
+						dan.radius.button,
+						...mode('bg-blue-600', 'dark:bg-blue-600'),
+						'group-[:hover:not(:disabled,[data-disabled])]/day:bg-blue-700',
+						forced.mark,
+					],
+					// The label of a day paints over the mark. On the mark (`data-marked`), it
+					// takes the ink of the fill. Under forced colors, it keeps the
+					// `HighlightText` of the selected day.
+					label: ['relative z-1', 'not-forced-colors:data-marked:text-white'],
 					// The ring of the active cell or control. Focus stays on the grid, so the
 					// ring is virtual. Under forced colors, the ring stays outside the day in
 					// `CanvasText`, so it does not take the outline of a day in a range.

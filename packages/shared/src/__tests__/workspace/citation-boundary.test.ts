@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { basename, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
@@ -12,6 +12,9 @@ import { workspaceRoot } from './roots'
 //
 // CONVENTIONS.md is an index. Its sections are the rule files in
 // `.claude/rules/conventions/`, and each clause keeps its number there. A
+// section can have more than one file, such as `03-components.md` and
+// `03-components-ui.md`, so that a clause loads only for the files that it
+// applies to. The name of each file starts with the number of its section. A
 // citation of CONVENTIONS can name a section (`§12`) or a clause (`§12.2`).
 //
 // The scan reads the files that the `test:workspace` task of turbo takes as its
@@ -23,6 +26,10 @@ const CLAUSE = /^(\d+\.\d+) /gm
 // Each section file of CONVENTIONS opens its body with a heading such as
 // `## 10. Testing`.
 const SECTION = /^## (\d+)\. /m
+
+// The name of each section file starts with the number of its section, such as
+// `10-testing.md` or `10-testing-browser.md`.
+const SECTION_FILE = /^(\d+)-/
 
 // A citation names the file, then the clause, with an optional Markdown link
 // and code span around the file name.
@@ -68,7 +75,7 @@ function scannedFiles(): string[] {
 		...readdirSync(join(workspaceRoot, '.claude'))
 			.filter((name) => name.endsWith('.md'))
 			.map((name) => join(workspaceRoot, '.claude', name)),
-		...['agents', 'commands', 'rules', 'skills'].flatMap((dir) =>
+		...['agents', 'rules', 'skills'].flatMap((dir) =>
 			files(join(workspaceRoot, '.claude', dir), isSource),
 		),
 		...files(join(workspaceRoot, 'apps'), isSource),
@@ -95,18 +102,43 @@ function dangling(citation: RegExp, known: ReadonlySet<string | undefined>): str
 	return found
 }
 
+/** The number of the section that the name of a rule file gives, with no leading zero. */
+function toSection(file: string): string | undefined {
+	const prefix = SECTION_FILE.exec(basename(file))?.[1]
+
+	return prefix === undefined ? undefined : String(Number(prefix))
+}
+
+/**
+ * The heading and the clauses of a rule file whose number is not the section
+ * that the name of the file gives, or the name when it gives no section.
+ */
+function misplacedClauses(file: string, content: string): string[] {
+	const section = toSection(file)
+
+	if (section === undefined) return [`${file}: the name does not start with a section number`]
+
+	const misplaced: string[] = []
+
+	const heading = SECTION.exec(content)?.[1]
+
+	if (heading !== section) misplaced.push(`${file}: heading §${heading ?? '(none)'}`)
+
+	for (const match of content.matchAll(CLAUSE)) {
+		if (match[1]?.split('.')[0] !== section) misplaced.push(`${file} §${match[1]}`)
+	}
+
+	return misplaced
+}
+
 /** The section numbers and the clause numbers of the CONVENTIONS rule files. */
 function conventionsNumbers(): Set<string | undefined> {
 	const numbers = new Set<string | undefined>()
 
 	for (const file of files(CONVENTIONS_DIR, (path) => path.endsWith('.md'))) {
-		const content = readFileSync(file, 'utf8')
+		numbers.add(toSection(file))
 
-		const section = SECTION.exec(content)?.[1]
-
-		if (section) numbers.add(section)
-
-		for (const match of content.matchAll(CLAUSE)) numbers.add(match[1])
+		for (const match of readFileSync(file, 'utf8').matchAll(CLAUSE)) numbers.add(match[1])
 	}
 
 	return numbers
@@ -133,24 +165,32 @@ describe('citation boundary', () => {
 		).toEqual([])
 	})
 
-	it('each clause of CONVENTIONS is in the file of its section', () => {
-		const misplaced: string[] = []
-
-		for (const file of files(CONVENTIONS_DIR, (path) => path.endsWith('.md'))) {
-			const content = readFileSync(file, 'utf8')
-
-			const section = SECTION.exec(content)?.[1]
-
-			for (const match of content.matchAll(CLAUSE)) {
-				if (match[1]?.split('.')[0] !== section) {
-					misplaced.push(`${relative(workspaceRoot, file).split(sep).join('/')} §${match[1]}`)
-				}
-			}
-		}
+	it('each clause of CONVENTIONS is in a file of its section', () => {
+		const misplaced = files(CONVENTIONS_DIR, (path) => path.endsWith('.md')).flatMap((file) =>
+			misplacedClauses(
+				relative(workspaceRoot, file).split(sep).join('/'),
+				readFileSync(file, 'utf8'),
+			),
+		)
 
 		expect(
 			misplaced,
-			'these clauses are in the file of a different section. Move each clause to the file of its section, or give it the number of the section that holds it',
+			'these clauses are not in a file of their section. The name of each file starts with the number of its section, such as 03-components-ui.md for §3. Move each clause to a file of its section, or give it the number of the section that holds it',
 		).toEqual([])
+	})
+
+	it('finds a clause in a file whose name gives another section', () => {
+		const content = '## 3. Components\n\n3.1 Compose from `ui`.\n'
+
+		expect(misplacedClauses('03-components-ui.md', content)).toEqual([])
+
+		expect(misplacedClauses('05-styling-ui.md', content)).toEqual([
+			'05-styling-ui.md: heading §3',
+			'05-styling-ui.md §3.1',
+		])
+
+		expect(misplacedClauses('components.md', content)).toEqual([
+			'components.md: the name does not start with a section number',
+		])
 	})
 })

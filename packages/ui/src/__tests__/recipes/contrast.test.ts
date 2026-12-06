@@ -493,12 +493,13 @@ describe('segment archetype contrast', () => {
 	}
 
 	/** The ink the selected item steps to; it steps up from the shared `MUTED` rung. */
-	const SELECTED = byMode(hannou.fg.current)
+	const SELECTED = byMode(hannou.fg.marked)
 
 	const SEPARATION = 2
 
 	it.each(MODES)('selected item clears text AA on the %s pill', (mode) => {
-		expect(segment.item).toContain(SELECTED[mode])
+		// The selected ink is the `marked` rung of `hannou.fg`.
+		expect(segment.item).toContain(hannou.fg.marked)
 
 		expect(getContrast(SELECTED[mode], PILL[mode])).toBeGreaterThanOrEqual(TEXT_AA)
 	})

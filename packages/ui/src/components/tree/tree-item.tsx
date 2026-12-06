@@ -43,12 +43,16 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 * It fires for each kind of row, because the fact reported is the activation
 	 * rather than what follows it. A click on the check box and Space on a
 	 * checkable row toggle the check only, so neither fires. ArrowRight and
-	 * ArrowLeft open, close, or move focus, so neither fires.
+	 * ArrowLeft open, close, or move focus, so neither fires. A leaf row with
+	 * `onAction` takes the hover wash and shows the pointer, and a leaf row with
+	 * no `onAction` and no check state does neither. A click handler on the root
+	 * does not count, because the root also holds the group of the item.
 	 */
 	onAction?: () => void
 	/**
 	 * Marks the row as the current item, such as the page that a navigation tree
-	 * shows. The row gets `aria-current="true"`.
+	 * shows. The row gets `aria-current="true"` and a `Mark`, which travels to
+	 * the next current row of the tree.
 	 *
 	 * @remarks
 	 * `current` is not a selection. The tree has no selection model, so the row
@@ -84,10 +88,13 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 */
 	onCheckedChange?: (checked: boolean) => void
 	/**
-	 * Slot before the icon, for content such as a status dot. It must hold no
-	 * interactive control: a treeitem is one control, so a nested control is a
-	 * second Tab stop that AT reads as part of the row. A click here activates
-	 * the row. Its text is not in the name of the row.
+	 * Slot before the icon, for content such as a status dot. A leaf has no
+	 * chevron, so on a leaf the prefix takes the chevron column, and a prefix
+	 * no wider than the column does not move the icon. On a branch, the prefix
+	 * follows the chevron and moves the icon. It must hold no interactive
+	 * control: a treeitem is one control, so a nested control is a second Tab
+	 * stop that AT reads as part of the row. A click here activates the row. Its
+	 * text is not in the name of the row.
 	 */
 	prefix?: ReactNode
 	/**
@@ -112,7 +119,11 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	disabled?: boolean
 	/** Nested tree items. */
 	children?: ReactNode
-	/** The class of the `role="treeitem"` row, not of the root. */
+	/**
+	 * The class of the `role="treeitem"` row, not of the root. The content of
+	 * the row is in one `tree-item-body` slot, so a class for the layout of
+	 * the content goes on that slot (`[&>[data-slot=tree-item-body]]:…`).
+	 */
 	className?: string
 }
 
@@ -123,7 +134,11 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
  * (`open`/`onOpenChange`) or uncontrolled (`defaultOpen`), nests its
  * `children` as a collapsible group, and inherits depth and indent from tree
  * context. Its row takes the step of the nearest density scope. On a coarse
- * pointer, the row is at least 44 px tall (`touch-pitch-row`). While the label
+ * pointer, the row is at least 44 px tall (`touch-pitch-row`). Only the row
+ * of a closed branch has the muted ink. A leaf and an open branch have the
+ * strong ink. Only a row that acts on a click shows the pointer: a branch, a
+ * checkable row, or a row with `onAction`. On hover, that row takes the hover
+ * wash and the strong ink. While the label
  * truncates, a hover of the row and a keyboard focus of the row show the full
  * label in a tooltip (WCAG 1.4.10).
  *

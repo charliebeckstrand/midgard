@@ -1,8 +1,9 @@
 # Kata 型: Form
 
 > **Scope:** per-unit recipes.
-> One file per unit: usually `src/components/<name>/`, sometimes `src/primitives/<name>/` when the primitive needs its own recipe surface.
-> A layout takes `<name>-layout.ts`, so `sidebar-layout.ts` and the Sidebar component's `sidebar.ts` do not collide.
+> Each kata is `src/recipes/kata/<unit>.ts`, named for the unit or the part of a unit that it styles.
+> Examples are `button.ts`, `color-picker.ts` for a part of `components/color`, and `grid-group.ts` for a part of the Grid module.
+> A layout takes `<name>-layout.ts`, so `sidebar-layout.ts` and the `sidebar.ts` of the Sidebar component do not collide.
 
 ## 1. Boundary
 
@@ -11,7 +12,7 @@
 A kata reads kiso through its barrel, and it reads its group from kumi.
 Consumers reach kata via relative path: `from '../../recipes/kata/<name>'`.
 Sideways composition between kata is forbidden.
-Shared concerns promote by role: shared *tokens* to a kiso family, and shared *structure* to a kumi group.
+A concern that two kata share moves to kiso or to a kumi group by the rule in [`../README.md`](../README.md#5-simplicity) §5 rule 3.
 `recipe-boundary.test.ts` pins the `exports` omission and the types-only barrel.
 The types-only barrel keeps values out of it, and the `no-value-import-from-sibling-kata` Biome plugin pins the ban on value imports between kata.
 A type-only import between kata carries no value, so it is allowed; `status.ts` takes its dot variants from `swatch.ts` that way.
@@ -44,10 +45,7 @@ Each kata exports its runtime surface as `k`, and its `scale` when it has one.
   At each breakpoint that a map names, the rule applies behind the prefix of that breakpoint when each of its conditions holds for the values there.
   The `bare` output of a unit has each slot empty: `useHeadlessSlots(k, props)` gives it under `HeadlessProvider`, so a component does not read the headless flag for its classes.
 - **Sheet kata** (`k = { … }`): `k` is a plain object with no axis and no recipe.
-  A kata stays a sheet only in two cases.
-  It holds only motion configs or skeleton data, as `current`, `date-time`, `reveal`, `shiny-text`, and `control` do.
-  Or it is a sheet of class lists and inks that many files read with no call, as `chart`, `map`, and `grid` are.
-  A sheet with a part that changes with a prop is a unit.
+  [`../README.md`](../README.md#2-direction) §2 gives when a kata stays a sheet.
 
 Type exports sit alongside, derived from the concrete result: `type FooVariants = VariantProps<typeof k>`.
 `VariantProps` maps the axes of the recipe, so no declaration holds the TSDoc of an axis.
@@ -91,9 +89,7 @@ An optional flag that is off when it is unset has the tag `false`.
 The gate does not read these flags.
 
 When a component would read kiso tokens directly (`kokkaku.<name>` for skeletons, `ugoki.<thing>` for motion, the popover bundle for popover content), the kata re-exposes them as `k.skeleton`, `k.motion`, `k.content`.
-The component imports only its kata; the reach into kiso and kumi stops there.
-
-Filenames are `<name>.ts`, matching the component folder.
+A component reads kiso and kumi only through a kata: its own kata, or the kata of a unit whose parts it renders (§4).
 
 ## 3. Families
 
@@ -110,19 +106,24 @@ The [kumi groups table](../kumi/README.md#3-groups) lists each group and its uni
 - **No sideways imports.**
   Kata never import values from sibling kata.
   A type-only import is allowed (§1).
-  Shared concerns promote by role: shared *tokens* to a kiso family, and shared *structure* to a kumi group.
-  `import { k as <name> }` in a component is a signal that the structure belongs in a group.
+  A concern that two kata share moves by the rule in [`../README.md`](../README.md#5-simplicity) §5 rule 3.
+  A component can read a sibling kata (`import { k as <name> }`) to render the parts of that unit, as `confirm.tsx` reads the `panel` kata.
 - **Variants earn their axis.**
-  Add a variant axis when ≥2 components or call sites need it.
-  Single-use variants stay inline.
+  Add an axis when two callers in `ui` need different classes on one slot.
+  With one caller, write the classes in the kata slot, not in JSX.
 - **Destructure the kiso families.**
   A kata destructures the groups of a kiso family at the top of the file: `const { flex, offcanvas } = narabi`.
   It does not give one group a new name, as `const shows = narabi.offcanvas` does.
 - **Keys by part.**
   Name each key of `k` by the rules in [`../README.md`](../README.md#4-key-names): one word for each key, and a part with children is an object whose own classes are `base`.
 - **Header when non-obvious.**
-  Open a kata with a summary doccomment only when its structure isn't self-evident from the body: it serves more than one unit, sources a non-standard token (inline `mode()` colors rather than an `iro` palette), composes another recipe, or groups slots non-trivially.
-  A canonical unit with one matrix (`variant × color × size`) needs none; the header is the signal that something here is worth reading first.
+  A canonical unit with one matrix (`variant × color × size`) needs no summary doccomment.
+  The header is the signal that something here is worth reading first.
+  Open a kata with a summary doccomment only in these cases:
+  - The kata serves more than one unit.
+  - It sources a non-standard token, such as inline `mode()` colors in place of an `iro` palette.
+  - It composes another recipe.
+  - It nests child slots under a slot.
 
 ---
 

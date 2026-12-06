@@ -84,9 +84,12 @@ export type ChartReferenceValue = ChartReferenceShared & {
 	 */
 	axis?: ChartValueAxisId
 	/**
-	 * The color of the value in the standing label of the rule
-	 * (`labels.references`): a named palette slot, or any raw CSS color. Omitted,
-	 * the value takes the color of the rule, as the label does.
+	 * The color of the value after the label of the rule, in its standing
+	 * label (`labels.references`): a named palette slot, or any raw CSS color.
+	 * Omitted, the value takes the color of the rule, as the label does. A
+	 * value that stands alone, as on a rule with no label, or on a value axis
+	 * that draws no tick labels, names the rule, so it takes the color of the
+	 * rule.
 	 */
 	valueColor?: ChartColor
 	/**
@@ -286,8 +289,9 @@ export function legendRules(
 
 /**
  * The indexes of the rules that take a legend entry: each rule that the legend
- * names (`listed`, {@link legendRules}). Where the rules stand no labels on the
- * plot (`standing` off), each finite value rule takes an entry too, so that a
+ * names (`listed`, {@link legendRules}). Where the chart does not label its
+ * value rules (`labels.references` off, `standing` off), each finite value
+ * rule takes an entry too, so that a
  * shown legend can toggle it. A category rule takes an entry only where the
  * legend names it.
  *

@@ -2,7 +2,7 @@ import { describe, expect, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { BAR_LABEL_HEIGHT, TICK_CHAR_WIDTH } from '../../modules/chart/engine/chart-constants'
 import { TOUCH_TAP_THRESHOLD, TOUCH_TAP_WINDOW } from '../../primitives/touch/use-touch-tap'
-import { act, allBySlot, bySlot, fireEvent, getSlot, nonEmpty, present, renderUI } from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { axisValues } from '../helpers/axis-labels'
 import { it } from '../helpers/fake-clock'
 import { subpathCount } from '../helpers/geometry/svg-path'
@@ -1500,7 +1500,7 @@ describe('BarChart category labels', () => {
 	})
 })
 
-describe('BarChart tickLayout', () => {
+describe('BarChart long category labels', () => {
 	const LONG_CATEGORIES = [
 		'January Sales',
 		'February Sales',
@@ -1518,138 +1518,52 @@ describe('BarChart tickLayout', () => {
 				aria-label="Monthly totals"
 				data={LONG_CATEGORIES.map((month, index) => ({ month, total: (index + 1) * 10 }))}
 				series={[{ xKey: 'month', yKey: 'total', yName: 'Total' }]}
-				// Standard width, where the band thins its labels (and rotate can
-				// tilt them instead).
+				// A width where a cut name keeps too few characters.
 				width={420}
 				{...extra}
 			/>,
 		)
 	}
 
-	it('thins the labels of a compact frame and centers each under its bar', () => {
-		// Below the compact width the band thins as it does at every width: each
-		// label that has room draws, centered under its band.
-		const { container } = longChart({ width: 360 })
+	const labels = (container: HTMLElement) =>
+		[...getSlot(container, 'chart-axis-x').querySelectorAll('text')].map(
+			(tick) => tick.textContent ?? '',
+		)
 
-		const ticks = [...(bySlot(container, 'chart-axis-x')?.querySelectorAll('text') ?? [])]
+	it('cuts names to their bands and keeps each one', () => {
+		// Names never thin: a reader cannot recover a name that does not draw.
+		const drawn = labels(longChart({ width: 640 }).container)
 
-		expect(ticks.length).toBeGreaterThan(1)
+		expect(drawn).toHaveLength(LONG_CATEGORIES.length)
+
+		expect(new Set(drawn).size).toBe(drawn.length)
+
+		for (const [index, label] of drawn.entries()) {
+			const name = LONG_CATEGORIES[index] ?? ''
+
+			expect(label === name || name.startsWith(label.slice(0, -1))).toBe(true)
+		}
+
+		expect(drawn.some((label) => label.endsWith('…'))).toBe(true)
+	})
+
+	it('centers each name under its bar, flat', () => {
+		const { container } = longChart({ width: 640 })
+
+		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
 
 		expect(ticks.every((tick) => tick.getAttribute('text-anchor') === 'middle')).toBe(true)
+
+		expect(ticks.every((tick) => tick.getAttribute('transform') === null)).toBe(true)
 	})
 
-	it('thins long labels by default instead of tilting them', () => {
+	it('gives the labels to the value axis where a cut name keeps too few characters', () => {
+		// At 420px, "May Sales" cuts to "May S…", which keeps four characters.
 		const { container } = longChart()
 
-		// The frame width and the label length decide how many labels stay, so the case
-		// asks for one or more.
-		const ticks = nonEmpty(
-			getSlot(container, 'chart-axis-x').querySelectorAll('text'),
-			'x-axis label',
-		)
+		expect(labels(container)).toEqual([])
 
-		expect(ticks.length).toBeLessThan(LONG_CATEGORIES.length)
-
-		expect(ticks.every((tick) => tick.getAttribute('transform') === null)).toBe(true)
-	})
-
-	it('tilts every label instead of thinning under rotate', () => {
-		const { container } = longChart({ axes: { x: { tickLayout: 'rotate' } } })
-
-		const ticks = [...(bySlot(container, 'chart-axis-x')?.querySelectorAll('text') ?? [])]
-
-		expect(ticks).toHaveLength(LONG_CATEGORIES.length)
-
-		expect(ticks.every((tick) => tick.getAttribute('transform')?.startsWith('rotate('))).toBe(true)
-	})
-
-	it('tilts every label under rotate in a compact frame too', () => {
-		// Below the compact width the band thins as at every width, so rotate
-		// applies there as well.
-		const { container } = longChart({ width: 360, axes: { x: { tickLayout: 'rotate' } } })
-
-		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
-
-		expect(ticks).toHaveLength(LONG_CATEGORIES.length)
-
-		expect(ticks.every((tick) => tick.getAttribute('transform')?.startsWith('rotate('))).toBe(true)
-	})
-
-	it('wraps every label under wrap in a compact frame too', () => {
-		const { container } = renderUI(
-			<BarChart
-				aria-label="Plans by quarter"
-				data={['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'].map((quarter, index) => ({
-					plan: `${quarter} Plan`,
-					total: (index + 1) * 10,
-				}))}
-				series={[{ xKey: 'plan', yKey: 'total', yName: 'Total' }]}
-				width={360}
-				axes={{ x: { tickLayout: 'wrap' } }}
-			/>,
-		)
-
-		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
-
-		expect(
-			ticks.map((tick) => [...tick.querySelectorAll('tspan')].map((line) => line.textContent)),
-		).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6'].map((quarter) => [quarter, 'Plan']))
-	})
-
-	it('wraps every label on its own lines instead of thinning under wrap', () => {
-		// A wider frame, where each band holds its longest word.
-		const { container } = longChart({ width: 640, axes: { x: { tickLayout: 'wrap' } } })
-
-		const ticks = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')]
-
-		expect(
-			ticks.map((tick) => [...tick.querySelectorAll('tspan')].map((line) => line.textContent)),
-		).toEqual([
-			['January', 'Sales'],
-			['February', 'Sales'],
-			['March', 'Sales'],
-			['April', 'Sales'],
-			// A short label keeps its words on one line.
-			['May Sales'],
-			['June Sales'],
-		])
-
-		expect(ticks.every((tick) => tick.getAttribute('transform') === null)).toBe(true)
-	})
-
-	it('thins flat under wrap when a word is wider than its band', () => {
-		const wrap = longChart({ axes: { x: { tickLayout: 'wrap' } } })
-
-		const thin = longChart()
-
-		const labels = (container: HTMLElement) =>
-			[...getSlot(container, 'chart-axis-x').querySelectorAll('text')].map(
-				(tick) => tick.textContent,
-			)
-
-		expect(labels(wrap.container)).toEqual(labels(thin.container))
-
-		expect(labels(wrap.container).length).toBeLessThan(LONG_CATEGORIES.length)
-	})
-
-	it('leaves labels on one line when they already fit, under wrap', () => {
-		const { container } = renderUI(chart({ axes: { x: { tickLayout: 'wrap' } } }))
-
-		const axis = getSlot(container, 'chart-axis-x')
-
-		expect(axis.querySelectorAll('text')).toHaveLength(DATA.length)
-
-		expect(axis.querySelectorAll('tspan')).toHaveLength(0)
-	})
-
-	it('leaves labels flat when they already fit, under rotate', () => {
-		const { container } = renderUI(chart({ axes: { x: { tickLayout: 'rotate' } } }))
-
-		const ticks = [...(bySlot(container, 'chart-axis-x')?.querySelectorAll('text') ?? [])]
-
-		expect(ticks).toHaveLength(DATA.length)
-
-		expect(ticks.every((tick) => tick.getAttribute('transform') === null)).toBe(true)
+		expect(getSlot(container, 'chart-axis-y').querySelectorAll('text').length).toBeGreaterThan(1)
 	})
 })
 

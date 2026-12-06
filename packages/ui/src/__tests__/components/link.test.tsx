@@ -24,7 +24,7 @@ describe('Link', () => {
 		expect(screen.getByText('About')).toHaveClass(
 			'focus-visible:outline-2',
 			'focus-visible:outline-offset-2',
-			'focus-visible:outline-blue-600',
+			'focus-visible:outline-focus-600',
 		)
 	})
 

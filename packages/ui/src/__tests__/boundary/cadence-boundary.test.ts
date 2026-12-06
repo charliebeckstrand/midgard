@@ -55,6 +55,20 @@ describe('cadence reader', () => {
 		])
 	})
 
+	it('reads a part of a section for order only, when the clauses need not be contiguous', () => {
+		const part = '## 3. A\n\n3.3 Three.\n\n3.6 Six.\n\n3.5 Five.\n'
+
+		expect(cadenceBreaks('probe.md', part, { contiguous: false })).toEqual([
+			'probe.md:7 rule 3: clause 3.5 follows 3.6',
+		])
+
+		expect(probe(part)).toEqual([
+			'probe.md:3 rule 3: clause 3.3 follows 3.0',
+			'probe.md:5 rule 3: clause 3.6 follows 3.3',
+			'probe.md:7 rule 3: clause 3.5 follows 3.6',
+		])
+	})
+
 	it('reports a clause with no blank line before it, and a clause with no full stop', () => {
 		expect(probe('## 1. A\n\n1.1 One.\n1.2 Two\n')).toEqual([
 			'probe.md:4 rule 1: no blank line before clause 1.2',

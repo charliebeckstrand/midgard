@@ -16,6 +16,9 @@ import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
  * The case runs with the real floating-ui. The mock renders the panel of each
  * tooltip in the flow, so the focus of a press opens a panel inside the group,
  * and the button moves away from the pointer before the release.
+ *
+ * `coarse/map-zoom-controls.test.tsx` holds the cells and the hit areas of the
+ * buttons on a coarse pointer.
  */
 describe('the zoom buttons of a map', () => {
 	/** A zooming plat whose regions report a pick. */

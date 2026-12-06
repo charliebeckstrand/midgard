@@ -1,11 +1,13 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { type PointerEvent, useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
+import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { k } from '../../recipes/kata/dashboard'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
@@ -34,8 +36,11 @@ export type DashboardResizeHandleProps = {
  * End set the limits. Each key commits at once. The end edge sits on the left of
  * a right-to-left tile, so ArrowLeft widens the tile there. After each step, the focused splitter scrolls into view, so its focus
  * ring stays on screen. The corner takes the pointer only, because the two edges
- * already serve the keyboard. Each edge reports the span on its axis in columns
- * or rows, and the range that the limits of the tile allow.
+ * already serve the keyboard. A finger or a pen drags an edge only once it moves
+ * along the axis of the edge, so a swipe along the edge scrolls the page. The
+ * corner drags along both axes, so it takes each touch. Each edge reports the
+ * span on its axis in columns or rows, and the range that the limits of the
+ * tile allow.
  *
  * @remarks
  * A saved span can be outside the limits, because the saved layout renders as
@@ -74,6 +79,9 @@ export function DashboardResizeHandle({
 
 	const ref = useRef<HTMLHRElement>(null)
 
+	// A finger that drags the edge holds the page still.
+	const setRef = useComposedRefs(ref, holdTouchScroll)
+
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)
 
@@ -106,7 +114,7 @@ export function DashboardResizeHandle({
 	return (
 		<Splitter
 			{...shared}
-			ref={ref}
+			ref={setRef}
 			label={intl.formatMessage(dashboardMessages.resize, { label })}
 			orientation={horizontal ? 'horizontal' : 'vertical'}
 			value={span}

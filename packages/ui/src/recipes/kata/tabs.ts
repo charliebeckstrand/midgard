@@ -37,8 +37,8 @@ const segment = {
 	 * makes the box wider, so a phone width scrolls the box sooner.
 	 *
 	 * The items stretch to the height of the box, also when a label wraps. Each
-	 * item then has the same height and top, so the indicator morphs only along
-	 * the row (see `ActiveIndicatorScope`).
+	 * item then has the same height and top, so the mark travels only along
+	 * the row (see `MarkScope`).
 	 */
 	control: ['flex items-stretch', 'w-fit', ...bg.tint, rounded.lg, 'p-1', dan.text.body],
 	/** One item of the box: the layout, the focus ring, and the disabled and cursor states. */
@@ -62,15 +62,13 @@ const segment = {
 		// `on.wash.muted`, not `muted`: an item sits on the wash track of the box,
 		// which `muted` is not legal over. See `iro/ramp.ts`.
 		...on.wash.muted,
-		...fg.current,
+		// The selected ink is the `marked` rung. While the mark travels, the ink of
+		// each label changes at the edge of the mark (`useMarkLabel`).
+		fg.marked,
 		// The ring alone marks focus. The `::after` marker of a tab has no position
 		// here, so it becomes a flex item, and the gap widens the focused item.
 		focus.ring,
 		...disabled.base,
-		// The ink fades between the two rungs while the indicator slides, so the
-		// label does not step to the selected ink before the indicator arrives. The
-		// dim of `disabled` stays out of it: it shows at once (`hannou/disabled.ts`).
-		'motion-safe:transition-[color] motion-safe:duration-300 ease-out',
 		...cursor,
 		dan.text.small,
 		dan.space.segment.item.x,
@@ -113,7 +111,7 @@ export const k = defineKata(
 			/**
 			 * The overflow viewport around the underline list and the segment box: an
 			 * over-long tab row scrolls within it instead of widening the page. The
-			 * cross axis stays clipped: the active-indicator/focus rail sits flush with
+			 * cross axis stays clipped: the mark/focus rail sits flush with
 			 * the content edge, and the focus ring of a segment item sits in the padding
 			 * of the box, so nothing is lost. The native scrollbar is hidden, so it never
 			 * crosses the rail. The active tab scrolls into view, and roving keeps every
@@ -179,7 +177,7 @@ export const k = defineKata(
 					vertical: 'inset-y-0 -inset-s-px inset-e-auto w-0.5',
 				},
 			},
-			/** The positioning wrapper around each trigger. It holds the active indicator. */
+			/** The positioning wrapper around each trigger. It holds the `Mark` of the current tab. */
 			wrapper: {
 				base: 'group relative',
 				stretch: { true: 'flex-1', false: '' },

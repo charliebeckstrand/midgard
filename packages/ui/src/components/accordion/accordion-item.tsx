@@ -43,6 +43,7 @@ export function AccordionItem({
 	const {
 		variant,
 		mount,
+		region,
 		collapsible,
 		openStore,
 		toggle: toggleValue,
@@ -79,7 +80,16 @@ export function AccordionItem({
 		[disclosure.triggerProps, open, collapsible, onTriggerKeyDown],
 	)
 
-	const { panelProps } = disclosure
+	// Without the region, the panel keeps only the id that the `aria-controls` of
+	// its header button points to. The item resolves the role, so a custom panel
+	// gets it as an `AccordionPanel` does.
+	const panelProps = useMemo(
+		() =>
+			region
+				? { ...disclosure.panelProps, role: 'region' as const }
+				: { id: disclosure.panelProps.id },
+		[disclosure.panelProps, region],
+	)
 
 	const context = useMemo(
 		() => ({ value, open, toggle, disabled, triggerProps, panelProps }),

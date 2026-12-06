@@ -43,7 +43,7 @@ declare module 'vitest/browser' {
 		releasePointer: (selector?: string) => Promise<void>
 		/** Taps a real finger at the center of the element that `selector` matches, or at the fraction `at` of its box, through whatever covers it. `vitest.browser.config.ts` defines it. */
 		tapPointer: (selector: string, at?: { x: number; y: number }) => Promise<void>
-		/** Drags a real finger across the element that `selector` matches, from `from` through each point of `path`, as fractions of its box. `vitest.browser.config.ts` defines it. */
+		/** Drags a real finger across the element that `selector` matches, from `from` through each point of `path`, as fractions of its box, and lifts it at rest, with no fling. `vitest.browser.config.ts` defines it. */
 		swipeTouch: (
 			selector: string,
 			from: { x: number; y: number },
@@ -58,11 +58,15 @@ configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 // font face only when text first needs it, and then it swaps the font in. A
 // case that reads a text box at that moment reads the fallback face, and a
 // later case reads the font. Each file thus loads the sans and the mono font
-// before its first case, so each case measures the same face.
+// before its first case, so each case measures the same face. A load gets only
+// the faces whose `unicode-range` holds a character of its text, so the text
+// holds a character of the basic face and one of the latin face.
+const FACE_TEXT = 'aé'
+
 beforeAll(async () => {
 	await Promise.all([
-		document.fonts.load('1em "Google Sans Flex"'),
-		document.fonts.load('1em "Google Sans Code"'),
+		document.fonts.load('1em "Google Sans Flex"', FACE_TEXT),
+		document.fonts.load('1em "Google Sans Code"', FACE_TEXT),
 	])
 })
 

@@ -3,8 +3,9 @@
 import { Check } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
 import { Glyph } from '../../primitives/glyph/glyph'
+import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { hasContent } from '../../utilities/children'
 import { useStepper, useStepperStep } from './context'
 
@@ -13,7 +14,7 @@ export type StepperIndicatorProps = ComponentProps<'span'>
 
 /**
  * The leading marker of a {@link StepperStep} (number, checkmark, or dot)
- * styled by the step's state. Renders an animated `<ActiveIndicator>` overlay on
+ * styled by the step's state. Renders a `<Mark>` that travels between steps on
  * the current step, and a hover and a focus mark when the stepper is navigable.
  *
  * @remarks
@@ -33,12 +34,18 @@ export function StepperIndicator({ className, children, ...props }: StepperIndic
 
 	if (invalid) content = null
 
+	// The fill is a wash, so the content takes its ink on the fill from
+	// `data-marked`, and splits while the fill travels across it.
+	const markLabel = useMarkLabel(state === 'current')
+
 	return (
 		<span data-slot="stepper-indicator" className={cn(slots.indicator.base, className)} {...props}>
-			{state === 'current' && (
-				<ActiveIndicator className={slots.indicator.fill} style={{ borderRadius: '9999px' }} />
+			{state === 'current' && <Mark className={slots.indicator.fill} />}
+			{hasContent(content) && (
+				<span {...markLabel} className={slots.indicator.glyph}>
+					{content}
+				</span>
 			)}
-			{hasContent(content) && <span className={slots.indicator.glyph}>{content}</span>}
 			{invalid && (
 				<span
 					aria-hidden="true"

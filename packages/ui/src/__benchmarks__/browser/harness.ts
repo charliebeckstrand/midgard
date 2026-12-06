@@ -110,18 +110,21 @@ export function withFrameClock(body: (tick: () => void) => void) {
 }
 
 /**
- * Dispatches one primary-button mouse event at a client point, under
+ * Dispatches one primary-button mouse pointer event at a client point, under
  * `flushSync`, so the commit that the event starts lands before the call
- * returns. The button is down for each type except `mouseup`.
+ * returns. The button is down for each type except `pointerup`.
  */
-export function mouse(target: EventTarget, type: string, x: number, y: number) {
+export function pointer(target: EventTarget, type: string, x: number, y: number) {
 	flushSync(() => {
 		target.dispatchEvent(
-			new MouseEvent(type, {
+			new PointerEvent(type, {
 				bubbles: true,
 				cancelable: true,
+				pointerId: 1,
+				pointerType: 'mouse',
+				isPrimary: true,
 				button: 0,
-				buttons: type === 'mouseup' ? 0 : 1,
+				buttons: type === 'pointerup' ? 0 : 1,
 				clientX: x,
 				clientY: y,
 			}),

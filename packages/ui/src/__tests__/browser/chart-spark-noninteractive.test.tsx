@@ -287,8 +287,6 @@ describe('spark tier is non-interactive (real browser)', () => {
 		// the bare stroke alone: no transparent hit target widens it.
 		expect(rule.querySelectorAll('line')).toHaveLength(1)
 
-		expect(rule.querySelector('[data-slot="chart-reference-hit"]')).toBeNull()
-
 		expect(getComputedStyle(rule).pointerEvents).toBe('none')
 
 		const root = getSlot(container, 'chart')

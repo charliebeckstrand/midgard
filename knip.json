@@ -3,7 +3,10 @@
 	"ignoreExportsUsedInFile": true,
 	"workspaces": {
 		".": {
-			"entry": ["postcss.config.mjs"]
+			"entry": ["postcss.config.mjs", ".claude/skills/*/scripts/*.mjs"]
+		},
+		"tools/*": {
+			"entry": ["*.mjs"]
 		},
 		"apps/*": {
 			"ignoreDependencies": ["@tailwindcss/postcss"],
@@ -35,7 +38,8 @@
 				"src/core/surfaces/variants.ts",
 				"src/core/text-trim/variants.ts",
 				"src/core/scroll/fade.ts",
-				"src/core/panel/base.ts"
+				"src/core/panel/base.ts",
+				"src/core/focus/base.ts"
 			]
 		}
 	}

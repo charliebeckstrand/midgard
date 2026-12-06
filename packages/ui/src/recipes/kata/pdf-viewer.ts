@@ -15,8 +15,8 @@ import { dan, hannou, iro, ji, kasane, narabi, omote, sen, sou, ugoki } from '..
 const { cursor } = hannou
 const { text } = iro
 const { size } = ji
-const { rounded } = kasane
-const { flex, offcanvas } = narabi
+const { rounded, travel } = kasane
+const { flex, offcanvas, touch } = narabi
 const { bg, rail } = omote
 const { border, focus, forced, ring } = sen
 const { css } = ugoki
@@ -65,16 +65,33 @@ const activeFill = {
 }
 
 /**
- * The wash of the current search match: the doubled rung of a match. A match takes
- * {@link activeFill}, twice the rung of a region, because it has no edge and the wash alone has
- * to show it on the ink.
+ * The wash of a search match. A match is text that the reader looks for, so its wash must keep
+ * the ink under it legible: gray body ink of 7:1 on the paper keeps 4.5:1 under it in each
+ * color, over bare paper. The 30% rung of a selected region misses that limit in red, so each
+ * match takes the 25% rung in each color. A match over a highlighted region adds its wash to the
+ * wash of the region, so the ink there has less contrast.
  */
-const currentMatchFill = {
-	zinc: 'bg-zinc-500/60',
-	red: 'bg-red-500/60',
-	amber: 'bg-amber-500/60',
-	green: 'bg-green-500/60',
-	blue: 'bg-blue-500/60',
+const matchFill = {
+	zinc: 'bg-zinc-500/25',
+	red: 'bg-red-500/25',
+	amber: 'bg-amber-500/25',
+	green: 'bg-green-500/25',
+	blue: 'bg-blue-500/25',
+}
+
+/**
+ * The bar under the current search match: a 2 px bar in the 700 rung of the match color,
+ * directly under its box.
+ * A heavier wash over the ink faded gray text under 3:1, so the current match takes the
+ * {@link matchFill} of each other match, and the bar marks it. The page image is white paper in
+ * each theme, so the bar takes one rung, with 3:1 or more on the paper in each color.
+ */
+const currentMatchBar = {
+	zinc: 'after:bg-zinc-700',
+	red: 'after:bg-red-700',
+	amber: 'after:bg-amber-700',
+	green: 'after:bg-green-700',
+	blue: 'after:bg-blue-700',
 }
 
 export const k = defineKata({
@@ -157,12 +174,26 @@ export const k = defineKata({
 		/**
 		 * The search panel: the field, the position of the current match, and the two steps, in
 		 * one row. The field takes the free width, and the position keeps its own.
+		 *
+		 * The position and the two steps are one group, `steps`, after the gap of the bar. The
+		 * position has the padding of the `xs` stop on each side, and the steps touch it and each
+		 * other. The glyph of a step is in the padding of its button, so the space from the
+		 * position to the glyph of the first step is near to the gap of the bar plus the padding
+		 * of the position: the space from the field to the position. The position is empty while
+		 * the field is empty, and then it drops its padding. The hit areas of the steps touch, so
+		 * they do not overlap, and the pointer meets no dead space between them.
 		 */
 		search: {
 			slots: {
-				bar: [flex.row, dan.gap.scale.xs, 'w-80 max-w-full'],
+				bar: [flex.row, dan.gap.scale.md, 'w-80 max-w-full'],
 				field: ['min-w-0 flex-1'],
-				count: [size.sm, text.muted, 'tabular-nums select-none whitespace-nowrap'],
+				steps: [flex.row, touch.flush.x],
+				count: [
+					size.sm,
+					text.muted,
+					dan.space.scale.px.xs,
+					'empty:px-0 tabular-nums select-none whitespace-nowrap',
+				],
 			},
 		},
 		sidebar: {
@@ -226,10 +257,13 @@ export const k = defineKata({
 				 * and 24px wide (WCAG 2.5.8). It starts at the gutter, which is the end padding of
 				 * the rail, and goes 16px past the border, over the padding of the viewport, which is
 				 * `p-4`. So it covers no part of the list or its scrollbar.
+				 *
+				 * The handle drags along the x axis, so it keeps the vertical pan (`hannou.drag`).
 				 */
 				handle: [
 					'absolute inset-y-0 -end-4 z-10 w-6',
-					'cursor-col-resize touch-none',
+					'cursor-col-resize',
+					...hannou.drag.horizontal,
 					"before:absolute before:inset-y-0 before:start-2 before:w-px before:content-['']",
 					...mode(
 						'hover:before:bg-zinc-400 data-dragging:before:bg-zinc-400',
@@ -251,9 +285,14 @@ export const k = defineKata({
 					dan.gap.scale.sm,
 					// The end padding is 8px less than the start padding, because the rail adds the
 					// 8px gutter of its resize handle after it. The tiles thus have 16px on each side.
-					'overflow-y-auto ps-4 pe-2 pb-4',
+					// The top padding holds the ring of the current page (`thumbnail.mark`), which the
+					// scroll box would clip at the first tile.
+					'overflow-y-auto ps-4 pe-2 pt-1 pb-4',
 				],
-				grid: ['grid grid-cols-2', dan.gap.scale.sm],
+				// The padding holds the ring of the current page (`thumbnail.mark`), which the body
+				// of the Sheet, the scroll box, would clip at the tiles of its edges. It is 8px, so the
+				// rounded corners of the body (4px) do not cut the corner of the ring.
+				grid: ['grid grid-cols-2 p-2', dan.gap.scale.sm],
 			},
 			slots: {
 				/**
@@ -267,7 +306,11 @@ export const k = defineKata({
 			},
 		},
 		thumbnail: {
-			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', ...cursor],
+			/**
+			 * The button of a tile. Its scroll margin holds the ring of the current page
+			 * (`mark`), so a scroll of the rail to the tile does not clip the ring.
+			 */
+			base: ['group/thumb', ...tile, 'bg-transparent', 'outline-none', 'scroll-my-1', ...cursor],
 			slots: {
 				/** The box of a tile while the document loads: a tile with no button. */
 				placeholder: tile,
@@ -284,14 +327,16 @@ export const k = defineKata({
 				 * keeps the edge there.
 				 */
 				frame: [
-					'relative block w-full',
-					'overflow-hidden',
+					// `min-h-0`: a box with a ratio and no clip takes the height of its content as
+					// its least height, so an image taller than the ratio would grow the tile.
+					'relative block w-full min-h-0',
 					'shadow-sm',
 					forced.outline,
 					'opacity-50',
 					'after:pointer-events-none after:absolute after:inset-0 after:ring-inset',
 					'group-focus-visible/thumb:after:ring-4',
-					'group-focus-visible/thumb:after:ring-blue-600 dark:group-focus-visible/thumb:after:ring-blue-500',
+					'group-focus-visible/thumb:after:ring-focus-600 dark:group-focus-visible/thumb:after:ring-focus-500',
+					'group-focus-visible/thumb:focus-hue',
 					// Forced colors remove the ring, which is a box-shadow, and the thumbnail
 					// sets `outline-none`. This inset outline marks the focused page there.
 					'forced-colors:group-focus-visible/thumb:after:outline-solid forced-colors:group-focus-visible/thumb:after:outline-2',
@@ -303,6 +348,18 @@ export const k = defineKata({
 				],
 				/** The page image. It fills the frame, and keeps its own ratio where the page gives no size. */
 				image: ['block w-full h-full object-contain'],
+				/**
+				 * The ring around the frame of the current page: a `Mark` that travels to the next
+				 * current page. It is the gap ring of a mark on an image (`sen.ring.gap`), because
+				 * a ring on or next to a white page would not show in dark mode. The frame thus does
+				 * not clip. While it travels, it paints over the tiles that it crosses.
+				 */
+				mark: [
+					'rounded-none bg-transparent dark:bg-transparent',
+					...ring.gap,
+					...mode('outline-zinc-950', 'dark:outline-white'),
+					travel.over,
+				],
 				/**
 				 * Fills the frame until the image of the page lands, so the tile has its final box. Only
 				 * a tile in view of the rail pulses. A long document has a tile for each page, and a pulse
@@ -483,7 +540,7 @@ export const k = defineKata({
 									 * covers the ink that it marks. The outline also keeps the focus off the
 									 * box-shadow, which the selected stroke uses.
 									 */
-									base: ['absolute block', ...cursor, ...focus.ring],
+									base: ['absolute block', ...cursor, ...focus.ring, forced.image],
 									color: edge,
 									active: {
 										/**
@@ -496,8 +553,16 @@ export const k = defineKata({
 										 * `z-10` matters on a dense page. Regions paint in document order. Without it, a
 										 * later region overlapping the selected one covers the very emphasis that says
 										 * which is selected.
+										 *
+										 * Under forced colors, the `Canvas` border of `forced.image` doubles too, because in
+										 * a dark palette the outline does not show on the page image. Its margin doubles with
+										 * it, so the border stays out of the ink.
 										 */
-										true: [...ring.line[2].outset, 'z-10'],
+										true: [
+											...ring.line[2].outset,
+											'z-10',
+											'forced-colors:border-2 forced-colors:-m-[2px]',
+										],
 										/**
 										 * A region that is not selected: a 1 px inset edge, and under the pointer the
 										 * same stroke, doubled. `ring-inset` would also turn the selected stroke inward,
@@ -512,10 +577,17 @@ export const k = defineKata({
 										 * A width step rather than a color or a fill. The selected wash is what *selected*
 										 * looks like, and a hover that previewed it would say the region is chosen a
 										 * moment before it is. It is inset, inside the resting edge. The selection is
-										 * the only state whose stroke goes outside the box. A decorative layer never sees
+										 * the only state whose ring goes outside the box. A decorative layer never sees
 										 * the hover: its layer takes no pointer events, so nothing there can be hovered.
+										 *
+										 * Under forced colors, the outline goes outside the box, so it does not cover the
+										 * `Canvas` border of `forced.image`, which is also outside the marked ink.
 										 */
-										false: [...ring.line[1].inset, 'hover:ring-2'],
+										false: [
+											...ring.line[1].inset,
+											'hover:ring-2',
+											'forced-colors:outline-offset-0',
+										],
 									},
 									/** The neutral highlight of every other region while one is selected (see the last compound rule). */
 									dimmed: { true: '', false: '' },
@@ -554,25 +626,40 @@ export const k = defineKata({
 							base: [centered, 'pointer-events-none'],
 							slots: {
 								/**
-								 * A match is a wash with no edge. A highlighted region always has an edge, so the
-								 * reader can tell a match from a region, also in the same color.
+								 * A match is a wash with no box edge. A highlighted region always has an edge, so
+								 * the reader can tell a match from a region, also in the same color.
 								 */
 								hit: {
 									/**
 									 * Forced colors remove the wash, so an outline keeps each match, and the current
-									 * match takes a heavier one.
+									 * match takes a heavier one. The match is on the page image, so it takes the
+									 * two tones of `forced.image`, outside the ink, and the current match doubles both.
 									 */
-									base: ['absolute block', forced.outline],
+									base: ['absolute block', forced.outline, forced.image],
 									/** The color of the wash (see the compound rules). */
 									color: { zinc: '', red: '', amber: '', green: '', blue: '' },
-									/** The current match takes the heavier wash, and sits above its neighbors. */
-									current: { true: ['z-10', 'forced-colors:outline-2'], false: '' },
+									/**
+									 * The current match takes a bar under its box (see the compound rules), and sits
+									 * above its neighbors.
+									 */
+									current: {
+										true: [
+											'z-10',
+											'after:absolute after:inset-x-0 after:top-full after:h-0.5',
+											// The reveal scrolls the box and its scroll margin into view, so the margin
+											// keeps the bar in view too. The page can turn, and the reveal adds the
+											// margin on the screen axes, so the margin is on each side.
+											'scroll-m-0.5',
+											'forced-colors:outline-2 forced-colors:border-2 forced-colors:-m-[2px]',
+										],
+										false: '',
+									},
 									compound: [
-										...colors.map((color) => ({ color, current: false, class: activeFill[color] })),
+										...colors.map((color) => ({ color, current: false, class: matchFill[color] })),
 										...colors.map((color) => ({
 											color,
 											current: true,
-											class: currentMatchFill[color],
+											class: [matchFill[color], currentMatchBar[color]],
 										})),
 									],
 								},

@@ -6,8 +6,10 @@ When a skill disagrees with this file, [CONVENTIONS.md](CONVENTIONS.md), [STE.md
 ## 1. Conduct
 
 1.1 Extend before inventing; add abstractions only at distinct boundaries.
+When a second component needs a behavior that one component holds, follow [CONVENTIONS.md](CONVENTIONS.md) §3.10.
 
 1.2 Solve only the stated problem; surface adjacent issues.
+Name each adjacent issue in your reply, and in the description of the pull request, outside its `## Review` section.
 
 1.3 Flag irreversible actions; perform only on instruction.
 
@@ -20,6 +22,8 @@ A change must be clearly better, not only different.
 Code is not correct because it exists.
 State each change that survives with confidence; when the code survives, say why.
 Never propose a change to fill a report, and never keep code only because it works.
+
+1.6 Prove it works; flag anything unverified.
 
 ## 2. Voice
 
@@ -43,9 +47,22 @@ Chat is exempt, and §2.1 to §2.3 govern it.
 3.1 Start from the docs of the area, not from a search of the code.
 For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths.
 For an app or another package, read its README.
-The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
+The sections of [CONVENTIONS.md](CONVENTIONS.md) are rule files in `.claude/rules/conventions/`, which load by file path (CONVENTIONS.md, "Sections").
+Do not read a section file that the task does not reach.
 
-3.2 Before architectural work, work that crosses packages, or a breaking change to a public export, surface the approach for assent.
+3.2 Get assent to the approach before you start a change of these kinds:
+
+- A new package, dependency, or tool.
+- A change to CI, a hook, Turbo, or the scope of a gate.
+- A new or removed public export, or a change that breaks one.
+- A change across two or more packages.
+- A change to the architecture of a package, such as a new layer, tier, or provider model.
+- A visible change to the design.
+
+A draft pull request is not a proposal.
+Give each proposal or explanation of a feature, a data model, or a change of architecture to the [`architect`](.claude/agents/architect.md) agent.
+Show the person its diagrams and each flaw that it finds.
+When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
 
 3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
 Read it before you change a call to bifrost.
@@ -53,75 +70,28 @@ When the contract changes, update that file in asgard.
 
 ### While you work
 
-3.4 Prove it works; flag anything unverified.
-When you change behavior, add a test that fails without the change.
-While you edit, run the related tests through the script of the package: `pnpm -F <package> test:related <path>`, with the path relative to the package.
-
-3.5 When you change a public `ui` export, update its TSDoc.
-Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](CONVENTIONS.md) §12).
-When you change behavior, search the Markdown, TSDoc, and comments for each name that the change touches.
-Correct each sentence that the change makes false.
-
-3.6 For research across many files or subsystems, delegate to subagents, one task each.
-Read a small, known set of files directly.
-A subagent loads this file, but not your context.
-Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
+3.4 When the answer needs more than about ten files that you do not know, delegate the research to the [`scout`](.claude/agents/scout.md) agent, one task each.
+Read a smaller set, or a set that you know, directly.
+`scout` reads neither this file nor your context.
+Give it the question, the form of the answer, the paths, and each rule that the task needs.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
-Get assent before a large fan-out.
+Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.
 
-3.7 In a project with threads, give each independent item of a task its own thread.
+3.5 In a project with threads, give each independent item of a task its own thread.
 Each pull request of a plan is one item.
 Get assent to the list of items before you start the threads.
-Run at most five of these threads at a time.
-Queue the other items, and start the next one when a thread finishes.
-§3.6 covers subagents in one session.
+Run at most five of these threads at a time, and queue the other items.
 
-### Before you report
-
-3.8 Before you report a change as done, run `pnpm check` from the root, or push: the pre-push hook runs the same gate.
-Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
-A hook runs Biome on each file that you edit.
-Leave the full suites, the builds, and the browser suite to the CI of the pull request.
-
-3.9 Examine a UI change in a real browser before you report it as done.
-For a refactor, also compare the docs app with main.
-The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
-
-3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
-A local branch can be old, so review the diff against the base on `origin`.
-Run the `code-review` skill at the `high` level with `--max-findings all` on `origin/<base>...HEAD`.
-Then review the diff, the title, and the description against [`.claude/review.md`](.claude/review.md).
-Fix each finding, or reject it under §1.5.
-Write the `## Review` section of the description ([`.claude/review.md`](.claude/review.md) §3).
-
-The review is done when no finding is open.
-When a commit after the review changes more than the fixes of its findings, do the review again.
-The `code-review` skill keeps the cap of the last run, so pass `--max-findings default` before a run that is not under this rule.
-
-3.11 When the `Claude review` workflow posts a finding that you accept, reply with the reason that §3.10 did not find it.
-When no rule of [`.claude/review.md`](.claude/review.md) covers the finding, propose a rule.
+3.6 When you change a file of the repository, follow the [`workflow`](.claude/skills/workflow/SKILL.md) skill.
+It gives the tests, the docs, the gate, the browser check, the review, the pull request, and its CI.
 
 ## 4. Version Control and Deployment
 
-4.1 Commit messages follow Conventional Commits, with a scope from the `scope-enum` in [commitlint.config.mjs](commitlint.config.mjs).
-Use `midgard` for a change outside one package.
+4.1 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
+Merge the base branch in only to resolve a conflict, or to get a fix that the branch needs.
 
-4.2 A pull request merges by squash, so its title becomes the commit subject on `main`.
-The `PR title` workflow checks the title with commitlint.
+4.2 Add each new MCP server to `.mcp.json` in its own pull request.
 
-4.3 A wide diff can push the pre-push gate past a two-minute timeout.
-Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
-
-4.4 Never rewrite the history of a pushed branch that another author uses: no rebase, no amend, and no force-push.
-Merge the base branch in.
-
-4.5 Add each new MCP server to `.mcp.json` in its own pull request.
-
-4.6 A deployment comes only from `deploy.yml`.
+4.3 A deployment comes only from `deploy.yml`.
 Never create, change, or delete an App Platform app by hand.
 Each deployment applies `.do/app.yaml` again and removes a change by hand.
-
-4.7 When a flake that the change does not cause fails a CI job, re-run the job.
-Send a `rerun-failed` repository dispatch with the number of the pull request.
-Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it.
-[`rerun-failed.yml`](.github/workflows/rerun-failed.yml) gives the command.

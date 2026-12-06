@@ -92,6 +92,8 @@ export function Tabs({
 			<TabsContext value={tabsContext}>
 				<Box
 					data-slot="tab-group"
+					// A control in a panel can pick the current tab, so the mark travels on it.
+					data-mark-group=""
 					data-orientation={resolvedOrientation}
 					density={size}
 					className={cn(k({ orientation: resolvedOrientation }).base, className)}

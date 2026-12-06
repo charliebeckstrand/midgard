@@ -45,15 +45,17 @@ export type AppearanceSettingsProps = {
 	 */
 	children?: ReactNode
 	/**
-	 * Tabs of fields after the tab of the pickers. With tabs, a `Segment` at the
-	 * top of the dialog switches the tabs. The first tab is "UI", with the
-	 * pickers and `children`. Each tab of the list follows it, in its order.
-	 * The floating panels of each tab portal into the dialog.
+	 * Tabs of fields after the tabs of the dialog. A `Segment` at the top of
+	 * the dialog switches the tabs. The first tab is "UI", with the pickers and
+	 * `children`, and the second is "Mark", with the Mark motion picker, when
+	 * the app allows two or more Mark motion modes. Each tab of the list
+	 * follows them, in its order. The floating panels of each tab portal into
+	 * the dialog.
 	 */
 	tabs?: readonly AppearanceSettingsTab[]
 	/**
 	 * The switch of the tabs, as the `animate` of `TabContents`: `'fade'`,
-	 * `'slide'`, or `false` for no animation. It has no effect without `tabs`.
+	 * `'slide'`, or `false` for no animation.
 	 *
 	 * @defaultValue 'fade'
 	 */
@@ -62,23 +64,28 @@ export type AppearanceSettingsProps = {
 
 /**
  * Settings icon button that opens a dialog with the appearance, surfaces,
- * density, and motion pickers of the nearest {@link AppearanceProvider}. A
+ * density, motion, and Focus pickers of the nearest {@link AppearanceProvider}. A
  * selection applies immediately and persists. Put it in the header or the
  * navbar of the app. The Surfaces picker (Glass or Solid) sets the surface of
  * each Dialog, Drawer, and Sheet panel, the dialog itself included.
  *
  * The dialog has no Sidebar picker of its own. Inside a `SidebarLayout`, give
- * {@link AppearanceSidebarField} as a child, so that the app sets its position
- * among the other fields.
+ * {@link AppearanceSidebarField} as a child or in one of `tabs`, so that the app
+ * sets its position among the other fields.
  *
  * The dialog has no Language picker of its own. Under a `LocaleProvider` that
  * has `locales`, give {@link AppearanceLanguageField} as a child.
  *
  * The button is `bare` by default. `variant` sets another fill style.
  *
- * With `tabs`, a segment at the top of the dialog switches between the "UI"
- * tab of the pickers and each tab of the app. The dialog opens on the "UI" tab.
- * `animate` sets how the panels switch: a fade by default, or a slide.
+ * A segment at the top of the dialog switches between the "UI" tab of the
+ * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
+ * The Mark motion picker offers only the modes that the `animate` of `mark`
+ * allows. When it allows one mode, the dialog has no "Mark" tab. A dialog with
+ * one tab has no segment.
+ * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
+ * fade by default, or a slide. The dialog takes the height of the active tab,
+ * and its body scrolls only when the screen has no more room for it.
  *
  * @remarks The dialog module loads in idle time after the hydration. The
  * dialog then renders closed, so the first open is the same as a later open. A

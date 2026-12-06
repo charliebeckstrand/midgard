@@ -13,6 +13,7 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { MarkScope } from '../../primitives/mark'
 import type { Mount } from '../../primitives/mount'
 import { k, type scale } from '../../recipes/kata/tree'
 import { Box } from '../../structure/box'
@@ -49,6 +50,16 @@ export type TreeProps = AccessibleName &
 		 * @defaultValue 'active'
 		 */
 		mount?: Mount
+		/**
+		 * Whether the tree moves: the mark of the current row travels to the
+		 * next current row, and a branch opens and closes with a height
+		 * transition and a turn of its chevron. Set `false` to paint each change
+		 * at once. Under reduced motion, no part of the tree moves: the mark
+		 * fades to the next row, and a branch opens and closes at once.
+		 *
+		 * @defaultValue true
+		 */
+		animate?: boolean
 		children: ReactNode
 	}
 
@@ -67,6 +78,7 @@ export function Tree({
 	size,
 	indent = true,
 	mount = 'active',
+	animate = true,
 	children,
 	className,
 	ref: consumerRef,
@@ -123,8 +135,8 @@ export function Tree({
 	)
 
 	const rootContextValue = useMemo(
-		() => ({ depth: 0, disabled: false, indent, mount }),
-		[indent, mount],
+		() => ({ depth: 0, disabled: false, indent, mount, animate }),
+		[indent, mount, animate],
 	)
 
 	return (
@@ -138,7 +150,9 @@ export function Tree({
 				className={cn(k().base, className)}
 				onKeyDown={handleKeyDown}
 			>
-				{stampTreePositions(children)}
+				{/* The mark of the current row travels to the next current row of the tree. An
+				    indented row starts further in, so the mark travels on both axes. */}
+				<MarkScope animate={animate}>{stampTreePositions(children)}</MarkScope>
 			</Box>
 		</TreeContext>
 	)

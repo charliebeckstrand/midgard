@@ -20,26 +20,8 @@ No root barrel; the `exports` map exposes each component path.
 
 ## 2. Commands
 
-| Goal | Command |
-|---|---|
-| Docs site (dev) | `pnpm --filter ui dev` |
-| Docs site (build) | `pnpm --filter ui docs:build` |
-| Docs site (serve the build) | `pnpm --filter ui docs:preview` |
-| Font files from the source fonts in `fonts/` | `pnpm --filter ui fonts` |
-| Tests | `pnpm --filter ui test` |
-| Tests (scoped) | `pnpm --filter ui test:related` / `pnpm --filter ui test:changed` |
-| Tests of geometry, in Node and in Chromium (with the coarse-pointer tests) | `pnpm --filter ui test:geometry` |
-| Tests of a coarse pointer, in Chromium with a touch screen | `pnpm --filter ui test:coarse` |
-| Tests of forced colors, in Chromium with the light and the dark forced palette | `pnpm --filter ui test:forced` |
-| Tests of reduced motion, in Chromium with a page that asks for it | `pnpm --filter ui test:reduced-motion` |
-| Tests of density in Firefox and WebKit (Playwright must have both) | `ALL_ENGINES=1 pnpm --filter ui test:browser --project density-firefox --project density-webkit` |
-| Tests of a press that opens an overlay, in Firefox and WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project press-firefox --project press-webkit` |
-| Tests of Wysiwyg in WebKit | `ALL_ENGINES=1 pnpm --filter ui test:browser --project wysiwyg-webkit --project wysiwyg-floating-ui-webkit --project wysiwyg-floating-motion-webkit` |
-| Tests with the React Compiler on | `pnpm --filter ui test:compiler` |
-| Tests that read the CI workflows | `pnpm --filter ui test:workspace` |
-| Benchmarks | `pnpm --filter ui bench` |
-| Benchmarks, one sample each, to check that they run (CI runs it) | `pnpm --filter ui bench:smoke` / `pnpm --filter ui bench:browser:smoke` |
-| Typecheck | `pnpm --filter ui check-types` |
+[`REFERENCE.md`](REFERENCE.md) §4 gives each script of `ui`.
+The docs site runs with `pnpm --filter ui dev`.
 
 ## 3. Layout
 
@@ -52,7 +34,7 @@ No root barrel; the `exports` map exposes each component path.
 | `src/hooks/` | Shared hooks. |
 | `src/providers/<name>/` | Context providers. |
 | `src/server/` | Functions that run on a server and render no React (`ui/server`). |
-| `src/core/` | Recipe engine, `cn()`, density, and the other `ui/core` exports. |
+| `src/core/` | The `ui/core` exports, such as `cn()`, and the internal helpers of the bottom layer, such as the recipe engine (`core/recipe`) and the density utilities. |
 | `src/recipes/` | Layered variant system. |
 | `src/layouts/` | Page scaffolds and app shells. |
 | `src/utilities/` | Package-internal pure helpers. |

@@ -7,14 +7,13 @@ paths:
 
 ## 3. Components
 
+The clauses for the source of `ui` only are in [`03-components-ui.md`](03-components-ui.md).
+
 3.1 Compose from the design system (`ui`).
 
 3.2 App-local components (`apps/<app>/src/components/<name>/`) hold feature logic (e.g. `<feature>-picker`, `<feature>-combobox`).
-Reusable presentation belongs in `ui`.
-
-3.3 One directory per unit: `<name>.tsx`, `<name>-<part>.tsx` (sub-components), `use-<name>-<hook>.ts` (hooks), `context.ts`, `slots.ts`, `types.ts`, `variants.ts`, and `index.ts` (the barrel, re-exports only).
-[`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §3 shows the full layout.
-`component-filename-boundary.test.ts` and `module-filename-boundary.test.ts` gate the names in `ui`.
+A presentational component with no app logic belongs in `ui`.
+A component with app logic that two apps need belongs in `shared`.
 
 3.4 Named exports only.
 Each file's PascalCase / `useCamelCase` export matches its filename.
@@ -35,13 +34,6 @@ The `hooks/` tree, the docs app (`src/docs`), the apps, `auth`, and `shared` als
 A query hook of an app is in a `<feature>-queries.ts` file (§6.4).
 `hook-file-boundary.test.ts` and `app-hook-file-boundary.test.ts` gate the hook files.
 
-3.6 Composition is compound components over context.
-The root owns state and provides it through `context.ts`; behavior-bearing sub-components consume it (`useTabsContext`, `useCollapseContext`).
-An inert slot, whose whole body is an element, recipe classes, and a prop spread, uses `createSlot` (`utilities/create-slot.ts`).
-The panel surfaces (Dialog, Sheet, Drawer) build their shared slot family with `createPanel` (`primitives/panel`).
-`children` is plain `ReactNode` everywhere: state reaches descendants through context (`useComboboxQuery`), never through render-function children on a root.
-Reserve render functions for per-item callbacks where a parent passes data back (a list's item renderer, `VirtualOptions`).
-
 3.7 Skeleton state is explicit.
 A skeleton-aware component exports `<Name>Skeleton` variants from its barrel.
 `createSkeleton` builds a variant whose silhouette follows one size or base axis.
@@ -54,106 +46,22 @@ A skeleton variant is a static leaf ([`packages/ui/REFERENCE.md`](../../../packa
 It mirrors the explicit props of the real component.
 It adds no `data-slot` of its own; `placeholder` is the family anchor.
 Fixed silhouette dimensions live in the `kokkaku` layer (`recipes/kiso/kokkaku/<name>.ts`), and the kata wires them in as `skeleton:`.
-Inline display leaves and data-heavy compositions have no skeleton; `table` ships `TableLoading` instead.
+These kinds of unit have no skeleton:
+
+- An inline leaf in a line of text, such as `Kbd`, `Code`, or `Link`.
+- A framed control of one line, such as `Input`, `Select`, or `Combobox`, because `ControlSkeleton` holds its place.
+- An overlay, such as `Dialog`, `Popover`, or `Toast`, because it is not in the first paint.
+- A container, such as `Card` or `Fieldset`, because the units in it take their own skeletons.
+- A data view with no fixed silhouette, such as `JsonTree`, `PivotTable`, or `Grid`.
+  `table` ships `TableLoading` in place of a skeleton.
+
+No test holds this list, so review decides the kind of a new unit.
 The skeleton sweep in `sweeps/capabilities.test.tsx` holds each variant to its silhouette.
 
 A skeleton is `aria-hidden`, so the container that swaps it owns the loading signal.
 `Reveal` sets `aria-busy` on its root while it is loading, and the shared polite announcer speaks its `loadingLabel` prop.
 `TableLoading` sets `aria-busy` on its body.
 A Suspense fallback or a `loading.tsx` outside a `Reveal` must set `aria-busy` on a region of its own.
-
-3.8 Components in `ui` split into static and client tiers; ambient styling crosses the boundary through the DOM, never through React context ([`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §2).
-`static-component-boundary.test.ts` gates the static tier.
-
-3.9 Spread order decides what a consumer can override.
-The load-bearing structural attributes come after `{...props}`: `role`, `tabIndex`, `type`, widget ARIA state, and the resolved wiring of the §7.2 cascade.
-Then a stray prop cannot drop a row out of roving, turn a button into a form submit, or clobber a bound field.
-`switch.tsx` is the example for the cascade.
-Presentational attributes stay open to override, and `className` merges through `cn`.
-
-A `data-slot` anchor binds by who reads it.
-The library selects some anchors itself, through a roving `itemSelector` or a kata `has-[]` rule.
-A leaf writes such an anchor after the spread and locks it, as `accordion-trigger.tsx` does.
-Every other leaf writes its anchor before the spread, so a wrapper can re-anchor the leaf it renders.
-Write the anchor as the native `data-slot` attribute at each layer, never `dataSlot`.
-The [`no-camel-case-data-slot`](../../../.biome/plugins/no-camel-case-data-slot.grit) Biome plugin gates it.
-
-A key that holds a handler or an object needs both sides, and a spread position keeps only one.
-So the component destructures the key and resolves it.
-A handler composes through `composeEventHandlers`: the consumer's handler runs first, and its `preventDefault()` cancels the component's handler.
-A `style` object merges: `props.style` spreads in first, then the keys that carry the behavior of the component.
-`menu-item-utilities.ts` is the example for a handler, and `slider.tsx` for a `style` object.
-
-A `ref` is such a key.
-The component destructures it and joins it to its own ref through the `useComposedRefs` of Motion (`motion/react`).
-Then the consumer ref and the internal ref both get the node, as in `tab-list.tsx`.
-
-A JSX `key` comes before each spread.
-The [`no-key-after-spread`](../../../.biome/plugins/no-key-after-spread.grit) Biome plugin holds the rule.
-
-Pass `checkForDefaultPrevented: false` in three cases only.
-The first is the activation that the component exists to perform.
-The second is a roving keyboard model, which no consumer switches off.
-The third is the wiring that keeps the state of the component true.
-Examples are the touched mark and the value of a form field, the end of a gesture, and an event the browser cannot cancel.
-React's synthetic `preventDefault()` marks even an event that cannot be canceled, so the default would let a consumer switch that wiring off.
-
-Side behavior, such as a preload or a pause on hover, keeps the default.
-
-`spread-order-boundary.test.ts` gates the position rules and the internal `ref`.
-It also finds a `style` or a DOM handler that an element writes while its spread still carries that key.
-The `no-hand-composed-handler` Biome plugin gates a handler composed by hand inside JSX.
-
-3.10 A behavior that many components share has one home in `ui`.
-A component calls the home and never writes its own copy.
-A gate holds each home:
-
-| Behavior | Home | Gate |
-|---|---|---|
-| A horizontal arrow key that steps through the reading order, which swaps in RTL | `logicalArrowKey` in `hooks/a11y/logical-arrow.ts`; `useA11yRoving` applies it | `logical-arrow-boundary.test.ts` |
-| The cursor for the span of a drag | `hooks/use-drag-cursor.ts` (`useDragCursor`, `useDragCursorHold`, `holdDragCursor`) | `drag-cursor-boundary.test.ts` |
-| A keyboard reorder: the APG lift. dnd-kit moves an item only for the pointer, so each `useSortableContext` call passes `keyboard: 'lift'` | `useKeyboardLifted` in `hooks/use-keyboard-lifted.ts` | `drag-keyboard-boundary.test.ts` |
-| The Escape that cancels a live gesture, which holds the top of the dismiss stack | `claimEscape` in `utilities/dismiss-layers.ts` | `drag-keyboard-boundary.test.ts` |
-| The grab cursors of a surface that the reader drags | `hannou.grab` in `recipes/kiso/hannou/cursor.ts` | `grab-cursor-boundary.test.ts` |
-| A gap between the hosts of a hit area that is also the touch gap of each `TouchTarget` | The `touch-gap-x`, `touch-gap-y`, and `touch-gap` utilities in `core/touch/gap.ts` write the gap and `--touch-target-gap-*` from one stop. A container whose hosts have padding around them writes the two apart | `touch-gap-boundary.test.ts` |
-| A grid of hosts of a hit area whose cells touch, with a pitch of at least 44px on a coarse pointer | The `touch-pitch` utility in `core/touch/pitch.ts`. A row of a list that acts, or of a tree, takes `touch-pitch-row` from the same file | `touch-pitch-boundary.test.ts`, and `touch-targets.test.ts` in the docs build suite |
-| A box that scrolls, with no padding of its own, whose content can put a host of a hit area on its bottom edge | The `touch-scroll` utility in `core/touch/scroll.ts` | `touch-scroll-boundary.test.ts` |
-| A box that scrolls, with the fade on the edge that has more content behind it, on either axis | On the inline axis, `omote.rail` in `recipes/kiso/omote/rail.ts`. On the block axis, the `scroll-fade-block` utility, as the menu viewport writes it. The `scroll-fade-inline` and `scroll-fade-block` utilities in `core/scroll/fade.ts` draw the fade in CSS, with no script | `inline-scroll-boundary.test.ts` |
-| The stored settings of the reader on the root element of a page (§3.13) | `rootMarks` and `markRoot` in `ui/server`. The docs server and `markHtml` in `shared/server` write them. No shipped file renders a script with inline source | `inline-script-boundary.test.ts` |
-| Whether the page has hydrated, for a value that only the browser can read (§3.13) | `useHydrated` in `ui/hooks`, and `useToday` for the day of the reader. A store that changes after hydration keeps its own subscription and its server snapshot | `hydration-gate-boundary.test.ts` |
-| The text of a date in the server markup, which the date data of the JavaScript engine writes (§3.13) | `formatDateText` in `ui/server` writes it, and `DateTime` shows the `DateText`. In the browser, `DateTime`, `useDateFormat`, the labels of `Calendar`, the value of `DatePicker`, and the date labels of a chart wait for hydration | `date-text-boundary.test.ts` |
-| The reduced-motion setting of the reader | `usePrefersReducedMotion` in `ui/hooks` for a reader in the render, and `usePrefersReducedMotionReader` for a reader in an effect or a handler | `no-motion-reduced-motion-hook` |
-| An element that Motion animates | `m` from `primitives/motion/motion-elements`, under a `MotionRoot` from `primitives/motion`. An HTML `m` element is `inert` while it exits under `AnimatePresence`, and `useA11yRoving` skips each item under an `inert` ancestor | `no-full-motion-component` |
-| A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |
-| A React context, in the required mode (it throws when no provider encloses the reader) or the optional mode (it gives a default) | `createContext` in `core/create-context.ts` | `no-react-create-context` |
-| A focus that the library moves, with no focus ring after a press of a pointer and the ring after a key press | `focusFromInput` in `primitives/focus/focus-from-input.ts` | `no-bare-focus-call` |
-| A value held inside a range | `clamp` in `utilities/clamp.ts` | `no-hand-written-clamp` |
-| The fold of a text for a search: no accents, and lower case, so that "cafe" finds "Café" | `foldText` in `core/fold-text.ts`. An app imports it from `ui/core` | `no-hand-written-fold` |
-| A style flush, so that a CSS transition starts from the current style (§10.7) | `forceStyleFlush` in `utilities/force-style-flush.ts` | `no-unused-layout-read` |
-| A key press or a click that holds Ctrl, Meta, or Alt, which is for the browser | `hasBrowserModifier` in `utilities/modifier-keys.ts` | `browser-modifier-boundary.test.ts` |
-| The text that a control shows or speaks, in the language of the reader | `primitives/intl`: a unit defines its messages with `defineMessages` and reads them through `useIntl`, or renders `IntlMessage` in a static leaf. Only `primitives/intl` imports FormatJS. `src/primitives/intl/lang/en.json` holds the English catalog, which `pnpm intl` writes, and each other file in that folder holds one translation. A number that a person reads or hears goes through `formatNumber`, or fills `{count, number}` in a message. Each `defaultMessage` is a string literal in an object literal, because each build precompiles the messages | `no-formatjs-import-outside-intl`, `intl-catalog-boundary.test.ts`, `intl-coverage-boundary.test.ts`, `intl-precompile-boundary.test.ts` |
-| A primary press, which starts a gesture or acts as a plain click. On macOS a Ctrl-click with the primary button is the secondary click, so it is not a primary press | `isPrimaryPress` in `utilities/primary-press.ts` | `primary-press-boundary.test.ts` |
-
-An arrow key on a physical axis, such as a slider track or a map cursor, stays physical.
-The logical-arrow gate lists each such file with its reason.
-
-A focus that waits for an animation goes through `delayFocus` in `primitives/focus/focus-delay.ts`.
-The caller gives its callback to the event that ends the animation: the end of a Motion animation, the promise of `animate`, or a `transitionend`.
-Do not wait on a timer or on a count of frames.
-The length of an animation changes with the motion setting and with the device.
-
-3.11 Each part that has an open state stamps a boolean `data-open` while it is open.
-Such parts are a trigger and the content that it opens.
-A part that can be disabled also stamps `data-disabled` while it is disabled.
-Use `dataAttr` from `ui/core` (§3.10).
-A consumer then styles the state of each disclosure with the same selector.
-A step state that has more than two values, such as the `data-state` of a Stepper step, is not an open state.
-Content that stays on screen for an exit animation drops `data-open` when the close starts.
-An `m` element of the library does this while it exits.
-A node that a parent holds at its last open props takes the attribute from an effect, as `FloatingSurface` does.
-
-The disclosure sweep in `sweeps/capabilities.test.tsx` reads the two attributes.
-`disclosure-state-boundary.test.ts` makes sure that each barreled component with an open state has a subject in the sweep, or an exemption with a reason.
 
 3.12 A unit has one API.
 Do not add a prop or a key that lets a consumer go around it.
@@ -185,8 +93,8 @@ Thus a frame can show half a page.
 In the apps, `AppProviders` puts an empty `template` mark at the end of the shell.
 A `link` with `rel="expect"` and `blocking="render"` in the head names that mark.
 The browser holds the first paint until it parses the mark.
-A browser without support for the link paints as before.
-A Suspense boundary streams after the shell, as before.
+A browser without support for the link can paint a part of the shell.
+A Suspense boundary streams its content after the shell.
 
 A setting that the reader stored is the one exception, because it changes the root element of each page.
 The theme, the density, the motion, and the sidebar are such settings.
@@ -199,9 +107,9 @@ Thus no page has a script for the paint, and a `dark` variant follows the OS whi
 `next dev` has no such layer, so there the settings apply at hydration.
 In JS, the server render and the hydration render read the default of a stored setting.
 The stored value applies in the render after hydration.
+Thus a reader can put the value in the markup, and the CSS of the root marks shows the setting until then.
 The Motion setting is the one exception, because Motion reads it one time, when an element mounts.
 Its hydration render reads the root mark (`useReducedMotionSetting`), and no reader puts it in the markup.
-Thus a reader can put the value in the markup, and the CSS of the root marks shows the setting until then.
 A context carries the store of a setting, not its value (`ReadableStore` in `utilities/emitter.ts`), so a change renders only the readers.
 The one inline script of the docs recovers a page whose module files fail to load (`StaleBuildScript`).
 It must listen before a module file can fail, so it cannot load as a file.

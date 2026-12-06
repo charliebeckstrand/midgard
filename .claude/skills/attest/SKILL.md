@@ -6,7 +6,7 @@ argument-hint: <docs pages, such as /button /modules/chart> [what to examine]
 
 # Attest
 
-Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done (CLAUDE.md §3.9).
+Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done ([`workflow`](../workflow/SKILL.md) §4).
 The skill uses two scripts of `ui`, so you do not write a Playwright script for each task:
 
 | Command | Job |
@@ -22,28 +22,59 @@ Start the dev server with `run_in_background`.
 A server that a normal Bash call starts with `&` stops when the call returns.
 
 ```sh
-pnpm -F ui dev --port 5199
+pnpm -F ui dev --strictPort
 ```
 
+The docs app serves at `http://localhost:3456`, the port of `src/docs/vite.config.ts`, and `docs:shoot` uses that address by default.
 The server is ready when its log shows `Local:`.
-Each script takes the address with `--origin http://localhost:5199`.
-A component page is at `/<name>`, such as `/checkbox`, and a module page is at `/modules/<name>`.
+With `--strictPort`, the server stops when the port is in use, and does not move to another port.
+Then stop the process that holds the port.
+A component page is at `/<name>`, such as `/checkbox`.
+Each other page is at its folder path under `src/docs/pages`, such as `/modules/chart`.
 A path that does not exist gives the "Page not found" page with status 200, so look at the screenshots.
 
-If Chromium does not start and the error names a Playwright build that the machine does not have, link the build that the machine has under the name of that build.
-Then give the directory of the links in `PLAYWRIGHT_BROWSERS_PATH`:
+Stop a server with `kill $(lsof -ti tcp:<port> -sTCP:LISTEN)`.
+The process that holds the port stops, and its parent processes then stop.
+`pkill -f "react-router dev"` does not stop the relaunched child (`node --conditions=development ...`), so that child keeps the port.
+
+A dev server can serve a module that is older than its source.
+When one checkout serves the before screenshots and the after screenshots, restart its server between the two.
+To confirm the served code, run `curl -s http://localhost:3456/@fs/<absolute path of a changed file>`.
+Then find an identifier or a string literal of the change, because Vite transforms the JSX.
+Two docs dev servers that share one `.vite` folder break React with an invalid hook call.
+So each server runs from its own checkout.
+
+The dev server does not prerender, so it shows no server HTML.
+To check the first paint or the hydration of a page, stop the dev server, and serve the build at the same address.
+`docs:preview` serves at the port of `PORT`, 3456 by default, and stops when the port is in use:
+
+```sh
+pnpm -F ui docs:build
+pnpm -F ui docs:preview   # with run_in_background
+```
+
+For a change to an app, start the dev server of the app.
+Examine its pages with the browser tools of the Playwright MCP server, or with a Playwright script.
+The probes of `docs:shoot` wait for events of the docs app, so the script does not work on an app.
+A script outside the repository loads Playwright with `require('node:module').createRequire('<repo>/packages/ui/package.json')('playwright')`.
+
+In a cloud session, the session-start hook links the Playwright builds that the pinned Playwright asks for, so Chromium starts.
+A session can start without the hook, or on a machine that the hook does not set up.
+When Chromium does not start and the error names a Playwright build that the machine does not have, link the build that the machine has under the name of that build:
 
 ```sh
 mkdir -p <scratch>/pw
 ln -sfn /opt/pw-browsers/chromium_headless_shell-<have> <scratch>/pw/chromium_headless_shell-<want>
 ln -sfn /opt/pw-browsers/chromium-<have> <scratch>/pw/chromium-<want>
-export PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw
 ```
+
+Then put `PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw` before each command that starts Chromium, such as `PLAYWRIGHT_BROWSERS_PATH=<scratch>/pw pnpm -F ui docs:shoot ...`.
+An `export` does not carry to the next Bash call.
 
 ## 2. Take the screenshots
 
 ```sh
-pnpm -F ui docs:shoot <scratch>/after --origin http://localhost:5199 --pages /button,/modules/chart
+pnpm -F ui docs:shoot <scratch>/after --pages /button,/modules/chart
 ```
 
 The defaults are the widths 390 and 1200, the light and the dark theme, and reduced motion.
@@ -76,6 +107,18 @@ export default async function (page: Page) {
 }
 ```
 
+A step module runs in Node, so its `console.log` does not reach the `console.log` file of the output.
+Write each probe line with `appendFileSync` to a file in the output directory, with the theme and the width in the line.
+These steps do the checks of the accessibility pass:
+
+| Check | Step |
+| --- | --- |
+| Forced colors | `page.emulateMedia({ forcedColors: 'active' })`, then wait until `matchMedia('(forced-colors: active)').matches`. The theme of `docs:shoot` sets the color scheme, so one run covers both themes. |
+| Reduced motion | `docs:shoot` sets `reduce` and disables animations in each shot, so a shot cannot show motion. Emulate the preference, start the motion, and log `document.getAnimations()` and the computed `transition`. |
+| Keyboard and focus | `page.keyboard.press(...)`, then log the role and the name of `document.activeElement` after each key. |
+| Names | Log `locator.ariaSnapshot()` of the part, in each state. |
+| Contrast in states | Hover, focus, or select, then log the computed `color`, `background-color`, and `outline-color` of the part. |
+
 For an interaction that you must examine step by step, use the browser tools of the Playwright MCP server on the same server.
 
 ## 4. Read the console
@@ -96,13 +139,15 @@ Serve `main` from a worktree on a second port, shoot the same pages from the two
 
 ```sh
 git worktree add --detach <scratch>/main origin/main
-(cd <scratch>/main && pnpm install --prefer-offline --frozen-lockfile)
-pnpm -C <scratch>/main/packages/ui dev --port 5198   # with run_in_background
+pnpm -C <scratch>/main install --frozen-lockfile --prefer-offline --ignore-scripts
+pnpm -C <scratch>/main/packages/ui dev --port 3457 --strictPort   # with run_in_background
 
-pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:5198 --pages /button
-pnpm -F ui docs:shoot <scratch>/after --origin http://localhost:5199 --pages /button
+pnpm -F ui docs:shoot <scratch>/before --origin http://localhost:3457 --pages /button
+pnpm -F ui docs:shoot <scratch>/after --pages /button
 pnpm -F ui docs:compare <scratch>/before <scratch>/after --out <scratch>/diff
 ```
+
+With `--ignore-scripts`, the `prepare` step of the root does not write the git hooks of the repository.
 
 The compare prints `DIFF` with the count of pixels and the box for each pair that differs.
 In each image in `--out`, the red pixels are the pixels that differ.
@@ -112,5 +157,6 @@ The default `--threshold` of 1 ignores the noise of antialiasing between two run
 
 - Give the pages, the widths, and the themes that you examined, and what you saw.
 - Attach the screenshots that show the change, at `--scale 2`, from a durable folder that the person can open.
+  In a project thread, copy them to `/mnt/project-files`.
 - Name each part of the change that you did not examine in the browser.
 - Stop the dev servers, and remove the worktree with `git worktree remove <scratch>/main`.

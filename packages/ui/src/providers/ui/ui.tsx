@@ -12,6 +12,7 @@ import { createContext } from '../../core/create-context'
 // reads the icons. This provider fans out to all four.
 import { CurrentPathContext } from '../../primitives/current/context'
 import { useCurrentPathStore } from '../../primitives/current/use-current-path-store'
+import { useFocusHue } from '../../primitives/focus/use-focus-hue'
 import { GlyphIconsContext } from '../../primitives/glyph/context'
 import type { GlyphIcons } from '../../primitives/glyph/types'
 import {
@@ -106,6 +107,8 @@ const [UIProviderContext] = createContext<boolean>('UIProvider', { default: fals
  * reads the contexts above the provider. It loads the Motion features of the
  * `MotionRoot` elements at idle after hydration, so the first dialog, menu, or
  * popover that opens animates in its first frame.
+ * The outermost provider also keeps the hue of each focus ring in phase under
+ * the `halo` Focus setting (`useFocusHue`).
  *
  * Each binding is independent and optional: the provider broadcasts a binding
  * only when its prop is provided. A nested `<UIProvider>` overrides one
@@ -160,6 +163,9 @@ export function UIProvider({
 	// that opens finds them ready. A load that is in progress or done is not
 	// started again, so a nested provider adds no second load.
 	useEffect(() => prefetchMotionFeatures(), [])
+
+	// The root provider keeps the hue of each focus ring of the document in phase.
+	useFocusHue(!nested)
 
 	// Each provider renders each time, and an omitted binding passes the outer
 	// value through. A provider that comes and goes with its prop changes the

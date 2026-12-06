@@ -12,6 +12,30 @@ export const ELLIPSIS = '…'
 export type TextFit = { text: string; width: number }
 
 /**
+ * Cuts a text to a width, in px, with an {@link ELLIPSIS} where it is wider.
+ * With an infinite width, it gives the whole text and its width.
+ *
+ * @internal
+ */
+export type ChartTextCut = (text: string, maxWidth: number) => TextFit
+
+/**
+ * The widths and the cuts of the labels of a chart, at one room of a label
+ * (`maxWidth`): from the table of text widths ({@link tableTextWidth}), or
+ * from the measure of the browser.
+ *
+ * @internal
+ */
+export type ChartTextMeasure = {
+	/** The drawn width of a text, cut to the room. */
+	width: TextWidth
+	/** The text as it draws: whole, or cut with an ellipsis to fit the room. */
+	fit: (text: string) => string
+	/** The fit of a text in any room. */
+	cut: ChartTextCut
+}
+
+/**
  * Splits a text into the characters that a reader sees. The grapheme rules of
  * Unicode are the same in each language, so the root locale (`und`) serves
  * every chart.
@@ -87,13 +111,27 @@ function drawnExtent(text: string, { face, keepsSpaces }: ChartTextStyle) {
 }
 
 /**
+ * The advance of `text` drawn in `style`, from the table of text widths
+ * ({@link textExtent}): the width of the box of the text in HTML, which ink
+ * past the advance does not change. The advance is the same on the server and
+ * in the browser.
+ *
+ * @returns The advance, or `null` when the table cannot give the extent of
+ * `text`, as {@link textExtent} says.
+ * @internal
+ */
+export function tableTextAdvance(text: string, style: ChartTextStyle): number | null {
+	return drawnExtent(text, style)?.advance ?? null
+}
+
+/**
  * The {@link TextFit} of `text` drawn in `style`, in `maxWidth`, from the
  * table of text widths ({@link textExtent}). A text wider than the room keeps
  * its longest start that fits with the {@link ELLIPSIS}, cut at a whole
  * character. The fit is the same on the server and in the browser.
  *
- * @returns The fit, or `null` when the table does not hold a character of
- * `text`.
+ * @returns The fit, or `null` when the table cannot give the extent of
+ * `text`, as {@link textExtent} says.
  * @internal
  */
 export function tableTextFit(
@@ -120,57 +158,13 @@ export function tableTextFit(
 	}
 }
 
-/** The spaces a label wraps at: not a no-break space (U+00A0, U+202F). @internal */
-const BREAKABLE_SPACE = /[ \t\n\r]+/
-
-/**
- * The estimated lines of `text` wrapped at its spaces, at most `maxChars` code
- * units on each line and at most `maxLines` lines. The last line of a longer
- * text ends with an {@link ELLIPSIS}. The count of code units is the same on
- * the server and in the browser, so the lines do not change at hydration.
- *
- * @returns The lines, or `null` when one word is longer than `maxChars`: no
- * wrap at the spaces can fit it.
- * @internal
- */
-export function estimateTextWrap(
-	text: string,
-	maxChars: number,
-	maxLines: number,
-): string[] | null {
-	// A no-break space, such as the one before a day period, holds its words together.
-	const words = text.split(BREAKABLE_SPACE).filter((word) => word.length > 0)
-
-	if (words.length === 0) return ['']
-
-	if (words.some((word) => word.length > maxChars)) return null
-
-	const lines: string[] = []
-
-	for (const word of words) {
-		const last = lines.at(-1)
-
-		if (last !== undefined && last.length + 1 + word.length <= maxChars) {
-			lines[lines.length - 1] = `${last} ${word}`
-		} else {
-			lines.push(word)
-		}
-	}
-
-	if (lines.length <= maxLines) return lines
-
-	// The rest of the text runs on the last line, cut to its room.
-	const rest = lines.slice(maxLines - 1).join(' ')
-
-	return [...lines.slice(0, maxLines - 1), cutText(rest, Math.max(0, maxChars - 1))]
-}
-
 /**
  * The widths and the fits of texts drawn in `style`, from the table of text
  * widths ({@link tableTextFit}), with the estimate at `charWidth` for a text
  * that the table does not hold. It is what `useChartTextWidth` gives before
  * the browser measures, as a plain function, for a layout at a size that no
- * box has yet.
+ * box has yet. `cut` fits a text to any room, and `width` and `fit` to
+ * `maxWidth`.
  *
  * @internal
  */
@@ -178,9 +172,13 @@ export function tableTextWidth(
 	style: ChartTextStyle,
 	charWidth: number,
 	maxWidth = Number.POSITIVE_INFINITY,
-): { width: TextWidth; fit: (text: string) => string } {
-	const findFit = (text: string) =>
-		tableTextFit(text, style, maxWidth) ?? estimateTextFit(text, charWidth, maxWidth)
+): ChartTextMeasure {
+	const cut = (text: string, room: number) =>
+		tableTextFit(text, style, room) ?? estimateTextFit(text, charWidth, room)
 
-	return { width: (text) => findFit(text).width, fit: (text) => findFit(text).text }
+	return {
+		width: (text) => cut(text, maxWidth).width,
+		fit: (text) => cut(text, maxWidth).text,
+		cut,
+	}
 }

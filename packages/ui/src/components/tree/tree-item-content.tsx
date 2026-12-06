@@ -7,6 +7,8 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { Glyph } from '../../primitives/glyph/glyph'
+import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { k } from '../../recipes/kata/tree'
 import { hasContent } from '../../utilities/children'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
@@ -40,13 +42,18 @@ type TreeItemContentProps = Pick<
 }
 
 /**
- * The interactive `role="treeitem"` row rendered by {@link TreeItem}: chevron,
+ * The `role="treeitem"` row rendered by {@link TreeItem}: chevron,
  * optional check box, optional `icon`, `label`, and `prefix`/`suffix` slots.
+ * On a leaf, the `prefix` takes the empty chevron column.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
  * ARIA position from tree context. A disabled row takes no focus, and a click
- * or a key on it toggles nothing. While the label truncates, a hover of the row and a
+ * or a key on it toggles nothing. Only the row of a closed branch has the
+ * muted ink. Only a row that acts on a click (a branch, a checkable row, or a
+ * row with `onAction`) shows the pointer. On hover, that row takes the hover
+ * wash and the strong ink.
+ * While the label truncates, a hover of the row and a
  * keyboard focus of the row show the full label in a tooltip (WCAG 1.4.10). The label names the row, so the tooltip adds no description.
  *
  * @internal
@@ -67,13 +74,15 @@ export function TreeItemContent({
 	groupId,
 	className,
 }: TreeItemContentProps) {
-	const { depth } = useTreeContext()
+	const { depth, animate } = useTreeContext()
 
 	const labelId = useId()
 
 	const suffixId = useId()
 
 	const hasSuffix = hasContent(suffix)
+
+	const hasPrefix = hasContent(prefix)
 
 	const { posinset, setsize } = useTreePosition()
 
@@ -131,7 +140,16 @@ export function TreeItemContent({
 		}
 	}
 
-	const slots = k({ current })
+	// A row acts on a click when it toggles, checks, or reports the activation.
+	// Another row does nothing on a click, so it does not take the hover wash and does
+	// not show the pointer.
+	const interactive = hasChildren || checkable || onAction !== undefined
+
+	const slots = k({ closed: hasChildren && !open, current, interactive })
+
+	// The mark paints a wash, so the content of the row takes its ink on the mark
+	// from `data-marked`, and splits while the mark travels across it.
+	const markLabel = useMarkLabel(current)
 
 	// The row triggers the reveal, so its contact, not the contact of the label, arms the measure.
 	const rowRef = useRef<HTMLDivElement>(null)
@@ -167,38 +185,41 @@ export function TreeItemContent({
 			onClick={handleClick}
 			onKeyDown={handleKeyDown}
 		>
-			{/* The column turns, not the icon: the transition of the recipe is on the column. */}
-			<span data-open={dataAttr(open)} className={slots.chevron} aria-hidden="true">
-				{hasChildren && <Icon icon={ChevronRight} />}
+			{current && <Mark className={slots.item.mark} />}
+			<span {...markLabel} data-slot="tree-item-body" className={slots.item.body}>
+				{/* The column turns, not the icon: the transition of the recipe is on the column. */}
+				{hasChildren || !hasPrefix ? (
+					<span
+						data-open={dataAttr(open)}
+						data-still={dataAttr(!animate)}
+						className={slots.chevron}
+						aria-hidden="true"
+					>
+						{hasChildren && <Icon icon={ChevronRight} />}
+					</span>
+				) : (
+					// A leaf has no chevron, so its prefix takes the chevron column. The icon
+					// then stays in line with the icons of the other rows of its level.
+					<span data-slot="tree-item-prefix" className={slots.affix.lead}>
+						{prefix}
+					</span>
+				)}
+				{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
+				{hasChildren && hasPrefix && (
+					<span data-slot="tree-item-prefix" className={slots.affix.base}>
+						{prefix}
+					</span>
+				)}
+				{icon && <Icon icon={icon} />}
+				<span ref={labelRef} id={labelId} className={slots.label}>
+					{label}
+				</span>
+				{hasSuffix && (
+					<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix.base}>
+						{suffix}
+					</span>
+				)}
 			</span>
-			{checkable && (
-				<span
-					data-slot="tree-item-check"
-					data-checked={dataAttr(checked !== false)}
-					aria-hidden="true"
-					className={slots.check.base}
-				>
-					{checked === 'mixed' ? (
-						<Glyph icon={Minus} className={slots.check.mark} strokeWidth={2} />
-					) : (
-						checked && <Glyph icon={Check} className={slots.check.mark} strokeWidth={2} />
-					)}
-				</span>
-			)}
-			{hasContent(prefix) && (
-				<span data-slot="tree-item-prefix" className={slots.affix}>
-					{prefix}
-				</span>
-			)}
-			{icon && <Icon icon={icon} />}
-			<span ref={labelRef} id={labelId} className={slots.label}>
-				{label}
-			</span>
-			{hasSuffix && (
-				<span id={suffixId} data-slot="tree-item-suffix" className={slots.affix}>
-					{suffix}
-				</span>
-			)}
 		</div>
 	)
 
@@ -208,5 +229,33 @@ export function TreeItemContent({
 
 			<TooltipContent>{label}</TooltipContent>
 		</Tooltip>
+	)
+}
+
+/**
+ * The check box of a checkable row of {@link TreeItemContent}. It is a picture
+ * of the state, so it is hidden from assistive technology: the row carries
+ * `aria-checked`.
+ *
+ * @internal
+ */
+function TreeItemCheck({
+	checked,
+	slots,
+}: {
+	checked: boolean | 'mixed'
+	slots: ReturnType<typeof k>['check']
+}) {
+	const glyph = checked === 'mixed' ? Minus : Check
+
+	return (
+		<span
+			data-slot="tree-item-check"
+			data-checked={dataAttr(checked !== false)}
+			aria-hidden="true"
+			className={slots.base}
+		>
+			{checked !== false && <Glyph icon={glyph} className={slots.mark} strokeWidth={2} />}
+		</span>
 	)
 }

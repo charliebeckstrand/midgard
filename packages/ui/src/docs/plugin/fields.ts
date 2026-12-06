@@ -3,10 +3,15 @@ import path from 'node:path'
 import { type ESTree, Visitor } from 'vite'
 import type { CatalogEntry } from '../../../scripts/intl/catalog.ts'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import { buildFields, type Field, type Free } from '../kit/example/example-playground-fields.ts'
+import {
+	buildFields,
+	type Field,
+	type Free,
+	readPlaygroundProps,
+} from '../kit/example/example-playground-fields.ts'
 import { humanize, isWord } from '../kit/humanize.ts'
 import { formatValue, toPropId } from '../kit/names.ts'
-import type { BarrelApi, Literal } from './api.ts'
+import type { BarrelApi, Literal, PropApi } from './api.ts'
 import { type Parser, readExample } from './examples.ts'
 import { findRouteFiles } from './pages.ts'
 
@@ -27,6 +32,8 @@ export type PlaygroundUse = {
 	file: string
 	/** The component of the playground module. */
 	component: string
+	/** The component of each prop that the playground module gives to a part, by the name of the prop. */
+	parts: { [prop: string]: string }
 	omit: string[]
 	values: { [prop: string]: Literal[] }
 	free: Free
@@ -136,15 +143,23 @@ function readModule(file: string, program: ESTree.Program, node: ESTree.Node): s
 	return path.resolve(path.dirname(file), source)
 }
 
-/** The component that the playground module `file` spreads its props onto. */
-async function readComponent(parse: Parser, file: string): Promise<string> {
+/**
+ * The component that the playground module `file` spreads its props onto,
+ * and the component of each prop that it gives to a part.
+ */
+async function readComponent(
+	parse: Parser,
+	file: string,
+): Promise<Pick<PlaygroundUse, 'component' | 'parts'>> {
 	const code = await readFile(file, 'utf8')
 
-	const component = readExample(parse(code, { lang: 'tsx' }), code, file)?.spread?.component
+	const spread = readExample(parse(code, { lang: 'tsx' }), code, file)?.spread
 
-	if (!component) throw new Error(`${file}: a playground module spreads its props onto a component`)
+	if (!spread) throw new Error(`${file}: a playground module spreads its props onto a component`)
 
-	return component
+	const parts = Object.entries(spread.parts).map(([part, { component }]) => [part, component])
+
+	return { component: spread.component, parts: Object.fromEntries(parts) }
 }
 
 /** The expression of each named attribute of `element` that holds an expression, by its name. */
@@ -214,7 +229,7 @@ export async function readPlaygrounds(parse: Parser, file: string): Promise<Play
 			return {
 				barrel: barrel.slice(API_MODULE.length),
 				file: module,
-				component: await readComponent(parse, module),
+				...(await readComponent(parse, module)),
 				omit: omit as string[],
 				values: values as PlaygroundUse['values'],
 				free: free as Free,
@@ -243,15 +258,21 @@ async function findFields(docs: string, parse: Parser, extract: Extract): Promis
 	for (const use of uses) {
 		const api = await getOrCompute(apis, use.barrel, extract)
 
-		const { component } = use
+		let props: PropApi[]
 
-		const props = api[component]?.props
-
-		if (!props) throw new Error(`docs: ${use.barrel} exports no component ${component}`)
+		try {
+			props = readPlaygroundProps(api, use.component, use.parts)
+		} catch (error) {
+			throw new Error(`docs: the playground ${use.file} of ${use.barrel} has no props`, {
+				cause: error,
+			})
+		}
 
 		// The step only sets the default of a density field, which is no label.
 		for (const field of buildFields(props, use.omit, use.values, use.free, 'md')) {
-			shown.push({ field, component })
+			const part = Object.hasOwn(use.parts, field.name) ? use.parts[field.name] : undefined
+
+			shown.push({ field, component: part ?? use.component })
 		}
 	}
 

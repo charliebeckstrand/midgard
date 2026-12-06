@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
+import { resolveSource } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // Static leaves are the library's server-renderable surface: no 'use client'
@@ -26,9 +27,12 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     skeleton file to the curated list.
 //   - Each source file under `structure`. The folder holds only static layout
 //     units, so it needs no list either.
-//   - STATIC_LAYOUT_FILES below is the list of the page layouts that
-//     docs/LAYOUTS.md declares static. Server modules of the apps render them,
-//     and the other layouts are client components, so the folder needs a list.
+//   - Each source file under `layouts`, except the client scope of a layout
+//     (LAYOUT_SCOPE_FILE below). Each layout is a static frame that server
+//     modules of the apps render. A client part that two layouts share lives
+//     in `primitives/layout`. The state of one layout, and each client part
+//     that reads it, lives in the scope files of its folder. So any other
+//     client file under `layouts` fails.
 //
 // Two sets can reach the same file, such as a skeleton that imports a curated
 // leaf. The walk checks each file once.
@@ -85,7 +89,6 @@ const STATIC_COMPONENT_FILES = [
 	'segment/segment-control.tsx',
 	'segment/segment-item.tsx',
 	'select/select.tsx',
-	'sheet/slots.tsx',
 	'sidebar/sidebar-divider.tsx',
 	'sidebar/sidebar-label.tsx',
 	'sidebar/sidebar-section.tsx',
@@ -112,18 +115,16 @@ const STATIC_COMPONENT_FILES = [
 	'tooltip/tooltip.tsx',
 ] as const
 
-// Curated layout paths are relative to `src/layouts`.
-const STATIC_LAYOUT_FILES = ['auth/auth.tsx', 'stacked/stacked.tsx'] as const
+// The files of the client scope of a layout: its context, and its scope
+// provider with the client parts that read it (`<folder>-scope.tsx`).
+const LAYOUT_SCOPE_FILE = /\/layouts\/([\w-]+)\/(?:context\.ts|\1-scope\.tsx)$/
 
 const componentsDir = join(srcDir, 'components')
 
 const layoutsDir = join(srcDir, 'layouts')
 
 /** Each curated static file, as a full path. */
-const curatedFiles = [
-	...STATIC_COMPONENT_FILES.map((file) => join(componentsDir, file)),
-	...STATIC_LAYOUT_FILES.map((file) => join(layoutsDir, file)),
-]
+const curatedFiles = STATIC_COMPONENT_FILES.map((file) => join(componentsDir, file))
 
 const structureDir = join(srcDir, 'structure')
 
@@ -137,6 +138,20 @@ function collectStructureFiles(): string[] {
 
 	walkSource(structureDir, (path) => {
 		if (isSourceFile(path)) files.push(path)
+	})
+
+	return files.sort()
+}
+
+/**
+ * Every source file under `layouts`, minus the scope files of each layout. A
+ * new file needs no entry, and a client file that is not a scope file fails.
+ */
+function collectLayoutFiles(): string[] {
+	const files: string[] = []
+
+	walkSource(layoutsDir, (path) => {
+		if (isSourceFile(path) && !LAYOUT_SCOPE_FILE.test(path)) files.push(path)
 	})
 
 	return files.sort()
@@ -198,6 +213,65 @@ function staticBreaches(content: string): string[] {
 	return reasons
 }
 
+// A named import clause with values, such as `import { A, type B } from './c'`.
+// A clause of types only (`import type`) has no value to check.
+const VALUE_IMPORT = /^import\s+(?!type[\s{])\{([^}]*)\}\s+from\s+['"]([^'"]+)['"]/gm
+
+/**
+ * Each local name that `content` imports as a value from a client module. On a
+ * server, such a name is a reference to the client module, not its value.
+ */
+function clientValueNames(file: string, content: string): string[] {
+	const names: string[] = []
+
+	for (const [, clause = '', specifier = ''] of content.matchAll(VALUE_IMPORT)) {
+		if (!specifier.startsWith('.')) continue
+
+		const target = resolveSource(file, specifier)
+
+		if (target === undefined || !isClient(target, readFileSync(target, 'utf8'))) continue
+
+		for (const part of clause.split(',')) {
+			const spec = part.trim()
+
+			if (spec === '' || spec.startsWith('type ')) continue
+
+			names.push(spec.split(/\s+as\s+/).pop() as string)
+		}
+	}
+
+	return names
+}
+
+/** `content` with no comments and no import statements, so only the uses of a name remain. */
+function codeOnly(content: string): string {
+	return content
+		.replace(/\/\*[\s\S]*?\*\//g, '')
+		.replace(/^\s*\/\/.*$/gm, '')
+		.replace(/^import[\s\S]*?from\s+['"][^'"]+['"]/gm, '')
+}
+
+// The uses of a client name that keep it a reference: a JSX element, a type
+// query, and an alias that names it again, as `export const A = B` does. The
+// test reads the code up to one character after the name.
+const REFERENCE_USE = /(?:<\/?|typeof\s+)\w+\W$|=\s*\w+\s$/
+
+/**
+ * Each name that a static file imports from a client module and uses as a value,
+ * not as a JSX element, a type, or an alias. A server module can render a client component, but a
+ * call of a client function or a read of a client constant fails on the server:
+ * the call throws, and the constant is a reference, not its value.
+ */
+function clientValueUses(file: string, content: string): string[] {
+	const code = codeOnly(content)
+
+	return clientValueNames(file, content).filter((name) =>
+		[...code.matchAll(new RegExp(`(?<![\\w$.])${name}(?![\\w$])`, 'g'))].some(
+			(match) => !REFERENCE_USE.test(code.slice(0, match.index + name.length + 1)),
+		),
+	)
+}
+
 /** Every `*-skeleton.{ts,tsx}` under `components/` and `modules/`. */
 function collectSkeletonFiles(): string[] {
 	const files: string[] = []
@@ -218,9 +292,10 @@ function isClient(_file: string, source: string): boolean {
 
 /**
  * Each static file and each file that its runtime imports reach, up to a
- * client boundary, relative to `src`. The curated leaves and layouts, the
- * structure units, and the skeletons start the walk. A start file stays in the result even when
- * it is a client module, so its directive fails the check.
+ * client boundary, relative to `src`. The curated leaves, the files of the
+ * static layouts, the structure units, and the skeletons start the walk. A
+ * start file stays in the result even when it is a client module, so its
+ * directive fails the check.
  */
 function collectStaticGraph(): string[] {
 	// A stale curated entry would fail the read of the walk while Vitest collects
@@ -229,6 +304,7 @@ function collectStaticGraph(): string[] {
 	const entries = [
 		...curatedFiles.filter((file) => existsSync(file)),
 		...collectStructureFiles(),
+		...collectLayoutFiles(),
 		...collectSkeletonFiles(),
 	]
 
@@ -237,7 +313,15 @@ function collectStaticGraph(): string[] {
 
 describe('static component boundary', () => {
 	it.for(collectStaticGraph())('%s stays server-renderable', (file) => {
-		const breaches = staticBreaches(readFileSync(join(srcDir, file), 'utf8'))
+		const path = join(srcDir, file)
+
+		const content = readFileSync(path, 'utf8')
+
+		const breaches = staticBreaches(content)
+
+		for (const name of clientValueUses(path, content)) {
+			breaches.push(`uses ${name} of a client module as a value, not as an element`)
+		}
 
 		expect(breaches, `${file}: ${breaches.join(', ')}`).toEqual([])
 	})

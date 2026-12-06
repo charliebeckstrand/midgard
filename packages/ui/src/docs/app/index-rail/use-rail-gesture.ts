@@ -1,14 +1,25 @@
+import { calcGeneratorDuration, spring } from 'motion'
 import { type PointerEvent, useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
+import { type AxisGate, createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
 import { type Band, bandAt, type RailEntry, toKey } from './model.ts'
+import { DOT_SPRING } from './rail-section.tsx'
 
 /**
  * How long a touch stays on the rail before the bubble and the dots show, in
  * milliseconds. A tap ends sooner, so a tap does not flash them.
  */
 export const HOLD_DELAY = 250
+
+/**
+ * The time in which the dot of a letter shows, in milliseconds. It is the time
+ * in which Motion brings the spring of the dot (`DOT_SPRING`) to rest. The dot
+ * under the pointer shows first, and the bubble of a mouse waits for this
+ * time. The value follows the spring when the spring changes.
+ */
+export const DOT_REVEAL = calcGeneratorDuration(spring({ ...DOT_SPRING, keyframes: [0, 1] }))
 
 /**
  * The section under the pointer, and the place where the pointer came to it:
@@ -18,11 +29,17 @@ export const HOLD_DELAY = 250
 export type Aim = { section: string; from: number }
 
 /**
- * One gesture on the rail: the top of the track, the band of each mark,
- * whether a mouse makes it, and the key of the entry that the gesture
- * selected last.
+ * One gesture on the rail: its one-axis gate (`createAxisGate`), the top of
+ * the track, the band of each mark, whether a mouse makes it, and the key of
+ * the entry that the gesture selected last.
  */
-type Gesture = { top: number; bands: Band[]; mouse: boolean; key?: string }
+type Gesture = {
+	gate: AxisGate
+	top: number
+	bands: Band[]
+	mouse: boolean
+	key?: string
+}
 
 /**
  * The band of each mark of `entries` on `track`, in the order of the rail. A
@@ -49,7 +66,10 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * selection calls `onSelect`, and the entry of the last selection is
  * `selected`. The bubble shows when the gesture slides to a
  * second entry, or when it stays for {@link HOLD_DELAY}. The entry under a
- * mouse is `pointed`, also while the mouse presses, and it shows its bubble.
+ * mouse is `pointed`, also while the mouse presses. Its bubble shows when the
+ * mouse stays on the track for {@link DOT_REVEAL}, the time in which a dot
+ * shows. Thus a mouse that crosses the rail on its way to the sidebar shows no
+ * bubble. `bubble` tells whether it shows.
  * The bubble shows `shown`, the entry of the last selection or of the last
  * hover. It keeps that entry as it fades, so the bubble of a hover does not
  * change to the last selection when the mouse leaves. `at` is the center of
@@ -59,6 +79,14 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * Thus a tap jumps with no flash of the dots, and a hold or a slide shows
  * them. `revealed` is the section under the pointer, the only section that
  * shows its dots, and `from` is the place in it where the pointer came.
+ *
+ * A finger or a pen follows the one-axis touch rule. The track keeps the pans
+ * along the inline axis (`hannou.drag.vertical`), and the slide starts only
+ * when its gate (`createAxisGate`) gives a drag along the rail. Until then,
+ * the press keeps the entry that it selected. A finger that moves more across
+ * the rail is a pan of the browser, so the gesture ends. A pen that moves
+ * across the rail keeps its wait. A mouse does not pan, so it slides from its
+ * first move.
  *
  * The rail measures each mark at the press, and at each move of a mouse, so
  * a band is the box of its mark. A section that collapses has its box only.
@@ -79,7 +107,12 @@ export function useRailGesture(
 
 	const [hovered, setHovered] = useState(false)
 
-	// The key of the entry under a mouse that is not pressed. Its bubble shows.
+	// Whether the mouse stayed on the track for `DOT_REVEAL`. The bubble of a
+	// hover waits for it.
+	const [dwelled, setDwelled] = useState(false)
+
+	// The key of the entry under a mouse, also while the mouse presses. Its bubble
+	// shows when the mouse stays on the track for `DOT_REVEAL`.
 	const [pointed, setPointed] = useState<string | undefined>(undefined)
 
 	// The key of the entry that the bubble shows: the last selection or the last
@@ -91,6 +124,9 @@ export function useRailGesture(
 	// The timer of a touch that shows the bubble. It clears on the unmount, so a
 	// gesture that the unmount interrupts does not show the bubble later.
 	const hold = useTimeout()
+
+	// The timer of a mouse that comes onto the track. It clears on the unmount too.
+	const dwell = useTimeout()
 
 	const gesture = useRef<Gesture | undefined>(undefined)
 
@@ -181,6 +217,20 @@ export function useRailGesture(
 		setBubble(false)
 	}
 
+	// Follows a press that moves. A finger or a pen slides only once it drags
+	// along the rail, and a finger that moves across the rail ends the gesture.
+	const slide = (event: PointerEvent<HTMLDivElement>) => {
+		const current = gesture.current
+
+		if (!current) return
+
+		const intent = current.gate.read({ x: event.clientX, y: event.clientY })
+
+		if (intent === 'pan') end(event)
+
+		if (intent === 'drag') select(event.clientY)
+	}
+
 	const handlers = {
 		onPointerEnter: (event: PointerEvent<HTMLDivElement>) => {
 			if (event.pointerType !== 'mouse') return
@@ -190,11 +240,17 @@ export function useRailGesture(
 			hover(event)
 
 			setHovered(true)
+
+			dwell.set(() => setDwelled(true), DOT_REVEAL)
 		},
 		onPointerLeave: (event: PointerEvent<HTMLDivElement>) => {
 			if (event.pointerType !== 'mouse') return
 
 			setHovered(false)
+
+			dwell.clear()
+
+			setDwelled(false)
 
 			setPointed(undefined)
 		},
@@ -206,17 +262,20 @@ export function useRailGesture(
 
 			const track = event.currentTarget
 
+			const mouse = event.pointerType === 'mouse'
+
 			gesture.current = {
+				gate: createAxisGate(event, 'vertical'),
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
-				mouse: event.pointerType === 'mouse',
+				mouse,
 			}
 
 			setAim(undefined)
 
 			// A touch or a pen selects the entry, and its bubble follows the rules of a
 			// press. A mouse keeps its hover through the press (`select`).
-			if (event.pointerType !== 'mouse') setPointed(undefined)
+			if (!mouse) setPointed(undefined)
 
 			hold.set(() => setBubble(true), HOLD_DELAY)
 
@@ -229,7 +288,7 @@ export function useRailGesture(
 			select(event.clientY)
 		},
 		onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-			if (press.owns(event)) select(event.clientY)
+			if (press.owns(event)) slide(event)
 			else if (event.pointerType === 'mouse') hover(event)
 		},
 		onPointerUp: end,
@@ -240,7 +299,7 @@ export function useRailGesture(
 	return {
 		revealed: bubble || hovered ? aim?.section : undefined,
 		from: aim?.from ?? -1,
-		bubble,
+		bubble: bubble || (dwelled && pointed !== undefined),
 		selected,
 		pointed,
 		shown,

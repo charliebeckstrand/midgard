@@ -3,11 +3,12 @@
 import { type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
-import { sameElements } from '../../utilities/same-elements'
+import { sameElements, sameFields, sameShallow } from '../../utilities/same-elements'
 import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
+import { hasFormIssues } from './form-issues'
 
-/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`submitting` flags, and the issue of the whole form. */
+/** Snapshot of a form's reactive state: field values, per-field errors/touched/dirty maps, the derived `dirty`/`valid`/`touched`/`submitting` flags, and the issue of the whole form. */
 export type FormStateValue = {
 	values: Record<string, unknown>
 	errors: Record<string, string[] | undefined>
@@ -16,6 +17,8 @@ export type FormStateValue = {
 	dirty: boolean
 	/** Whether no field has an issue. The issue of the whole form does not count. */
 	valid: boolean
+	/** Whether the reader touched a field. */
+	touched: boolean
 	submitting: boolean
 	/**
 	 * The issue of the whole form, which is about no one field, or `null`. A
@@ -32,7 +35,13 @@ export type FormActions = {
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null` or `''`. */
 	setFormError: (formError: string | null) => void
-	setTouched: (name: string) => void
+	/**
+	 * Marks one field, or each field of a list, as touched. Under
+	 * `validateOn: 'touched'`, it validates each field that it marks, so a step
+	 * that the reader skips shows its issues when a Next button marks its fields.
+	 * A field that is already touched keeps its issues.
+	 */
+	setTouched: (names: string | readonly string[]) => void
 	reset: (nextDefaults?: Record<string, unknown>) => void
 }
 
@@ -286,54 +295,52 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 	}
 }
 
-/** The three form-level booleans: whether a submit is in flight, whether any field diverges from its baseline, and whether no field has an issue. */
+/** The flags of a form or of a group of its fields. */
 export type FormStatus = {
+	/** Whether a submit of the form runs. It is about the whole form, also for a group. */
 	submitting: boolean
+	/** Whether a field diverges from its baseline. */
 	dirty: boolean
+	/** Whether no field has an issue. The issue of the whole form does not count. */
 	valid: boolean
+	/** Whether the reader touched a field. */
+	touched: boolean
 }
 
 /**
- * Subscribes to the form's derived `submitting`/`dirty`/`valid` flags without
- * pulling in field-level state.
+ * Subscribes to the flags of the enclosing form, or of a group of its fields,
+ * without pulling in field-level state.
  *
+ * @param names - The fields of a group, such as the fields of a step or of a
+ * tab. With names, `dirty`, `valid`, and `touched` read only these fields.
+ * Without names, they read each field of the form.
  * @returns The current {@link FormStatus}, or undefined outside a `Form`.
- * @remarks Re-renders only when one of the three flags flips. The snapshot is
- * cached and returned by reference while they hold, so per-keystroke value
- * changes do not re-render status consumers (submit buttons, dirty guards).
- * SSR-safe.
+ * @remarks Re-renders only when a flag flips. The snapshot is cached and
+ * returned by reference while the flags hold, so per-keystroke value changes do
+ * not re-render status consumers (submit buttons, dirty guards, the marks of a
+ * step). A new `names` array on each render does not render again. SSR-safe.
  * @see {@link useFormField} for per-field subscription.
+ * @see {@link useFormSelector} for a value that comes from more than one field.
  * @see {@link useFormActions} for the imperative mutators.
  */
-export function useFormStatus(): FormStatus | undefined {
+export function useFormStatus(names?: readonly string[]): FormStatus | undefined {
 	const store = useFormStoreContext()
 
 	const cacheRef = useRef<FormStatus | null>(null)
 
-	const select = useCallback((state: FormStateValue | undefined): FormStatus | null => {
+	const select = (state: FormStateValue | undefined): FormStatus | null => {
 		if (!state) return null
 
-		const next: FormStatus = {
-			submitting: state.submitting,
-			dirty: state.dirty,
-			valid: state.valid,
-		}
+		const next = names ? groupStatus(state, names) : formStatus(state)
 
 		const prev = cacheRef.current
 
-		if (
-			prev &&
-			prev.submitting === next.submitting &&
-			prev.dirty === next.dirty &&
-			prev.valid === next.valid
-		) {
-			return prev
-		}
+		if (prev && sameFields(prev, next)) return prev
 
 		cacheRef.current = next
 
 		return next
-	}, [])
+	}
 
 	const slice = useSyncExternalStore(
 		store?.subscribe ?? noopSubscribe,
@@ -342,6 +349,86 @@ export function useFormStatus(): FormStatus | undefined {
 	)
 
 	return slice ?? undefined
+}
+
+function formStatus(state: FormStateValue): FormStatus {
+	return {
+		submitting: state.submitting,
+		dirty: state.dirty,
+		valid: state.valid,
+		touched: state.touched,
+	}
+}
+
+function groupStatus(state: FormStateValue, names: readonly string[]): FormStatus {
+	return {
+		submitting: state.submitting,
+		dirty: names.some((name) => state.dirtyFields[name] === true),
+		valid: !names.some((name) => hasFormIssues(state.errors[name])),
+		touched: names.some((name) => state.touchedFields[name] === true),
+	}
+}
+
+/**
+ * Subscribes to a value that `select` derives from the state of the enclosing
+ * form, such as a value that comes from more than one field, or the key of a
+ * query that reads a field.
+ *
+ * @param select - Gives the selection from the whole {@link FormStateValue}:
+ * the values, the issues, the touched and dirty maps, and the flags. It must
+ * not write to the form.
+ * @param equal - Tells if a new selection is the same as the last one, so the
+ * caller keeps the last one and does not render again. The default compares
+ * one level deep, by `Object.is`: a list by its items, a plain object by its
+ * fields, and each other value by itself. A selection that holds a new nested
+ * object on each call renders on each change of the form, unless `equal`
+ * compares deeper.
+ * @returns The selection, or undefined outside a `Form`.
+ * @remarks Re-renders only when the selection changes by `equal`. A selector
+ * that gives a new object or list on each call thus does not render the caller
+ * on each keystroke. The selection that `equal` matches keeps its reference.
+ * `select` and `equal` can change on each render: the hook reads the newest of
+ * each, and calls `select` again only for a new state or a new `select`.
+ * SSR-safe.
+ * @see {@link useFormStatus} for the flags of the form or of a group of fields.
+ * @see {@link useFormField} for one field.
+ */
+export function useFormSelector<S>(
+	select: (state: FormStateValue) => S,
+	equal: (prev: S, next: S) => boolean = sameShallow,
+): S | undefined {
+	const store = useFormStoreContext()
+
+	// The last input and its selection. The same state and the same `select`
+	// give the cached selection with no new call, so each read of one snapshot
+	// gives the same reference, whatever `equal` tells.
+	const cacheRef = useRef<{
+		state: FormStateValue
+		select: (state: FormStateValue) => S
+		selection: S
+	} | null>(null)
+
+	const read = (state: FormStateValue | undefined): S | undefined => {
+		if (!state) return undefined
+
+		const prev = cacheRef.current
+
+		if (prev && prev.state === state && prev.select === select) return prev.selection
+
+		const next = select(state)
+
+		const selection = prev && equal(prev.selection, next) ? prev.selection : next
+
+		cacheRef.current = { state, select, selection }
+
+		return selection
+	}
+
+	return useSyncExternalStore(
+		store?.subscribe ?? noopSubscribe,
+		() => read(store?.getState()),
+		() => read(store?.getServerState()),
+	)
 }
 
 // The error map of no form. One object, so the snapshot keeps its identity.

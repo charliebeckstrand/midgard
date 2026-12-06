@@ -1,5 +1,6 @@
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import {
 	PdfViewer,
 	type PdfViewerHighlight,
@@ -596,6 +597,66 @@ describe('PdfViewer', () => {
 			expect(screen.getByRole('link', { name: 'Open file' })).toHaveAttribute('href', '/flaky.pdf')
 
 			expect(screen.getByRole('button', { name: 'Try again' })).not.toHaveAttribute('aria-busy')
+		})
+
+		/*
+		 * The Try again button has the focus when a new load opens the document. The failure state
+		 * then goes, with the button, and the focus must not drop to the body (WCAG 2.4.3). The
+		 * load goes through the loader seam of the cache, as a retry that opens the document does.
+		 */
+		it('gives the focus to the page picker when a load opens the document under the failure', async () => {
+			ensureDocumentLoad('/flaky.pdf', () => Promise.reject(new PdfFetchError(503)))
+
+			renderUI(<PdfViewer src="/flaky.pdf" />)
+
+			await act(async () => {})
+
+			screen.getByRole('button', { name: 'Try again' }).focus()
+
+			await act(async () => {
+				ensureDocumentLoad('/flaky.pdf', (report) => {
+					report.open(
+						[1, 2, 3].map((id) => ({ id, src: '', label: `Page ${id}`, width: 918, height: 1188 })),
+					)
+
+					return Promise.resolve()
+				})
+			})
+
+			expect(screen.queryByRole('alert')).toBeNull()
+
+			await waitFor(() =>
+				expect(screen.getByRole('combobox', { name: 'Current page' })).toHaveFocus(),
+			)
+		})
+
+		// While the document opens, the picker is disabled. The loss then goes to the surface that
+		// holds the viewer, here the Dialog, which keeps the focus in itself.
+		it('gives the focus to the surface around the viewer while the picker is disabled', async () => {
+			ensureDocumentLoad('/flaky.pdf', () => Promise.reject(new PdfFetchError(503)))
+
+			renderUI(
+				<Dialog open onOpenChange={noop}>
+					<DialogPanel aria-label="Document">
+						<DialogBody>
+							<PdfViewer src="/flaky.pdf" />
+						</DialogBody>
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			await act(async () => {})
+
+			screen.getByRole('button', { name: 'Try again' }).focus()
+
+			// A load that has not opened the document yet: the picker stays disabled.
+			await act(async () => {
+				ensureDocumentLoad('/flaky.pdf', () => new Promise<void>(() => {}))
+			})
+
+			expect(screen.queryByRole('alert')).toBeNull()
+
+			await waitFor(() => expect(screen.getByRole('dialog', { name: 'Document' })).toHaveFocus())
 		})
 
 		it('shows no toolbar when the document opens with no page', async () => {
@@ -1536,16 +1597,26 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).toHaveAttribute('aria-current', 'true')
 	})
 
-	it('does not report a second change when the active region is pressed again', () => {
+	/*
+	 * The reader looks at the selected box, so that box is where they press to clear it. The
+	 * press is still a press on that region, so `onHighlightClick` receives both presses.
+	 */
+	it('clears the selection when the active region is pressed again', () => {
 		const onActiveHighlightIdChange = vi.fn()
 
-		renderHighlights({ onActiveHighlightIdChange })
+		const onHighlightClick = vi.fn()
+
+		renderHighlights({ onActiveHighlightIdChange, onHighlightClick })
 
 		fireEvent.click(screen.getByLabelText('Total charges'))
 
 		fireEvent.click(screen.getByLabelText('Total charges'))
 
-		expect(onActiveHighlightIdChange).toHaveBeenCalledTimes(1)
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], [null]])
+
+		expect(onHighlightClick.mock.calls).toEqual([['total'], ['total']])
+
+		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
 	it('navigates to the page of a region the consumer activates', () => {
@@ -1902,17 +1973,17 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
-	/** A press on a region is a selection, not a dismissal: the two share one surface. */
-	it('does not clear the selection on a press that lands on a region', () => {
+	/** A press on another region moves the selection to it, and does not clear the selection first. */
+	it('does not clear the selection on a press that lands on another region', () => {
 		const onActiveHighlightIdChange = vi.fn()
 
-		renderHighlights({ onActiveHighlightIdChange })
+		renderHighlights({ highlights: withInvoice, onActiveHighlightIdChange })
 
 		mouseClick(screen.getByLabelText('Total charges'))
 
-		mouseClick(screen.getByLabelText('Total charges'))
+		mouseClick(screen.getByLabelText('Invoice number'))
 
-		expect(onActiveHighlightIdChange).not.toHaveBeenCalledWith(null)
+		expect(onActiveHighlightIdChange.mock.calls).toEqual([['total'], ['invoice']])
 	})
 
 	/*

@@ -8,10 +8,16 @@
  */
 
 import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
-import { GUTTER_LABEL_ROOM, LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
+import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
 import {
-	type BandLabel,
-	bandLabelRoom,
+	type ChartLabelAxes,
+	type ChartLabelShown,
+	gutterLabelRoom,
+	type labelFit,
+	labelLayout,
+	type labelSurvivor,
+} from '../chart-label-fit'
+import {
 	type CartesianLayout,
 	type CartesianLayoutInput,
 	horizontalLayout,
@@ -20,7 +26,7 @@ import {
 import type { ChartOrientation } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
-import { TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
+import { type ChartTextMeasure, TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
 import type { ChartPolicy, ChartTier } from '../chart-tier'
 import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
 import { type DrawnSeries, drawnSeries } from './series'
@@ -119,6 +125,12 @@ export type CartesianSource = {
 	/** The `axes` intent of the caller. */
 	draw: boolean
 	axes: Partial<ChartCartesianAxesOptions>
+	/**
+	 * The axis that keeps its tick labels where the box has no room for the
+	 * labels of both axes: the `priority` of the `axes` of the caller
+	 * ({@link labelSurvivor}).
+	 */
+	priority: 'x' | 'y' | false | undefined
 	/** The visible series as they plot. */
 	plotted: SeriesMeta[]
 	/** Whether the category axis rules at the zero of the value scale. */
@@ -133,19 +145,19 @@ export type CartesianSource = {
 export type CartesianBox = { width: number; height: number; policy: ChartPolicy }
 
 /**
- * The drawing of a cartesian chart at a box. A vertical chart thins its band
- * labels by their whole widths, and cuts them to their room after
- * ({@link fitBandLabels}). A horizontal chart cuts its labels to its gutter
- * here.
+ * The drawing of a cartesian chart at a box. The band labels fit their room
+ * ({@link labelFit}). A vertical chart cuts its names to the width of their
+ * fit after ({@link bandCutWidth}), and a horizontal chart cuts them to its
+ * gutter here.
  *
- * @param bandLabel - The widths of the band labels, and their fit to the
- * gutter of a horizontal chart.
+ * @param bandLabel - The widths and the cuts of the band labels, and their fit
+ * to the gutter of a horizontal chart.
  * @internal
  */
 export function cartesianDrawing(
 	source: CartesianSource,
 	box: CartesianBox,
-	bandLabel: BandLabel,
+	bandLabel: ChartTextMeasure,
 ): CartesianDrawing {
 	const frame = drawingFrame(source, box)
 
@@ -169,12 +181,18 @@ function drawingFrame(
 	}
 }
 
-/** The layout of a chart at a box: the source, joined with what the policy of the box decides. @internal */
+/**
+ * The layout of a chart at a box: the source, joined with what the policy of
+ * the box decides. The labels of both axes draw where both fit. Else one axis
+ * shows its labels alone ({@link labelLayout}).
+ *
+ * @internal
+ */
 function cartesianLayout(
 	source: CartesianSource,
 	{ width, height, policy }: CartesianBox,
 	axes: boolean,
-	bandLabel: BandLabel,
+	bandLabel: ChartTextMeasure,
 ): CartesianLayout {
 	const input = {
 		...source.input,
@@ -183,11 +201,24 @@ function cartesianLayout(
 		bandLabel,
 	}
 
-	const frame = { width, height, axes, policy }
+	const layout = source.orientation === 'horizontal' ? horizontalLayout : verticalLayout
 
-	return source.orientation === 'horizontal'
-		? horizontalLayout(input, frame)
-		: verticalLayout(input, frame)
+	const layoutAt = (labeled: ChartLabelAxes, oneAxis: boolean) =>
+		layout(input, { width, height, axes, policy, labeled, oneAxis })
+
+	// The spark tier and an `axes={false}` chart draw no labels, so no axis gives way.
+	if (!axes) return layoutAt('both', false)
+
+	return labelLayout(
+		{ kinds: { x: source.input.bandKind, y: 'ordered' }, priority: source.priority },
+		layoutAt,
+		labelsShown,
+	)
+}
+
+/** Whether each axis of a layout shows its labels: the band labels on x, and the value labels on y. @internal */
+function labelsShown(layout: CartesianLayout): ChartLabelShown {
+	return { x: layout.bandFit !== undefined, y: layout.valueClear }
 }
 
 /** What a chart draws on its layout ({@link DrawingRules}). @internal */
@@ -205,8 +236,19 @@ function drawingRules(
 }
 
 /**
- * A vertical drawing with each band label cut to its room by `fit`. A wrapped
- * label fits each of its lines.
+ * The width that each band label of a vertical drawing draws cut to: the
+ * width of the fit of a name. An ordered label thins and never cuts, so it
+ * draws whole, even where its measure is wider than the estimate that fitted
+ * it, as for a calendar tick that the measure does not hold.
+ *
+ * @internal
+ */
+export function bandCutWidth(source: CartesianSource, layout: CartesianLayout): number | undefined {
+	return source.input.bandKind === 'names' ? layout.bandFit?.width : undefined
+}
+
+/**
+ * A vertical drawing with each band label cut to its room by `fit`.
  *
  * @internal
  */
@@ -216,11 +258,7 @@ export function fitBandLabels<L extends CartesianLayout>(
 ): L {
 	return {
 		...layout,
-		bandTicks: layout.bandTicks.map((tick) =>
-			tick.lines
-				? { ...tick, lines: tick.lines.map((line) => fit(line)) }
-				: { ...tick, label: fit(tick.label) },
-		),
+		bandTicks: layout.bandTicks.map((tick) => ({ ...tick, label: fit(tick.label) })),
 	}
 }
 
@@ -228,7 +266,8 @@ export function fitBandLabels<L extends CartesianLayout>(
  * The drawing of a chart at a box that no element has yet, for the prepaint.
  * The table of text widths takes the place of the measure, which is what the
  * first render of the measured chart reads. A horizontal chart cuts its labels
- * to its gutter, and a vertical chart cuts them to their room.
+ * to its gutter, and a vertical chart cuts its names to the width of their
+ * fit ({@link bandCutWidth}).
  *
  * @internal
  */
@@ -237,15 +276,16 @@ export function tableDrawing(source: CartesianSource, box: CartesianBox): Cartes
 		return cartesianDrawing(
 			source,
 			box,
-			tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH, GUTTER_LABEL_ROOM),
+			tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH, gutterLabelRoom(box.policy.width)),
 		)
 	}
 
 	const drawing = cartesianDrawing(source, box, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH))
 
-	const room = bandLabelRoom(drawing.bandTicks, box.width)
-
-	return fitBandLabels(drawing, tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, room).fit)
+	return fitBandLabels(
+		drawing,
+		tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH, bandCutWidth(source, drawing)).fit,
+	)
 }
 
 /**

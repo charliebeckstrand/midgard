@@ -1,5 +1,8 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { cn } from 'ui/core'
+import { MotionRoot } from 'ui/primitives/motion'
+import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
+import { hannou } from '../../../recipes/kiso/index.ts'
 import { scrollToEntry } from './body.ts'
 import {
 	getEntries,
@@ -32,9 +35,12 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // mouse has a tint halfway between the soft tint and the solid tint of the
 // section, and the icon under a mouse has a wash. When the pointer goes to the icon or the line of another
 // section, that section changes into its dots, and the last section changes
-// back into its line. Each mark is a target, so a muted dot and an icon keep
-// 3:1 on the sidebar. The dots move with Motion, and a reduced-motion
-// preference skips the movement.
+// back into its line. When a mouse comes onto the rail, its bubble waits for
+// the time in which a dot shows. Thus a mouse that crosses the rail shows no
+// bubble. Then the bubble follows the mouse at once. Each mark is a target, so
+// a muted dot and an icon keep 3:1 on the sidebar. The dots move with Motion, and a reduced-motion preference skips
+// the movement. The bubble of a mouse waits with reduced motion too, because
+// the wait is for the intent of the mouse, not for the movement.
 //
 // The parts of the rail:
 //
@@ -136,29 +142,38 @@ export function IndexRail({
 		>
 			{entries.length > 0 && (
 				<div
+					ref={holdTouchScroll}
 					data-slot="index-rail-track"
 					// The press area reaches 0.5rem past each side of the track: the gap to
 					// the body and the rest of the sidebar to its edge. The track is 1.75rem
-					// wide, so the area is 2.75rem (44 px), the size of a touch target.
-					className="relative flex min-h-0 cursor-pointer touch-none select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2"
+					// wide, so the area is 2.75rem (44 px), the size of a touch target. A finger
+					// slides along the rail, so the track keeps the pans along the inline axis
+					// (`hannou.drag.vertical`).
+					className={cn(
+						'relative flex min-h-0 cursor-pointer select-none flex-col [-webkit-touch-callout:none] after:absolute after:inset-y-0 after:-inset-x-2',
+						hannou.drag.vertical,
+					)}
 					{...handlers}
 				>
-					{groups.map((group, index) => (
-						<RailSectionMarks
-							key={group.section}
-							group={group}
-							icons={parts.icons}
-							gap={hasGap(groups, index)}
-							selected={selected}
-							pointed={pointed}
-							revealed={group.section === revealed}
-							from={from}
-						/>
-					))}
-					{/* A mouse shows the bubble of the mark under it, and a press the bubble of its selection. */}
+					{/* The dots and the letters of each section animate with Motion. */}
+					<MotionRoot>
+						{groups.map((group, index) => (
+							<RailSectionMarks
+								key={group.section}
+								group={group}
+								icons={parts.icons}
+								gap={hasGap(groups, index)}
+								selected={selected}
+								pointed={pointed}
+								revealed={group.section === revealed}
+								from={from}
+							/>
+						))}
+					</MotionRoot>
+					{/* A mouse that stays shows the bubble of the mark under it, and a press the bubble of its selection. */}
 					<RailBubble
 						entry={entries.find((entry) => toKey(entry) === shown)}
-						visible={bubble || pointed !== undefined}
+						visible={bubble}
 						at={at}
 					/>
 				</div>

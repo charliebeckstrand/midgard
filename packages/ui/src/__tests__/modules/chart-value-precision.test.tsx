@@ -23,12 +23,13 @@ function tableCells(container: HTMLElement): string[] {
 	)
 }
 
-function quotes(width: number) {
+function quotes(width: number, priority?: 'x' | 'y') {
 	return renderUI(
 		<LineChart
 			aria-label="Exchange rate by day"
 			data={QUOTES}
 			width={width}
+			axes={{ priority }}
 			series={[{ xKey: 'day', yKey: 'rate', yName: 'EUR/USD' }]}
 		/>,
 	)
@@ -48,7 +49,8 @@ describe('value precision', () => {
 	})
 
 	it('writes each compact value tick once in a narrow frame', () => {
-		const { container } = quotes(320)
+		// A narrow frame labels one axis, so the value axis takes the labels.
+		const { container } = quotes(320, 'y')
 
 		const ticks = axisLabels(container, 'chart-axis-y')
 

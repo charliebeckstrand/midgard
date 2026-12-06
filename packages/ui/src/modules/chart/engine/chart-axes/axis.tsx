@@ -1,7 +1,6 @@
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
-import { rangeKeys } from '../../../../utilities/range-keys'
-import { BAND_LABEL_HEIGHT, GUTTER_GAP } from '../chart-constants'
+import { GUTTER_GAP } from '../chart-constants'
 import type { ChartAxisTitlePlacement } from '../chart-layout'
 import type { PlotRect } from '../chart-orientation'
 
@@ -20,21 +19,14 @@ export type ChartAxisTick = {
 	 * a value on a zero-span domain, which yields at most one tick.
 	 */
 	key: string | number
-	/** Degrees the label tilts about `at`; unset draws it flat. Category ticks only. */
-	rotate?: number
-	/**
-	 * The lines of a wrapped label, top to bottom, in place of `label`; unset
-	 * draws `label` on one line. Category ticks under the bottom axis only.
-	 */
-	lines?: string[]
 	/**
 	 * Horizontal text anchor along an x axis, overriding the centered default.
-	 * The end labels anchor `'start'` (first) and `'end'` (last). They therefore
-	 * read inward from their position, and clear the frame edge without a width
-	 * estimate. Only the scatter x axis sets it: a category label centers
-	 * under its band. Ignored on a
-	 * y axis, whose gutter labels always right- (or left-) align, and
-	 * where a `rotate` is set, which anchors its own way.
+	 * The scatter x axis anchors its end labels `'start'` (first) and `'end'`
+	 * (last). They therefore read inward from their position, and clear the
+	 * frame edge without a width estimate. A band label under an x axis, of a
+	 * cartesian chart or a heatmap, anchors where a centered label would pass an
+	 * edge of the frame (`rowLabels`). Ignored on a y axis, whose gutter labels always
+	 * right- (or left-) align.
 	 */
 	anchor?: 'start' | 'middle' | 'end'
 }
@@ -75,9 +67,7 @@ export type ChartAxisProps = {
  * for a horizontal chart's category baseline. It otherwise leaves the rule to
  * the gridlines, and keeps the chrome recessive. The `position` flips either to
  * the plot's far side, for a dual-axis chart's secondary scale. Labels are then
- * left-aligned in the right gutter, or hung above the top edge. An x tick carrying
- * `rotate` draws end-anchored and pivots about its own position instead of
- * hanging centered under it.
+ * left-aligned in the right gutter, or hung above the top edge.
  *
  * @internal
  */
@@ -145,18 +135,11 @@ export function ChartAxis({ axis, plot, ticks, position, baseline, line = true }
 						key={tick.key}
 						x={tick.at}
 						y={y}
-						textAnchor={tick.rotate ? 'end' : (tick.anchor ?? 'middle')}
-						dominantBaseline={tick.rotate ? 'middle' : flatBaseline}
-						transform={tick.rotate ? `rotate(${tick.rotate} ${tick.at} ${y})` : undefined}
+						textAnchor={tick.anchor ?? 'middle'}
+						dominantBaseline={flatBaseline}
 						className={cn(k.tick)}
 					>
-						{tick.lines
-							? rangeKeys(tick.lines.length, 'line').map((key, index) => (
-									<tspan key={key} x={tick.at} dy={index === 0 ? 0 : BAND_LABEL_HEIGHT}>
-										{tick.lines?.[index]}
-									</tspan>
-								))
-							: tick.label}
+						{tick.label}
 					</text>
 				)
 			})}

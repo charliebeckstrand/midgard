@@ -14,6 +14,12 @@ export const css = {
 	color: 'motion-safe:transition-colors',
 	transform: 'motion-safe:transition-transform',
 	/**
+	 * The scale alone, for a part whose translate follows a value, such as the
+	 * thumb of a slider: the thumb grows on a hover, and it stays on the pointer
+	 * during a drag.
+	 */
+	scale: 'motion-safe:transition-[scale]',
+	/**
 	 * A box resizing between two fixed sizes: the drawer's `half` ↔ `full`, not a
 	 * box growing to its content. `height` interpolates only between two lengths,
 	 * so a panel sized by what it holds cannot travel on this at all. Framer

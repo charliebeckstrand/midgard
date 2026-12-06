@@ -25,8 +25,20 @@
 			"dependsOn": ["^build"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
+				"!**/*.md",
 				"$TURBO_ROOT$/vitest.shared.mts",
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml}"
+			]
+		},
+		"test:boundary": {
+			"dependsOn": ["^build"],
+			"inputs": [
+				"$TURBO_DEFAULT$",
+				"$TURBO_ROOT$/package.json",
+				"$TURBO_ROOT$/postcss.config.mjs",
+				"$TURBO_ROOT$/tsconfig.base.json",
+				"$TURBO_ROOT$/vitest.shared.mts",
+				"$TURBO_ROOT$/.biome/plugins/no-deep-main-file-import.grit"
 			]
 		},
 		"test:browser": {

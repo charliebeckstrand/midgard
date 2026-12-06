@@ -118,27 +118,6 @@ export type ChartCategoryAxis = {
 	separator?: 'solid' | 'dashed'
 	/** A short title drawn along the band axis, naming what the categories enumerate. */
 	title?: string
-	/**
-	 * Lay out category labels that would collide flat:
-	 *
-	 * - `'thin'` keeps every nth label, so no two labels overlap.
-	 * - `'rotate'` tilts the labels. A long tilted label takes less room along
-	 *   the axis than a flat one, so more of the labels draw. Short labels that
-	 *   take less room flat stay flat. Where the bands are narrower than a
-	 *   tilted label needs, the tilted run also thins to every nth.
-	 * - `'wrap'` breaks each label at its spaces onto at most three lines inside
-	 *   its band, so every label draws flat. A longer label ends its last line
-	 *   with an ellipsis, and the tooltip and the data table read it in full. A
-	 *   word wider than its band cannot wrap, so the axis thins instead.
-	 *
-	 * Labels that fit flat stay flat and whole.
-	 * @remarks Vertical orientation only: under `orientation="horizontal"`
-	 * category labels already run down the gutter and read straight, so this has
-	 * no effect there. A `type: 'time'` axis draws its own calendar ticks, so it
-	 * has no effect there either.
-	 * @defaultValue 'thin'
-	 */
-	tickLayout?: 'thin' | 'rotate' | 'wrap'
 }
 
 /**
@@ -150,7 +129,8 @@ export type ChartCategoryAxis = {
  *
  * They are the same names a series' or reference line's `axis` binding uses. An
  * omitted key keeps that axis's defaults, so a chart names only the axes it
- * tunes.
+ * tunes. `priority` names the axis that keeps its labels in a frame with room
+ * for one axis only.
  */
 export type ChartCartesianAxesOptions = {
 	/** The category (band) axis. */
@@ -162,18 +142,56 @@ export type ChartCartesianAxesOptions = {
 	 * reference reads against it, or its domain is pinned here.
 	 */
 	y2?: ChartValueAxis
+	/**
+	 * The axis that keeps its tick labels when the chart has no room for the
+	 * labels of both axes. Both axes show their labels wherever both fit. The
+	 * other axis then draws no labels, and its room goes to the plot and to the
+	 * labels that stay. The gridlines stay, and the tooltip and the data table
+	 * still read each value. `'x'` is the category axis and `'y'` the value
+	 * axis in each orientation. With two value axes, `'y'` keeps the labels of
+	 * `y`, and of `y2` only where nothing reads `y`.
+	 *
+	 * A category label must stay legible. A name (text) cuts to its room with
+	 * an ellipsis, but keeps at least five characters, and two cut names never
+	 * read the same. Dates and numbers thin to every nth label.
+	 *
+	 * Absent, the value axis keeps its labels, as its labels fit to the
+	 * smallest box: values thin, and names only cut. The category axis takes
+	 * the labels only where the value axis has no room for them. Thus the
+	 * labels do not move from one axis to the other as a box shrinks. With
+	 * `false`, no axis gives way: each axis shows the labels that fit, and an
+	 * axis with no labels that fit gives its room to the plot.
+	 * @defaultValue `'y'`, the value axis.
+	 */
+	priority?: 'x' | 'y' | false
 }
 
 /**
  * A point chart's axes (Scatter / Bubble), one optional config per role. Both
  * are value axes here: there is no band axis and no `y2`. Each takes the same
- * domain pins, tick formatter, title, and grid participation.
+ * domain pins, tick formatter, title, and grid participation. `priority` names
+ * the axis that keeps its labels in a frame with room for one axis only.
  */
 export type ScatterChartAxesOptions = {
 	/** The horizontal value axis. */
 	x?: ChartValueAxis
 	/** The vertical value axis. */
 	y?: ChartValueAxis
+	/**
+	 * The axis that keeps its tick labels when the chart has no room for the
+	 * labels of both axes. Both axes show their labels wherever both fit. The
+	 * other axis then draws no labels, and its room goes to the plot. The
+	 * gridlines stay, and the tooltip and the data table still read each value.
+	 *
+	 * Both axes hold values, which a reader can infer between two labels. The
+	 * x labels fit where two or more clear each other in their row. Absent,
+	 * the y axis keeps its labels, as its gutter takes the width that they
+	 * need, so the labels do not move from one axis to the other as a box
+	 * shrinks. With `false`, no axis gives way: each axis shows the labels
+	 * that fit, and an axis with no labels that fit gives its room to the plot.
+	 * @defaultValue `'y'`.
+	 */
+	priority?: 'x' | 'y' | false
 }
 
 /** The options of an `axes` prop that sets none: each axis at its defaults. */

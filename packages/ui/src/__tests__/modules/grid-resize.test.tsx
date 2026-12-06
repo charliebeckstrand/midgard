@@ -1,7 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
-import { fireEvent, holdMouse, renderUI, screen, setupUser } from '../helpers'
+import { fireEvent, holdPointer, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid resizable columns', () => {
 	type Row = { id: number; name: string; age: number }
@@ -279,10 +279,9 @@ describe('Grid resizable columns', () => {
 		expect(screen.getAllByRole('columnheader')[0]).toHaveStyle({ width: '320px' })
 	})
 
-	// The engine's resize handler ends only on `mouseup`. A right-click opens the
-	// context menu, which swallows that `mouseup`, so a resize begun on a
-	// right-click never ends: the column stays stuck tracking the pointer. The
-	// handle starts a resize on a primary press only.
+	// A right-click opens the context menu, which can swallow the release, so a
+	// resize begun on a right-click would not end: the column would stay stuck
+	// tracking the pointer. The handle starts a resize on a primary press only.
 	it.each([
 		['a right-button press', { button: 2 }],
 		['a macOS Ctrl+click (button 0 + ctrlKey)', { button: 0, ctrlKey: true }],
@@ -291,24 +290,25 @@ describe('Grid resizable columns', () => {
 
 		const handle = screen.getByRole('separator', { name: 'Resize Name' })
 
-		const held = holdMouse(handle, { clientX: 200, ...init })
+		const held = holdPointer(handle, { clientX: 200, ...init })
 
 		expect(handle).not.toHaveAttribute('data-resizing')
 
 		held.release()
 	})
 
-	// The engine tracks a drag through document-level listeners. Without a capture,
-	// the element under the pointer sets the cursor. A cell or a control with its
-	// own cursor then replaces the resize cursor mid-drag.
+	// Without a capture, the element under the pointer sets the cursor. A cell or a
+	// control with its own cursor then replaces the resize cursor mid-drag.
 	it('captures the pointer on the handle for a primary-button press', () => {
 		renderUI(<Grid resizable columns={columns} rows={rows} getKey={getKey} />)
 
 		const handle = screen.getByRole('separator', { name: 'Resize Name' })
 
-		fireEvent.pointerDown(handle, { pointerId: 1, isPrimary: true, button: 0, clientX: 200 })
+		const held = holdPointer(handle, { clientX: 200 })
 
 		expect(handle.hasPointerCapture(1)).toBe(true)
+
+		held.release()
 	})
 
 	it.each([
@@ -341,8 +341,7 @@ describe('Grid resizable columns', () => {
 		// The `hover` grid paints the shared `<Table hover>` wash at rest.
 		expect(table?.className).toContain('[&>tbody>tr]:hover:bg-zinc-950/5')
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize Name' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), {
 			clientX: 200,
 		})
 
@@ -352,7 +351,7 @@ describe('Grid resizable columns', () => {
 	})
 
 	// The drag lifecycle brackets a pointer resize: the engine flags the column on
-	// `mousedown` and clears it on the document-level `mouseup`.
+	// the press of a mouse, and clears it on the release.
 	it('fires onResizeStart on a primary-button press and onResizeEnd on release', () => {
 		const onResizeStart = vi.fn()
 
@@ -368,8 +367,7 @@ describe('Grid resizable columns', () => {
 			/>,
 		)
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize Name' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), {
 			clientX: 200,
 		})
 
@@ -377,7 +375,6 @@ describe('Grid resizable columns', () => {
 
 		expect(onResizeEnd).not.toHaveBeenCalled()
 
-		// The engine ends the drag on a document-level mouseup.
 		held.release()
 
 		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
@@ -402,11 +399,13 @@ describe('Grid resizable columns', () => {
 
 		const age = screen.getByRole('separator', { name: 'Resize Age' })
 
-		const held = holdMouse(name, { button: 0, clientX: 200 })
+		const held = holdPointer(name, { pointerType: 'pen', clientX: 200, clientY: 0 })
 
-		fireEvent.touchStart(age, { touches: [{ clientX: 320, clientY: 0 }] })
+		held.move({ clientX: 240, clientY: 0 })
 
-		fireEvent.mouseDown(age, { button: 0, clientX: 320 })
+		const palm = holdPointer(age, { pointerId: 2, pointerType: 'touch', clientX: 320, clientY: 0 })
+
+		palm.move({ clientX: 360, clientY: 0 })
 
 		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith('name')
 
@@ -414,7 +413,55 @@ describe('Grid resizable columns', () => {
 
 		expect(age).not.toHaveAttribute('data-resizing')
 
+		palm.release()
+
 		held.release()
+	})
+
+	// The handle keeps the vertical pan, so a finger resizes only once it moves
+	// along the x axis. A vertical swipe is the scroll of the page.
+	it('resizes with a finger only when it moves along the x axis', () => {
+		const onResizeStart = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeStart }}
+			/>,
+		)
+
+		const handle = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const width = handle.getAttribute('aria-valuenow')
+
+		const pan = holdPointer(handle, { pointerType: 'touch', clientX: 200, clientY: 0 })
+
+		pan.move({ clientX: 204, clientY: 40 })
+
+		pan.move({ clientX: 260, clientY: 40 })
+
+		pan.release()
+
+		expect(onResizeStart).not.toHaveBeenCalled()
+
+		expect(handle).toHaveAttribute('aria-valuenow', width)
+
+		const drag = holdPointer(handle, { pointerType: 'touch', clientX: 200, clientY: 0 })
+
+		drag.move({ clientX: 206, clientY: 0 })
+
+		expect(onResizeStart).not.toHaveBeenCalled()
+
+		drag.move({ clientX: 240, clientY: 4 })
+
+		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith('name')
+
+		drag.release()
+
+		expect(handle).toHaveAttribute('aria-valuenow', String(Number(width) + 40))
 	})
 
 	it('fires onResizeEnd when the grid unmounts during a drag', () => {
@@ -430,8 +477,7 @@ describe('Grid resizable columns', () => {
 			/>,
 		)
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize Name' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), {
 			clientX: 200,
 		})
 
@@ -442,6 +488,76 @@ describe('Grid resizable columns', () => {
 		held.release()
 
 		expect(onResizeEnd).toHaveBeenCalledOnce()
+	})
+
+	// A pen has no implicit capture. A pen that leaves the thin handle while the
+	// press waits must still send its release to the handle.
+	it('captures a pen at the press, before the press drags', () => {
+		const onResizeStart = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeStart }}
+			/>,
+		)
+
+		const handle = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(handle, { pointerType: 'pen', clientX: 200, clientY: 0 })
+
+		expect(handle.hasPointerCapture(1)).toBe(true)
+
+		expect(onResizeStart).not.toHaveBeenCalled()
+
+		held.release()
+	})
+
+	// A handle that leaves during its drag gets no release. The drag must end, or
+	// the grid stays in a resize and no other handle can start one.
+	it('ends the drag when its header leaves during the drag', () => {
+		const onResizeEnd = vi.fn()
+
+		const view = renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeEnd }}
+			/>,
+		)
+
+		holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), { clientX: 200 })
+
+		const [, age] = columns
+
+		view.rerender(
+			<Grid
+				resizable
+				columns={age ? [age] : []}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeEnd }}
+			/>,
+		)
+
+		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
+
+		const handle = screen.getByRole('separator', { name: 'Resize Age' })
+
+		const width = Number(handle.getAttribute('aria-valuenow'))
+
+		const drag = holdPointer(handle, { pointerId: 2, clientX: 300 })
+
+		drag.move({ clientX: 340 })
+
+		drag.release()
+
+		expect(handle).toHaveAttribute('aria-valuenow', String(width + 40))
 	})
 
 	it('does not fire the resize lifecycle for a keyboard nudge', async () => {

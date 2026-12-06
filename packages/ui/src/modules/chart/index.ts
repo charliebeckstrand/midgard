@@ -52,6 +52,10 @@ export { ChartSkeleton, type ChartSkeletonProps } from './engine/chart-skeleton'
 export type { ChartTier } from './engine/chart-tier'
 export type { ChartTooltipOptions, ChartTooltipTrigger } from './engine/chart-tooltip'
 export type {
+	ChartReferenceLabelOptions,
+	ChartValueLabelOptions,
+} from './engine/chart-value-labels'
+export type {
 	BubbleChartSeries,
 	ChartItemClick,
 	ChartPress,
@@ -63,6 +67,8 @@ export type {
 } from './engine/types'
 export {
 	HeatmapChart,
+	type HeatmapChartAxesOptions,
+	type HeatmapChartAxis,
 	type HeatmapChartProps,
 	type HeatmapChartSeries,
 } from './heatmap-chart'
@@ -70,3 +76,4 @@ export { LineChart, type LineChartProps, type LineInterpolation } from './line-c
 export { PieChart, type PieChartProps } from './pie-chart'
 export { ScatterChart, type ScatterChartProps } from './scatter-chart'
 export { SeatChart, type SeatChartGroup, type SeatChartProps } from './seat-chart'
+export type { SectorLabels } from './sector-chart'

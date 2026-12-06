@@ -484,30 +484,52 @@ export function between(from: DrawingLength, to: DrawingLength): DrawingLength {
 	return { px: to.px - from.px, width: to.width - from.width, height: to.height - from.height }
 }
 
-/** A number in CSS, at a precision far below a pixel, with no `-0`. @internal */
-function cssNumber(value: number, digits: number): string {
-	const rounded = Number(value.toFixed(digits))
+/**
+ * The decimals of each number of a length in CSS. At the widest box that the
+ * search reads ({@link PREPAINT_SEARCH_LIMIT}), the rounded numbers move an
+ * edge by less than 0.0000001 px. Chromium keeps SVG geometry in 32-bit
+ * floats, which are coarser at 1 px and past it, so the CSS gives the edge the
+ * float of the measured edge. The noise of the fit in a share is smaller, so
+ * it rounds to zero, and the CSS writes no term for it.
+ *
+ * Chromium shades a curved edge in rows of a quarter pixel. A length that
+ * misses the measured edge by a part of a pixel can put the edge across a row
+ * boundary, and the corner of a heatmap cell then takes a different shade than
+ * the measured cell.
+ *
+ * @internal
+ */
+const CSS_DIGITS = 11
+
+/** A number of a length in CSS, at {@link CSS_DIGITS}, with no `-0`. @internal */
+function cssNumber(value: number): string {
+	const rounded = Number(value.toFixed(CSS_DIGITS))
 
 	return String(rounded === 0 ? 0 : rounded)
 }
 
 /**
  * A {@link DrawingLength} in CSS: px, plus the shares of the width and the height
- * of the box in container units. The query container of the prepaint is the
- * drawing box, so `100cqw` is its width and `100cqh` is its height.
+ * of the drawing box. Each number keeps the precision of the fit
+ * ({@link CSS_DIGITS}), so the edge in CSS is the edge of the fit.
+ *
+ * The query container of the prepaint is the drawing box, and it gives its
+ * size in whole px, as the measure reads it, through `--chart-drawing-width`
+ * and `--chart-drawing-height`. A custom property keeps its container units as
+ * text, so each unit reads the drawing box where a part uses the length.
  *
  * @internal
  */
 export function cssLength(length: DrawingLength): string {
-	const terms = [`${cssNumber(length.px, 3)}px`]
+	const terms = [`${cssNumber(length.px)}px`]
 
-	const width = cssNumber(length.width * 100, 5)
+	const width = cssNumber(length.width)
 
-	const height = cssNumber(length.height * 100, 5)
+	const height = cssNumber(length.height)
 
-	if (width !== '0') terms.push(`${width}cqw`)
+	if (width !== '0') terms.push(`${width} * var(--chart-drawing-width)`)
 
-	if (height !== '0') terms.push(`${height}cqh`)
+	if (height !== '0') terms.push(`${height} * var(--chart-drawing-height)`)
 
 	return terms.length === 1 ? (terms[0] as string) : `calc(${terms.join(' + ')})`
 }

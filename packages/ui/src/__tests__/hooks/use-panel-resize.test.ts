@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { makePointerEvent } from '../helpers'
 
 /** A panel that measures `height` px on each axis. jsdom lays nothing out. */
@@ -113,12 +114,12 @@ describe('usePanelResize', () => {
 
 			expect(getFloor).toHaveBeenCalledOnce()
 
-			// The second press did not move the start, so a release in place keeps the size.
+			// The second press did not move the start, so a release 50px up grows the panel by 50px.
 			act(() => {
-				window.dispatchEvent(windowPointer('pointerup', 400, 1000))
+				window.dispatchEvent(windowPointer('pointerup', 350, 1000))
 			})
 
-			expect(result.current.size).toBe(300)
+			expect(result.current.size).toBe(350)
 		})
 
 		it.each<[PanelSide, string]>([
@@ -214,7 +215,7 @@ describe('usePanelResize', () => {
 			expect(document.documentElement.classList.contains('select-none')).toBe(true)
 		})
 
-		it('puts back the size of the press when the browser cancels the pointer', () => {
+		it('puts back the state before the press when the browser cancels the pointer', () => {
 			// The browser cancels the touch when it takes it for a scroll. Chromium gives
 			// the cancel the coordinates 0, 0.
 			const { result, panel } = renderAttached()
@@ -231,11 +232,89 @@ describe('usePanelResize', () => {
 				window.dispatchEvent(windowPointer('pointercancel', 0, 600))
 			})
 
+			// The panel goes back to the size that the render of the press wrote, so the
+			// render of the owner diffs from it and takes it off.
 			expect(panel.style.height).toBe('300px')
 
-			expect(result.current.size).toBe(300)
+			expect(result.current.size).toBeNull()
 
 			expect(result.current.resizing).toBe(false)
+		})
+
+		it('takes a touch that travels less than the tap threshold for a tap', () => {
+			const { result } = renderAttached()
+
+			// The press is a touch at 400 px.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 400 - TOUCH_TAP_THRESHOLD, 100))
+			})
+
+			expect(result.current.moved).toBe(false)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400 - TOUCH_TAP_THRESHOLD, 200))
+			})
+
+			expect(result.current.size).toBeNull()
+		})
+
+		it('commits a drag that ends back inside the tap threshold', () => {
+			const { result } = renderAttached()
+
+			// The press is a touch at 400 px. The drag leaves the threshold, so the
+			// press is not a tap when it comes back.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 340, 100))
+			})
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 394, 100))
+			})
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 394, 100))
+			})
+
+			expect(result.current.size).not.toBeNull()
+		})
+
+		it('keeps the variant size after a click', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400, 100))
+			})
+
+			expect(result.current.size).toBeNull()
+		})
+
+		it('keeps the size of an earlier drag after a click', () => {
+			const { result, panel } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 100))
+			})
+
+			expect(result.current.size).toBe(400)
+
+			// The panel measures 300px in jsdom, so the second press starts at 300px.
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 400, 200))
+			})
+
+			expect(panel.style.height).toBe('400px')
+
+			expect(result.current.size).toBe(400)
 		})
 
 		it('ends a gesture that the close interrupts, so the late release sets no size', () => {
@@ -252,6 +331,56 @@ describe('usePanelResize', () => {
 			expect(result.current.resizing).toBe(false)
 
 			expect(result.current.size).toBeNull()
+		})
+
+		it('marks the gesture as moved only once its pointer changes the size, until the release', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 400, 100))
+			})
+
+			expect(result.current.moved).toBe(false)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointermove', 350, 200))
+			})
+
+			expect(result.current.moved).toBe(true)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 350, 300))
+			})
+
+			expect(result.current.moved).toBe(false)
+		})
+
+		it('forgets a size on reset, and ends a gesture in flight, so the late release sets no size', () => {
+			const { result } = renderAttached()
+
+			press(result)
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 1000))
+			})
+
+			expect(result.current.size).toBe(400)
+
+			press(result)
+
+			act(() => result.current.reset())
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 300, 2000))
+			})
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(result.current.size).toBeNull()
+
+			expect(result.current.atCeiling).toBe(false)
 		})
 	})
 
@@ -395,6 +524,60 @@ describe('usePanelResize', () => {
 			step(result, 90)
 
 			expect(result.current.size).toBeNull()
+		})
+	})
+
+	// A handle that keeps the pan of the other axis resizes only for a finger that
+	// moves along its axis. A swipe along the other axis is the scroll of the page,
+	// so the panel stays as it was.
+	describe('a handle that keeps a pan', () => {
+		const move = (x: number, y: number) =>
+			window.dispatchEvent(
+				new PointerEvent('pointermove', { clientX: x, clientY: y, pointerId: 1 }),
+			)
+
+		it('resizes only when the finger moves along the axis', () => {
+			const { result } = renderHook(() =>
+				usePanelResize({
+					side: 'bottom',
+					open: true,
+					getFloor: () => 0,
+					getCeiling: () => 10_000,
+					pans: true,
+				}),
+			)
+
+			const panel = makePanel()
+
+			act(() => result.current.ref(panel))
+
+			press(result)
+
+			act(() => move(404, 398))
+
+			expect(panel.style.height).toBe('')
+
+			act(() => move(440, 390))
+
+			expect(result.current.resizing).toBe(false)
+
+			expect(panel.style.height).toBe('300px')
+
+			act(() => move(440, 300))
+
+			expect(panel.style.height).toBe('300px')
+
+			press(result)
+
+			act(() => move(404, 350))
+
+			expect(panel.style.height).toBe('350px')
+
+			act(() => {
+				window.dispatchEvent(windowPointer('pointerup', 350, 1000))
+			})
+
+			expect(result.current.size).toBe(350)
 		})
 	})
 })

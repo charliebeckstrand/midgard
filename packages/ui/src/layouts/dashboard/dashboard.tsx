@@ -1,28 +1,23 @@
-'use client'
-
 import { SlidersHorizontal } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '../../components/button'
-import {
-	Drawer,
-	DrawerBody,
-	DrawerPanel,
-	DrawerTitle,
-	DrawerTrigger,
-} from '../../components/drawer'
+import { DrawerBody, DrawerPanel, DrawerTitle, DrawerTrigger } from '../../components/drawer'
 import { Icon } from '../../components/icon'
-import { OFFCANVAS_LAYOUT, type OffcanvasLayout, useOffcanvas } from '../../hooks/use-offcanvas'
-import { useIntl } from '../../primitives/intl/context'
+import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Landmark } from '../../primitives/landmark/landmark'
-import { MountHold } from '../../primitives/mount'
-import { useMountHold } from '../../primitives/mount/use-mount'
+import {
+	LayoutOffcanvas,
+	LayoutOffcanvasDrawer,
+	LayoutOffcanvasHold,
+} from '../../primitives/layout/layout-offcanvas'
 import { k } from '../../recipes/kata/offcanvas'
 import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
-import { mapResponsive, type Responsive } from '../../utilities/responsive'
+import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
+import { mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
 import { StackedLayout } from '../stacked'
 
 /** The filters and the content stack in the drawer layout, and sit side by side inline. */
@@ -39,7 +34,7 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
 	/**
 	 * Optional filter controls. In the inline layout they render as an `aside`
 	 * beside the main column. In the drawer layout they collapse behind a
-	 * "Filters" button that opens them in a {@link Drawer}.
+	 * "Filters" button that opens them in a `Drawer`.
 	 *
 	 * @remarks
 	 * A prop and not a compound child, deliberately. The layout renders this
@@ -65,6 +60,9 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
 	 *
 	 * Observation only. The layout owns the drawer and there is no `open` prop to pair
 	 * with. The inline rail does not open, so it reports nothing.
+	 *
+	 * A function cannot go from a server module to a client part, so only a
+	 * client module can give it.
 	 */
 	onOpenChange?: (open: boolean) => void
 }
@@ -76,9 +74,8 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
  * drawer on a compact or a medium viewport, and inline when expanded.
  *
  * @remarks
- * Client component: drives the filter drawer via {@link useOffcanvas}.
- *
- * The layout renders `filters` two times: in the inline rail, and in the
+ * A static layout: it renders on the server, and its filter drawer is a client
+ * part. The layout renders `filters` two times: in the inline rail, and in the
  * drawer. In the drawer layout, the inline copy is in a hidden `<Activity>`. It
  * keeps its DOM and its state, and its effects do not run. The drawer copy
  * mounts only while the drawer is open. Thus only the copy on screen runs
@@ -100,17 +97,10 @@ export function DashboardLayout({
 	children,
 	...props
 }: DashboardLayoutProps) {
-	const { open, setOpen, layout, inline } = useOffcanvas({ layout: layoutProp, onOpenChange })
-
-	// The inline copy of the filters is in a hidden Activity in the drawer
-	// layout, so its effects do not run beside the copy in the drawer.
-	const inlineHold = useMountHold(inline, 'always')
+	// The breakpoints with no value take the drawer, as the offcanvas part reads them.
+	const layout = withInitial(layoutProp, 'drawer')
 
 	const slots = k({ layout })
-
-	const intl = useIntl()
-
-	const filtersLabel = intl.formatMessage(intlMessages.filters)
 
 	return (
 		<StackedLayout data-slot="dashboard-layout" {...props}>
@@ -120,33 +110,42 @@ export function DashboardLayout({
 				gap="md"
 			>
 				{hasContent(filters) && (
-					<Drawer open={open} onOpenChange={setOpen}>
-						{/* One filter landmark at each width: the filters in the inline layout,
-						    and the trigger of the drawer in the drawer layout. The trigger is
-						    then in a landmark. */}
-						<aside aria-label={filtersLabel} data-slot="filters" className="shrink-0">
-							<MountHold hold={inlineHold} name="dashboard-layout-filters">
-								<Stack className={slots.inline.flex}>{filters}</Stack>
-							</MountHold>
+					<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
+						<LayoutOffcanvasDrawer>
+							{/* One filter landmark at each width: the filters in the inline layout,
+							    and the trigger of the drawer in the drawer layout. The trigger is
+							    then in a landmark. */}
+							<Landmark
+								as="aside"
+								label={intlMessages.filters}
+								data-slot="filters"
+								className="shrink-0"
+							>
+								<LayoutOffcanvasHold name="dashboard-layout-filters">
+									<Stack className={slots.inline.flex}>{filters}</Stack>
+								</LayoutOffcanvasHold>
 
-							<Box className={slots.drawer.block}>
-								<DrawerTrigger>
-									<Button type="button" variant="outline">
-										<Icon icon={SlidersHorizontal} />
-										{filtersLabel}
-									</Button>
-								</DrawerTrigger>
-							</Box>
-						</aside>
+								<Box className={slots.drawer.block}>
+									<DrawerTrigger>
+										<Button type="button" variant="outline">
+											<Icon icon={SlidersHorizontal} />
+											<IntlMessage message={intlMessages.filters} />
+										</Button>
+									</DrawerTrigger>
+								</Box>
+							</Landmark>
 
-						{/* Filter drawer */}
-						<DrawerPanel>
-							<DrawerTitle>{filtersLabel}</DrawerTitle>
-							<DrawerBody>
-								<Stack>{filters}</Stack>
-							</DrawerBody>
-						</DrawerPanel>
-					</Drawer>
+							{/* Filter drawer */}
+							<DrawerPanel>
+								<DrawerTitle>
+									<IntlMessage message={intlMessages.filters} />
+								</DrawerTitle>
+								<DrawerBody>
+									<Stack>{filters}</Stack>
+								</DrawerBody>
+							</DrawerPanel>
+						</LayoutOffcanvasDrawer>
+					</LayoutOffcanvas>
 				)}
 
 				<Landmark as="main" data-slot="main" className="min-w-0 flex-1">

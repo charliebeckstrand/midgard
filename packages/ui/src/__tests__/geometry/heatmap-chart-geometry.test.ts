@@ -1,15 +1,23 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { MARK_GAP } from '../../modules/chart/engine/chart-constants'
+import {
+	LABEL_CHAR_WIDTH,
+	MARK_GAP,
+	PLOT_TOP_PAD,
+	TICK_CHAR_WIDTH,
+} from '../../modules/chart/engine/chart-constants'
 import {
 	CELL_RING_WIDTH,
 	cellAt,
 	cellIndex,
 	cellRing,
 	type HeatmapCell,
+	type HeatmapGrid,
 	heatmapCells,
+	heatmapPlane,
 } from '../../modules/chart/engine/chart-geometry/heatmap'
 import { bandScale } from '../../modules/chart/engine/chart-scale'
+import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
 
 /**
  * A band scale divides the plot range, so a cell edge carries float noise below
@@ -124,7 +132,7 @@ describe('cellIndex', () => {
 
 	const rows = ['Mon', 'Tue']
 
-	it('finds the row-major index of a pair of band labels', () => {
+	it('finds the row-major index of a pair of keys', () => {
 		expect(cellIndex(columns, rows, { x: '9', y: 'Mon' })).toBe(0)
 
 		expect(cellIndex(columns, rows, { x: '11', y: 'Tue' })).toBe(5)
@@ -138,5 +146,71 @@ describe('cellIndex', () => {
 		expect(cellIndex(columns, rows, null)).toBeNull()
 
 		expect(cellIndex(columns, rows, undefined)).toBeNull()
+	})
+})
+
+describe('heatmapPlane labels', () => {
+	const WEEK: HeatmapGrid = {
+		columns: Array.from({ length: 24 }, (_, hour) => String(hour)),
+		rows: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+		kinds: { x: 'ordered', y: 'names' },
+		values: [],
+	}
+
+	const text = {
+		rows: tableTextWidth(TICK_TEXT_STYLE, LABEL_CHAR_WIDTH).cut,
+		columns: tableTextWidth(TICK_TEXT_STYLE, TICK_CHAR_WIDTH).cut,
+	}
+
+	const labels = (plane: ReturnType<typeof heatmapPlane>) => ({
+		x: plane.ticks.x.map((tick) => tick.label),
+		y: plane.ticks.y.map((tick) => tick.label),
+	})
+
+	it('labels the hours and each weekday where both fit', () => {
+		const { x, y } = labels(heatmapPlane(WEEK, text, { width: 1024, height: 299, axes: true }))
+
+		expect(y).toEqual(WEEK.rows)
+
+		expect(x).toEqual(WEEK.columns)
+	})
+
+	it('never thins the weekdays: where each cannot take a row, the hours keep their labels', () => {
+		const plane = heatmapPlane(WEEK, text, { width: 390, height: 114, axes: true })
+
+		const { x, y } = labels(plane)
+
+		expect(y).toEqual([])
+
+		// The rows give their gutter to the cells.
+		expect(plane.plot.x).toBe(0)
+
+		// The hours thin to every nth, and each clears its neighbor.
+		expect(x.length).toBeGreaterThanOrEqual(2)
+
+		expect(x.length).toBeLessThan(WEEK.columns.length)
+	})
+
+	it('gives the room of both axes to the cells where no layout fits', () => {
+		const names: HeatmapGrid = {
+			columns: Array.from({ length: 40 }, (_, index) => `Product ${index}`),
+			rows: Array.from({ length: 30 }, (_, index) => `Region ${index}`),
+			kinds: { x: 'names', y: 'names' },
+			values: [],
+		}
+
+		const plane = heatmapPlane(names, text, { width: 600, height: 400, axes: true })
+
+		expect(labels(plane)).toEqual({ x: [], y: [] })
+
+		expect(plane.plot).toEqual({ x: 0, y: PLOT_TOP_PAD, width: 600, height: 400 - PLOT_TOP_PAD })
+	})
+
+	it('draws no labels where the box draws no axes', () => {
+		const plane = heatmapPlane(WEEK, text, { width: 1024, height: 299, axes: false })
+
+		expect(labels(plane)).toEqual({ x: [], y: [] })
+
+		expect(plane.plot.x).toBe(0)
 	})
 })

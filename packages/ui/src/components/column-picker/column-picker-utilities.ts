@@ -14,13 +14,17 @@ export function matchesLabel(label: string, query: string): boolean {
 /**
  * Build the "a selected parent covers its descendants" model over a tree and
  * a set of selected keys. It is the selection rule that an access picker
- * usually wants, offered for {@link ColumnPicker}'s `getState` / `isDisabled` / `onToggle` /
+ * usually wants, offered for {@link ColumnPicker}'s `getState` / `onToggle` /
  * `onToggleMany`, so the picker does not hard-code it.
  *
- * Only explicitly selected keys are stored. A node is `checked` when it or an
- * ancestor is selected, `indeterminate` when any loaded descendant is, and
- * `unchecked` otherwise. Checking a node drops the keys it now covers, so the
- * set never holds a key whose ancestor is also in it.
+ * Only explicitly selected keys are stored, and the set never holds a key
+ * whose ancestor is also in it. A node is `checked` when it or an ancestor is
+ * selected, `indeterminate` when any loaded descendant is, and `unchecked`
+ * otherwise. Each node stays available: an uncheck of a covered node
+ * unselects its selected ancestor and selects each loaded node beside the path
+ * from that ancestor down to the node, so each node on the path that still
+ * holds a selected descendant becomes `indeterminate`. When a check selects
+ * each loaded child of a parent, the parent takes the place of its children.
  *
  * Walks every loaded node once to index parents; memoize the result on
  * `roots` and `selected`.
@@ -36,7 +40,6 @@ export function matchesLabel(label: string, query: string): boolean {
  *   )
  *   <ColumnPicker
  *     getState={selection.getState}
- *     isDisabled={selection.isCovered}
  *     onToggle={(node, checked) => setSelected(selection.toggle(node, checked))}
  *     onToggleMany={(nodes, checked) => setSelected(selection.toggleMany(nodes, checked))}
  *     …
@@ -78,21 +81,25 @@ export function createCascadeSelection<T>(
 		}
 	}
 
-	/** Whether an ancestor of `key` is in `keys`: by default the selection as given. */
-	const coveredKey = (key: string, keys: ReadonlySet<string> = selected): boolean => {
+	/** The ancestor of `key` that is in `keys` (by default the selection as given), or `undefined`. */
+	const coveringKey = (key: string, keys: ReadonlySet<string> = selected): string | undefined => {
 		for (let up = parentByKey.get(key); up !== undefined; up = parentByKey.get(up)) {
-			if (keys.has(up)) return true
+			if (keys.has(up)) return up
 		}
 
-		return false
+		return undefined
 	}
 
-	const isCovered = (node: T) => coveredKey(getKey(node))
+	const childKeys = (key: string): string[] => {
+		const node = nodeByKey.get(key)
+
+		return node === undefined ? [] : (getChildren(node) ?? []).map(getKey)
+	}
 
 	const getState = (node: T): ColumnPickerCheckState => {
 		const key = getKey(node)
 
-		if (selected.has(key) || coveredKey(key)) return 'checked'
+		if (selected.has(key) || coveringKey(key) !== undefined) return 'checked'
 
 		return partial.has(key) ? 'indeterminate' : 'unchecked'
 	}
@@ -109,11 +116,45 @@ export function createCascadeSelection<T>(
 		}
 	}
 
+	// Unselect the covered `key`: on each step from `key` up to the selected `top`, select the siblings.
+	const uncover = (next: Set<string>, key: string, top: string) => {
+		next.delete(top)
+
+		let node = key
+
+		for (let up = parentByKey.get(node); up !== undefined; up = parentByKey.get(up)) {
+			for (const sibling of childKeys(up)) if (sibling !== node) next.add(sibling)
+
+			if (up === top) return
+
+			node = up
+		}
+	}
+
+	// Select each ancestor of `key` whose loaded children are all selected, in place of its children.
+	const collapse = (next: Set<string>, key: string) => {
+		for (let up = parentByKey.get(key); up !== undefined; up = parentByKey.get(up)) {
+			const children = childKeys(up)
+
+			if (!children.every((child) => next.has(child))) return
+
+			for (const child of children) next.delete(child)
+
+			next.add(up)
+		}
+	}
+
 	const apply = (next: Set<string>, node: T, checked: boolean) => {
 		const key = getKey(node)
 
 		// Against the set that this call builds, so a batch with a parent and its child gives the same answer in either order.
-		if (coveredKey(key, next)) return
+		const top = coveringKey(key, next)
+
+		if (top !== undefined) {
+			if (!checked) uncover(next, key, top)
+
+			return
+		}
 
 		dropDescendants(next, nodeByKey.get(key) ?? node)
 
@@ -126,12 +167,28 @@ export function createCascadeSelection<T>(
 
 		for (const node of nodes) apply(next, node, checked)
 
+		if (!checked) return next
+
+		// After the batch, once for each parent, so a Select all over a long column reads its children once.
+		const parents = new Set<string>()
+
+		for (const node of nodes) {
+			const key = getKey(node)
+
+			const parent = parentByKey.get(key)
+
+			if (parent === undefined || parents.has(parent)) continue
+
+			parents.add(parent)
+
+			collapse(next, key)
+		}
+
 		return next
 	}
 
 	return {
 		getState,
-		isCovered,
 		toggle: (node, checked) => toggleMany([node], checked),
 		toggleMany,
 	}

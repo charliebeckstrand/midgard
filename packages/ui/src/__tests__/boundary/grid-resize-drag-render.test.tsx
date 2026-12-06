@@ -3,7 +3,7 @@ import { Grid, type GridColumn } from '../../modules/grid'
 import type { GridColumnResizeHandle } from '../../modules/grid/grid-column-resize-handle'
 import { useGridPinnedOffsets } from '../../modules/grid/use-grid-pinned-offsets'
 import { useGridTruncation } from '../../modules/grid/use-grid-truncation'
-import { act, fireEvent, frames, holdMouse, renderUI, screen } from '../helpers'
+import { act, fireEvent, frames, type HeldPointer, holdPointer, renderUI, screen } from '../helpers'
 
 vi.mock('../../modules/grid/use-grid-truncation', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../modules/grid/use-grid-truncation')>()
@@ -66,9 +66,9 @@ describe('Grid column drag-resize', () => {
 	]
 
 	/** Moves the held mouse from 110 to 150 in five steps, and waits for the frames after each step. */
-	async function dragFrames() {
+	async function dragFrames(held: HeldPointer) {
 		for (let x = 110; x <= 150; x += 10) {
-			fireEvent.mouseMove(document, { clientX: x })
+			held.move({ clientX: x })
 
 			await act(frames)
 		}
@@ -81,12 +81,11 @@ describe('Grid column drag-resize', () => {
 
 		vi.mocked(useGridTruncation).mockClear()
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize City' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize City' }), {
 			clientX: 100,
 		})
 
-		fireEvent.mouseMove(document, { clientX: 130 })
+		held.move({ clientX: 130 })
 
 		held.release({ clientX: 130 })
 
@@ -96,14 +95,13 @@ describe('Grid column drag-resize', () => {
 	it('renders only the dragged header on each frame of a drag', async () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={(row) => row.id} resizable truncate />)
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize City' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize City' }), {
 			clientX: 100,
 		})
 
 		handleRenders.clear()
 
-		await dragFrames()
+		await dragFrames(held)
 
 		// Five frames move the City width, and the Name header holds.
 		expect(handleRenders.get('city') ?? 0).toBeGreaterThanOrEqual(5)
@@ -132,8 +130,7 @@ describe('Grid column drag-resize', () => {
 		// Contact arms the measure, as the reveal it gates opens on contact.
 		fireEvent.pointerOver(title)
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize City' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize City' }), {
 			clientX: 100,
 		})
 
@@ -141,7 +138,7 @@ describe('Grid column drag-resize', () => {
 
 		reads.mockClear()
 
-		await dragFrames()
+		await dragFrames(held)
 
 		// The header renders on each frame of the drag, and measures on none.
 		expect(reads).not.toHaveBeenCalled()
@@ -162,8 +159,7 @@ describe('Grid column drag-resize', () => {
 
 		renderUI(<Grid columns={frozen} rows={rows} getKey={(row) => row.id} resizable />)
 
-		const held = holdMouse(screen.getByRole('separator', { name: 'Resize City' }), {
-			button: 0,
+		const held = holdPointer(screen.getByRole('separator', { name: 'Resize City' }), {
 			clientX: 100,
 		})
 
@@ -171,7 +167,7 @@ describe('Grid column drag-resize', () => {
 
 		vi.mocked(useGridPinnedOffsets).mockClear()
 
-		await dragFrames()
+		await dragFrames(held)
 
 		// A new frozen layout on each frame keeps the host at one render.
 		expect(hostRenders()).toBe(5)

@@ -15,10 +15,9 @@ STE governs the words and the grammar.
 The cadence rules below govern the spacing and the shape.
 Apply both.
 
-This repository does not hold the Dictionary, and full conformance to Part 2 needs it.
-Apply Part 1 in full.
-Use the rules below as the working standard.
-Consult the Dictionary when you have access to it.
+This repository does not hold the Dictionary, so it does not claim conformance to Part 2.
+The rules in this file are the standard.
+Do not apply other STE rules from memory.
 
 This document obeys the rules that it defines; read it as the reference.
 
@@ -88,6 +87,8 @@ The cadence rules govern the spacing and the shape of statements.
 
 3. **Contiguous numbering.**
    Number the clauses of a rule document `N.M`, in order and with no gap.
+   A section of CONVENTIONS can span more than one rule file.
+   There, the clauses of each file run in order, and the files of the section together have no gap.
 
 4. **Terminal punctuation.**
    End each statement with sentence punctuation.
@@ -121,8 +122,9 @@ The rule 3 gate reads spelling only, so review holds the rest of rule 3.
 Rule 6 counts a semicolon-joined compound as one sentence.
 
 Review holds STE rule 4, because no count of it is correct.
-Rule 5 stays out of scope until this repository holds Part 2.
-Do not rewrite an `-ing` form without the Dictionary.
+Review also holds STE rule 5, because no gate can tell an approved word.
+Write new text with no `-ing` form outside a technical name.
+Do not rewrite an `-ing` form in old text.
 
 [`cadence-boundary.test.ts`](packages/shared/src/__tests__/workspace/cadence-boundary.test.ts) in `shared` gates cadence rules 1, 3, 4, and 7 in the rule documents.
 The cadence tests in `ui` and in `shared` gate cadence rule 1 in each test file of the repository.
@@ -142,11 +144,11 @@ Use them in that meaning, and do not use another word for the same thing.
 | barrel | The `index.ts` of a directory, which only re-exports. It is the public surface of the directory. | `CONVENTIONS.md` §3.3, §3.5 |
 | anchor | The `data-slot` value of an element. Tests and library selectors read it. | `CONVENTIONS.md` §3.9, §10.2 |
 | binding cascade | The order in which a control resolves its value: the explicit prop, then the bound field, then its own state. | `CONVENTIONS.md` §7.2 |
-| styling cascade | A context that passes ambient styling down to client descendants, such as `useControl` or `useGlass`. | `CONVENTIONS.md` §3.5 |
 | static tier | The `ui` components that read no context and carry no `'use client'`. | `packages/ui/REFERENCE.md` §2 |
 | client tier | The `ui` components that carry `'use client'` and can read context. | `packages/ui/REFERENCE.md` §2 |
 | seam | The synchronous part of a behavior that a test can drive: a reducer, a callback, or a typed harness. | `CONVENTIONS.md` §10.3 |
-| gate | A check that fails the build on a break: a boundary test, a Biome rule, or a Biome plugin. | `CLAUDE.md` §3.8 |
+| gate | One check that fails the build on a break: a boundary test, a Biome rule, or a Biome plugin. | `workflow` skill §3.2 |
+| the gate | `pnpm check` and the pre-push hook, which run the gates that a change reaches. | `workflow` skill §3.2 |
 | recipe | The styling definition of a unit, built in the Kiso, Kumi, and Kata layers. | `packages/ui/src/recipes/README.md` |
 
 ## Example

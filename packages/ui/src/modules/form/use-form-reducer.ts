@@ -49,8 +49,8 @@ type FormReducerResult = {
 
 /**
  * Drives the state of `Form` through the form reducer of the engine. It
- * derives `dirty` and `valid`, gives the value, touched, and error setters and
- * `reset`, and builds the submit and reset handlers. {@link useFormSubmission}
+ * derives `dirty`, `valid`, and `touched`, gives the value, touched, and error
+ * setters and `reset`, and builds the submit and reset handlers. {@link useFormSubmission}
  * runs the submit, and {@link useFormSync} syncs the controlled `values` prop
  * during render.
  *
@@ -104,7 +104,7 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	// consumer gives a new `onReset` on each render.
 	const reportReset = useStableEvent(() => onReset?.())
 
-	const { values, defaults, errors, touched, formError } = state
+	const { values, defaults, errors, touched: touchedFields, formError } = state
 
 	const dirtyFields = useMemo(() => deriveDirtyFields(values, defaults), [values, defaults])
 
@@ -116,18 +116,21 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	// than re-running validators.
 	const valid = useMemo(() => !Object.values(errors).some(hasFormIssues), [errors])
 
+	const touched = useMemo(() => Object.values(touchedFields).some(Boolean), [touchedFields])
+
 	const formState = useMemo<FormStateValue>(
 		() => ({
 			values,
 			errors,
-			touchedFields: touched,
+			touchedFields,
 			dirtyFields,
 			dirty,
 			valid,
+			touched,
 			submitting,
 			formError,
 		}),
-		[values, errors, touched, dirtyFields, dirty, valid, submitting, formError],
+		[values, errors, touchedFields, dirtyFields, dirty, valid, touched, submitting, formError],
 	)
 
 	// Made before the callbacks, so that `getValue` and `handleSubmit` read the
@@ -144,8 +147,13 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	)
 
 	const setTouched = useCallback(
-		(name: string) => {
-			dispatch({ type: 'set-touched', name, validate: validateRef.current, validateOn })
+		(names: string | readonly string[]) => {
+			dispatch({
+				type: 'set-touched',
+				names: typeof names === 'string' ? [names] : names,
+				validate: validateRef.current,
+				validateOn,
+			})
 		},
 		[validateOn],
 	)
@@ -215,6 +223,10 @@ export function useFormReducer<T extends Record<string, unknown>>({
 
 	const handleReset = useCallback(
 		(event: SyntheticEvent<HTMLFormElement>) => {
+			// React sends the event up the tree of components, so the reset of a
+			// form in a portal also gets here. It belongs to that form.
+			if (event.target !== event.currentTarget) return
+
 			event.preventDefault()
 
 			reset()

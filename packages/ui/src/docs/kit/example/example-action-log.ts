@@ -82,7 +82,7 @@ export function readActions(files: readonly string[]): readonly Action[] {
 
 	const last = merged.get(key)
 
-	if (last && last.lists.every((list, index) => list === lists[index])) return last.calls
+	if (last?.lists.every((list, index) => list === lists[index])) return last.calls
 
 	const calls = lists
 		.flat()

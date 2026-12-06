@@ -1,22 +1,24 @@
 /**
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
- * The other slots are the `base` container, the `check` box, `affix`, `label`,
- * and `group`. The `indent` axis of `group` pads each nested group, and
- * `motion` is the collapse transition. `skeleton` is the form of the
- * `TreeSkeleton` rows.
+ * The other slots are the `base` container, the `item.mark` of the current
+ * row, the `item.body` of each row, the `check` box, `affix`, `label`, and
+ * `group`. The `closed` axis of `item.content` gives the row of a closed
+ * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
+ * `still` makes the same move at once for a tree with `animate` off.
+ * `skeleton` is the form of the `TreeSkeleton` rows.
  */
 import { defineScale } from '../../core/density'
 import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen, ugoki } from '../kiso'
 import { rest } from '../kumi/check'
 
-const { cursor, disabled, fg, turn } = hannou
+const { cursor, disabled, fg, tint, turn } = hannou
 const { text } = iro
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { flex, nest, touch } = narabi
 const { focus } = sen
-const { collapse } = ugoki
+const { collapse, instant } = ugoki
 
 /**
  * The box of a row: its layout, padding, and gap. The skeleton rows take it
@@ -58,14 +60,26 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 
 /**
  * The chevron column. Its width is the mark of `narabi.nest`, the icon size of
- * the step. The column carries `data-open` and turns (`hannou.turn`).
+ * the step. The column carries `data-open` and turns (`hannou.turn`). In a tree
+ * with `animate` off, it carries `data-still` and turns at once.
  */
-const chevron = [nest.mark, flex.row, 'justify-center', ...turn]
+const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
+
+/**
+ * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
+ * so the prefix goes there. The column is at least the width of the mark
+ * (`narabi.nest.lead`), so a prefix wider than the mark moves the icon and
+ * does not cover it.
+ */
+const lead = [nest.lead, flex.row, 'justify-center']
 
 export const k = defineKata(
 	{
 		base: [
 			flex.col,
+			// A stacking context, so a row can go under the other rows while its mark
+			// travels, and stay over the surface of the tree.
+			travel.group,
 			// The inputs of `narabi.nest`: the chevron column and the row gap. The
 			// rows, the chevron, and the indent read them.
 			dan.size.tree.mark,
@@ -92,24 +106,51 @@ export const k = defineKata(
 						base: [
 							// Its check box reads the hover of the row (`group-hover/tree-item`).
 							'group/tree-item',
+							// The row is a stacking context, so its `Mark` paints under the content
+							// of the row. While the mark travels, the row goes under the other rows,
+							// so their content paints over the mark.
+							'relative',
+							travel.under,
 							...row,
-							text.muted,
-							fg.hover,
 							...disabled.base,
 							rounded.lg,
-							focus.inset,
-							...cursor,
+							// The ring paints over the content, so the `Mark` of the row does not hide it.
+							focus.overlay,
 							'select-none',
-							...fg.open,
 							dan.text.body,
 						],
+						// A closed branch has the muted ink, so its children that do not show read
+						// as held back. A leaf and an open branch have the strong ink.
+						closed: {
+							true: text.muted,
+							false: text.default,
+						},
+						// A row that acts on a click takes the hover wash and the strong ink on
+						// hover, and shows the pointer. A leaf and an open branch already have the
+						// strong ink, so the wash is the sign of their hover. The wash paints under
+						// the `Mark` of the current row. A row that does nothing on a click takes
+						// none of these. A disabled row of that kind does nothing when enabled
+						// too, so it does not show `not-allowed`.
+						interactive: {
+							true: [fg.hover, ...tint.hoverEnabled, ...cursor],
+							false: '',
+						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
 						// row also takes an underline there.
 						current: {
-							true: [text.default, 'forced-colors:underline forced-colors:decoration-2'],
+							true: 'forced-colors:underline forced-colors:decoration-2',
 							false: '',
 						},
 					},
+					/** The `Mark` of the current row. It travels to the next current row of the tree. */
+					mark: '-z-1',
+					/**
+					 * The content of a row, after its `Mark`: the label under the wash of the
+					 * mark. It takes the strong ink on the mark from `data-marked`, so its
+					 * ink splits at the edge of a mark that travels across it
+					 * (`useMarkLabel`).
+					 */
+					body: [flex.row, 'flex-1 min-w-0', nest.gap, fg.marked],
 				},
 			},
 			chevron,
@@ -119,8 +160,17 @@ export const k = defineKata(
 					mark,
 				},
 			},
-			/** Prefix/suffix slot wrappers flanking the label. The slots hold no control. */
-			affix: [flex.row, 'flex-none'],
+			/**
+			 * The prefix and suffix wrappers. The prefix is before the icon, and the
+			 * suffix is after the label. The prefix of a leaf is in the chevron column
+			 * (`lead`). The wrappers hold no control.
+			 */
+			affix: {
+				base: [flex.row, 'flex-none'],
+				slots: {
+					lead,
+				},
+			},
 			label: 'flex-1 truncate text-start',
 			// A group has no clip of its own: its motion clips it only while its height
 			// moves. The group is a block formatting context, so the margin of its
@@ -142,9 +192,13 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { current: false, indent: false },
+		defaults: { closed: false, current: false, indent: false, interactive: false },
 	},
-	{ motion: collapse.fade, skeleton: { ...kokkaku.tree, row } },
+	{
+		motion: collapse.fade,
+		still: { ...collapse.fade, transition: instant },
+		skeleton: { ...kokkaku.tree, row },
+	},
 )
 
 /** The size scale of {@link Tree}: the steps of its icon, row, chevron, and gap. */

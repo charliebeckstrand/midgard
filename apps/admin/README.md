@@ -31,9 +31,8 @@ pnpm --filter admin dev
 
 ## 4. Environment
 
-`BIFROST_URL` is the origin of the gateway.
-Copy [`.env.example`](.env.example) to `.env.local` for development, where the value defaults to `http://localhost:4000`.
-Production uses `https://auth.ivoryimage.dev`.
+Copy [`.env.example`](.env.example) to `.env.local` for development.
+The root [README.md](../../README.md) §5 gives the variables of the gateway and their value in each environment.
 See [CONVENTIONS](../../CONVENTIONS.md) §11.
 
 ## 5. Dependencies

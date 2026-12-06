@@ -462,12 +462,6 @@ export const space = {
 	slider: {
 		/** The block padding of a slider, which holds the thumb. */
 		y: scale.py.lg,
-		/**
-		 * The negative top margin that centers the WebKit thumb of a range input
-		 * on its track: half of the difference between the track height and the
-		 * thumb height.
-		 */
-		thumb: '[&::-webkit-slider-thumb]:density-mt-[-0.75,-1,-1.25,-1.5,-1.75]',
 		track: {
 			/** The block margin of a slider skeleton track. */
 			y: 'density-my-[2,3,4,5,6]',
@@ -505,10 +499,18 @@ export const space = {
 		 */
 		end: '[&>*>tr>th[data-resizable]]:density-pe-[2,3,4,5,6]',
 	},
+	pair: {
+		/**
+		 * The block padding of each term and details pair of a `separated`
+		 * description list, in `--ui-pair-y`. It is the space on each side of the
+		 * divider between two pairs.
+		 */
+		y: 'density-set-[2,2.5,3,3.5,4]/[--ui-pair-y]',
+	},
 	term: {
 		/**
-		 * The top padding of each term of a description list after the first. It
-		 * is the space between two pairs, in each orientation.
+		 * The top padding of each term of a `plain` description list after the
+		 * first. It is the space between two pairs, in each orientation.
 		 */
 		top: '[&>dd+dt]:density-pt-[2,3,4,5,6]',
 	},
@@ -516,7 +518,7 @@ export const space = {
 		/**
 		 * The top padding of the details under their term in a vertical
 		 * description list, in `--ui-details-top`. A plain utility reads it, so a
-		 * breakpoint can replace it with the plain `pt-0` of a horizontal list.
+		 * breakpoint can replace it with the padding of a horizontal list.
 		 */
 		top: 'density-set-[0.5,0.75,1,1.25,1.5]/[--ui-details-top]',
 	},

@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { act, useEffect, useRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { MotionHeightContext } from '../../primitives/motion/context'
 import { type Mount, MountHold, useInactiveMounted, useMountHold } from '../../primitives/mount'
 import { mountsInactive } from '../../primitives/mount/mount'
+import { MountPresence, type MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { panelMotion } from '../../primitives/mount/mount-presence-motion'
+import type { MountHoldState } from '../../primitives/mount/use-mount'
 import { noop } from '../../utilities/noop'
 import { attach, renderUI, screen, setupUser } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
@@ -380,5 +383,53 @@ describe('panelMotion', () => {
 
 	it('keeps an open panel, and a panel that reopens during its close, out of inert', () => {
 		expect(panelMotion(preset, true, hold, noop).inert).toBe(false)
+	})
+})
+
+/** The height move that `MountPresence` reports to the enclosing height host. */
+describe('MountPresence height move', () => {
+	const PRESET = {
+		initial: { height: 0 },
+		animate: { height: 'auto' },
+		exit: { height: 0 },
+		transition: { duration: 0.2 },
+	}
+
+	const hold = (present: boolean): MountHoldState => ({
+		present,
+		held: false,
+		hidden: false,
+		mountedActive: present,
+		rest: noop,
+	})
+
+	it('ends the move when the hold rests before the motion lands', () => {
+		const end = vi.fn()
+
+		const host = { move: vi.fn(() => end) }
+
+		let motion: MountPresenceMotion | undefined
+
+		const panel = (present: boolean) => (
+			<MotionHeightContext value={host}>
+				<MountPresence open={present} hold={hold(present)} preset={PRESET} name="panel">
+					{(props) => {
+						motion = props
+
+						return <div>Panel</div>
+					}}
+				</MountPresence>
+			</MotionHeightContext>
+		)
+
+		const { rerender } = renderUI(panel(true))
+
+		act(() => motion?.onAnimationStart?.({ height: 0 }))
+
+		expect(host.move).toHaveBeenCalledTimes(1)
+
+		rerender(panel(false))
+
+		expect(end).toHaveBeenCalledTimes(1)
 	})
 })

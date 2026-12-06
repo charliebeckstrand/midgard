@@ -9,6 +9,8 @@ type TreeContextValue = {
 	disabled: boolean
 	indent: boolean
 	mount: Mount
+	/** Whether the current-row mark travels and the branches animate their open and close. */
+	animate: boolean
 }
 
 export const [TreeContext, useTreeContext] = createContext<TreeContextValue>('Tree')

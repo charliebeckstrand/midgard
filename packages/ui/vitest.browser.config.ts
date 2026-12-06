@@ -1,10 +1,11 @@
 import { resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { optimize } from '@tailwindcss/node'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
-import type { BrowserCommand } from 'vitest/node'
+import type { BrowserCommand, BrowserCommandContext } from 'vitest/node'
 import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
 import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
@@ -301,6 +302,61 @@ const pressPointer: BrowserCommand<[selector: string, at?: { x: number; y: numbe
 }
 
 /**
+ * A touch event that a touch command sends: its type, and the points that touch the screen after
+ * it. A `touchEnd` lifts each finger, so its list is empty.
+ */
+type TouchStep = (
+	type: 'touchStart' | 'touchMove' | 'touchEnd',
+	touchPoints: { x: number; y: number }[],
+) => Promise<void>
+
+/**
+ * Runs `gesture` on a CDP session of the page. `touch` sends each touch event of the gesture
+ * through the input pipeline of Chromium. Each touch command sends its events here.
+ *
+ * When the gesture fails after a touch start and before its touch end, the finger stays down.
+ * One page serves each file of the instance. Thus the next touch command of any file starts a
+ * touch while that finger is down. Chromium then sends a new `pointerdown`, with no `pointerup`
+ * or `pointercancel` of the old pointer before it. To prevent this, a failure sends a
+ * `touchCancel`, and then gives the error to the case. A cancel lifts the finger with a
+ * `pointercancel`, as on a phone, and does not click. When the cancel fails too, the finger
+ * can stay down, and the case gets the two errors.
+ */
+async function withTouch(
+	context: BrowserCommandContext,
+	gesture: (touch: TouchStep) => Promise<void>,
+) {
+	const cdp = await context.page.context().newCDPSession(context.page)
+
+	let down = false
+
+	const touch: TouchStep = async (type, touchPoints) => {
+		await cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+
+		down = type !== 'touchEnd'
+	}
+
+	try {
+		await gesture(touch)
+	} catch (error) {
+		if (down) {
+			await cdp
+				.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+				.catch((cancelError: unknown) => {
+					throw new AggregateError(
+						[error, cancelError],
+						'The touch failed, and its finger stays down',
+					)
+				})
+		}
+
+		throw error
+	} finally {
+		await cdp.detach()
+	}
+}
+
+/**
  * Taps a real finger at the center of the element that `selector` matches in the tester iframe:
  * a touch start and a touch end at one point, through the input pipeline of Chromium. The
  * browser then makes the pointer events, the `mousedown`, and the click of a tap, and runs
@@ -321,16 +377,19 @@ const tapPointer: BrowserCommand<[selector: string, at?: { x: number; y: number 
 
 	const point = { x: box.x + box.width * at.x, y: box.y + box.height * at.y }
 
-	const cdp = await context.page.context().newCDPSession(context.page)
+	await withTouch(context, async (touch) => {
+		await touch('touchStart', [point])
 
-	try {
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
-
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-	} finally {
-		await cdp.detach()
-	}
+		await touch('touchEnd', [])
+	})
 }
+
+/**
+ * The time that the finger of a {@link swipeTouch} rests at its last point before it lifts.
+ * Chromium takes a finger that does not move for more than 80 ms before it lifts as a finger
+ * at rest, with no velocity, so the lift starts no fling.
+ */
+const SWIPE_REST_MS = 100
 
 /**
  * Drags a real finger across the element that `selector` matches in the tester iframe, through
@@ -339,6 +398,14 @@ const tapPointer: BrowserCommand<[selector: string, at?: { x: number; y: number 
  * The browser then decides, from `touch-action`, whether the touch pans the page or a scroller
  * and cancels the pointer, as it does on a phone. A pointer event that a test dispatches has no
  * such default action.
+ *
+ * The finger rests at its last point for {@link SWIPE_REST_MS} before it lifts, so the swipe
+ * starts no fling and cannot test a flick. The moves come a few milliseconds apart, and Chromium
+ * reads them as a fast finger. With no rest, the lift started a fling. A touch that stops a fling
+ * does not tap on a phone, so Chromium suppressed the next tap on the shared page of the
+ * instance: its touch and pointer events came, but its `mousedown` and its `click` did not. The
+ * rest is a real time, not a timestamp on the events, so each event keeps the clock of the
+ * browser, as the events of the other commands do. A slow machine can only make it longer.
  */
 const swipeTouch: BrowserCommand<
 	[selector: string, from: { x: number; y: number }, path: { x: number; y: number }[]]
@@ -352,19 +419,17 @@ const swipeTouch: BrowserCommand<
 		y: box.y + box.height * at.y,
 	})
 
-	const cdp = await context.page.context().newCDPSession(context.page)
-
-	try {
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point(from)] })
+	await withTouch(context, async (touch) => {
+		await touch('touchStart', [point(from)])
 
 		for (const at of path) {
-			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point(at)] })
+			await touch('touchMove', [point(at)])
 		}
 
-		await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-	} finally {
-		await cdp.detach()
-	}
+		await sleep(SWIPE_REST_MS)
+
+		await touch('touchEnd', [])
+	})
 }
 
 /**
@@ -589,9 +654,9 @@ export default defineConfig({
 		// each worker to the same page, so the files of three workers ran in one
 		// window at the same time. A file then changed the window of the files
 		// beside it. For example, the `beforeAll` viewport of `lightbox-corners`
-		// changed the width in a case of `active-indicator-morph-radius`. Motion
-		// starts no layout animation for 250ms after a change of the width, so the
-		// Segment marker moved with no morph. The viewport rules of
+		// changed the width in a case of a layout morph file. Motion starts no
+		// layout animation for 250ms after a change of the width, so the morph
+		// did not run. The viewport rules of
 		// `test-isolation-boundary.test.ts` and `settleViewport` in
 		// `browser/setup/viewport.ts` hold only when each page runs one file at a
 		// time. The CI job gets more shards to pay for the lost parallelism.

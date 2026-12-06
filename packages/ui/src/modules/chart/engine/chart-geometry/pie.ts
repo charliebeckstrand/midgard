@@ -7,6 +7,7 @@
 import { clamp } from '../../../../utilities/clamp'
 import { coord } from '../chart-coords'
 import type { TextWidth } from '../chart-text-width'
+import { CHART_LADDER } from '../chart-tier'
 
 /** One drawable slice: its path, source index, share, and tooltip anchor. @internal */
 export type PieSlice = {
@@ -447,7 +448,7 @@ export const CALLOUT_LEADER = 14
 export const CALLOUT_NUB = 10
 
 /** The constant gap between a leader's end and its label text. @internal */
-export const CALLOUT_GAP = 6
+export const CALLOUT_TEXT_GAP = 6
 
 /** The minimum vertical spacing between stacked callout labels. @internal */
 export const CALLOUT_LINE = 15
@@ -474,13 +475,16 @@ export const CALLOUT_CHAR_WIDTH = 8
 export const CALLOUT_COLUMN = 120
 
 /**
- * The narrowest frame in px that draws callouts: the two columns then take at
- * most half of the width. A narrower pie draws no callouts, and the legend
- * names its slices.
+ * The narrowest frame in px that draws callouts. It is the first step of the
+ * ladder of the chart widths ({@link CHART_LADDER}) where the two columns take
+ * at most half of the width. Thus the callouts come and go only at a step of
+ * the ladder. A narrower pie draws no callouts, and the legend names its
+ * slices.
  *
  * @internal
  */
-export const CALLOUT_MIN_WIDTH = 4 * CALLOUT_COLUMN
+export const CALLOUT_MIN_WIDTH =
+	CHART_LADDER.find((step) => step >= 4 * CALLOUT_COLUMN) ?? 4 * CALLOUT_COLUMN
 
 /**
  * The most degrees of the leader circle that one straight step of a moved
@@ -700,7 +704,7 @@ export function pieCallouts(
 					...moved.points,
 					`${nubX},${y}`,
 				].join(' '),
-				x: nubX + CALLOUT_GAP * dir,
+				x: nubX + CALLOUT_TEXT_GAP * dir,
 				y,
 				anchor: dir > 0 ? ('start' as const) : ('end' as const),
 			}
@@ -828,7 +832,7 @@ function sideReach(side: FitCallout[], radius: number, pushed: Float64Array): nu
 			spanHalfWidth(circle, from - CALLOUT_LINE / 2, to + CALLOUT_LINE / 2),
 		)
 
-		reach = Math.max(reach, nub + CALLOUT_GAP + width)
+		reach = Math.max(reach, nub + CALLOUT_TEXT_GAP + width)
 	}
 
 	return reach
@@ -874,7 +878,7 @@ export function pieCalloutFit({
 	if (angles.length < 2) {
 		const widest = texts.reduce((max, text) => Math.max(max, textWidth(text)), 0)
 
-		const radius = frameWidth / 2 - CALLOUT_LEADER - CALLOUT_NUB - CALLOUT_GAP - widest
+		const radius = frameWidth / 2 - CALLOUT_LEADER - CALLOUT_NUB - CALLOUT_TEXT_GAP - widest
 
 		return { radius: clamp(radius, 0, cap), cx: frameWidth / 2 }
 	}

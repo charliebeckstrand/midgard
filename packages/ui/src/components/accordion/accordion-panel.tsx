@@ -52,11 +52,7 @@ export type AccordionPanelProps = Omit<
 export function AccordionPanel({ className, children, ...props }: AccordionPanelProps) {
 	const { value, open, panelProps } = useAccordionItem()
 
-	const { mount, region, onOpenComplete } = useAccordion()
-
-	// Without the region, the panel keeps only the id that its header button's
-	// `aria-controls` points to.
-	const a11yProps = region ? { ...panelProps, role: 'region' } : { id: panelProps.id }
+	const { mount, onOpenComplete } = useAccordion()
 
 	const hold = useMountHold(open, mount, { defer: true })
 
@@ -75,7 +71,7 @@ export function AccordionPanel({ className, children, ...props }: AccordionPanel
 			// spread, and a wrapper can replace it (CONVENTIONS.md §3.9).
 			data-slot="accordion-panel"
 			{...props}
-			{...a11yProps}
+			{...panelProps}
 			{...motionProps}
 			data-open={dataAttr(open)}
 			className={cn(k().panel)}

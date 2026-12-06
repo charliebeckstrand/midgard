@@ -6,7 +6,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
-import { ActiveIndicator } from '../../primitives/active-indicator/active-indicator'
+import { Mark } from '../../primitives/mark'
 import { k } from '../../recipes/kata/chat-list-item'
 import { hasContent } from '../../utilities/children'
 import { useInChatList } from './context'
@@ -26,7 +26,7 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
 	/** Secondary line under the title (e.g. the last message), truncated. */
 	preview?: ReactNode
 	/**
-	 * Marks this row as the open conversation (`aria-current="true"`, morphing indicator).
+	 * Marks this row as the open conversation (`aria-current="true"`, and the `Mark` that travels between rows).
 	 * @defaultValue false
 	 */
 	current?: boolean
@@ -61,11 +61,11 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * the title. The title is in the name of the button, so the tooltip adds no
  * description. The preview has no tooltip: the conversation shows the message.
  *
- * The open conversation (`current`) gets `aria-current` and an
- * {@link ActiveIndicator} that morphs between rows as the selection moves, as
- * `SidebarItem` does. The indicator resolves its `layoutId` from the nearest
- * `ActiveIndicatorScope`. {@link ChatList} opens one, so its rows morph against
- * each other and not against an indicator outside the list.
+ * The open conversation (`current`) gets `aria-current` and a `Mark` that
+ * travels between rows as the selection moves, as `SidebarItem` does. The
+ * mark travels only from a mark of the nearest `MarkScope`. {@link ChatList}
+ * opens one, so its rows travel to each other and not from a mark outside the
+ * list.
  *
  * Inside a {@link ChatList}, the row is an `<li>` and joins the roving-tabindex
  * keyboard model of the list. Standalone, it is a `<div>`.
@@ -144,7 +144,7 @@ export function ChatListItem({
 				</div>
 			)}
 
-			{current && <ActiveIndicator className={slots.indicator} />}
+			{current && <Mark className={slots.indicator} />}
 		</Wrapper>
 	)
 }

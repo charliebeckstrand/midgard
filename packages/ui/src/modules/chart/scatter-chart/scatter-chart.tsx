@@ -71,7 +71,8 @@ export type ScatterFrameProps = {
 	 * form configures each axis under its own key: `{ min, max, format, title,
 	 * grid }` for either. Both are value axes here, so each takes its own
 	 * domain, tick formatter, and title; an omitted key keeps that axis's
-	 * defaults.
+	 * defaults. `priority` names the axis that keeps its labels in a frame with
+	 * room for one axis only.
 	 * @defaultValue true
 	 * @see {@link ScatterChartAxesOptions}
 	 */
@@ -156,7 +157,7 @@ function sameAxes(
 
 	if (typeof a !== 'object' || typeof b !== 'object') return false
 
-	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y)
+	return sameAxis(a.x, b.x) && sameAxis(a.y, b.y) && a.priority === b.priority
 }
 
 /** The count of the discs that the visible series draw. @internal */
@@ -283,8 +284,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// switch and each axis's domain, formatter, title, and grid participation.
 	const { draw, config: axesConfig } = useMemo(() => resolveAxes(heldAxes), [heldAxes])
 
-	// The scatter reads the intrinsic tier from its measured box, as a cartesian
-	// chart does: the `data-tier` styling hook, the legend's row cap, and the
+	// The scatter reads the intrinsic tier from its measured box at the floor of
+	// its width on the ladder, as a cartesian chart does: the `data-tier` styling hook, the legend's row cap, and the
 	// tick budget and number format of both value axes. The density target
 	// caps the tick target, and a short box lowers it. A live ratio carries on the
 	// figure, so a definite-height parent clamps the whole chart, unless a side
@@ -505,6 +506,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				plot={plot}
 				spark={drawing.spark}
 				axes={drawing.axes}
+				labels={drawing.labels}
 				xGrid={drawing.grid.x}
 				yGrid={drawing.grid.y}
 				xScale={xScale}

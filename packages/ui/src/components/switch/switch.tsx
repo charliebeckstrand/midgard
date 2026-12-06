@@ -9,6 +9,7 @@ import { useControllableFlag } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useFormToggle } from '../../primitives/form/use-form-toggle'
+import { Mark, MarkScope } from '../../primitives/mark'
 import { TouchTarget } from '../../primitives/touch'
 import { k, type SwitchVariants } from '../../recipes/kata/switch'
 import { useControlProps } from '../control/use-control-props'
@@ -35,6 +36,15 @@ export type SwitchProps = SwitchVariants & {
 	 * @defaultValue `false`, or `true` when the bound form field has an error or the enclosing Control has the `error` severity.
 	 */
 	invalid?: boolean
+	/**
+	 * Whether the thumb moves: it travels to the other end of the track. Set
+	 * `false` to paint it at its stop with no motion. Under reduced motion, or with the Mark motion setting
+	 * `'reduced'` of `AppearanceProvider`, it fades to its stop and does not
+	 * travel. With the setting `'none'`, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 } & Omit<ComponentProps<'input'>, 'type' | 'size' | 'defaultChecked' | 'readOnly'>
 
 /**
@@ -49,6 +59,9 @@ export type SwitchProps = SwitchVariants & {
  * at the minimums of `TouchTarget`, 24 px on a fine pointer and 44 px on a
  * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
  * after the label of the enclosing Field, and it wins over `aria-label`.
+ *
+ * The thumb is a `Mark` at the stop of the state, so a press or a key travels
+ * it to the other stop, as the mark of a Segment travels.
  */
 export function Switch({
 	className,
@@ -65,6 +78,7 @@ export function Switch({
 	checked,
 	defaultChecked,
 	onChange,
+	animate = true,
 	ref,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -143,6 +157,9 @@ export function Switch({
 			data-slot="control"
 			data-density={size}
 			data-disabled={dataAttr(resolvedDisabled)}
+			// The input takes each press and key, so the label is the group of the
+			// two stops (`Mark`).
+			data-mark-group=""
 			hidden={hidden}
 			style={style}
 			className={cn(k({ color }).base, className)}
@@ -170,7 +187,22 @@ export function Switch({
 					{...validation}
 					className={k().input}
 				/>
-				<span data-slot="switch-thumb" aria-hidden="true" className={k().thumb} />
+				<MarkScope orientation="horizontal" animate={animate}>
+					<span data-slot="switch-stops" className={k().stops.base}>
+						{[false, true].map((at) => (
+							<span key={String(at)} className={k().stops.stop}>
+								{on === at && (
+									<Mark
+										data-slot="switch-thumb"
+										aria-hidden="true"
+										data-checked={dataAttr(at)}
+										className={k().thumb}
+									/>
+								)}
+							</span>
+						))}
+					</span>
+				</MarkScope>
 			</TouchTarget>
 		</label>
 	)

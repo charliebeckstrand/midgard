@@ -15,10 +15,11 @@
  * `interactive` is true when the steps are buttons.
  */
 import { defineKata, mode, type VariantProps } from '../../core/recipe'
-import { dan, hannou, iro, ji, kokkaku, narabi, sen } from '../kiso'
+import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { cursor, disabled } = hannou
 const { text } = iro
+const { travel } = kasane
 const { size } = ji
 const { flex } = narabi
 const { border, focus, forced } = sen
@@ -66,7 +67,9 @@ const edgeMargin = 'mx-[var(--stepper-edge,0)]'
 
 export const k = defineKata(
 	{
-		base: ['flex w-full items-start', dan.gap.scale.lg],
+		// The row is a stacking context, so a step can go under the other steps while
+		// its mark travels, and stay over the surface of the stepper.
+		base: ['flex w-full items-start', travel.group, dan.gap.scale.lg],
 		responsive: {
 			orientation: {
 				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
@@ -90,6 +93,9 @@ export const k = defineKata(
 			 * `min-w-20` where it does not, so that a narrow row does not overlap its
 			 * steps. Its title and description then wrap in the narrower column. The
 			 * gap of a horizontal step keeps one size at each density step.
+			 *
+			 * A step that is not a button is an item of the row for the stacking of its
+			 * mark (`kasane.travel`). A step button is not: its `li` is (`item`).
 			 */
 			step: {
 				base: [
@@ -103,8 +109,9 @@ export const k = defineKata(
 					...border.color.subtle,
 					dan.gap.stepper,
 				],
-				// A step that is not a button shows the default cursor.
-				interactive: { true: '', false: 'cursor-default' },
+				// A step that is not a button shows the default cursor, and goes under the
+				// other steps while its mark travels.
+				interactive: { true: '', false: ['cursor-default', travel.under] },
 				responsive: {
 					orientation: {
 						horizontal: 'flex-col min-w-20 w-32 gap-0.5 py-0 text-center',
@@ -117,9 +124,15 @@ export const k = defineKata(
 			 * in the row, so it carries the width bounds and the vertical padding of the
 			 * step, and the button fills it. The button is always the first child of its
 			 * `li`, so the `first:` rule of a vertical step must read the `li`.
+			 *
+			 * The `li` is an item of the row (`kasane.travel`), so the fill of its
+			 * indicator paints under the glyph of the step. While the fill travels, the
+			 * `li` goes under the other steps, so their glyphs paint over the fill. The
+			 * `li` takes the rule and the button does not: the box of an `li` would paint
+			 * over a button that goes under, and take the hover and the press of it.
 			 */
 			item: {
-				base: 'flex first:pt-0',
+				base: ['flex first:pt-0', travel.under],
 				responsive: {
 					orientation: {
 						horizontal: 'min-w-20 w-auto py-0',
@@ -173,10 +186,14 @@ export const k = defineKata(
 			 * their indicators. With the `lg` gap of the row on each side, `min-w-20`
 			 * keeps a gap between the boxes of two steps on a narrow row. The gap is 16px
 			 * at `md`. A vertical row has no rule.
+			 *
+			 * The rule is under each step, also a step that goes under the other steps
+			 * while its mark travels (`kasane.travel`), so the mark paints over the rule
+			 * that it crosses in each direction.
 			 */
 			separator: {
 				base: [
-					'shrink-0 -mx-12 mt-2.25 min-w-20',
+					'shrink-0 -mx-12 mt-2.25 min-w-20 -z-2',
 					'flex-1',
 					'self-start border-t',
 					...border.color.default,
@@ -195,7 +212,8 @@ export const k = defineKata(
 			/**
 			 * The marker of a step. It reads the `data-state` of its step: a completed
 			 * step fills green, so it does not read as the current step or an upcoming
-			 * step, and the current step paints its content in white on the blue fill.
+			 * step, and the content of the current step paints in white on the blue
+			 * fill (`glyph`).
 			 * Forced colors remove each fill, so the marker keeps a 1 px outline there,
 			 * and an upcoming step does not disappear.
 			 */
@@ -220,7 +238,6 @@ export const k = defineKata(
 					'group-data-[state=completed]:text-white',
 					// Like a solid fill, the hover goes one step darker, so the check gains contrast.
 					'group-enabled:group-hover:group-data-[state=completed]:bg-green-700',
-					'group-data-[state=current]:text-white',
 					// An invalid step (`data-invalid`): the error color in each state, and on hover. Each class has one
 					// more variant than the state class that it overrides.
 					...mode(
@@ -235,26 +252,38 @@ export const k = defineKata(
 				slots: {
 					/**
 					 * The blue fill of the current step. The dark class replaces the dark
-					 * fill of the ActiveIndicator, so the fill is blue in each mode. Under
+					 * fill of the `Mark`, so the fill is blue in each mode. Under
 					 * forced colors it fills in `Highlight`, so the current step stays apart
-					 * from the outlined markers of the other steps.
+					 * from the outlined markers of the other steps. The error color of an
+					 * invalid step is a property of the step, not of the travel, so the fill
+					 * stays blue while it travels and fades to the error color when it stops.
 					 */
 					fill: [
-						'z-10',
+						'z-10 rounded-full',
 						...mode('bg-blue-600', 'dark:bg-blue-600'),
-						// The current step when it is invalid.
-						...mode('group-data-invalid:bg-red-600', 'dark:group-data-invalid:bg-red-500'),
+						// The current step when it is invalid, at rest.
+						...mode(
+							'group-data-invalid:not-data-traveling:bg-red-600',
+							'dark:group-data-invalid:not-data-traveling:bg-red-500',
+						),
+						// The fill reads its box before the travel starts, so it has a style in
+						// the error color. Only the change to rest fades, so the fill takes the
+						// blue at once when the travel starts.
+						'motion-safe:not-data-traveling:transition-[background-color]',
 						forced.mark,
 					],
 					/**
 					 * The content of the indicator, a number or a glyph. It comes after the fill
-					 * in the DOM at the same `z-10`, so it paints above the fill. Under forced
-					 * colors, the content of the current step sits on `Highlight`, so it takes
+					 * in the DOM at the same `z-10`, so it paints above the fill. On the fill
+					 * (`data-marked`), it paints in white, so its ink splits at the edge of a
+					 * fill that travels across it (`useMarkLabel`). Under forced colors, the
+					 * content of the current step sits on `Highlight`, so it takes
 					 * `HighlightText`. It does not adjust, so the browser paints no `Canvas`
 					 * plate behind it.
 					 */
 					glyph: [
 						'relative z-10 inline-flex',
+						'not-forced-colors:data-marked:text-white',
 						'forced-colors:group-data-[state=current]:forced-color-adjust-none',
 						'forced-colors:group-data-[state=current]:text-[HighlightText]',
 					],

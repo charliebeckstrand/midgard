@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { coord } from '../../modules/chart/engine/chart-coords'
 import {
 	CALLOUT_CHAR_WIDTH,
-	CALLOUT_GAP,
 	CALLOUT_LEADER,
 	CALLOUT_NUB,
+	CALLOUT_TEXT_GAP,
 	type PieSlice,
 	pieCalloutFit,
 	pieCallouts,
@@ -92,7 +93,7 @@ describe('pieSlices', () => {
 
 		for (const d of paths) {
 			for (const number of d.match(/-?\d+(\.\d+)?/g) ?? []) {
-				expect(number.split('.')[1]?.length ?? 0).toBeLessThanOrEqual(2)
+				expect(number).toBe(coord(Number(number)))
 			}
 		}
 	})
@@ -299,10 +300,10 @@ describe('pieCallouts', () => {
 
 		expect(points).toHaveLength(3)
 
-		// The label sits exactly CALLOUT_GAP beyond the leader's nub, on the start side.
+		// The label sits exactly CALLOUT_TEXT_GAP beyond the leader's nub, on the start side.
 		const nubX = Number(points[2]?.split(',')[0])
 
-		expect((first?.x ?? 0) - nubX).toBeNear(CALLOUT_GAP, EXACT_FRAME_TOLERANCE)
+		expect((first?.x ?? 0) - nubX).toBeNear(CALLOUT_TEXT_GAP, EXACT_FRAME_TOLERANCE)
 	})
 })
 
@@ -455,7 +456,7 @@ describe('pieCalloutFit', () => {
 			frameWidth / 2 -
 				CALLOUT_LEADER -
 				CALLOUT_NUB -
-				CALLOUT_GAP -
+				CALLOUT_TEXT_GAP -
 				(texts[0]?.length ?? 0) * CALLOUT_CHAR_WIDTH,
 			EXACT_FRAME_TOLERANCE,
 		)

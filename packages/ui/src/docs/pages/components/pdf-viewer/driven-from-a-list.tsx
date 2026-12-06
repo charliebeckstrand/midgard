@@ -16,7 +16,7 @@ export default function DrivenFromAList() {
 						key={region.id}
 						variant={active === region.id ? 'solid' : 'outline'}
 						aria-pressed={active === region.id}
-						onClick={() => setActive(region.id)}
+						onClick={() => setActive(active === region.id ? null : region.id)}
 					>
 						{region.label}
 					</Button>

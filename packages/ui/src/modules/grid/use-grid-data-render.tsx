@@ -30,7 +30,12 @@ import { resolveReorder } from './engine/grid-reorder-compute'
 import { composeCellDoubleClick } from './engine/grid-row/bridges'
 import { GridBusyStatus } from './grid-busy-status'
 import { GridDataDialogs } from './grid-data-dialogs'
-import { manualNarrowed, resolveHighlightQuery, rowReorderPermitted } from './grid-data-resolvers'
+import {
+	bodyEmpty,
+	manualNarrowed,
+	resolveHighlightQuery,
+	rowReorderPermitted,
+} from './grid-data-resolvers'
 import { GridDataTable } from './grid-data-table'
 import type { GridDataProps, GridPreferences, GridRangeOptions } from './grid-data-types'
 import { GridExportOverlay } from './grid-export-overlay'
@@ -815,6 +820,9 @@ export function useGridDataRender<T>(
 						// Head and cells read the matching drag state of the settle store to drop
 						// their hover wash and truncation tooltips.
 						data-resizing={dataAttr(resizing)}
+						// Flags a body that shows a message in place of rows, so a container
+						// with a fixed height can let an empty grid take its own height.
+						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
 						className={gridWrapperClass(maxHeight === 'fill')}
 					>
 						<GridBusyStatus

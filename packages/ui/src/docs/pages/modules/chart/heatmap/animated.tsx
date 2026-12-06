@@ -11,20 +11,23 @@ export default function Animated() {
 	// column shows its hour as a number.
 	const hourFormat = useDateFormat({ hour: 'numeric' })
 
-	// The data holds each hour as a number. The column shows it in the form of the reader.
-	const data = useMemo(
-		() =>
-			activity.map((datum) => ({
-				...datum,
-				hour: hourFormat?.format(new Date(2026, 0, 1, datum.hour)) ?? String(datum.hour),
-			})),
+	// The data holds each hour as a number, so the hours read in order and can
+	// show every nth label. The axis writes each hour in the form of the reader.
+	const axes = useMemo(
+		() => ({
+			x: {
+				format: (hour: unknown) =>
+					hourFormat?.format(new Date(2026, 0, 1, Number(hour))) ?? String(hour),
+			},
+		}),
 		[hourFormat],
 	)
 
 	return (
 		<HeatmapChart
 			aria-label="Orders by weekday and hour"
-			data={data}
+			data={activity}
+			axes={axes}
 			series={[
 				{
 					xKey: 'hour',

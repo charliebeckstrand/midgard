@@ -1,7 +1,6 @@
 import type { ComponentType, ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { server } from 'vitest/browser'
 import { Badge, BadgeSkeleton } from '../../components/badge'
 import { Button, ButtonSkeleton } from '../../components/button'
 import { Card, CardBody, CardHeader, CardTitle } from '../../components/card'
@@ -312,29 +311,21 @@ describe('controls at the first paint (real browser)', () => {
 		expect(widths).toEqual([18, 18, 36])
 	})
 
-	it('sizes the native slider track at an explicit size of the slider', () => {
+	it('sizes the slider track and thumb at an explicit size of the slider', () => {
 		holdRoot('sm')
 
-		// The track is a pseudo-element, and it takes the step of the input itself. The content box
-		// of the input is the height of its track.
+		// The host is the scope, and its content box is the track.
 		const container = mountMarkup(<Slider aria-label="Volume" size="lg" defaultValue={50} />)
 
-		const slider = getSlot(container, 'slider')
-
-		const { paddingTop, paddingBottom } = getComputedStyle(slider)
+		const { paddingTop, paddingBottom } = getComputedStyle(getSlot(container, 'slider-control'))
 
 		expect(paddingTop).toBe('20px')
 
-		// Gecko draws the track as `::-moz-range-track`, and the box of the input holds the thumb,
-		// so the content box is not the track there.
-		if (server.browser === 'firefox') return
+		expect(paddingBottom).toBe('20px')
 
-		const track =
-			slider.getBoundingClientRect().height -
-			Number.parseFloat(paddingTop) -
-			Number.parseFloat(paddingBottom)
+		expect(getSlot(container, 'slider-track').getBoundingClientRect().height).toBe(8)
 
-		expect(track).toBe(8)
+		expect(getSlot(container, 'slider-thumb').getBoundingClientRect().width).toBe(20)
 	})
 
 	it('sizes the rating and the progress indicators at the step of the root', () => {

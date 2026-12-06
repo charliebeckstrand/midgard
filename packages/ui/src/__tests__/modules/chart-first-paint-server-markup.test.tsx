@@ -4,8 +4,10 @@ import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { DonutChart } from '../../modules/chart/donut-chart'
+import { MAX_PREPAINT_DISCS } from '../../modules/chart/engine/chart-prepaint/scatter'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
+import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 
 /**
@@ -16,8 +18,8 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
  * tier (the veil), and a container query shows one side. The browser suite
  * (`chart-first-paint-tier.test.tsx`) proves which side shows. The plot box
  * has no placeholder and no drawing at a width the chart does not have. A
- * cartesian chart and a point chart paint their prepaint there, which draws
- * at the width of the box (`chart-prepaint.test.tsx`).
+ * cartesian chart, a point chart, and a pie paint their prepaint there, which
+ * draws at the width of the box (`chart-prepaint.test.tsx`).
  */
 const DATA = [
 	{ q: 'Q1', revenue: 10, costs: 6 },
@@ -190,5 +192,37 @@ describe('unmeasured chart server markup', () => {
 		expect(markup).not.toContain('data-tier="spark"')
 
 		expect(slots(markup, 'chart-plot')).toBe(1)
+	})
+
+	// The callouts need the widths of their text and change the fit of the pie. A
+	// texture tile would stretch with the scale of the slices.
+	it.for([
+		{ name: 'no option', props: {}, prepaints: 1 },
+		{ name: 'callouts', props: { labels: { callouts: true } }, prepaints: 0 },
+		{ name: 'a texture', props: { texture: true }, prepaints: 0 },
+	])('paints $prepaints pie prepaint with $name', ({ props, prepaints }) => {
+		const markup = renderToString(
+			<PieChart
+				aria-label="Revenue by quarter"
+				data={DATA}
+				series={[{ xKey: 'q', yKey: 'revenue' }]}
+				{...props}
+			/>,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(prepaints)
+	})
+
+	it.for([
+		{ count: MAX_PREPAINT_DISCS, prepaints: 1 },
+		{ count: MAX_PREPAINT_DISCS + 1, prepaints: 0 },
+	])('paints $prepaints scatter prepaint for $count discs', ({ count, prepaints }) => {
+		const cloud = Array.from({ length: count }, (_, index) => ({ x: index, y: (index * 37) % 101 }))
+
+		const markup = renderToString(
+			<ScatterChart aria-label="Cloud" data={cloud} series={[{ xKey: 'x', yKey: 'y' }]} />,
+		)
+
+		expect(slots(markup, 'chart-prepaint')).toBe(prepaints)
 	})
 })

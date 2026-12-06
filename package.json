@@ -4,11 +4,11 @@
 	"scripts": {
 		"build": "turbo run build",
 		"dev": "hlidskjalf",
-		"lint": "biome check .",
+		"lint": "biome check --error-on-warnings .",
 		"lint:fix": "biome check --write .",
 		"check-types": "turbo run check-types",
 		"knip": "knip",
-		"check": "turbo run lint knip --output-logs=errors-only && base=$(git merge-base HEAD origin/main) && TURBO_SCM_BASE=$base turbo run check-types test:changed test:workspace --affected --output-logs=errors-only",
+		"check": "base=$(git merge-base HEAD origin/main) && TURBO_SCM_BASE=$base turbo run lint knip check-types test:changed test:boundary test:workspace --affected --output-logs=errors-only",
 		"test": "turbo run test",
 		"prepare": "lefthook install"
 	},

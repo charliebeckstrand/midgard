@@ -1,12 +1,10 @@
 import type { ScaleStep } from '../../core/density'
 import { defineKata, mode, type VariantProps } from '../../core/recipe'
-import { dan, hannou, kasane, sen, ugoki } from '../kiso'
+import { dan, hannou, sen } from '../kiso'
 import { scale, slider } from '../kumi/slider'
 
-const { cursor, disabled } = hannou
-const { rounded } = kasane
-const { css } = ugoki
-const { forced, ring } = sen
+const { cursor, disabled, drag } = hannou
+const { forced } = sen
 
 export { scale }
 
@@ -18,46 +16,28 @@ export const k = defineKata({
 		'w-full',
 		...cursor,
 		'select-none',
-		'touch-none',
+		// The thumbs drag along the track, so a finger keeps the pan along the
+		// block axis: a vertical swipe on the slider scrolls the page.
+		...drag.horizontal,
 		disabled.base,
 		dan.space.slider.y,
 	],
 	slots: {
-		track: [
-			'absolute inset-x-0 top-1/2 -translate-y-1/2',
-			rounded.full,
-			'bg-(--slider-track)',
-			// The inset ring is the edge of the track. The fill is a child of the track, so it covers the ring.
-			...ring.line[1].inset,
-			'ring-(--slider-track-ring)',
-			dan.size.slider.track,
+		track: 'absolute inset-x-0 top-1/2 -translate-y-1/2',
+		// The thumb centers on its value, at `inset-inline-start`, so its center
+		// offset mirrors in a right-to-left layout. Each thumb is a button that
+		// takes the focus, so its own state gives its rings.
+		thumb: [
+			'-translate-x-1/2 rtl:translate-x-1/2',
+			'hover:not-disabled:scale-110',
+			'active:not-disabled:scale-110',
+			'data-invalid:ring-2',
+			...mode('data-invalid:ring-red-600', 'dark:data-invalid:ring-red-500'),
+			...forced.invalid.outset,
+			'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus-600 dark:focus-visible:ring-focus-500',
+			'focus-visible:focus-hue',
+			...forced.ring.outset,
 		],
-		fill: ['absolute h-full', rounded.full, 'bg-(--slider-fill)', forced.mark],
-		thumb: {
-			base: [
-				'absolute top-1/2',
-				rounded.full,
-				'-translate-x-1/2 -translate-y-1/2',
-				// The thumb sits at `inset-inline-start`, so its center offset mirrors in a right-to-left layout.
-				'rtl:translate-x-1/2',
-				'bg-white',
-				...ring.line[1].outset,
-				...mode('ring-zinc-950/50', 'dark:ring-white/50'),
-				'shadow-sm',
-				forced.mark,
-				css.transform,
-				'hover:not-disabled:scale-110',
-				'active:not-disabled:scale-110',
-				// The thumb rings match the native thumb of `Slider` (`sen.ring.thumb` in `kiso/sen/ring.ts`).
-				// Tailwind needs literal pseudo-element classes there, so the two lists stay apart.
-				'data-invalid:ring-2',
-				...mode('data-invalid:ring-red-600', 'dark:data-invalid:ring-red-500'),
-				...forced.invalid.outset,
-				'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-500',
-				...forced.ring.outset,
-				dan.size.slider.thumb,
-			],
-		},
 	},
 })
 

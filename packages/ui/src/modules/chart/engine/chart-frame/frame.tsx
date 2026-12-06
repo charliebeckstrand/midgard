@@ -45,6 +45,7 @@ import {
 	ChartEmphasisContext,
 	ChartHoverContext,
 	type ChartHoverState,
+	ChartLegendWidthContext,
 	ChartMarkEmphasisContext,
 	ChartMarkEmphasisStoreContext,
 	ChartSeriesEmphasisContext,
@@ -95,6 +96,12 @@ type Chrome = {
 	 * {@link SparkWidthStyle} reads. It is `undefined` once the frame has a width.
 	 */
 	sparkWidth?: number
+	/**
+	 * The width from which a stacked legend takes two rows, before the measure,
+	 * which the legend reads ({@link ChartLegendWidthContext}). It is
+	 * `undefined` once the frame has a width.
+	 */
+	legendWidth?: number
 }
 
 /**
@@ -209,9 +216,11 @@ function SparkWidthStyle({ sparkWidth }: { sparkWidth: number | undefined }) {
  * The chrome of a frame that has no width yet, such as the server render. It
  * is the chrome of the tier that the frame has with no width, which is framed,
  * and the chrome of the spark tier. Each part is in its {@link SparkSide}, and
- * a container query shows one side. The first
- * paint is thus the chrome that the measure resolves, and the measure only
- * removes the side that does not show.
+ * a container query shows one side. A stacked legend takes its rows and its
+ * cut at the width of the chart in the same way, from `legendWidth`
+ * ({@link ChartLegendWidthContext}). The first paint is thus the chrome that
+ * the measure resolves, and the measure only removes the side that does not
+ * show.
  *
  * The figure takes its name from the title of the framed header. The veil
  * takes no id, so the id stays unique. A part that is the same on both sides,
@@ -221,6 +230,7 @@ function SparkWidthStyle({ sparkWidth }: { sparkWidth: number | undefined }) {
  */
 function unmeasuredChrome(
 	sparkWidth: number,
+	legendWidth: number | undefined,
 	tier: ChartTier | undefined,
 	props: ChromeProps,
 ): Chrome {
@@ -244,6 +254,7 @@ function unmeasuredChrome(
 		corner: framed.corner ?? side('spark', spark.corner),
 		rootClass: spark.rootClass,
 		sparkWidth,
+		legendWidth,
 	}
 }
 
@@ -258,10 +269,11 @@ function resolveChrome(
 	width: number,
 	tier: ChartTier | undefined,
 	sparkWidth: number | undefined,
+	legendWidth: number | undefined,
 	props: ChromeProps,
 ): Chrome {
 	return width <= 0 && sparkWidth !== undefined
-		? unmeasuredChrome(sparkWidth, tier, props)
+		? unmeasuredChrome(sparkWidth, legendWidth, tier, props)
 		: chartChrome(tier, props)
 }
 
@@ -750,7 +762,7 @@ function useChartPickSpeech(
 export function ChartFrame({
 	ref,
 	textHostRef,
-	frame: { width, fixedWidth, height, reserve, fill, aspect, tier, sparkWidth },
+	frame: { width, fixedWidth, height, reserve, fill, aspect, tier, sparkWidth, legendWidth },
 	title,
 	subtitle,
 	heading = true,
@@ -991,7 +1003,7 @@ export function ChartFrame({
 
 	const plotOverlay = describingOverlay(overlay, useId())
 
-	const chrome = resolveChrome(width, tier, sparkWidth, {
+	const chrome = resolveChrome(width, tier, sparkWidth, legendWidth, {
 		heading,
 		title,
 		titleId,
@@ -1013,7 +1025,7 @@ export function ChartFrame({
 			    the width is measured and across animation replays. It takes a fixed
 			    pixel height instead, or (under `fill`) fills the height its region
 			    already holds. The tooltip sits outside so its clip never touches it. */}
-			<ChartPlotBox reserve={reserve} height={height} fill={fill}>
+			<ChartPlotBox reserve={reserve} height={height} fill={fill} whole>
 				{svg}
 
 				<PlotLayer width={width} height={height} layer={layer} />
@@ -1088,33 +1100,35 @@ export function ChartFrame({
 			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
 
 			<ChartTierContext value={tier ?? 'standard'}>
-				<ChartEmphasisContext value={emphasis}>
-					<ChartMarkEmphasisContext value={markEmphasis}>
-						<ChartMarkEmphasisStoreContext value={markStore}>
-							<ChartActionsContext value={actions}>
-								<ChartSeriesEmphasisContext value={seriesEmphasis}>
-									<ChartHoverContext value={hoverStore}>
-										<ChartFigure
-											plot={plotRegion}
-											header={chrome.header}
-											labelledBy={chrome.labelledBy}
-											legend={chrome.legend}
-											legendPlacement={legendPlacement}
-											beside={legendBeside}
-											rail={rail}
-											aside={aside}
-											containerFill={containerFill}
-											capped={capped}
-											aspect={aspect}
-										/>
+				<ChartLegendWidthContext value={chrome.legendWidth}>
+					<ChartEmphasisContext value={emphasis}>
+						<ChartMarkEmphasisContext value={markEmphasis}>
+							<ChartMarkEmphasisStoreContext value={markStore}>
+								<ChartActionsContext value={actions}>
+									<ChartSeriesEmphasisContext value={seriesEmphasis}>
+										<ChartHoverContext value={hoverStore}>
+											<ChartFigure
+												plot={plotRegion}
+												header={chrome.header}
+												labelledBy={chrome.labelledBy}
+												legend={chrome.legend}
+												legendPlacement={legendPlacement}
+												beside={legendBeside}
+												rail={rail}
+												aside={aside}
+												containerFill={containerFill}
+												capped={capped}
+												aspect={aspect}
+											/>
 
-										{chrome.footer}
-									</ChartHoverContext>
-								</ChartSeriesEmphasisContext>
-							</ChartActionsContext>
-						</ChartMarkEmphasisStoreContext>
-					</ChartMarkEmphasisContext>
-				</ChartEmphasisContext>
+											{chrome.footer}
+										</ChartHoverContext>
+									</ChartSeriesEmphasisContext>
+								</ChartActionsContext>
+							</ChartMarkEmphasisStoreContext>
+						</ChartMarkEmphasisContext>
+					</ChartEmphasisContext>
+				</ChartLegendWidthContext>
 			</ChartTierContext>
 
 			{readout && (

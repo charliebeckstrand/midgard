@@ -1,3 +1,5 @@
+import { isPlainObject } from './is-record'
+
 /**
  * Whether two lists hold the same items in the same order, by reference.
  * `undefined` matches only `undefined`.
@@ -71,4 +73,27 @@ export function sameFieldElements<T extends object>(
 	if (a === undefined || b === undefined || a.length !== b.length) return false
 
 	return a.every((item, index) => sameFields(item, b[index]))
+}
+
+/**
+ * Whether two values are the same one level deep, by `Object.is` at each
+ * level. Two lists match when their items are the same in the same order, and
+ * two plain objects match when their own fields are the same. Each other value
+ * matches only itself, so two dates or two maps match only when they are the
+ * same object.
+ */
+export function sameShallow(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true
+
+	if (Array.isArray(a) && Array.isArray(b)) {
+		return a.length === b.length && a.every((item, index) => Object.is(item, b[index]))
+	}
+
+	if (!isPlainObject(a) || !isPlainObject(b)) return false
+
+	const keys = Object.keys(a)
+
+	if (keys.length !== Object.keys(b).length) return false
+
+	return keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]))
 }

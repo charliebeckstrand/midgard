@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { type ReactNode, type SyntheticEvent, useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
@@ -25,6 +26,7 @@ import {
 	type SubmitOutcome,
 	useFormActions,
 	useFormField,
+	useFormSelector,
 	useFormStatus,
 	useFormValue,
 } from '../../modules/form'
@@ -112,9 +114,12 @@ const pendingIt = it.extend('pending', ({ onTestFinished }) => {
 
 /** A submit event for a handler of {@link useFormReducer} called directly. */
 function submitEvent(): SyntheticEvent<HTMLFormElement> {
+	const form = document.createElement('form')
+
 	return {
 		preventDefault: vi.fn(),
-		currentTarget: document.createElement('form'),
+		target: form,
+		currentTarget: form,
 	} as unknown as SyntheticEvent<HTMLFormElement>
 }
 
@@ -1594,6 +1599,7 @@ describe('form hooks outside a Form', () => {
 		['useFormActions returns undefined', () => useFormActions()],
 		['useFormField returns undefined', () => useFormField('name')],
 		['useFormStatus returns undefined', () => useFormStatus()],
+		['useFormSelector returns undefined', () => useFormSelector((state) => state.values)],
 	])('%s', (_name, useHook) => {
 		const { result } = renderHook(useHook)
 
@@ -1746,7 +1752,247 @@ describe('useFormStatus', () => {
 
 		const { result } = renderHook(() => useFormStatus(), { wrapper })
 
-		expect(result.current).toEqual({ submitting: false, dirty: false, valid: true })
+		expect(result.current).toEqual({
+			submitting: false,
+			dirty: false,
+			valid: true,
+			touched: false,
+		})
+	})
+
+	it('reads only the named fields for a group', () => {
+		const wrapper = makeFormWrapper({
+			defaultValues: { name: 'Ada', email: '', city: '' },
+			validate: { email: (value) => (value ? undefined : 'Enter an email.') },
+			validateOn: 'change',
+		})
+
+		const { result } = renderHook(
+			() => ({
+				step: useFormStatus(['name', 'city']),
+				other: useFormStatus(['email']),
+				form: useFormStatus(),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		act(() => {
+			result.current.actions?.setValue('email', 'x')
+		})
+
+		act(() => {
+			result.current.actions?.setValue('email', '')
+		})
+
+		act(() => {
+			result.current.actions?.setTouched('email')
+		})
+
+		expect(result.current.step).toEqual({
+			submitting: false,
+			dirty: false,
+			valid: true,
+			touched: false,
+		})
+
+		expect(result.current.other).toEqual({
+			submitting: false,
+			dirty: false,
+			valid: false,
+			touched: true,
+		})
+
+		expect(result.current.form?.valid).toBe(false)
+
+		expect(result.current.form?.touched).toBe(true)
+
+		act(() => {
+			result.current.actions?.setValue('city', 'Paris')
+		})
+
+		expect(result.current.step?.dirty).toBe(true)
+	})
+
+	it('counts an issue that setErrors sets on a field of the group', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada', city: '' } })
+
+		const { result } = renderHook(
+			() => ({ step: useFormStatus(['city']), actions: useFormActions() }),
+			{ wrapper },
+		)
+
+		act(() => {
+			result.current.actions?.setErrors({ city: 'We do not ship there.' })
+		})
+
+		expect(result.current.step?.valid).toBe(false)
+	})
+
+	it('shows the issues of a skipped step when setTouched marks its fields', () => {
+		const wrapper = makeFormWrapper({
+			defaultValues: { name: '', city: '', note: '' },
+			validate: {
+				name: (value) => (value ? undefined : 'Enter a name.'),
+				city: (value) => (value ? undefined : 'Enter a city.'),
+				note: (value) => (value ? undefined : 'Enter a note.'),
+			},
+			validateOn: 'touched',
+		})
+
+		const step = ['name', 'city']
+
+		const { result } = renderHook(
+			() => ({
+				step: useFormStatus(step),
+				other: useFormStatus(['note']),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		expect(result.current.step?.valid).toBe(true)
+
+		act(() => {
+			result.current.actions?.setTouched(step)
+		})
+
+		expect(result.current.step).toMatchObject({ valid: false, touched: true })
+
+		expect(result.current.other).toMatchObject({ valid: true, touched: false })
+	})
+
+	it('keeps its snapshot for a change outside the group and a new names array', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada', city: '' } })
+
+		let renders = 0
+
+		const { result, rerender } = renderHook(
+			() => {
+				renders++
+
+				return { step: useFormStatus(['name']), actions: useFormActions() }
+			},
+			{ wrapper },
+		)
+
+		const first = result.current.step
+
+		const before = renders
+
+		act(() => {
+			result.current.actions?.setValue('city', 'Paris')
+		})
+
+		expect(renders).toBe(before)
+
+		expect(result.current.step).toBe(first)
+
+		rerender()
+
+		expect(result.current.step).toBe(first)
+	})
+})
+
+describe('useFormSelector', () => {
+	it('gives a value that comes from more than one field, and follows a change', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { first: 'Ada', last: 'Lovelace' } })
+
+		const { result } = renderHook(
+			() => ({
+				full: useFormSelector((state) => `${state.values.first} ${state.values.last}`),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		expect(result.current.full).toBe('Ada Lovelace')
+
+		act(() => {
+			result.current.actions?.setValue('last', 'Byron')
+		})
+
+		expect(result.current.full).toBe('Ada Byron')
+	})
+
+	it('does not render again when a new selection matches the last one shallowly', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { kind: 'admin', group: 'ops', note: '' } })
+
+		let renders = 0
+
+		const { result } = renderHook(
+			() => {
+				renders++
+
+				return {
+					key: useFormSelector((state) => [state.values.kind, state.values.group]),
+					actions: useFormActions(),
+				}
+			},
+			{ wrapper },
+		)
+
+		const first = result.current.key
+
+		const before = renders
+
+		act(() => {
+			result.current.actions?.setValue('note', 'typed')
+		})
+
+		expect(renders).toBe(before)
+
+		expect(result.current.key).toBe(first)
+
+		act(() => {
+			result.current.actions?.setValue('group', 'sales')
+		})
+
+		expect(result.current.key).toEqual(['admin', 'sales'])
+	})
+
+	it('gives one reference for one state when the selection is nested', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { from: 1, to: 2 } })
+
+		const { result, rerender } = renderHook(
+			() => useFormSelector((state) => ({ range: [state.values.from, state.values.to] })),
+			{ wrapper },
+		)
+
+		const first = result.current
+
+		expect(first).toEqual({ range: [1, 2] })
+
+		rerender()
+
+		expect(result.current).toEqual({ range: [1, 2] })
+	})
+
+	it('uses the equal function that the caller gives', () => {
+		const wrapper = makeFormWrapper({ defaultValues: { name: 'Ada' } })
+
+		const { result } = renderHook(
+			() => ({
+				name: useFormSelector(
+					(state) => String(state.values.name),
+					(prev, next) => prev.toLowerCase() === next.toLowerCase(),
+				),
+				actions: useFormActions(),
+			}),
+			{ wrapper },
+		)
+
+		act(() => {
+			result.current.actions?.setValue('name', 'ADA')
+		})
+
+		expect(result.current.name).toBe('Ada')
+
+		act(() => {
+			result.current.actions?.setValue('name', 'Grace')
+		})
+
+		expect(result.current.name).toBe('Grace')
 	})
 })
 
@@ -2145,5 +2391,69 @@ describe('Form focus on a refused submit', () => {
 		await submit(container)
 
 		expect(screen.getByRole('button', { name: 'Submit' })).toHaveFocus()
+	})
+})
+
+// React sends a synthetic event up the tree of components. A `submit` or a
+// `reset` of a form in a portal thus also gets to the Form around the portal. Each Form acts only on the events of its own `<form>`.
+describe('Form around a form in a portal', () => {
+	function renderNested(inner: ReactNode) {
+		const outer = { onSubmit: vi.fn(), onSettled: vi.fn(), onReset: vi.fn() }
+
+		renderUI(
+			<Form defaultValues={{ name: '' }} aria-label="Outer" {...outer}>
+				{createPortal(inner, document.body)}
+			</Form>,
+		)
+
+		return { outer, inner: screen.getByRole('form', { name: 'Inner' }) }
+	}
+
+	it('does not submit when a Form in the portal submits', async () => {
+		const innerSubmit = vi.fn()
+
+		const { outer, inner } = renderNested(
+			<Form defaultValues={{ title: '' }} aria-label="Inner" onSubmit={innerSubmit}>
+				<input name="title" aria-label="Title" />
+			</Form>,
+		)
+
+		await act(async () => {
+			fireEvent.submit(inner)
+		})
+
+		expect(innerSubmit).toHaveBeenCalledTimes(1)
+
+		expect(outer.onSubmit).not.toHaveBeenCalled()
+
+		expect(outer.onSettled).not.toHaveBeenCalled()
+	})
+
+	it('does not reset when a Form in the portal resets', () => {
+		const innerReset = vi.fn()
+
+		const { outer, inner } = renderNested(
+			<Form defaultValues={{ title: '' }} aria-label="Inner" onReset={innerReset}>
+				<input name="title" aria-label="Title" />
+			</Form>,
+		)
+
+		fireEvent.reset(inner)
+
+		expect(innerReset).toHaveBeenCalledTimes(1)
+
+		expect(outer.onReset).not.toHaveBeenCalled()
+	})
+
+	it('does not cancel the submit or the reset of a native form in the portal', () => {
+		const { outer, inner } = renderNested(<form aria-label="Inner" />)
+
+		expect(fireEvent.submit(inner)).toBe(true)
+
+		expect(fireEvent.reset(inner)).toBe(true)
+
+		expect(outer.onSubmit).not.toHaveBeenCalled()
+
+		expect(outer.onReset).not.toHaveBeenCalled()
 	})
 })

@@ -5,10 +5,36 @@ import { Description, Field, Label, Message } from '../../components/fieldset'
 import { RangeSlider, Slider } from '../../components/slider'
 import { snapValue } from '../../components/slider/range/range-utilities'
 import { Form } from '../../modules/form'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
+import {
+	allBySlot,
+	bySlot,
+	fireEvent,
+	getSlot,
+	holdPointer,
+	renderUI,
+	screen,
+	setupUser,
+	touchMoveCanceled,
+} from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 
 describe('Slider', () => {
+	it('holds the page still while a finger drags the track', () => {
+		const { container } = renderUI(<Slider defaultValue={50} />)
+
+		const root = getSlot(container, 'slider-control')
+
+		const finger = holdPointer(root, { pointerType: 'touch', clientX: 10, clientY: 10 })
+
+		expect(touchMoveCanceled(root)).toBe(false)
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(touchMoveCanceled(root)).toBe(true)
+
+		finger.release()
+	})
+
 	it('renders as a range input with data-slot="slider"', () => {
 		const { container } = renderUI(<Slider />)
 
@@ -83,7 +109,9 @@ describe('Slider', () => {
 
 		expect(el).toHaveAttribute('aria-valuetext', `${shown} units`)
 
-		expect(el.style.getPropertyValue('--slider-value')).toBe(`${(shown / max) * 100}%`)
+		expect(getSlot(container, 'slider-control').style.getPropertyValue('--slider-value')).toBe(
+			`${(shown / max) * 100}%`,
+		)
 	})
 
 	// A native range input ignores `readonly`, so the Slider keeps the value itself.
@@ -147,18 +175,78 @@ describe('Slider', () => {
 		expect(onValueChange).toHaveBeenCalledWith(50)
 	})
 
-	it('merges caller-supplied inline style with the slider --slider-value var', () => {
+	it('merges caller-supplied inline style with the slider --slider-value var on the host', () => {
 		const { container } = renderUI(<Slider defaultValue={25} style={{ width: '300px' }} />)
 
-		const el = getSlot<HTMLInputElement>(container, 'slider')
+		const host = getSlot(container, 'slider-control')
 
-		expect(el.style.width).toBe('300px')
+		expect(host.style.width).toBe('300px')
 
-		expect(el.style.getPropertyValue('--slider-value')).toBe('25%')
+		expect(host.style.getPropertyValue('--slider-value')).toBe('25%')
+	})
+
+	it('puts the className and the pointer handlers on the host, and the ref and other props on the input', () => {
+		const ref = vi.fn()
+
+		const onPointerDown = vi.fn()
+
+		const { container } = renderUI(
+			<Slider ref={ref} className="w-40" aria-label="Volume" onPointerDown={onPointerDown} />,
+		)
+
+		const host = getSlot(container, 'slider-control')
+
+		const input = getSlot<HTMLInputElement>(container, 'slider')
+
+		expect(host).toHaveClass('w-40')
+
+		expect(input).toHaveAttribute('aria-label', 'Volume')
+
+		expect(ref).toHaveBeenCalledWith(input)
+
+		fireEvent.pointerDown(host)
+
+		expect(onPointerDown).toHaveBeenCalledOnce()
 	})
 })
 
 describe('RangeSlider', () => {
+	it('ends a drag that runs when the slider leaves the page', () => {
+		const onDragStart = vi.fn()
+
+		const onDragEnd = vi.fn()
+
+		const { container, unmount } = renderUI(
+			<RangeSlider defaultValue={[20, 80]} onDragStart={onDragStart} onDragEnd={onDragEnd} />,
+		)
+
+		holdPointer(getSlot(container, 'slider-range'), { clientX: 10, clientY: 10 })
+
+		expect(onDragStart).toHaveBeenCalledTimes(1)
+
+		unmount()
+
+		expect(onDragEnd).toHaveBeenCalledTimes(1)
+
+		expect(onDragEnd).toHaveBeenCalledWith(onDragStart.mock.calls[0]?.[0])
+	})
+
+	it('holds the page still while a finger drags the track', () => {
+		const { container } = renderUI(<RangeSlider defaultValue={[20, 80]} />)
+
+		const root = getSlot(container, 'slider-range')
+
+		const finger = holdPointer(root, { pointerType: 'touch', clientX: 10, clientY: 10 })
+
+		expect(touchMoveCanceled(root)).toBe(false)
+
+		finger.move({ clientX: 40, clientY: 12 })
+
+		expect(touchMoveCanceled(root)).toBe(true)
+
+		finger.release()
+	})
+
 	it('names the pair as a group, and describes each thumb', () => {
 		const { container } = renderUI(
 			<>

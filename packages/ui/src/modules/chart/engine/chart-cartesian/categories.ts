@@ -4,6 +4,7 @@
  * unit-testable in isolation.
  */
 
+import type { ChartLabelKind } from '../chart-label-fit'
 import { dateCategoryFormat, timeCategory } from '../chart-time'
 
 /** The category labels and their raw forms. @internal */
@@ -15,6 +16,13 @@ type ResolvedCategories = {
 	categories: string[]
 	/** The raw `String`-coerced values, which the click callback keys off. */
 	rawCategories: string[]
+	/**
+	 * The kind of the band labels: `'ordered'` on a time axis, or on a plain
+	 * axis whose every value is a date or a number, else `'names'`. A reader
+	 * can infer an ordered label between two others, so the axis can thin its
+	 * labels. An explicit `formatCategory` does not change it.
+	 */
+	kind: ChartLabelKind
 }
 
 /** The locale and the zone of the date labels, from `<LocaleProvider>`. @internal */
@@ -61,7 +69,12 @@ export function resolveCategories<T>(
 ): ResolvedCategories {
 	const rawValues = xKey ? data.map((datum) => datum[xKey]) : []
 
-	const categoryFormat = formatCategory ?? dateFormat(rawValues, timeAxis, dates, times)
+	// A time axis is dated by its type, so only a plain axis reads its values.
+	const plainDates = timeAxis
+		? null
+		: dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+
+	const categoryFormat = formatCategory ?? dateFormat(timeAxis, plainDates, dates, times)
 
 	const rawCategories = rawValues.map(String)
 
@@ -69,7 +82,37 @@ export function resolveCategories<T>(
 		// Without a formatter the labels *are* the raw categories; one pass, one array.
 		categories: categoryFormat ? rawValues.map(categoryFormat) : rawCategories,
 		rawCategories,
+		kind: timeAxis ? 'ordered' : labelKind(rawValues, plainDates),
 	}
+}
+
+/**
+ * The kind of the labels of a run of raw categories: `'ordered'` where every
+ * value is a date ({@link dateCategoryFormat}) or every value is a number
+ * ({@link numeric}), else `'names'`. A reader can infer an ordered label
+ * between two others, so an axis of ordered categories can thin its labels.
+ *
+ * @param dates - The date format of the values, where the caller has it.
+ * @internal
+ */
+export function labelKind(
+	values: unknown[],
+	dates: ((value: unknown) => string) | null = dateCategoryFormat(values),
+): ChartLabelKind {
+	return dates !== null || values.every(numeric) ? 'ordered' : 'names'
+}
+
+/**
+ * Whether a raw category is a number: a finite number, or a text that reads
+ * as one, as a year from a CSV file does. A date text reads as a date
+ * ({@link dateCategoryFormat}), so a number text reads as a number.
+ *
+ * @internal
+ */
+function numeric(value: unknown): boolean {
+	if (typeof value === 'number') return Number.isFinite(value)
+
+	return typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
 }
 
 /** The label of a date while the date text waits for hydration. @internal */
@@ -78,23 +121,21 @@ const blankLabel = () => ''
 /**
  * The default formatter of the date labels: the readout dates of a time axis
  * ({@link timeCategory}), or the numeric dates of a plain axis whose every value
- * is a date ({@link dateCategoryFormat}). It is {@link blankLabel} while `dates`
- * is `null`. `undefined` leaves a plain axis that is not a date axis its raw
- * labels.
+ * is a date (`plainDates`, from {@link dateCategoryFormat}). It is
+ * {@link blankLabel} while `dates` is `null`. `undefined` leaves a plain axis
+ * that is not a date axis its raw labels.
  *
  * @internal
  */
 function dateFormat(
-	rawValues: unknown[],
 	timeAxis: boolean,
+	plainDates: ((value: unknown) => string) | null,
 	dates: CategoryDates | null,
 	times: readonly (number | null)[],
 ): ((value: unknown) => string) | undefined {
 	if (timeAxis) return dates ? timeCategory(dates.locale, times, dates.timeZone) : blankLabel
 
-	const format = dateCategoryFormat(rawValues, undefined, dates?.locale, dates?.timeZone)
+	if (plainDates === null) return undefined
 
-	if (format === null) return undefined
-
-	return dates ? format : blankLabel
+	return dates ? plainDates : blankLabel
 }

@@ -4,14 +4,9 @@ import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-ro
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutBody, SidebarLayoutHeader } from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import {
-	AppearanceLanguageField,
-	AppearanceProvider,
-	AppearanceSettings,
-	AppearanceSidebarField,
-} from 'ui/providers/appearance'
+import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
 import { UIProvider } from 'ui/providers/ui'
 import { Flex } from 'ui/structure/flex'
@@ -24,11 +19,10 @@ import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { catalogs } from './catalogs.ts'
 import { NavigateContext, useDocumentLocale } from './context.ts'
-import { DirectionListbox } from './direction.tsx'
 import { LOCALES } from './language.ts'
 import { PageError } from './page-error.tsx'
-import { RailModeField } from './rail-mode-field.tsx'
 import { RouterLink } from './router-link.tsx'
+import { DocsSettings } from './settings.tsx'
 import { DocsSidebar } from './sidebar.tsx'
 import { SidebarToggle } from './sidebar-toggle.tsx'
 import { StaleBuildScript } from './stale-build.tsx'
@@ -36,10 +30,7 @@ import { useMatchedPage } from './use-matched-page.ts'
 import { useNavigationScroll } from './use-navigation-scroll.ts'
 
 /**
- * The document of each page. The appearance provider is here, so each
- * prerendered file has the preload of the latin face in its head. The
- * fallback for a path with no page renders no route, so a provider in a route
- * would leave that file with no preload. The root element has the
+ * The document of each page. The root element has the
  * language of the locale that the page renders in. The docs server writes the
  * stored settings of the reader on the root element of each page
  * (`scripts/docs/server.ts`), so its classes differ from the markup of React.
@@ -90,12 +81,7 @@ function warmShiki() {
 const ACTIONS = (
 	<>
 		<SearchIconButton />
-		<AppearanceSettings>
-			<DirectionListbox />
-			<AppearanceLanguageField />
-			<AppearanceSidebarField />
-			<RailModeField />
-		</AppearanceSettings>
+		<DocsSettings />
 	</>
 )
 
@@ -189,13 +175,13 @@ function Shell() {
 					scrollRef={scroller}
 					actions={ACTIONS}
 					sidebar={<DocsSidebar pages={pages} />}
-				>
-					<SidebarLayoutHeader>
+					header={
 						<Flex align="center" gap="md">
 							<SidebarToggle />
 							<Heading>{title}</Heading>
 						</Flex>
-					</SidebarLayoutHeader>
+					}
+				>
 					<SearchPaletteHost />
 					<SidebarLayoutBody>
 						<Stack gap="xl">

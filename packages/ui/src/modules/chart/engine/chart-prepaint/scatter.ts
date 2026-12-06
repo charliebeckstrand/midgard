@@ -57,6 +57,7 @@ function drawingKey(drawing: ScatterDrawing): string {
 		drawing.spark,
 		ticks(drawing.xTicks),
 		ticks(drawing.yTicks),
+		drawing.labels,
 		drawing.titles.map((title) => [title.text, title.rotate]),
 		drawing.xScale?.domain,
 		drawing.yScale?.domain,
@@ -71,7 +72,7 @@ function drawingKey(drawing: ScatterDrawing): string {
  * @internal
  */
 function chromeParts(drawing: ScatterDrawing): ScenePart[] {
-	const { plot, xScale, yScale, axes, grid } = drawing
+	const { plot, xScale, yScale, axes, labels, grid } = drawing
 
 	if (drawing.spark) return []
 
@@ -84,8 +85,10 @@ function chromeParts(drawing: ScatterDrawing): ScenePart[] {
 		...(grid.x && xScale
 			? drawing.xTicks.map((tick) => rulePart('grid', 'y', valueRule('horizontal', plot, tick.at)))
 			: []),
-		...(axes && yScale ? yAxisParts(plot, drawing.yTicks, place) : []),
-		...(axes && xScale ? xAxisParts(plot, drawing.xTicks, { ...place, line: true }) : []),
+		...(labels.y && yScale ? yAxisParts(plot, drawing.yTicks, place) : []),
+		...(axes && xScale
+			? xAxisParts(plot, labels.x ? drawing.xTicks : [], { ...place, line: true })
+			: []),
 		...(axes ? titleParts(drawing.titles) : []),
 	]
 }

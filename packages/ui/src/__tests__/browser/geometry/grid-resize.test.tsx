@@ -8,18 +8,15 @@ import { menuAction } from '../helpers/grid-header-menu'
 import { dragResize, pressResize, resizeHandle } from '../helpers/resize-handle'
 import { settledRect } from '../helpers/sample'
 
-// The handle and the header cell can differ by a hairline cell border, up to this much.
-const HANDLE_HEIGHT_SLACK = 2
-
 // The auto-fit around a seeded width can move it by less than this.
 const SEEDED_WIDTH_SLACK = 5
 
 /**
- * Column resizing against a real layout engine: the handle's header height, the
- * always-visible grip, and its trailing-edge alignment only resolve in a browser
- * (jsdom paints no layout, so its `getBoundingClientRect` is empty and computed
- * `opacity`/color never settle). Here the grid renders with real geometry, so the
- * header-anchored handle can be measured and a pointer drag begun on it.
+ * Column resizing against a real layout engine: the always-visible grip and its
+ * trailing-edge alignment only resolve in a browser (jsdom paints no layout, so its
+ * `getBoundingClientRect` is empty and computed `opacity`/color never settle). Here the
+ * grid renders with real geometry, so the header-anchored handle can be measured and a
+ * pointer drag begun on it.
  */
 describe('grid column resizing (real browser)', () => {
 	type Row = { id: number; name: string; age: number }
@@ -56,28 +53,6 @@ describe('grid column resizing (real browser)', () => {
 
 	const nameHeader = (root: HTMLElement) =>
 		present(root.querySelector('th[data-grid-col="name"]'), 'th[data-grid-col="name"]')
-
-	it('confines the resize handle to the header, not down the column', async () => {
-		const { container, separator } = setup()
-
-		const table = present(container.querySelector('table'), 'table')
-
-		// The handle tracks the header cell's height (the affordance lives in the
-		// header) within a hairline cell border.
-		await waitFor(() => {
-			const handleHeight = separator.getBoundingClientRect().height
-
-			const headerHeight = nameHeader(container).getBoundingClientRect().height
-
-			expect(handleHeight).toBeNear(headerHeight, HANDLE_HEIGHT_SLACK)
-		})
-
-		// And it stops well short of the full column: six rows make the table several
-		// times the header's height, so the edge is not grabbable down every row.
-		const tableHeight = table.getBoundingClientRect().height
-
-		expect(separator.getBoundingClientRect().height).toBeLessThan(tableHeight / 2)
-	})
 
 	it('shows a short grip at rest, centered in the header trailing edge', async () => {
 		const { container, separator } = setup()

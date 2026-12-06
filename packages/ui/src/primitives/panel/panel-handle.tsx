@@ -5,6 +5,7 @@ import type { Orientation } from '../../types/orientation'
 import { useIntl } from '../intl/context'
 import { defineMessages } from '../intl/intl-messages'
 import { Splitter } from '../splitter/splitter'
+import { holdTouchScroll } from '../touch/touch-axis-intent'
 
 const messages = defineMessages({
 	resize: {
@@ -65,6 +66,7 @@ export function PanelHandle({
 
 	return (
 		<Splitter
+			ref={holdTouchScroll}
 			data-slot={slot}
 			label={intl.formatMessage(messages.resize)}
 			orientation={orientation}

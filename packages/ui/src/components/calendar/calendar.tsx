@@ -234,6 +234,14 @@ export type CalendarProps = Omit<
 	 * @defaultValue false
 	 */
 	multiselectable?: boolean
+	/**
+	 * Whether the mark of the selected day moves: it travels to the next
+	 * selected day. Set `false` to paint it at its day with no motion. Under
+	 * reduced motion, it fades to the next item and does not travel.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 	/** The imperative handle: the month steps, the picker, and the footer keys (`CalendarHandle`). */
 	ref?: Ref<CalendarHandle>
 	/**
@@ -282,6 +290,11 @@ export type CalendarProps = Omit<
  * changes are announced to screen readers (WCAG 4.1.3). Exposes navigation and
  * picker control to a parent via the {@link CalendarHandle} `ref` for embedded
  * use (e.g. DatePicker).
+ *
+ * The selected day holds a `Mark`, which travels to the next selected day. A
+ * calendar that is `multiselectable` gives no mark, and a day that
+ * `getDayProps` gives a `variant`, a `color`, or a `className` keeps its own
+ * look.
  *
  * With no `active`, the day grid follows the WAI-ARIA APG date grid. An arrow
  * that leaves the month steps the month. That includes ArrowUp on the top row
@@ -349,6 +362,7 @@ export function Calendar({
 	footerRef,
 	listboxId,
 	multiselectable,
+	animate = true,
 	ref,
 	locale,
 	size,
@@ -581,6 +595,7 @@ export function Calendar({
 				labelledBy={field.labelledBy}
 				describedBy={field.describedBy}
 				multiselectable={multiselectable}
+				animate={animate}
 				disabled={resolvedDisabled}
 				readOnly={resolvedReadOnly}
 				validation={field.validation}

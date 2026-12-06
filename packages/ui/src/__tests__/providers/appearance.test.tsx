@@ -4,11 +4,13 @@ import { type ReactElement, use } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { writeCookie } from '../../core/cookie'
 import { readRootDensity, writeRootDensity } from '../../core/density'
+import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStoredChoice } from '../../hooks/use-stored-choice'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { useDensityStep } from '../../primitives/density'
 import { useReaderGlass } from '../../primitives/glass/context'
+import { MarkMotionContext } from '../../primitives/mark/context'
 import { MotionRoot } from '../../primitives/motion'
 import {
 	AppearanceLanguageField,
@@ -17,9 +19,10 @@ import {
 	AppearanceSidebarField,
 	useAppearance,
 } from '../../providers/appearance'
+import { FOCUS, MARK_MOTION } from '../../providers/appearance/appearance-storage'
 import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
-import { parseChoice, type StoredChoice } from '../../utilities/stored-choice'
+import { parseChoice, type StoredChoice, writeChoice } from '../../utilities/stored-choice'
 import {
 	act,
 	bySlot,
@@ -75,6 +78,7 @@ afterEach(() => {
 		'reduced-motion',
 		'sidebar-offcanvas',
 		'surfaces-glass',
+		...FOCUS_ROOT_CLASSES,
 	)
 
 	writeRootDensity(document.documentElement, 'md')
@@ -341,6 +345,44 @@ describe('AppearanceProvider', () => {
 		expect(document.documentElement).not.toHaveClass('surfaces-glass')
 	})
 
+	it('holds the Mark motion choice of the reader to the mark animate of the app', () => {
+		let read: () => string = () => ''
+
+		function MarkProbe() {
+			const store = use(MarkMotionContext)
+
+			read = store.get
+
+			return null
+		}
+
+		renderUI(
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
+				<MarkProbe />
+			</AppearanceProvider>,
+		)
+
+		expect(read()).toBe('reduced')
+
+		writeChoice(MARK_MOTION, 'none')
+
+		expect(read()).toBe('none')
+
+		cleanup()
+
+		renderUI(
+			<AppearanceProvider>
+				<MarkProbe />
+			</AppearanceProvider>,
+		)
+
+		expect(read()).toBe('none')
+
+		writeChoice(MARK_MOTION, 'default')
+
+		expect(read()).toBe('default')
+	})
+
 	it('throws when useAppearance has no provider', () => {
 		expect(() => renderUI(<Probe />)).toThrow(
 			'useAppearance must be used within <AppearanceProvider>',
@@ -427,10 +469,263 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toHaveTextContent('System')
 	})
 
-	it('shows the pickers with no segment when there are no tabs', async () => {
+	// The tabs have different heights. A docked `auto` panel stops at 85% of the
+	// screen and scrolls, while a `fit` panel grows to the top edge first.
+	it('grows to the top edge of the screen before its body scrolls', async () => {
+		const panel = getSlot(await openSettings(), 'dialog')
+
+		expect(panel).toHaveClass('max-h-full')
+
+		expect(panel).not.toHaveClass('max-h-[85%]')
+	})
+
+	it('shows the "UI" and "Mark" tabs when the app has no tabs', async () => {
 		const dialog = await openSettings()
 
-		expect(within(dialog).queryByRole('tablist')).toBeNull()
+		expect(
+			within(dialog)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['UI', 'Mark'])
+	})
+
+	it('picks the Mark motion on the "Mark" tab', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
+
+		expect(picker).toHaveTextContent('Default')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Reduced' }))
+
+		expect(localStorage.getItem('markMotion')).toBe('reduced')
+	})
+
+	it('picks the Focus on the "UI" tab, and marks the root with its class', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		expect(picker).toHaveTextContent('Default')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Halo' }))
+
+		expect(localStorage.getItem('focus')).toBe('halo')
+
+		expect(document.documentElement).toHaveClass('focus-halo')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Stone' }))
+
+		expect(document.documentElement).toHaveClass('focus-stone')
+
+		expect(document.documentElement).not.toHaveClass('focus-halo')
+	})
+
+	it('gives the focus of the app to a reader with the Focus choice "Default"', () => {
+		writeChoice(FOCUS, 'default')
+
+		const { rerender } = renderUI(
+			<AppearanceProvider focus="rose">
+				<span />
+			</AppearanceProvider>,
+		)
+
+		expect(document.documentElement).toHaveClass('focus-rose')
+
+		writeChoice(FOCUS, 'halo')
+
+		expect(document.documentElement).toHaveClass('focus-halo')
+
+		expect(document.documentElement).not.toHaveClass('focus-rose')
+
+		writeChoice(FOCUS, 'default')
+
+		rerender(
+			<AppearanceProvider>
+				<span />
+			</AppearanceProvider>,
+		)
+
+		for (const name of [...document.documentElement.classList])
+			expect(name.startsWith('focus-')).toBe(false)
+	})
+
+	it('offers the built-in Focus looks, each with a swatch', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		await user.click(await within(dialog).findByRole('combobox', { name: 'Focus' }))
+
+		const options = screen.getAllByRole('option')
+
+		expect(options.map((option) => option.textContent)).toEqual([
+			'Default',
+			'Halo',
+			'Emerald',
+			'Violet',
+			'Rose',
+			'Stone',
+		])
+
+		for (const option of options)
+			expect(option.querySelector('[data-slot="swatch"]')).not.toBeNull()
+	})
+
+	it('paints the focus ring in a CSS color of the app for the choice "Default"', () => {
+		writeChoice(FOCUS, 'default')
+
+		const root = document.documentElement
+
+		const { unmount } = renderUI(
+			<AppearanceProvider focus="#e11d48">
+				<span />
+			</AppearanceProvider>,
+		)
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('#e11d48')
+
+		expect(root.style.getPropertyValue('--focus-500')).toBe('#e11d48')
+
+		writeChoice(FOCUS, 'violet')
+
+		expect(root).toHaveClass('focus-violet')
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('')
+
+		writeChoice(FOCUS, 'default')
+
+		unmount()
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('')
+	})
+
+	it('offers "Default" and the presets of the app only', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider
+				focus={{
+					color: 'stone',
+					presets: [
+						'halo',
+						{ name: 'Rose', color: 'red' },
+						{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
+						// Each name names one preset, so these do not count.
+						{ name: 'default', color: 'blue' },
+						{ name: 'Rose', color: 'blue' },
+					],
+				}}
+			>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+			user,
+		)
+
+		const root = document.documentElement
+
+		expect(root).toHaveClass('focus-stone')
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		await user.click(picker)
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Default',
+			'Halo',
+			'Rose',
+			'Brand',
+		])
+
+		await user.click(screen.getByRole('option', { name: 'Brand' }))
+
+		expect(localStorage.getItem('focus')).toBe('Brand')
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('oklch(0.6 0.2 300)')
+
+		expect(root).not.toHaveClass('focus-stone')
+
+		// A preset of the app can take the name of a built-in preset, and it
+		// keeps the color that the app gives.
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Rose' }))
+
+		expect(root.style.getPropertyValue('--focus-600')).toBe('red')
+
+		expect(root).not.toHaveClass('focus-rose')
+	})
+
+	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
+		localStorage.setItem('focus', 'halo')
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain('focus=halo')
+	})
+
+	it('offers only the Mark motion that the app allows', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+			user,
+		)
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
+
+		expect(picker).toHaveTextContent('Reduced')
+
+		await user.click(picker)
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Reduced',
+			'None',
+		])
+	})
+
+	it('shows no tabs when the app allows one Mark motion and has no tabs', async () => {
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'none' }}>
+				<AppearanceSettings />
+			</AppearanceProvider>,
+		)
+
+		await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument()
+
+		expect(within(dialog).queryByRole('combobox', { name: 'Animate' })).not.toBeInTheDocument()
+	})
+
+	it('shows no "Mark" tab when the app allows one Mark motion', async () => {
+		const dialog = await openSettings(
+			<AppearanceProvider mark={{ animate: 'none' }}>
+				<AppearanceSettings tabs={[{ label: 'Game', children: <p>Game fields</p> }]} />
+			</AppearanceProvider>,
+		)
+
+		expect(
+			within(dialog)
+				.getAllByRole('tab')
+				.map((tab) => tab.textContent),
+		).toEqual(['UI', 'Game'])
 	})
 
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
@@ -500,7 +795,7 @@ describe('AppearanceSettings', () => {
 
 		const labels = Array.from(dialog.querySelectorAll('label, p'), (node) => node.textContent)
 
-		expect(labels).toEqual(['Appearance', 'Surfaces', 'Density', 'Motion', 'More fields'])
+		expect(labels).toEqual(['Appearance', 'Surfaces', 'Density', 'Motion', 'Focus', 'More fields'])
 	})
 
 	it('picks the sidebar mode inside a sidebar layout, and shows its key', async () => {
@@ -546,6 +841,37 @@ describe('AppearanceSettings', () => {
 		expect(localStorage.getItem('sidebar')).toBe('offcanvas')
 
 		expect(document.documentElement).toHaveClass('sidebar-offcanvas')
+	})
+
+	it('puts the sidebar picker in a tab of the app, with the label of the app', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<AppearanceProvider>
+				<SidebarLayout
+					sidebar={<div>side</div>}
+					actions={
+						<AppearanceSettings
+							tabs={[{ label: 'Sidebar', children: <AppearanceSidebarField label="Variant" /> }]}
+						/>
+					}
+				>
+					body
+				</SidebarLayout>
+			</AppearanceProvider>,
+		)
+
+		await user.click(screen.getAllByRole('button', { name: 'Settings' })[0] as HTMLElement)
+
+		const dialog = await screen.findByRole('dialog', { name: 'Settings' })
+
+		await user.click(within(dialog).getByRole('tab', { name: 'Sidebar' }))
+
+		const picker = await within(dialog).findByRole('combobox', { name: 'Variant' })
+
+		expect(picker).toHaveTextContent('Locked')
+
+		expect(within(dialog).queryByRole('combobox', { name: 'Sidebar' })).toBeNull()
 	})
 
 	it('renders the fields of children only while the dialog is open', async () => {
@@ -705,7 +1031,7 @@ describe('AppearanceProvider at hydration', () => {
 
 	it('gives the defaults to the hydration render, and renders only the readers of a choice after it', () => {
 		const element = (renders: string[], still: string[]) => (
-			<AppearanceProvider font={false}>
+			<AppearanceProvider>
 				<RenderProbe renders={renders} />
 				<StillProbe renders={still} />
 			</AppearanceProvider>
@@ -737,7 +1063,7 @@ describe('AppearanceProvider at hydration', () => {
 
 	it('gives the fallback mode to the inline panel of the sidebar until hydration ends', () => {
 		const element = (
-			<AppearanceProvider font={false}>
+			<AppearanceProvider>
 				<SidebarLayout sidebar={<nav>Pages</nav>}>Main</SidebarLayout>
 			</AppearanceProvider>
 		)

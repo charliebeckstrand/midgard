@@ -3,10 +3,10 @@
 import { type MouseEvent, type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useInitialTarget } from '../../hooks/use-initial-target'
-import { useActiveIndicator } from '../../primitives/active-indicator/use-active-indicator'
 import type { CurrentPathMatch } from '../../primitives/current/context'
 import { useCurrentItem } from '../../primitives/current/use-current'
 import { useCurrentPathMatch } from '../../primitives/current/use-current-path'
+import { useMarkPress } from '../../primitives/mark/use-mark-press'
 import { useOffcanvasClose } from '../../primitives/offcanvas/use-offcanvas-close'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -22,7 +22,7 @@ export type NavItemProps = {
 	icon?: ReactElement
 	/**
 	 * Marks the item as current: the item takes `aria-current` and shows the
-	 * active indicator. Omit it to let an item with a `value` read the state from
+	 * mark of the current item. Omit it to let an item with a `value` read the state from
 	 * the enclosing selection, or an item with an `href` read it from the
 	 * `pathname` of `UIProvider`.
 	 *
@@ -85,7 +85,7 @@ type NavItemOptions = {
  *
  * @returns The scroll-target `ref`, resolved `current`, whether the item is the
  * initial scroll target, the `aria-current`
- * token (`'page'` on a link, `'true'` on a button), the active indicator
+ * token (`'page'` on a link, `'true'` on a button), the mark
  * handle, and the composed `handleClick`.
  *
  * @internal
@@ -100,7 +100,7 @@ export function useNavItem({
 }: NavItemOptions) {
 	const ref = useRef<HTMLSpanElement>(null)
 
-	const indicator = useActiveIndicator()
+	const indicator = useMarkPress()
 	const closeOffcanvas = useOffcanvasClose()
 	// The item reads its own value, so a change renders only the item that stops
 	// being current and the item that becomes current.

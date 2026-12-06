@@ -46,12 +46,21 @@ describe('Reveal crossfade (real Motion)', () => {
 		})
 	})
 
+	// The content layer stays in the layout in each state, so it, not the
+	// fallback, holds the block size of the cell. The swap then causes no
+	// layout shift.
 	it('fades the fallback back in after a reveal from loading', async () => {
 		const { rerender } = renderUI(reveal(false))
+
+		expect(getComputedStyle(getLayer('p')).display).not.toBe('none')
+
+		expect(getComputedStyle(getLayer('c')).display).not.toBe('none')
 
 		rerender(reveal(true))
 
 		await waitFor(() => expect(getComputedStyle(getLayer('p')).display).toBe('none'))
+
+		expect(getComputedStyle(getLayer('c')).display).not.toBe('none')
 
 		rerender(reveal(false))
 

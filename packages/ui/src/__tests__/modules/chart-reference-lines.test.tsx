@@ -2024,3 +2024,49 @@ describe('reference lines that the legend names', () => {
 		expect(bySlot(container, 'chart-reference-list')?.textContent).toBe('Target: 55')
 	})
 })
+
+describe('reference value on an axis with no tick labels', () => {
+	/** A short horizontal chart: the category names take the labels, and the value axis draws none. */
+	const short: BarOptions = {
+		orientation: 'horizontal',
+		width: 300,
+		height: 100,
+		axes: { priority: 'x' },
+	}
+
+	it('shows the value of an unlabeled rule where its axis draws no tick labels', () => {
+		const { container } = bar({ ...short, reference: [{ value: 55 }] })
+
+		expect(bySlot(container, 'chart-reference-label')?.textContent).toBe('55')
+	})
+
+	it('shows the value alone for a labeled rule, not its label', () => {
+		const { container } = bar({ ...short, reference: [{ value: 55, label: 'Target' }] })
+
+		expect(bySlot(container, 'chart-reference-label')?.textContent).toBe('55')
+	})
+
+	it('keeps the hover of the rule, which reads its label', () => {
+		const { container } = bar({ ...short, reference: [{ value: 55, label: 'Target' }] })
+
+		pointRule(container, 0)
+
+		expect(getSlot(container, 'chart-marks').getAttribute('class')).toContain(CHART_RECEDE)
+	})
+
+	it('shows no value where the value axis draws its tick labels', () => {
+		const { container } = bar({ reference: [{ value: 55 }] })
+
+		expect(bySlot(container, 'chart-reference-label')).toBeNull()
+	})
+
+	it('shows no value for a rule that the legend names', () => {
+		const { container } = bar({ ...short, reference: [{ value: 55, legend: true }], legend: true })
+
+		expect(allBySlot(container, 'chart-legend-reference').map((el) => el.textContent)).toEqual([
+			'55',
+		])
+
+		expect(bySlot(container, 'chart-reference-label')).toBeNull()
+	})
+})

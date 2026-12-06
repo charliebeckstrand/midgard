@@ -178,7 +178,7 @@ describe('Chart hover renders', () => {
 
 		// The entry lands on the revenue bar of Q3. That crossing changes the
 		// pointed mark, which the frame owns, so it can render the frame once.
-		fireEvent.pointerMove(hit, { clientX: 280, clientY: 100 })
+		fireEvent.pointerMove(hit, { clientX: 282, clientY: 100 })
 
 		expectLive('header', 'pointer')
 
@@ -186,7 +186,7 @@ describe('Chart hover renders', () => {
 
 		// 50 moves that stay on the same bar. Each one moves the tooltip.
 		for (let step = 0; step < 50; step += 1) {
-			fireEvent.pointerMove(hit, { clientX: 276 + (step % 9), clientY: 96 + (step % 7) })
+			fireEvent.pointerMove(hit, { clientX: 278 + (step % 9), clientY: 96 + (step % 7) })
 		}
 
 		expect(bySlot(container, 'tooltip-content')?.textContent).toContain('Q3')

@@ -41,6 +41,8 @@ const EMPTY_PATH: readonly string[] = []
  *
  * Pointer: a click anywhere on a row except its checkbox goes to the row's
  * label. A click on the open row closes it and the columns after it.
+ * The open row of each column holds a `Mark`, which travels to the next row
+ * that opens in that column.
  *
  * When the picker itself is narrower than `minColumnWidth` per level, one
  * column shows at a time: a row that opens moves the view to the next column, and a back
@@ -73,6 +75,7 @@ export function ColumnPicker<T>({
 	virtualizeAbove = 50,
 	headingLevel = 3,
 	minColumnWidth = 176,
+	animate = true,
 	className,
 	ref,
 	onBlur,
@@ -136,6 +139,7 @@ export function ColumnPicker<T>({
 		rowHeight: rowPitch,
 		virtualizeAbove,
 		headingLevel,
+		animate,
 	}
 
 	const columns = resolveColumns({
@@ -175,15 +179,8 @@ export function ColumnPicker<T>({
 		setFocusLevel(null)
 	}
 
+	// The back button and ArrowLeft: show and focus the previous column.
 	const back = (level: number) => {
-		setNarrowLevel(level - 1)
-
-		setFocusLevel(level - 1)
-	}
-
-	const focusPrevious = (level: number) => {
-		if (!wide) return back(level)
-
 		setNarrowLevel(level - 1)
 
 		setFocusLevel(level - 1)
@@ -224,7 +221,7 @@ export function ColumnPicker<T>({
 				onClose={wide ? close : undefined}
 				onBack={!wide && level > 0 ? () => back(level) : undefined}
 				backLabel={previous?.label}
-				onFocusPrevious={level > 0 ? () => focusPrevious(level) : undefined}
+				onFocusPrevious={level > 0 ? () => back(level) : undefined}
 				wantsFocus={focusLevel === level}
 				onFocusHandled={() => setFocusLevel(null)}
 			/>

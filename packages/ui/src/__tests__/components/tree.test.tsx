@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Tree, TreeItem, TreeSkeleton } from '../../components/tree'
-import { narabi } from '../../recipes/kiso'
+import { hannou, iro, narabi } from '../../recipes/kiso'
 import { act, ariaTarget, bySlot, getSlot, present, renderUI, screen } from '../helpers'
 import { axe } from '../helpers/axe'
 
@@ -211,6 +211,57 @@ describe('Tree', () => {
 		await Promise.resolve()
 
 		expect(tabStops()).toEqual([item('src')])
+	})
+
+	it('gives the Tab stop to the branch when a caller closes a branch of a still tree', async () => {
+		// With `animate` off, the group leaves in the commit that closes it.
+		const files = (open: boolean) => (
+			<Tree aria-label="Files" animate={false}>
+				<TreeItem label="README" />
+				<TreeItem label="src" open={open}>
+					<TreeItem label="a.ts" />
+				</TreeItem>
+			</Tree>
+		)
+
+		const { container, rerender } = renderUI(files(true))
+
+		const tabStops = () => treeItems(container).filter((row) => row.tabIndex === 0)
+
+		act(() => screen.getByRole('treeitem', { name: 'a.ts' }).focus())
+
+		screen.getByRole('treeitem', { name: 'a.ts' }).blur()
+
+		rerender(files(false))
+
+		// Let the roving MutationObserver run.
+		await Promise.resolve()
+
+		expect(screen.queryByRole('treeitem', { name: 'a.ts' })).toBeNull()
+
+		expect(tabStops()).toEqual([screen.getByRole('treeitem', { name: 'src' })])
+	})
+
+	it('keeps the open state of a nested branch when animate changes', () => {
+		const files = (animate: boolean) => (
+			<Tree aria-label="Files" animate={animate}>
+				<TreeItem label="src" defaultOpen>
+					<TreeItem label="lib">
+						<TreeItem label="a.ts" />
+					</TreeItem>
+				</TreeItem>
+			</Tree>
+		)
+
+		const { rerender } = renderUI(files(true))
+
+		fireEvent.click(screen.getByText('lib'))
+
+		expect(screen.getByRole('treeitem', { name: 'lib' })).toBeExpanded()
+
+		rerender(files(false))
+
+		expect(screen.getByRole('treeitem', { name: 'lib' })).toBeExpanded()
 	})
 
 	// A disabled row has no tabindex, so it takes no focus. A demoted row takes `-1`.
@@ -702,6 +753,8 @@ describe('TreeItem', () => {
 		expect(row).toBeInTheDocument()
 
 		expect(row).toHaveAttribute('aria-current', 'true')
+
+		expect(bySlot(row, 'mark')).toBeInTheDocument()
 	})
 
 	it('omits aria-current on a non-current TreeItem', () => {
@@ -712,6 +765,8 @@ describe('TreeItem', () => {
 		)
 
 		expect(bySlot(container, 'tree-item-content')).not.toHaveAttribute('aria-current')
+
+		expect(bySlot(container, 'mark')).toBeNull()
 	})
 
 	it('passes a custom className through to the row content', () => {
@@ -724,6 +779,76 @@ describe('TreeItem', () => {
 		const row = getSlot(container, 'tree-item-content')
 
 		expect(row.className).toContain('my-row')
+	})
+
+	// Only a row that acts on a click takes the hover wash and shows the pointer. The
+	// render decides it, so the first paint is final.
+	it.each([
+		[
+			'a branch',
+			<TreeItem key="r" label="Row">
+				<TreeItem label="Child" />
+			</TreeItem>,
+		],
+		['a checkable leaf', <TreeItem key="r" label="Row" defaultChecked={false} />],
+		['a leaf with onAction', <TreeItem key="r" label="Row" onAction={() => {}} />],
+	])('gives %s the hover and the pointer', (_, item) => {
+		const { container } = renderUI(<Tree aria-label="Files">{item}</Tree>)
+
+		expect(getSlot(container, 'tree-item-content')).toHaveClass(
+			'cursor-pointer',
+			'hover:not-disabled:not-data-disabled:text-zinc-950',
+			...hannou.tint.hoverEnabled,
+		)
+	})
+
+	it('leaves a row that does nothing on a click without the hover and the pointer', () => {
+		const { container } = renderUI(
+			<Tree aria-label="Files">
+				<TreeItem label="Leaf" prefix={<span>•</span>} />
+			</Tree>,
+		)
+
+		const row = getSlot(container, 'tree-item-content')
+
+		expect(row).not.toHaveClass('cursor-pointer')
+
+		expect(row.className).not.toMatch(/(^|\s|:)hover:/)
+	})
+
+	// Only the row of a closed branch is muted. A leaf and an open branch have the
+	// strong ink, and a branch takes the strong ink when it opens.
+	it('mutes only the row of a closed branch', () => {
+		renderUI(
+			<Tree aria-label="Animals">
+				<TreeItem label="Mammals" defaultOpen>
+					<TreeItem label="Dog" />
+				</TreeItem>
+				<TreeItem label="Birds">
+					<TreeItem label="Owl" />
+				</TreeItem>
+			</Tree>,
+		)
+
+		const row = (name: string) => screen.getByRole('treeitem', { name })
+
+		expect(row('Birds')).toHaveClass(...iro.text.muted)
+
+		// `not.toHaveClass` with two names passes when one of them is missing, so
+		// each muted class is checked alone.
+		const expectStrong = (name: string) => {
+			expect(row(name)).toHaveClass(...iro.text.default)
+
+			for (const muted of iro.text.muted) expect(row(name)).not.toHaveClass(muted)
+		}
+
+		expectStrong('Mammals')
+
+		expectStrong('Dog')
+
+		fireEvent.click(row('Birds'))
+
+		expectStrong('Birds')
 	})
 
 	it('honors controlled open=true and ignores defaultOpen', () => {

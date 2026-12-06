@@ -43,7 +43,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 ## Responsive
 
 The values and helpers of a `Responsive<T>` prop (CONVENTIONS §5.9).
-Import them from `utilities/responsive`.
+Import them from `utilities/responsive`, unless a row names another file.
 
 | Export | Summary |
 |---|---|
@@ -58,6 +58,7 @@ Import them from `utilities/responsive`.
 | `mapResponsive` | Maps each value of a responsive prop through a function, and keeps the breakpoint of each. |
 | `resolveVariant` | The classes of a responsive variant axis of a recipe, with the prefix of each breakpoint. |
 | `Breakpoint`, `MinBreakpoint`, `Responsive`, `SizeClass`, `SizeClassMap`, `Adaptive` *(types)* | The shapes of the values above. |
+| `OFFCANVAS_LAYOUT`, `OffcanvasLayout` | The default `layout` of an offcanvas panel, which `SidebarLayout` and `DashboardLayout` take, and its values. Import them from `utilities/offcanvas-layout`. |
 
 ## Color & accessibility
 
@@ -173,6 +174,8 @@ The DOM order of the portals cannot tell.
 | `requestIdle` | Calls a callback in idle time. A browser with no `requestIdleCallback`, such as Safari, calls it after a fallback delay, with no deadline. Import it from `utilities/idle`. |
 | `cancelIdle` | Cancels a callback that `requestIdle` scheduled. |
 | `lastInput` | The last input on the page: the `pointerType` of the last press, `keyboard` for a key press, or `null` before the first input. Import it from `utilities/last-input`. |
+| `lastInputEvent` | The event of the last input: a press, a key, or a click that is not the click of the press. `held` is true while its press is down. `repeat` is true for a repeat of a held key. `null` before the first input and after a scroll of the wheel. Import it from `utilities/last-input`. |
+| `lastKeyTarget` | The element that had the focus at the key of the last input. A click that a handler of the key gives keeps it, and a press or another click clears it. Import it from `utilities/last-input`. |
 
 ## Tab order
 
@@ -225,14 +228,14 @@ The DOM order of the portals cannot tell.
 | `scrollWithin` | Scrolls a node into view in its nearest scrollable ancestor, and leaves each outer scroller as it is. Import it from `utilities/scroll-within`. |
 | `ScrollWithinOptions` *(type)* | Options for `scrollWithin`: `behavior`, `block`, and `inline`, as in `scrollIntoView`. |
 | `scrollNodeWithin` | Scrolls a node into view in a scroller that the caller gives, and leaves each outer scroller as it is. An axis that the caller does not give keeps its scroll position. Import it from `utilities/scroll-within`. |
-| `markStickyBar` | Writes or removes the mark of a bar that sticks to the top of its scroller. `useStickyBars` writes it on each bar that sticks at the current width. |
+| `markStickyBar` | Writes or removes the mark of a bar that sticks to the top of its scroller. `useLayoutBars` writes it on each bar that sticks at the current width. |
 | `isUnderStickyBar` | Whether a sticky bar covers all of the box of an anchor. A floating panel hides while its reference is under such a bar. Import the two from `utilities/sticky-cover`. |
 | `anchorFollowsTransforms` | Whether the browser puts an anchored box at the transformed box of its anchor. A probe reads it one time for each document. Call it only in a browser that supports anchor positioning. |
 | `inTransformedSubtree` | Whether an element or one of its ancestors in the flattened tree has a transform. Import the two from `utilities/anchor-transforms`. |
 | `forceStyleFlush` | Makes the browser compute styles and layout now, so a CSS transition has a style to start from. It is a call, not a bare `offsetHeight` read, which the React Compiler removes. |
 | `whenLanded` | Calls a function when the transitions of a property under a layer have landed, and returns the cancel. Import it from `utilities/transition-landed`. |
-| `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `latin` subset. |
-| `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`. Import it from `utilities/text-extent`. |
+| `textExtent` | The advance and the drawn width of a line of text in a face of the font of ui, from the table that `pnpm fonts` writes. It needs no DOM, so the server and the browser agree. It gives `null` for text outside the `basic` and `latin` subsets, or with a mark that does not compose. |
+| `TextFace` *(type)* | A face of the table: a size and a weight, such as `xs-semibold`, with tabular figures unless the name says `proportional`. Import it from `utilities/text-extent`. |
 
 ## Keyboard navigation
 
@@ -259,12 +262,14 @@ The DOM order of the portals cannot tell.
 | `moveItem` | Returns a copy of `items` with the item at `from` moved to index `to`. No mutation. |
 | `toggleListItem` | Returns a copy of `list` with `item` toggled: removed if present, else added at the end. No mutation. |
 | `isRecord` | Whether a value is a plain object, which JSON gives for `{}`. A parse of untrusted JSON reads it before it reads a key. Import it from `utilities/is-record`. |
+| `isPlainObject` | Whether a value is a plain object, with the prototype `Object.prototype` or `null`. A list, a date, and a class instance are not. Import it from `utilities/is-record`. |
 | `resolveOption` | Reads a feature prop of the form `boolean \| <Owner><Feature>Options` (CONVENTIONS §4.9): the merged options, or `null` when the feature is off. Import it from `utilities/resolve-option`. |
 | `isThenable` | Whether a value is a promise, by the thenable rule of Promises/A+: an object or a function with a `then` method. React reads a promise by the same rule. Import it from `utilities/is-thenable`. |
 | `sameElements` | Whether two lists hold the same items in the same order, by reference. `undefined` matches only `undefined`. |
 | `sameMembers` | Whether two sets hold the same members, in any order. |
 | `sameOptionalMembers` | Whether two sets that can be absent hold the same members. Two absent sets are the same, and an absent set differs from each set. |
 | `sameFields` | Whether two plain objects hold the same own fields, each the same by reference. A field set to `undefined` and a field that is absent differ. |
+| `sameShallow` | Whether two values are the same one level deep, by `Object.is`. It compares the items of two lists and the own fields of two plain objects. |
 | `sameFieldElements` | Whether two lists hold plain objects with the same fields in the same order, each field the same by reference. A new list literal with the same entries matches. `undefined` matches only `undefined`. |
 | `keyByOccurrence` | Pairs each string with a React-key-safe id that is unique for any input, keying repeats by occurrence index. |
 | `rangeKeys` | Builds `count` stable `${prefix}-${index}` keys for fixed-length placeholder loops (skeletons). |

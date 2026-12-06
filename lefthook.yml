@@ -3,8 +3,13 @@
 # ran those files twice: 261 files for one helper edit.
 pre-commit:
   jobs:
+    # The job corrects the format of each staged file and applies the safe lint
+    # fixes. `stage_fixed` stages the changes again. A session in a project
+    # thread runs no hook of `.claude/settings.json`, so this job formats its
+    # edits. `pre-commit-format-boundary.test.ts` holds the two flags.
     - name: biome check
-      run: pnpm biome check --staged --no-errors-on-unmatched
+      run: pnpm biome check --staged --write --no-errors-on-unmatched --error-on-warnings
+      stage_fixed: true
 
     # Biome reads no Markdown, so a merge can leave a conflict marker in a doc.
     # `--check` also finds whitespace errors, but some vendored files, such as
@@ -15,12 +20,15 @@ pre-commit:
 
 pre-push:
   jobs:
-    # `pnpm check` runs Biome and Knip on the repository, then check-types,
-    # test:changed, and test:workspace when the branch changes a file in the
+    # `pnpm check` runs lint (Biome), knip, check-types, test:changed,
+    # test:boundary, and test:workspace when the branch changes a file in the
     # inputs of the task against origin/main (`affectedUsingTaskInputs` in
     # turbo.json). Thus a change to a root file such as CLAUDE.md runs
-    # test:workspace. Turbo caches each task, so a push after `pnpm check`
-    # with no edit replays the results. CI runs the full gate and gates merges.
+    # test:workspace. Only test:boundary of ui and test:workspace of shared
+    # read Markdown, so the inputs of each other task leave it out. Thus a
+    # change to Markdown alone runs no Biome and no Knip. Turbo caches each
+    # task, so a push after `pnpm check` with no edit replays the results. CI
+    # runs the full gate and gates merges.
     - name: check
       run: pnpm check
 

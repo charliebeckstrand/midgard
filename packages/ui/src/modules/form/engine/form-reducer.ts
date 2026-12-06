@@ -3,27 +3,30 @@ import { runValidators } from './form-validate'
 import type { Errors, FormAction, FormState, Validators } from './types'
 
 /**
- * Applies the `set-touched` action: marks the field touched, then validates
- * that one field unless `validateOn` is `'submit'`.
+ * Applies the `set-touched` action: marks the named fields touched, then
+ * validates each field that it marks unless `validateOn` is `'submit'`. A field
+ * that is already touched keeps its result.
  *
  * @internal
  */
-function touchField<T extends Record<string, unknown>>(
+function touchFields<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: Extract<FormAction<T>, { type: 'set-touched' }>,
 ): FormState<T> {
-	if (state.touched[action.name]) return state
+	const names = action.names.filter((name) => !state.touched[name])
 
-	const nextTouched = { ...state.touched, [action.name]: true }
+	if (names.length === 0) return state
+
+	const nextTouched = { ...state.touched }
+
+	for (const name of names) nextTouched[name] = true
 
 	// The `fields` argument below forces the run, so guard the submit mode here.
 	if (action.validateOn === 'submit') {
 		return { ...state, touched: nextTouched }
 	}
 
-	const errors = runValidators(action.validate, state.values, nextTouched, action.validateOn, [
-		action.name,
-	])
+	const errors = runValidators(action.validate, state.values, nextTouched, action.validateOn, names)
 
 	return {
 		...state,
@@ -119,21 +122,29 @@ function setFieldValue<T extends Record<string, unknown>>(
 /**
  * Applies the `set-errors-external` action: merges the errors, and marks each
  * field with an issue touched and external. A field that the action clears
- * leaves `external`.
+ * leaves `external`. A cleared field that has no entry in `errors` gets no
+ * entry. Thus the `'change'` mode does not validate a field that the user did
+ * not use ({@link changeValidationFields}).
  *
  * @internal
  */
 function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T> {
-	const nextErrors = { ...state.errors, ...errors }
+	const nextErrors = { ...state.errors }
 	const nextTouched = { ...state.touched }
 	const nextExternal = { ...state.external }
 
 	for (const key in errors) {
 		if (hasFormIssues(errors[key])) {
+			nextErrors[key] = errors[key]
+
 			nextTouched[key] = true
 
 			nextExternal[key] = true
-		} else delete nextExternal[key]
+		} else {
+			if (Object.hasOwn(nextErrors, key)) nextErrors[key] = errors[key]
+
+			delete nextExternal[key]
+		}
 	}
 
 	return { ...state, errors: nextErrors, touched: nextTouched, external: nextExternal }
@@ -148,7 +159,7 @@ export function formReducer<T extends Record<string, unknown>>(
 		case 'set-value':
 			return setFieldValue(state, action)
 		case 'set-touched':
-			return touchField(state, action)
+			return touchFields(state, action)
 		case 'set-errors-external':
 			return setExternalErrors(state, action.errors)
 		case 'set-form-error':

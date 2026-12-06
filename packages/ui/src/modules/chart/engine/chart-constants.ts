@@ -1,7 +1,8 @@
 /**
  * The most ticks that a value axis aims for. The height of the plot box can
- * lower the count. The tick step snaps to 1, 2, or 5 times a power of ten, so
- * the count does not follow the density step.
+ * lower the count. The domain steps at this target, at 1, 2, or 5 times a
+ * power of ten, so the count does not follow the density step. A lower count
+ * keeps every `n`th tick of that step and does not move the domain.
  *
  * @internal
  */
@@ -52,7 +53,7 @@ export const TICK_CHAR_WIDTH = 8.5
 /**
  * Estimated glyph advance of a proportional category label's character, for the
  * y-gutter estimate when band labels (not tabular value ticks) line it (the
- * heatmap's rows). It is the fallback before the labels are measured. Wider than {@link TICK_CHAR_WIDTH}. Category labels are
+ * rows of a heatmap or the bands of a horizontal chart). It is the fallback before the labels are measured. Wider than {@link TICK_CHAR_WIDTH}. Category labels are
  * proportionally set and often capital-initial. A tabular-digit width therefore
  * under-reserves the gutter. The widest label, a leading `M` or `W`, crosses the
  * frame's left edge and clips.
@@ -85,6 +86,23 @@ export const GUTTER_MAX = 96
  */
 export const GUTTER_LABEL_ROOM = GUTTER_MAX - GUTTER_GAP
 
+/**
+ * The share of the frame width that a gutter of name labels can take, at most
+ * {@link GUTTER_MAX}. Thus one long name cannot take the plot of a narrow chart.
+ *
+ * @internal
+ */
+export const GUTTER_SHARE = 1 / 3
+
+/**
+ * The fewest characters, less the spaces, that a name label keeps when it is
+ * cut. A shorter cut is a stub that a reader cannot use, so the axis shows no
+ * labels.
+ *
+ * @internal
+ */
+export const LEGIBLE_CHARS = 5
+
 /** Height reserved under the plot for the x tick labels. @internal */
 export const X_AXIS_HEIGHT = 24
 
@@ -99,25 +117,6 @@ export const X_AXIS_HEIGHT = 24
 export const BAND_EDGE_PAD = 16
 
 /**
- * Degrees a category label tilts under `'rotate'` ({@link ChartCategoryAxis.tickLayout}),
- * once it would otherwise be thinned. It is negative, so the label reads rising
- * left to right, its near end tucked under the tick.
- *
- * @internal
- */
-export const TICK_ROTATION_ANGLE = -35
-
-/**
- * Height reserved under the plot for a tilted run of category labels, in place
- * of {@link X_AXIS_HEIGHT}. It is flat like that one, and not sized off label
- * content. A label long enough to need thinning already runs well past what any
- * one gutter estimate would cleanly bound.
- *
- * @internal
- */
-export const TICK_ROTATION_HEIGHT = 56
-
-/**
  * Vertical footprint of one `text-sm` category label stacked in a horizontal
  * chart's left axis. It is the label's line box, for thinning band labels by
  * column room the way {@link TICK_CHAR_WIDTH} thins them by row room.
@@ -125,15 +124,6 @@ export const TICK_ROTATION_HEIGHT = 56
  * @internal
  */
 export const BAND_LABEL_HEIGHT = 16
-
-/**
- * The most lines a category label takes under `'wrap'`
- * ({@link ChartCategoryAxis.tickLayout}). A longer label ends its last line
- * with an ellipsis.
- *
- * @internal
- */
-export const TICK_WRAP_LINES = 3
 
 /**
  * Air above the plot so the top tick label and markers stay inside the frame.
@@ -146,7 +136,8 @@ export const PLOT_TOP_PAD = 9
 
 /**
  * Air below the plot for the floor value-tick label's lower half, when the band
- * axis is dropped. A short frame keeps its value gutter but sheds its band row.
+ * axis is dropped. A chart that gives its labels to the value axis keeps its
+ * value gutter but sheds its band row.
  * It is the mirror of {@link PLOT_TOP_PAD} for the ceiling tick. The zero label
  * therefore clears the frame edge, instead of clipping where
  * {@link X_AXIS_HEIGHT} would otherwise have covered it.

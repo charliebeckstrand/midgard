@@ -140,8 +140,8 @@ const content = [
 
 // The padding follows the nearest density scope. A header with `stickyHeader`
 // sticks in the inline layout only. In the drawer layout, the navbar
-// is above the scroller, and the header scrolls with the content. The header takes these classes
-// itself from its own layout, so a header in a nested layout does not stick.
+// is above the scroller, and the header scrolls with the content. Each layout
+// renders its own header, so a header in a nested layout does not stick.
 const header = [flex.row, 'shrink-0', space.shell.bottom]
 
 // The body grows into the free height of the content region, so the footer

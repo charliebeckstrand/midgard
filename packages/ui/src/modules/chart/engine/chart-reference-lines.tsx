@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-moti
 import { MotionRoot } from '../../../primitives/motion'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
+import type { ChartValueAxisId } from './chart-axes/schema'
 import {
 	type ChartPaint,
 	inkClass,
@@ -40,6 +41,7 @@ import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
 import type { CartesianChart } from './use-chart-cartesian'
 import {
+	bareValueParts,
 	LABEL_PART_SPACE,
 	type ReferenceLabelParts,
 	referenceLabelParts,
@@ -82,13 +84,15 @@ export type ChartReferenceLinesProps = {
 	animate?: boolean
 	/**
 	 * The placed standing labels from {@link placeReferenceLabels}, aligned with
-	 * `reference`: the `labels.references` mode. Each rule draws its label on
-	 * it in place of the hover tooltip. The label shows the parts that the
-	 * placement chose ({@link StandingReferenceLabel}). The rules then float no
-	 * surface. The caller also drops their keyboard stop and their pointer
-	 * ({@link referenceStops}), since the label reads the value where pointing
-	 * once did. A rule with no label, or with the whole prop omitted, floats the
-	 * hover tooltip.
+	 * `reference`: the `labels.references` mode, or the value alone of a rule
+	 * on a value axis that draws no tick labels. Each rule draws its label on
+	 * it. The label shows the parts that the placement chose
+	 * ({@link StandingReferenceLabel}). A label without `hover` stands in for
+	 * the hover tooltip: the rule floats no surface, and the caller drops its
+	 * keyboard stop and its pointer ({@link referenceStops}), since the label
+	 * reads the value where pointing once did. A label with `hover`, a rule
+	 * with no label, or a rule with the whole prop omitted floats the hover
+	 * tooltip.
 	 */
 	labels?: (StandingReferenceLabel | null)[]
 	/**
@@ -172,6 +176,19 @@ export type ReferenceLabelModes = {
 	 * either mode.
 	 */
 	listed: ReadonlySet<number>
+	/**
+	 * The value axes that draw no tick labels. Outside the `values` mode, a
+	 * value rule on such an axis shows its value alone, because no tick reads it.
+	 */
+	bare: Readonly<Record<ChartValueAxisId, boolean>>
+}
+
+/** Whether a rule shows its value because its axis draws no tick labels ({@link ReferenceLabelModes.bare}). @internal */
+function showsBareValue(
+	line: ChartReferenceLine,
+	modes: ReferenceLabelModes,
+): line is ChartReferenceValue {
+	return !modes.values && !isCategoryReference(line) && modes.bare[line.axis ?? 'y']
 }
 
 /**
@@ -183,8 +200,10 @@ export type ReferenceLabelModes = {
 export type StandingReferenceLabel = PlacedReferenceLabel & {
 	parts: ReferenceLabelParts
 	/**
-	 * The rule reads its value on hover (`valueDisplay: 'hover'`), or its label
-	 * is cut: it keeps its hover tooltip and its keyboard stop beside the label.
+	 * The rule reads its value on hover (`valueDisplay: 'hover'`), its label is
+	 * cut, or the label shows the value alone on a value axis that draws no
+	 * tick labels: it keeps its hover tooltip and its keyboard stop beside the
+	 * label.
 	 */
 	hover: boolean
 }
@@ -192,7 +211,8 @@ export type StandingReferenceLabel = PlacedReferenceLabel & {
 /**
  * Places the standing reference labels, aligned with `reference`, or none when
  * there is no rule. Each label sits on its rule, which breaks for it. A value
- * rule takes a label only under the `labels.references` mode. A category rule
+ * rule takes a label under the `labels.references` mode, or its value alone
+ * where its axis draws no tick labels (`modes.bare`). A category rule
  * takes one whenever it has a label, because the plot label is its one visible
  * name. A rule that the legend names takes none
  * (`modes.listed`). The caller turns both off at the spark tier,
@@ -216,15 +236,19 @@ export function placeReferenceLabels(
 ): (StandingReferenceLabel | null)[] | undefined {
 	if (!reference || reference.length === 0) return undefined
 
-	if (!modes.values && !(modes.categories && reference.some(isCategoryReference))) return undefined
+	const categories = modes.categories && reference.some(isCategoryReference)
 
-	const parts = reference.map((line) =>
-		referenceLabelParts(
-			line,
-			(value) => chart.formatAxisValue(value, line.axis ?? 'y'),
-			modes.withValue,
-		),
-	)
+	const bare = reference.some((line) => showsBareValue(line, modes))
+
+	if (!modes.values && !categories && !bare) return undefined
+
+	const parts = reference.map((line) => {
+		const format = (value: number) => chart.formatAxisValue(value, line.axis ?? 'y')
+
+		return showsBareValue(line, modes)
+			? bareValueParts(line, format)
+			: referenceLabelParts(line, format, modes.withValue)
+	})
 
 	const placed = referenceLabels(
 		reference.map((line, index) => {
@@ -236,7 +260,9 @@ export function placeReferenceLabels(
 			const shown =
 				!modes.listed.has(index) &&
 				!isCallout(line) &&
-				(category ? modes.categories && text.lead !== '' : modes.values)
+				(category
+					? modes.categories && text.lead !== ''
+					: modes.values || showsBareValue(line, modes))
 
 			return {
 				at: rulePosition(chart, line, index),
@@ -263,13 +289,15 @@ export function placeReferenceLabels(
 		const line = reference[index]
 
 		// A cut label draws the cut that its width holds. A value rule then keeps
-		// its tooltip and its keyboard stop, which read the whole label.
+		// its tooltip and its keyboard stop, which read the whole label. A bare
+		// value stands in for a tick, so its rule keeps them too: they read the
+		// label and the description of the rule.
+		const cut = Boolean(label.cut) && line !== undefined && !isCategoryReference(line)
+
 		return {
 			...label,
 			parts: (label.cut && chart.referenceLabelCut(text, label.width)) || text,
-			hover:
-				hoversValue(line) ||
-				(Boolean(label.cut) && line !== undefined && !isCategoryReference(line)),
+			hover: hoversValue(line) || cut || (line !== undefined && showsBareValue(line, modes)),
 		}
 	})
 }
@@ -292,7 +320,7 @@ function hoversValue(line: ChartReferenceLine | undefined): boolean {
  * for a rule that carries a standing label ({@link placeReferenceLabels}). A
  * labeled rule reads its value without the rove, so it leaves the value-axis
  * roving as it leaves the hover tooltip. A rule whose label found no free spot,
- * or whose value reads on hover, keeps both.
+ * or whose label sets `hover` ({@link StandingReferenceLabel}), keeps both.
  *
  * @internal
  */
@@ -455,7 +483,7 @@ export function ruleBreaks(
 }
 
 /**
- * A dash pattern as `stroke-dasharray` text, to two decimals. Each end rounds
+ * A dash pattern as `stroke-dasharray` text, to three decimals. Each end rounds
  * from the start of the rule, not each length alone, so the rounding does not
  * add up along the rule, and each break keeps its place. @internal
  */
@@ -798,7 +826,7 @@ function ReferenceRule({ readouts, ...props }: ReferenceRuleProps & { readouts: 
 	const { line } = props
 
 	// A spark rule and a category rule float no tooltip: the readout of its
-	// category reads a category rule. A labeled rule whose value reads on hover
+	// category reads a category rule. A labeled rule whose label sets `hover`
 	// keeps its tooltip.
 	return spark || (props.label && !props.label.hover) || isCategoryReference(line) ? (
 		<LabeledReferenceRule {...props} />
@@ -896,9 +924,11 @@ export function referencePaint(line: ChartReferenceLine): ChartPaint {
  * value axis from the baseline to its value ({@link referenceRise}). A
  * {@link MotionRoot} around it settles it at rest for a reduced-motion
  * preference. Under `labels` each rule carries a standing label on it
- * and drops the hover tooltip: the `labels.references` mode. The chart
- * places the labels ({@link placeReferenceLabels}), so no two overlap, and a rule
- * whose label finds no free spot keeps the hover tooltip. At the spark
+ * and drops the hover tooltip: the `labels.references` mode, or the value
+ * alone of a rule on a value axis that draws no tick labels. The chart
+ * places the labels ({@link placeReferenceLabels}), so no two overlap. A rule
+ * whose label finds no free spot, or whose label sets `hover`, keeps the hover
+ * tooltip. At the spark
  * tier each rule sheds its tooltip and label to the bare dashed
  * stroke. That tier is read through {@link ChartTierContext}, over either mode.
  * A sparkline is read-only, so the rules keep their ink and give up the pointer.

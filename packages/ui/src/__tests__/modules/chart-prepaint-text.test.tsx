@@ -97,6 +97,27 @@ describe('chart prepaint text', () => {
 		}
 	})
 
+	it('draws the value of a rule on a value axis that draws no tick labels', () => {
+		// A short horizontal chart: the category names take the labels.
+		const drawing = prepaint(
+			<BarChart
+				aria-label="Bars"
+				data={DATA.slice(0, 3)}
+				series={[FIRST]}
+				orientation="horizontal"
+				axes={{ priority: 'x' }}
+				height={100}
+				reference={[{ value: 600, label: 'Target' }]}
+			/>,
+		)
+
+		const labels = [...drawing.querySelectorAll('[data-slot="chart-reference-label"]')]
+
+		expect(labels.length).toBeGreaterThan(0)
+
+		for (const label of labels) expect(label.textContent).toBe('600')
+	})
+
 	it('draws a callout badge', () => {
 		const drawing = prepaint(
 			<LineChart

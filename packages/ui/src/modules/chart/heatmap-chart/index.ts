@@ -1,2 +1,7 @@
 export { HeatmapChart } from './heatmap-chart'
-export type { HeatmapChartProps, HeatmapChartSeries } from './heatmap-chart-schema'
+export type {
+	HeatmapChartAxesOptions,
+	HeatmapChartAxis,
+	HeatmapChartProps,
+	HeatmapChartSeries,
+} from './heatmap-chart-schema'

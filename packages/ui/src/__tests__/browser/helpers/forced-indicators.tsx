@@ -35,7 +35,7 @@ import { screenshotPixels } from './screenshot-pixels'
 /**
  * A hash of the pixels that `ui` paints. Two renders of one control in two
  * states must paint different pixels. The progress fill, the hold fill, the
- * tabs indicator, the active indicator, and the slider tracks and thumbs draw
+ * tabs indicator, the mark, and the slider tracks and thumbs draw
  * state only with a background or a shadow, which forced colors remove.
  */
 export async function pixels(
@@ -99,14 +99,6 @@ export const insetStops = {
 			</div>
 		),
 		selector: '[data-slot="table"]',
-	},
-	'tree row': {
-		ui: (
-			<Tree aria-label="Files">
-				<TreeItem label="a.ts" />
-			</Tree>
-		),
-		selector: '[role="treeitem"]',
 	},
 } as const
 
@@ -217,10 +209,11 @@ export const focusMarks = {
 		ui: <RangeSlider aria-label="Price" value={[10, 40]} />,
 		mark: (focused: Element) => focused,
 	},
-	// The thumb ring of the native range is a box-shadow on a pseudo-element.
+	// The focus goes to the hidden native input, and the thumb after it draws the ring.
 	slider: {
 		ui: <Slider aria-label="Volume" value={10} />,
-		mark: (focused: Element) => focused,
+		mark: (focused: Element) =>
+			focused.parentElement?.querySelector('[data-slot="slider-thumb"]') ?? null,
 	},
 	// The focus ring of the chart plot is a box-shadow on its `::after`, over the
 	// drawing (`focus.overlay`). The `::after` draws the outline too.
@@ -268,6 +261,17 @@ export const focusMarks = {
 	'color picker in a control frame': {
 		ui: <ColorPicker aria-label="Color" />,
 		mark: controlFrame,
+		pseudo: '::after',
+	},
+	// The focus ring of a tree row is a box-shadow on its `::after`, over the
+	// `Mark` of a current row (`focus.overlay`). The `::after` draws the outline too.
+	'tree row': {
+		ui: (
+			<Tree aria-label="Files">
+				<TreeItem label="a.ts" />
+			</Tree>
+		),
+		mark: (focused: Element) => focused,
 		pseudo: '::after',
 	},
 } satisfies Record<string, FocusMark>
