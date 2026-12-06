@@ -5,7 +5,7 @@ import Travel from './travel.tsx'
 export default function MarkPage() {
 	return (
 		<>
-			<Example of={Travel} controls={{ animate: { label: 'Animate', start: true } }} />
+			<Example of={Travel} controls={{ slowMotion: { label: 'Slow motion', start: false } }} />
 			<ApiTable api={api} />
 		</>
 	)

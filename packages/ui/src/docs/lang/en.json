@@ -2075,6 +2075,10 @@
 		"defaultMessage": "Give each endpoint an example request.",
 		"description": "Text of a demo in the docs as description, in data/tasks.ts."
 	},
+	"docs.demo.3c18ba95de19": {
+		"defaultMessage": "Slow motion",
+		"description": "Text of a demo in the docs as label, in primitives/mark/index.tsx."
+	},
 	"docs.demo.3c719afbe12d": {
 		"defaultMessage": "TL",
 		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx."
@@ -5802,10 +5806,6 @@
 	"docs.demo.fd3d8242d912": {
 		"defaultMessage": "Enter only",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
-	},
-	"docs.demo.fd4a5f3db3b7": {
-		"defaultMessage": "Animate",
-		"description": "Text of a demo in the docs as label, in primitives/mark/index.tsx."
 	},
 	"docs.demo.fd8a59dbfcd5": {
 		"defaultMessage": "Message restored",
