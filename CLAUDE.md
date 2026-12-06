@@ -45,7 +45,8 @@ Chat is exempt, and §2.1 to §2.3 govern it.
 3.1 Start from the docs of the area, not from a search of the code.
 For `ui`, read [`packages/ui/REFERENCE.md`](packages/ui/REFERENCE.md): its §4 gives the commands, and its §5 gives the paths.
 For an app or another package, read its README.
-The sections of [CONVENTIONS.md](CONVENTIONS.md) load by file path from `.claude/rules/conventions/`, so do not read the whole file.
+The sections of [CONVENTIONS.md](CONVENTIONS.md) are rule files in `.claude/rules/conventions/`, which load by file path (CONVENTIONS.md, "Sections").
+Do not read a section file that the task does not reach.
 
 3.2 Get assent to the approach before you start a change of these kinds:
 
