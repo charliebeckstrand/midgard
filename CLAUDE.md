@@ -104,6 +104,7 @@ Examples are a change to a component, a hook, a recipe, a style, a catalog, or a
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
 The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
+Give the check to the [`attester`](.claude/agents/attester.md) agent: the pages, one expected behavior for each page, and the refs.
 
 3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
 A local branch can be old, so review the diff against the base on `origin`.

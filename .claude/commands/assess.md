@@ -127,8 +127,8 @@ Find the reach with one search of the consumer roots for each defect.
 4.8 You can run a scoped test or a browser check to prove a `bug` or a `design` proposal.
 Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
 
-4.9 For a browser check, follow the [`attest`](../skills/attest/SKILL.md) skill.
-It gives the address of each docs page, the check of the first paint, and the check of an app.
+4.9 For a browser check, give the pages and the expected behavior to the [`attester`](../agents/attester.md) agent, which follows the [`attest`](../skills/attest/SKILL.md) skill.
+The skill gives the address of each docs page, the check of the first paint, and the check of an app.
 
 4.10 Before you rank the proposals, challenge both sides ([`CLAUDE.md`](../../CLAUDE.md) §1.5):
 
