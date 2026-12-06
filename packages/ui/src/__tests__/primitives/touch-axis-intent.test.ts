@@ -36,7 +36,7 @@ describe('axisIntent', () => {
 
 /**
  * The gate of one press: a finger or a pen waits for its intent, and the first verdict holds. A
- * mouse does not scroll the page, so it drags at once, or waits for its own slop.
+ * mouse does not scroll the page, so it drags at once.
  */
 describe('createAxisGate', () => {
 	const at = (pointerType: string) => ({ clientX: 100, clientY: 100, pointerType })
