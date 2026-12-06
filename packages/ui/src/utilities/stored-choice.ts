@@ -29,15 +29,18 @@ export type StoredChoice<T extends string> = {
 	renamed?: Readonly<Record<string, T>>
 }
 
-// The value of `choice` that `raw` holds: a value of the choice, or the new
-// value of a renamed value. Else `undefined`.
+// The value of `choice` that `raw` holds, or `undefined` when it holds none.
+// A value of the choice wins over a renamed value of the same name, so an app
+// can still give a value the old name.
 function matchChoice<T extends string>(
 	{ values, renamed }: StoredChoice<T>,
 	raw: string | null | undefined,
 ): T | undefined {
-	const value = raw != null && renamed && Object.hasOwn(renamed, raw) ? renamed[raw] : raw
+	const value = values.find((option) => option === raw)
 
-	return values.find((option) => option === value)
+	if (value !== undefined || raw == null || !renamed || !Object.hasOwn(renamed, raw)) return value
+
+	return values.find((option) => option === renamed[raw])
 }
 
 // Holds each choice whose write to storage throws (cookies off, a full quota,

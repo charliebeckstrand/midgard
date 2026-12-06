@@ -676,6 +676,20 @@ describe('AppearanceSettings', () => {
 		expect(document.cookie).toContain('focus=aurora')
 	})
 
+	it('keeps a preset of the app that has the old name halo', () => {
+		localStorage.setItem('focus', 'halo')
+
+		renderUI(
+			<AppearanceProvider focus={{ presets: [{ name: 'halo', color: 'gold' }] }}>
+				{null}
+			</AppearanceProvider>,
+		)
+
+		expect(document.documentElement.style.getPropertyValue('--focus-600')).toBe('gold')
+
+		expect(document.documentElement).not.toHaveClass('focus-aurora')
+	})
+
 	it('reads a stored halo, the old name of aurora, as aurora', () => {
 		localStorage.setItem('focus', 'halo')
 

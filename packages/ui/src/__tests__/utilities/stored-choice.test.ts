@@ -78,5 +78,8 @@ describe('readChoice', () => {
 		expect(parseChoice(renamed, 'constructor')).toBe('a')
 
 		expect(parseChoice(CHOICE, 'old')).toBe('a')
+
+		// A value of the choice with the old name wins over the rename.
+		expect(parseChoice({ ...renamed, renamed: { b: 'a' } }, 'b')).toBe('b')
 	})
 })
