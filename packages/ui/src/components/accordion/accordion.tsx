@@ -19,8 +19,8 @@ import {
  * The header buttons of this accordion. `:scope` is the root that the roving hook queries from. A nested
  * accordion is in a panel and moves between its own headers, so the query leaves
  * out each trigger in a nested root. A closed panel under `always` or `lazy` keeps
- * its nested root in the DOM but hidden. A move to a hidden button leaves the focus
- * where it was, so the arrow keys could not pass that item.
+ * its nested root in the DOM but hidden. The roving hook also skips a hidden
+ * header, such as the header of an item that the consumer hides.
  */
 const HEADER_SELECTOR = '[data-slot="accordion-trigger"]:not(:scope [data-slot="accordion"] *)'
 

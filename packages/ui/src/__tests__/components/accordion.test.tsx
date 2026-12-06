@@ -565,6 +565,41 @@ describe('Accordion focus on a close or a disable', () => {
 	})
 })
 
+describe('useAccordionItem in a custom panel', () => {
+	function CustomPanel() {
+		const { open, panelProps } = useAccordionItem()
+
+		return open ? <div {...panelProps}>Custom body</div> : null
+	}
+
+	const customTree = (region?: boolean) => (
+		<Accordion defaultValue="a" region={region}>
+			<AccordionItem value="a">
+				<AccordionTrigger>Toggle</AccordionTrigger>
+				<CustomPanel />
+			</AccordionItem>
+		</Accordion>
+	)
+
+	it('gives a custom panel the region of the root, named by its header', () => {
+		renderUI(customTree())
+
+		expect(screen.getByRole('region', { name: 'Toggle' })).toHaveTextContent('Custom body')
+	})
+
+	it('gives a custom panel only its id with region={false}', () => {
+		renderUI(customTree(false))
+
+		const panel = screen.getByText('Custom body')
+
+		expect(screen.queryByRole('region')).not.toBeInTheDocument()
+
+		expect(panel).not.toHaveAttribute('aria-labelledby')
+
+		expect(screen.getByRole('button', { name: 'Toggle' })).toControl(panel)
+	})
+})
+
 describe('Accordion keyboard navigation', () => {
 	const trigger = (name: string) => screen.getByRole('button', { name })
 

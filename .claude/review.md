@@ -66,6 +66,8 @@ Report each Important finding.
 
 3.1 The description of a pull request ends with a `## Review` section.
 The `review` skill writes it from the record of its rounds (`workflow` §5).
+When the change has no behavior, the author can skip the skill (`workflow` §5.1).
+Then the author writes the section, and its `Not verified` part names the skip and its reason.
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
@@ -75,12 +77,14 @@ A part with no item holds the word "None".
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
 | Look again | An area or a risk that needs a second view, and the reason. |
-| Not verified | A check that the author did not do (CLAUDE.md §1.6). Examples are a browser check, a full suite, and an input that the author could not make. |
+| Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check and an input that the author could not make. |
 
 3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
 Then it uses the section to extend its review.
 It checks each fix, and it reads each area that a Fixed or a Look again item names.
 It does each Not verified check that its tools permit.
+It does not run a test, a gate, a build, or another check of the CI.
+It does not report that it did not run one, because the CI of the pull request runs these checks.
 
 3.3 The workflow reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
@@ -88,3 +92,4 @@ When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
+A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.1, so it is a finding.

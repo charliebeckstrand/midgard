@@ -2,7 +2,6 @@
 
 import type { KeyboardEvent } from 'react'
 import { createContext } from '../../core/create-context'
-import type { A11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import type { Mount } from '../../primitives/mount'
 import type { AccordionVariants } from '../../recipes/kata/accordion'
 import type { AriaProps } from '../../types/aria-props'
@@ -11,7 +10,7 @@ import type { KeyedStore } from '../../utilities/keyed-store'
 type AccordionContextValue = {
 	variant: NonNullable<AccordionVariants['variant']>
 	mount: Mount
-	/** Whether each open panel is a named `region` landmark. */
+	/** Whether each open panel is a named `region` landmark. The item resolves it into `panelProps`. */
 	region: boolean
 	/** Whether each value is open. An item subscribes to its own value. */
 	openStore: KeyedStore<string, boolean>
@@ -51,7 +50,12 @@ type AccordionItemContextValue = {
 		'data-slot': 'accordion-trigger'
 		onKeyDown: (event: KeyboardEvent) => void
 	}
-	panelProps: A11yDisclosure['panelProps']
+	/**
+	 * The props of the panel: its `id`. While the accordion sets `region`, the
+	 * props also hold `role="region"` and an `aria-labelledby` that names the
+	 * panel by its header button.
+	 */
+	panelProps: { id: string; role?: 'region'; 'aria-labelledby'?: string }
 }
 
 const accordionItem = createContext<AccordionItemContextValue>('AccordionItem')
@@ -67,6 +71,10 @@ export const AccordionItemContext = accordionItem[0]
  * Call it inside `<AccordionItem>`; it throws outside one. `<AccordionTrigger>`
  * and `<AccordionPanel>` use it. Use it to make a custom trigger or panel. A
  * custom trigger that spreads `triggerProps` takes part in the arrow keys of the
- * accordion, as an `<AccordionTrigger>` does.
+ * accordion, as an `<AccordionTrigger>` does. A custom panel that spreads
+ * `panelProps` gets the role and the name that the `region` of the accordion
+ * gives. The `mount` policy, the motion, and `onOpenComplete` belong to
+ * `<AccordionPanel>`: put the custom content in an `<AccordionPanel>` when it
+ * needs them.
  */
 export const useAccordionItem = accordionItem[1]

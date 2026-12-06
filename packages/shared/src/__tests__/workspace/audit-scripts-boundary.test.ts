@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { rewrapMarkdown } from '../../../scripts/markdown/rewrap'
 import { workspaceRoot } from './roots'
 
 // The audit skill moves the data between its passes with these scripts, so
@@ -156,7 +157,7 @@ describe('contracts.mjs and the ledger', () => {
 		'	onOpen?: () => void',
 		'}',
 		'',
-		'/** Reads a flag. It builds a set only once. */',
+		'/** @internal Reads a flag. It builds a set only once. */',
 		'function read() {}',
 		'',
 		'/**',
@@ -189,9 +190,9 @@ describe('contracts.mjs and the ledger', () => {
 		'	/** @defaultValue 3 */',
 		'	count?: number',
 		'}',
-		'/** Closes the box. */',
+		'/** Closes the box. A bare @internal in prose stays. */',
 		'const Close = () => {}',
-		'/** The keys that the box owns. @internal */',
+		'/** The keys that the box owns. An `@internal` key is not in the list. @internal */',
 		'type Owned = {}',
 		'export { Close as BoxClose }',
 	].join('\n')
@@ -219,7 +220,7 @@ describe('contracts.mjs and the ledger', () => {
 		return dir
 	}
 
-	it('lists each sentence of an export once, with its path, line, and owner, and leaves out internal comments', () => {
+	it('lists each TSDoc sentence once, with its path, line, and owner, and also the internal and local comments', () => {
 		const dir = unit([])
 
 		expect(readFileSync(join(dir, 'contracts', 'B01.txt'), 'utf8')).toBe(
@@ -229,14 +230,21 @@ describe('contracts.mjs and the ledger', () => {
 				'3. src/a.ts:5 BoxProps.size: @defaultValue 3',
 				'4. src/a.ts:8 BoxProps.onOpen: Fires when the box opens.',
 				'5. src/a.ts:8 BoxProps.onOpen: Never fires for a close.',
-				'6. src/a.ts:27 Box: A box.',
-				'7. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
-				'8. src/a.ts:35 size: Reads the size.',
-				'9. src/a.ts:36 size: @param box - The box.',
-				'10. src/a.ts:37 size: @returns The size, never `undefined`.',
-				'11. src/a.ts:40 (module): Runs once on mount.',
-				'12. src/a.ts:47 Other.count: @defaultValue 3',
-				'13. src/a.ts:50 BoxClose: Closes the box.',
+				'6. src/a.ts:17 read: Reads a flag.',
+				'7. src/a.ts:17 read: It builds a set only once.',
+				'8. src/a.ts:21 Inner: A box.',
+				'9. src/a.ts:21 Inner: It clips its content only while its height moves.',
+				'10. src/a.ts:27 Box: A box.',
+				'11. src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest.',
+				'12. src/a.ts:35 size: Reads the size.',
+				'13. src/a.ts:36 size: @param box - The box.',
+				'14. src/a.ts:37 size: @returns The size, never `undefined`.',
+				'15. src/a.ts:40 (module): Runs once on mount.',
+				'16. src/a.ts:47 Other.count: @defaultValue 3',
+				'17. src/a.ts:50 BoxClose: Closes the box.',
+				'18. src/a.ts:50 BoxClose: A bare @internal in prose stays.',
+				'19. src/a.ts:52 Owned: The keys that the box owns.',
+				'20. src/a.ts:52 Owned: An `@internal` key is not in the list.',
 				'',
 			].join('\n'),
 		)
@@ -250,14 +258,21 @@ describe('contracts.mjs and the ledger', () => {
 				'3 kept size default',
 				'4 broken B01-C01',
 				'5 untestable advice to the consumer',
-				'6 kept Box',
-				'7 kept box, its wrapper; open and at rest',
-				'8 kept size',
-				'9 kept box argument',
-				'10 kept return value',
-				'11 kept effect',
-				'12 kept count default',
-				'13 kept close',
+				'6 kept flag read',
+				'7 kept set built once',
+				'8 kept Inner',
+				'9 kept motion clip; moving and at rest',
+				'10 kept Box',
+				'11 kept box, its wrapper; open and at rest',
+				'12 kept size',
+				'13 kept box argument',
+				'14 kept return value',
+				'15 kept effect',
+				'16 kept count default',
+				'17 kept close',
+				'18 kept bare tag kept as prose',
+				'19 kept owned keys',
+				'20 kept internal keys left out',
 			],
 			[claim('B01-C01')],
 		)
@@ -281,7 +296,9 @@ describe('contracts.mjs and the ledger', () => {
 
 		expect(result.status).toBe(1)
 
-		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12, 13 of')
+		expect(result.stderr).toContain(
+			'B01: contracts 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 of',
+		)
 
 		expect(result.stderr).toContain(
 			'the kept line of contract 1 does not name what the sweep checked',
@@ -295,15 +312,15 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
-		const lines = Array.from({ length: 13 }, (_, index) => `${index + 1} kept x`)
-		const dir = unit([...lines, '2 kept y', '14 kept z', 'kept all'])
+		const lines = Array.from({ length: 20 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '21 kept z', 'kept all'])
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
 
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain('contract 2 has two ledger lines')
 
-		expect(result.stderr).toContain('the ledger holds contracts 14, which')
+		expect(result.stderr).toContain('the ledger holds contracts 21, which')
 
 		expect(result.stderr).toContain('the ledger line "kept all" is not')
 	})
@@ -329,13 +346,20 @@ describe('contracts.mjs and the ledger', () => {
 				'4 kept d',
 				'5 kept e',
 				'6 kept f',
-				'7 broken B01-C01',
-				'8 kept g',
-				'9 kept h',
-				'10 kept i',
-				'11 kept j',
+				'7 kept g',
+				'8 kept h',
+				'9 kept i',
+				'10 kept j',
+				'11 broken B01-C01',
 				'12 kept k',
 				'13 kept l',
+				'14 kept m',
+				'15 kept n',
+				'16 kept o',
+				'17 kept p',
+				'18 kept q',
+				'19 kept r',
+				'20 kept s',
 			],
 			[claim('B01-C01')],
 		)
@@ -360,8 +384,33 @@ describe('contracts.mjs and the ledger', () => {
 		)
 
 		expect(record(dir)).toContain(
-			'| B01-7 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
+			'| B01-11 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
 		)
+	})
+
+	it('fails to write a unit record when the contract list of a scope does not exist', () => {
+		const dir = unit(['11 broken B01-C01'], [claim('B01-C01')])
+
+		writeFileSync(
+			join(dir, 'sheets', 'judge-B01.json'),
+			JSON.stringify({
+				scopes: ['B01'],
+				findings: [finding('B01-C01', 'independent')],
+				groups: [],
+				steps: [],
+				questions: [],
+				ruledOut: [],
+				leads: [],
+			}),
+		)
+		rmSync(join(dir, 'contracts'), { recursive: true })
+		execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'fold', dir])
+
+		const result = run('node', join(SCRIPTS, 'record.mjs'), 'write', dir, join(dir, 'record.md'))
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01.json does not exist, so the ledger has no sentences')
 	})
 })
 
@@ -499,6 +548,20 @@ describe('record.mjs', () => {
 		expect(text).toContain('- Change: settled change')
 
 		expect(text).toContain('- Answer: Yes, but only on phones.')
+	})
+
+	it('puts each sentence of the prose on its own line', () => {
+		const dir = work([claim('B01-C01')], {
+			findings: [{ ...finding('B01-C01', 'independent'), intent: 'It opens. It closes.' }],
+			groups: [],
+			steps: [],
+			questions: [],
+		})
+		const text = record(dir)
+
+		expect(text).toContain('- Documented intent: It opens.\n  It closes.')
+
+		expect(rewrapMarkdown(text)).toBe(text)
 	})
 
 	it('fences a quoted line that holds a backtick', () => {

@@ -116,6 +116,10 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 
 	const handleSubmit = useCallback(
 		async (event: SyntheticEvent<HTMLFormElement>) => {
+			// React sends the event up the tree of components, so the submit of a
+			// form in a portal also gets here. It belongs to that form.
+			if (event.target !== event.currentTarget) return
+
 			event.preventDefault()
 
 			// The buttons stay enabled while a submit runs, so a second click or an
