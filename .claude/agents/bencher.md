@@ -80,7 +80,7 @@ Two timed commands share the CPU, and two browser bench configs share one optimi
 A full `pnpm bench:browser` takes longer than the 2-hour limit of a cloud session.
 Run only the bench file of the metric.
 When the command of the caller runs the full suite, narrow it to that file, and say so.
-When 5 pairs cannot end in 90 minutes after the warmups, run 3 pairs, and say so.
+When the pair count cannot end in 90 minutes after the warmups, run 3 pairs, and say so.
 When a warmup takes more than 10 minutes, or 3 pairs cannot end in 90 minutes, give `none`.
 Then ask for a narrower command.
 Add `--force` to a timed `turbo` command, because Turbo replays a cached task.
