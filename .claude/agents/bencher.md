@@ -61,6 +61,7 @@ A count runs 20 pairs when the caller gives none, and never less than 8, so that
 
 2.5 For a count: the test file, the full name of the test, and the load beside each run.
 The load is K busy loops (`nproc` when the caller gives no K), a list of `VITEST_SEED` values, or both.
+Use only the load that the caller names.
 
 2.6 An output path outside the repository.
 When the caller gives none, make one with `mktemp -d`.
@@ -103,6 +104,7 @@ Two scenarios can hold rows with the same name, so key each row by the `fullName
 The unit is the mean ms of a row in one run.
 Read the rows with one `node -e` script over all the reports, not one call for each file.
 For a count, the same report gives the test at `assertionResults[]` by `fullName`, with `status` and `failureMessages`.
+In the same script, count the first line of each failure message on each side.
 
 3.6 For each pair, the change is `(change - base) / base`.
 Apply 1.1 to the metric.
