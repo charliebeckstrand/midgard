@@ -7,7 +7,7 @@ argument-hint: <area, such as packages/ui/src/components/tabs> [unit | class <le
 
 You are the caller.
 The two bug agents read and judge: `sweeper` raises claims, and `verifier` judges them.
-Both use the defect model of the [`defect-model`](../skills/defect-model/SKILL.md) skill.
+Both use the defect model of the [`rubric`](../skills/rubric/SKILL.md) skill.
 You plan the audit, cut the scopes, move the data between the passes with code, write the record, and hand each fix step to its own session.
 The reader is the human who approves the cost, settles the questions, and orders the fixes.
 
@@ -19,7 +19,7 @@ The reader is the human who approves the cost, settles the questions, and orders
 | Source file | A file of the area that is not a test, a benchmark, or a fixture (§3.2). |
 | Scope | A part of the area that one sweeper reads in full. It has an id (`B01`, `B02`, and so on) and an explicit file list with a line count for each file. |
 | Unit | One component, module, or hook of `packages/ui`: the source files in its folder, each recipe file named for it under `packages/ui/src/recipes` (such as `kata/accordion.ts` and `kiso/kokkaku/accordion.ts`), and its docs page folder `packages/ui/src/docs/pages/<tier>/<unit>`. |
-| Claim | A defect that a sweeper names in the form of `defect-model` §1. |
+| Claim | A defect that a sweeper names in the form of `rubric` §1. |
 | Evidence | The part of a claim that holds the line numbers, the trace, the suspected severity, and the fix idea. The verifier never sees it in a blind pass. |
 | Lead | A defect that an agent saw in a file outside its scope, or did not judge. A lead is not a finding. |
 | Sheet | The return of one verifier call. |
@@ -35,9 +35,9 @@ When `$ARGUMENTS` names no mode, the mode is `unit` when the area is one unit (i
 
 | Mode | Input | Scopes | Lenses | Floor |
 | --- | --- | --- | --- | --- |
-| `area` | A directory or a file set. | At most 5,000 lines each, grouped by theme. A single file of more than 5,000 lines is a scope of its own. | The sweeper uses the lens table of `defect-model` §4 as a checklist. It writes no lens lines. | None. |
-| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`defect-model` §4.2). The sweeper writes one lens line for each lens, and one contract line for each contract sentence. | `medium` (`defect-model` §5.3). |
-| `class` | One defect class over a wide area: a lens id of `defect-model` §4, or a rule that the reader writes. | Candidate sites from a search, cut to at most 5,000 lines each. A single file of more than 5,000 lines is a scope of its own. | The one lens of the class. | None. |
+| `area` | A directory or a file set. | At most 5,000 lines each, grouped by theme. A single file of more than 5,000 lines is a scope of its own. | The sweeper uses the lens table of `rubric` §4 as a checklist. It writes no lens lines. | None. |
+| `unit` | One unit, or a family of units that share a mechanism. | The full file list of one unit (§1). | The caller names each lens that applies to the unit (`rubric` §4.2). The sweeper writes one lens line for each lens, and one contract line for each contract sentence. | `medium` (`rubric` §5.3). |
+| `class` | One defect class over a wide area: a lens id of `rubric` §4, or a rule that the reader writes. | Candidate sites from a search, cut to at most 5,000 lines each. A single file of more than 5,000 lines is a scope of its own. | The one lens of the class. | None. |
 
 ## 3. Plan
 
@@ -62,7 +62,7 @@ For `packages/ui` they are:
 - Intent sources: `CONVENTIONS.md` §3, §4, §5, §7, §10.7, §10.8, §11.3, and §12.1; `packages/ui/REFERENCE.md` §2; the ARIA Authoring Practices pattern of each role; and the TSDoc, the comments, and the tests of the code.
 
 - Consumer roots: each folder under `apps/`, `packages/ui/src/docs` (the pages, the kit, and the app), `packages/ui/src/modules`, `packages/ui/src/layouts`, and the shipped defaults of each component.
-  `packages/ui/src/__tests__` is a test root (`defect-model` §3).
+  `packages/ui/src/__tests__` is a test root (`rubric` §3).
 
 For another package, write the two lists yourself, and put them in the record.
 
@@ -113,7 +113,7 @@ That agent also loads `CLAUDE.md`, which the agent types omit.
 Then give the inputs.
 
 ```text
-Read .claude/agents/<type>.md and .claude/skills/defect-model/SKILL.md, and follow them as your instructions for this task. Use only the tools that the frontmatter of the agent names.
+Read .claude/agents/<type>.md and .claude/skills/rubric/SKILL.md, and follow them as your instructions for this task. Use only the tools that the frontmatter of the agent names.
 ```
 
 ## 4. Sweep
@@ -225,11 +225,11 @@ Write no verdict, severity, reach, or kind that an agent did not return: the age
 
 6.4 The values are fixed:
 
-- Severity: `high`, `medium`, or `low` (`defect-model` §5).
+- Severity: `high`, `medium`, or `low` (`rubric` §5).
 
 - Reach: `shipped`, `test-only`, or `none`.
 
-- Kind: `bug`, `correctness`, or `polish` (`defect-model` §6).
+- Kind: `bug`, `correctness`, or `polish` (`rubric` §6).
 
 - Status: `◯ OPEN`; `✅ RESOLVED ([#NNN](https://github.com/charliebeckstrand/midgard/pull/NNN))` after the fix pull request merges; or `✖ DROPPED` with the reason of the reader.
 
@@ -285,4 +285,4 @@ When the reader declines a row, set `✖ DROPPED` with the reason.
 
 ---
 
-**See also:** [`sweeper`](../agents/sweeper.md) · [`verifier`](../agents/verifier.md) · [`defect-model`](../skills/defect-model/SKILL.md) · [`CONVENTIONS.md` §10, §12](../../CONVENTIONS.md).
+**See also:** [`sweeper`](../agents/sweeper.md) · [`verifier`](../agents/verifier.md) · [`rubric`](../skills/rubric/SKILL.md) · [`CONVENTIONS.md` §10, §12](../../CONVENTIONS.md).

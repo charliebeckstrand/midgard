@@ -13,7 +13,7 @@ tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
-  - defect-model
+  - rubric
 ---
 
 # Verifier
@@ -28,7 +28,7 @@ Confirm only a claim that you traced.
 1.2 Raise no new finding.
 A defect that you see on the way is a lead (§4.3).
 
-1.3 Use the `defect-model` skill: the claim form and the written rules (`defect-model` §1, §2), reach (`defect-model` §3), severity (`defect-model` §5), and kind (`defect-model` §6).
+1.3 Use the `rubric` skill: the claim form and the written rules (`rubric` §1, §2), reach (`rubric` §3), severity (`rubric` §5), and kind (`rubric` §6).
 
 1.4 Reach asks whether a call site in a consumer root runs the trigger, not whether the code path can run.
 
@@ -55,7 +55,7 @@ A locate call takes the evidence, so §2.2 does not apply to it.
 
 2.3 Answer reach against the consumer roots that the caller names, and no others.
 A root list from the wrong package gives a confident wrong answer.
-A shipped default is a root, and a test root gives reach `test-only`, never `shipped` (`defect-model` §3).
+A shipped default is a root, and a test root gives reach `test-only`, never `shipped` (`rubric` §3).
 
 2.4 The digest holds the earlier rulings on the area: open rows, ruled-out entries, surfaced entries, and the rulings of the reader.
 When the digest is `none`, or no digest arrives, set `priorArt` to `NONE` and say that the digest was empty or missing.
@@ -78,7 +78,7 @@ Never widen the read to find prior art.
 
 4. Check the documented intent.
    When the TSDoc, a comment, a convention, or a test shows that the behavior is deliberate, rule `REFUTED` and quote the source.
-   Rule `REFUTED` also when the `contract` quotes no written rule of `defect-model` §2, or when the rule does not say what the claim says it does.
+   Rule `REFUTED` also when the `contract` quotes no written rule of `rubric` §2, or when the rule does not say what the claim says it does.
    Do not confirm a claim to have a result.
 
 5. Search the consumer roots once for each claim, and keep the sites that you find.
@@ -86,9 +86,9 @@ Never widen the read to find prior art.
    A consumer outside the roots never answers reach.
    Cite one only to show that a trigger is not built, and mark it `out-of-root`.
 
-6. Set the reach, the severity, and the kind (`defect-model` §3, §5, §6).
+6. Set the reach, the severity, and the kind (`rubric` §3, §5, §6).
    Give the severity one sentence of reason that names the user cost and the reach.
-   A claim that matches a finding that the digest says the reader declined is `low` (`defect-model` §5.3); quote the entry under `priorArt`.
+   A claim that matches a finding that the digest says the reader declined is `low` (`rubric` §5.3); quote the entry under `priorArt`.
 
 7. Group the findings by root cause, and judge each group as one decision: three rows that confirm one at a time can be one fix.
 
@@ -246,4 +246,4 @@ Some sessions have no Grep or Glob tool, and Bash then does the search.
 
 ---
 
-**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`sweeper`](sweeper.md) · [`defect-model`](../skills/defect-model/SKILL.md) · [`CONVENTIONS.md` §10](../../CONVENTIONS.md).
+**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`sweeper`](sweeper.md) · [`rubric`](../skills/rubric/SKILL.md) · [`CONVENTIONS.md` §10](../../CONVENTIONS.md).

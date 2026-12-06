@@ -16,7 +16,7 @@ For a deep audit with blind verification, use [`bug-audit.md`](bug-audit.md).
 | Area | The files that the reader names in `$ARGUMENTS`. |
 | Unit | One component, module, or hook, as [`bug-audit.md`](bug-audit.md) §1 defines it: its folder, its recipe files, and its docs page folder. |
 | Source file | A source file of the area, as [`bug-audit.md`](bug-audit.md) §1 defines it. The files of a docs page folder are source files. |
-| Reach | Where a defect runs: `shipped`, `test-only`, or `none` ([`defect-model`](../skills/defect-model/SKILL.md) §3), against the consumer roots of [`bug-audit.md`](bug-audit.md) §3.4. |
+| Reach | Where a defect runs: `shipped`, `test-only`, or `none` ([`rubric`](../skills/rubric/SKILL.md) §3), against the consumer roots of [`bug-audit.md`](bug-audit.md) §3.4. |
 | Pass | One read of 20 source files or fewer. A small area is one pass, and §2 cuts a large area into passes. |
 | Focus | An optional limit on the defects that the command looks for, such as `keyboard`, `edge cases`, or `naming`. |
 | Proposal | A defect that meets each condition of §4.1. |
@@ -49,7 +49,7 @@ Do not wait for an answer.
 Passes in sequence are not a fan-out under [`CLAUDE.md`](../../CLAUDE.md) §3.6, so they need no assent.
 Run passes in parallel only when the reader tells you to.
 
-2.8 Tell each agent to read `.claude/commands/assess.md` and `.claude/skills/defect-model/SKILL.md`, and follow §3 to §5 of the command.
+2.8 Tell each agent to read `.claude/commands/assess.md` and `.claude/skills/rubric/SKILL.md`, and follow §3 to §5 of the command.
 Give it the pass number, its file list, the focus, and the declined items (§3.4).
 
 2.9 Compare the list of files read (§5.7) in each report with the file list of the pass.
@@ -85,14 +85,14 @@ Prove each proposal from the code at the current commit.
 4.1 A defect is a proposal only when it meets each of these conditions:
 
 - You can quote the code that holds the defect, as `path:line` and the text of that line.
-- You can quote the written rule that the code breaks ([`defect-model`](../skills/defect-model/SKILL.md) §2).
+- You can quote the written rule that the code breaks ([`rubric`](../skills/rubric/SKILL.md) §2).
   A `design` proposal meets §4.3 instead.
 - A small change repairs it.
   A small change edits only files of the area, adds no export, and changes no exported signature.
   A refactor or a new abstraction is not a small change.
 - The defect is inside the focus, when the reader gives a focus.
 
-4.2 A defect that [`defect-model`](../skills/defect-model/SKILL.md) §2.2 to §2.5 excludes is not a proposal and not a suspect.
+4.2 A defect that [`rubric`](../skills/rubric/SKILL.md) §2.2 to §2.5 excludes is not a proposal and not a suspect.
 Drop it.
 A pattern that meets §4.3 is not a preference.
 
@@ -107,8 +107,8 @@ Show each of these:
 4.4 A better pattern that needs a refactor is not a proposal.
 Write it under "Larger patterns", with its cost and its gain.
 
-4.5 Give each proposal its kind ([`defect-model`](../skills/defect-model/SKILL.md) §6): `bug`, `correctness`, `design` (§4.3), or `polish`.
-A defect with reach `test-only` or `none` is `correctness` at most (`defect-model` §6.2).
+4.5 Give each proposal its kind ([`rubric`](../skills/rubric/SKILL.md) §6): `bug`, `correctness`, `design` (§4.3), or `polish`.
+A defect with reach `test-only` or `none` is `correctness` at most (`rubric` §6.2).
 
 4.6 Find the reach with one search of the consumer roots for each defect.
 
@@ -129,7 +129,7 @@ It gives the address of each docs page, the check of the first paint, and the ch
 3. State each proposal that survives as a fact.
    Do not write "consider" or "could".
 
-4.11 Rank the proposals in the order of [`defect-model`](../skills/defect-model/SKILL.md) §7.
+4.11 Rank the proposals in the order of [`rubric`](../skills/rubric/SKILL.md) §7.
 A proposal has no severity, so in one kind the reach comes first.
 
 4.12 Propose five defects or fewer for each pass.
@@ -198,4 +198,4 @@ Each `bug` fix comes with a test that fails before the fix.
 
 ---
 
-**See also:** [`bug-audit.md`](bug-audit.md) · [`defect-model`](../skills/defect-model/SKILL.md) · [`CONVENTIONS.md`](../../CONVENTIONS.md) · [`STE.md`](../../STE.md).
+**See also:** [`bug-audit.md`](bug-audit.md) · [`rubric`](../skills/rubric/SKILL.md) · [`CONVENTIONS.md`](../../CONVENTIONS.md) · [`STE.md`](../../STE.md).

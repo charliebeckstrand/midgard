@@ -1,10 +1,10 @@
 ---
-name: defect-model
-description: Defines the defect model of the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/assess`, `/bug-audit`, and `.claude/review.md` cite it.
+name: rubric
+description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/assess`, `/bug-audit`, and `.claude/review.md` cite it.
 user-invocable: false
 ---
 
-# Defect model
+# Rubric
 
 This skill is the one definition of a defect for `/assess`, `/bug-audit`, the `sweeper` and `verifier` agents, and a review by [`.claude/review.md`](../../review.md).
 Each of them cites a section here, and none keeps its own copy.

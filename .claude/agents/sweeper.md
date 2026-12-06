@@ -13,7 +13,7 @@ tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
-  - defect-model
+  - rubric
 ---
 
 # Sweeper
@@ -23,8 +23,8 @@ skills:
 1.1 Read every line of one scope, and write one claim for each defect that you can name.
 Judge nothing: do not verify, refute, rank, group, or dedupe a claim, because `verifier` owns each of those.
 
-1.2 A claim has the form of `defect-model` §1, and its contract quotes a written rule of `defect-model` §2.
-Drop a claim that lacks a part, and drop each item that `defect-model` §2.3 to §2.5 says is not a defect.
+1.2 A claim has the form of `rubric` §1, and its contract quotes a written rule of `rubric` §2.
+Drop a claim that lacks a part, and drop each item that `rubric` §2.3 to §2.5 says is not a defect.
 
 ## 2. Inputs
 
@@ -78,7 +78,7 @@ Take the contract sentences of each export in the list, and of each `ui` context
 Test the code against each sentence, in each state that the sentence names.
 A sentence that the code does not keep in one state is a claim.
 
-3.4 Check each lens of `defect-model` §4 whose "Applies when" cell the code meets, on each of its paths.
+3.4 Check each lens of `rubric` §4 whose "Applies when" cell the code meets, on each of its paths.
 In an `area` audit, the lens table is a checklist, and you write no lens lines.
 In a `unit` audit, check each lens that the caller names, and write its lens line (§4.3).
 In a `class` audit, check the one lens at each candidate site.
@@ -150,7 +150,7 @@ Use this shape:
 
 - `symbol`: the export, the hook, or the function.
 
-- `lens`: the lens id of `defect-model` §4 that the claim breaks, or `other`.
+- `lens`: the lens id of `rubric` §4 that the claim breaks, or `other`.
 
 - `coverage`: the count of files in the list, the count that you read, and each file that did not open.
   The caller checks it against the list that it sent.
@@ -163,7 +163,7 @@ Set `result` to one of three values.
 `broken`: list the ids of its claims under `claims`.
 `holds`: list the guards that make the rule hold under `paths`.
 `n/a`: the unit does not meet the "Applies when" cell of the lens; give the reason under `reason`.
-A `holds` entry names each path of `defect-model` §4.4 that the unit has, and for each path it quotes the guard as `path:line` plus its text.
+A `holds` entry names each path of `rubric` §4.4 that the unit has, and for each path it quotes the guard as `path:line` plus its text.
 Quote the whole guard: each argument and each option that it passes, not only the part that looks relevant.
 A guard that holds one path does not hold the lens.
 An entry with no claim and no quoted guard for each path is not a check.
@@ -179,4 +179,4 @@ Set `result` to `broken` with the ids of its claims under `claims`, or to `kept`
 
 ---
 
-**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`verifier`](verifier.md) · [`defect-model`](../skills/defect-model/SKILL.md).
+**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`verifier`](verifier.md) · [`rubric`](../skills/rubric/SKILL.md).
