@@ -21,7 +21,8 @@
  * sorts each kill: `crash` for a JavaScript error of the runtime, such as a
  * `TypeError` or a missing module, `timeout` for a test that ran out of time,
  * and `assertion` for each other failure. A runtime error can come from a half
- * change that no longer fits the code around it, so it proves nothing. Only an `assertion` kill that fails again on a second run proves
+ * change that no longer fits the code around it, so it proves nothing. A hunk
+ * with one crash is `crash`, also when other tests fail by an assertion. Only an `assertion` kill that fails again on a second run proves
  * the hunk. A hunk of comments or of Markdown is `skipped`.
  */
 import { spawnSync } from 'node:child_process'
@@ -504,50 +505,64 @@ function judge(state, h, b) {
 
 	const asserts = found.filter((k) => k.cls === 'assertion')
 
-	let proven = []
+	let second = new Map()
 
-	if (asserts.length > 0) {
+	if (asserts.length > 0 && !found.some((k) => k.cls === 'crash')) {
 		const failing = new Set(asserts.map((k) => k.key.split(' > ')[0]))
 
 		const again = suites(b)
 			.map((run) => ({ ...run, files: run.files.filter((f) => failing.has(f)) }))
 			.filter((run) => run.files.length > 0)
 
-		const second = runHunk(state, h, again, `${h.id}-again`) ?? new Map()
-
-		proven = asserts.filter((k) => second.get(k.key)?.status === 'failed')
+		second = runHunk(state, h, again, `${h.id}-again`) ?? new Map()
 	}
+
+	Object.assign(h, hunkResult(found, second, b.files.length + (b.browser?.files.length ?? 0)))
+}
+
+/**
+ * The result of one hunk from its kills and the second run of its assertion
+ * kills.
+ *
+ * A crash means that the undone hunk breaks the code at run time. An error
+ * boundary or a console guard then turns the same error into an assertion
+ * failure in another test, so no assertion of that run proves the hunk.
+ *
+ * @param {{ key: string, cls: string, line: string }[]} found - The kills of the first run.
+ * @param {Map<string, { status: string }>} second - The tests of the second run.
+ * @param {number} fileCount - The count of test files that ran.
+ * @returns {{ result: string, tests: string[], note: string }}
+ */
+export function hunkResult(found, second, fileCount) {
+	const asserts = found.filter((k) => k.cls === 'assertion')
 
 	const crashes = found.filter((k) => k.cls === 'crash')
 
 	const timeouts = found.filter((k) => k.cls === 'timeout')
 
+	const proven = asserts.filter((k) => second.get(k.key)?.status === 'failed')
+
 	const flaky = asserts.filter((k) => !proven.includes(k))
 
-	if (proven.length > 0) {
-		h.result = 'assertion'
-		h.tests = proven.map((k) => k.key)
-	} else if (crashes.length > 0) {
-		h.result = 'crash'
-		h.tests = crashes.map((k) => k.key)
-		h.note = crashes[0].line
-	} else if (timeouts.length > 0) {
-		h.result = 'timeout'
-		h.tests = timeouts.map((k) => k.key)
-	} else if (flaky.length > 0) {
-		h.result = 'flaky'
-		h.tests = flaky.map((k) => k.key)
-		h.note = 'failed once, passed again'
-	} else {
-		h.result = 'survived'
-		h.note = `${b.files.length + (b.browser?.files.length ?? 0)} test files ran`
+	if (crashes.length > 0) {
+		const also = asserts.length > 0 ? `; also ${asserts.length} assertion failures, not a proof` : ''
+
+		return { result: 'crash', tests: crashes.map((k) => k.key), note: `${crashes[0].line}${also}` }
 	}
 
-	const other = [crashes.length && 'crash', timeouts.length && 'timeout', flaky.length && 'flaky']
-		.filter(Boolean)
-		.join(', ')
+	const other = [timeouts.length && 'timeout', flaky.length && 'flaky'].filter(Boolean).join(', ')
 
-	if (h.result === 'assertion' && other) h.note = `also ${other}`
+	if (proven.length > 0) {
+		return { result: 'assertion', tests: proven.map((k) => k.key), note: other && `also ${other}` }
+	}
+
+	if (timeouts.length > 0) return { result: 'timeout', tests: timeouts.map((k) => k.key), note: '' }
+
+	if (flaky.length > 0) {
+		return { result: 'flaky', tests: flaky.map((k) => k.key), note: 'failed once, passed again' }
+	}
+
+	return { result: 'survived', tests: [], note: `${fileCount} test files ran` }
 }
 
 function finish(state) {

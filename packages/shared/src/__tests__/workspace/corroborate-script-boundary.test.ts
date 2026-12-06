@@ -13,6 +13,11 @@ type Script = {
 	parseHunks: (diff: string) => (Hunk & { path: string; kind: string })[]
 	revertHunk: (text: string, baseText: string, h: Hunk) => string
 	failureClass: (message: string) => string
+	hunkResult: (
+		found: { key: string; cls: string; line: string }[],
+		second: Map<string, { status: string }>,
+		fileCount: number,
+	) => { result: string; tests: string[]; note: string }
 	vitestArgs: (cmd: string) => { env: Record<string, string>; args: string[] }
 	kills: (
 		base: Map<string, { status: string }>,
@@ -123,6 +128,43 @@ describe('corroborate prove.mjs', () => {
 		expect(script.kills(new Map([['a > two', { status: 'failed' }]]), run)).toEqual([
 			expect.objectContaining({ key: 'a > one', cls: 'assertion' }),
 		])
+	})
+
+	it('proves a hunk only by an assertion that fails two times', () => {
+		const one = { key: 'a > one', cls: 'assertion', line: 'AssertionError: x' }
+
+		const two = { key: 'a > two', cls: 'assertion', line: 'AssertionError: y' }
+
+		const second = new Map([
+			['a > one', { status: 'failed' }],
+			['a > two', { status: 'passed' }],
+		])
+
+		expect(script.hunkResult([one, two], second, 3)).toEqual({
+			result: 'assertion',
+			tests: ['a > one'],
+			note: 'also flaky',
+		})
+		expect(script.hunkResult([two], second, 3).result).toBe('flaky')
+		expect(script.hunkResult([], new Map(), 3)).toEqual({
+			result: 'survived',
+			tests: [],
+			note: '3 test files ran',
+		})
+	})
+
+	it('gives a crash when one test crashes, also beside assertion failures', () => {
+		const crash = { key: 'b > three', cls: 'crash', line: 'ReferenceError: x is not defined' }
+
+		const assertion = { key: 'a > one', cls: 'assertion', line: 'AssertionError: console output' }
+
+		expect(
+			script.hunkResult([assertion, crash], new Map([['a > one', { status: 'failed' }]]), 3),
+		).toEqual({
+			result: 'crash',
+			tests: ['b > three'],
+			note: 'ReferenceError: x is not defined; also 1 assertion failures, not a proof',
+		})
 	})
 
 	it('takes the environment and the projects from a test script', () => {

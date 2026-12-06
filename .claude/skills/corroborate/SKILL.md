@@ -69,8 +69,8 @@ To prove one edit of a branch with many commits, give the commit before the edit
 
 | Result | Meaning |
 | --- | --- |
-| `assertion` | One or more tests fail by an assertion two times without the hunk. The row names them. |
-| `crash` | Only crashes. No test proves the behavior of the hunk. |
+| `assertion` | One or more tests fail by an assertion two times without the hunk, and no test crashes. The row names them. |
+| `crash` | One or more crashes. Assertion failures of the same run do not count, because an error boundary or a console guard can turn the crash into an assertion failure in another test. |
 | `timeout` | Only timeouts. |
 | `flaky` | An assertion failed one time, and passed on the second run. |
 | `survived` | No test fails without the hunk. |
