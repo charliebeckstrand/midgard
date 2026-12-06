@@ -1,22 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import {
-	type AxisGate,
-	createAxisGate,
-	holdTouchScroll,
-} from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { clamp } from '../../utilities/clamp'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 import { PDF_VIEWER_RAIL_PROPERTY, PDF_VIEWER_RAIL_WIDTH } from './pdf-viewer-rail'
 
@@ -28,17 +21,13 @@ const STEP = 8
 /** How far one PageUp or PageDown press moves the edge, in CSS pixels. */
 const PAGE_STEP = 32
 
-/** What a press measured at its start. @internal */
+/** What a drag measured at its start. @internal */
 type Grab = {
 	/** Where the pointer went down on the x axis, and the width that it went down on. */
 	at: number
 	width: number
 	/** `1` where a move to the right widens the rail, and `-1` in a right-to-left layout. */
 	sign: 1 | -1
-	/** The intent of the press. A finger or a pen drags only when it moves along the x axis. */
-	gate: AxisGate
-	/** Whether the press drags. */
-	drags: boolean
 }
 
 /** Props for {@link PdfViewerRailHandle}. @internal */
@@ -61,9 +50,10 @@ type PdfViewerRailHandleProps = {
  *
  * A drag moves the edge. The arrow keys step the width by 8px. Shift+arrow, PageUp, and PageDown
  * step it by 32px, and Home and End set the bounds of {@link PDF_VIEWER_RAIL_WIDTH}. A
- * double-click sets the default width again, unless its second press dragged. A mouse drags from
- * its press. A finger or a pen drags only when it moves along the x axis past the slop of a tap,
- * so a swipe along the y axis scrolls the page from the handle too. The rail starts at
+ * double-click sets the default width again, unless its second press dragged. The press is the
+ * press of a one-axis drag ({@link useTouchAxis}). A mouse drags from its press. A finger or a pen
+ * drags only when it moves along the x axis past the slop of a tap, so a swipe along the y axis
+ * scrolls the page from the handle too, and a tap moves nothing. The rail starts at
  * the inline start, so in a right-to-left layout the drag and the horizontal arrows mirror:
  * ArrowLeft and a move to the left widen the rail. The {@link Splitter} owns the keys.
  *
@@ -90,23 +80,14 @@ export function PdfViewerRailHandle({
 
 	const [dragging, setDragging] = useState(false)
 
+	// The drag that runs, from its start to its end.
 	const grab = useRef<Grab | null>(null)
 
-	// The pointer that the drag follows. A second press, such as a resting palm under a pen,
-	// cannot start the drag again or take it.
-	const [press] = useState(createPressOwner)
-
 	const ref = useRef<HTMLHRElement>(null)
-
-	// A finger that drags the handle holds the page still.
-	const setRef = useComposedRefs(ref, holdTouchScroll)
 
 	// Whether the last press moved past a tap. The second press of a double-click
 	// can drag, and the drag must stay, so a double-click after it resets nothing.
 	const dragged = useRef(false)
-
-	// The resize cursor stays on the page for the whole drag, over a tile or the page too.
-	useDragCursor(dragging, 'col-resize')
 
 	// Before the paint, so the rail never shows a width that the handle does not report. The
 	// handle reads the rail through its own node: React attaches the ref of a parent after the
@@ -124,78 +105,51 @@ export function PdfViewerRailHandle({
 		if (grab.current === null) onWidthCommit(clamped)
 	}
 
-	function handlePointerDown(event: PointerEvent<HTMLHRElement>) {
-		// Only a plain primary press starts a drag, and only while no pointer drags. A
-		// context-menu gesture falls through.
-		if (!press.claim(event)) return
+	const { ref: holdRef, ...press } = useTouchAxis({
+		orientation: 'horizontal',
+		disabled: false,
+		// The resize cursor stays on the page for the whole drag, over a tile or the page too.
+		cursor: 'col-resize',
+		onStart: (point, start) => {
+			dragged.current = false
 
-		holdTextSelection(event)
+			// A tap moves nothing.
+			if (start === 'tap') return false
 
-		event.preventDefault()
-
-		dragged.current = false
-
-		const gate = createAxisGate(event, 'horizontal')
-
-		const drags = gate.read(gate.origin) === 'drag'
-
-		grab.current = {
-			at: event.clientX,
-			width,
-			sign: isRtl(event.currentTarget) ? -1 : 1,
-			gate,
-			drags,
-		}
-
-		// Capture holds the handle as the pointer target for the whole press, so the moves
-		// and the release come here, and the tiles under the pointer show no hover. It starts
-		// at the press, also while the gate waits: a pen has no implicit capture, and a pen
-		// that leaves the thin handle first would send its release to another element.
-		event.currentTarget.setPointerCapture(event.pointerId)
-
-		if (drags) setDragging(true)
-	}
-
-	// The release, a cancel, or the loss of the capture ends the press. Only a drag gives its width
-	// to the parent.
-	function endPress(event: PointerEvent<HTMLHRElement>) {
-		const start = grab.current
-
-		if (start === null || !press.owns(event)) return
-
-		press.release()
-
-		grab.current = null
-
-		if (!start.drags) return
-
-		onWidthCommit(width)
-
-		setDragging(false)
-	}
-
-	function handlePointerMove(event: PointerEvent<HTMLHRElement>) {
-		const start = grab.current
-
-		if (start === null || !press.owns(event)) return
-
-		// A press that is still a tap moves nothing, and a press that pans the page is not a drag.
-		if (!start.drags) {
-			const intent = start.gate.read({ x: event.clientX, y: event.clientY })
-
-			if (intent === 'pan') endPress(event)
-
-			if (intent !== 'drag') return
-
-			start.drags = true
+			grab.current = {
+				at: point.x,
+				width,
+				sign: ref.current !== null && isRtl(ref.current) ? -1 : 1,
+			}
 
 			setDragging(true)
-		}
 
-		if (Math.abs(event.clientX - start.at) > TOUCH_TAP_THRESHOLD) dragged.current = true
+			return true
+		},
+		onMove: ({ x }) => {
+			const start = grab.current
 
-		resizeTo(start.width + start.sign * (event.clientX - start.at))
-	}
+			if (start === null) return
+
+			if (Math.abs(x - start.at) > TOUCH_TAP_THRESHOLD) dragged.current = true
+
+			resizeTo(start.width + start.sign * (x - start.at))
+		},
+		// The release, a cancel, or the loss of the capture ends the press. Only a drag gives its
+		// width to the parent.
+		onEnd: () => {
+			if (grab.current === null) return
+
+			grab.current = null
+
+			onWidthCommit(width)
+
+			setDragging(false)
+		},
+	})
+
+	// A finger that drags the handle holds the page still.
+	const setRef = useComposedRefs(ref, holdRef)
 
 	return (
 		<Splitter
@@ -210,11 +164,7 @@ export function PdfViewerRailHandle({
 			max={max}
 			controls={controls}
 			className={k().sidebar.handle}
-			onPointerDown={handlePointerDown}
-			onPointerMove={handlePointerMove}
-			onPointerUp={endPress}
-			onPointerCancel={endPress}
-			onLostPointerCapture={endPress}
+			{...press}
 			onDoubleClick={() => {
 				if (!dragged.current) resizeTo(PDF_VIEWER_RAIL_WIDTH.default)
 			}}

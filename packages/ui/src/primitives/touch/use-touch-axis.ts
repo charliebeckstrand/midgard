@@ -1,6 +1,6 @@
 'use client'
 
-import { type PointerEvent, useRef, useState } from 'react'
+import { type PointerEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type DragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
@@ -9,10 +9,10 @@ import { createPressOwner } from '../../utilities/primary-press'
 import { type AxisGate, type AxisPoint, createAxisGate, holdTouchScroll } from './touch-axis-intent'
 
 /**
- * How a press starts to act: `press` for a press that acts at once, or for the
- * tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
+ * How a press starts to act: `press` for a press that acts at once, `tap` for
+ * the tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
  */
-type TouchAxisStart = 'press' | 'drag'
+type TouchAxisStart = 'press' | 'tap' | 'drag'
 
 /** What a surface does with a press. Each call gets a point in client px. */
 type TouchAxisActions = {
@@ -21,13 +21,17 @@ type TouchAxisActions = {
 	 * and each press of a surface with no `orientation`, starts at the
 	 * `pointerdown`. On a one-axis surface, a press of a finger or a pen starts
 	 * at its first move along the axis (`drag`), or at its release when it
-	 * stays a tap (`press`). Return `false` to end the press there, such as on
-	 * a read-only control that only takes the focus.
+	 * stays a tap (`tap`). Return `false` to end the press there, such as on
+	 * a read-only control that only takes the focus, or on a handle that a tap
+	 * does not move.
 	 */
 	onStart: (point: AxisPoint, start: TouchAxisStart) => boolean | undefined
 	/** A move of a press that acts. The move that starts a drag comes here too. */
 	onMove: (point: AxisPoint) => void
-	/** The end of each press that the hook owns, also of a press that did not act. */
+	/**
+	 * The end of each press that the hook owns, also of a press that did not
+	 * act, and of a press that runs when the surface leaves the page.
+	 */
 	onEnd?: () => void
 }
 
@@ -60,6 +64,7 @@ type TouchAxisActions = {
  * track still gets its release. A finger has an implicit capture on the element
  * that it pressed, and the loss of that capture does not end the press. A
  * surface that turns disabled during a press ends the press at the next event.
+ * A surface that leaves the page ends its press.
  *
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
  * @param options.disabled - Whether a press does nothing. It ends a press that runs.
@@ -95,7 +100,8 @@ export function useTouchAxis(
 
 	const cursorHold = useDragCursorHold(cursor)
 
-	function end(event: PointerEvent<HTMLElement>) {
+	/** Ends the press that runs. */
+	function finish() {
 		if (gateRef.current === null) return
 
 		gateRef.current = null
@@ -106,12 +112,22 @@ export function useTouchAxis(
 
 		cursorHold.end()
 
+		onEnd()
+	}
+
+	function end(event: PointerEvent<HTMLElement>) {
 		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
 			event.currentTarget.releasePointerCapture(event.pointerId)
 		}
 
-		onEnd()
+		finish()
 	}
+
+	// A surface that leaves the page gets no release, and the page drops its
+	// capture. The press ends here, so its owner and its cursor do not stay held.
+	const finishOnUnmount = useEffectEvent(finish)
+
+	useEffect(() => () => finishOnUnmount(), [])
 
 	/** Starts to act. A start that the surface refuses ends the press. */
 	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisStart) {
@@ -183,7 +199,7 @@ export function useTouchAxis(
 
 		if (gate === null || !owner.owns(event)) return
 
-		if (!(actingRef.current || disabled)) onStart(gate.origin, 'press')
+		if (!(actingRef.current || disabled)) onStart(gate.origin, 'tap')
 
 		end(event)
 	}
