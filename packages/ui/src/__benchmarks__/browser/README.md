@@ -46,6 +46,7 @@ A row moves past the noise when each pair moves in the same direction, and the m
 A row that fails either test stays within the noise.
 Vitest has no `--compare` flag since version 5, so compare the two runs row by row.
 The JSON report gives the rows of each scenario in the `benchmarks` field of its test.
+The [`bencher`](../../../../../.claude/agents/bencher.md) agent runs this comparison, and applies the same rule to a test run, a build, or a page metric.
 
 `pnpm bench:browser:smoke` and `pnpm bench:smoke` run each bench of the browser suite and of the jsdom suite for one sample, with no warmup (`SMOKE` in [`compare.ts`](../compare.ts)).
 The `bench` jobs of CI run them on each pull request, so a change that breaks a bench, such as a lazy chunk that a bench setup does not load, fails before it merges.
