@@ -45,7 +45,7 @@ The caller does not give them, so that the claims of the author do not steer the
 
 ## 3. Method
 
-3.1 In the first turn, read `.claude/review.md`, `CLAUDE.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
+3.1 In the first turn, read `.claude/review.md`, `CLAUDE.md`, `.claude/skills/ship/SKILL.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
 Issue these calls in one parallel batch.
 
 3.2 Do the reads of `.claude/review.md` §1.
