@@ -94,7 +94,7 @@ describe('the dim of the parts of a disabled Field (real browser)', () => {
 		],
 		[
 			'a Field in a disabled filter bar',
-			<FormFilters key="filters" disabled>
+			<FormFilters key="filters" aria-label="Filters" disabled>
 				<Field>{fieldParts}</Field>
 			</FormFilters>,
 			0.5,
