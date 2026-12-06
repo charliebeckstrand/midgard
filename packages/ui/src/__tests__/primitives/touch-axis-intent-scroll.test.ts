@@ -20,6 +20,16 @@ function touch(target: Element, type: TouchType, fingers = type === 'touchend' ?
 }
 
 /**
+ * The lift of the finger of `pointerId` from `target`: its `pointerup`, then its `touchend`, with
+ * `fingers` touches still down.
+ */
+function lift(target: Element, pointerId: number, fingers: number) {
+	target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId }))
+
+	touch(target, 'touchend', fingers)
+}
+
+/**
  * `hannou.drag` gives a swipe along the other axis to the page only at the start of a touch, and
  * WebKit on iOS can scroll the page along that axis while a drag runs. The surface cancels each
  * touch move of a drag that a gate read, until its touch ends, and no move before it or of a pan.
@@ -50,7 +60,7 @@ describe('holdTouchScroll', () => {
 		return {
 			surface,
 			thumb,
-			press: { clientX: 100, clientY: 100, pointerType: 'touch', target: thumb },
+			press: { clientX: 100, clientY: 100, pointerId: 1, pointerType: 'touch', target: thumb },
 		}
 	}
 
@@ -74,6 +84,21 @@ describe('holdTouchScroll', () => {
 		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(true)
 	})
 
+	it('keeps the hold of a drag when another finger on the same element lifts', () => {
+		const { thumb, press } = makeSurface()
+
+		touch(thumb, 'touchstart')
+
+		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
+
+		// A second finger lands on the same element, and lifts while the first one drags.
+		touch(thumb, 'touchstart', 2)
+
+		lift(thumb, 2, 1)
+
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(true)
+	})
+
 	it('lets the page scroll again once the touch of the drag ends', () => {
 		const { surface, thumb, press } = makeSurface()
 
@@ -81,7 +106,7 @@ describe('holdTouchScroll', () => {
 
 		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
 
-		touch(thumb, 'touchend')
+		lift(thumb, 1, 0)
 
 		// A pinch: the first finger is down elsewhere, and the second lands on the surface.
 		touch(thumb, 'touchstart', 2)
