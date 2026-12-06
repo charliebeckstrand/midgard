@@ -10,8 +10,9 @@
  * handler that reads a horizontal arrow as a step in the reading order calls
  * {@link logicalArrowKey}. `useA11yRoving` calls it for each of its users.
  *
- * A control on a physical axis does not call it. A slider track, a color area,
- * a map, and a chart axis do not mirror, so `ArrowRight` still moves right.
+ * A control on a physical axis does not call it. A color slider track, a color
+ * area, a map, and a chart axis do not mirror, so `ArrowRight` still moves
+ * right. The track of `Slider` and `RangeSlider` mirrors, so its keys mirror.
  * `logical-arrow-boundary.test.ts` holds every other file to this rule.
  *
  * The direction is read from the computed style at the time of the key press,
