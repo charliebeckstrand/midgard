@@ -1,27 +1,57 @@
-import type { ComputePositionReturn, Middleware } from '@floating-ui/react'
+import type {
+	Alignment,
+	ComputePositionReturn,
+	Middleware,
+	Placement,
+	Side,
+} from '@floating-ui/react'
 import type { CSSProperties } from 'react'
 import { anchorFollowsTransforms, inTransformedSubtree } from '../../utilities/anchor-transforms'
 
 /**
- * The position of the panel as an offset from its reference, in the
+ * The edge of the reference on the horizontal axis that the panel holds to.
+ *
+ * @internal
+ */
+export type AnchorEdgeX = 'left' | 'center' | 'right'
+
+/**
+ * The edge of the reference on the vertical axis that the panel holds to.
+ *
+ * @internal
+ */
+export type AnchorEdgeY = 'top' | 'center' | 'bottom'
+
+/**
+ * The position of the panel as an offset from an edge of its reference, in the
  * coordinates of the containing block of the panel. The offset is snapped to
  * 1/64 px, the layout unit of the browser, so a scroll does not change it.
+ *
+ * The edge on each axis is the edge that the placement holds the panel to (see
+ * {@link anchorEdges}). Thus the offset stays correct when the reference
+ * changes its size, and the browser keeps the panel on its placement with no
+ * position pass. An example is a trigger whose label changes while its panel
+ * animates out, because the exit keeps the styles of the last open render.
  *
  * @internal
  */
 export type AnchorOffset = {
-	/** The offset of the panel from the left edge of the reference. */
+	/** The offset of the panel from the edge `edgeX` of the reference. */
 	x: number
-	/** The offset of the panel from the top edge of the reference. */
+	/** The offset of the panel from the edge `edgeY` of the reference. */
 	y: number
+	/** The edge of the reference on the horizontal axis that `x` starts from. */
+	edgeX: AnchorEdgeX
+	/** The edge of the reference on the vertical axis that `y` starts from. */
+	edgeY: AnchorEdgeY
 }
 
 /** Snaps a length to 1/64 px. @internal */
 const snap = (length: number) => Math.round(length * 64) / 64
 
 /**
- * The custom properties on the panel that hold the edges of the reference that
- * floating-ui measured. They are the fallback of `anchor()` (see
+ * The custom properties on the panel that hold the anchor edges of the
+ * reference that floating-ui measured. They are the fallback of `anchor()` (see
  * {@link anchoredStyles}).
  *
  * @internal
@@ -59,11 +89,59 @@ function inFixedSubtree(reference: HTMLElement) {
 }
 
 /**
- * Records the final position of the panel as an offset from its reference,
- * for the anchored styles of `useFloatingPosition`. It goes after each other
- * middleware, so it reads the final position. It also writes the edges of the
- * reference to the fallback properties of the panel, as `size` writes its
- * limits. Thus a position pass that renders nothing still writes them.
+ * The edges of the reference that a placement holds the panel to. The side of
+ * the placement gives the edge on its axis: the bottom edge for `bottom`. The
+ * alignment gives the edge on the other axis: the center for no alignment, and
+ * the start or the end edge for `start` or `end`. As in floating-ui, the start
+ * edge of a `top` or a `bottom` panel is the right edge when `rtl` is true.
+ *
+ * @internal
+ */
+export function anchorEdges(
+	placement: Placement,
+	rtl: boolean,
+): { edgeX: AnchorEdgeX; edgeY: AnchorEdgeY } {
+	const [side, alignment] = placement.split('-') as [Side, Alignment | undefined]
+
+	if (side === 'left' || side === 'right')
+		return { edgeX: side, edgeY: alignedEdge(alignment, 'top', 'bottom') }
+
+	const edgeX = rtl
+		? alignedEdge(alignment, 'right', 'left')
+		: alignedEdge(alignment, 'left', 'right')
+
+	return { edgeX, edgeY: side }
+}
+
+/** The edge that `alignment` names, or the center for no alignment. @internal */
+function alignedEdge<Edge extends string>(
+	alignment: Alignment | undefined,
+	start: Edge,
+	end: Edge,
+): Edge | 'center' {
+	if (alignment === 'start') return start
+
+	if (alignment === 'end') return end
+
+	return 'center'
+}
+
+/** The fraction of the size of the reference at which each edge sits. @internal */
+const EDGE_FRACTION: Record<AnchorEdgeX | AnchorEdgeY, number> = {
+	left: 0,
+	top: 0,
+	center: 0.5,
+	right: 1,
+	bottom: 1,
+}
+
+/**
+ * Records the final position of the panel as an offset from the anchor edges
+ * of its reference (see {@link AnchorOffset}), for the anchored styles of
+ * `useFloatingPosition`. It goes after each other middleware, so it reads the
+ * final position. It also writes the anchor edges of the reference to the
+ * fallback properties of the panel, as `size` writes its limits. Thus a
+ * position pass that renders nothing still writes them.
  *
  * It records no offset for a reference that is not an element. It also
  * records none for an `absolute` panel on a reference in a fixed subtree. The
@@ -77,7 +155,7 @@ function inFixedSubtree(reference: HTMLElement) {
  */
 export const anchorOffsetMiddleware: Middleware = {
 	name: 'anchorOffset',
-	fn({ x, y, rects, elements, strategy }) {
+	async fn({ x, y, placement, rects, elements, platform, strategy }) {
 		const { reference, floating } = elements
 
 		if (!(reference instanceof HTMLElement)) return {}
@@ -86,13 +164,23 @@ export const anchorOffsetMiddleware: Middleware = {
 
 		if (!anchorFollowsTransforms() && inTransformedSubtree(reference)) return {}
 
-		const { x: left, y: top } = rects.reference
+		const rtl = (await platform.isRTL?.(floating)) ?? false
 
-		floating.style.setProperty(FALLBACK_LEFT, `${left}px`)
+		const { edgeX, edgeY } = anchorEdges(placement, rtl)
 
-		floating.style.setProperty(FALLBACK_TOP, `${top}px`)
+		const { x: left, y: top, width, height } = rects.reference
 
-		return { data: { x: snap(x - left), y: snap(y - top) } satisfies AnchorOffset }
+		const anchorX = left + width * EDGE_FRACTION[edgeX]
+
+		const anchorY = top + height * EDGE_FRACTION[edgeY]
+
+		floating.style.setProperty(FALLBACK_LEFT, `${anchorX}px`)
+
+		floating.style.setProperty(FALLBACK_TOP, `${anchorY}px`)
+
+		return {
+			data: { x: snap(x - anchorX), y: snap(y - anchorY), edgeX, edgeY } satisfies AnchorOffset,
+		}
 	},
 }
 
@@ -111,9 +199,15 @@ export function anchoredView({
 }: Pick<ComputePositionReturn, 'placement' | 'middlewareData'>) {
 	const offset: Partial<AnchorOffset> | undefined = middlewareData.anchorOffset
 
-	if (offset?.x === undefined || offset.y === undefined) return undefined
+	if (
+		offset?.x === undefined ||
+		offset.y === undefined ||
+		offset.edgeX === undefined ||
+		offset.edgeY === undefined
+	)
+		return undefined
 
-	return `${placement} ${offset.x} ${offset.y} ${middlewareData.hide?.referenceHidden ?? false}`
+	return `${placement} ${offset.edgeX} ${offset.x} ${offset.edgeY} ${offset.y} ${middlewareData.hide?.referenceHidden ?? false}`
 }
 
 /**
@@ -174,23 +268,25 @@ export function addAnchorName(element: HTMLElement, name: string) {
  * follows the scroll one frame late, after the `scroll` event, and the panel
  * shakes.
  *
- * The styles hold only the offset, so a scroll does not change them. The
- * fallback of `anchor()` is the edge of the reference that floating-ui
- * measured, which the middleware writes to the panel. A browser can refuse the
- * anchor, for example in a containing block that the panel cannot see. It then
- * puts the panel at the position of floating-ui.
+ * The styles hold only the offset from the anchor edges, so a scroll does not
+ * change them, and a change of the size of the reference does not move the
+ * panel off its placement. The fallback of `anchor()` is the anchor edge of the
+ * reference that floating-ui measured, which the middleware writes to the
+ * panel. A browser can refuse the anchor, for example in a containing block
+ * that the panel cannot see. It then puts the panel at the position of
+ * floating-ui.
  *
  * @internal
  */
 export function anchoredStyles(
 	strategy: CSSProperties['position'],
 	name: string,
-	offset: AnchorOffset,
+	{ x, y, edgeX, edgeY }: AnchorOffset,
 ): CSSProperties {
 	return {
 		position: strategy,
 		positionAnchor: name,
-		left: `calc(anchor(left, var(${FALLBACK_LEFT})) + ${offset.x}px)`,
-		top: `calc(anchor(top, var(${FALLBACK_TOP})) + ${offset.y}px)`,
+		left: `calc(anchor(${edgeX}, var(${FALLBACK_LEFT})) + ${x}px)`,
+		top: `calc(anchor(${edgeY}, var(${FALLBACK_TOP})) + ${y}px)`,
 	} as CSSProperties
 }

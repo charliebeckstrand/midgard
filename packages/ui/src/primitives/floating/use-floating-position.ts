@@ -352,17 +352,37 @@ export function useFloatingPosition({
 
 	const anchoredOffsetY = anchorOffset?.y
 
-	// Keyed on the numbers of the offset, so a pass that places the panel at the
-	// same offset keeps the identity of the styles.
+	const anchoredEdgeX = anchorOffset?.edgeX
+
+	const anchoredEdgeY = anchorOffset?.edgeY
+
+	// Keyed on the edges and the numbers of the offset, so a pass that places
+	// the panel at the same offset keeps the identity of the styles.
 	const anchored = useMemo(
 		() =>
 			anchorElement &&
 			floatingElement &&
 			anchoredOffsetX !== undefined &&
-			anchoredOffsetY !== undefined
-				? anchoredStyles(strategy, anchorName, { x: anchoredOffsetX, y: anchoredOffsetY })
+			anchoredOffsetY !== undefined &&
+			anchoredEdgeX !== undefined &&
+			anchoredEdgeY !== undefined
+				? anchoredStyles(strategy, anchorName, {
+						x: anchoredOffsetX,
+						y: anchoredOffsetY,
+						edgeX: anchoredEdgeX,
+						edgeY: anchoredEdgeY,
+					})
 				: null,
-		[anchorElement, floatingElement, anchoredOffsetX, anchoredOffsetY, strategy, anchorName],
+		[
+			anchorElement,
+			floatingElement,
+			anchoredOffsetX,
+			anchoredOffsetY,
+			anchoredEdgeX,
+			anchoredEdgeY,
+			strategy,
+			anchorName,
+		],
 	)
 
 	const positionStyles = anchored ?? transformStyles
