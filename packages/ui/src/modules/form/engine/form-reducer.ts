@@ -122,21 +122,29 @@ function setFieldValue<T extends Record<string, unknown>>(
 /**
  * Applies the `set-errors-external` action: merges the errors, and marks each
  * field with an issue touched and external. A field that the action clears
- * leaves `external`.
+ * leaves `external`. A cleared field that has no entry in `errors` gets no
+ * entry, so the `'change'` mode does not validate a field that the user has
+ * not used ({@link changeValidationFields}).
  *
  * @internal
  */
 function setExternalErrors<T>(state: FormState<T>, errors: Errors): FormState<T> {
-	const nextErrors = { ...state.errors, ...errors }
+	const nextErrors = { ...state.errors }
 	const nextTouched = { ...state.touched }
 	const nextExternal = { ...state.external }
 
 	for (const key in errors) {
 		if (hasFormIssues(errors[key])) {
+			nextErrors[key] = errors[key]
+
 			nextTouched[key] = true
 
 			nextExternal[key] = true
-		} else delete nextExternal[key]
+		} else {
+			if (Object.hasOwn(nextErrors, key)) nextErrors[key] = errors[key]
+
+			delete nextExternal[key]
+		}
 	}
 
 	return { ...state, errors: nextErrors, touched: nextTouched, external: nextExternal }
