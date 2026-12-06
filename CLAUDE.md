@@ -104,7 +104,7 @@ A UI change is one that can alter what a page renders.
 Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
-The [`attest`](.claude/skills/attest/SKILL.md) skill gives the procedure and its scripts.
+Give the check to the [`attester`](.claude/agents/attester.md) agent, or follow its [`attest`](.claude/skills/attest/SKILL.md) skill when you cannot start an agent.
 
 3.10 Before you open a pull request, fetch its base branch, which is usually `main`.
 A local branch can be old, so review the diff against the base on `origin`.

@@ -37,7 +37,7 @@ Do not ask a question for another reason.
 When the area is a unit or the folder of one unit, list the whole unit (§1).
 
 2.4 When the area holds 20 source files or fewer, it is one pass.
-Do the pass yourself with §3 to §5, and start no agent.
+Do the pass yourself with §3 to §5, and start no pass agent.
 
 2.5 When the area holds more than 20 source files, cut it into passes.
 Put files that share one theme in the same pass, and put each source file in exactly one pass.
@@ -127,8 +127,9 @@ Find the reach with one search of the consumer roots for each defect.
 4.8 You can run a scoped test or a browser check to prove a `bug` or a `design` proposal.
 Leave no change of your own in the repository: when you report, `git status` shows what it showed before you started.
 
-4.9 For a browser check, follow the [`attest`](../skills/attest/SKILL.md) skill.
-It gives the address of each docs page, the check of the first paint, and the check of an app.
+4.9 For a browser check, give the pages, one expected behavior for each page, and the refs to the [`attester`](../agents/attester.md) agent.
+A pass that cannot start an agent follows the [`attest`](../skills/attest/SKILL.md) skill itself.
+The skill gives the address of each docs page, the check of the first paint, and the check of an app.
 
 4.10 Before you rank the proposals, challenge both sides ([`CLAUDE.md`](../../CLAUDE.md) §1.5):
 
