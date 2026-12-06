@@ -308,7 +308,7 @@ export function RangeSlider({
 
 	const overlap = allowCross ? 'swap' : 'clamp'
 
-	const pointer = useRangePointer({
+	const { ref: holdRef, ...pointer } = useRangePointer({
 		min,
 		max,
 		step,
@@ -372,7 +372,7 @@ export function RangeSlider({
 			? { role: 'group', 'aria-label': groupLabel, 'aria-labelledby': groupLabelledBy }
 			: undefined
 
-	const rootRef = useComposedRefs(ref, pointer.ref)
+	const rootRef = useComposedRefs(ref, holdRef)
 
 	return (
 		<div
