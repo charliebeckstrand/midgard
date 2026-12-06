@@ -1,6 +1,8 @@
 # Audit: packages/ui/src/components/accordion, 2026-12-06
 
-Mode `unit`. Scopes 1, files 16, lines 1032, claims 13. Open findings: 4.
+Mode `unit`.
+Scopes 1, files 16, lines 1032, claims 13.
+Open findings: 4.
 
 ## Scope
 
@@ -12,7 +14,14 @@ The Accordion unit on main 4a47fe0 (ui.md §1): its component folder, its two re
 
 ## Method
 
-Intent sources and consumer roots: ui.md §3 and §4. Digest: none (digest.sh lists no open record; no written ruling of the reader on the unit). Deviations: no sweep on main. The sweep of B01 is eval K's sweep, which read the unit at 2cc51f4e2 (#3192) and did not read the docs page folder. The judge rules on each claim against the code on main. One judge call (step L of the agent redesign). No finding is at high or medium, so no overturn call ran (SKILL.md §5.4); one scope, so no merge call. The judge refuted B01-C02 (the panel height under reduced motion) from motion-dom 14.14.0 `positionalKeys` and the browser test reduced-motion/collapse-close.test.tsx, which closes the open question on that claim.
+Intent sources and consumer roots: ui.md §3 and §4.
+Digest: none (digest.sh lists no open record; no written ruling of the reader on the unit).
+Deviations: no sweep on main.
+The sweep of B01 is eval K's sweep, which read the unit at 2cc51f4e2 (#3192) and did not read the docs page folder.
+The judge rules on each claim against the code on main.
+One judge call (step L of the agent redesign).
+No finding is at high or medium, so no overturn call ran (SKILL.md §5.4); one scope, so no merge call.
+The judge refuted B01-C02 (the panel height under reduced motion) from motion-dom 14.14.0 `positionalKeys` and the browser test reduced-motion/collapse-close.test.tsx, which closes the open question on that claim.
 
 | Pass | In | Out |
 | --- | --- | --- |
@@ -21,7 +30,9 @@ Intent sources and consumer roots: ui.md §3 and §4. Digest: none (digest.sh li
 
 ## Findings
 
-By severity: low 4. By reach: none 4. By kind: correctness 4.
+By severity: low 4.
+By reach: none 4.
+By kind: correctness 4.
 
 Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `✖ DROPPED` with the reason of the reader.
 
@@ -42,9 +53,16 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   - `` packages/ui/src/hooks/a11y/use-a11y-roving.ts:97-98 function reachableItems(container: HTMLElement | null, selector: string): HTMLElement[] { return queryItems(container, `:is(${selector}):not([inert], [inert] *)`) ``
   - `packages/ui/src/hooks/a11y/use-a11y-roving.ts:883 focusFromInput(next)`
 - Trigger: As stated: a consumer passes `hidden` (or a `hidden` class) to one AccordionItem, then presses ArrowDown on the header before it, ArrowUp on the header after it, or Home or End when it is first or last.
-- Documented intent: packages/ui/src/components/accordion/accordion.tsx:86-87 "Arrow keys also move focus between enabled header buttons, and skip disabled ones." The selector leaves out disabled buttons and buttons in a nested root, and the roving hook leaves out only inert items, so a header in a display:none item stays in the list. The comment at accordion.tsx:22-23 states the result of such an item: "A move to a hidden button leaves the focus where it was, so the arrow keys could not pass that item." No source makes a hidden item deliberate: packages/ui/src/components/accordion/accordion-item.tsx:13 "The `<div>` of the item takes the rest."
-- Reach: none. Search: rg "ui/accordion|components/accordion" in apps, packages/ui/src/docs, packages/ui/src/modules, packages/ui/src/layouts (tests left out). The importers are apps/numbers/src/components/how-to-play/how-to-play-dialog.tsx, packages/ui/src/docs/kit/api-table.tsx, and the five pages in packages/ui/src/docs/pages/components/accordion/. No AccordionItem there takes `hidden` or a `hidden` class (how-to-play-dialog.tsx:56 <AccordionItem key={value} value={value}>, api-table.tsx:169 <AccordionItem key={component.name} value={component.name}>).
-- Severity: low. No consumer in the roots hides an item, so no user meets the stuck arrow keys (reach none).
+- Documented intent: packages/ui/src/components/accordion/accordion.tsx:86-87 "Arrow keys also move focus between enabled header buttons, and skip disabled ones."
+  The selector leaves out disabled buttons and buttons in a nested root, and the roving hook leaves out only inert items, so a header in a display:none item stays in the list.
+  The comment at accordion.tsx:22-23 states the result of such an item: "A move to a hidden button leaves the focus where it was, so the arrow keys could not pass that item."
+  No source makes a hidden item deliberate: packages/ui/src/components/accordion/accordion-item.tsx:13 "The `<div>` of the item takes the rest."
+- Reach: none.
+  Search: rg "ui/accordion|components/accordion" in apps, packages/ui/src/docs, packages/ui/src/modules, packages/ui/src/layouts (tests left out).
+  The importers are apps/numbers/src/components/how-to-play/how-to-play-dialog.tsx, packages/ui/src/docs/kit/api-table.tsx, and the five pages in packages/ui/src/docs/pages/components/accordion/.
+  No AccordionItem there takes `hidden` or a `hidden` class (how-to-play-dialog.tsx:56 <AccordionItem key={value} value={value}>, api-table.tsx:169 <AccordionItem key={component.name} value={component.name}>).
+- Severity: low.
+  No consumer in the roots hides an item, so no user meets the stuck arrow keys (reach none).
 - Prior art: NONE: the digest was none.
 
 ### B01-C06
@@ -52,10 +70,17 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 - Mechanism:
   - `packages/ui/src/components/accordion/accordion-trigger.tsx:63 disabled={disabled}`
   - `packages/ui/src/primitives/focus/focus-dropped.ts:4 * The focus falls to the body when the browser removes the focused element or disables it.`
-- Trigger: As stated: `disabled` on an AccordionItem goes from false to true while its header button has the focus. The claim adds that the next Tab starts from the top of the page; that follows from the browser's sequential focus start point, which no code here sets, so this ruling traces only the loss of the focus to the body.
-- Documented intent: Lens `keyboard`, the path "The focus after each route that closes, disables, hides, or removes the focused element." No accordion file moves the focus (a search for "focus" in packages/ui/src/components/accordion finds only TSDoc text). The library records the loss as a defect to repair in focus-dropped.ts:4-6, and it has a keep for it (packages/ui/src/primitives/focus/use-focus-keep.ts). No accordion source makes the loss deliberate: accordion-item.tsx:18-19 "Prevents toggling, and removes the trigger from the Tab sequence and from arrow-key navigation." says nothing about a header that has the focus.
-- Reach: none. Search: The same importers as B01-C05. The only `disabled` site is packages/ui/src/docs/pages/components/accordion/disabled-item.tsx:8 <AccordionItem key={item.value} value={item.value} disabled={item.value === 'support'}>, a constant that does not change while the header has the focus.
-- Severity: low. No consumer in the roots disables an item while its header has the focus, so no user loses the focus (reach none).
+- Trigger: As stated: `disabled` on an AccordionItem goes from false to true while its header button has the focus.
+  The claim adds that the next Tab starts from the top of the page; that follows from the browser's sequential focus start point, which no code here sets, so this ruling traces only the loss of the focus to the body.
+- Documented intent: Lens `keyboard`, the path "The focus after each route that closes, disables, hides, or removes the focused element."
+  No accordion file moves the focus (a search for "focus" in packages/ui/src/components/accordion finds only TSDoc text).
+  The library records the loss as a defect to repair in focus-dropped.ts:4-6, and it has a keep for it (packages/ui/src/primitives/focus/use-focus-keep.ts).
+  No accordion source makes the loss deliberate: accordion-item.tsx:18-19 "Prevents toggling, and removes the trigger from the Tab sequence and from arrow-key navigation." says nothing about a header that has the focus.
+- Reach: none.
+  Search: The same importers as B01-C05.
+  The only `disabled` site is packages/ui/src/docs/pages/components/accordion/disabled-item.tsx:8 <AccordionItem key={item.value} value={item.value} disabled={item.value === 'support'}>, a constant that does not change while the header has the focus.
+- Severity: low.
+  No consumer in the roots disables an item while its header has the focus, so no user loses the focus (reach none).
 - Prior art: NONE: the digest was none.
 
 ### B01-C07
@@ -65,9 +90,15 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   - `packages/ui/src/primitives/mount/mount-presence.tsx:141 if (!hold.present) return null`
   - `packages/ui/src/primitives/mount/mount-presence-motion.ts:18-19 Without this value, Tab can move focus into the closing panel, and focus falls to the body when the panel leaves.`
 - Trigger: As stated: the focus is on a control inside an open panel, and the section closes through the controlled `value` (or any route other than a press of its own header).
-- Documented intent: Lens `keyboard`, the path "The focus after each route that closes, disables, hides, or removes the focused element." The panel goes inert at the close and leaves the tree (mount="active") or goes to a hidden Activity when the close lands, and no accordion file gives the focus to the header button. No source makes the loss deliberate; the comment at mount-presence-motion.ts:16-19 treats a focus that falls to the body as the failure that `inert` guards against for Tab.
-- Reach: none. Search: The same importers as B01-C05. The controlled sites change the value only from the accordion's own header presses or by adding a section: packages/ui/src/docs/pages/components/accordion/controlled.tsx:9 <Accordion region={false} value={value} onValueChange={setValue}>; packages/ui/src/docs/kit/api-table.tsx:127 change((prev) => (prev.includes(component) ? prev : [...prev, component])) only opens. No site closes a section from inside its panel.
-- Severity: low. No consumer in the roots closes a section while the focus is in its panel, so no user loses the focus (reach none).
+- Documented intent: Lens `keyboard`, the path "The focus after each route that closes, disables, hides, or removes the focused element."
+  The panel goes inert at the close and leaves the tree (mount="active") or goes to a hidden Activity when the close lands, and no accordion file gives the focus to the header button.
+  No source makes the loss deliberate; the comment at mount-presence-motion.ts:16-19 treats a focus that falls to the body as the failure that `inert` guards against for Tab.
+- Reach: none.
+  Search: The same importers as B01-C05.
+  The controlled sites change the value only from the accordion's own header presses or by adding a section: packages/ui/src/docs/pages/components/accordion/controlled.tsx:9 <Accordion region={false} value={value} onValueChange={setValue}>; packages/ui/src/docs/kit/api-table.tsx:127 change((prev) => (prev.includes(component) ? prev : [...prev, component])) only opens.
+  No site closes a section from inside its panel.
+- Severity: low.
+  No consumer in the roots closes a section while the focus is in its panel, so no user loses the focus (reach none).
 - Prior art: NONE: the digest was none.
 
 ### B01-C10
@@ -80,9 +111,16 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
   - `packages/ui/src/components/accordion/context.ts:30-32 * @internal */ export const [AccordionContext, useAccordion] = createContext<AccordionContextValue>('Accordion')`
   - `packages/ui/src/components/accordion/index.ts:7 export { useAccordionItem } from './context'`
 - Trigger: As stated: a custom panel that spreads `panelProps` from useAccordionItem and renders while `open`, under the default `region`, under mount="lazy" or "always", or with `onOpenComplete`.
-- Documented intent: context.ts:61-66 "Reads the enclosing AccordionItem state: ... and the a11y `triggerProps`/`panelProps` wiring. ... Use it to make a custom trigger or panel." accordion.tsx:51 "Makes each open panel a `region` landmark, named by its header button." accordion.tsx:64 "Fires when a section has finished opening and is at rest". The region role, the mount policy, and the arrival report live only in AccordionPanel and in the internal root context, which the barrel does not export. A custom panel that spreads `panelProps` gets `aria-labelledby` with no role, the shape that accordion-panel.tsx:57-59 avoids for `region={false}`. The item comment at accordion-item.tsx:67 ("The wiring is whole here, so each reader of `useAccordionItem` gets all of it.") holds for the trigger wiring only.
-- Reach: none. Search: rg "useAccordionItem" in apps and packages (node_modules left out): only packages/ui/src/__tests__/components/accordion.test.tsx (custom triggers and an open label, no custom panel) and packages/ui/docs/COMPONENTS.md:61. No consumer root builds a custom panel.
-- Severity: low. No consumer in the roots builds a custom panel, so no user meets a missing landmark or a silent arrival callback (reach none).
+- Documented intent: context.ts:61-66 "Reads the enclosing AccordionItem state: ... and the a11y `triggerProps`/`panelProps` wiring. ...
+  Use it to make a custom trigger or panel." accordion.tsx:51 "Makes each open panel a `region` landmark, named by its header button." accordion.tsx:64 "Fires when a section has finished opening and is at rest".
+  The region role, the mount policy, and the arrival report live only in AccordionPanel and in the internal root context, which the barrel does not export.
+  A custom panel that spreads `panelProps` gets `aria-labelledby` with no role, the shape that accordion-panel.tsx:57-59 avoids for `region={false}`.
+  The item comment at accordion-item.tsx:67 ("The wiring is whole here, so each reader of `useAccordionItem` gets all of it.") holds for the trigger wiring only.
+- Reach: none.
+  Search: rg "useAccordionItem" in apps and packages (node_modules left out): only packages/ui/src/__tests__/components/accordion.test.tsx (custom triggers and an open label, no custom panel) and packages/ui/docs/COMPONENTS.md:61.
+  No consumer root builds a custom panel.
+- Severity: low.
+  No consumer in the roots builds a custom panel, so no user meets a missing landmark or a silent arrival callback (reach none).
 - Prior art: NONE: the digest was none.
 
 ## Lens and contract lines
@@ -209,30 +247,43 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 
 ## Root-cause groups
 
-- M1: The accordion item does not move the focus when a route makes its focused element unfocusable: a header that becomes disabled, or a panel that closes and goes inert with the focus in it. Members: B01-C06, B01-C07.
+- M1: The accordion item does not move the focus when a route makes its focused element unfocusable: a header that becomes disabled, or a panel that closes and goes inert with the focus in it.
+  Members: B01-C06, B01-C07.
 
 ## Recommended resolution
 
 ### S1
-- Change: In AccordionItem, keep the focus inside the accordion when the item takes it away. When `open` goes from true to false while `document.activeElement` is inside the panel of the item, focus the header button (through `focusFromInput`) before the panel goes inert. When `disabled` goes from false to true while the header button has the focus, move the focus to the next enabled header of the root, as Q1 recommends. Use `focusDropped` (primitives/focus/focus-dropped.ts) or a containment check so that a focus that the user moved elsewhere stays there. Add jsdom tests for both routes.
+- Change: In AccordionItem, keep the focus inside the accordion when the item takes it away.
+  When `open` goes from true to false while `document.activeElement` is inside the panel of the item, focus the header button (through `focusFromInput`) before the panel goes inert.
+  When `disabled` goes from false to true while the header button has the focus, move the focus to the next enabled header of the root, as Q1 recommends.
+  Use `focusDropped` (primitives/focus/focus-dropped.ts) or a containment check so that a focus that the user moved elsewhere stays there.
+  Add jsdom tests for both routes.
 - Rows closed: B01-C06, B01-C07
 - Files: `packages/ui/src/components/accordion/accordion-item.tsx`, `packages/ui/src/components/accordion/accordion-panel.tsx`, `packages/ui/src/__tests__/components/accordion.test.tsx`
 - Order: Second: both members are low with reach none, and they come after the fixes at the floor; it is first among the correctness steps because it covers two findings.
 - Depends on: none
 - Gate: Q1
-- Test seam: Synchronous in jsdom. Render a controlled Accordion, focus an input in the open panel, rerender with `value={null}`, and assert that `document.activeElement` is the header button. Focus a header, rerender its item with `disabled`, and assert where the focus goes. No floating-ui, pdfjs, fetch, or virtualization is involved.
+- Test seam: Synchronous in jsdom.
+  Render a controlled Accordion, focus an input in the open panel, rerender with `value={null}`, and assert that `document.activeElement` is the header button.
+  Focus a header, rerender its item with `disabled`, and assert where the focus goes.
+  No floating-ui, pdfjs, fetch, or virtualization is involved.
 
 ### S2
-- Change: Leave hidden headers out of the arrow keys. Under the recommended answer of Q2, filter the reachable items of useA11yRoving in focus mode by `el.checkVisibility?.() ?? true`, as `rowControls` does at use-a11y-roving.ts:73, and update the TRIGGER_SELECTOR comment of accordion.tsx, which says that a hidden button stops the arrow keys. Add an accordion test with a hidden item between two headers.
+- Change: Leave hidden headers out of the arrow keys.
+  Under the recommended answer of Q2, filter the reachable items of useA11yRoving in focus mode by `el.checkVisibility?.() ?? true`, as `rowControls` does at use-a11y-roving.ts:73, and update the TRIGGER_SELECTOR comment of accordion.tsx, which says that a hidden button stops the arrow keys.
+  Add an accordion test with a hidden item between two headers.
 - Rows closed: B01-C05
 - Files: `packages/ui/src/hooks/a11y/use-a11y-roving.ts`, `packages/ui/src/components/accordion/accordion.tsx`, `packages/ui/src/__tests__/browser/accordion-nested.test.tsx`
 - Order: Third: low with reach none; it touches a shared hook, so it goes after the accordion-only step.
 - Depends on: none
 - Gate: Q2
-- Test seam: jsdom does not compute `checkVisibility` from layout, so the roving-hook answer needs a browser test (the accordion-nested browser suite already drives the arrow keys). Under the selector-only answer, a jsdom test can render an item with the `hidden` attribute, press ArrowDown on the header before it, and assert that the header after it has the focus.
+- Test seam: jsdom does not compute `checkVisibility` from layout, so the roving-hook answer needs a browser test (the accordion-nested browser suite already drives the arrow keys).
+  Under the selector-only answer, a jsdom test can render an item with the `hidden` attribute, press ArrowDown on the header before it, and assert that the header after it has the focus.
 
 ### S3
-- Change: Make the panel wiring of useAccordionItem whole, as the trigger wiring is. Move the region decision from AccordionPanel into AccordionItem, so that the item context's `panelProps` is `{ ...panelProps, role: 'region' }` when `region` is on and `{ id }` when it is off, and AccordionPanel spreads it as it is. Then narrow the useAccordionItem TSDoc: a custom panel takes the role and the name from `panelProps`, but the `mount` policy, the motion, and `onOpenComplete` belong to AccordionPanel, so a custom panel renders its content inside an AccordionPanel when it needs them.
+- Change: Make the panel wiring of useAccordionItem whole, as the trigger wiring is.
+  Move the region decision from AccordionPanel into AccordionItem, so that the item context's `panelProps` is `{ ...panelProps, role: 'region' }` when `region` is on and `{ id }` when it is off, and AccordionPanel spreads it as it is.
+  Then narrow the useAccordionItem TSDoc: a custom panel takes the role and the name from `panelProps`, but the `mount` policy, the motion, and `onOpenComplete` belong to AccordionPanel, so a custom panel renders its content inside an AccordionPanel when it needs them.
 - Rows closed: B01-C10
 - Files: `packages/ui/src/components/accordion/accordion-item.tsx`, `packages/ui/src/components/accordion/accordion-panel.tsx`, `packages/ui/src/components/accordion/context.ts`, `packages/ui/src/__tests__/components/accordion.test.tsx`
 - Order: Fourth: low with reach none, and no consumer builds a custom panel.
@@ -244,25 +295,35 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 
 ### Q1
 - Question: Where does the focus go when the item of the focused header becomes disabled?
-- Axes: (a) The next enabled header of the root, wrapping at the end: the user stays in the arrow sequence, and the change is in accordion-item.tsx only. (b) The previous enabled header: the same files, but the focus moves against the reading order. (c) Keep the header focusable while disabled, with `aria-disabled` in place of native `disabled`: no focus moves, but AccordionItemProps.disabled ("removes the trigger from the Tab sequence") and the trigger kata (`disabled.base`, `aria-disabled:enabled:cursor-default`) change too, so the files add packages/ui/src/components/accordion/accordion-trigger.tsx and packages/ui/src/recipes/kata/accordion.ts. (d) Leave it and document the loss in the TSDoc of `disabled`: no behavior change, and B01-C06 stays open as a documented limit.
+- Axes: (a) The next enabled header of the root, wrapping at the end: the user stays in the arrow sequence, and the change is in accordion-item.tsx only.
+  (b) The previous enabled header: the same files, but the focus moves against the reading order.
+  (c) Keep the header focusable while disabled, with `aria-disabled` in place of native `disabled`: no focus moves, but AccordionItemProps.disabled ("removes the trigger from the Tab sequence") and the trigger kata (`disabled.base`, `aria-disabled:enabled:cursor-default`) change too, so the files add packages/ui/src/components/accordion/accordion-trigger.tsx and packages/ui/src/recipes/kata/accordion.ts.
+  (d) Leave it and document the loss in the TSDoc of `disabled`: no behavior change, and B01-C06 stays open as a documented limit.
 - Recommended: (a), because it keeps the focus on an operable header in the same widget and leaves the documented Tab rule of `disabled` as it is.
 - Answer: open
 
 ### Q2
 - Question: Where does the accordion leave hidden headers out of the arrow keys?
-- Axes: (a) In useA11yRoving: filter the focus-mode items by `checkVisibility`. It covers the `hidden` attribute and a `hidden` class, and every roving container gains the skip; it changes a shared hook (use-a11y-roving.ts, plus a browser test). (b) In the accordion only: add `:not([data-slot="accordion-item"][hidden] *)` to TRIGGER_SELECTOR. It covers the `hidden` attribute only, not a class or a style; the files are accordion.tsx and a jsdom test. (c) Document that an item must be removed, not hidden: no code change, and the TSDoc of AccordionItemProps says so.
+- Axes: (a) In useA11yRoving: filter the focus-mode items by `checkVisibility`.
+  It covers the `hidden` attribute and a `hidden` class, and every roving container gains the skip; it changes a shared hook (use-a11y-roving.ts, plus a browser test).
+  (b) In the accordion only: add `:not([data-slot="accordion-item"][hidden] *)` to TRIGGER_SELECTOR.
+  It covers the `hidden` attribute only, not a class or a style; the files are accordion.tsx and a jsdom test.
+  (c) Document that an item must be removed, not hidden: no code change, and the TSDoc of AccordionItemProps says so.
 - Recommended: (a), because a display:none item stops the arrow keys of any roving container in the same way, and the hook already uses the same visibility filter for row controls.
 - Answer: open
 
 ### Q3
 - Question: How much of the root's panel behavior does useAccordionItem give a custom panel?
-- Axes: (a) The role and the name only: resolve `region` into `panelProps` in the item, and narrow the TSDoc for `mount` and `onOpenComplete` (accordion-item.tsx, accordion-panel.tsx, context.ts). (b) All of it: also give the mount hold and an arrival report through the item context, which makes the motion and the hold of AccordionPanel public surface (adds primitives/mount types to the context type). (c) None: narrow the TSDoc to say that a custom panel must render inside AccordionPanel (context.ts only).
+- Axes: (a) The role and the name only: resolve `region` into `panelProps` in the item, and narrow the TSDoc for `mount` and `onOpenComplete` (accordion-item.tsx, accordion-panel.tsx, context.ts).
+  (b) All of it: also give the mount hold and an arrival report through the item context, which makes the motion and the hold of AccordionPanel public surface (adds primitives/mount types to the context type).
+  (c) None: narrow the TSDoc to say that a custom panel must render inside AccordionPanel (context.ts only).
 - Recommended: (a), because the role and the name are a11y wiring that the hook says it gives, while the hold and the arrival belong to the motion of AccordionPanel.
 - Answer: open
 
 ## Ruled out
 
-- B01-C01: packages/ui/src/components/accordion/accordion-panel.tsx:40-42 "The `separated` item and the `outline` root clip at their rounded border. A ring or a shadow that goes past the body padding is cut there."
+- B01-C01: packages/ui/src/components/accordion/accordion-panel.tsx:40-42 "The `separated` item and the `outline` root clip at their rounded border.
+  A ring or a shadow that goes past the body padding is cut there."
 - B01-C02: node_modules/.pnpm/motion-dom@14.14.0/node_modules/motion-dom/dist/cjs/index.js:5701-5702 "value.run(animateMotionValue(key, value, valueTarget, shouldReduceMotion && positionalKeys.has(key) ? { type: false }" with index.js:5558 "\"height\"," in positionalKeys
 - B01-C03: packages/ui/src/components/accordion/accordion-panel.tsx:47-48 "Under each policy it animates between its open and closed states in place, and unmounts or drops into the hold once the closing height transition lands."
 - B01-C04: packages/ui/src/components/accordion/accordion-panel.tsx:74-77 "// No selector of the library reads this anchor, so it comes before the // spread, and a wrapper can replace it (CONVENTIONS.md §3.9). data-slot=\"accordion-panel\" {...props}"
@@ -270,12 +331,24 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 - B01-C09: packages/ui/src/components/accordion/accordion-item.tsx:76-77 "'data-slot': 'accordion-trigger' as const, onKeyDown: onTriggerKeyDown,"
 - B01-C11: packages/ui/docs/RECIPES.md:47 "`VariantProps` *(type)* | Extracts the prop shape from a recipe or a kata; used to type the consumer-facing `<Name>Variants` export."
 - B01-C12: packages/ui/src/recipes/kata/README.md:50 "Type exports sit alongside, derived from the concrete result: `type FooVariants = VariantProps<typeof k>`."
-- B01-C13: packages/ui/src/recipes/kiso/kasane/rounded.ts:2-4 "Kasane rounded: named-radius pass-through to Tailwind's named radius scale; `rounded.lg` → `rounded-lg`. The stepped radius ramps are in `dan.radius`."
-- B01-C06: Part dropped from the wrong result: "the next Tab starts from the top of the page". No code in the unit sets the sequential focus start point, which the browser keeps; only the loss of the focus to the body is traced (packages/ui/src/primitives/focus/focus-dropped.ts:4).
+- B01-C13: packages/ui/src/recipes/kiso/kasane/rounded.ts:2-4 "Kasane rounded: named-radius pass-through to Tailwind's named radius scale; `rounded.lg` → `rounded-lg`.
+  The stepped radius ramps are in `dan.radius`."
+- B01-C06: Part dropped from the wrong result: "the next Tab starts from the top of the page".
+  No code in the unit sets the sequential focus start point, which the browser keeps; only the loss of the focus to the body is traced (packages/ui/src/primitives/focus/focus-dropped.ts:4).
 
 ## Surfaced, not judged
 
-- `packages/ui/src/components/accordion/index.ts`: Line 1 re-exports `AccordionItemVariants`. AccordionItem has no `variant` prop (it reads the variant from context), and a search of apps and packages finds no importer other than the barrel. This is dead surface on the polish list (rubric §6.3). (verifier)
-- `packages/ui/src/components/accordion/accordion-item.tsx`: `triggerProps` (lines 72-79) does not carry `disabled`. A custom header that spreads it on a disabled item stays a Tab stop, and TRIGGER_SELECTOR (`:not(:disabled)`) keeps it in the arrow keys, unless the consumer also reads `disabled`. context.ts:66-68 says that such a header takes part in the arrow keys "as an `<AccordionTrigger>` does", and AccordionTrigger leaves the arrow keys when disabled. (verifier)
-- `packages/ui/src/hooks/a11y/use-a11y-roving.ts`: `reachableItems` (lines 97-98) filters inert items only, not display:none items. Any focus-mode roving container with a hidden item stops its arrow keys there, which B01-C05 shows for the accordion. This is a seam across components. (verifier)
-- `packages/ui/src/primitives/motion/motion-root.tsx`: The TSDoc at lines 61-63 says that under reduced motion "transform-based animations (translate, rotate, scale, skew) are skipped while opacity / fade still plays". The resolved motion-dom 14.14.0 also lands width, height, top, left, right, and bottom at once (`positionalKeys`, motion-dom dist/cjs/index.js:5556-5563), so the TSDoc understates what is skipped. (verifier)
+- `packages/ui/src/components/accordion/index.ts`: Line 1 re-exports `AccordionItemVariants`.
+  AccordionItem has no `variant` prop (it reads the variant from context), and a search of apps and packages finds no importer other than the barrel.
+  This is dead surface on the polish list (rubric §6.3).
+  (verifier)
+- `packages/ui/src/components/accordion/accordion-item.tsx`: `triggerProps` (lines 72-79) does not carry `disabled`.
+  A custom header that spreads it on a disabled item stays a Tab stop, and TRIGGER_SELECTOR (`:not(:disabled)`) keeps it in the arrow keys, unless the consumer also reads `disabled`. context.ts:66-68 says that such a header takes part in the arrow keys "as an `<AccordionTrigger>` does", and AccordionTrigger leaves the arrow keys when disabled.
+  (verifier)
+- `packages/ui/src/hooks/a11y/use-a11y-roving.ts`: `reachableItems` (lines 97-98) filters inert items only, not display:none items.
+  Any focus-mode roving container with a hidden item stops its arrow keys there, which B01-C05 shows for the accordion.
+  This is a seam across components.
+  (verifier)
+- `packages/ui/src/primitives/motion/motion-root.tsx`: The TSDoc at lines 61-63 says that under reduced motion "transform-based animations (translate, rotate, scale, skew) are skipped while opacity / fade still plays".
+  The resolved motion-dom 14.14.0 also lands width, height, top, left, right, and bottom at once (`positionalKeys`, motion-dom dist/cjs/index.js:5556-5563), so the TSDoc understates what is skipped.
+  (verifier)
