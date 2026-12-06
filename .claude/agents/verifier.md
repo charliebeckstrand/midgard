@@ -66,7 +66,7 @@ Never widen the read to find prior art.
 3.1 Judge call:
 
 1. Group the claims by file.
-   Open each file once, and judge each claim that it carries, because a file that you open again for each claim sends its text again.
+   Never read the same lines twice, and judge each claim that the lines carry, because lines that you read again for each claim send their text again.
    Issue the reads in parallel batches of eight to twelve calls in one turn.
    Find the test names of a test file before you read it, and read a test body only for a claim that you judge.
 
