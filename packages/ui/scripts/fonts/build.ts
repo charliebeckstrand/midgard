@@ -61,12 +61,10 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { createFontStack, type FontMetrics } from '@capsizecss/core'
-import arial from '@capsizecss/metrics/arial'
-import courierNew from '@capsizecss/metrics/courierNew'
-import roboto from '@capsizecss/metrics/roboto'
 import { fromFile } from '@capsizecss/unpack/fs'
 import { create } from 'fontkitten'
 import subsetFont from 'subset-font'
+import { arial, courierNew, roboto } from './fallback-metrics.ts'
 import { textMetrics } from './text-metrics.ts'
 
 /** A range of an axis of a variable font. */
