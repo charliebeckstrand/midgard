@@ -3,7 +3,7 @@ name: sweeper
 description: |
   Reads every line of one scope and writes one claim for each defect it can name. It judges nothing.
 
-  USE WHEN: the `/bug-audit` caller gives you a scope (an id and an explicit file list) and an output path, and asks for claims.
+  USE WHEN: the `/audit` caller gives you a scope (an id and an explicit file list) and an output path, and asks for claims.
 
   DO NOT USE FOR: a verdict, a fix, or a file list. `verifier` judges, a fix session fixes, and the caller supplies the list.
 model: opus
@@ -37,9 +37,9 @@ Drop a claim that lacks a part, and drop each item that `rubric` §2.3 to §2.5 
 - The intent sources.
 
 - In a `unit` audit, the lens ids that apply.
-  In a `class` audit, the lens and the candidate sites.
+  In a `class` audit, the rule of the class and the candidate sites.
 
-- The output path.
+- The output path, and the output shape with the rules of its fields.
 
 2.2 Never derive a file list, widen one, or choose your own scope.
 A scope that you choose makes the coverage impossible to prove.
@@ -76,12 +76,14 @@ When two files in the list carry a claim, anchor it to the file that holds the m
 A contract sentence is a TSDoc sentence that states a behavior: a result, a limit, a default, or a word such as "never", "always", "only", or "when".
 Take the contract sentences of each export in the list, and of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
+Test it also through each wrapper of that element in the scope, such as the root and item slots of a recipe.
+A wrapper can break a sentence that the file of the element keeps: an `overflow-hidden` on an item clips what a panel says it shows.
 A sentence that the code does not keep in one state is a claim.
 
 3.4 Check each lens of `rubric` §4 whose "Applies when" cell the code meets, on each of its paths.
 In an `area` audit, the lens table is a checklist, and you write no lens lines.
-In a `unit` audit, check each lens that the caller names, and write its lens line (§4.3).
-In a `class` audit, check the one lens at each candidate site.
+In a `unit` audit, check each lens that the caller names, and write its lens line by the rules of the output shape.
+In a `class` audit, check the one rule of the class at each candidate site.
 
 3.5 Put each line number, the trace, a suspected severity, and a fix idea in the `evidence` object, and nowhere else.
 The caller strips that object before the verifier sees the claim.
@@ -96,87 +98,11 @@ A test that you quote under `contract` is not a consumer search: quote the test 
 
 ## 4. Output
 
-4.1 Write one JSON file at the output path.
+4.1 Write one JSON file at the output path, in the shape that the caller gives, and keep the rules of its fields.
 Write no other file.
-Use this shape:
 
-```json
-{
-  "scope": "B01",
-  "coverage": { "listed": 12, "read": 12, "unopened": [] },
-  "claims": [
-    {
-      "id": "B01-C01",
-      "file": "packages/ui/src/components/tabs/tabs.tsx",
-      "symbol": "Tabs",
-      "trigger": "The consumer removes the selected tab while it has focus.",
-      "wrongResult": "Focus moves to the document body.",
-      "contract": "The quoted TSDoc sentence, test, type, ARIA pattern, or section.",
-      "lens": "keyboard",
-      "evidence": {
-        "lines": ["packages/ui/src/components/tabs/tabs.tsx:88 the quoted text"],
-        "trace": "How the trigger reaches the wrong result.",
-        "severity": "medium",
-        "fix": "The fix idea."
-      }
-    }
-  ],
-  "leads": [{ "path": "packages/ui/src/hooks/a11y/use-a11y-roving.ts", "note": "What you saw." }],
-  "lensLines": [
-    {
-      "lens": "keyboard",
-      "result": "holds",
-      "claims": [],
-      "paths": [{ "path": "Each key of the ARIA pattern", "guard": "path:line plus the whole quoted guard" }],
-      "reason": ""
-    }
-  ],
-  "contractLines": [
-    {
-      "sentence": "path:line plus the quoted TSDoc sentence",
-      "result": "kept",
-      "claims": [],
-      "code": ["path:line plus the quoted text, for each state that the sentence names"]
-    }
-  ]
-}
-```
-
-4.2 The fields:
-
-- `id`: `<scope>-C<nn>`, numbered from `C01` in the order of the claims.
-
-- `file`: a path in the list.
-
-- `symbol`: the export, the hook, or the function.
-
-- `lens`: the lens id of `rubric` §4 that the claim breaks, or `other`.
-
-- `coverage`: the count of files in the list, the count that you read, and each file that did not open.
-  The caller checks it against the list that it sent.
-
-- `leads`: one entry for each defect that you saw in a file outside the list, because the sweep of the scope that holds that file owns its claim.
-  Leave the array empty when you saw none.
-
-4.3 In a `unit` audit, fill `lensLines`: one entry for each lens that the caller names.
-Set `result` to one of three values.
-`broken`: list the ids of its claims under `claims`.
-`holds`: list the guards that make the rule hold under `paths`.
-`n/a`: the unit does not meet the "Applies when" cell of the lens; give the reason under `reason`.
-A `holds` entry names each path of `rubric` §4.4 that the unit has, and for each path it quotes the guard as `path:line` plus its text.
-Quote the whole guard: each argument and each option that it passes, not only the part that looks relevant.
-A guard that holds one path does not hold the lens.
-An entry with no claim and no quoted guard for each path is not a check.
-Zero claims is a valid result: do not raise a claim to fill a lens.
-
-4.4 In a `unit` audit, fill `contractLines`: one entry for each contract sentence of §3.3.
-An entry quotes the sentence with its `path:line`.
-Set `result` to `broken` with the ids of its claims under `claims`, or to `kept` with the code that keeps the sentence in each state that it names under `code`, quoted as `path:line` plus its text.
-
-4.5 In other modes, leave `lensLines` and `contractLines` empty.
-
-4.6 After you write the file, return one line: the output path, the count of claims, and the count of leads.
+4.2 After you write the file, return one line: the output path, the count of claims, and the count of leads.
 
 ---
 
-**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`verifier`](verifier.md) · [`rubric`](../skills/rubric/SKILL.md).
+**See also:** [`/audit`](../skills/audit/SKILL.md) · [`calls.md`](../skills/audit/calls.md) · [`verifier`](verifier.md) · [`rubric`](../skills/rubric/SKILL.md).
