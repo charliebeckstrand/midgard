@@ -93,7 +93,7 @@ Thus a frame can show half a page.
 In the apps, `AppProviders` puts an empty `template` mark at the end of the shell.
 A `link` with `rel="expect"` and `blocking="render"` in the head names that mark.
 The browser holds the first paint until it parses the mark.
-A browser without support for the link paints the HTML while it parses it.
+A browser without support for the link can paint a part of the shell.
 A Suspense boundary streams its content after the shell.
 
 A setting that the reader stored is the one exception, because it changes the root element of each page.
