@@ -2,13 +2,13 @@
 
 This file is the one rule set of a review of a change.
 The [`reviewer`](agents/reviewer.md) agent applies it.
-The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens ([`ship`](skills/ship/SKILL.md) §5), and the `Claude review` workflow reviews each pull request.
+The [`review`](skills/review/SKILL.md) skill runs that agent before a pull request opens ([`workflow`](skills/workflow/SKILL.md) §5), and the `Claude review` workflow reviews each pull request.
 The workflow restores `.claude/` and CLAUDE.md from the base branch, so a pull request cannot change this file for its own review.
 A `pull_request` run reads the workflow file of the pull request, so a pull request that changes the workflow can change its own review.
 
 ## 1. Inputs
 
-1.1 Read CLAUDE.md, STE.md, the [`ship`](skills/ship/SKILL.md) skill, and the [`rubric`](skills/rubric/SKILL.md) skill.
+1.1 Read CLAUDE.md, STE.md, the [`workflow`](skills/workflow/SKILL.md) skill, and the [`rubric`](skills/rubric/SKILL.md) skill.
 
 1.2 CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers.
 Read each rule file whose paths match a file that the diff changes.
@@ -25,8 +25,8 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 - a bug, a wrong result, or an edge case that fails;
 - a security problem;
 - a regression;
-- a changed behavior with no test that fails without the change (`ship` §1.1);
-- a break of a rule in CLAUDE.md, STE.md, the `ship` skill, or a rule file of 1.2;
+- a changed behavior with no test that fails without the change (`workflow` §1.1);
+- a break of a rule in CLAUDE.md, STE.md, the `workflow` skill, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
 2.2 Give each finding the file, the concrete input or state that fails, and the wrong result (`rubric` §1).
@@ -45,7 +45,7 @@ Also drop a finding that you cannot support from the code.
 
 | Severity | Findings |
 |---|---|
-| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md, of the `ship` skill, or of a rule file, except a break that `rubric` §6.3 lists. |
+| Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change. A break of a rule of CLAUDE.md, of the `workflow` skill, or of a rule file, except a break that `rubric` §6.3 lists. |
 | Nit | Each other finding that §2.1 permits. Examples are a break of STE.md, a stray from the scale, and a description that does not agree with the diff. |
 
 2.7 Give each finding the kind of `rubric` §6.
@@ -56,16 +56,16 @@ Report each Important finding.
 
 2.9 Always check these items:
 
-- Each changed behavior has a test that fails without the change (`ship` §1.1).
-- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`ship` §2.1).
-- No sentence in Markdown, TSDoc, or a comment is false after the change (`ship` §2.2).
+- Each changed behavior has a test that fails without the change (`workflow` §1.1).
+- A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`workflow` §2.1).
+- No sentence in Markdown, TSDoc, or a comment is false after the change (`workflow` §2.2).
 - The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
 - The title and the description agree with the diff.
 
 ## 3. The review section of the description
 
 3.1 The description of a pull request ends with a `## Review` section.
-The `review` skill writes it from the record of its rounds (`ship` §5).
+The `review` skill writes it from the record of its rounds (`workflow` §5).
 The section has the four parts of the table, in this order, each with a bold label.
 Each item is one line.
 A part with no item holds the word "None".
@@ -87,4 +87,4 @@ It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
-A description with no `## Review` section breaks `ship` §5.1, so it is a finding (§2.1).
+A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).

@@ -1,4 +1,4 @@
-# Ship: CI
+# Workflow: CI
 
 Load this part when a CI job of the pull request fails, or when the `Claude review` workflow posts a finding.
 

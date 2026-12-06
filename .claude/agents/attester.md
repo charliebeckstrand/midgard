@@ -3,7 +3,7 @@ name: attester
 description: |
   Examines pages of the docs app, or of an app, in Chromium against the expected behavior that the caller states, and reports what it saw.
 
-  USE WHEN: a session must examine a UI change in a browser (`ship` skill, §4), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
+  USE WHEN: a session must examine a UI change in a browser (`workflow` skill, §4), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
   DO NOT USE FOR: a timed measure, a review of code, or a fix. `bencher` measures, the `review` skill reviews, and the caller fixes.
 model: sonnet

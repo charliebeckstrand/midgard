@@ -45,7 +45,7 @@ The caller does not give them, so that the claims of the author do not steer the
 
 ## 3. Method
 
-3.1 In the first turn, read `.claude/review.md`, `CLAUDE.md`, `.claude/skills/ship/SKILL.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
+3.1 In the first turn, read `.claude/review.md`, `CLAUDE.md`, `.claude/skills/workflow/SKILL.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
 Issue these calls in one parallel batch.
 
 3.2 Do the reads of `.claude/review.md` §1.
@@ -58,7 +58,7 @@ Read the full file when the diff does not show the effect, and read each caller 
 
 3.4 For each changed behavior, find the test that fails without the change.
 Read the names of the tests first, and read a test body only for a finding that you judge.
-A test that passes on the base too does not prove the change (`ship` skill, §1.1).
+A test that passes on the base too does not prove the change (`workflow` skill, §1.1).
 
 3.5 Do each check of the "Always check" list of `.claude/review.md` §2.
 

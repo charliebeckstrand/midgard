@@ -33,14 +33,14 @@ Give its cause, and the next step that the rules of §1.3 give.
 
 1.3 The rules that you apply:
 
-- The `ship` skill, `ci.md` §1.2 to §1.5: "When a CI job fails for a cause that is not in the change, re-run the job one time."
+- The `workflow` skill, `ci.md` §1.2 to §1.5: "When a CI job fails for a cause that is not in the change, re-run the job one time."
   "A second failure of the same job is a real failure."
   "A failure in a test that the change reaches is real until you find its cause."
   "Report each flake, so that it gets a fix of its own."
 - CONVENTIONS §10.11: "A test that fails only on some runs has a cause.
   Report it, and fix the cause in a change of its own.
   Do not skip the test."
-- The `ship` skill, §3.3: "Run `git push` with a ten-minute timeout, and never bypass hooks to beat one."
+- The `workflow` skill, §3.3: "Run `git push` with a ten-minute timeout, and never bypass hooks to beat one."
 
 1.4 Never send a dispatch, re-run a job, push, or edit a file.
 The caller acts on your result.

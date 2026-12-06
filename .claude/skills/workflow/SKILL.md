@@ -1,9 +1,9 @@
 ---
-name: ship
+name: workflow
 description: Take a change from the first edit to an open draft pull request, and through its CI. It gives the tests, the docs, the commit, the gate, the browser check, the review, and the pull request. Use when you change a file of the repository, and before you report a change as done.
 ---
 
-# Ship
+# Workflow
 
 Do the steps in order.
 Skip a step that the change does not need, and say in the pull request why a reviewer does not see it.

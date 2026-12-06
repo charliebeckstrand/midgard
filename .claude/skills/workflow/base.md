@@ -1,4 +1,4 @@
-# Ship: the base branch
+# Workflow: the base branch
 
 Load this part before you merge the base branch into a pushed branch.
 

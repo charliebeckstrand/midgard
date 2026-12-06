@@ -32,7 +32,7 @@ Each of them cites a section here, and none keeps its own copy.
 - a type;
 - an ARIA Authoring Practices pattern;
 - a section of [`CONVENTIONS.md`](../../../CONVENTIONS.md), which is a rule file of `.claude/rules/conventions/`, or of a document of the package, such as [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md);
-- a rule of [`CLAUDE.md`](../../../CLAUDE.md), of [`STE.md`](../../../STE.md), or of the [`ship`](../ship/SKILL.md) skill;
+- a rule of [`CLAUDE.md`](../../../CLAUDE.md), of [`STE.md`](../../../STE.md), or of the [`workflow`](../workflow/SKILL.md) skill;
 - a scale token;
 - the rule of a lens (§4);
 - an entry of the polish list (§6.3).
@@ -41,7 +41,7 @@ Each of them cites a section here, and none keeps its own copy.
 
 2.3 What Biome, the type check, or Knip catches is not a defect, such as style, names, and format.
 
-2.4 A wish for a test, a document, or a refactor is not a defect, unless a written rule requires it, such as `ship` §1.1 for a changed behavior.
+2.4 A wish for a test, a document, or a refactor is not a defect, unless a written rule requires it, such as `workflow` §1.1 for a changed behavior.
 
 2.5 A behavior that an intent source makes deliberate is not a defect.
 An intent source is a TSDoc sentence, a comment, a test, a ruling of the reader, or a convention.

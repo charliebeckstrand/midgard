@@ -22,7 +22,7 @@ It tells the session to do these things:
 - Check the open pull requests.
   When one touches a file of the step, return with no change and name it.
 
-- Write a test that fails on its assertion before the change, not on an import or a crash ([`ship`](../ship/SKILL.md) §1.1).
+- Write a test that fails on its assertion before the change, not on an import or a crash ([`workflow`](../workflow/SKILL.md) §1.1).
   When [`CONVENTIONS.md`](../../../CONVENTIONS.md) §10.3 bars a test of the machinery under the defect, test the seam that the step names.
   When no seam exists, give the reason in the pull request.
 
