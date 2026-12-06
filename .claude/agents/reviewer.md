@@ -3,7 +3,7 @@ name: reviewer
 description: |
   Reviews the diff of a branch against its base by the rules of `.claude/review.md`, and returns each defect that it can name with `path:line`, the failing input, a severity, and a kind.
 
-  USE WHEN: the `review` skill or the `Claude review` workflow gives you a base ref, the title, and the description up to `## Review`.
+  USE WHEN: a caller, such as the `review` skill, gives you a base ref, the title, and the description up to `## Review`.
 
   DO NOT USE FOR: a verdict on a claim, an audit of an area, or a fix. `verifier` judges, `/assess` and `/bug-audit` audit, and the author fixes.
 model: opus

@@ -25,9 +25,14 @@ W="$(git rev-parse --git-dir)/review"
 mkdir -p "$W"
 ```
 
-1.2 Find the round.
-The round is the count of `round-*.json` files in `$W`, plus one.
-When the files are from an earlier branch, or the base changed, delete `$W` and start again at round 1.
+1.2 Find the round:
+
+- When `$W/branch` names another branch, delete `$W`, and make it again.
+- When `$W/done` exists, the last review ended, and this run starts a new review.
+  Move the last round file to `$W/last.json`, and delete `$W/done` and the other `round-*`, `claims-*`, and `verify-*` files.
+  Keep `$W/record.md`.
+- The round is the count of `round-*.json` files in `$W`, plus one.
+- Write the name of the branch to `$W/branch`.
 
 1.3 Get the title and the description up to `## Review`:
 
@@ -42,6 +47,7 @@ Do not give the reviewer the `## Review` section, a note of yours, or your reaso
 Give it the base ref `origin/$BASE`, the title, the description, and the output path `$W/round-<n>.json`.
 
 2.2 In round 2 or 3, also give it the `head` of the last round file and the path of that file.
+In round 1 of a later review, give it the `head` and the path of `$W/last.json` in the same way.
 The reviewer then reviews the new commits, and it names the earlier findings that they close.
 
 ## 3. Verify
@@ -51,7 +57,7 @@ The reviewer then reviews the new commits, and it names the earlier findings tha
 ```sh
 R="R<n>"
 jq --arg r "$R" '{scope: $r, claims: [.findings[] | select(.severity == "important" and .earlier == null) | {id: ($r + "-" + .id), file, symbol, trigger, wrongResult, contract, lens}]}' "$W/round-<n>.json" > "$W/claims-<n>.json"
-jq -r '.claims[] | tostring' "$W/claims-<n>.json" | grep -E '\.[a-z]+:[0-9]|\blines? [0-9]'
+jq -r '.claims[] | tostring' "$W/claims-<n>.json" | grep -E '[A-Za-z_][A-Za-z0-9_./-]*:[0-9]|\blines? [0-9]'
 ```
 
 The second command must print nothing.
@@ -94,7 +100,7 @@ Write the reason of each rejection in the record.
 5.2 Commit the fixes, and run the skill again.
 The next round reviews the new commits.
 
-5.3 Stop when no Important finding is open, or after round 3.
+5.3 Stop when no Important finding is open, or after round 3, and write the file `$W/done`.
 After round 3, put each open Important finding under `Look again` with its reason, and tell the person.
 
 ## 6. Write the review section

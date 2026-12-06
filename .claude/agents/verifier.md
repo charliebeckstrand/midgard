@@ -247,6 +247,7 @@ A fix to a TSDoc sentence or a comment is a code change, and a step can make it.
 
 5.2 Use Bash only to read and search the working tree: `rg`, `git grep`, `grep`, `find`, `ls`, `wc`, and `sed -n`.
 Do not read the git history, because an old commit can show a prior record (§2.4).
+A judge call of the `review` skill can also run the two commands that §3.1 names for it.
 Do not write with Bash: no output redirect, no `find -exec`, and no `find -delete`.
 `rg` and `git grep` skip `node_modules`, so search a dependency with `grep -r` on its path.
 Some sessions have no Grep or Glob tool, and Bash then does the search.
