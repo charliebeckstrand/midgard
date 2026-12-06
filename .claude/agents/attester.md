@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a session must examine a UI change in a browser (CLAUDE.md §3.9), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
-  DO NOT USE FOR: a timed measure, a review of code, or a fix. The bench scripts measure, the `review` skill reviews, and the caller fixes.
+  DO NOT USE FOR: a timed measure, a review of code, or a fix. `bencher` measures, the `review` skill reviews, and the caller fixes.
 model: sonnet
 effort: medium
 maxTurns: 40
