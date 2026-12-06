@@ -340,9 +340,7 @@ export function markdownFiles(root: string = ROOT): string[] {
 		...readdirSync(join(root, '.claude'))
 			.filter((name) => name.endsWith('.md'))
 			.map((name) => join(root, '.claude', name)),
-		...['agents', 'commands', 'rules', 'skills'].flatMap((dir) =>
-			markdownUnder(join(root, '.claude', dir)),
-		),
+		...['agents', 'rules', 'skills'].flatMap((dir) => markdownUnder(join(root, '.claude', dir))),
 		...markdownUnder(join(root, 'apps')),
 		...markdownUnder(join(root, 'packages')),
 	]

@@ -3,7 +3,7 @@
 	"ignoreExportsUsedInFile": true,
 	"workspaces": {
 		".": {
-			"entry": ["postcss.config.mjs"]
+			"entry": ["postcss.config.mjs", ".claude/skills/*/scripts/*.mjs"]
 		},
 		"apps/*": {
 			"ignoreDependencies": ["@tailwindcss/postcss"],

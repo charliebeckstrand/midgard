@@ -1,12 +1,12 @@
 ---
 name: rubric
-description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/assess`, `/bug-audit`, and `.claude/review.md` cite it.
+description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/assess`, `/audit`, and `.claude/review.md` cite it.
 user-invocable: false
 ---
 
 # Rubric
 
-This skill is the one definition of a defect for `/assess`, `/bug-audit`, the `sweeper` and `verifier` agents, and a review by [`.claude/review.md`](../../review.md).
+This skill is the one definition of a defect for `/assess`, `/audit`, the `assessor`, `sweeper`, and `verifier` agents, and a review by [`.claude/review.md`](../../review.md).
 Each of them cites a section here, and none keeps its own copy.
 
 ## 1. Claim
@@ -92,7 +92,7 @@ Trace each path that the code has:
 
 | Lens | The paths |
 | --- | --- |
-| `keyboard` | Each key that the ARIA pattern of the role names. The focus after each route that closes, disables, hides, or removes the focused element. A key that the code and an enclosing overlay both handle, such as Escape in a `Dialog`. Item selectors and roving scope when an instance holds another instance. |
+| `keyboard` | Each key that the ARIA pattern of the role names, also with Ctrl, Meta, or Alt held, which a handler leaves to the browser (`CONVENTIONS.md` §3.10). The focus after each route that closes, disables, hides, or removes the focused element. A key that the code and an enclosing overlay both handle, such as Escape in a `Dialog`. Item selectors and roving scope when an instance holds another instance. |
 | `touch` | One finger, two fingers, and a pen. A gesture that the browser cancels (`pointercancel`). The `touch-action` value against each gesture that the code handles. A touch on a control that a press makes disabled or removes. |
 | `rtl` | Each start or end side, each horizontal arrow key, and each horizontal gesture. |
 | `density` | Each step from `xs` to `xl`, the end steps too, and each size and gap that the code sets, its separators and its gaps between items too. |
@@ -126,7 +126,7 @@ When a defect matches one that the reader declined before, it is `low`, whatever
 | --- | --- |
 | `bug` | A user meets a wrong result, a failure, or a loss: on the screen, with a keyboard or a pointer, through assistive technology, or in the data. Each defect at `high` or `medium` is a `bug`. |
 | `correctness` | The code breaks its contract, and no user meets a wrong result. A stray on the polish list (§6.3) is `polish`, not `correctness`. Examples are a wrong ARIA attribute, a type that admits a value the code rejects, a TSDoc sentence that the code does not keep, and an extra render. |
-| `design` | The code works and breaks no rule, but a clearly better pattern does the same work. Only `/assess` uses this kind, and its §4.3 gives the conditions. |
+| `design` | The code works and breaks no rule, but a clearly better pattern does the same work. Only `/assess` uses this kind, and `assessor.md` §3.9 gives the conditions. |
 | `polish` | The behavior is correct, but the code strays from the scale or the conventions (§6.3). |
 
 6.2 A defect with reach `test-only` or `none` is `correctness` at most: `bug` needs reach `shipped`.
