@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands } from 'vitest/browser'
 import { Slider } from '../../../components/slider'
 import { frames, getSlot, renderUI, screen } from '../../helpers'
@@ -97,6 +97,50 @@ describe('Slider with a finger (real browser)', () => {
 		expect(onValueChange.mock.lastCall?.[0]).toBeGreaterThan(60)
 
 		expect(scroller.scrollTop).toBe(0)
+	})
+
+	/** Whether each touch move that reaches the window was canceled, for the moves of one case. */
+	function recordTouchMoves() {
+		const canceled: boolean[] = []
+
+		const record = (event: TouchEvent) => canceled.push(event.defaultPrevented)
+
+		window.addEventListener('touchmove', record, { passive: true })
+
+		onTestFinished(() => window.removeEventListener('touchmove', record))
+
+		return canceled
+	}
+
+	// WebKit on iOS can scroll the page along the block axis while the thumb follows the finger,
+	// and only a canceled touch move stops it. Chromium does not scroll there, so the case reads
+	// the cancel of the moves, which each engine honors.
+	it('cancels the touch moves of a drag, also those that turn, and none of a vertical swipe', async () => {
+		renderInScroller()
+
+		const canceled = recordTouchMoves()
+
+		await commands.swipeTouch(HOST, { x: 0.5, y: 0.5 }, [
+			{ x: 0.6, y: 0.5 },
+			{ x: 0.65, y: 1 },
+			{ x: 0.7, y: 3 },
+		])
+
+		expect(canceled.length).toBeGreaterThan(0)
+
+		expect(canceled.at(-1)).toBe(true)
+
+		canceled.length = 0
+
+		await commands.swipeTouch(HOST, { x: 0.9, y: 0.5 }, [
+			{ x: 0.9, y: -1 },
+			{ x: 0.9, y: -3 },
+			{ x: 0.9, y: -5 },
+		])
+
+		expect(canceled.length).toBeGreaterThan(0)
+
+		expect(canceled).not.toContain(true)
 	})
 
 	it('sets the value on the release of a tap', async () => {

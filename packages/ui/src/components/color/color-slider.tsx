@@ -4,6 +4,7 @@ import { type ChangeEvent, type KeyboardEvent, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
+import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { k } from '../../recipes/kata/color-panel'
 import { clamp } from '../../utilities/clamp'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
@@ -108,6 +109,7 @@ export function ColorSlider({ channel }: ColorSliderProps) {
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: a press guard for the drag. The range input inside holds the focus, the keys, and the slider semantics.
 		<div
+			ref={holdTouchScroll}
 			data-slot="color-slider"
 			data-channel={channel}
 			className={cn(k().track.base, isHue ? k().hue : k().checkerboard)}

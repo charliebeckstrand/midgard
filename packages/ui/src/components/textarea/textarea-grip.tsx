@@ -3,7 +3,7 @@
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react'
 import { holdDragCursor } from '../../hooks/use-drag-cursor'
 import { HeadlessShell } from '../../primitives/headless/headless-shell'
-import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import { createAxisGate, holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import type { Orientation } from '../../types/orientation'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
@@ -145,6 +145,7 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 
 	return (
 		<HeadlessShell
+			ref={holdTouchScroll}
 			data-slot="textarea-grip"
 			aria-hidden="true"
 			className={className}

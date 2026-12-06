@@ -10,7 +10,11 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import { type AxisGate, createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import {
+	type AxisGate,
+	createAxisGate,
+	holdTouchScroll,
+} from '../../primitives/touch/touch-axis-intent'
 import { useTouchTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/grid'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
@@ -211,6 +215,7 @@ export function GridColumnResizeHandle({
 
 	return (
 		<Splitter
+			ref={holdTouchScroll}
 			label={intl.formatMessage(gridMessages.resizeColumn, { column: label })}
 			orientation="vertical"
 			value={size}

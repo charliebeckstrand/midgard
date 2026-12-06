@@ -1,11 +1,13 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { type PointerEvent, useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
+import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { k } from '../../recipes/kata/dashboard'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
@@ -77,6 +79,9 @@ export function DashboardResizeHandle({
 
 	const ref = useRef<HTMLHRElement>(null)
 
+	// A finger that drags the edge holds the page still.
+	const setRef = useComposedRefs(ref, holdTouchScroll)
+
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)
 
@@ -109,7 +114,7 @@ export function DashboardResizeHandle({
 	return (
 		<Splitter
 			{...shared}
-			ref={ref}
+			ref={setRef}
 			label={intl.formatMessage(dashboardMessages.resize, { label })}
 			orientation={horizontal ? 'horizontal' : 'vertical'}
 			value={span}

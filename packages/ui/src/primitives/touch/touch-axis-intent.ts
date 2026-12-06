@@ -45,6 +45,14 @@ export function axisIntent(
 	return along > across ? 'drag' : 'pan'
 }
 
+/**
+ * The element under each finger or pen whose press a gate read as a drag. A
+ * touch keeps the element where it started as its target, so the touch events
+ * of the drag come from it. Its touch end, or a new touch on it with no other
+ * touch down, removes it.
+ */
+const dragTargets = new WeakSet<EventTarget>()
+
 /** A point in client px. @internal */
 export type AxisPoint = { x: number; y: number }
 
@@ -81,7 +89,8 @@ export type AxisGate = {
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
  * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
- * a drag at once.
+ * a drag at once. The drag of a finger or a pen holds the page still until the
+ * touch ends, on a surface that takes {@link holdTouchScroll}.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
@@ -89,7 +98,7 @@ export type AxisGate = {
  * @internal
  */
 export function createAxisGate(
-	press: { clientX: number; clientY: number; pointerType: string },
+	press: { clientX: number; clientY: number; pointerType: string; target?: EventTarget | null },
 	orientation: Orientation,
 ): AxisGate {
 	const origin = { x: press.clientX, y: press.clientY }
@@ -113,7 +122,69 @@ export function createAxisGate(
 
 			verdict = intent
 
+			// A drag of a finger or a pen holds the page still until its touch ends.
+			if (verdict === 'drag' && pointer !== 'mouse' && press.target) dragTargets.add(press.target)
+
 			return verdict
 		},
+	}
+}
+
+/**
+ * Holds the page still while a drag along one axis runs: the ref callback of
+ * each surface that reads its press through {@link createAxisGate}.
+ *
+ * `hannou.drag` gives a swipe along the other axis to the page only at the
+ * start of a touch. WebKit on iOS can still scroll the page along that axis
+ * after a drag has started, while the drag follows the finger. A canceled
+ * `touchmove` scrolls nothing in each engine, so the element cancels each
+ * move of a touch that a gate read as a drag, until the touch ends. A move
+ * before that, and each move of a pan, still scrolls the page. A gate that
+ * reads a drag on a read-only surface holds the page too, as Chromium does for
+ * a touch that starts across the pan of `touch-action`.
+ *
+ * The listener is native and not passive, because React attaches its touch
+ * listeners as passive, and a passive listener cannot cancel. The ref adds it,
+ * so it is on the element before the finger lands. A browser decides at the
+ * start of a touch whether a listener can cancel its scroll, and a listener
+ * that it adds later cannot.
+ *
+ * @param element - The surface, or `null` when it leaves the page.
+ * @returns The cleanup that removes the listeners.
+ * @internal
+ */
+export function holdTouchScroll(element: HTMLElement | null) {
+	if (!element) return
+
+	// A touch with no other touch down has no drag yet, also where a pen that
+	// sent no touch events dragged before.
+	function onTouchStart(event: TouchEvent) {
+		if (event.target && event.touches.length === 1) dragTargets.delete(event.target)
+	}
+
+	function onTouchMove(event: TouchEvent) {
+		if (event.target && dragTargets.has(event.target) && event.cancelable) event.preventDefault()
+	}
+
+	function onTouchEnd(event: TouchEvent) {
+		for (const touch of event.changedTouches) dragTargets.delete(touch.target)
+	}
+
+	element.addEventListener('touchstart', onTouchStart, { passive: true })
+
+	element.addEventListener('touchmove', onTouchMove, { passive: false })
+
+	element.addEventListener('touchend', onTouchEnd, { passive: true })
+
+	element.addEventListener('touchcancel', onTouchEnd, { passive: true })
+
+	return () => {
+		element.removeEventListener('touchstart', onTouchStart)
+
+		element.removeEventListener('touchmove', onTouchMove)
+
+		element.removeEventListener('touchend', onTouchEnd)
+
+		element.removeEventListener('touchcancel', onTouchEnd)
 	}
 }
