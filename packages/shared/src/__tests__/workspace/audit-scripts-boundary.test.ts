@@ -189,7 +189,7 @@ describe('contracts.mjs and the ledger', () => {
 		'	/** @defaultValue 3 */',
 		'	count?: number',
 		'}',
-		'/** Closes the box. */',
+		'/** Closes the box. A bare @internal in prose stays. */',
 		'const Close = () => {}',
 		'/** The keys that the box owns. An `@internal` key is not in the list. @internal */',
 		'type Owned = {}',
@@ -241,8 +241,9 @@ describe('contracts.mjs and the ledger', () => {
 				'15. src/a.ts:40 (module): Runs once on mount.',
 				'16. src/a.ts:47 Other.count: @defaultValue 3',
 				'17. src/a.ts:50 BoxClose: Closes the box.',
-				'18. src/a.ts:52 Owned: The keys that the box owns.',
-				'19. src/a.ts:52 Owned: An `@internal` key is not in the list.',
+				'18. src/a.ts:50 BoxClose: A bare @internal in prose stays.',
+				'19. src/a.ts:52 Owned: The keys that the box owns.',
+				'20. src/a.ts:52 Owned: An `@internal` key is not in the list.',
 				'',
 			].join('\n'),
 		)
@@ -268,8 +269,9 @@ describe('contracts.mjs and the ledger', () => {
 				'15 kept effect',
 				'16 kept count default',
 				'17 kept close',
-				'18 kept owned keys',
-				'19 kept internal keys left out',
+				'18 kept bare tag kept as prose',
+				'19 kept owned keys',
+				'20 kept internal keys left out',
 			],
 			[claim('B01-C01')],
 		)
@@ -294,7 +296,7 @@ describe('contracts.mjs and the ledger', () => {
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain(
-			'B01: contracts 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 of',
+			'B01: contracts 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 of',
 		)
 
 		expect(result.stderr).toContain(
@@ -309,15 +311,15 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
-		const lines = Array.from({ length: 19 }, (_, index) => `${index + 1} kept x`)
-		const dir = unit([...lines, '2 kept y', '20 kept z', 'kept all'])
+		const lines = Array.from({ length: 20 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '21 kept z', 'kept all'])
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
 
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain('contract 2 has two ledger lines')
 
-		expect(result.stderr).toContain('the ledger holds contracts 20, which')
+		expect(result.stderr).toContain('the ledger holds contracts 21, which')
 
 		expect(result.stderr).toContain('the ledger line "kept all" is not')
 	})
@@ -356,6 +358,7 @@ describe('contracts.mjs and the ledger', () => {
 				'17 kept p',
 				'18 kept q',
 				'19 kept r',
+				'20 kept s',
 			],
 			[claim('B01-C01')],
 		)

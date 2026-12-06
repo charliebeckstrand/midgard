@@ -184,8 +184,8 @@ for (const scope of plan.scopes) {
 					.replace(/\s*\*\/\s*$/, '')
 					.replace(/^\s*\*\s?/, '')
 					// An `@internal` tag states no behavior, at the start or the end of
-					// a row. A tag in backticks is prose, and stays.
-					.replace(/(^|\s)@internal(?=\s|$)/g, '')
+					// a row. A tag in the middle of a row is prose, and stays.
+					.replace(/^@internal(?=\s|$)|\s@internal\s*$/g, '')
 					.trim()
 
 				rows.push({ line: end + 1, content })
