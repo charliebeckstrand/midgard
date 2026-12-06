@@ -19,9 +19,7 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 
 ## 2. Findings
 
-2.1 Report only a defect that you can name.
-A finding in the code has the claim form of `defect-model` §1: the file, the symbol, the input or state that fails, the wrong result, and the written rule (`defect-model` §2).
-A finding is one of these:
+2.1 Report only a defect that you can name:
 
 - a bug, a wrong result, or an edge case that fails;
 - a security problem;
@@ -30,10 +28,13 @@ A finding is one of these:
 - a break of a rule in CLAUDE.md, STE.md, or a rule file of 1.2;
 - a title or a description that does not agree with the diff.
 
-2.2 Do not report an item that `defect-model` §2.2 or §2.3 excludes.
+2.2 Give each finding the file, the concrete input or state that fails, and the wrong result (`defect-model` §1).
+Quote the written rule when one applies (`defect-model` §2.1).
+
+2.3 Do not report an item of `defect-model` §2.3 or §2.4.
 Do not restate the diff, and do not praise.
 
-2.3 Challenge each finding before you report it (CLAUDE.md §1.5).
+2.4 Challenge each finding before you report it (CLAUDE.md §1.5).
 Drop a finding that is only a different way to write the same code.
 Also drop a finding that you cannot support from the code.
 

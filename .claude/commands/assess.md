@@ -92,7 +92,7 @@ Prove each proposal from the code at the current commit.
   A refactor or a new abstraction is not a small change.
 - The defect is inside the focus, when the reader gives a focus.
 
-4.2 A defect that [`defect-model`](../skills/defect-model/SKILL.md) §2.2 or §2.3 excludes is not a proposal and not a suspect.
+4.2 A defect that [`defect-model`](../skills/defect-model/SKILL.md) §2.2 to §2.5 excludes is not a proposal and not a suspect.
 Drop it.
 A pattern that meets §4.3 is not a preference.
 

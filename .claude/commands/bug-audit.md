@@ -109,6 +109,7 @@ Wait for the reader to approve the plan.
 
 3.8 Run each agent as its agent type: `sweeper` or `verifier`.
 When the Agent tool does not list the type, run a `general-purpose` agent on the `opus` model, and start its prompt with this text.
+That agent also loads `CLAUDE.md`, which the agent types omit.
 Then give the inputs.
 
 ```text
@@ -133,7 +134,7 @@ Give it no digest, no record, no `/assess` report, and no claim or sheet from an
 
 4.2 Run at most 20 agents at a time, and queue the rest.
 
-4.3 When an agent stops before it returns, such as at a usage limit, resume that agent with `SendMessage`.
+4.3 When an agent stops before it returns, such as at a usage limit or at the `maxTurns` of its frontmatter, resume that agent with `SendMessage`.
 Do not start a new call: a new call reads the whole scope again.
 
 4.4 Check the coverage of each scope with code: `coverage.listed` and `coverage.read` both equal the count of files that you sent, and `coverage.unopened` is empty.
@@ -189,6 +190,7 @@ Open no pull request: the record never merges, and each fix pull request leaves 
 
 6.2 Build the record with a script from the JSON sheets.
 Copy each table cell from the field of its row, because a cell typed by hand drifts.
+Write no verdict, severity, reach, or kind that an agent did not return: the agents judge, and you write the record.
 
 6.3 The record has these sections, in this order:
 

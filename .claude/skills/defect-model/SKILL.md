@@ -32,18 +32,19 @@ Each of them cites a section here, and none keeps its own copy.
 - a type;
 - an ARIA Authoring Practices pattern;
 - a section of [`CONVENTIONS.md`](../../../CONVENTIONS.md), which is a rule file of `.claude/rules/conventions/`, or of a document of the package, such as [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md);
-- a rule of [`STE.md`](../../../STE.md);
+- a rule of [`CLAUDE.md`](../../../CLAUDE.md) or of [`STE.md`](../../../STE.md);
 - a scale token;
 - the rule of a lens (§4);
 - an entry of the polish list (§6.3).
 
 2.2 A preference with no written rule is not a defect.
 
-2.3 These are not defects:
+2.3 What Biome, the type check, or Knip catches is not a defect, such as style, names, and format.
 
-- what Biome, the type check, or Knip catches, such as style, names, and format;
-- a wish for a test, a document, or a refactor, unless a written rule requires it, such as [`CLAUDE.md`](../../../CLAUDE.md) §3.4 for a changed behavior;
-- a behavior that an intent source makes deliberate: a TSDoc sentence, a comment, a test, a ruling of the reader, or a convention.
+2.4 A wish for a test, a document, or a refactor is not a defect, unless a written rule requires it, such as `CLAUDE.md` §3.4 for a changed behavior.
+
+2.5 A behavior that an intent source makes deliberate is not a defect.
+An intent source is a TSDoc sentence, a comment, a test, a ruling of the reader, or a convention.
 
 ## 3. Reach
 
@@ -115,7 +116,7 @@ Trace each path that the code has:
 5.3 The floor of a `unit` audit is `medium`.
 The fixes at the floor come first.
 A defect at `low` is fixed after them, or the reader declines it.
-When a defect matches one of the unit that the reader declined before, it is `low`, whatever §5.1 gives.
+When a defect matches one that the reader declined before, it is `low`, whatever §5.1 gives.
 
 ## 6. Kinds
 
@@ -124,7 +125,7 @@ When a defect matches one of the unit that the reader declined before, it is `lo
 | Kind | Meaning |
 | --- | --- |
 | `bug` | A user meets a wrong result, a failure, or a loss: on the screen, with a keyboard or a pointer, through assistive technology, or in the data. Each defect at `high` or `medium` is a `bug`. |
-| `correctness` | The code breaks its contract, and no user meets a wrong result. Examples are a wrong ARIA attribute, a type that admits a value the code rejects, a TSDoc sentence that the code does not keep, and an extra render. |
+| `correctness` | The code breaks its contract, and no user meets a wrong result. A stray on the polish list (§6.3) is `polish`, not `correctness`. Examples are a wrong ARIA attribute, a type that admits a value the code rejects, a TSDoc sentence that the code does not keep, and an extra render. |
 | `design` | The code works and breaks no rule, but a clearly better pattern does the same work. Only `/assess` uses this kind, and its §4.3 gives the conditions. |
 | `polish` | The behavior is correct, but the code strays from the scale or the conventions (§6.3). |
 

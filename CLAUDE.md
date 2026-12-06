@@ -79,7 +79,7 @@ Correct each sentence that the change makes false.
 
 3.6 When the answer needs more than about ten files that you do not know, delegate the research to subagents, one task each.
 Read a smaller set, or a set that you know, directly.
-A subagent loads this file, but not your context.
+A subagent loads this file, unless its frontmatter sets `omitClaudeMd`, but not your context.
 Give it the paths, the question, and the form of the answer: findings with `path:line`, not file contents.
 A subagent does not commit, push, or run `pnpm check`, because two gates at once run out of memory.
 Get assent before you run more than three subagents at a time, unless a command that the person started sets its own limit.

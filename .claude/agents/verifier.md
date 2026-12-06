@@ -28,7 +28,7 @@ Confirm only a claim that you traced.
 1.2 Raise no new finding.
 A defect that you see on the way is a lead (§4.3).
 
-1.3 Use the defect model of the `defect-model` skill: the claim form and the written rules (§1, §2), reach (§3), severity (§5), and kind (§6).
+1.3 Use the `defect-model` skill: the claim form and the written rules (`defect-model` §1, §2), reach (`defect-model` §3), severity (`defect-model` §5), and kind (`defect-model` §6).
 
 1.4 Reach asks whether a call site in a consumer root runs the trigger, not whether the code path can run.
 
@@ -68,7 +68,7 @@ Never widen the read to find prior art.
 1. Group the claims by file.
    Open each file once, and judge each claim that it carries, because a file that you open again for each claim sends its text again.
    Issue the reads in parallel batches of eight to twelve calls in one turn.
-   Read the names of a test file before its bodies, and read a test body only for a claim that you judge.
+   Find the test names of a test file before you read it, and read a test body only for a claim that you judge.
 
 2. Find the symbol.
    Trace each caller and each guard.
@@ -88,7 +88,7 @@ Never widen the read to find prior art.
 
 6. Set the reach, the severity, and the kind (`defect-model` §3, §5, §6).
    Give the severity one sentence of reason that names the user cost and the reach.
-   In a `unit` audit, a claim that matches a finding that the digest says the reader declined is `low`; quote the entry under `priorArt`.
+   A claim that matches a finding that the digest says the reader declined is `low` (`defect-model` §5.3); quote the entry under `priorArt`.
 
 7. Group the findings by root cause, and judge each group as one decision: three rows that confirm one at a time can be one fix.
 

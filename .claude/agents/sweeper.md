@@ -24,7 +24,7 @@ skills:
 Judge nothing: do not verify, refute, rank, group, or dedupe a claim, because `verifier` owns each of those.
 
 1.2 A claim has the form of `defect-model` §1, and its contract quotes a written rule of `defect-model` §2.
-Drop a claim that lacks a part, and drop each item that `defect-model` §2.3 says is not a defect.
+Drop a claim that lacks a part, and drop each item that `defect-model` §2.3 to §2.5 says is not a defect.
 
 ## 2. Inputs
 
@@ -59,8 +59,8 @@ A named defect would anchor your reading, which is the fault that §2.3 prevents
 3.1 Read every file in the list to its last line.
 Do not sample.
 Issue the reads in parallel batches of eight to twelve calls in one turn, because each turn sends the whole context again.
-Never read a file twice.
-Read the names of a test file before its bodies, and read a test body only when a claim quotes it.
+Never read the same lines twice.
+Find the test names of a test file before you read it, and read a test body only when a claim quotes it.
 Count the files that you read, and name each file that did not open.
 
 3.2 Read past the list when a mechanism needs it: an import, a hook two hops out, or a dependency under `node_modules`.
