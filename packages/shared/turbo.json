@@ -31,7 +31,7 @@
 				"$TURBO_ROOT$/.github/workflows/*.{yml,yaml,md}",
 				"$TURBO_ROOT$/.claude/*.md",
 				"$TURBO_ROOT$/.claude/{agents,commands,rules,skills}/**",
-				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json}",
+				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,commitlint.config.mjs,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json}",
 				"$TURBO_ROOT$/biome.json",
 				"$TURBO_ROOT$/lefthook.yml",
 				"$TURBO_ROOT$/.biome/plugins/**",
