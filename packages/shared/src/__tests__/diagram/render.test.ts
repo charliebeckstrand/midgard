@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// The diagram skill renders Mermaid files to PNG with this script. The script
+// The diagram skill renders Mermaid files to PNG with this script of
+// `tools/diagram`. The script
 // starts Chromium, so this project runs in the `browser` job of CI, which
 // installs it, and not in the `workspace` project.
 
 const ROOT = resolve(import.meta.dirname, '../../../../..')
 
-const SCRIPT = join(ROOT, '.claude', 'skills', 'diagram', 'scripts', 'render.mjs')
+const SCRIPT = join(ROOT, 'tools', 'diagram', 'render.mjs')
 
 /** The signature of a PNG file. */
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])

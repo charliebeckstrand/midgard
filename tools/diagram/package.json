@@ -1,0 +1,14 @@
+{
+	"name": "diagram",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Renders Mermaid files to PNG for the diagram skill. A dev tool: no app depends on it, so turbo prune keeps it out of each app image.",
+	"scripts": {
+		"render": "node render.mjs"
+	},
+	"devDependencies": {
+		"mermaid": "^12.4.1",
+		"playwright": "1.64.1"
+	}
+}

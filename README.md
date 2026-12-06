@@ -41,6 +41,7 @@ A global pnpm 12 avoids the delegation and the failure.
 | [`packages/ui`](packages/ui/README.md) | Design system: components, modules, primitives, hooks, providers, and recipes, with its docs site. |
 | [`packages/auth`](packages/auth/README.md) | Gateway access on the server: the typed `bifrost` client, the session reads, the Next config with the gateway rewrites, and the session proxy. |
 | [`packages/shared`](packages/shared/README.md) | Cross-app auth UI, the error and 404 pages, the types of the Mimir API, the global stylesheet, and the server of the app images. |
+| [`tools/diagram`](tools/diagram/render.mjs) | Dev tool: renders Mermaid files to PNG for the `diagram` skill. No app or package depends on a workspace in `tools/`, so `turbo prune` keeps it out of each app image. |
 
 ## 4. Stack
 

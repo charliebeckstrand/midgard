@@ -6,7 +6,7 @@ import { sharedTest } from '../../vitest.shared.mts'
 // package follow a rule of ui, and the checks of the repository files. The
 // `test:workspace` task of turbo runs `workspace` with those files as its
 // inputs, so an edit to an app does not clear the cache of `unit`. `diagram`
-// holds the test of the render script of the `diagram` skill, which starts
+// holds the test of the render script in `tools/diagram`, which starts
 // Chromium, so only the `browser` job of CI runs it.
 const WORKSPACE = 'src/__tests__/workspace/**/*.test.ts'
 const DIAGRAM = 'src/__tests__/diagram/**/*.test.ts'
