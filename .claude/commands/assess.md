@@ -16,7 +16,7 @@ For a deep audit with blind verification, use [`bug-audit.md`](bug-audit.md).
 | Area | The files that the reader names in `$ARGUMENTS`. |
 | Unit | One component, module, or hook, as [`bug-audit.md`](bug-audit.md) §1 defines it: its folder, its recipe files, and its docs page folder. |
 | Source file | A source file of the area, as [`bug-audit.md`](bug-audit.md) §1 defines it. The files of a docs page folder are source files. |
-| Reach | Where a defect runs. `shipped`: a consumer root of [`bug-audit.md`](bug-audit.md) §3.4 other than the tests runs the trigger. `test-only`: only a test runs it. `none`: nothing runs it. For another package, the consumer roots are the apps and the packages that import it. |
+| Reach | Where a defect runs: `shipped`, `test-only`, or `none` ([`defect-model`](../skills/defect-model/SKILL.md) §3), against the consumer roots of [`bug-audit.md`](bug-audit.md) §3.4. |
 | Pass | One read of 20 source files or fewer. A small area is one pass, and §2 cuts a large area into passes. |
 | Focus | An optional limit on the defects that the command looks for, such as `keyboard`, `edge cases`, or `naming`. |
 | Proposal | A defect that meets each condition of §4.1. |
@@ -49,7 +49,7 @@ Do not wait for an answer.
 Passes in sequence are not a fan-out under [`CLAUDE.md`](../../CLAUDE.md) §3.6, so they need no assent.
 Run passes in parallel only when the reader tells you to.
 
-2.8 Tell each agent to read `.claude/commands/assess.md` and follow §3 to §5 of it.
+2.8 Tell each agent to read `.claude/commands/assess.md` and `.claude/skills/defect-model/SKILL.md`, and follow §3 to §5 of the command.
 Give it the pass number, its file list, the focus, and the declined items (§3.4).
 
 2.9 Compare the list of files read (§5.7) in each report with the file list of the pass.
@@ -85,19 +85,16 @@ Prove each proposal from the code at the current commit.
 4.1 A defect is a proposal only when it meets each of these conditions:
 
 - You can quote the code that holds the defect, as `path:line` and the text of that line.
-- You can quote the written rule that the code breaks.
-  For `packages/ui`, the rule comes from an intent source of [`bug-audit.md`](bug-audit.md) §3.4, from a section of [`CONVENTIONS.md`](../../CONVENTIONS.md), or from a rule of [`STE.md`](../../STE.md).
-  For another package, the rule is a TSDoc sentence, a test, a type, an ARIA pattern, or a section of a document of that package.
+- You can quote the written rule that the code breaks ([`defect-model`](../skills/defect-model/SKILL.md) §2).
   A `design` proposal meets §4.3 instead.
 - A small change repairs it.
   A small change edits only files of the area, adds no export, and changes no exported signature.
   A refactor or a new abstraction is not a small change.
 - The defect is inside the focus, when the reader gives a focus.
 
-4.2 A preference with no written rule is not a proposal and not a suspect.
+4.2 A defect that [`defect-model`](../skills/defect-model/SKILL.md) §2.2 or §2.3 excludes is not a proposal and not a suspect.
 Drop it.
 A pattern that meets §4.3 is not a preference.
-The polish list of [`bug-verifier.md`](../agents/bug-verifier.md) §6.3 is a written rule, and dead surface is on it.
 
 4.3 A `design` proposal replaces working code with a clearly better pattern, and the current pattern is its defect.
 Its rule is [`CLAUDE.md`](../../CLAUDE.md) §1.5.
@@ -110,17 +107,10 @@ Show each of these:
 4.4 A better pattern that needs a refactor is not a proposal.
 Write it under "Larger patterns", with its cost and its gain.
 
-4.5 Give each proposal the first kind in this table that applies to it:
+4.5 Give each proposal its kind ([`defect-model`](../skills/defect-model/SKILL.md) §6): `bug`, `correctness`, `design` (§4.3), or `polish`.
+A defect with reach `test-only` or `none` is `correctness` at most (`defect-model` §6.2).
 
-| Kind | Meaning |
-| --- | --- |
-| `bug` | A user meets a wrong result: on the screen, with a keyboard or a pointer, through assistive technology, or in the data. |
-| `correctness` | The code breaks a written contract, but no user meets a wrong result. |
-| `design` | The code works and breaks no rule, but a clearly better pattern does the same work (§4.3). |
-| `polish` | The code strays from the scale, from a section of `CONVENTIONS.md`, from a rule of `STE.md`, or from the polish list of `bug-verifier.md` §6.3. |
-
-4.6 A defect with reach `test-only` or `none` is `correctness` at most; `bug` needs reach `shipped`.
-Find the reach with one search of the consumer roots for each defect.
+4.6 Find the reach with one search of the consumer roots for each defect.
 
 4.7 Give each proposal its proof: `read` when the code alone proves it, `test` when a test that you ran shows it, or `browser` when you saw it in a browser.
 
@@ -139,9 +129,8 @@ It gives the address of each docs page, the check of the first paint, and the ch
 3. State each proposal that survives as a fact.
    Do not write "consider" or "could".
 
-4.11 Rank the proposals.
-Put each `bug` first, then each `correctness`, then each `design`, then each `polish`.
-In one kind, order by reach (`shipped`, then `test-only`, then `none`), and then put first the defect that more users meet.
+4.11 Rank the proposals in the order of [`defect-model`](../skills/defect-model/SKILL.md) §7.
+A proposal has no severity, so in one kind the reach comes first.
 
 4.12 Propose five defects or fewer for each pass.
 When more than five meet §4.1, propose the five that rank highest, and list each other one under "Also proved".
@@ -209,4 +198,4 @@ Each `bug` fix comes with a test that fails before the fix.
 
 ---
 
-**See also:** [`bug-audit.md`](bug-audit.md) · [`CONVENTIONS.md`](../../CONVENTIONS.md) · [`STE.md`](../../STE.md).
+**See also:** [`bug-audit.md`](bug-audit.md) · [`defect-model`](../skills/defect-model/SKILL.md) · [`CONVENTIONS.md`](../../CONVENTIONS.md) · [`STE.md`](../../STE.md).

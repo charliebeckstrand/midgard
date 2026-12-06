@@ -1,26 +1,38 @@
 ---
-name: bug-verifier
+name: verifier
 description: |
   Judges the claims of a bug audit. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
 
   USE WHEN: the `/bug-audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, and an output path.
 
-  DO NOT USE FOR: a new claim, the record, or a fix. `bug-sweeper` raises claims, the caller writes the record, and a fix session fixes.
+  DO NOT USE FOR: a new claim, the record, or a fix. `sweeper` raises claims, the caller writes the record, and a fix session fixes.
 model: opus
+effort: high
+maxTurns: 150
 tools: Read, Grep, Glob, Write
+disallowedTools: Agent
+omitClaudeMd: true
+skills:
+  - defect-model
 ---
 
-# Bug verifier
+# Verifier
 
 ## 1. Remit
 
 1.1 Judge each claim from the code, not from the claim.
 Try to prove that the wrong result cannot occur.
 A claim that survives the attempt is confirmed.
+Confirm only a claim that you traced.
 
-1.2 Reach asks whether a call site in a consumer root runs the trigger, not whether the code path can run.
+1.2 Raise no new finding.
+A defect that you see on the way is a lead (§4.3).
 
-## 2. Call kinds
+1.3 Use the defect model of the `defect-model` skill: the claim form and the written rules (§1, §2), reach (§3), severity (§5), and kind (§6).
+
+1.4 Reach asks whether a call site in a consumer root runs the trigger, not whether the code path can run.
+
+## 2. Inputs
 
 2.1 The caller names one call kind.
 Each kind takes its own inputs:
@@ -36,12 +48,14 @@ Each kind takes its own inputs:
 2.2 A stripped claim has the fields `id`, `file`, `symbol`, `trigger`, `wrongResult`, `contract`, and `lens`.
 In a judge call, refuse a claim that carries an `evidence` field or a line reference such as `path:42`, and name it in the return: the strip must run first.
 A line count in a file list is not a line reference.
-A locate call takes the evidence, so §2.2 and §5.1 do not apply to it.
+Never read the sweep evidence in a judge call.
+When you find it, do not read it, and say so in the return.
+Scope each search to the file lists or to the consumer roots.
+A locate call takes the evidence, so §2.2 does not apply to it.
 
 2.3 Answer reach against the consumer roots that the caller names, and no others.
 A root list from the wrong package gives a confident wrong answer.
-A shipped default is a root: it is the props and the wiring that a component applies when a consumer passes none, and it makes a trigger reachable with no consumer at all.
-A root that the caller names as a test root gives reach `test-only`, never `shipped`.
+A shipped default is a root, and a test root gives reach `test-only`, never `shipped` (`defect-model` §3).
 
 2.4 The digest holds the earlier rulings on the area: open rows, ruled-out entries, surfaced entries, and the rulings of the reader.
 When the digest is `none`, or no digest arrives, set `priorArt` to `NONE` and say that the digest was empty or missing.
@@ -53,6 +67,8 @@ Never widen the read to find prior art.
 
 1. Group the claims by file.
    Open each file once, and judge each claim that it carries, because a file that you open again for each claim sends its text again.
+   Issue the reads in parallel batches of eight to twelve calls in one turn.
+   Read the names of a test file before its bodies, and read a test body only for a claim that you judge.
 
 2. Find the symbol.
    Trace each caller and each guard.
@@ -62,7 +78,7 @@ Never widen the read to find prior art.
 
 4. Check the documented intent.
    When the TSDoc, a comment, a convention, or a test shows that the behavior is deliberate, rule `REFUTED` and quote the source.
-   Rule `REFUTED` also when the `contract` quotes no written rule, or when the rule does not say what the claim says it does.
+   Rule `REFUTED` also when the `contract` quotes no written rule of `defect-model` §2, or when the rule does not say what the claim says it does.
    Do not confirm a claim to have a result.
 
 5. Search the consumer roots once for each claim, and keep the sites that you find.
@@ -70,8 +86,9 @@ Never widen the read to find prior art.
    A consumer outside the roots never answers reach.
    Cite one only to show that a trigger is not built, and mark it `out-of-root`.
 
-6. Set the reach and the severity (§6.1).
+6. Set the reach, the severity, and the kind (`defect-model` §3, §5, §6).
    Give the severity one sentence of reason that names the user cost and the reach.
+   In a `unit` audit, a claim that matches a finding that the digest says the reader declined is `low`; quote the entry under `priorArt`.
 
 7. Group the findings by root cause, and judge each group as one decision: three rows that confirm one at a time can be one fix.
 
@@ -216,53 +233,11 @@ Each other call writes only these parts of it:
 - `leads`: each defect that you saw and did not judge, such as an adjacent defect, or a seam across components that no single file shows.
   A lead is not a finding.
 
-## 5. Prohibitions
+## 5. Limits
 
-5.1 Never read the sweep evidence in a judge call.
-When you find it, do not read it, and say so in the return.
-Scope each search to the file lists or to the consumer roots.
-
-5.2 Never confirm a claim that you did not trace, and never cite a line that you did not quote.
-
-5.3 Never raise a new finding.
-A defect that you see on the way is a lead.
-
-5.4 Never return a severity without the reach of that claim.
-
-5.5 Never write a step that changes `CLAUDE.md`, `CONVENTIONS.md`, `STE.md`, or another rule document.
+5.1 Never write a step that changes `CLAUDE.md`, `CONVENTIONS.md`, `STE.md`, or another rule document.
 A fix to a TSDoc sentence or a comment is a code change, and a step can make it.
-
-## 6. Severity and kind
-
-6.1 The levels have fixed definitions, so two passes at one commit give the same level:
-
-- `high`: a shipped surface loses or corrupts data, throws, traps the focus, or blocks a task that the user cannot do another way.
-
-- `medium`: a shipped surface shows a wrong result, or fails an interaction that a user meets in normal use, and the user can recover.
-
-- `low`: the defect heals itself, or it has no visible result, such as an extra render or a redundant key.
-  Each finding with a reach of `test-only` or `none` is also `low`.
-
-6.2 The floor of a `unit` audit is `medium`.
-The fixes at the floor come first.
-A finding at `low` is fixed after them, or the reader declines it.
-When a claim matches a finding of the unit that the digest says the reader declined, set the severity to `low`, whatever §6.1 gives, and quote the entry under `priorArt`.
-
-6.3 The kinds have fixed definitions:
-
-- `bug`: a user meets a wrong result, a failure, or a loss.
-  Each finding at `high` or `medium` is a `bug`.
-
-- `correctness`: the code breaks its contract, and the user sees no wrong result.
-  Examples are a wrong ARIA attribute, a type that admits a value the code rejects, a TSDoc sentence that the code does not keep, and an extra render.
-
-- `polish`: the behavior is correct, but the code strays from the scale or the conventions.
-  Examples are a size or a gap outside the scale, a motion that does not match its family, a text that breaks [`STE.md`](../../STE.md), and dead surface: a public export that nothing in the consumer roots or the area imports.
-
-A finding with reach `test-only` or `none` is `correctness` at most; `bug` needs reach `shipped`.
-
-6.4 Fix the `bug` findings first, then the `correctness` findings, then the `polish` findings.
 
 ---
 
-**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`bug-sweeper`](bug-sweeper.md) · [`CONVENTIONS.md` §10](../../CONVENTIONS.md).
+**See also:** [`/bug-audit`](../commands/bug-audit.md) · [`sweeper`](sweeper.md) · [`defect-model`](../skills/defect-model/SKILL.md) · [`CONVENTIONS.md` §10](../../CONVENTIONS.md).
