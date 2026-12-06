@@ -6,16 +6,17 @@
  * Usage: node contracts.mjs <work folder>
  *
  * Reads `<work>/plan.json`. For each scope, it reads each TSDoc comment, and
- * keeps each sentence once. An `@internal` comment and the comment of a value
- * that the file does not export are contracts too, because the code of the
- * scope keeps them as it keeps an export. It leaves out the `@see` and
+ * keeps each sentence once. An `@internal` comment is a contract too. So is
+ * the comment of a value that the file does not export, because the scope
+ * keeps it as it keeps an export. It leaves out the `@see` and
  * `@example` tags. It keeps `@param`, `@returns`, and `@throws`. It keeps a sentence with
  * no word of behavior too, because a filter by words drops real contracts,
  * such as a sentence that says what a hook is for. It writes the numbered list to
  * `<work>/contracts/<id>.txt` for the prompt of the sweep, and to
  * `<work>/contracts/<id>.json` for `coverage.mjs` and `record.mjs`.
- * Each entry has its number, its `path:line`, the export that the comment
- * documents, and the sentence.
+ * Each entry has its number, its `path:line`, the name that the comment
+ * documents, and the sentence. The name is the exported name when an
+ * `export { ... }` clause gives one.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -182,8 +183,9 @@ for (const scope of plan.scopes) {
 					.replace(/^\s*\/\*\*\s?/, '')
 					.replace(/\s*\*\/\s*$/, '')
 					.replace(/^\s*\*\s?/, '')
-					// An inline tag such as `@internal` at the end of a line states no behavior.
-					.replace(/\s*@internal\b/, '')
+					// An `@internal` tag at the end of a row states no behavior. A tag in
+					// the prose, such as one in backticks, stays.
+					.replace(/(^|\s)@internal\s*$/, '')
 					.trim()
 
 				rows.push({ line: end + 1, content })

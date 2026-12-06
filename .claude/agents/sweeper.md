@@ -77,7 +77,8 @@ A contract sentence is a TSDoc sentence that states a behavior: a result, a limi
 In a `unit` audit, the caller gives each TSDoc sentence of the scope as a numbered list: treat each one as a contract, also one that says what a part is for.
 The list includes `@internal` comments and the comments of values that the scope does not export.
 A line comment that states a result, a limit, or a condition is a contract too.
-Test it as you test a sentence of the list, and raise a claim when the code breaks it, but do not write a ledger line for it.
+Test it as you test a sentence of the list, and raise a claim when the code breaks it.
+Do not write a ledger line for it.
 In other modes, take the contract sentences of each export in the list.
 In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
