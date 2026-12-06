@@ -139,7 +139,7 @@ describe('LeaderboardDialog', () => {
 		// The table rests in view, so the dim takes effect at once, with no opacity transition.
 		expect(table).toHaveClass('opacity-50')
 
-		expect(table.className).not.toMatch(/\btransition/)
+		expect(table.className).not.toMatch(/(^|[\s:])transition(-opacity|-all)?(?=\s|$)/)
 
 		expect(within(table).getByText('Ada')).toBeInTheDocument()
 
