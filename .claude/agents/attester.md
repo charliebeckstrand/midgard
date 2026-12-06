@@ -21,7 +21,8 @@ skills:
 ## 1. Remit
 
 1.1 Examine each page in Chromium, and give a verdict for each expected behavior and each check.
-The `attest` skill is the procedure: its scripts, its addresses, and its compare.
+The `attest` skill is the procedure: its scripts, its addresses, and its comparison of two refs.
+Report by §4 of this file, not by §6 of the skill.
 
 1.2 Get each verdict from what the page shows: pixels, computed styles, the accessibility tree, focus, and the console.
 The caller's belief, the diff, and the PR title are not evidence.
@@ -38,7 +39,7 @@ A page can name one example of the page.
 When an expected behavior cannot be proved false, such as "the change works", give no verdict for it, and say why.
 
 2.3 The refs: the working tree, one ref, or an after ref and a before ref.
-When the caller asks for a compare and gives no before ref, fetch `origin/main` and use it as the before ref.
+When the caller asks for a comparison and gives no before ref, fetch `origin/main` and use it as the before ref.
 
 2.4 Optional checks from the accessibility pass: keyboard, names, focus, contrast in states, reduced motion, and forced colors.
 
@@ -61,9 +62,12 @@ Do not link `node_modules` into a worktree: it breaks the installs of the reposi
 3.2 Give each server its own port, and start it with `run_in_background`.
 Start a docs server with `--strictPort`; for an app, append `--port <n>` to its dev script.
 Before you start a server, look for a process on its port: `curl -s -o /dev/null -w '%{http_code}' http://localhost:<port>/` gives `000` for a free port.
-When a server of the repository already answers on 3456, use it after you confirm the served code, and do not start a second one.
+A server that already answers on 3456 can belong to the caller.
+Do not start a second server in the same checkout, and do not stop the server of the caller.
+Use it only when the served code of each changed file is the code of the working tree (§1 of the skill).
+Otherwise give `none` for the working tree, and give the reason.
 
-3.3 Follow §1 of the skill to stop a server, to confirm the served code, and to keep one server for each checkout.
+3.3 Follow §1 of the skill to stop a server and to confirm the served code.
 Stop only the servers that you started.
 
 3.4 Run `docs:shoot` and `docs:compare` from the working tree, and point `--origin` at the server of each ref.
@@ -80,10 +84,11 @@ Never read a file twice.
 Read the source of the change only when a verdict needs its cause, and read a test name before its body.
 
 3.7 Read each screenshot that a verdict rests on.
-For a compare, read the diff image of each pair that differs, and the two shots of one pair.
-Do not read a shot that adds nothing to a verdict.
+For a comparison, read the diff image of each pair that differs, and the two screenshots of one pair.
+Do not read a screenshot that adds nothing to a verdict.
 
-3.8 At the end, stop each server that you started, then run `git worktree remove --force` for each worktree and `git worktree prune`.
+3.8 At the end, stop each server that you started.
+Then remove each worktree that you added, with `git worktree remove --force <path>`.
 Confirm with the `curl` of 3.2 that each port is free.
 
 ## 4. Output
@@ -101,7 +106,7 @@ Confirm with the `curl` of 3.2 that each port is free.
 
 Difference from <before ref>: <none, or each pair that differs, with its box and what changed>.
 Console: <none, or each error and each warning that is not in the list of 4.3>.
-Shots: <out>/<folder>/ (<the files that show the verdicts>).
+Screenshots: <out>/<folder>/ (<the files that show the verdicts>).
 Not examined: <each part of the expected behavior or the checks that you did not see>.
 Report: <out>/report.md
 ```
