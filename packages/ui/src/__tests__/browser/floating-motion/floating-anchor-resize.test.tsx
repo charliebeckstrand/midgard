@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import type { FloatingPlacement } from '../../../primitives/floating/floating-middleware'
-import { frames, renderUI, screen } from '../../helpers'
+import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
@@ -45,21 +44,25 @@ describe('an anchored panel on a trigger that resizes as it closes (real floatin
 		)
 	}
 
-	/** Picks the month, and gives the panel and the trigger during the exit. */
+	/**
+	 * Picks the month, and gives the panel and the trigger during the exit. The
+	 * pick goes through `fireEvent`, which commits in the same task, so the
+	 * rects are read before the 150 ms exit can end. A read of a rect lays out
+	 * the page, so the browser resolves `anchor()` for the new trigger first.
+	 */
 	async function pick(placement: FloatingPlacement) {
 		renderUI(<Picker placement={placement} />)
 
 		const panel = await screen.findByRole('dialog')
 
-		await frames(2)
+		// The first position pass anchors the panel.
+		await waitFor(() => expect(panel.parentElement?.style.left).toContain('anchor('))
 
-		await userEvent.click(screen.getByRole('button', { name: 'December' }))
-
-		await frames(2)
-
-		expect(panel).toBeInTheDocument()
+		fireEvent.click(screen.getByRole('button', { name: 'December' }))
 
 		const trigger = screen.getByRole('button', { name: 'December of the next year' })
+
+		expect(panel).toBeInTheDocument()
 
 		return { panel: panel.getBoundingClientRect(), trigger: trigger.getBoundingClientRect() }
 	}
