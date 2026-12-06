@@ -18,10 +18,15 @@
  * no merge sheet, it numbers the groups, steps, and questions again (`B01-G1`
  * to `M1`, `B01-S1` to `S1`, `B01-Q1` to `Q1`). Each table cell comes from a
  * field of the JSON: the script writes no verdict, severity, reach, or kind
- * that an agent did not return.
+ * that an agent did not return. It puts each sentence of the prose on its own
+ * line, with the rewrap script of the repository, so that the record passes
+ * `sentence-line-boundary.test.ts` as the script writes it. In a `unit` audit,
+ * it reads the contract list of each scope, and fails when a list does not
+ * exist.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { rewrapMarkdown } from '../../../../packages/shared/scripts/markdown/rewrap.ts'
 
 const [command, work, out] = process.argv.slice(2)
 
@@ -310,7 +315,12 @@ function write() {
 		// from the list that `contracts.mjs` wrote for the scope.
 		const ledger = sweeps.flatMap(({ scope, sweep }) => {
 			const contractsPath = join(work, 'contracts', `${scope.id}.json`)
-			const contracts = existsSync(contractsPath) ? read(contractsPath) : []
+
+			if (!existsSync(contractsPath)) {
+				fail(`${contractsPath} does not exist, so the ledger has no sentences. Run "node .claude/skills/audit/scripts/contracts.mjs ${work}" first.`)
+			}
+
+			const contracts = read(contractsPath)
 
 			return (sweep.ledger ?? []).map((line) => {
 				const [, n, result, rest = ''] = String(line).match(/^(\d+) (\S+)(?: (.*))?$/) ?? [null, '', String(line)]
@@ -390,7 +400,7 @@ function write() {
 
 	sections.push('## Surfaced, not judged', list(leads))
 
-	writeFileSync(out, `${sections.join('\n\n')}\n`)
+	writeFileSync(out, rewrapMarkdown(`${sections.join('\n\n')}\n`))
 	console.log(`record: wrote ${out} with ${open} open rows.`)
 }
 

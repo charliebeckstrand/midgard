@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { rewrapMarkdown } from '../../../scripts/markdown/rewrap'
 import { workspaceRoot } from './roots'
 
 // The audit skill moves the data between its passes with these scripts, so
@@ -386,6 +387,31 @@ describe('contracts.mjs and the ledger', () => {
 			'| B01-11 | src/a.ts:30 Box: A focus ring at the edge shows in full when it is at rest. | broken | B01-C01 |',
 		)
 	})
+
+	it('fails to write a unit record when the contract list of a scope does not exist', () => {
+		const dir = unit(['11 broken B01-C01'], [claim('B01-C01')])
+
+		writeFileSync(
+			join(dir, 'sheets', 'judge-B01.json'),
+			JSON.stringify({
+				scopes: ['B01'],
+				findings: [finding('B01-C01', 'independent')],
+				groups: [],
+				steps: [],
+				questions: [],
+				ruledOut: [],
+				leads: [],
+			}),
+		)
+		rmSync(join(dir, 'contracts'), { recursive: true })
+		execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'fold', dir])
+
+		const result = run('node', join(SCRIPTS, 'record.mjs'), 'write', dir, join(dir, 'record.md'))
+
+		expect(result.status).toBe(1)
+
+		expect(result.stderr).toContain('B01.json does not exist, so the ledger has no sentences')
+	})
 })
 
 describe('strip.sh', () => {
@@ -522,6 +548,20 @@ describe('record.mjs', () => {
 		expect(text).toContain('- Change: settled change')
 
 		expect(text).toContain('- Answer: Yes, but only on phones.')
+	})
+
+	it('puts each sentence of the prose on its own line', () => {
+		const dir = work([claim('B01-C01')], {
+			findings: [{ ...finding('B01-C01', 'independent'), intent: 'It opens. It closes.' }],
+			groups: [],
+			steps: [],
+			questions: [],
+		})
+		const text = record(dir)
+
+		expect(text).toContain('- Documented intent: It opens.\n  It closes.')
+
+		expect(rewrapMarkdown(text)).toBe(text)
 	})
 
 	it('fences a quoted line that holds a backtick', () => {
