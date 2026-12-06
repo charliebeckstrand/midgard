@@ -1,6 +1,6 @@
 ---
 name: diagram
-description: Render Mermaid diagrams to PNG images in Chromium, so that a person sees a picture and not the source. Use when you show a diagram to a person in a thread or a pull request. The `architect` agent preloads it.
+description: Render Mermaid diagrams to PNG images in Chromium, so that a person sees a picture and not the source. Use when a picture makes a flow, a structure, or a comparison easier to understand than text, in a thread or a pull request. The `architect` agent preloads it.
 argument-hint: <file.mmd>...
 ---
 
