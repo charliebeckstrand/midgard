@@ -39,8 +39,8 @@ Status: `◯ OPEN`; `✅ RESOLVED (#NNN)` after the fix pull request merges; `�
 | Row | File | Symbol | Verdict | Severity | Reach | Kind | Group | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | B01-C05 | `packages/ui/src/components/accordion/accordion.tsx` | `Accordion` | CONFIRMED | low | none | correctness | independent | ✅ RESOLVED ([#4819](https://github.com/charliebeckstrand/midgard/pull/4819)) |
-| B01-C06 | `packages/ui/src/components/accordion/accordion-trigger.tsx` | `AccordionTrigger` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN (draft #4817) |
-| B01-C07 | `packages/ui/src/components/accordion/accordion-panel.tsx` | `AccordionPanel` | CONFIRMED | low | none | correctness | M1 | ◯ OPEN (draft #4817) |
+| B01-C06 | `packages/ui/src/components/accordion/accordion-trigger.tsx` | `AccordionTrigger` | CONFIRMED | low | none | correctness | M1 | ✅ RESOLVED ([#4817](https://github.com/charliebeckstrand/midgard/pull/4817)) |
+| B01-C07 | `packages/ui/src/components/accordion/accordion-panel.tsx` | `AccordionPanel` | CONFIRMED | low | none | correctness | M1 | ✅ RESOLVED ([#4817](https://github.com/charliebeckstrand/midgard/pull/4817)) |
 | B01-C10 | `packages/ui/src/components/accordion/context.ts` | `useAccordionItem` | CONFIRMED | low | none | correctness | independent | ✅ RESOLVED ([#4815](https://github.com/charliebeckstrand/midgard/pull/4815)) |
 
 ## Mechanisms
