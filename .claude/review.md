@@ -81,7 +81,8 @@ A part with no item holds the word "None".
 Then it uses the section to extend its review.
 It checks each fix, and it reads each area that a Fixed or a Look again item names.
 It does each Not verified check that its tools permit.
-It does not run a test suite, a build, or another check of the CI, and it does not report that it did not run one, because the CI of the pull request runs these checks.
+It does not run a test suite, a build, or another check of the CI.
+It does not report that it did not run one, because the CI of the pull request runs these checks.
 
 3.3 The workflow reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
