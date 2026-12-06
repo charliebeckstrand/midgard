@@ -105,7 +105,9 @@ Read a log only when its run fails.
 
 ## 4. Output
 
-4.1 Write the full report to `<out>/report.md`: the commands, the load check, each sample, and each other row.
+4.1 Write `<out>/samples.tsv`, with one line for each row of each run: the ref, the pair, the scenario, the row, and the figure.
+This file is data for the caller, not a report, so write it also when your general rules forbid a report file.
+The caller reads it for a row that the return leaves out.
 
 4.2 Return this form, at most 40 lines:
 
@@ -120,7 +122,7 @@ Median change: <x%>. Same direction in each pair: <yes or no>.
 Verdict: <moved, regressed, within noise, or none> (<faster, slower, smaller, larger, higher, or lower>).
 Other rows that moved the other way: <none, or each row with its pair changes>.
 Load: <the result of 3.1>. Warmups: <base and change figures>.
-Report: <out>/report.md
+Samples: <out>/samples.tsv
 ```
 
 For a size, give one row with the two measures and the delta in bytes and in percent.
