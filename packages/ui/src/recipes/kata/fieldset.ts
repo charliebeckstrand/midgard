@@ -16,8 +16,12 @@ const { field } = narabi
 // Each part dims itself one time, and the Fieldset does not dim its box. A dim on the box would
 // stack on the dim of each control in it, and a Form draws no box (`contents`), so its dim did not
 // show. The label, the description, and the message are never disabled themselves, so they read the
-// disabled state of their Field or Control, which a disabled Fieldset or Form also disables.
-const dim = '[:is([data-slot=field],[data-slot=control])[data-disabled]_&]:opacity-50'
+// disabled state of their Field or Control, which a disabled Fieldset or Form also disables. The
+// cascade disables each Field in a disabled one, so a Field with no `data-disabled` there is the
+// row of a check, a radio, or a switch. That row dims its label by color (`hannou.fg.disabled`),
+// so the rule skips its parts.
+const dim =
+	'[:is([data-slot=field],[data-slot=control])[data-disabled]_&:not([data-slot=field]:not([data-disabled])_*)]:opacity-50'
 
 export const k = defineKata({
 	base: [dan.space.fieldset.legend],

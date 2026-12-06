@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { Checkbox, CheckboxField } from '../../components/checkbox'
 import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Legend, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
@@ -35,13 +36,14 @@ describe('the dim of the parts of a disabled Field (real browser)', () => {
 
 	const parts = ['legend', 'label', 'description', 'input', 'message'] as const
 
-	/** The seen opacity of each part that the tree renders, by its slot or tag. */
+	/** The seen opacity of each part that the tree renders, by its slot, or else by its tag. */
 	function readDim(ui: ReactElement) {
 		const { container } = renderUI(ui)
 
 		return Object.fromEntries(
 			parts.flatMap((part) => {
-				const element = container.querySelector(`[data-slot=${part}], ${part}`)
+				const element =
+					container.querySelector(`[data-slot=${part}]`) ?? container.querySelector(part)
 
 				return element ? [[part, seen(element)]] : []
 			}),
@@ -101,6 +103,33 @@ describe('the dim of the parts of a disabled Field (real browser)', () => {
 		],
 	])('shows each part of %s at the opacity of its state', (_, ui, opacity) => {
 		expect(readDim(ui)).toEqual(at(opacity))
+	})
+
+	/**
+	 * The row of a check dims its label by color, not by opacity. The row in a disabled Field shows
+	 * as the row in a disabled Fieldset does, so a rule that read each disabled ancestor fails here.
+	 */
+	it.each<[string, ReactElement]>([
+		[
+			'a disabled Field',
+			<Field key="field" disabled>
+				<CheckboxField>
+					<Checkbox />
+					<Label>Subscribe</Label>
+				</CheckboxField>
+			</Field>,
+		],
+		[
+			'a disabled Fieldset',
+			<Fieldset key="fieldset" disabled>
+				<CheckboxField>
+					<Checkbox />
+					<Label>Subscribe</Label>
+				</CheckboxField>
+			</Fieldset>,
+		],
+	])('keeps the label of a check row in %s at full opacity', (_, ui) => {
+		expect(readDim(ui).label).toBe(1)
 	})
 
 	it.each<[string, ReactElement]>([
