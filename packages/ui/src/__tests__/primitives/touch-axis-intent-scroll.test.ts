@@ -1,23 +1,28 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createAxisGate, holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 
-/** A touch event on `element` with `fingers` touches down. jsdom has no `Touch` constructor. */
-function touch(element: HTMLElement, type: 'touchstart' | 'touchmove', fingers = 1) {
+type TouchType = 'touchstart' | 'touchmove' | 'touchend'
+
+/**
+ * A touch event from `target`, with `fingers` touches down. jsdom has no `Touch` constructor, so
+ * the lists hold only what the listener reads.
+ */
+function touch(target: Element, type: TouchType, fingers = type === 'touchend' ? 0 : 1) {
 	const event = new TouchEvent(type, { bubbles: true, cancelable: true })
 
 	Object.defineProperty(event, 'touches', { value: { length: fingers } })
 
-	element.dispatchEvent(event)
+	Object.defineProperty(event, 'changedTouches', { value: [{ target }] })
+
+	target.dispatchEvent(event)
 
 	return event
 }
 
-const finger = { clientX: 100, clientY: 100, pointerType: 'touch' }
-
 /**
  * `hannou.drag` gives a swipe along the other axis to the page only at the start of a touch, and
  * WebKit on iOS can scroll the page along that axis while a drag runs. The surface cancels each
- * touch move of a drag that a gate started, and no move before it or of a pan.
+ * touch move of a drag that a gate read, until its touch ends, and no move before it or of a pan.
  */
 describe('holdTouchScroll', () => {
 	let release: (() => void) | undefined
@@ -25,85 +30,106 @@ describe('holdTouchScroll', () => {
 	afterEach(() => {
 		release?.()
 
+		release = undefined
+
 		document.body.replaceChildren()
 	})
 
-	function surface() {
-		const element = document.createElement('div')
+	/** A surface that holds the page, and the element under the finger inside it. */
+	function makeSurface() {
+		const surface = document.createElement('div')
 
-		document.body.append(element)
+		const thumb = document.createElement('span')
 
-		release = holdTouchScroll(element)
+		surface.append(thumb)
 
-		return element
+		document.body.append(surface)
+
+		release = holdTouchScroll(surface)
+
+		return {
+			surface,
+			thumb,
+			press: { clientX: 100, clientY: 100, pointerType: 'touch', target: thumb },
+		}
 	}
 
 	it('cancels the touch moves of a finger drag, also a move that turns along the other axis', () => {
-		const element = surface()
+		const { thumb, press } = makeSurface()
 
-		touch(element, 'touchstart')
+		touch(thumb, 'touchstart')
 
-		const gate = createAxisGate(finger, 'horizontal')
+		const gate = createAxisGate(press, 'horizontal')
 
 		expect(gate.read({ x: 104, y: 100 })).toBe('press')
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(false)
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
 
 		expect(gate.read({ x: 130, y: 102 })).toBe('drag')
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(true)
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(true)
 
 		gate.read({ x: 130, y: 160 })
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(true)
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(true)
 	})
 
-	it('cancels no move of a pan, and a new touch starts with no drag', () => {
-		const element = surface()
+	it('lets the page scroll again once the touch of the drag ends', () => {
+		const { surface, thumb, press } = makeSurface()
 
-		touch(element, 'touchstart')
+		touch(thumb, 'touchstart')
 
-		createAxisGate(finger, 'horizontal').read({ x: 130, y: 100 })
+		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
 
-		// A second finger keeps the drag of the first.
-		touch(element, 'touchstart', 2)
+		touch(thumb, 'touchend')
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(true)
+		// A pinch: the first finger is down elsewhere, and the second lands on the surface.
+		touch(thumb, 'touchstart', 2)
 
-		touch(element, 'touchstart')
+		expect(touch(thumb, 'touchmove', 2).defaultPrevented).toBe(false)
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(false)
-
-		expect(createAxisGate(finger, 'horizontal').read({ x: 100, y: 130 })).toBe('pan')
-
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(false)
+		expect(touch(surface, 'touchmove').defaultPrevented).toBe(false)
 	})
 
-	it('holds the page for the drag of a pen, but not for a mouse', () => {
-		const element = surface()
+	it('cancels no move of a pan, and no move of a touch on another element', () => {
+		const { surface, thumb, press } = makeSurface()
 
-		touch(element, 'touchstart')
+		touch(thumb, 'touchstart')
 
-		createAxisGate({ ...finger, pointerType: 'mouse' }, 'horizontal').read({ x: 130, y: 100 })
+		expect(createAxisGate(press, 'horizontal').read({ x: 100, y: 130 })).toBe('pan')
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(false)
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
 
-		createAxisGate({ ...finger, pointerType: 'pen' }, 'horizontal').read({ x: 130, y: 100 })
+		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
 
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(true)
+		expect(touch(surface, 'touchmove').defaultPrevented).toBe(false)
+	})
+
+	it('holds the page for the drag of a pen, not of a mouse, and drops a pen drag that sent no touch end', () => {
+		const { thumb, press } = makeSurface()
+
+		createAxisGate({ ...press, pointerType: 'mouse' }, 'horizontal').read({ x: 130, y: 100 })
+
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
+
+		createAxisGate({ ...press, pointerType: 'pen' }, 'horizontal').read({ x: 130, y: 100 })
+
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(true)
+
+		touch(thumb, 'touchstart')
+
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
 	})
 
 	it('removes its listeners when the surface leaves the page', () => {
-		const element = surface()
+		const { thumb, press } = makeSurface()
 
 		release?.()
 
 		release = undefined
 
-		touch(element, 'touchstart')
+		createAxisGate(press, 'horizontal').read({ x: 130, y: 100 })
 
-		createAxisGate(finger, 'horizontal').read({ x: 130, y: 100 })
-
-		expect(touch(element, 'touchmove').defaultPrevented).toBe(false)
+		expect(touch(thumb, 'touchmove').defaultPrevented).toBe(false)
 	})
 })
