@@ -29,7 +29,7 @@ for id in "$@"; do
 
 	jq '{scope, claims: [.claims[] | del(.evidence)]}' "$sweep" >"$work/blind/$id.json"
 
-	leaks=$(jq -r '.claims[] | del(.evidence) | select(tostring | test("[A-Za-z_][A-Za-z0-9_./-]*:[0-9]|\\blines? [0-9]")) | .id' "$sweep")
+	leaks=$(jq -r '.claims[] | del(.evidence) | select(tostring | test("[A-Za-z_][A-Za-z0-9_./-]*:[0-9]|\\b[Ll]ines? [0-9]|\\bL[0-9]+\\b|\\.[a-z]+ \\([0-9]+\\)")) | .id' "$sweep")
 	if [ -n "$leaks" ]; then
 		for claim in $leaks; do
 			echo "strip: claim $claim of $sweep holds a line reference outside its evidence. Move the reference into its evidence, and run strip.sh again." >&2

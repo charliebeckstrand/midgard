@@ -14,7 +14,7 @@ Open no pull request: the record never merges, and each fix pull request leaves 
 
 ## 2. Build
 
-2.1 Run `node scripts/record.mjs write "$WORK" <record path>` after `fold` and the merge call.
+2.1 Run `node .claude/skills/audit/scripts/record.mjs write "$WORK" <record path>` after `fold` and the merge call.
 It builds the record from `plan.json`, the sweeps, and the sheets, and copies each table cell from the field of its row, because a cell typed by hand drifts.
 Write no verdict, severity, reach, or kind that an agent did not return: the agents judge, and you write the record.
 

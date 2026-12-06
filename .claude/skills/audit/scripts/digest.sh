@@ -16,13 +16,14 @@ if [ "$#" -eq 0 ]; then
 	exit 2
 fi
 
-git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+git fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*'
 
 for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/); do
 	for f in $(git ls-tree -r --name-only "$b" -- "$@" | grep -E -- '-AUDIT\.md$' || true); do
 		[ -n "$(git log -1 --diff-filter=D --format=%h origin/main -- "$f")" ] && continue
-		if git show "$b:$f" | grep -q '| ◯ OPEN'; then
-			echo "$(git log -1 --format=%cI "$b" -- "$f") $f $b"
+		# grep -c reads the whole blob, so git show never dies of SIGPIPE under pipefail.
+		if git show "$b:$f" | grep -c '| ◯ OPEN' >/dev/null; then
+			echo "$(git log -1 --format='%ct %cI' "$b" -- "$f") $f $b"
 		fi
 	done
-done | sort -r | awk '!seen[$2]++'
+done | sort -rn | awk '!seen[$3]++ { print $2, $3, $4 }'

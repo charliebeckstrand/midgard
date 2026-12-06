@@ -56,7 +56,30 @@ function fold() {
 		for (const key of Object.keys(sheet)) sheet[key].push(...(judge[key] ?? []))
 	}
 
-	for (const locate of sheetFiles('locate-')) {
+	sheet.judged = sheet.findings.map((finding) => finding.verdict)
+
+	// A locate sheet numbers its groups, steps, and questions from 1, as a
+	// judge sheet does. Give each one the next free number of its scope.
+	const taken = new Set([...sheet.groups, ...sheet.steps, ...sheet.questions].map((row) => row.id))
+
+	for (const raw of sheetFiles('locate-')) {
+		const ids = new Map()
+
+		for (const row of [...(raw.groups ?? []), ...(raw.steps ?? []), ...(raw.questions ?? [])]) {
+			const [, scope, kind] = row.id.match(/^(.+)-([GSQ])\d+$/) ?? fail(`locate id ${row.id} is not <scope>-G<n>, -S<n>, or -Q<n>.`)
+			let n = 1
+
+			while (taken.has(`${scope}-${kind}${n}`)) n += 1
+
+			taken.add(`${scope}-${kind}${n}`)
+			ids.set(row.id, `${scope}-${kind}${n}`)
+		}
+
+		const pattern = ids.size ? new RegExp(`\\b(${[...ids.keys()].join('|')})\\b`, 'g') : null
+		const locate = pattern ? JSON.parse(JSON.stringify(raw).replace(pattern, (id) => ids.get(id))) : raw
+
+		for (const key of ['groups', 'steps', 'questions']) sheet[key].push(...(locate[key] ?? []))
+
 		for (const finding of locate.findings ?? []) {
 			const index = sheet.findings.findIndex((row) => row.id === finding.id)
 			const located = { ...finding, blind: false }
@@ -69,7 +92,7 @@ function fold() {
 			}
 		}
 
-		for (const key of ['groups', 'steps', 'questions', 'ruledOut', 'leads']) sheet[key].push(...(locate[key] ?? []))
+		for (const key of ['ruledOut', 'leads']) sheet[key].push(...(locate[key] ?? []))
 	}
 
 	sheet.unlocated = sheet.findings.filter((row) => row.verdict === 'UNLOCATED' && row.blind !== false).map((row) => row.id)
@@ -122,19 +145,25 @@ const count = (values) => {
 
 	return [...counts].map(([value, n]) => `${value} ${n}`).join(', ') || 'none'
 }
+// Inline code that holds a backtick takes a double fence, padded with spaces.
+const code = (text) => (String(text).includes('`') ? `\`\` ${text} \`\`` : `\`${text}\``)
 const list = (items) => (items.length === 0 ? 'None.' : items.map((item) => `- ${item}`).join('\n'))
 
 function write() {
 	const plan = read(join(work, 'plan.json'))
 	const foldedPath = join(sheets, 'folded.json')
 
-	if (!existsSync(foldedPath)) fail(`${foldedPath} does not exist. Run "node record.mjs fold ${work}" first.`)
+	if (!existsSync(foldedPath)) fail(`${foldedPath} does not exist. Run "node .claude/skills/audit/scripts/record.mjs fold ${work}" first.`)
 
 	for (const key of ['area', 'mode', 'date', 'notes']) {
 		if (!plan[key]) fail(`plan.json has no ${key}. Add it (SKILL.md §3).`)
 	}
 
 	const folded = read(foldedPath)
+
+	if (folded.unlocated.length) {
+		fail(`the judge left ${folded.unlocated.join(', ')} UNLOCATED. Run a locate call for each (SKILL.md §5.3), then fold again.`)
+	}
 	const sweeps = plan.scopes.map((scope) => ({ scope, sweep: read(join(work, 'sweep', `${scope.id}.json`)) }))
 	const claims = new Map(sweeps.flatMap(({ sweep }) => sweep.claims.map((claim) => [claim.id, claim])))
 	const merge = existsSync(join(sheets, 'merge.json')) ? read(join(sheets, 'merge.json')) : null
@@ -142,6 +171,8 @@ function write() {
 
 	let { groups, steps, questions } = folded
 	const groupOf = new Map(folded.findings.map((finding) => [finding.id, finding.group]))
+	let settled = settle?.steps ?? []
+	let answers = plan.answers ?? {}
 
 	if (merge) {
 		groups = merge.groups
@@ -156,6 +187,8 @@ function write() {
 		groups = deep(groups)
 		steps = deep(steps)
 		questions = deep(questions)
+		settled = deep(settled)
+		answers = Object.fromEntries(Object.entries(answers).map(([id, answer]) => [renumber(id), answer]))
 
 		for (const [id, group] of groupOf) groupOf.set(id, renumber(group))
 	} else {
@@ -163,7 +196,7 @@ function write() {
 	}
 
 	if (settle) {
-		for (const step of settle.steps ?? []) {
+		for (const step of settled) {
 			const index = steps.findIndex((row) => row.id === step.id)
 
 			if (index === -1) steps.push(step)
@@ -173,7 +206,6 @@ function write() {
 
 	const findings = folded.findings.filter((finding) => finding.verdict !== 'REFUTED' && finding.verdict !== 'UNLOCATED')
 	const refutedByJudge = folded.findings.filter((finding) => finding.verdict === 'REFUTED')
-	const answers = plan.answers ?? {}
 	const fileCount = plan.files.length
 	const lineCount = plan.files.reduce((sum, file) => sum + file.lines, 0)
 	const claimCount = claims.size
@@ -204,7 +236,7 @@ function write() {
 
 	const passes = [
 		['Sweep', `${fileCount} files`, `${claimCount} claims`],
-		['Judge', `${claimCount} claims`, count(folded.findings.map((finding) => finding.verdict))],
+		['Judge', `${claimCount} claims`, count(folded.judged)],
 	]
 	const located = folded.findings.filter((finding) => finding.blind === false)
 
@@ -262,7 +294,7 @@ function write() {
 			return [
 				`### ${finding.id}`,
 				`- File: \`${claim.file ?? ''}\` (\`${claim.symbol ?? ''}\`)`,
-				`- Mechanism:\n${(finding.mechanism ?? []).map((line) => `  - \`${line}\``).join('\n')}`,
+				`- Mechanism:\n${(finding.mechanism ?? []).map((line) => `  - ${code(line)}`).join('\n')}`,
 				`- Trigger: ${finding.trigger ?? claim.trigger ?? ''}`,
 				`- Documented intent: ${finding.intent ?? ''}`,
 				`- Reach: ${[`${finding.reach?.class ?? ''}.`, ...(finding.reach?.sites ?? []).map((site) => `\`${site}\``), `Search: ${finding.reach?.search ?? ''}`].join(' ')}`,

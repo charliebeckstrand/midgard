@@ -64,7 +64,7 @@ Write no file with Bash: no output redirect, no `find -exec`, and no `find -dele
 
 3.8 A defect that `rubric` §2.2 to §2.5 excludes is not a proposal and not a suspect.
 
-3.9 A `design` proposal replaces working code with a clearly better pattern, under CLAUDE.md §1.5.
+3.9 A `design` proposal replaces working code with a clearly better pattern: the change must be clearly better, not only different.
 Show the cost of the current pattern (an effect, a listener, a ref, a state, or a wrapper that the change removes), the replacement with its prior art (a platform feature, a React or library API, or the same pattern in the repository), and a test or a browser check that shows that the behavior does not change.
 A better pattern that needs a refactor goes under "Larger patterns", with its cost and its gain.
 
@@ -80,7 +80,7 @@ A defect with reach `test-only` or `none` is `correctness` at most.
 3.13 Give each proposal its proof: `read` when the code alone proves it, or `test` when a scoped test that you ran shows it.
 When only a browser can prove it, write `browser needed:` with the page and the expected behavior, so that the caller can give the check to `attester`.
 
-3.14 Before you rank, challenge both sides (CLAUDE.md §1.5).
+3.14 Before you rank, challenge both sides: code is not correct because it exists, and a change is not better because it is different.
 For each proposal, make the strongest case for the current code: a comment, a test, a ruling, an edge case, or the cost of the fix.
 When that case wins, move the proposal to "Kept".
 A comment that says that the code is right is a claim to test, not a case for the code.

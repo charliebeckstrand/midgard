@@ -23,6 +23,7 @@ Read each part only at its step:
 | [`ui.md`](ui.md) | The plan of an area in `packages/ui` (§3.4). |
 
 The scripts are in [`scripts/`](scripts).
+Run each one from the root of the repository, with the path that this skill gives.
 Each one fails with a message that names the fix.
 
 ## 1. Terms
@@ -87,7 +88,7 @@ Write the plan to `$WORK/plan.json` in this shape.
 ```
 
 Cut the list into scopes by the mode (§2), and put each file in exactly one scope.
-Then run `node scripts/coverage.mjs plan "$WORK"`.
+Then run `node .claude/skills/audit/scripts/coverage.mjs plan "$WORK"`.
 
 3.4 Take the intent sources, the consumer roots, and the record folder from the package part.
 When the package has no part, write the two lists yourself, put them in the record, and ask the reader one question for the record folder.
@@ -105,7 +106,7 @@ It holds:
 An earlier report of `/assess` is not prior art: no blind pass judged it.
 When no prior art exists, the digest is the word `none`.
 
-Run `scripts/digest.sh <record folder>` to list each open record once, with the newest branch that holds it.
+Run `.claude/skills/audit/scripts/digest.sh <record folder>` to list each open record once, with the newest branch that holds it.
 Read a record with `git show <branch>:<path>`.
 A record covers the area when one of its rows names a file of the area.
 
@@ -139,7 +140,7 @@ Give it no digest, no record, no `/assess` report, and no claim or sheet from an
 4.3 When an agent stops before it returns, such as at a usage limit or at the `maxTurns` of its frontmatter, resume that agent with `SendMessage`.
 Do not start a new call: a new call reads the whole scope again.
 
-4.4 Run `node scripts/coverage.mjs sweep "$WORK"`.
+4.4 Run `node .claude/skills/audit/scripts/coverage.mjs sweep "$WORK"`.
 When a check fails, run the sweep of that scope again.
 
 4.5 Put each lead in the record under `Surfaced, not judged`.
@@ -149,7 +150,7 @@ When the reader orders a second sweep of a scope, give that sweep the path of ea
 
 5.1 Strip the evidence with code, not with an instruction.
 The blind pass is blind only when the evidence never reaches the verifier.
-Run `scripts/strip.sh "$WORK" B01 B02 ...`.
+Run `.claude/skills/audit/scripts/strip.sh "$WORK" B01 B02 ...`.
 It writes the stripped claims of each scope to `$WORK/blind/`, a folder that holds no sweep, and it fails on each claim that holds a line reference outside its evidence.
 Give a judge call only the path of its files in `$WORK/blind/`.
 
@@ -164,7 +165,7 @@ When the locate call returns `UNLOCATED` again, the claim goes under `## Ruled o
 When no finding is at `high` or `medium`, run no overturn call.
 A `low` finding is not worth the cost of an overturn.
 When the findings are more than about 40, split the call by scope.
-Then run `node scripts/record.mjs fold "$WORK"`.
+Then run `node .claude/skills/audit/scripts/record.mjs fold "$WORK"`.
 It moves each finding that the overturn refutes to `## Ruled out` with its reason, and drops it from each group and each step.
 
 5.5 When the audit has two or more scopes, run one merge call over `$WORK/sheets/folded.json`.
