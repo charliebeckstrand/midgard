@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
+import type { GridColumnDrag } from '../../modules/grid/engine/grid-table/resize-view'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 
 /**
@@ -25,13 +26,26 @@ function renderGrid(resizable = true) {
 	return renderHook(() => useGridTable<Row>({ rows, columns, getKey, resizable }))
 }
 
-/** Starts a mouse drag on the column's resize handle, as a press on it does. */
+/**
+ * Starts a drag of the column, as a mouse press on its resize handle does, and
+ * gives the drag.
+ */
 function pressHandle(
 	result: { current: ReturnType<typeof useGridTable<Row>> },
 	id: string,
 	clientX: number,
 ) {
-	act(() => result.current.resize?.startResize(id, new MouseEvent('mousedown', { clientX })))
+	const started: { drag?: GridColumnDrag | null } = {}
+
+	act(() => {
+		started.drag = result.current.resize?.startResize(id, clientX, false)
+	})
+
+	const { drag } = started
+
+	if (!drag) throw new Error(`no drag of ${id}`)
+
+	return drag
 }
 
 /** The settled widths of the two columns, as the store holds them. */
@@ -97,16 +111,16 @@ describe('the settle store', () => {
 
 		result.current.settle.subscribe('name', name)
 
-		pressHandle(result, 'name', 100)
+		const drag = pressHandle(result, 'name', 100)
 
 		expect(result.current.resize?.resizing).toBe('name')
 
 		expect(widths(result)).toEqual([undefined, undefined])
 
 		act(() => {
-			document.dispatchEvent(new MouseEvent('mousemove', { clientX: 130 }))
+			drag.move(130)
 
-			document.dispatchEvent(new MouseEvent('mouseup', { clientX: 130 }))
+			drag.end()
 		})
 
 		expect(result.current.resize?.resizing).toBeNull()
@@ -129,14 +143,14 @@ describe('the settle store', () => {
 		// A cell measures in its column listener, so the flag must be current there.
 		result.current.settle.subscribe('name', () => flags.push(result.current.settle.resizing()))
 
-		pressHandle(result, 'name', 100)
+		const drag = pressHandle(result, 'name', 100)
 
 		expect(result.current.settle.resizing()).toBe(true)
 
 		act(() => {
-			document.dispatchEvent(new MouseEvent('mousemove', { clientX: 130 }))
+			drag.move(130)
 
-			document.dispatchEvent(new MouseEvent('mouseup', { clientX: 130 }))
+			drag.end()
 		})
 
 		expect(result.current.settle.resizing()).toBe(false)

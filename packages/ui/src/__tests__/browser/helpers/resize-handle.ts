@@ -25,9 +25,9 @@ export function resizeHandle(root: ParentNode, label: string): HTMLElement {
 /**
  * Presses the mouse at the center of a column resize handle.
  *
- * The handle takes the press, and the document takes each later move and the
- * release, as the resize listens there. The press stays down until the case
- * calls `release`, so a case can assert on the drag while it is open.
+ * The handle takes the press, each later move, and the release, as the pointer
+ * that it captures sends them there. The press stays down until the case calls
+ * `release`, so a case can assert on the drag while it is open.
  *
  * @param handle - The handle, from {@link resizeHandle}.
  * @returns The held press.
@@ -35,18 +35,20 @@ export function resizeHandle(root: ParentNode, label: string): HTMLElement {
 export function pressResize(handle: Element): HeldResize {
 	const { x, y } = getCenter(handle)
 
+	const mouse = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, clientY: y }
+
 	let clientX = x
 
-	fireEvent.mouseDown(handle, { clientX, clientY: y })
+	fireEvent.pointerDown(handle, { ...mouse, buttons: 1, clientX })
 
 	return {
 		move: (dx) => {
 			clientX = x + dx
 
-			fireEvent.mouseMove(document, { clientX, clientY: y })
+			fireEvent.pointerMove(handle, { ...mouse, buttons: 1, clientX })
 		},
 		release: () => {
-			fireEvent.mouseUp(document, { clientX, clientY: y })
+			fireEvent.pointerUp(handle, { ...mouse, buttons: 0, clientX })
 		},
 	}
 }

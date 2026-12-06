@@ -110,11 +110,6 @@ type GridColumnSizingOptions<T> = {
 type GridColumnSizingResult = {
 	/** "Auto-size this column" (also the handle's double-click, double tap, and Enter). */
 	autoSizeColumn: (id: string | number) => void
-	/**
-	 * Auto-sizes the column at the end of its drag-resize in flight, in the event
-	 * that ends the drag: the double tap of the handle.
-	 */
-	autoSizeAtDragEnd: (id: string | number) => void
 	/** "Auto-size all columns". */
 	autoSizeAll: () => void
 	/** "Reset column widths". */
@@ -128,8 +123,7 @@ type GridColumnSizingResult = {
 	syncWidths: () => void
 	/**
 	 * Ends a drag-resize, from the last drag state of the engine. A drag that moved
-	 * takes control. A drag that {@link GridColumnSizingResult.autoSizeAtDragEnd}
-	 * marks auto-sizes its column.
+	 * takes control.
 	 */
 	endDrag: (drag: { deltaOffset: number | null }) => void
 	fitRenderedRows: () => void
@@ -495,36 +489,16 @@ export function useGridColumnSizing<T>({
 		publishSizer()
 	}, [sizer, columns, publishSizer])
 
-	// The column that the end of the drag in flight auto-sizes, or `null`.
-	const sizeAtDragEndRef = useRef<string | null>(null)
-
-	// Only the drag of the column in flight takes the mark, so a mark cannot stay
-	// for a later drag.
-	const autoSizeAtDragEnd = useCallback(
-		(id: string | number) => {
-			if (table.atoms.columnResizing.get().isResizingColumn === String(id)) {
-				sizeAtDragEndRef.current = String(id)
-			}
-		},
-		[table],
-	)
-
 	// A drag that moved its column takes width control, as a keyboard nudge does.
-	// A press that moved nothing does not: each click of a double-click registers as
-	// a drag, and a click is not a resize. It runs in the event that ends the drag,
-	// so the commit that ends the drag also lays out the mode that follows it. A
-	// marked drag auto-sizes its column there. The engine writes the width of the
-	// drag before it ends the drag, so the auto-size comes after that width.
+	// A press that moved nothing does not: each mouse press of a double-click
+	// registers as a drag, and a click is not a resize. It runs in the event that
+	// ends the drag, so the commit that ends the drag also lays out the mode that
+	// follows it.
 	const endDrag = useCallback(
 		(drag: { deltaOffset: number | null }) => {
-			const marked = sizeAtDragEndRef.current
-
-			sizeAtDragEndRef.current = null
-
-			if (marked !== null) autoSizeColumn(marked)
-			else if (drag.deltaOffset) takeControl()
+			if (drag.deltaOffset) takeControl()
 		},
-		[autoSizeColumn, takeControl],
+		[takeControl],
 	)
 
 	// The latest `refit`, with one identity for the mount. The ResizeObserver and the
@@ -687,7 +661,6 @@ export function useGridColumnSizing<T>({
 
 	return {
 		autoSizeColumn,
-		autoSizeAtDragEnd,
 		autoSizeAll,
 		resetWidths,
 		takeControl,

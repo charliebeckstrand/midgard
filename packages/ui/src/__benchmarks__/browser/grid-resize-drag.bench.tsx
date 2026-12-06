@@ -1,10 +1,11 @@
 /**
  * The cost of a drag-resize, move by move, on a windowed grid of 10,000 rows.
  * `grid-resize-truncation.bench.tsx` sets the width through the controlled
- * `columnSizing` binding. This scenario drives the real handle instead: a press
- * on the resize separator of `origin`, ten moves of 8px, and a release.
+ * `columnSizing` binding. This scenario drives the real handle instead: a mouse
+ * press on the resize separator of `origin`, ten moves of 8px, and a release.
+ * The handle captures the pointer, so each event goes to the handle.
  *
- * The table engine throttles each move onto an animation frame. The sample runs
+ * The column drag coalesces each move onto an animation frame. The sample runs
  * under {@link withFrameClock}, so each move gets one frame and no real wait.
  * After each frame, the sample reads the rect of the header cell. A real drag
  * shows the new width, so the read makes the browser lay out the grid.
@@ -23,7 +24,7 @@ import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
 import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH, painted } from './grids'
-import { benches, host, mouse, type Prepared, WINDOW, withFrameClock } from './harness'
+import { benches, host, type Prepared, pointer, WINDOW, withFrameClock } from './harness'
 
 // Explicit `cell` renderers, as in `grid-resize-truncation.bench.tsx`, because
 // a ui column renders nothing without a `cell`. The truncating span wraps them.
@@ -94,19 +95,19 @@ async function prepare(rows: Shipment[]): Promise<Prepared[]> {
 			let x = rect.left + rect.width / 2
 
 			withFrameClock((tick) => {
-				mouse(handle, 'mousedown', x, y)
+				pointer(handle, 'pointerdown', x, y)
 
 				for (let move = 0; move < MOVES; move++) {
 					x += direction * STEP
 
-					mouse(document, 'mousemove', x, y)
+					pointer(handle, 'pointermove', x, y)
 
 					tick()
 
 					if (layout) header.getBoundingClientRect()
 				}
 
-				mouse(document, 'mouseup', x, y)
+				pointer(handle, 'pointerup', x, y)
 
 				tick()
 

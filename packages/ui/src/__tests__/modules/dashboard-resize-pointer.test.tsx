@@ -10,7 +10,7 @@ import {
 	DashboardTile,
 } from '../../modules/dashboard'
 import { ControlScope } from '../../primitives/control/context'
-import { fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 import { stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'
 
 stubCanvasWidth()
@@ -501,5 +501,73 @@ describe('Dashboard pointer resize', () => {
 		expect(spies.onResizeStart).not.toHaveBeenCalled()
 
 		expect(spies.onLayout).not.toHaveBeenCalled()
+	})
+
+	// An edge keeps the pan of the other axis, so a finger resizes it only once it
+	// moves along the axis of the edge. The corner drags along both axes, so it
+	// resizes from the first move.
+	it('resizes an edge with a finger only when it moves along the axis of the edge', () => {
+		const spies = makeSpies()
+
+		const { container } = renderUI(<Board spies={spies} />)
+
+		const east = eastSplitter()
+
+		const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+
+		fireEvent.pointerDown(east, { ...finger, clientX: 400, clientY: 0 })
+
+		fireEvent.pointerMove(east, { ...finger, clientX: 410, clientY: 60 })
+
+		fireEvent.pointerMove(east, { ...finger, clientX: 500, clientY: 60 })
+
+		fireEvent.pointerUp(east, { ...finger, clientX: 500, clientY: 60 })
+
+		expect(spies.onResizeStart).not.toHaveBeenCalled()
+
+		expect(area(container)).toBe('1 / 1 / span 10 / span 8')
+
+		fireEvent.pointerDown(east, { ...finger, clientX: 400, clientY: 0 })
+
+		fireEvent.pointerMove(east, { ...finger, clientX: 500, clientY: 6 })
+
+		expect(spies.onResizeStart).toHaveBeenCalledOnce()
+
+		expect(area(container)).toBe('1 / 1 / span 10 / span 10')
+
+		fireEvent.pointerUp(east, { ...finger, clientX: 500, clientY: 6 })
+
+		const corner = present(
+			container.querySelector<HTMLElement>('[data-slot="dashboard-resize-handle"][data-edge="se"]'),
+			'the corner',
+		)
+
+		fireEvent.pointerDown(corner, { ...finger, pointerId: 2, clientX: 500, clientY: 500 })
+
+		expect(spies.onResizeStart).toHaveBeenCalledTimes(2)
+
+		fireEvent.pointerUp(corner, { ...finger, pointerId: 2, clientX: 500, clientY: 500 })
+	})
+
+	// A pen has no implicit capture. A pen that leaves the thin edge while the
+	// press waits must still send its release to the edge, which frees the board.
+	it('captures a pen on an edge at the press, before the press resizes', () => {
+		const spies = makeSpies()
+
+		renderUI(<Board spies={spies} />)
+
+		const east = eastSplitter()
+
+		const pen = { pointerId: 1, pointerType: 'pen', isPrimary: true, button: 0 }
+
+		fireEvent.pointerDown(east, { ...pen, clientX: 400, clientY: 0 })
+
+		expect(east.hasPointerCapture(1)).toBe(true)
+
+		expect(spies.onResizeStart).not.toHaveBeenCalled()
+
+		fireEvent.pointerUp(east, { ...pen, clientX: 400, clientY: 0 })
+
+		expect(east.hasPointerCapture(1)).toBe(false)
 	})
 })

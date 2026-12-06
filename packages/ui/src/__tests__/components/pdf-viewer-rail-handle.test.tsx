@@ -172,6 +172,11 @@ describe('PdfViewer rail resize handle', () => {
 			clientX: 240,
 		})
 
+		// A pen drags once it moves along the x axis past the slop of a tap.
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 260 })
+
+		expect(handle).toHaveAttribute('aria-valuenow', '260')
+
 		// The first touch of a resting palm is primary too.
 		fireEvent.pointerDown(handle, {
 			pointerId: 2,
@@ -183,7 +188,7 @@ describe('PdfViewer rail resize handle', () => {
 
 		fireEvent.pointerMove(handle, { pointerId: 2, clientX: 200 })
 
-		expect(handle).toHaveAttribute('aria-valuenow', '240')
+		expect(handle).toHaveAttribute('aria-valuenow', '260')
 
 		fireEvent.lostPointerCapture(handle, { pointerId: 2 })
 
@@ -192,6 +197,63 @@ describe('PdfViewer rail resize handle', () => {
 		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 280 })
 
 		expect(handle).toHaveAttribute('aria-valuenow', '280')
+	})
+
+	it('drags with a finger only when it moves along the x axis, and leaves a vertical swipe to the page', () => {
+		const { handle } = renderRail()
+
+		const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		// Inside the slop of a tap, the press moves nothing.
+		fireEvent.pointerMove(handle, { ...finger, clientX: 248, clientY: 100 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(handle).toHaveAttribute('aria-valuenow', '240')
+
+		// More along the y axis: the page pans, and the press ends.
+		fireEvent.pointerMove(handle, { ...finger, clientX: 250, clientY: 130 })
+
+		fireEvent.pointerMove(handle, { ...finger, clientX: 300, clientY: 130 })
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 300, clientY: 130 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(handle).toHaveAttribute('aria-valuenow', '240')
+
+		// More along the x axis: a drag that follows the finger from its press.
+		fireEvent.pointerDown(handle, { ...finger, clientX: 240, clientY: 100 })
+
+		fireEvent.pointerMove(handle, { ...finger, clientX: 260, clientY: 104 })
+
+		expect(handle).toHaveAttribute('data-dragging')
+
+		expect(handle).toHaveAttribute('aria-valuenow', '260')
+
+		fireEvent.pointerUp(handle, { ...finger, clientX: 260, clientY: 104 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+	})
+
+	// A pen has no implicit capture. A pen that leaves the thin handle while the
+	// press waits must still send its release to the handle.
+	it('captures a pen at the press, before the press drags', () => {
+		const { handle } = renderRail()
+
+		fireEvent.pointerDown(handle, {
+			pointerId: 1,
+			pointerType: 'pen',
+			isPrimary: true,
+			button: 0,
+			clientX: 240,
+		})
+
+		expect(handle.hasPointerCapture(1)).toBe(true)
+
+		expect(handle).not.toHaveAttribute('data-dragging')
 	})
 
 	it('mirrors the drag in a right-to-left layout', () => {

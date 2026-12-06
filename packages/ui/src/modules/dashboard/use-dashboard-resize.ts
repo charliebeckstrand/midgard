@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { type DragCursor, holdDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
@@ -42,7 +43,11 @@ export type DashboardResizeOptions = {
 
 /** What {@link useDashboardResize} returns. @internal */
 export type DashboardResizeHandlers = {
-	/** Starts a pointer resize from the `pointerdown` of a handle. */
+	/**
+	 * Takes the `pointerdown` of a handle. A mouse press and a press on the corner
+	 * start the resize at once. A finger or a pen on an edge starts it at the first
+	 * move along the axis of the edge.
+	 */
 	beginResize: (
 		id: string,
 		edge: DashboardResizeEdge,
@@ -185,18 +190,27 @@ export function useDashboardResize({
 				canvas.style.minHeight = `${height}px`
 			}
 
-			holdHeight()
-
 			// The last pointer point in the viewport. A scroll reads it again against the canvas.
 			let pointer = { x: event.clientX, y: event.clientY }
 
-			handle.setPointerCapture(pointerId)
+			// A finger or a pen drags an edge only when it moves along the axis of the
+			// edge, so a swipe along the other axis scrolls the page. The corner drags
+			// along both axes, and a mouse drags each handle, from the press.
+			const gate =
+				edge === 'se' ? null : createAxisGate(event, edge === 'e' ? 'horizontal' : 'vertical')
 
-			// The cursor of the edge stays on the page until `finish`, over the tiles
-			// and the controls that the pointer crosses.
-			const releaseCursor = holdDragCursor(edgeCursor(edge, inline))
+			// Releases the cursor of the edge once the resize starts.
+			let releaseCursor: (() => void) | null = null
 
-			startGesture(store, 'resize', id, context, reportResizeStart)
+			const begin = () => {
+				holdHeight()
+
+				// The cursor of the edge stays on the page until `finish`, over the tiles
+				// and the controls that the pointer crosses.
+				releaseCursor = holdDragCursor(edgeCursor(edge, inline))
+
+				startGesture(store, 'resize', id, context, reportResizeStart)
+			}
 
 			const update = () => {
 				const gesture = store.getState().gesture
@@ -222,6 +236,18 @@ export function useDashboardResize({
 			const move = (moveEvent: PointerEvent) => {
 				if (!press.owns(moveEvent)) return
 
+				// A press that is still a tap moves nothing, and a press that pans the
+				// page is not a resize.
+				if (gate !== null && releaseCursor === null) {
+					const intent = gate.read({ x: moveEvent.clientX, y: moveEvent.clientY })
+
+					if (intent === 'pan') finish(false)
+
+					if (intent !== 'drag') return
+
+					begin()
+				}
+
 				pointer = { x: moveEvent.clientX, y: moveEvent.clientY }
 
 				update()
@@ -242,9 +268,12 @@ export function useDashboardResize({
 
 				press.release()
 
-				releaseCursor()
-
 				if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId)
+
+				// A press that did not start a resize has nothing else to end.
+				if (releaseCursor === null) return
+
+				releaseCursor()
 
 				endGesture(store, id, keep, {
 					commit: commitCells,
@@ -274,6 +303,14 @@ export function useDashboardResize({
 			window.addEventListener('scroll', update, { capture: true, passive: true, signal })
 
 			live.current = { id, finish }
+
+			// The handle captures the pointer at the press, also while the gate waits. A
+			// pen has no implicit capture, so a pen that leaves the thin edge before the
+			// gate decides would otherwise send its release to another element. The
+			// capture does not change the pan of the page.
+			handle.setPointerCapture(pointerId)
+
+			if (gate === null || gate.read(gate.origin) === 'drag') begin()
 		},
 		[store, canvasRef, press, commitCells, reportResizeStart, reportResizeEnd],
 	)

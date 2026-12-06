@@ -380,6 +380,48 @@ describe('Textarea touch grip', () => {
 
 		expect(field.style.height).toBe('100px')
 	})
+
+	// The grip keeps the pan of the other axis, so a swipe along that axis is the
+	// scroll of the page, and a press inside the slop of a tap moves nothing.
+	it('resizes only for a finger that moves along the axis of the grip', () => {
+		const { container } = renderUI(<Textarea resize="vertical" />)
+
+		const field = sized(container, 300, 80)
+
+		const grip = getSlot(container, 'textarea-grip')
+
+		const finger = { isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' }
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: 100, clientY: 100 })
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 100, clientY: 106 })
+
+		expect(field.style.height).toBe('')
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 130, clientY: 110 })
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 130, clientY: 160 })
+
+		fireEvent.pointerUp(grip, { ...finger, clientX: 130, clientY: 160 })
+
+		expect(field.style.height).toBe('')
+
+		drag(grip, { x: 100, y: 100 }, { x: 104, y: 140 })
+
+		expect(field.style.height).toBe('120px')
+	})
+
+	// A pen has no implicit capture. A pen that leaves the small grip while the
+	// press waits must still send its release to the grip.
+	it('captures a pen at the press, before the press drags', () => {
+		const { container } = renderUI(<Textarea resize="vertical" />)
+
+		const grip = getSlot(container, 'textarea-grip')
+
+		fireEvent.pointerDown(grip, { isPrimary: true, button: 0, pointerId: 1, pointerType: 'pen' })
+
+		expect(grip.hasPointerCapture(1)).toBe(true)
+	})
 })
 
 describe('TextareaSkeleton', () => {

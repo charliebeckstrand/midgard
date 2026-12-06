@@ -48,15 +48,7 @@ const EXEMPT: Record<string, string> = {
 		'Not a drag: a modal overlay stops the pan of the page under it.',
 	'recipes/kata/color-panel.ts': 'The area drags along both axes.',
 	'recipes/kata/lightbox.ts': 'The stage pans a zoomed photo along both axes.',
-	'recipes/kata/resizable.ts': 'One axis: moves to `hannou.drag`.',
-	'recipes/kata/grid.ts': 'The column resize handle drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/pdf-viewer.ts':
-		'The rail resize handle drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/textarea.ts': 'The resize grip drags along one axis: moves to `hannou.drag`.',
-	'recipes/kata/dashboard.ts':
-		'The resize edges of a tile: move to `hannou.drag` where an edge drags along one axis.',
-	'docs/kit/example/example.tsx':
-		'The width and height splitters drag along one axis: move to `hannou.drag`.',
+	'recipes/kata/dashboard.ts': 'The resize corner of a tile drags along both axes.',
 }
 
 describe('touch-axis boundary', () => {

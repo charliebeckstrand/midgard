@@ -502,4 +502,56 @@ describe('Resizable: drag', () => {
 
 		expect(onSizesChange).not.toHaveBeenCalled()
 	})
+
+	it('drags with a finger only when it moves along the axis of the group', () => {
+		const onResizeStart = vi.fn()
+
+		const onSizesChange = vi.fn()
+
+		const { container } = renderPair({
+			group: { onResizeStart, onSizesChange },
+			a: { defaultSize: 50 },
+			b: { defaultSize: 50 },
+		})
+
+		const group = getSlot(container, 'resizable-group')
+
+		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+
+		const handle = getSlot(container, 'resizable-handle')
+
+		const finger = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+
+		// A swipe along the y axis is the pan of the page: it sets no size.
+		fireEvent.pointerDown(handle, { ...finger, clientX: 100, clientY: 0 })
+
+		fireEvent.pointerMove(document, { ...finger, clientX: 104, clientY: 30 })
+
+		fireEvent.pointerMove(document, { ...finger, clientX: 140, clientY: 32 })
+
+		fireEvent.pointerUp(document, { ...finger, clientX: 140, clientY: 32 })
+
+		expect(onResizeStart).not.toHaveBeenCalled()
+
+		expect(handle).toHaveAttribute('aria-valuenow', '50')
+
+		// A swipe along the x axis drags, and the handle follows the finger from its press.
+		fireEvent.pointerDown(handle, { ...finger, clientX: 100, clientY: 0 })
+
+		fireEvent.pointerMove(document, { ...finger, clientX: 106, clientY: 0 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		fireEvent.pointerMove(document, { ...finger, clientX: 120, clientY: 4 })
+
+		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
+
+		expect(handle).toHaveAttribute('data-dragging')
+
+		fireEvent.pointerUp(document, { ...finger, clientX: 120, clientY: 4 })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(onSizesChange).toHaveBeenLastCalledWith([60, 40])
+	})
 })

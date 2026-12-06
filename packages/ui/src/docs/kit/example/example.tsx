@@ -24,7 +24,7 @@ import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame
 import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
 import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
-import { sen } from '../../../recipes/kiso/index.ts'
+import { hannou, sen } from '../../../recipes/kiso/index.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
 import type { Size } from '../../../utilities/size.ts'
@@ -298,9 +298,9 @@ type SplitterPointer = Pick<TouchTap, 'onPointerMove' | 'onPointerUp' | 'onPoint
  * active border and the size readout read it, so a click, a tap, or a double
  * click or tap changes neither.
  *
- * A touch screen sends no `dblclick` for a double tap on a grip. The grip takes
- * the whole touch (`touch-action: none`), and WebKit then makes no double click
- * from a double tap. Thus the taps come from the pointer events.
+ * A touch screen does not send a `dblclick` for each double tap on a grip, so
+ * the taps come from the pointer events. A double tap that also sends a
+ * `dblclick` resets the frame twice, which is one reset.
  *
  * The second tap lifts while its drag is in flight. The reset ends that drag,
  * so its release sets no size after the reset.
@@ -393,14 +393,14 @@ const FRAME_BOX = [
  */
 const WIDTH_GRIP = [
 	'pointer-coarse:pointer-events-none',
-	"before:absolute before:start-[calc(50%-1rem)] before:top-[calc(50%-1.5rem)] before:hidden before:h-12 before:w-8 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
+	"before:absolute before:start-[calc(50%-1rem)] before:top-[calc(50%-1.5rem)] before:hidden before:h-12 before:w-8 before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
 	"after:absolute after:start-[calc(50%-3px)] after:top-[calc(50%-1rem)] after:hidden after:h-8 after:w-[5px] after:content-[''] pointer-coarse:after:block",
 ].join(' ')
 
 /** The touch grip of the height splitter, as {@link WIDTH_GRIP} is for the width. */
 const HEIGHT_GRIP = [
 	'pointer-coarse:pointer-events-none',
-	"before:absolute before:inset-y-0 before:start-[calc(50%-1.5rem)] before:hidden before:w-12 before:touch-none before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
+	"before:absolute before:inset-y-0 before:start-[calc(50%-1.5rem)] before:hidden before:w-12 before:content-[''] pointer-coarse:before:pointer-events-auto pointer-coarse:before:block",
 	"after:absolute after:start-[calc(50%-1rem)] after:top-[calc(50%-3px)] after:hidden after:h-[5px] after:w-8 after:content-[''] pointer-coarse:after:block",
 ].join(' ')
 
@@ -641,11 +641,10 @@ function FrameHeader({
  *
  * Where the primary pointer is coarse, only a grip at the middle of the border
  * resizes the frame. The grip of the end border goes 1rem to each side of the
- * border, which is the padding of the instance box. The grip takes the whole touch, so a drag in any direction
- * resizes. The rest of the border lets the touch through, so a vertical swipe
- * there scrolls the page. A splitter that both scrolls and resizes cannot work
- * on a touch screen. The browser takes a diagonal drag for a scroll and cancels
- * the pointer, so the frame goes back to its width at the press.
+ * border, which is the padding of the instance box. The splitter and its grip
+ * keep the pan along the border (`hannou.drag`). A swipe that moves more across
+ * the border than along it, past the slop of a tap, resizes the frame. Each
+ * other swipe scrolls the page, from the grip too, and sets no size.
  *
  * A surface of a page, such as a chart, a map, or a document viewer, takes the
  * width of its container and has no width of its own. In a box that is as
@@ -709,6 +708,7 @@ export function ExampleFrame(
 		getFloor: frameFloor,
 		getCeiling: frameCeiling,
 		cursor: 'ew-resize',
+		pans: true,
 	})
 
 	// The drag on the bottom border sets the height of the viewport. A panel
@@ -719,6 +719,7 @@ export function ExampleFrame(
 		getFloor: viewportFloor,
 		getCeiling: viewportCeiling,
 		cursor: 'ns-resize',
+		pans: true,
 	})
 
 	const widthPointer = useSplitterPointer(widthResize)
@@ -811,7 +812,8 @@ export function ExampleFrame(
 									{...splitterFocus}
 									{...heightPointer}
 									className={cn(
-										'peer absolute inset-x-0 -bottom-3 z-10 m-0 h-6 cursor-ns-resize touch-pan-x select-none',
+										'peer absolute inset-x-0 -bottom-3 z-10 m-0 h-6 cursor-ns-resize select-none',
+										hannou.drag.vertical,
 										HEIGHT_GRIP,
 										sen.grip,
 										sen.focus.ring,
@@ -839,7 +841,8 @@ export function ExampleFrame(
 					{...splitterFocus}
 					{...widthPointer}
 					className={cn(
-						'absolute inset-y-0 -end-3 z-10 m-0 w-6 cursor-ew-resize touch-pan-y select-none',
+						'absolute inset-y-0 -end-3 z-10 m-0 w-6 cursor-ew-resize select-none',
+						hannou.drag.horizontal,
 						WIDTH_GRIP,
 						sen.grip,
 						sen.focus.ring,

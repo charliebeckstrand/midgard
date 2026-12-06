@@ -635,7 +635,9 @@ export const k = {
 			dan.size.resize.handle,
 			flex.row,
 			'justify-center',
-			'cursor-col-resize touch-none select-none outline-none',
+			'cursor-col-resize select-none outline-none',
+			// The handle drags along the x axis, so it keeps the vertical pan.
+			...hannou.drag.horizontal,
 		],
 		// Grip line, which the handle draws as its `::after`: a short 2px rounded
 		// bar (`h-4`) in the resize grip ink (`sen.grip`) of the `ResizableHandle`

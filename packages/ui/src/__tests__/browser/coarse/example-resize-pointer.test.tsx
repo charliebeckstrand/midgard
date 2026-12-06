@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { commands } from 'vitest/browser'
 import { ExampleFrame } from '../../../docs/kit/example/example.tsx'
 import type { ExampleMeta } from '../../../docs/plugin/examples.ts'
-import { getSlot, present, renderUI, waitFor } from '../../helpers'
+import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { frame, nextPaint } from '../../helpers/frames'
 
 const META: ExampleMeta = {
@@ -10,6 +11,9 @@ const META: ExampleMeta = {
 	files: ['basic.tsx'],
 	code: () => new Promise(() => {}),
 }
+
+/** The width splitter, for a real swipe. */
+const SPLITTER = '[data-slot="example-resize"]'
 
 /** A primary touch pointer at `x`, `y`. */
 function touchPointer(type: string, x: number, y: number): PointerEvent {
@@ -120,8 +124,8 @@ function watchReadouts(container: HTMLElement): () => Node[] {
  * The touch grips of a docs example frame. Each splitter takes a touch only on
  * its grip. A double tap on a grip puts the frame back at its default size, as
  * a double click does in `browser/example-resize-pointer.test.tsx`.
- * The grip takes the whole touch, so the browser makes no `dblclick` from the
- * taps. Thus each case sends the pointer events of the taps, and no `dblclick`.
+ * A touch screen does not make a `dblclick` from each double tap, so each case
+ * sends the pointer events of the taps, and no `dblclick`.
  * A finger moves a few px before it lifts, so each tap drifts, and a tap shows
  * no size.
  */
@@ -145,7 +149,10 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		// next to it, where a swipe scrolls the page.
 		expect(document.elementFromPoint(x, middle + 28)).not.toBe(splitter)
 
-		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
+		// The splitter and its grip keep the vertical pan of the page.
+		expect(getComputedStyle(splitter).touchAction).toBe('pan-y pinch-zoom')
+
+		expect(getComputedStyle(splitter, '::before').touchAction).toBe('auto')
 	})
 
 	it('takes a touch on the grip of the height splitter only', async () => {
@@ -165,7 +172,10 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 
 		expect(document.elementFromPoint(center + 28, y)).not.toBe(splitter)
 
-		expect(getComputedStyle(splitter, '::before').touchAction).toBe('none')
+		// The splitter and its grip keep the horizontal pan of the page.
+		expect(getComputedStyle(splitter).touchAction).toBe('pan-x pinch-zoom')
+
+		expect(getComputedStyle(splitter, '::before').touchAction).toBe('auto')
 	})
 
 	it('takes a touch as far from the end border as the padding of the instance box, on each side', async () => {
@@ -353,5 +363,50 @@ describe('ExampleFrame resize pointer on a touch screen (real browser)', () => {
 		await nextPaint()
 
 		expect(area.getBoundingClientRect().height).toBe(start)
+	})
+
+	// The splitter keeps the pan along its border (`hannou.drag`), from its grip too, so a real
+	// swipe along the border scrolls the page, and a swipe across it resizes the frame.
+	it('scrolls the page on a vertical swipe that starts on the width grip, and resizes on a sideways one', async () => {
+		const { container } = renderUI(
+			<div data-testid="scroller" style={{ height: 240, overflowY: 'auto' }}>
+				<div style={{ width: 360, paddingBottom: 1200 }}>
+					<ExampleFrame meta={META} viewport={false}>
+						<span>Instance</span>
+					</ExampleFrame>
+				</div>
+			</div>,
+		)
+
+		await nextPaint()
+
+		const scroller = screen.getByTestId('scroller')
+
+		const frame = present(getSlot(container, 'example-resize').previousElementSibling, 'the frame')
+
+		const start = frame.getBoundingClientRect().width
+
+		await commands.swipeTouch(SPLITTER, { x: 0.5, y: 0.5 }, [
+			{ x: 0.5, y: 0.4 },
+			{ x: 0.5, y: 0.2 },
+			{ x: 0.5, y: 0 },
+		])
+
+		await expect.poll(() => scroller.scrollTop).toBeGreaterThan(0)
+
+		expect(frame.getBoundingClientRect().width).toBe(start)
+
+		scroller.scrollTop = 0
+
+		await nextPaint()
+
+		await commands.swipeTouch(SPLITTER, { x: 0.5, y: 0.5 }, [
+			{ x: -1, y: 0.5 },
+			{ x: -3, y: 0.5 },
+		])
+
+		await nextPaint()
+
+		expect(frame.getBoundingClientRect().width).toBeLessThan(start - 40)
 	})
 })

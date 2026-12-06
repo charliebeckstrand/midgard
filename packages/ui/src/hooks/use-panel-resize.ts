@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
+import { type AxisGate, createAxisGate } from '../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
@@ -152,9 +153,12 @@ type Grab = {
 	 * How far the pointer can travel along the axis and still not move the
 	 * gesture, in CSS px. A finger that taps moves a few px before it lifts, so a
 	 * touch press stays a tap until {@link TOUCH_TAP_THRESHOLD}, as each tap of
-	 * `ui` does. A mouse or a pen press moves at the first px.
+	 * `ui` does. A mouse or a pen press moves at the first px, except that with
+	 * `pans` a pen press first waits for the `gate`.
 	 */
 	slop: number
+	/** The intent of the press, for a handle that keeps a pan (see {@link PanelResizeOptions.pans}). */
+	gate?: AxisGate
 }
 
 /** Whether the pointer at `at` is still inside the slop of the press of `grab`. */
@@ -253,6 +257,14 @@ export type PanelResizeOptions = {
 	 * rest holds that cursor instead.
 	 */
 	cursor?: DragCursor
+	/**
+	 * Whether the handle keeps the pan of the other axis (`hannou.drag`), so a
+	 * swipe along that axis scrolls the page from the handle. A finger or a pen
+	 * then resizes the panel only when `createAxisGate` gives `drag`, and a
+	 * `pan` puts the panel back. A handle that takes each pan (`touch-none`)
+	 * leaves it off, and a press resizes from its first move.
+	 */
+	pans?: boolean
 }
 
 /**
@@ -291,6 +303,7 @@ export function usePanelResize({
 	getFloor,
 	getCeiling,
 	cursor = 'grabbing',
+	pans = false,
 }: PanelResizeOptions): PanelResize {
 	const { axis, sign, grows } = SIDES[side]
 
@@ -454,22 +467,6 @@ export function usePanelResize({
 		return grab !== null && grab.pointer === event.pointerId ? grab : null
 	}
 
-	function track(event: globalThis.PointerEvent) {
-		const grab = held(event)
-
-		if (grab === null) return
-
-		const at = getCoordinate(event)
-
-		draw(grab, at)
-
-		if (grab.moved || still(grab, at)) return
-
-		grab.moved = true
-
-		setMoved(true)
-	}
-
 	/**
 	 * Ends the gesture in flight, and gives what it grabbed. Gives `null` when no
 	 * gesture is in flight, or when the event comes from another pointer.
@@ -534,6 +531,30 @@ export function usePanelResize({
 		if (grab !== null) restore(grab)
 	}
 
+	function track(event: globalThis.PointerEvent) {
+		const grab = held(event)
+
+		if (grab === null) return
+
+		// A press that is still a tap moves nothing, and a press that pans the page
+		// is not a resize.
+		const intent = grab.gate?.read({ x: event.clientX, y: event.clientY }) ?? 'drag'
+
+		if (intent === 'pan') cancel(event)
+
+		if (intent !== 'drag') return
+
+		const at = getCoordinate(event)
+
+		draw(grab, at)
+
+		if (grab.moved || still(grab, at)) return
+
+		grab.moved = true
+
+		setMoved(true)
+	}
+
 	function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
 		if (!isPrimaryPress(event)) return
 
@@ -557,6 +578,7 @@ export function usePanelResize({
 			floor: getFloor(panel, measured),
 			ceiling: getCeiling(panel, viewport),
 			viewport,
+			gate: pans ? createAxisGate(event, axis === 'width' ? 'horizontal' : 'vertical') : undefined,
 		}
 
 		// The size the panel already has, taken before the press changes anything.
