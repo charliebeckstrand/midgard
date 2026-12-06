@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ChangeEvent, type ComponentProps, useRef } from 'react'
+import type { ChangeEvent, ComponentProps } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -14,7 +14,6 @@ import { TouchTarget } from '../../primitives/touch'
 import { k, type SwitchVariants } from '../../recipes/kata/switch'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
-import { useSwitchDrag } from './use-switch-drag'
 
 /** Props for {@link Switch}: the recipe `color` and the `size` step, an input `ref`, and native `<input>` attributes minus `type`/`size`. */
 export type SwitchProps = SwitchVariants & {
@@ -38,9 +37,8 @@ export type SwitchProps = SwitchVariants & {
 	 */
 	invalid?: boolean
 	/**
-	 * Whether the thumb moves: it travels to the other end of the track, and
-	 * from the pointer to its stop after a drag. Set `false` to paint it at its
-	 * stop with no motion. Under reduced motion, or with the Mark motion setting
+	 * Whether the thumb moves: it travels to the other end of the track. Set
+	 * `false` to paint it at its stop with no motion. Under reduced motion, or with the Mark motion setting
 	 * `'reduced'` of `AppearanceProvider`, it fades to its stop and does not
 	 * travel. With the setting `'none'`, it never moves.
 	 *
@@ -62,13 +60,8 @@ export type SwitchProps = SwitchVariants & {
  * coarse pointer, and the track keeps its size. An `aria-labelledby` merges
  * after the label of the enclosing Field, and it wins over `aria-label`.
  *
- * The thumb is a `Mark` at the stop of the state. A press on the switch that
- * moves more across the track than along the block axis drags the thumb, and
- * the release sets the state of the end that the thumb is nearer to. The
- * change fires as a click of the input, so `onClick` and `onChange` see it as
- * they see a click. A press that moves less is a click, and a swipe along the
- * block axis scrolls the page. In a box that scrolls sideways, a finger drags
- * only from the thumb, so a sideways swipe off the thumb scrolls the box.
+ * The thumb is a `Mark` at the stop of the state, so a press or a key travels
+ * it to the other stop, as the mark of a Segment travels.
  */
 export function Switch({
 	className,
@@ -115,9 +108,7 @@ export function Switch({
 	// mirror the reverted value into the owned aria state.
 	const resetRef = useFormResetSync(!controlled, (input) => setOn(input.checked))
 
-	const inputRef = useRef<HTMLInputElement>(null)
-
-	const setRef = useComposedRefs(resetRef, inputRef, ref)
+	const setRef = useComposedRefs(resetRef, ref)
 
 	const {
 		id: resolvedId,
@@ -139,20 +130,6 @@ export function Switch({
 	})
 
 	const scope = useControlScope(name, resolvedId)
-
-	// A drag sets its end through a click of the input, so the change is the
-	// change of a click: the read-only undo, a canceled click, and the bound
-	// field each apply.
-	const live = !resolvedDisabled && !resolvedReadOnly
-
-	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
-		stop: on ? 1 : 0,
-		stops: 2,
-		live,
-		onDrop: (stop) => {
-			if (stop !== (on ? 1 : 0)) inputRef.current?.click()
-		},
-	})
 
 	// A read-only switch undoes the toggle and does not call the resolved handler.
 	// The write goes through the setter, so the change tracker of React keeps the
@@ -185,8 +162,7 @@ export function Switch({
 			data-mark-group=""
 			hidden={hidden}
 			style={style}
-			className={cn(k({ color, swipe }).base, className)}
-			{...hostProps}
+			className={cn(k({ color }).base, className)}
 		>
 			<TouchTarget>
 				<input
@@ -214,15 +190,9 @@ export function Switch({
 				<MarkScope orientation="horizontal" animate={animate}>
 					<span data-slot="switch-stops" className={k().stops.base}>
 						{[false, true].map((at) => (
-							<span
-								key={String(at)}
-								data-grip={dataAttr(on === at)}
-								className={k({ grip: live && on === at }).stops.stop}
-							>
+							<span key={String(at)} className={k().stops.stop}>
 								{on === at && (
 									<Mark
-										key={markKey}
-										ref={markRef}
 										data-slot="switch-thumb"
 										aria-hidden="true"
 										data-checked={dataAttr(at)}

@@ -13,7 +13,6 @@ import { Mark, MarkScope } from '../../primitives/mark'
 import { k, type SwitchVariants, type scale } from '../../recipes/kata/switch'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
-import { useSwitchDrag } from './use-switch-drag'
 
 const messages = defineMessages({
 	off: {
@@ -85,9 +84,8 @@ export type SwitchChoiceProps<T extends string = string> = Pick<SwitchVariants, 
 	 */
 	offLabel?: string
 	/**
-	 * Whether the thumb moves: it travels to the next position, and from the
-	 * pointer to its position after a drag. Set `false` to paint it at its
-	 * position with no motion. Under reduced motion, or with the Mark motion
+	 * Whether the thumb moves: it travels to the next position. Set `false` to
+	 * paint it at its position with no motion. Under reduced motion, or with the Mark motion
 	 * setting `'reduced'` of `AppearanceProvider`, it fades to its position and
 	 * does not travel. With the setting `'none'`, it never moves.
 	 *
@@ -115,12 +113,8 @@ const POSITIONS: readonly Position[] = ['start', 'center', 'end']
  * the option that is on turns the switch off, and an arrow key reaches off from
  * either option.
  *
- * The thumb is a `Mark` at the stop of the position. A press on the track that
- * moves more across the track than along the block axis drags the thumb, in
- * either direction, and the release sets the position that the thumb is
- * nearest to. A press that moves less is a click, and a swipe along the block
- * axis scrolls the page. In a box that scrolls sideways, a finger drags only
- * from the thumb, so a sideways swipe off the thumb scrolls the box.
+ * The thumb is a `Mark` at the stop of the position, so a press or a key
+ * travels it to the next position, as the mark of a Segment travels.
  *
  * Binds to an enclosing Form field by `name`. An uncontrolled switch goes back
  * to `defaultValue` on a native form reset, and `onValueChange` reports it.
@@ -208,19 +202,6 @@ export function SwitchChoice<T extends string = string>({
 		setTouched()
 	}
 
-	const values: readonly (T | null)[] = [start.value, null, end.value]
-
-	const { markRef, markKey, swipe, hostProps } = useSwitchDrag({
-		stop: POSITIONS.indexOf(position),
-		stops: POSITIONS.length,
-		live,
-		onDrop: (stop) => {
-			const next = values[stop] ?? null
-
-			if (next !== selected) commit(next)
-		},
-	})
-
 	// A click on the option that is on turns the switch off. The click is
 	// canceled, so the radio keeps its state and fires no change that sets the
 	// same option again.
@@ -235,12 +216,7 @@ export function SwitchChoice<T extends string = string>({
 	/** The `<label>` over the native radio of one position: one third of the track. */
 	function zone(at: Position, option: T | null, label?: string) {
 		return (
-			<label
-				key={at}
-				data-slot="switch-choice-zone"
-				data-grip={dataAttr(position === at)}
-				className={k({ grip: live && position === at }).choice.zone}
-			>
+			<label key={at} data-slot="switch-choice-zone" className={k().choice.zone}>
 				<input
 					// The off radio carries the reset, because it renders in each state.
 					ref={option === null ? resetRef : undefined}
@@ -314,8 +290,7 @@ export function SwitchChoice<T extends string = string>({
 				data-slot="switch-choice-track"
 				data-position={position}
 				data-static={dataAttr(!live)}
-				className={k({ swipe }).choice.track}
-				{...hostProps}
+				className={k().choice.track}
 			>
 				{zone('start', start.value)}
 				{zone('center', null, offLabel ?? intl.formatMessage(messages.off))}
@@ -327,8 +302,6 @@ export function SwitchChoice<T extends string = string>({
 							<span key={at} className={k().stops.stop}>
 								{position === at && (
 									<Mark
-										key={markKey}
-										ref={markRef}
 										data-slot="switch-choice-thumb"
 										aria-hidden="true"
 										data-checked={dataAttr(at !== 'center')}

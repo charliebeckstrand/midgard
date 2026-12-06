@@ -3,7 +3,7 @@ import { defineKata, mode, type VariantProps } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen } from '../kiso'
 import { hidden, validation } from '../kumi/check'
 
-const { cursor, disabled, drag } = hannou
+const { cursor, disabled } = hannou
 const { text } = iro
 const { rounded } = kasane
 const { flex } = narabi
@@ -61,17 +61,6 @@ const track = [
 	...mode('ring-zinc-950/40', 'dark:ring-white/30'),
 ]
 
-// The pans of a finger on a switch (`hannou.drag.horizontal`). While `swipe` is
-// on, a press anywhere on the host can drag the thumb: the host keeps the pans
-// along the block axis, so a vertical swipe scrolls the page and a sideways
-// swipe drags. In a box that scrolls sideways, `swipe` is off and the host
-// keeps each pan, so a sideways swipe there scrolls the box. The grip, the part
-// under the thumb, takes the rule while the switch is live (`grip`), so the
-// thumb drags there too.
-const swipe = { true: drag.horizontal, false: '' }
-
-const grip = swipe
-
 // The thumb: the `Mark` of the stop that is on. It fills its stop, and it
 // takes the colors of the switch while the stop is on (`data-checked`). The
 // Mark travels from one stop to the next, so the thumb has no transition.
@@ -88,17 +77,11 @@ const thumb = [
 // the thumb at the step of the nearest density scope, inside the gap of the
 // track. A track is a thumb wide for each stop, and a gap wider at each inline
 // end, so the stops touch. The row takes no press, so a press reaches the
-// input under it. The stop of the thumb is the grip of a Switch, so it takes
-// the press over the input. Its click goes to the label, which toggles the
-// input.
+// input under it.
 const stops = {
 	base: 'pointer-events-none absolute inset-1 flex',
 	slots: {
-		stop: {
-			base: ['relative shrink-0', dan.size.switch.thumb, 'data-grip:pointer-events-auto'],
-			/** Whether the stop is the grip of a live switch: it drags in each box. */
-			grip,
-		},
+		stop: ['relative shrink-0', dan.size.switch.thumb],
 	},
 }
 
@@ -137,8 +120,6 @@ export const k = defineKata(
 			dan.size.switch.width,
 		],
 		color,
-		/** Whether a sideways swipe anywhere on the switch drags the thumb. The switch sets it. */
-		swipe,
 		slots: {
 			input: hidden,
 			/** The thumb: the `Mark` of the stop that is on. It fills its stop. */
@@ -152,31 +133,23 @@ export const k = defineKata(
 			choice: {
 				...choice,
 				slots: {
-					track: {
-						base: [
-							'relative inline-flex shrink-0',
-							focus.outline,
-							rounded.full,
-							...track,
-							'not-data-[position=center]:bg-(--switch-bg) not-data-[position=center]:ring-(--switch-bg-ring)',
-							...mode(
-								'data-[position=center]:not-data-static:hover:bg-zinc-300',
-								'dark:data-[position=center]:not-data-static:hover:bg-white/15',
-							),
-							'not-data-[position=center]:not-data-static:hover:opacity-90',
-							...validation,
-							dan.size.row,
-							dan.size.switch.choice,
-						],
-						/** Whether a sideways swipe anywhere on the track drags the thumb. */
-						swipe,
-					},
-					/** One third of the track: the `<label>` over the radio of one position. The zone of the thumb is the grip. */
-					zone: {
-						base: ['relative flex-1', ...cursor],
-						/** Whether the zone is the grip of a live switch: it drags in each box. */
-						grip,
-					},
+					track: [
+						'relative inline-flex shrink-0',
+						focus.outline,
+						rounded.full,
+						...track,
+						'not-data-[position=center]:bg-(--switch-bg) not-data-[position=center]:ring-(--switch-bg-ring)',
+						...mode(
+							'data-[position=center]:not-data-static:hover:bg-zinc-300',
+							'dark:data-[position=center]:not-data-static:hover:bg-white/15',
+						),
+						'not-data-[position=center]:not-data-static:hover:opacity-90',
+						...validation,
+						dan.size.row,
+						dan.size.switch.choice,
+					],
+					/** One third of the track: the `<label>` over the radio of one position. */
+					zone: ['relative flex-1', ...cursor],
 					/** The text of an option beside the track. The option that is on takes the default text color. */
 					label: [
 						'select-none',
@@ -188,7 +161,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { color: 'zinc', swipe: false, grip: false },
+		defaults: { color: 'zinc' },
 	},
 	{ skeleton: kokkaku.switch },
 )
@@ -204,7 +177,7 @@ export const scale = {
 } as const
 
 /** Recipe variant props for {@link Switch}: the `color` axis of its kata, and the `size` step that the component writes as a density scope. */
-export type SwitchVariants = Omit<VariantProps<typeof k>, 'color' | 'swipe' | 'grip'> & {
+export type SwitchVariants = Omit<VariantProps<typeof k>, 'color'> & {
 	/** The color of the track when the switch is on. @defaultValue 'zinc' */
 	color?: VariantProps<typeof k>['color']
 	/** The density step. Omit it to take the step of the nearest density scope. */

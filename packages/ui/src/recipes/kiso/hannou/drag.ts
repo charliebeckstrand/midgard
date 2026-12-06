@@ -18,7 +18,7 @@
  * `touch-none`, as `grab.default` does.
  */
 export const drag = {
-	/** A drag along the inline axis, such as the thumb of a Switch: the page keeps its vertical pan. */
+	/** A drag along the inline axis, such as the thumb of a Slider: the page keeps its vertical pan. */
 	horizontal: ['touch-pan-y', 'touch-pinch-zoom'],
 	/** A drag along the block axis: the page keeps its horizontal pan. */
 	vertical: ['touch-pan-x', 'touch-pinch-zoom'],
