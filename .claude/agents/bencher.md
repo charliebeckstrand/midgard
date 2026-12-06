@@ -21,7 +21,8 @@ omitClaudeMd: true
 1.1 Measure the base and the change with the command of the caller, and give one verdict for the metric.
 Apply this rule from `packages/ui/src/__benchmarks__/browser/README.md` to each timed metric, not only to a browser bench:
 
-> Run the two builds in interleaved pairs on one machine: the base, then the change, for three pairs or more.
+> Run the two builds in interleaved pairs on one machine, for three pairs or more.
+> Alternate the order: the base runs first in an odd pair, and the change runs first in an even pair.
 > A row moves past the noise when each pair moves in the same direction, and the median of the pair changes is 5% or more.
 > A row that fails either test stays within the noise.
 
@@ -50,7 +51,8 @@ A ref can be `working tree`.
 When the caller gives no base ref, fetch `origin/main`, and use `git merge-base origin/main <change>`.
 A later commit of `main` is not part of the change.
 
-2.4 The pair count: 3 when the caller gives none, and never less than 3.
+2.4 The pair count: 5 when the caller gives none, and never less than 3.
+With 3 pairs, a change that does nothing passes the same-direction test one time in four.
 
 2.5 An output path outside the repository.
 When the caller gives none, make one with `mktemp -d`.
@@ -78,12 +80,13 @@ Two timed commands share the CPU, and two browser bench configs share one optimi
 A full `pnpm bench:browser` takes longer than the 2-hour limit of a cloud session.
 Run only the bench file of the metric.
 When the command of the caller runs the full suite, narrow it to that file, and say so.
-When a warmup takes more than 10 minutes, or all the runs cannot end in 90 minutes, give `none`.
+When 5 pairs cannot end in 90 minutes after the warmups, run 3 pairs, and say so.
+When a warmup takes more than 10 minutes, or 3 pairs cannot end in 90 minutes, give `none`.
 Then ask for a narrower command.
 Add `--force` to a timed `turbo` command, because Turbo replays a cached task.
 
 3.4 For a timed metric, run each side once as a warmup, and do not count it.
-Then run the pairs: in each pair, the base first, then the change.
+Then run the pairs in the order of 1.1, and number them from 1.
 Write the raw output of each run to `<out>/pair<n>-<base|change>.json` or `.log`.
 
 3.5 A Vitest bench JSON report holds each row at `testResults[].assertionResults[].benchmarks[].tasks[]`, with `name` and `latency.mean`.
@@ -112,9 +115,9 @@ Read a log only when its run fails.
 ```md
 ## Bench: <metric>, <base short sha> vs <change short sha>
 
-| Pair | Base | Change | Change |
-| --- | ---: | ---: | ---: |
-| 1 | 560.1 | 243.0 | -56.6% |
+| Pair | First | Base | Change | Change |
+| --- | --- | ---: | ---: | ---: |
+| 1 | base | 560.1 | 243.0 | -56.6% |
 
 Median change: <x%>. Same direction in each pair: <yes or no>.
 Verdict: <moved, regressed, within noise, or none> (<faster, slower, smaller, larger, higher, or lower>).
