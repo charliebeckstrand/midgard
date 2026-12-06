@@ -52,7 +52,7 @@ jobs:
         && startsWith(github.event.comment.body, '@claude review')
         && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     # The concurrency is on the job, not on the workflow. Each comment of a
     # person on the pull request starts a run. A run with concurrency on the
     # workflow would cancel a review in progress, even when its own job is
@@ -74,16 +74,19 @@ jobs:
       # run gets them for any pull request, so the step reads where the head
       # is. Otherwise the step writes a notice, and the job passes with no
       # review. The `primary` and `fallback` outputs tell the review steps which
-      # secrets are set.
+      # secrets are set. The `base` output names the base branch, because a
+      # comment event does not carry it.
       - id: token
         run: |
-          fork=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository)
+          pr=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository,baseRefName)
+          fork=$(jq -r .isCrossRepository <<<"$pr")
           if [ "$fork" != "false" ]; then
             echo "::notice::The pull request comes from a fork, so no review runs."
           elif [ -z "$PRIMARY" ] && [ -z "$FALLBACK" ]; then
             echo "::notice::CLAUDE_CODE_OAUTH_TOKEN and CLAUDE_CODE_OAUTH_TOKEN_FALLBACK are not set, so no review runs."
           else
             echo "set=true" >> "$GITHUB_OUTPUT"
+            echo "base=$(jq -r .baseRefName <<<"$pr")" >> "$GITHUB_OUTPUT"
             if [ -n "$PRIMARY" ]; then echo "primary=true" >> "$GITHUB_OUTPUT"; fi
             if [ -n "$FALLBACK" ]; then echo "fallback=true" >> "$GITHUB_OUTPUT"; fi
           fi
@@ -98,6 +101,10 @@ jobs:
       # numbers of the inline comments agree with the diff. A comment event
       # carries no head SHA, so that run checks out the head ref.
       #
+      # `fetch-depth: 0` gets each branch with its history. The reviewer reads
+      # `git diff origin/<base>...HEAD` and `git log`, and these need the merge
+      # base.
+      #
       # `persist-credentials: false` keeps the job token out of `.git/config`.
       # Claude reads the files of a pull request that can come from a fork, and
       # the token must not be on the disk that it reads. The action gets the
@@ -106,24 +113,38 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', github.event.issue.number) }}
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
+
+      # The work folder of the review. The agents write their JSON files here,
+      # and the file tools may write only here.
+      - if: steps.token.outputs.set
+        run: mkdir .review
 
       # The action restores `.claude/`, `.mcp.json`, and `CLAUDE.md` from the
       # base branch before Claude starts, so a pull request that does not
-      # change this workflow cannot change the hooks or the instructions of its
-      # own review.
+      # change this workflow cannot change the hooks, the agents, or the
+      # instructions of its own review.
+      #
+      # The session follows the `review` skill for one round: one `reviewer`
+      # agent finds, and one `verifier` agent judges each Important finding
+      # blind. The agent files pin their models. The session itself does not
+      # run as `--agent reviewer`, because `reviewer` cannot start `verifier`,
+      # and the verify step drops the findings that the code refutes. The
+      # prompt holds only the parts of CI: where the inputs come from, the work
+      # folder, and the comments.
       #
       # `--strict-mcp-config` keeps the servers of `.mcp.json` out. The review
       # needs none of them, and each one downloads a package with npx before
       # Claude starts. The inline comment server of the action stays.
       #
-      # `--model opus` sets the strongest model. The default model of the
-      # action read a pull request in about 20 seconds and found little. Each
-      # pull request gets one review, so the higher cost stays bounded.
+      # `--model opus` sets the model of the session that runs the skill and
+      # posts the comments.
       #
-      # The tools can read the checkout and the pull request, and write
-      # comments. They cannot edit a file or run a script of the pull request.
+      # The tools can read the checkout and the pull request, start the two
+      # agents, write in the work folder `.review/`, and write comments. They
+      # cannot edit a file of the pull request or run a script of it. `jq`
+      # strips the findings to blind claims (`review` skill §3.1).
       #
       # A failure of this step does not fail the job. The next step does the
       # review again with the fallback token, and the last step fails the job
@@ -144,16 +165,28 @@ jobs:
           claude_args: &review-args >-
             --strict-mcp-config
             --model opus
-            --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Read,Grep,Glob,Agent(reviewer),Agent(verifier),Edit(.review/**),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*),Bash(rg:*),Bash(jq:*),mcp__github_inline_comment__create_inline_comment"
           prompt: &review-prompt |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+            BASE: origin/${{ steps.token.outputs.base }}
 
-            Review this pull request. The working directory holds its head.
+            Review this pull request with the `review` skill (`.claude/skills/review/SKILL.md`), as round 1 with no earlier round. The working directory holds the head of the pull request, and `BASE` holds the base. CI changes no file of the pull request, so follow the skill with these changes:
 
-            Review it by the rules of `.claude/review.md`. Get the diff with `gh pr diff`. Get the title and the description up to its `## Review` section with `gh pr view --json title,body --jq '.title, (.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[0][1:])'`. After your own review, also when it has no finding, get the `## Review` section with `gh pr view --json body --jq '.body | gsub("\r"; "") | ("\n" + .) | split("\n## Review[ \t]*\n"; null)[1] // ""'`, and use it as `.claude/review.md` §3.2 and §3.3 tell. When the description has no `## Review` section, report that as a finding.
+            1. In place of §1.1 and §1.2, use the folder `.review` as the work folder `$W`. It exists and is empty. Do not fetch.
+            2. In place of §1.3, get the title and the description up to its `## Review` section with `gh pr view --json title,body --jq '.title, (.body | gsub("
+"; "") | ("
+" + .) | split("
+## Review[ 	]*
+"; null)[0][1:])'`.
+            3. Do §2, §3, §4.1, and §4.2. Skip §4.3, §5, and §6.
+            4. Then get the `## Review` section with `gh pr view --json body --jq '.body | gsub("
+"; "") | ("
+" + .) | split("
+## Review[ 	]*
+"; null)[1] // ""'`, and use it as `.claude/review.md` §3.2 and §3.3 tell. A finding of this step does not go to the verifier, so mark it as not verified.
 
-            Post each finding that has a line in the diff as an inline comment on that line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`. A finding with no line in the diff, such as a missing `## Review` section, goes only in the summary comment. Then post one summary comment with `gh pr comment`: the findings, most severe first, one line each. Do not list the items of the `## Review` section. When you find no defect, say so in one line.
+            Post each finding that has a line in the diff as an inline comment on that line with `mcp__github_inline_comment__create_inline_comment` and `confirmed: true`: the severity, the kind, the input, the wrong result, and the fix idea. Post no finding that the verifier refuted. Then post one summary comment with `gh pr comment`: the findings, Important first, one line each, and one line with the count of refuted findings. Do not list the items of the `## Review` section. When no finding survives, say so in one line.
 
       # The review with the token of a second account
       # (`CLAUDE_CODE_OAUTH_TOKEN_FALLBACK`). It runs when the step above fails,
