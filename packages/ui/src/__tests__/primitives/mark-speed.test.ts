@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// The unit project gives the `animate` spy of `mocks/motion.ts`, and the node project does not.
 import { animate } from 'motion'
 import { describe, expect, it, vi } from 'vitest'
 import { type Box, runTravel, type TravelRoute } from '../../primitives/mark/mark-springs'
