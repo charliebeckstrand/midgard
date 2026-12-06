@@ -123,8 +123,8 @@ function setFieldValue<T extends Record<string, unknown>>(
  * Applies the `set-errors-external` action: merges the errors, and marks each
  * field with an issue touched and external. A field that the action clears
  * leaves `external`. A cleared field that has no entry in `errors` gets no
- * entry, so the `'change'` mode does not validate a field that the user has
- * not used ({@link changeValidationFields}).
+ * entry. Thus the `'change'` mode does not validate a field that the user did
+ * not use ({@link changeValidationFields}).
  *
  * @internal
  */
