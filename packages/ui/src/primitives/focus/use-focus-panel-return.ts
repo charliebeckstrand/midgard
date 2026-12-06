@@ -6,8 +6,9 @@ import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'
 
 /**
- * Whether the focus is still where `panel` left it: in the panel, which a hidden
- * Activity keeps in the document, or on the body, after the panel left the tree.
+ * Whether the focus is still where `panel` left it. A hidden Activity keeps the
+ * panel in the document, so the focus can be in the panel. After the panel left
+ * the tree, the focus is on the body.
  */
 function holds(panel: HTMLElement): boolean {
 	const doc = panel.ownerDocument
