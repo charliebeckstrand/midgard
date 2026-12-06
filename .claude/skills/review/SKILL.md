@@ -110,6 +110,6 @@ After round 3, put each open Important finding under `Look again` with its reaso
 - `Fixed`: each fixed finding, the file of its fix, and the reach of its cause.
 - `Rejected`: each rejected finding with its reason, and each refuted finding with the reason of the verifier.
 - `Look again`: each open finding after round 3, and each area or risk that you know needs a second view.
-- `Not verified`: each check that you did not do, such as a browser check or a full suite.
+- `Not verified`: each check that you did not do and that CI does not do, such as a browser check.
 
 6.2 Write "None" in a part with no item.
