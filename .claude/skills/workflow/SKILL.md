@@ -72,7 +72,11 @@ It merges by squash, so its title becomes the commit subject on `main`, and the 
 
 6.2 Name each adjacent issue (CLAUDE.md §1.2) and each check that you did not do, outside the `## Review` section.
 
-6.3 To merge the base branch in, follow [`base.md`](base.md).
+6.3 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
+An example is a diagram of the exports before and after a change, in a `## Migration` section.
+Follow the [`diagram`](../diagram/SKILL.md) skill, §3.3.
+
+6.4 To merge the base branch in, follow [`base.md`](base.md).
 
 ## 7. CI
 
