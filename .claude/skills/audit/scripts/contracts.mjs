@@ -7,8 +7,8 @@
  *
  * Reads `<work>/plan.json`. For each scope, it reads the TSDoc of each export
  * and of each member of a type, and keeps each sentence once. It leaves out a
- * comment marked `@internal`, the comment of a function or a value that no
- * file exports, and the `@see` and `@example` tags. It keeps `@param`,
+ * comment marked `@internal`, the comment of a function or a value that the
+ * file does not export (by its keyword or by an `export { ... }` clause), and the `@see` and `@example` tags. It keeps `@param`,
  * `@returns`, and `@throws`. It keeps a sentence with
  * no word of behavior too, because a filter by words drops real contracts,
  * such as a sentence that says what a hook is for. It writes the numbered list to
@@ -37,8 +37,12 @@ if (!existsSync(planPath)) {
 /** The tags whose text states no behavior of the code. `@param`, `@returns`, and `@throws` stay. */
 const TAG = /^@(?:see|internal|example|public|beta|alpha|packageDocumentation)\b/
 
-/** Gives the name that a comment documents, from the first code line after it. */
-function owner(lines, after, parent) {
+/**
+ * Gives the name that a comment documents, from the first code line after it.
+ * `clauses` maps each local name that an `export { ... }` clause of the file
+ * exports to its exported name.
+ */
+function owner(lines, after, parent, clauses) {
 	for (let index = after; index < lines.length; index++) {
 		const line = lines[index].trim()
 
@@ -52,9 +56,13 @@ function owner(lines, after, parent) {
 
 		const local = line.match(/^(?:async\s+)?(function\*?|const|let|type|interface|class|enum)\s+([A-Za-z_$][\w$]*)/)
 
-		// A type that no file exports can still be a part of an exported type, such
-		// as the props of one mode of a union. A function or a value that no file
-		// exports is an internal step, and its comment is not a contract.
+		// A local declaration that an `export { ... }` clause exports takes its
+		// exported name. A type that no file exports can still be a part of an
+		// exported type, such as the props of one mode of a union. A function or a
+		// value that no file exports is an internal step, and its comment is not a
+		// contract.
+		if (local && clauses.has(local[2])) return { name: clauses.get(local[2]), top: true, exported: true }
+
 		if (local) return { name: local[2], top: true, exported: /^(?:type|interface)$/.test(local[1]) }
 
 		const member = line.match(/^(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:/)
@@ -65,6 +73,24 @@ function owner(lines, after, parent) {
 	}
 
 	return { name: '(module)', top: false, exported: true }
+}
+
+/** Maps each local name that an `export { ... }` clause exports to its exported name. */
+function exportClauses(source) {
+	const clauses = new Map()
+
+	for (const [, list] of source.matchAll(/^export\s+(?:type\s+)?\{([^}]*)\}(?!\s*from)/gm)) {
+		for (const item of list.split(',')) {
+			const [local, exported = local] = item
+				.trim()
+				.replace(/^type\s+/, '')
+				.split(/\s+as\s+/)
+
+			if (local) clauses.set(local, exported)
+		}
+	}
+
+	return clauses
 }
 
 /**
@@ -138,7 +164,9 @@ for (const scope of plan.scopes) {
 	const seen = new Set()
 
 	for (const path of scope.files) {
-		const lines = readFileSync(path, 'utf8').split('\n')
+		const source = readFileSync(path, 'utf8')
+		const lines = source.split('\n')
+		const clauses = exportClauses(source)
 		let parent
 
 		for (let index = 0; index < lines.length; index++) {
@@ -164,8 +192,8 @@ for (const scope of plan.scopes) {
 				if (lines[end].includes('*/')) break
 			}
 
-			const named = owner(lines, end + 1, parent)
-			const internal = rows.some((row) => row.content.startsWith('@internal'))
+			const named = owner(lines, end + 1, parent, clauses)
+			const internal = rows.some((row) => /(^|\s)@internal\b/.test(row.content))
 
 			index = end
 

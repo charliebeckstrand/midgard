@@ -189,6 +189,11 @@ describe('contracts.mjs and the ledger', () => {
 		'	/** @defaultValue 3 */',
 		'	count?: number',
 		'}',
+		'/** Closes the box. */',
+		'const Close = () => {}',
+		'/** The keys that the box owns. @internal */',
+		'type Owned = {}',
+		'export { Close as BoxClose }',
 	].join('\n')
 
 	/** A `unit` work folder whose one scope holds `src/a.ts`, with its contract list. */
@@ -197,7 +202,7 @@ describe('contracts.mjs and the ledger', () => {
 		const plan = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'))
 
 		plan.mode = 'unit'
-		plan.files = [{ path: 'src/a.ts', lines: 49 }]
+		plan.files = [{ path: 'src/a.ts', lines: 54 }]
 		plan.scopes[0].files = ['src/a.ts']
 		writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan))
 		mkdirSync(join(dir, 'src'))
@@ -231,6 +236,7 @@ describe('contracts.mjs and the ledger', () => {
 				'10. src/a.ts:37 size: @returns The size, never `undefined`.',
 				'11. src/a.ts:40 (module): Runs once on mount.',
 				'12. src/a.ts:47 Other.count: @defaultValue 3',
+				'13. src/a.ts:50 BoxClose: Closes the box.',
 				'',
 			].join('\n'),
 		)
@@ -251,6 +257,7 @@ describe('contracts.mjs and the ledger', () => {
 				'10 kept return value',
 				'11 kept effect',
 				'12 kept count default',
+				'13 kept close',
 			],
 			[claim('B01-C01')],
 		)
@@ -274,7 +281,7 @@ describe('contracts.mjs and the ledger', () => {
 
 		expect(result.status).toBe(1)
 
-		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12 of')
+		expect(result.stderr).toContain('B01: contracts 7, 8, 9, 10, 11, 12, 13 of')
 
 		expect(result.stderr).toContain(
 			'the kept line of contract 1 does not name what the sweep checked',
@@ -288,15 +295,15 @@ describe('contracts.mjs and the ledger', () => {
 	})
 
 	it('fails a ledger line of the wrong form, a second line, and a number that the list lacks', () => {
-		const lines = Array.from({ length: 12 }, (_, index) => `${index + 1} kept x`)
-		const dir = unit([...lines, '2 kept y', '13 kept z', 'kept all'])
+		const lines = Array.from({ length: 13 }, (_, index) => `${index + 1} kept x`)
+		const dir = unit([...lines, '2 kept y', '14 kept z', 'kept all'])
 		const result = run('node', join(SCRIPTS, 'coverage.mjs'), 'sweep', dir)
 
 		expect(result.status).toBe(1)
 
 		expect(result.stderr).toContain('contract 2 has two ledger lines')
 
-		expect(result.stderr).toContain('the ledger holds contracts 13, which')
+		expect(result.stderr).toContain('the ledger holds contracts 14, which')
 
 		expect(result.stderr).toContain('the ledger line "kept all" is not')
 	})
@@ -328,6 +335,7 @@ describe('contracts.mjs and the ledger', () => {
 				'10 kept i',
 				'11 kept j',
 				'12 kept k',
+				'13 kept l',
 			],
 			[claim('B01-C01')],
 		)
