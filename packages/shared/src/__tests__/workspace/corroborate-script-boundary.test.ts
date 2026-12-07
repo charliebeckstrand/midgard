@@ -1,3 +1,6 @@
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -5,7 +8,8 @@ import { workspaceRoot } from './roots'
 
 // The `corroborate` skill undoes one hunk at a time and sorts each failure.
 // A wrong line range undoes the wrong code, and a crash sorted as an assertion
-// gives a false proof. These cases hold the pure parts of the script.
+// gives a false proof. These cases hold the pure parts of the script, and one
+// case runs the script on a repository with a stub of vitest.
 
 type Hunk = { oldStart: number; oldLen: number; newStart: number; newLen: number }
 
@@ -29,10 +33,40 @@ type Script = {
 	) => { key: string; cls: string | null }[]
 }
 
-const script: Script = await import(
-	pathToFileURL(join(workspaceRoot, '.claude', 'skills', 'corroborate', 'scripts', 'prove.mjs'))
-		.href
-)
+const PROVE = join(workspaceRoot, '.claude', 'skills', 'corroborate', 'scripts', 'prove.mjs')
+
+const script: Script = await import(pathToFileURL(PROVE).href)
+
+// A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
+// and it writes the JSON report of vitest to the `--outputFile` path.
+const STUB = `#!/usr/bin/env node
+const { readFileSync, writeFileSync } = require('node:fs')
+const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice(13)
+const ok = readFileSync('src/a.js', 'utf8').includes('return 2')
+const test = { fullName: 'a two', status: ok ? 'passed' : 'failed', failureMessages: ok ? [] : ['AssertionError: expected 1 to be 2'] }
+writeFileSync(out, JSON.stringify({ testResults: [{ name: process.cwd() + '/src/a.test.js', status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] }))
+`
+
+/** A repository whose working tree changes `a` from 1 to 2, with a comment. */
+function makeRepo(): string {
+	const dir = mkdtempSync(join(tmpdir(), 'prove-'))
+
+	const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
+
+	mkdirSync(join(dir, 'src'))
+	mkdirSync(join(dir, 'node_modules', '.bin'), { recursive: true })
+	writeFileSync(join(dir, 'node_modules', '.bin', 'vitest'), STUB)
+	chmodSync(join(dir, 'node_modules', '.bin', 'vitest'), 0o755)
+	writeFileSync(join(dir, '.gitignore'), 'node_modules\n')
+	writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'vitest run' } }))
+	writeFileSync(join(dir, 'src', 'a.js'), '// a\nexport function a() {\n\treturn 1\n}\n')
+	git('init', '-q', '-b', 'main')
+	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.')
+	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
+	writeFileSync(join(dir, 'src', 'a.js'), '// the a\nexport function a() {\n\treturn 2\n}\n')
+
+	return dir
+}
 
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
@@ -213,5 +247,42 @@ describe('corroborate prove.mjs', () => {
 		expect(
 			script.vitestArgs('LANG=en-US vitest run --project unit --project docs --reporter dot'),
 		).toEqual({ env: { LANG: 'en-US' }, args: ['--project', 'unit', '--project', 'docs'] })
+	})
+
+	it('plans in its first call, proves the hunk, and leaves the tree as it was', () => {
+		const dir = makeRepo()
+
+		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
+
+		const run = (...args: string[]) =>
+			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
+
+		const status = () =>
+			execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
+
+		const before = status()
+
+		const plan = run('--base', 'HEAD')
+
+		expect(plan.status).toBe(3)
+
+		expect(plan.stdout).toContain('plan: 1 code hunks in 1 files, 1 skipped.')
+
+		let last = run()
+
+		while (last.status === 3) last = run()
+
+		expect(last.status).toBe(0)
+
+		expect(readFileSync(join(out, 'hunks.tsv'), 'utf8').split('\n').slice(1, 3)).toEqual([
+			'h1\tsrc/a.js\t1\tcomment\tskipped\t\t',
+			'h2\tsrc/a.js\t3\tcode\tassertion\tsrc/a.test.js > a two\t',
+		])
+
+		expect(last.stdout).toContain('Tree: same as at the start.')
+
+		expect(status()).toBe(before)
+
+		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('return 2')
 	})
 })
