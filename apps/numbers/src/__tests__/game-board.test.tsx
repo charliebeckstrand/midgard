@@ -90,9 +90,10 @@ describe('GameBoard Reset', () => {
 
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
 
-		await waitFor(() => expect(window.location.pathname).not.toBe('/charlie'))
+		// The address changes before the reset renders, so the wait ends on the reset.
+		await waitFor(() => expect(screen.queryByRole('button', { name: /^Slot 10, / })).toBeNull())
 
-		expect(screen.queryByRole('button', { name: /^Slot 10, / })).toBeNull()
+		expect(window.location.pathname).not.toBe('/charlie')
 	})
 
 	it('starts no run and counts no run when the reader left the run during the question', async () => {
