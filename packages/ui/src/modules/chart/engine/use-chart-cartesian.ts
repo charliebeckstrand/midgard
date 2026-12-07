@@ -696,7 +696,26 @@ export function useChartCartesian<T>(
 		[reference, resolvedLegend.references],
 	)
 
-	const listedReferences = legendVisible(legend, series.length + legendCandidates.size)
+	const { hidden, toggle } = useChartToggle(
+		series.map((entry) => entry.yKey),
+		{
+			value: props.hiddenItems,
+			defaultValue: props.defaultHiddenItems,
+			onValueChange: props.onHiddenItemsChange,
+		},
+	)
+
+	// A rule keeps its hide by its key, so a `reference` list that drops a rule
+	// leaves each other rule as the reader left it.
+	const { hidden: referenceHidden, toggle: toggleReference } = useChartToggle(
+		ruleKeys(reference ?? []),
+	)
+
+	// A series or a rule that the reader switched off holds the default legend
+	// open, so its switch stays when the consumer drops the other entries.
+	const switchedOff = hidden.size > 0 || referenceHidden.size > 0
+
+	const listedReferences = legendVisible(legend, series.length + legendCandidates.size, switchedOff)
 		? legendCandidates
 		: NO_RULES
 
@@ -749,24 +768,10 @@ export function useChartCartesian<T>(
 		sizing: chartFrameSizing(height, aspectRatio),
 		legend,
 		entries: series.length + listedReferences.size,
+		switchedOff,
 		title: props.title,
 		subtitle: props.subtitle,
 	})
-
-	const { hidden, toggle } = useChartToggle(
-		series.map((entry) => entry.yKey),
-		{
-			value: props.hiddenItems,
-			defaultValue: props.defaultHiddenItems,
-			onValueChange: props.onHiddenItemsChange,
-		},
-	)
-
-	// A rule keeps its hide by its key, so a `reference` list that drops a rule
-	// leaves each other rule as the reader left it.
-	const { hidden: referenceHidden, toggle: toggleReference } = useChartToggle(
-		ruleKeys(reference ?? []),
-	)
 
 	const stack = config.stack ?? false
 
@@ -1078,8 +1083,9 @@ export function useChartCartesian<T>(
 	)
 
 	const legendItems = useMemo(
-		() => cartesianLegendItems(metas, legend, config.legendByValue, listedReferences.size),
-		[metas, legend, config.legendByValue, listedReferences.size],
+		() =>
+			cartesianLegendItems(metas, legend, config.legendByValue, listedReferences.size, switchedOff),
+		[metas, legend, config.legendByValue, listedReferences.size, switchedOff],
 	)
 
 	// A chart that mounts after hydration measures before its first paint, so it

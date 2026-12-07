@@ -322,6 +322,59 @@ describe('BarChart', () => {
 		expect(bySlot(one.container, 'chart-legend')).toBeNull()
 	})
 
+	it('keeps the legend of a switched-off series when the other series drops', () => {
+		const { container, rerender } = renderUI(chart())
+
+		const [revenue] = allBySlot(container, 'chart-legend-item')
+
+		fireEvent.click(present(revenue, 'the Revenue entry'))
+
+		rerender(chart({ series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] }))
+
+		// The one series left is off, so its switch stays to bring the bars back.
+		expect(allBySlot(container, 'chart-legend-item').map((el) => el.textContent)).toEqual([
+			'Revenue',
+		])
+	})
+
+	it('budgets the legend row of a switched-off lone series, as a forced legend does', () => {
+		// At 400 px and 2/1, the legend row moves the plot from the standard tier to
+		// the compact tier, so the tier shows that the frame budgets the row.
+		const revenue = [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] as const
+
+		const forced = renderUI(chart({ series: [...revenue], legend: true, aspectRatio: '2/1' }))
+
+		const tier = getSlot(forced.container, 'chart').getAttribute('data-tier')
+
+		forced.unmount()
+
+		const { container, rerender } = renderUI(chart({ aspectRatio: '2/1' }))
+
+		fireEvent.click(present(allBySlot(container, 'chart-legend-item')[0], 'the Revenue entry'))
+
+		rerender(chart({ series: [...revenue], aspectRatio: '2/1' }))
+
+		expect(getSlot(container, 'chart').getAttribute('data-tier')).toBe(tier)
+	})
+
+	it('keeps the legend of a switched-off rule when the second series drops', () => {
+		// The rule is a legend entry, but a default legend shows for two series.
+		const reference = [{ value: 50, label: 'Target' }]
+
+		const { container, rerender } = renderUI(chart({ reference }))
+
+		const [target] = allBySlot(container, 'chart-legend-reference')
+
+		fireEvent.click(present(target, 'the Target entry'))
+
+		rerender(chart({ reference, series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] }))
+
+		// The rule is off, so its switch stays to bring it back.
+		expect(allBySlot(container, 'chart-legend-reference').map((el) => el.textContent)).toEqual([
+			'Target50',
+		])
+	})
+
 	it('opens no tooltip and points no bar on a touch hold', async ({ clock }) => {
 		const { container } = renderUI(chart())
 

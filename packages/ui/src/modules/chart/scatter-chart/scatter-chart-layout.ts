@@ -158,7 +158,8 @@ export function scatterMetas<T>(data: T[], series: ScatterChartSeries<T>[]): Sca
 
 /**
  * The legend entries: on request, or by default once a second series needs
- * telling apart. Each entry reads as the entry of a cartesian series does
+ * telling apart, or while a series is switched off ({@link legendVisible}).
+ * Each entry reads as the entry of a cartesian series does
  * ({@link toLegendItem}).
  *
  * @internal
@@ -166,9 +167,10 @@ export function scatterMetas<T>(data: T[], series: ScatterChartSeries<T>[]): Sca
 export function scatterLegendItems(
 	metas: ScatterMeta[],
 	legend: ResolvedLegend['value'],
+	switchedOff: boolean,
 ): ChartLegendItem[] | null {
 	// A disc takes no tile, so its key keeps the hue under forced colors.
-	return legendVisible(legend, metas.length)
+	return legendVisible(legend, metas.length, switchedOff)
 		? metas.map((meta) => ({ ...toLegendItem(meta), inked: true }))
 		: null
 }

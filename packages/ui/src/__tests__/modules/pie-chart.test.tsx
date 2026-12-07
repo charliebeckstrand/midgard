@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { LocaleProvider } from '../../providers/locale'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 
 const DATA = [
@@ -34,6 +34,39 @@ function legendEntryText(entry: Element) {
 }
 
 describe('PieChart', () => {
+	it('budgets the legend row of a switched-off lone slice, as a forced legend does', () => {
+		// At 400 px and 2/1, the legend row moves the pie from the standard tier to
+		// the compact tier, so the tier shows that the frame budgets the row.
+		const box = { width: 400, height: undefined, aspectRatio: '2/1' } as const
+
+		const forced = renderUI(chart({ ...box, data: DATA.slice(0, 1), legend: true }))
+
+		const tier = getSlot(forced.container, 'chart').getAttribute('data-tier')
+
+		forced.unmount()
+
+		const { container, rerender } = renderUI(chart(box))
+
+		fireEvent.click(getSlot(container, 'chart-legend-item'))
+
+		rerender(chart({ ...box, data: DATA.slice(0, 1) }))
+
+		expect(getSlot(container, 'chart').getAttribute('data-tier')).toBe(tier)
+	})
+
+	it('keeps the legend of a switched-off slice when the other rows drop', () => {
+		const { container, rerender } = renderUI(chart())
+
+		const [search] = allBySlot(container, 'chart-legend-item')
+
+		fireEvent.click(present(search, 'the Search entry'))
+
+		rerender(chart({ data: DATA.slice(0, 1) }))
+
+		// The one slice left is off, so its switch stays to bring it back.
+		expect(allBySlot(container, 'chart-legend-item').map(legendEntryText)).toEqual(['Search'])
+	})
+
 	it('draws one slice per positive row and names them all in the legend', () => {
 		const { container } = renderUI(chart())
 
