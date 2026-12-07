@@ -1,6 +1,9 @@
+// @vitest-environment jsdom
+// The frame loop of Motion runs on the `requestAnimationFrame` of a window.
+
 import { animateValue, MotionGlobalConfig } from 'motion'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { animateNumber } from '../../primitives/motion/animate-number'
+import { animateNumber } from '../../utilities/animate-number'
 
 /** The options that the last call gave to `animateValue`. */
 function lastOptions() {

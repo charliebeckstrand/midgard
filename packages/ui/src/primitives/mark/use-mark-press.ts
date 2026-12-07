@@ -3,7 +3,7 @@
 import type { AnimationPlaybackControls } from 'motion'
 import { useCallback, useEffect, useRef } from 'react'
 import { k } from '../../recipes/kata/mark'
-import { animateNumber } from '../motion/animate-number'
+import { animateNumber } from '../../utilities/animate-number'
 import { useMarkMotionReader, useMarkSpeed } from './context'
 
 /**

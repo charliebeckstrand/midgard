@@ -134,7 +134,7 @@ describe('the bundle of the docs app', () => {
 	// `animate()` of Motion always goes through its timeline, which plays a
 	// sequence and animates an element, so one call brings that code in. A
 	// module that each page loads animates a number with `animateNumber`
-	// (`primitives/motion/animate-number.ts`), which brings in only the animation
+	// (`utilities/animate-number.ts`), which brings in only the animation
 	// of one value.
 	it('loads no Motion timeline before the hydration', () => {
 		const chunks = [...readEagerChunks()].filter((file) =>

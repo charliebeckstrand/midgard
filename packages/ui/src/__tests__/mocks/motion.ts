@@ -8,7 +8,7 @@ import { vi } from 'vitest'
  * Call-through keeps Odometer's RAF tween genuine. A suite stubs the return via
  * `vi.mocked(animate)` or `vi.mocked(animateValue)` to observe an animation
  * without running it. `animateValue` runs the number animations of
- * `animateNumber` (`primitives/motion/animate-number.ts`).
+ * `animateNumber` (`utilities/animate-number.ts`).
  *
  * Global, not per-file (see setup/module-mocks.ts): a per-file
  * `vi.mock('motion')` would reach whichever files `sequence.shuffle` schedules

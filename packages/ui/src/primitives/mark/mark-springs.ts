@@ -1,7 +1,7 @@
 import { mixNumber } from 'motion'
 import { k } from '../../recipes/kata/mark'
+import { animateNumber } from '../../utilities/animate-number'
 import { clamp } from '../../utilities/clamp'
-import { animateNumber } from '../motion/animate-number'
 
 /**
  * The radius of each corner of a box in px, in the order of `border-radius`:

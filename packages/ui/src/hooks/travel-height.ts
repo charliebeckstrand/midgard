@@ -1,7 +1,7 @@
 'use client'
 
 import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
-import { animateNumber } from '../primitives/motion/animate-number'
+import { animateNumber } from '../utilities/animate-number'
 
 /**
  * Carries an element's height from where it stands to where its content now
