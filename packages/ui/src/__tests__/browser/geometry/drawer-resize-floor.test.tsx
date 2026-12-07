@@ -58,7 +58,7 @@ describe('drawer grip floor (real browser)', () => {
 
 		const before = floorShare()
 
-		expect(Number(handle.getAttribute('aria-valuemin'))).toBeCloseTo(before, 0)
+		expect(Number(handle.getAttribute('aria-valuemin'))).toBe(before)
 
 		rerender(probe('xl'))
 
@@ -70,6 +70,6 @@ describe('drawer grip floor (real browser)', () => {
 
 		expect(after).toBeGreaterThan(before)
 
-		expect(Number(handle.getAttribute('aria-valuemin'))).toBeCloseTo(after, 0)
+		expect(Number(handle.getAttribute('aria-valuemin'))).toBe(after)
 	})
 })
