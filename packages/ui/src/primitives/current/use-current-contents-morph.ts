@@ -86,7 +86,7 @@ export function useCurrentContentsMorph(
 	ref: RefObject<HTMLElement | null>,
 	animation: CurrentAnimation,
 ) {
-	// Imperative `animate()` runs outside any MotionConfig; read the OS
+	// The tween of `travelHeight` runs outside any MotionConfig; read the OS
 	// preference directly and leave the height to layout under reduced motion.
 	const readReducedMotion = usePrefersReducedMotionReader()
 

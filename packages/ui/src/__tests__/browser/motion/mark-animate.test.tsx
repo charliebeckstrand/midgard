@@ -16,8 +16,12 @@ import { nextPaint } from '../../helpers/frames'
 import { fillAlpha, findAnimation, pressAndPause, readFade } from '../helpers/mark-fade'
 import { sampleWindow } from '../helpers/sample'
 
-/** One frame of the mark: its inline transform, whether it travels, and its top left corner. */
-type MarkFrame = { transform: string; traveling: boolean; left: number; top: number }
+/**
+ * One frame of the mark: its inline transform and scale, whether it travels,
+ * and its top left corner. The travel writes the transform, and the press dip
+ * writes the scale.
+ */
+type MarkFrame = { transform: string; scale: string; traveling: boolean; left: number; top: number }
 
 /** The frame of the mark of the document, or `null` while no mark shows. */
 function readMark(): MarkFrame | null {
@@ -29,6 +33,7 @@ function readMark(): MarkFrame | null {
 
 	return {
 		transform: mark.style.transform,
+		scale: mark.style.scale,
 		traveling: mark.hasAttribute('data-traveling'),
 		left,
 		top,
@@ -36,15 +41,19 @@ function readMark(): MarkFrame | null {
 }
 
 /**
- * Asserts that the mark painted in each frame with no transform and no travel,
- * and rests at `item`.
+ * Asserts that the mark painted in each frame with no transform, no scale, and
+ * no travel, and rests at `item`.
  */
 function expectStillAt(frames: (MarkFrame | null)[], item: Element) {
 	const painted = frames.filter((frame) => frame !== null)
 
 	expect(painted.length).toBeGreaterThan(0)
 
-	expect(painted.filter(({ transform, traveling }) => transform !== '' || traveling)).toEqual([])
+	expect(
+		painted.filter(
+			({ transform, scale, traveling }) => transform !== '' || scale !== '' || traveling,
+		),
+	).toEqual([])
 
 	expect(Math.abs((painted.at(-1)?.left ?? 0) - item.getBoundingClientRect().left)).toBeLessThan(1)
 }
@@ -222,6 +231,34 @@ describe('Mark with animate off (real Motion)', () => {
 		expectStillAt(frames, target)
 	})
 
+	// The control of the case below: with the motion on, a held press dips the
+	// scale of the mark, and the release gives the scale back.
+	it('dips the scale of the mark on a press while the motion is on', async () => {
+		renderUI(
+			<Segment defaultValue="overview">
+				<SegmentControl aria-label="View">
+					<SegmentItem value="overview">Overview</SegmentItem>
+					<SegmentItem value="county">By county</SegmentItem>
+				</SegmentControl>
+			</Segment>,
+		)
+
+		await nextPaint()
+
+		const current = screen.getByRole('radio', { name: 'Overview' })
+
+		current.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+
+		// The spring leaves 1 and heads for 0.99, and the travel keeps the transform.
+		await expect.poll(() => Number(readMark()?.scale || 1)).toBeLessThan(1)
+
+		expect(readMark()?.transform).toBe('')
+
+		current.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+
+		await expect.poll(() => readMark()?.scale).toBe('')
+	})
+
 	it('takes no press dip', async () => {
 		renderUI(<StillSegment />)
 
@@ -231,9 +268,11 @@ describe('Mark with animate off (real Motion)', () => {
 
 		const frames = await sampleWindow(readMark, () => userEvent.click(current))
 
-		expect(frames.map((frame) => frame?.transform ?? '').filter((value) => value !== '')).toEqual(
-			[],
-		)
+		expect(
+			frames
+				.map((frame) => `${frame?.transform ?? ''}${frame?.scale ?? ''}`)
+				.filter((value) => value !== ''),
+		).toEqual([])
 	})
 
 	it('gives the animate of a NavBar to a NavList that sets none', async () => {
@@ -284,7 +323,11 @@ describe('Mark with animate off (real Motion)', () => {
 
 		const painted = frames.filter((frame) => frame !== null)
 
-		expect(painted.filter(({ transform, traveling }) => transform !== '' || traveling)).toEqual([])
+		expect(
+			painted.filter(
+				({ transform, scale, traveling }) => transform !== '' || scale !== '' || traveling,
+			),
+		).toEqual([])
 
 		// The mark left its first item.
 		const end = painted.at(-1)

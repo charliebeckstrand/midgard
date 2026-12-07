@@ -33,6 +33,10 @@ const MODULE_PRELOAD = /<link rel="modulepreload" href="\/assets\/([^"]+)"/g
 // not its `no-parser` entry.
 const PARSER_MARK = 'EXPECT_ARGUMENT_CLOSING_BRACE'
 
+// A name that only the timeline of Motion reads: the option of a sequence that
+// `animate()` of Motion plays.
+const TIMELINE_MARK = 'defaultTransition'
+
 type BundleReport = {
 	/** The sum of the gzip sizes of the assets of the build. */
 	totalGzip: number
@@ -40,13 +44,18 @@ type BundleReport = {
 	eagerGzip: number
 }
 
+/** The file names of the chunks that each page loads before it hydrates. */
+function readEagerChunks(): Set<string> {
+	const links = fs.readFileSync(SHELL_PAGE, 'utf8').matchAll(MODULE_PRELOAD)
+
+	return new Set(Array.from(links).flatMap(([, file]) => (file === undefined ? [] : [file])))
+}
+
 /** Measures each asset in the build output. */
 function readBundle(): BundleReport {
 	const report: BundleReport = { totalGzip: 0, eagerGzip: 0 }
 
-	const eager = new Set(
-		Array.from(fs.readFileSync(SHELL_PAGE, 'utf8').matchAll(MODULE_PRELOAD), ([, file]) => file),
-	)
+	const eager = readEagerChunks()
 
 	for (const file of fs.readdirSync(ASSETS_DIR)) {
 		const gzip = gzipSync(fs.readFileSync(path.join(ASSETS_DIR, file))).length
@@ -84,7 +93,7 @@ const BUDGETS = [
 		budgetKb: 5650 + 500 * (LOCALES.length - 1),
 		of: (report: BundleReport) => report.totalGzip,
 	},
-	{ label: 'eager gzip', budgetKb: 292, of: (report: BundleReport) => report.eagerGzip },
+	{ label: 'eager gzip', budgetKb: 280, of: (report: BundleReport) => report.eagerGzip },
 ]
 
 describe('the bundle of the docs app', () => {
@@ -120,6 +129,19 @@ describe('the bundle of the docs app', () => {
 			)
 
 		expect(chunks, 'chunks with the message parser (see `src/docs/plugin/messages.ts`)').toEqual([])
+	})
+
+	// `animate()` of Motion always goes through its timeline, which plays a
+	// sequence and animates an element, so one call brings that code in. A
+	// module that each page loads animates a number with `animateNumber`
+	// (`utilities/animate-number.ts`), which brings in only the animation
+	// of one value.
+	it('loads no Motion timeline before the hydration', () => {
+		const chunks = [...readEagerChunks()].filter((file) =>
+			fs.readFileSync(path.join(ASSETS_DIR, file), 'utf8').includes(TIMELINE_MARK),
+		)
+
+		expect(chunks, 'eager chunks with the timeline of Motion (see `animateNumber`)').toEqual([])
 	})
 
 	// The critical CSS of each page holds the bytes of the basic font faces,

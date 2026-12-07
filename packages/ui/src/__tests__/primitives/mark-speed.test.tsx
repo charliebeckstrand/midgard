@@ -1,10 +1,9 @@
-import { animate } from 'motion'
+import { animateValue } from 'motion'
 import { describe, expect, it, vi } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import { MarkSpeedContext } from '../../primitives/mark/context'
 import { type Box, runTravel, type TravelRoute } from '../../primitives/mark/mark-springs'
 import { fireEvent, renderUI, screen } from '../helpers'
-import { animateNothing } from '../mocks/motion-react'
 
 /** A travel of a row of 160 by 40 px down by 120 px. */
 const ROUTE: TravelRoute = (() => {
@@ -19,11 +18,11 @@ const ROUTE: TravelRoute = (() => {
 	}
 })()
 
-/** Runs one travel with the `animate` spy stubbed, and gives the speed of its spring. */
+/** Runs one travel with the `animateValue` spy stubbed, and gives the speed of its spring. */
 function travelSpeed(speed?: number): number {
 	const control = { speed: 1, stop: vi.fn() }
 
-	vi.mocked(animate).mockReturnValueOnce(control as unknown as ReturnType<typeof animate>)
+	vi.mocked(animateValue).mockReturnValueOnce(control as unknown as ReturnType<typeof animateValue>)
 
 	runTravel(
 		ROUTE,
@@ -62,7 +61,7 @@ describe('useMarkPress speed', () => {
 
 		fireEvent.pointerDown(screen.getByRole('radio', { name: 'Overview' }))
 
-		return animateNothing.mock.results.at(-1)?.value.speed
+		return vi.mocked(animateValue).mock.results.at(-1)?.value.speed
 	}
 
 	it('plays the dip of a press at the speed of MarkSpeedContext', () => {

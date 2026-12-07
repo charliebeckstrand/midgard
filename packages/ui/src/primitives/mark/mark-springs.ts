@@ -1,5 +1,6 @@
-import { animate, mixNumber } from 'motion'
+import { mixNumber } from 'motion'
 import { k } from '../../recipes/kata/mark'
+import { animateNumber } from '../../utilities/animate-number'
 import { clamp } from '../../utilities/clamp'
 
 /**
@@ -253,7 +254,7 @@ export function runTravel(
 
 	paint(travelFrame(route, 0))
 
-	const control = animate(0, 1, {
+	const control = animateNumber(0, 1, {
 		...paced(k.travel, reach),
 		restDelta,
 		onUpdate: (progress) => paint(travelFrame(route, progress)),

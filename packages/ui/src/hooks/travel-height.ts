@@ -1,6 +1,7 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate, type ValueAnimationTransition } from 'motion'
+import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
+import { animateNumber } from '../utilities/animate-number'
 
 /**
  * Carries an element's height from where it stands to where its content now
@@ -40,7 +41,7 @@ export function travelHeight(
 ): AnimationPlaybackControls {
 	element.style.height = `${from}px`
 
-	return animate(from, to, {
+	return animateNumber(from, to, {
 		...transition,
 		onUpdate: (at) => {
 			element.style.height = `${at}px`

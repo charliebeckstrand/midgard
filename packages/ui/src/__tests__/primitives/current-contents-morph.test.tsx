@@ -1,4 +1,4 @@
-import { animate } from 'motion'
+import { animateValue } from 'motion'
 import { createRef, type Ref } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CurrentContext } from '../../primitives/current/context'
@@ -116,7 +116,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 
 		expect(contents.style.height).toBe('300px')
 
-		vi.mocked(animate).mockClear()
+		vi.mocked(animateValue).mockClear()
 
 		// The tween is partway, and the current panel still asks for 420px.
 		mockRect(contents, { width: 600, height: 360 })
@@ -128,7 +128,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 			contents.append(document.createElement('div'))
 		})
 
-		expect(animate).not.toHaveBeenCalled()
+		expect(animateValue).not.toHaveBeenCalled()
 	})
 
 	// The morph hook reads the container through its own ref. A consumer ref
@@ -156,7 +156,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 	it('morphs to the next panel after a value with no current panel', async () => {
 		const { container, rerender } = mount('a')
 
-		vi.mocked(animate).mockClear()
+		vi.mocked(animateValue).mockClear()
 
 		const contents = getSlot(container, 'test-contents')
 
@@ -167,7 +167,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 		})
 
 		// The collapse to no panel tweens the box from its height to 0.
-		expect(animate).toHaveBeenCalledWith(300, 0, expect.anything())
+		expect(animateValue).toHaveBeenCalledWith(expect.objectContaining({ keyframes: [300, 0] }))
 
 		mockRect(contents, { width: 600, height: 0 })
 
@@ -175,14 +175,14 @@ describe('CurrentContents morph pin arithmetic', () => {
 			mockRect(panel, { width: 600, height: 420 })
 		}
 
-		vi.mocked(animate).mockClear()
+		vi.mocked(animateValue).mockClear()
 
 		await act(async () => {
 			rerender(tree('b'))
 		})
 
 		// The switch tweens from the collapsed box to the incoming panel.
-		expect(animate).toHaveBeenCalledWith(0, 420, expect.anything())
+		expect(animateValue).toHaveBeenCalledWith(expect.objectContaining({ keyframes: [0, 420] }))
 	})
 
 	// A `fit` Dialog or Drawer travels to each new height of its content. The
@@ -203,7 +203,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 
 		fire({ inline: 600, block: 300 })
 
-		vi.mocked(animate).mockClear()
+		vi.mocked(animateValue).mockClear()
 
 		fire({ inline: 600, block: 420 })
 
@@ -219,7 +219,7 @@ describe('CurrentContents morph pin arithmetic', () => {
 		expect(host.move).toHaveBeenCalledTimes(1)
 
 		// The morph lands.
-		act(() => vi.mocked(animate).mock.lastCall?.[2]?.onComplete?.())
+		act(() => vi.mocked(animateValue).mock.lastCall?.[0]?.onComplete?.())
 
 		expect(end).toHaveBeenCalledTimes(1)
 
