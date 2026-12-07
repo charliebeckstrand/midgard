@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Table, TableBody, TableCell, TableRow } from '../../../components/table'
-import { Grid, type GridColumn, type GridDataProps } from '../../../modules/grid'
+import { Grid, type GridColumn, type GridProps } from '../../../modules/grid'
 import { frames, renderUI, screen } from '../../helpers'
 
 /**
@@ -32,7 +32,7 @@ describe('grid pinned cell row wash (real browser)', () => {
 		{ id: 3, name: 'Cy' },
 	]
 
-	async function renderGrid(props: Pick<GridDataProps<Row>, 'hover' | 'striped'>) {
+	async function renderGrid(props: Pick<GridProps<Row>, 'hover' | 'striped'>) {
 		const { container } = renderUI(
 			<Grid {...props} columns={columns} rows={rows} getKey={(row) => row.id} />,
 		)
