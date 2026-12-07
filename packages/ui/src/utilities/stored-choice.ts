@@ -21,6 +21,26 @@ export type StoredChoice<T extends string> = {
 	key: string
 	values: readonly T[]
 	fallback: T
+	/**
+	 * The new value of each old value that a later version renamed. A stored old
+	 * value reads as its new value, so a rename does not reset the choice of a
+	 * reader. The new value must be one of `values`.
+	 */
+	renamed?: Readonly<Record<string, T>>
+}
+
+// The value of `choice` that `raw` holds, or `undefined` when it holds none.
+// A value of the choice wins over a renamed value of the same name, so an app
+// can still give a value the old name.
+function matchChoice<T extends string>(
+	{ values, renamed }: StoredChoice<T>,
+	raw: string | null | undefined,
+): T | undefined {
+	const value = values.find((option) => option === raw)
+
+	if (value !== undefined || raw == null || !renamed || !Object.hasOwn(renamed, raw)) return value
+
+	return values.find((option) => option === renamed[raw])
 }
 
 // Holds each choice whose write to storage throws (cookies off, a full quota,
@@ -41,7 +61,9 @@ const mirrors = new Map<string, string | undefined>()
 
 // The value of `choice` in `localStorage`, or `undefined` when the value is
 // absent or is not one of the values of the choice.
-function readStored<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
+function readStored<T extends string>(choice: StoredChoice<T>): T | undefined {
+	const { key } = choice
+
 	let stored = memory.get(key) ?? null
 
 	if (stored === null) {
@@ -50,17 +72,15 @@ function readStored<T extends string>({ key, values }: StoredChoice<T>): T | und
 		} catch {}
 	}
 
-	return values.find((value) => value === stored)
+	return matchChoice(choice, stored)
 }
 
 // The value of `choice` in its cookie, or `undefined` when the cookie holds no
 // value of the choice.
-function readMirror<T extends string>({ key, values }: StoredChoice<T>): T | undefined {
+function readMirror<T extends string>(choice: StoredChoice<T>): T | undefined {
 	if (mirrors.size === 0) queueMicrotask(() => mirrors.clear())
 
-	const raw = getOrCompute(mirrors, key, readCookie)
-
-	return values.find((value) => value === raw)
+	return matchChoice(choice, getOrCompute(mirrors, choice.key, readCookie))
 }
 
 /**
@@ -85,10 +105,10 @@ export function readChoice<T extends string>(choice: StoredChoice<T>): T {
  * @internal
  */
 export function parseChoice<T extends string>(
-	{ values, fallback }: StoredChoice<T>,
+	choice: StoredChoice<T>,
 	raw: string | null | undefined,
 ): T {
-	return values.find((value) => value === raw) ?? fallback
+	return matchChoice(choice, raw) ?? choice.fallback
 }
 
 /**

@@ -58,7 +58,7 @@ export type AppearanceProviderProps = {
 	mark?: AppearanceMarkOptions
 	/**
 	 * The focus ring of the app: the color of the Focus choice "Default", and
-	 * the presets of the Focus picker. A string gives the color alone: `'halo'`,
+	 * the presets of the Focus picker. A string gives the color alone: `'aurora'`,
 	 * a preset such as `'rose'`, or a CSS color such as `'#e11d48'`. The server
 	 * does not know the colors of the app, so they apply at hydration.
 	 *
@@ -168,8 +168,8 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The `animate` of `mark` holds it to the most motion of the app. Each mark
  * reads the choice when it moves, so the choice needs no root mark.
  *
- * The Focus choice sets the look of each focus ring: `'halo'` gives the root
- * the `focus-halo` class, and a preset gives its class, such as `focus-rose`
+ * The Focus choice sets the look of each focus ring: `'aurora'` gives the root
+ * the `focus-aurora` class, and a preset gives its class, such as `focus-rose`
  * (`core/focus`). A CSS color of the app goes in the focus variables of the
  * root. The `focus` prop gives the look of the choice `'default'`, and
  * can replace the presets of the picker ({@link AppearanceFocusOptions}).

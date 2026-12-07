@@ -2403,10 +2403,6 @@
 		"defaultMessage": "Set password",
 		"description": "Text of a demo in the docs, in components/password-confirm/in-a-form.tsx."
 	},
-	"docs.demo.4e86512d9a0a": {
-		"defaultMessage": "Halo",
-		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-tone.tsx."
-	},
 	"docs.demo.4e94c73bb0ca": {
 		"defaultMessage": "The new pricing tiers shipped.",
 		"description": "Text of a demo in the docs as description, in modules/chart/line/reference-notes.tsx."
@@ -5403,6 +5399,10 @@
 		"defaultMessage": "Warning",
 		"description": "Text of a demo in the docs, in components/toast/severity.tsx."
 	},
+	"docs.demo.e9de098c7733": {
+		"defaultMessage": "Aurora",
+		"description": "Text of a demo in the docs as label, in primitives/skeleton/skeleton-tone.tsx."
+	},
 	"docs.demo.e9faf7b714ee": {
 		"defaultMessage": "Datasets",
 		"description": "Text of a demo in the docs as label, in modules/chat/scope/mentions-and-commands.tsx."
@@ -7775,6 +7775,10 @@
 		"defaultMessage": "Variant",
 		"description": "The label of a field of a playground in the docs. The field sets the prop variant of Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, DescriptionList, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, Placeholder, SearchInput, StatusDot, Swatch, Tabs, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
 	},
+	"docs.prop.variant.aurora": {
+		"defaultMessage": "Aurora",
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'aurora' on Placeholder."
+	},
 	"docs.prop.variant.bare": {
 		"defaultMessage": "Bare",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'bare' on Button, Control, CreditCardInput, CurrencyInput, DateInput, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, SearchInput, TagInput, Textarea, Wysiwyg."
@@ -7786,10 +7790,6 @@
 	"docs.prop.variant.default": {
 		"defaultMessage": "Default",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'default' on Control, CreditCardInput, CurrencyInput, DateInput, Input, MaskInput, NumberInput, PasswordInput, SearchInput, TagInput, Textarea, Wysiwyg."
-	},
-	"docs.prop.variant.halo": {
-		"defaultMessage": "Halo",
-		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'halo' on Placeholder."
 	},
 	"docs.prop.variant.outline": {
 		"defaultMessage": "Outline",

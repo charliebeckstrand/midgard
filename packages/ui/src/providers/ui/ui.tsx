@@ -108,7 +108,7 @@ const [UIProviderContext] = createContext<boolean>('UIProvider', { default: fals
  * `MotionRoot` elements at idle after hydration, so the first dialog, menu, or
  * popover that opens animates in its first frame.
  * The outermost provider also keeps the hue of each focus ring in phase under
- * the `halo` Focus setting (`useFocusHue`).
+ * the `aurora` Focus setting (`useFocusHue`).
  *
  * Each binding is independent and optional: the provider broadcasts a binding
  * only when its prop is provided. A nested `<UIProvider>` overrides one

@@ -51,7 +51,7 @@ function listen(doc: Document): () => void {
 
 /**
  * Keeps the hue of each focus ring of the document in phase with each other
- * ring, under the `halo` Focus setting (`alignHue`). Each ring paints itself
+ * ring, under the `aurora` Focus setting (`alignHue`). Each ring paints itself
  * in CSS. A new focus, and a new roved row (`data-active`), put the turn of
  * their ring in phase before the next frame.
  *

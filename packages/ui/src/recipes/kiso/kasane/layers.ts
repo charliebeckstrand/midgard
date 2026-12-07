@@ -85,7 +85,7 @@ const focus = [
 		'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-600',
 		'dark:not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:after:ring-focus-500',
 	),
-	// The hue of the ring turns with the `halo` Focus setting (`sen.focus`).
+	// The hue of the ring turns with the `aurora` Focus setting (`sen.focus`).
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:has-[:focus-visible]:focus-hue',
 	'not-has-[[data-invalid],[data-valid],[data-warning]]:data-open:focus-hue',
 ]

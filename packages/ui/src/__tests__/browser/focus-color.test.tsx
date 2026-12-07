@@ -8,7 +8,7 @@ import { nextPaint } from '../helpers/frames'
 /**
  * Real-browser check of the colors of the focus ring: blue by default, and the
  * hue of the class of the Focus setting on the root (`core/focus`).
- * `motion/focus-halo.test.tsx` holds the hue that turns.
+ * `motion/focus-aurora.test.tsx` holds the hue that turns.
  */
 
 /** The `outline-color` of the focused button, as the browser gives it. */

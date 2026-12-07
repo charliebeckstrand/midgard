@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
-import { ROOT_FOCUS_HALO_CLASS } from '../../../core/focus/root'
+import { ROOT_FOCUS_AURORA_CLASS } from '../../../core/focus/root'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 
 /**
- * Real-browser check of the `halo` Focus setting, for a reader who asks for
- * reduced motion. The ring keeps the halo color, but its hue does not turn.
- * `motion/focus-halo.test.tsx` holds the turn.
+ * Real-browser check of the `aurora` Focus setting, for a reader who asks for
+ * reduced motion. The ring keeps the aurora color, but its hue does not turn.
+ * `motion/focus-aurora.test.tsx` holds the turn.
  */
 
 afterEach(() => {
-	document.documentElement.classList.remove(ROOT_FOCUS_HALO_CLASS)
+	document.documentElement.classList.remove(ROOT_FOCUS_AURORA_CLASS)
 })
 
-describe('the halo focus ring under reduced motion (real browser)', () => {
+describe('the aurora focus ring under reduced motion (real browser)', () => {
 	it('holds the hue of the ring still', async () => {
-		document.documentElement.classList.add(ROOT_FOCUS_HALO_CLASS)
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
 
 		renderUI(<Button>Save</Button>)
 
@@ -35,6 +35,6 @@ describe('the halo focus ring under reduced motion (real browser)', () => {
 
 		expect(turns).toEqual([])
 
-		expect(getComputedStyle(button).getPropertyValue('--focus-halo-600')).not.toBe('')
+		expect(getComputedStyle(button).getPropertyValue('--focus-aurora-600')).not.toBe('')
 	})
 })

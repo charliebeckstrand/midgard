@@ -16,7 +16,7 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `UIProvider` | App-root integration point: the framework link, the default portal container, the current `pathname`, the `icons`, and the hosts of `useConfirm` and `useToast`. It also keeps the hue of each focus ring in phase under the `halo` Focus setting. |
+| `UIProvider` | App-root integration point: the framework link, the default portal container, the current `pathname`, the `icons`, and the hosts of `useConfirm` and `useToast`. It also keeps the hue of each focus ring in phase under the `aurora` Focus setting. |
 | `UIProviderProps` *(type)* | Props for `UIProvider`. |
 | `GlyphIcons` *(type)* | The icons that an app gives in place of the Lucide defaults, by the Lucide name of each glyph. |
 | `GlyphIconName` *(type)* | The Lucide name of a glyph that ui draws, a key of `GlyphIcons`. |
@@ -33,8 +33,8 @@ The integration point that an app mounts once in its client providers.
 | `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children`, `mark`, the settings of the app for each `Mark`, and `focus`, the focus ring of the app. |
 | `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app. |
 | `AppearanceFocusOptions` *(type)* | The `focus` of `AppearanceProvider`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
-| `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `halo`, a preset name, or a CSS color. |
-| `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `halo`, a preset name, or a `name` and a CSS `color`. |
+| `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `aurora`, a preset name, or a CSS color. |
+| `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `aurora`, a preset name, or a `name` and a CSS `color`. |
 | `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, motion, and Focus pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker when the app allows two or more modes. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
@@ -49,7 +49,7 @@ The integration point that an app mounts once in its client providers.
 | `motionModes` | The motion modes, for a motion picker, each with a translated `message`. |
 | `MarkMotionMode` *(type)* | Mark motion preference: `default`, `reduced`, or `none`. |
 | `markMotionModes` | The Mark motion modes, for a Mark motion picker, each with a translated `message`. |
-| `FocusMode` *(type)* | Focus preference: `default` (the `focus` of the app, else blue), `halo` (a ring whose hue turns), or a preset such as `rose`. |
+| `FocusMode` *(type)* | Focus preference: `default` (the `focus` of the app, else blue), `aurora` (a ring whose hue turns), or a preset such as `rose`. |
 | `focusModes` | The built-in Focus modes, for a Focus picker, each with a translated `message`. |
 | `SidebarMode` *(type)* | Sidebar preference for a `SidebarLayout`: `locked` or `offcanvas`. |
 | `sidebarModes` | The sidebar modes, for a sidebar picker, each with a translated `message`. |

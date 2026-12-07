@@ -518,11 +518,11 @@ describe('AppearanceSettings', () => {
 
 		await user.click(picker)
 
-		await user.click(screen.getByRole('option', { name: 'Halo' }))
+		await user.click(screen.getByRole('option', { name: 'Aurora' }))
 
-		expect(localStorage.getItem('focus')).toBe('halo')
+		expect(localStorage.getItem('focus')).toBe('aurora')
 
-		expect(document.documentElement).toHaveClass('focus-halo')
+		expect(document.documentElement).toHaveClass('focus-aurora')
 
 		await user.click(picker)
 
@@ -530,7 +530,7 @@ describe('AppearanceSettings', () => {
 
 		expect(document.documentElement).toHaveClass('focus-stone')
 
-		expect(document.documentElement).not.toHaveClass('focus-halo')
+		expect(document.documentElement).not.toHaveClass('focus-aurora')
 	})
 
 	it('gives the focus of the app to a reader with the Focus choice "Default"', () => {
@@ -544,9 +544,9 @@ describe('AppearanceSettings', () => {
 
 		expect(document.documentElement).toHaveClass('focus-rose')
 
-		writeChoice(FOCUS, 'halo')
+		writeChoice(FOCUS, 'aurora')
 
-		expect(document.documentElement).toHaveClass('focus-halo')
+		expect(document.documentElement).toHaveClass('focus-aurora')
 
 		expect(document.documentElement).not.toHaveClass('focus-rose')
 
@@ -573,7 +573,7 @@ describe('AppearanceSettings', () => {
 
 		expect(options.map((option) => option.textContent)).toEqual([
 			'Default',
-			'Halo',
+			'Aurora',
 			'Emerald',
 			'Violet',
 			'Rose',
@@ -620,7 +620,7 @@ describe('AppearanceSettings', () => {
 				focus={{
 					color: 'stone',
 					presets: [
-						'halo',
+						'aurora',
 						{ name: 'Rose', color: 'red' },
 						{ name: 'Brand', color: 'oklch(0.6 0.2 300)' },
 						// Each name names one preset, so these do not count.
@@ -644,7 +644,7 @@ describe('AppearanceSettings', () => {
 
 		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
 			'Default',
-			'Halo',
+			'Aurora',
 			'Rose',
 			'Brand',
 		])
@@ -669,11 +669,35 @@ describe('AppearanceSettings', () => {
 	})
 
 	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
+		localStorage.setItem('focus', 'aurora')
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain('focus=aurora')
+	})
+
+	it('keeps a preset of the app that has the old name halo', () => {
+		localStorage.setItem('focus', 'halo')
+
+		renderUI(
+			<AppearanceProvider focus={{ presets: [{ name: 'halo', color: 'gold' }] }}>
+				{null}
+			</AppearanceProvider>,
+		)
+
+		expect(document.documentElement.style.getPropertyValue('--focus-600')).toBe('gold')
+
+		expect(document.documentElement).not.toHaveClass('focus-aurora')
+	})
+
+	it('reads a stored halo, the old name of aurora, as aurora', () => {
 		localStorage.setItem('focus', 'halo')
 
 		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
 
-		expect(document.cookie).toContain('focus=halo')
+		expect(document.documentElement).toHaveClass('focus-aurora')
+
+		expect(document.cookie).toContain('focus=aurora')
 	})
 
 	it('offers only the Mark motion that the app allows', async () => {
