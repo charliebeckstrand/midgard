@@ -150,7 +150,9 @@ export type OverlayProps = {
  * also hides each float that is anchored under it until its exit completes,
  * such as a tooltip that a caller holds open. A float anchored in the overlay
  * stays on top of it. A click on the backdrop stops at the
- * backdrop, so the React ancestors of the overlay do not receive it.
+ * backdrop, so the React ancestors of the overlay do not receive it. A press on
+ * the backdrop does not move the focus, so a focused field keeps its ring until
+ * the click closes the overlay.
  *
  * An overlay that opens in the content of another overlay is a part of that
  * overlay. A press in it is not outside the other overlay, so a Dialog that
@@ -392,6 +394,15 @@ export function Overlay({
 					}}
 					onPointerCancel={() => {
 						pressedRef.current = false
+					}}
+					// The backdrop cannot take the focus, so the default action of a
+					// `mousedown` on it gives the focus to the root of the overlay. A
+					// focused field then loses its ring while the button is down, and a
+					// press that moves off the backdrop leaves the focus on the root. The
+					// focus stays where it is until the click closes the overlay, and
+					// the close returns it to the trigger.
+					onMouseDown={(event) => {
+						event.preventDefault()
 					}}
 					onClick={(event) => {
 						event.stopPropagation()

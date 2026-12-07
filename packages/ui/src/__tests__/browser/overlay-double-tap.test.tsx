@@ -286,11 +286,19 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		expect(isOpen()).toBe(true)
 
-		const options = { bubbles: true, cancelable: true, clientX: x, clientY: y }
+		// The press lands on the field. A press on the backdrop always stops the
+		// default of its `mousedown`, so that the focus stays until the close.
+		const field = screen.getByRole('textbox', { name: 'Name' }).getBoundingClientRect()
 
-		sendAt(x, y, new PointerEvent('pointerdown', { ...options, pointerType: 'mouse' }))
+		const fx = field.left + field.width / 2
 
-		const mousedown = sendAt(x, y, new MouseEvent('mousedown', options))
+		const fy = field.top + field.height / 2
+
+		const options = { bubbles: true, cancelable: true, clientX: fx, clientY: fy }
+
+		sendAt(fx, fy, new PointerEvent('pointerdown', { ...options, pointerType: 'mouse' }))
+
+		const mousedown = sendAt(fx, fy, new MouseEvent('mousedown', options))
 
 		expect(mousedown.defaultPrevented).toBe(false)
 	})
