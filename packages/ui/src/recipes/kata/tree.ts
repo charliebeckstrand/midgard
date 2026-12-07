@@ -1,8 +1,8 @@
 /**
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
- * The other slots are the `base` container, the `item.mark` of the current
- * row, the `item.body` of each row, the `check` box, `affix`, `label`, and
+ * The other slots are the `base` container, the `item` root of each item,
+ * the `item.mark` of the current row, the `item.body` of each row, the `check` box, `affix`, `label`, and
  * `group`. The `closed` axis of `item.content` gives the row of a closed
  * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
@@ -99,18 +99,28 @@ export const k = defineKata(
 			'not-pointer-coarse:[&_[data-slot=tree-item]:last-child:not([data-slot=tree-item]:not(:last-child)_*)>[role=treeitem]]:pb-0',
 		],
 		slots: {
+			/**
+			 * The root of an item: the box that holds the row and the group of the row.
+			 * It is an item of the tree for the stacking of the `Mark` (`kasane.travel`).
+			 * While the mark of a row in the item travels, the item goes under the
+			 * other items, so their content paints over the mark. The item takes the
+			 * rule and the row does not: the box of the item would paint over a row
+			 * that goes under, and take the hover and the press of it. A nested item is
+			 * not a flex item, so it is positioned to take the z-index. The group of
+			 * the item follows the same rule (`group`).
+			 */
 			item: {
+				base: ['relative', travel.under],
 				slots: {
 					/** The row of an item: the treeitem. */
 					content: {
 						base: [
 							// Its check box reads the hover of the row (`group-hover/tree-item`).
 							'group/tree-item',
-							// The row is a stacking context, so its `Mark` paints under the content
-							// of the row. While the mark travels, the row goes under the other rows,
-							// so their content paints over the mark.
-							'relative',
-							travel.under,
+							// The row is a stacking context, so its `Mark` paints over the hover wash
+							// of the row and under the content of the row. Its item goes under the
+							// other items while the mark travels (`item`).
+							'relative isolate',
 							...row,
 							...disabled.base,
 							rounded.lg,
@@ -176,9 +186,19 @@ export const k = defineKata(
 			// moves. The group is a block formatting context, so the margin of its
 			// first child stays in the height that moves (`ugoki.collapse`).
 			group: {
-				/** The group of an item in the chain of last items has the bottom padding of its row at its top. */
+				/**
+				 * The group of an item in the chain of last items has the bottom padding
+				 * of its row at its top.
+				 *
+				 * The group is the second item of its item for the stacking of the `Mark`
+				 * (`kasane.travel`). While a mark in the group travels, the group goes
+				 * under the row of its item, so the content of the row paints over the
+				 * mark. The box of the group would also paint over a nested item that
+				 * goes under, and take the hover and the press of its row.
+				 */
 				base: [
-					'flow-root',
+					'flow-root relative',
+					travel.under,
 					'[[data-slot=tree-item]:last-child:not([data-slot=tree-item]:not(:last-child)_*)>&]:before:block',
 					dan.space.tree.lead,
 				],

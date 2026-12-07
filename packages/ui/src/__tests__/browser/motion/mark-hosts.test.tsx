@@ -10,8 +10,16 @@ import { sampleMotionFrames } from '../helpers/motion-frame'
 /** One frame: the inline transform of the mark, and the z-index of the item that holds it. */
 type Sample = { transform: string; zIndex: string }
 
-/** A frame of the mark of `root` in each frame, until it rests. */
-async function sampleTravel(root: ParentNode, press: () => void): Promise<Sample[]> {
+/**
+ * A frame of the mark of `root` in each frame, until it rests. `item` finds the
+ * item of the host that holds the mark, which goes under the other items while
+ * the mark travels. By default, it is the parent of the mark.
+ */
+async function sampleTravel(
+	root: ParentNode,
+	press: () => void,
+	item: (mark: HTMLElement) => Element | null = (mark) => mark.parentElement,
+): Promise<Sample[]> {
 	// A reader presses a group that has painted.
 	await nextPaint()
 
@@ -21,10 +29,12 @@ async function sampleTravel(root: ParentNode, press: () => void): Promise<Sample
 		() => {
 			const mark = root.querySelector<HTMLElement>('[data-slot="mark"]')
 
-			if (mark?.parentElement)
+			const holder = mark && item(mark)
+
+			if (mark && holder)
 				samples.push({
 					transform: mark.style.transform,
-					zIndex: getComputedStyle(mark.parentElement).zIndex,
+					zIndex: getComputedStyle(holder).zIndex,
 				})
 
 			return samples
@@ -125,7 +135,12 @@ describe('Mark hosts (real Motion)', () => {
 
 		const next = screen.getByRole('treeitem', { name: 'c' })
 
-		const samples = await sampleTravel(container, () => next.click())
+		// The item root holds the row and its group, so it goes under, and the row does not.
+		const samples = await sampleTravel(
+			container,
+			() => next.click(),
+			(mark) => mark.closest('[data-slot="tree-item"]'),
+		)
 
 		expectTravelTo(samples, next)
 	})
