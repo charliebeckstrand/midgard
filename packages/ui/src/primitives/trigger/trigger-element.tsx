@@ -187,8 +187,9 @@ export function TriggerElement({
  * click event. The `onClick` of the child runs first, and `action` runs also
  * when the child calls `preventDefault()`. `props` go on the clone after the merged `onClick`.
  *
- * A close or clear part, such as `PopoverClose`, lends its action to the child
- * with this. The rest of the child stays as it is.
+ * A clear part, such as the clear of `FormFilters`, lends its action to the
+ * child with this. The rest of the child stays as it is. A close part uses
+ * {@link cloneCloseControl}.
  *
  * @internal
  */
