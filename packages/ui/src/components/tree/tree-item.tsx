@@ -8,6 +8,7 @@ import {
 	useId,
 } from 'react'
 import { useControllable, useControllableFlag } from '../../hooks/use-controllable'
+import { k } from '../../recipes/kata/tree'
 import { flattenFragments } from '../../utilities/children'
 import { useTreeContext } from './context'
 import { TreeItemChildren } from './tree-item-children'
@@ -210,7 +211,7 @@ export function TreeItem({
 
 	return (
 		// The kata of the tree selects `tree-item`, so the anchor comes after the spread.
-		<div {...props} data-slot="tree-item">
+		<div {...props} data-slot="tree-item" className={k().item.base}>
 			<TreeItemContent
 				label={label}
 				icon={icon}
