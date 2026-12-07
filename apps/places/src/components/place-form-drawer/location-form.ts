@@ -144,9 +144,12 @@ export function toLocationDraft(
 	}
 }
 
-/** What an empty field says, in the one shape every one of them uses. */
-export function required(field: string): string {
-	return `${field} is required.`
+/**
+ * What an empty field says, in the one shape every one of them uses. The verb
+ * agrees with the label: give `are` for a plural label, such as "Dates".
+ */
+export function required(field: string, verb: 'is' | 'are' = 'is'): string {
+	return `${field} ${verb} required.`
 }
 
 /**
