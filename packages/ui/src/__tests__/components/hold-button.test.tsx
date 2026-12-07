@@ -19,6 +19,15 @@ import {
 import { it, onFakeClock } from '../helpers/fake-clock'
 import { stubAnimate } from '../helpers/stub-animate'
 
+// The first arm of a HoldButton loads its hint chunk, and `sequence.shuffle`
+// decides which case of the file is the first to arm. Under the fake clock,
+// `waitFor` moves fake time and gives the import almost no real time, so the
+// first case that waits on the hint failed with a cold module cache. The load
+// before the cases gives each case the state of a page that already loaded the
+// hint. It is a top-level await, as in `setup/grid-modules.ts`, because an
+// import has no time limit and a hook does (CONVENTIONS.md §10.14).
+await holdButtonHint.load()
+
 beforeEach(stubAnimate)
 
 /** A plain primary press. jsdom gives a synthetic pointer event `isPrimary: false`. */
