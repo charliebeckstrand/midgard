@@ -25,10 +25,12 @@ import type { DataKey, MapCategory } from '../types'
  * Overlay entries register from the client, so they join the legend after
  * hydration. The map counts its overlay children before they register: each
  * element is one entry, and the elements that name one `group` are one entry.
- * The legend's box therefore mounts ahead of them, and late-landing buttons
- * do not resize the map or shift the frame. A component that draws more than
- * one mark, or no mark, counts as one entry until the entries register. Set
- * `legend` on such a map to hold the box from the first paint.
+ * The legend's box therefore mounts ahead of them, and the buttons that land
+ * do not resize the map or shift the frame. Once an entry registers, the
+ * registered entries decide. A component that draws more than one mark, or no
+ * mark, counts as one entry, and so does a component that draws its mark after
+ * a fetch. On such a map, the box can show or hide after hydration. Set
+ * `legend` on it to hold the box from the first paint.
  *
  * The continuous range bar is the numeric branch's own form and is absent here.
  * A scale bar with no scale behind it has nothing to paint. The resolver drops

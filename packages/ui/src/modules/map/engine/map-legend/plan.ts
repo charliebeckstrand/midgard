@@ -67,7 +67,8 @@ export function isRangeLegend(legend: MapLegendInput | undefined): legend is Map
  * The count is the categories and the overlay entries together. Overlay
  * entries register from the client, so the caller counts them before they
  * register ({@link MapLegendSwitchboard}). The box therefore mounts ahead of
- * late registrations, and they never shift the frame.
+ * registrations that land on the first commit. An overlay that registers
+ * later can still show or hide the box.
  *
  * @internal
  */
