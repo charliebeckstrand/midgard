@@ -10,7 +10,8 @@ import { frames, renderUI, screen } from '../../helpers'
  * the wash of `<Table hover>` and `striped`, that fill hid it: the row showed
  * the wash on each cell but its pinned cells. Each body cell now paints the
  * wash of its row as a background image over its fill. jsdom compiles no
- * Tailwind, so only a real browser reads the paint back.
+ * Tailwind, so only a real browser reads the paint back. The touch half is in
+ * `coarse/grid-pinned-hover.test.tsx`.
  */
 describe('grid pinned cell row wash (real browser)', () => {
 	type Row = { id: number; name: string }
