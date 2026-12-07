@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { pageSlots } from '../../components/pagination/pagination-slots'
 
-// The slots that show at one width: the slots of both windows and of that window.
+// The slots that show at one width: the slots that both widths share, and the slots of that width.
 const shown = (page: number, count: number, width: 'wide' | 'narrow') =>
 	pageSlots(page, count)
 		.filter((slot) => slot.width === undefined || slot.width === width)
@@ -14,11 +14,11 @@ describe('pageSlots', () => {
 		expect(pageSlots(1, 0)).toEqual([])
 	})
 
-	it('shows every page in both windows when the count fits the narrow window', () => {
+	it('shows every page at each width when the count fits five slots', () => {
 		expect(pageSlots(3, 5)).toEqual([1, 2, 3, 4, 5].map((key) => ({ key, width: undefined })))
 	})
 
-	it('shows every page of a count that fits the wide window only at the wide width', () => {
+	it('shows every page of a count that fits seven slots only at the wide width', () => {
 		expect(shown(1, 7, 'wide')).toEqual([1, 2, 3, 4, 5, 6, 7])
 
 		expect(shown(1, 7, 'narrow')).toEqual([1, 2, 3, '…', 7])
@@ -60,7 +60,7 @@ describe('pageSlots', () => {
 		expect(shown(6, 12, 'narrow')).toEqual([1, '…', 6, '…', 12])
 	})
 
-	it('never marks the current page as one window only', () => {
+	it('never marks the current page for one width only', () => {
 		for (let page = 1; page <= 12; page++) {
 			expect(pageSlots(page, 12).find((slot) => slot.key === page)?.width).toBeUndefined()
 		}
