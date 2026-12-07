@@ -64,6 +64,7 @@ export const item = defineGroup({
 			'overflow-hidden',
 			'before:w-2 before:min-w-0 before:shrink',
 			on.wash.muted,
+			on.glass,
 			'forced-colors:text-inherit',
 		],
 		/** The keyboard shortcut of the row, at its end. */

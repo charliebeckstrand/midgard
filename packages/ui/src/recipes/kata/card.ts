@@ -22,7 +22,8 @@ const { flex } = narabi
  *
  * The card sets the default text color, as a popover does, so its content
  * reads the same on the page and inside a surface that mutes its text, such
- * as the body of a dialog or a drawer. The description keeps its muted color.
+ * as the body of a dialog or a drawer. The description keeps its muted color,
+ * and takes the default ink on glass (`iro.on.glass`).
  *
  * A card that is a link takes the focus ring of a control. The ring shows only
  * on a keyboard focus, so a card that is a `<div>` never shows it.
