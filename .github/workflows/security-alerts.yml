@@ -1,0 +1,91 @@
+name: Security alerts
+
+# A `security-alerts` repository dispatch writes the open code scanning,
+# secret scanning, and Dependabot alerts to the log of the job. A Claude
+# session cannot read the alerts itself: the proxy of a cloud session sends
+# the token of the Claude GitHub app, which has no permission on alerts, and
+# it refuses each `secret-scanning` path. The session can send a dispatch and
+# read the log of a job. Send the dispatch with:
+#
+#   gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=security-alerts
+#
+# The `SECURITY_ALERTS_TOKEN` secret is a fine-grained token of the owner. It
+# has only read access, on this repository only, to the three kinds of alert.
+# The job token has no permission, and the job checks out no code.
+#
+# The log gives the location of a secret, never its value.
+on:
+  repository_dispatch:
+    types: [security-alerts]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  alerts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The SECURITY_ALERTS_TOKEN secret is not set."
+            exit 1
+          fi
+
+          # Each open alert of one kind, one JSON object on each line.
+          alerts() {
+            page=1
+            while :; do
+              batch=$(gh api "repos/$REPO/$1/alerts?state=open&per_page=100&page=$page")
+              [ "$(jq length <<<"$batch")" -eq 0 ] && break
+              jq -c '.[]' <<<"$batch"
+              page=$((page + 1))
+            done
+          }
+
+          code=$(alerts code-scanning)
+          secret=$(alerts secret-scanning)
+          dependabot=$(alerts dependabot)
+
+          count() { [ -z "$1" ] && echo 0 || wc -l <<<"$1"; }
+          echo "Open alerts: code scanning $(count "$code"), secret scanning $(count "$secret"), Dependabot $(count "$dependabot")" |
+            tee -a "$GITHUB_STEP_SUMMARY"
+
+          # Code scanning: the rule, the location, the message, and the help
+          # of the rule, which only the request for one alert gives.
+          for n in $(jq -r '.number' <<<"$code"); do
+            gh api "repos/$REPO/code-scanning/alerts/$n" --jq '
+              "::group::code scanning \(.number) \(.rule.security_severity_level // .rule.severity) \(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)",
+              "Message: \(.most_recent_instance.message.text)",
+              "Rule: \(.rule.full_description // .rule.description)",
+              "Tool: \(.tool.name) \(.tool.version)",
+              "",
+              (.rule.help // ""),
+              "::endgroup::"'
+          done
+
+          # Secret scanning: the kind of secret and each location. The value
+          # stays out of the log.
+          for n in $(jq -r '.number' <<<"$secret"); do
+            jq -r --argjson n "$n" 'select(.number == $n) | "::group::secret scanning \(.number) \(.secret_type_display_name) validity=\(.validity // "unknown") created=\(.created_at)"' <<<"$secret"
+            gh api "repos/$REPO/secret-scanning/alerts/$n/locations?per_page=100" \
+              --jq '.[] | "\(.type) \(.details.path // .details.html_url // "") \(.details.start_line // "")"'
+            echo "::endgroup::"
+          done
+
+          # Dependabot: the advisory, the package, and the first fixed version.
+          jq -r '
+            "::group::dependabot \(.number) \(.security_advisory.severity) \(.security_advisory.ghsa_id) \(.dependency.package.name) \(.dependency.manifest_path)",
+            "Summary: \(.security_advisory.summary)",
+            "Vulnerable: \(.security_vulnerability.vulnerable_version_range)",
+            "Fixed in: \(.security_vulnerability.first_patched_version.identifier // "no fixed release")",
+            "Scope: \(.dependency.scope // "unknown")",
+            "::endgroup::"' <<<"$dependabot"
+        env:
+          GH_TOKEN: ${{ secrets.SECURITY_ALERTS_TOKEN }}
+          REPO: ${{ github.repository }}
