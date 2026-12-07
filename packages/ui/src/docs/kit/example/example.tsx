@@ -541,7 +541,10 @@ function InstanceBox({
 
 /**
  * The header line over the instance: the controls of the example at the start,
- * and Reset or Replay at the end. It shows only while it has a control or a
+ * and Reset or Replay at the end. On a phone, each control has a line of its
+ * own, so a long value of one control does not wrap the next for some values
+ * and not for others. On a wider screen, the controls fill the line, with the
+ * space between them. It shows only while it has a control or a
  * button to give, so a frame with neither has no empty line over the instance.
  *
  * Under reduced motion, the `motion-reduce` variant hides Replay, and the
@@ -576,7 +579,18 @@ function FrameHeader({
 				!controls && replay && 'motion-reduce:hidden',
 			)}
 		>
-			{controls}
+			{controls && (
+				<Flex
+					direction={{ initial: 'col', sm: 'row' }}
+					gap="sm"
+					align={{ initial: 'start', sm: 'center' }}
+					justify={{ sm: 'between' }}
+					wrap
+					className="grow"
+				>
+					{controls}
+				</Flex>
+			)}
 			{button && (
 				<div className={cn('ms-auto', replay && 'motion-reduce:hidden')}>
 					<RemountButton kind={remount} ref={remounter.ref} onRemount={remounter.remount} />
