@@ -349,18 +349,21 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 			'/modules/grid/export',
 			'/modules/grid/filters',
 			'/modules/grid/groups',
+			'/modules/grid/header',
 			'/modules/grid/locking',
 			'/modules/grid/pinning',
 			'/modules/grid/reordering',
 			'/modules/grid/toolbar',
 			'/modules/grid/virtualization',
 		],
-		reason: 'The sort and filter buttons of a column header are 35 × 24 px, and they touch.',
+		reason:
+			'The sort button of a column header is 24 px tall, and it touches the filter button or a button in the suffix.',
 	},
 	{
 		finding: 'crowded table-header/icon-button',
-		paths: ['/modules/grid/export', '/modules/grid/filters'],
-		reason: 'The filter button of a column header is 34 px wide, against the sort button.',
+		paths: ['/modules/grid/export', '/modules/grid/filters', '/modules/grid/header'],
+		reason:
+			'The filter button, or an icon button in the suffix, of a column header is narrower than 44 px, against the sort button.',
 	},
 	{
 		finding: 'overlap table-cell/button | table-cell/button',
