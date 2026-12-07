@@ -21,7 +21,7 @@
  * in one file, runs the tests, and restores the file. A test that fails then,
  * and passed on the change, kills the hunk. The kind of the first error line
  * sorts each kill: `crash` for a JavaScript error of the runtime, such as a
- * `TypeError` or a missing module, `timeout` for a test that ran out of time,
+ * `TypeError` or a module that is not there, `timeout` for a test that ran out of time,
  * and `assertion` for each other failure. A runtime error can come from a half
  * change that no longer fits the code around it, so it proves nothing. A hunk
  * with one crash is `crash`, also when other tests fail by an assertion. Only an `assertion` kill that fails again on a second run proves
@@ -282,7 +282,16 @@ export function vitestArgs(cmd) {
  */
 const UNIT_LIMIT = 540_000
 
+/** The most time that one call takes, under the same 600 s limit. */
+const CALL_LIMIT = 570_000
+
 let unitEnd = Number.POSITIVE_INFINITY
+
+/** Whether the limit of the call, not of the unit, sets `unitEnd`. */
+let callCapped = false
+
+/** Stops a unit that the limit of the call cuts short, so that the next call runs it again. */
+class Interrupt extends Error {}
 
 function vitest(state, pkg, files, mode, label) {
 	const out = join(state.out, 'runs', `${label}.json`)
@@ -293,12 +302,15 @@ function vitest(state, pkg, files, mode, label) {
 
 	const cli =
 		mode === 'related'
-			? ['exec', 'vitest', 'related', '--run', '--passWithNoTests', ...files]
-			: ['exec', 'vitest', 'run', '--passWithNoTests', ...files]
+			? ['related', '--run', '--passWithNoTests', ...files]
+			: ['run', '--passWithNoTests', ...files]
 
 	const started = Date.now()
 
-	spawnSync('pnpm', [...cli, ...pkg.args, '--reporter=json', `--outputFile=${out}`], {
+	// The bin of the package, not `pnpm exec`: a timeout then stops vitest itself.
+	const bin = join(pkg.dir, 'node_modules', '.bin', 'vitest')
+
+	const result = spawnSync(bin, [...cli, ...pkg.args, '--reporter=json', `--outputFile=${out}`], {
 		cwd: pkg.dir,
 		env: { ...process.env, ...pkg.env, FORCE_COLOR: '0' },
 		stdio: ['ignore', log, log],
@@ -306,6 +318,8 @@ function vitest(state, pkg, files, mode, label) {
 	})
 
 	const seconds = (Date.now() - started) / 1000
+
+	if (result.error?.code === 'ETIMEDOUT' && callCapped) throw new Interrupt()
 
 	if (!existsSync(out)) return { seconds, tests: null }
 
@@ -536,11 +550,9 @@ function secondRun(state, h, b, second) {
 		tests = runHunk(state, h, again, `${h.id}-again`)
 	}
 
-	if (!tests) {
-		Object.assign(h, { result: 'n/a', note: `${NO_REPORT} (runs/${h.id}-again*.log)` })
-	} else {
-		Object.assign(h, hunkResult(h.found, tests, b.files.length + (b.browser?.files.length ?? 0)))
-	}
+	Object.assign(h, hunkResult(h.found, tests, b.files.length + (b.browser?.files.length ?? 0)))
+
+	if (h.result === 'n/a') h.note = `${h.note} (runs/${h.id}-again*.log)`
 
 	delete h.found
 }
@@ -554,7 +566,8 @@ function secondRun(state, h, b, second) {
  * failure in another test, so no assertion of that run proves the hunk.
  *
  * @param {{ key: string, cls: string, line: string }[]} found - The kills of the first run.
- * @param {Map<string, { status: string }>} second - The tests of the second run.
+ * @param {Map<string, { status: string }> | null} second - The tests of the second
+ *   run, or `null` when it wrote no report.
  * @param {number} fileCount - The count of test files that ran.
  * @returns {{ result: string, tests: string[], note: string }}
  */
@@ -565,7 +578,11 @@ export function hunkResult(found, second, fileCount) {
 
 	const timeouts = found.filter((k) => k.cls === 'timeout')
 
-	const proven = asserts.filter((k) => second.get(k.key)?.status === 'failed')
+	if (!second && crashes.length === 0 && asserts.length > 0) {
+		return { result: 'n/a', tests: asserts.map((k) => k.key), note: NO_REPORT }
+	}
+
+	const proven = asserts.filter((k) => second?.get(k.key)?.status === 'failed')
 
 	const flaky = asserts.filter((k) => !proven.includes(k))
 
@@ -727,7 +744,9 @@ function main() {
 
 			units++
 
-			unitEnd = Date.now() + UNIT_LIMIT
+			unitEnd = Math.min(Date.now() + UNIT_LIMIT, started + CALL_LIMIT)
+
+			callCapped = unitEnd < Date.now() + UNIT_LIMIT
 
 			if (!known) {
 				state.baselines[h.path] = baseline(state, h.path)
@@ -750,6 +769,9 @@ function main() {
 	} catch (error) {
 		restorePending(state)
 		save(state)
+
+		if (error instanceof Interrupt) more(state)
+
 		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
 		process.exit(1)
 	}

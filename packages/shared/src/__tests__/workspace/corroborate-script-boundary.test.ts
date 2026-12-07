@@ -15,7 +15,7 @@ type Script = {
 	failureClass: (message: string) => string
 	hunkResult: (
 		found: { key: string; cls: string; line: string }[],
-		second: Map<string, { status: string }>,
+		second: Map<string, { status: string }> | null,
 		fileCount: number,
 	) => { result: string; tests: string[]; note: string }
 	readReport: (
@@ -157,6 +157,12 @@ describe('corroborate prove.mjs', () => {
 			tests: [],
 			note: '3 test files ran',
 		})
+	})
+
+	it('gives n/a, not flaky, when the second run wrote no report', () => {
+		const one = { key: 'a > one', cls: 'assertion', line: 'AssertionError: x' }
+
+		expect(script.hunkResult([one], null, 3)).toMatchObject({ result: 'n/a', tests: ['a > one'] })
 	})
 
 	it('gives a crash when one test crashes, also beside assertion failures', () => {

@@ -54,8 +54,8 @@ When the caller gives none, make one with `mktemp -d`.
 3.2 While the exit code is 3, run the same command again.
 When a call ends with no exit code, such as at the Bash timeout, also run the same command again.
 Do not change an option between calls.
-When the first call plans more than 30 code hunks, run `--cleanup`, and return the plan line.
-Each call ends at least one hunk, so 30 hunks fit your turns.
+When the first call plans more than 15 code hunks, run `--cleanup`, and return the plan line.
+A slow call ends only one unit, and a hunk takes up to two units, so 15 hunks fit your turns.
 The caller then gives narrower paths.
 
 3.3 When the exit code is 1, run the command with `--cleanup`, and return the error with the table that `--cleanup` prints.
