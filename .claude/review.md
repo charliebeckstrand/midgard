@@ -80,7 +80,7 @@ A part with two or more items puts each item on its own line, in a nested list:
 - Fixed:
   - <finding> in `<file>`. Reach: <places searched, or an area for a wider look>.
   - <finding> in `<file>`. Reach: <places searched>.
-- Rejected: None
+- Rejected: <finding>, because <reason>.
 - Look again: None
 - Not verified: <check>, because <reason>.
 ```
@@ -106,7 +106,9 @@ It does not report that it did not run one, because the CI of the pull request r
 It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 The layout of the section, such as its labels, its list form, and its order, is not a finding.
-A missing section, a missing part, a Fixed item with no reach, and an item that is not true are findings.
+A missing section and a missing part are findings.
+An item that is not true is a finding.
+An item that does not give what the table of §3.1 asks is a finding, such as a Fixed item with no reach.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
