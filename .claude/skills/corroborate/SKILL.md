@@ -35,6 +35,9 @@ When the plan has more hunks than you can wait for, end it with `--cleanup`, and
 1.3 Exit code 3 means that hunks stay.
 Run the same command again, with the same `--out`, until the exit code is 0 or 1.
 The script keeps its plan in `<out>/state.json`, so each call continues the last one.
+The first call only makes the plan.
+Each later call runs one or more units of work, and one unit stops after 540 s, so a call ends before the Bash timeout.
+When a call ends with no exit code all the same, run the same command again: it puts back the file of the stopped unit first.
 
 1.4 Exit code 1 means an error, and the message names it.
 The script restores the file of the hunk before it exits.
@@ -61,7 +64,7 @@ To prove one edit of a branch with many commits, give the commit before the edit
 
 | Class | First line | Proof |
 | --- | --- | --- |
-| `crash` | A `ReferenceError`, `SyntaxError`, `TypeError`, or `RangeError`, a missing export or module, or a file that does not load. | No. A half change that no longer fits the code around it can give such an error. |
+| `crash` | A `ReferenceError`, `SyntaxError`, `TypeError`, or `RangeError`, an export or a module that is not there, or a file that does not load. | No. A half change that no longer fits the code around it can give such an error. |
 | `timeout` | `Test timed out` or `Hook timed out`. | No. |
 | `assertion` | Each other failure, such as a failed `expect` or a query that finds no element. | Yes, when the test fails again on a second run. |
 
@@ -75,7 +78,7 @@ To prove one edit of a branch with many commits, give the commit before the edit
 | `flaky` | An assertion failed one time, and passed on the second run. |
 | `survived` | No test fails without the hunk. |
 | `skipped` | A `comment` or `doc` hunk. |
-| `n/a` | The file has no related test, or a run wrote no report. The note gives the reason. |
+| `n/a` | The file has no related test, or a run wrote no report or passed the limit of one unit. The note gives the reason. |
 
 The script prints the table, at most 40 lines, and writes `<out>/hunks.tsv` with each row and each test.
 `<out>/runs/` holds the JSON report and the log of each run.

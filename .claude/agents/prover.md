@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a session must prove that a change has a test that fails without it (`workflow` §1.1), answer a test-gap finding, or run the tests "without the fix". The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path.
 
-  DO NOT USE FOR: a judgment if a surviving hunk needs a test, a new test, a timed measure, or a flake count. The caller judges and writes tests, and `bencher` measures.
+  DO NOT USE FOR: a judgment if a hunk that no test kills needs a test, a new test, a timed measure, or a flake count. The caller judges and writes tests, and `bencher` measures.
 model: sonnet
 effort: medium
 maxTurns: 40
@@ -52,6 +52,7 @@ When the caller gives none, make one with `mktemp -d`.
 3.1 Run the command of `corroborate` §1.1 from the root of the repository, with a Bash timeout of 600000 ms.
 
 3.2 While the exit code is 3, run the same command again.
+When a call ends with no exit code, such as at the Bash timeout, also run the same command again.
 Do not change an option between calls.
 When the first call plans more than 30 code hunks, run `--cleanup`, and return the plan line.
 Each call ends at least one hunk, so 30 hunks fit your turns.

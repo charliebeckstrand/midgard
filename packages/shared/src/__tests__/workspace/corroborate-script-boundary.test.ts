@@ -18,6 +18,10 @@ type Script = {
 		second: Map<string, { status: string }>,
 		fileCount: number,
 	) => { result: string; tests: string[]; note: string }
+	readReport: (
+		report: unknown,
+		pkgDir: string,
+	) => Map<string, { status: string; message: string; cls: string | null }>
 	vitestArgs: (cmd: string) => { env: Record<string, string>; args: string[] }
 	kills: (
 		base: Map<string, { status: string }>,
@@ -145,7 +149,9 @@ describe('corroborate prove.mjs', () => {
 			tests: ['a > one'],
 			note: 'also flaky',
 		})
+
 		expect(script.hunkResult([two], second, 3).result).toBe('flaky')
+
 		expect(script.hunkResult([], new Map(), 3)).toEqual({
 			result: 'survived',
 			tests: [],
@@ -165,6 +171,36 @@ describe('corroborate prove.mjs', () => {
 			tests: ['b > three'],
 			note: 'ReferenceError: x is not defined; also 1 assertion failures, not a proof',
 		})
+	})
+
+	it('reads a file that does not load as a crash', () => {
+		const report = {
+			testResults: [
+				{
+					name: '/pkg/src/a.test.ts',
+					status: 'failed',
+					message: 'Error: Failed to load url ./b',
+					assertionResults: [],
+				},
+				{
+					name: '/pkg/src/c.test.ts',
+					status: 'failed',
+					message: '',
+					assertionResults: [
+						{ fullName: 'c one', status: 'failed', failureMessages: ['AssertionError: x'] },
+						{ fullName: 'c two', status: 'passed', failureMessages: [] },
+					],
+				},
+			],
+		}
+
+		const tests = script.readReport(report, '/pkg')
+
+		expect([...tests].map(([key, t]) => [key, t.status, t.cls])).toEqual([
+			['src/a.test.ts > (load)', 'failed', 'crash'],
+			['src/c.test.ts > c one', 'failed', 'assertion'],
+			['src/c.test.ts > c two', 'passed', null],
+		])
 	})
 
 	it('takes the environment and the projects from a test script', () => {

@@ -8,10 +8,12 @@
  *     [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <seconds>]
  *   node .claude/skills/corroborate/scripts/prove.mjs --out <dir> --cleanup
  *
- * The first call writes the plan to `<out>/state.json`. A later call with the
- * same `--out` continues the plan, and the other options have no effect.
- * Each call stops before it passes the budget (480 s when you give none),
- * and exits with code 3 while work stays. Exit code 0 means that the plan is
+ * The first call writes the plan to `<out>/state.json`, and ends. A later call
+ * with the same `--out` continues the plan, and the other options have no
+ * effect. A call does units of work: one baseline, one run of a hunk, or one
+ * second run, each at most `UNIT_LIMIT`. It starts no unit that can pass the
+ * budget (480 s when you give none) after the first, and it exits with code 3
+ * while work stays. Exit code 0 means that the plan is
  * done, and the call prints the table. Exit code 1 means an error. The script
  * restores each file before it exits, also on an error.
  *
@@ -26,7 +28,7 @@
  * the hunk. A hunk of comments or of Markdown is `skipped`.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -273,8 +275,19 @@ export function vitestArgs(cmd) {
 	return { env, args }
 }
 
+/**
+ * The most time that one unit of work takes: a baseline, a run of a hunk, or
+ * a second run. It stays under the 600 s limit of a Bash call of an agent, so
+ * that no limit stops the script while a file holds the base lines.
+ */
+const UNIT_LIMIT = 540_000
+
+let unitEnd = Number.POSITIVE_INFINITY
+
 function vitest(state, pkg, files, mode, label) {
 	const out = join(state.out, 'runs', `${label}.json`)
+
+	rmSync(out, { force: true })
 
 	const log = openSync(join(state.out, 'runs', `${label}.log`), 'w')
 
@@ -289,7 +302,7 @@ function vitest(state, pkg, files, mode, label) {
 		cwd: pkg.dir,
 		env: { ...process.env, ...pkg.env, FORCE_COLOR: '0' },
 		stdio: ['ignore', log, log],
-		timeout: 900_000,
+		timeout: Math.max(1000, unitEnd - Date.now()),
 	})
 
 	const seconds = (Date.now() - started) / 1000
@@ -489,35 +502,47 @@ function runHunk(state, h, runs, label) {
 	return all
 }
 
-/** Runs one hunk, runs each assertion kill again, and writes the result. */
-function judge(state, h, b) {
-	const baseTests = new Map(b.failed.map((k) => [k, { status: 'failed' }]))
+const NO_REPORT = 'a run wrote no report, or passed the limit of one unit (UNIT_LIMIT); narrow the paths'
 
+/** Runs one hunk with the hunk undone, and keeps its kills for the second run. */
+function firstRun(state, h, b) {
 	const first = runHunk(state, h, suites(b), h.id)
 
 	if (!first) {
-		h.result = 'n/a'
-		h.note = `a run wrote no report (runs/${h.id}*.log)`
+		Object.assign(h, { result: 'n/a', note: `${NO_REPORT} (runs/${h.id}*.log)` })
 		return
 	}
 
-	const found = kills(baseTests, first)
+	h.found = kills(new Map(b.failed.map((k) => [k, { status: 'failed' }])), first)
 
-	const asserts = found.filter((k) => k.cls === 'assertion')
+	const asserts = h.found.filter((k) => k.cls === 'assertion')
 
-	let second = new Map()
+	if (asserts.length === 0 || h.found.some((k) => k.cls === 'crash')) secondRun(state, h, b, new Map())
+}
 
-	if (asserts.length > 0 && !found.some((k) => k.cls === 'crash')) {
-		const failing = new Set(asserts.map((k) => k.key.split(' > ')[0]))
+/** Runs each assertion kill of a hunk again, and writes the result. */
+function secondRun(state, h, b, second) {
+	let tests = second
+
+	if (!tests) {
+		const failing = new Set(
+			h.found.filter((k) => k.cls === 'assertion').map((k) => k.key.split(' > ')[0]),
+		)
 
 		const again = suites(b)
 			.map((run) => ({ ...run, files: run.files.filter((f) => failing.has(f)) }))
 			.filter((run) => run.files.length > 0)
 
-		second = runHunk(state, h, again, `${h.id}-again`) ?? new Map()
+		tests = runHunk(state, h, again, `${h.id}-again`)
 	}
 
-	Object.assign(h, hunkResult(found, second, b.files.length + (b.browser?.files.length ?? 0)))
+	if (!tests) {
+		Object.assign(h, { result: 'n/a', note: `${NO_REPORT} (runs/${h.id}-again*.log)` })
+	} else {
+		Object.assign(h, hunkResult(h.found, tests, b.files.length + (b.browser?.files.length ?? 0)))
+	}
+
+	delete h.found
 }
 
 /**
@@ -631,6 +656,17 @@ function table(state) {
 	].join('\n')
 }
 
+/** Ends a call that leaves work for the next call. */
+function more(state) {
+	const code = state.hunks.filter((x) => x.kind === 'code').length
+
+	const left = state.hunks.filter((x) => !x.result).length
+
+	console.log(`more: ${left} of ${code} code hunks left. Run the same command again.`)
+
+	process.exit(3)
+}
+
 function main() {
 	const args = parseArgs(process.argv.slice(2))
 
@@ -649,7 +685,14 @@ function main() {
 	let state
 
 	try {
-		state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : plan(args)
+		if (!existsSync(statePath)) {
+			// The plan can take the time of an install, so the first call ends after it.
+			state = plan(args)
+
+			if (state.hunks.some((h) => !h.result)) more(state)
+		} else {
+			state = JSON.parse(readFileSync(statePath, 'utf8'))
+		}
 	} catch (error) {
 		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
 		process.exit(1)
@@ -670,32 +713,36 @@ function main() {
 	let units = 0
 
 	try {
-		for (const h of state.hunks) {
-			if (h.result) continue
+		for (;;) {
+			const h = state.hunks.find((x) => !x.result)
+
+			if (!h) break
 
 			const known = state.baselines[h.path]
 
-			const estimate = (known?.seconds ?? 120) * 1000 * (known ? 2 : 3)
-
-			if (units > 0 && Date.now() - started + estimate > budget) {
+			if (units > 0 && Date.now() - started + (known?.seconds ?? 120) * 1000 > budget) {
 				save(state)
-				const left = state.hunks.filter((x) => !x.result).length
-
-				console.log(`more: ${left} of ${state.hunks.filter((x) => x.kind === 'code').length} code hunks left. Run the same command again.`)
-				process.exit(3)
+				more(state)
 			}
 
 			units++
 
-			if (!known) state.baselines[h.path] = baseline(state, h.path)
+			unitEnd = Date.now() + UNIT_LIMIT
 
-			const b = state.baselines[h.path]
+			if (!known) {
+				state.baselines[h.path] = baseline(state, h.path)
 
-			if (b.error) {
-				h.result = 'n/a'
-				h.note = b.error
+				const b = state.baselines[h.path]
+
+				if (b.error) {
+					for (const x of state.hunks) {
+						if (x.path === h.path && !x.result) Object.assign(x, { result: 'n/a', note: b.error })
+					}
+				}
+			} else if (!h.found) {
+				firstRun(state, h, known)
 			} else {
-				judge(state, h, b)
+				secondRun(state, h, known, null)
 			}
 
 			save(state)
