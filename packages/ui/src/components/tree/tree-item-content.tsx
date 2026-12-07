@@ -46,7 +46,8 @@ type TreeItemContentProps = Pick<
  * optional check box, optional `icon`, `label`, and `prefix`/`suffix` slots.
  * On a leaf, the `prefix` takes the empty chevron column. The chevron column
  * hangs before the box of the row, so the hover wash, the ring, and the `Mark`
- * start at the icon or the label.
+ * start at the content after it: the check box, the prefix of a branch, the
+ * icon, or the label.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and
@@ -189,23 +190,26 @@ export function TreeItemContent({
 		>
 			{current && <Mark className={slots.item.mark} />}
 			<span {...markLabel} data-slot="tree-item-body" className={slots.item.body}>
-				{/* The column turns, not the icon: the transition of the recipe is on the column. */}
-				{hasChildren || !hasPrefix ? (
-					<span
-						data-open={dataAttr(open)}
-						data-still={dataAttr(!animate)}
-						className={slots.chevron}
-						aria-hidden="true"
-					>
-						{hasChildren && <Icon icon={ChevronRight} />}
-					</span>
-				) : (
-					// A leaf has no chevron, so its prefix takes the chevron column. The icon
-					// then stays in line with the icons of the other rows of its level.
-					<span data-slot="tree-item-prefix" className={slots.affix.lead}>
-						{prefix}
-					</span>
-				)}
+				{/* The column hangs before the box of the row, so the fill starts at the content after it. */}
+				<span className={slots.hang}>
+					{/* The column turns, not the icon: the transition of the recipe is on the column. */}
+					{hasChildren || !hasPrefix ? (
+						<span
+							data-open={dataAttr(open)}
+							data-still={dataAttr(!animate)}
+							className={slots.chevron}
+							aria-hidden="true"
+						>
+							{hasChildren && <Icon icon={ChevronRight} />}
+						</span>
+					) : (
+						// A leaf has no chevron, so its prefix takes the chevron column. The icon
+						// then stays in line with the icons of the other rows of its level.
+						<span data-slot="tree-item-prefix" className={slots.affix.lead}>
+							{prefix}
+						</span>
+					)}
+				</span>
 				{checkable && <TreeItemCheck checked={checked} slots={slots.check} />}
 				{hasChildren && hasPrefix && (
 					<span data-slot="tree-item-prefix" className={slots.affix.base}>

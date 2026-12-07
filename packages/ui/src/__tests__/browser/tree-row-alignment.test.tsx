@@ -26,7 +26,7 @@ describe('Tree row alignment (real browser)', () => {
 			screen
 				.getByText(name)
 				.closest('[role="treeitem"]')
-				?.querySelector('[data-slot="tree-item-body"] > :first-child'),
+				?.querySelector('[data-slot="tree-item-body"] > :first-child > :first-child'),
 			`${name} chevron`,
 		).getBoundingClientRect()
 
@@ -76,6 +76,17 @@ describe('Tree row alignment (real browser)', () => {
 			expect(chevronBox(name).right).toBeLessThanOrEqual(box.left)
 
 			expect(labelStart(name)).toBe(box.left + padding)
+
+			// The space before the box is still the row: a press at the top of the
+			// chevron column and a press in the gap after it land in the row.
+			const chevron = chevronBox(name)
+
+			for (const [x, y] of [
+				[chevron.left + 1, box.top + 1],
+				[box.left - 1, box.top + box.height / 2],
+			] as const) {
+				expect(document.elementFromPoint(x, y)?.closest('[role="treeitem"]')).toBe(row)
+			}
 		}
 	})
 

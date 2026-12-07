@@ -36,6 +36,13 @@ export const nest = {
 	 */
 	hung: '-ms-[calc(var(--nest-mark)+var(--nest-gap))]',
 	/**
+	 * A box of one level before a row that hangs its column (`hang`), at the
+	 * full height of the row. It is the `::before` of the row, so a press in the
+	 * space of the column lands in the row.
+	 */
+	reach:
+		'before:absolute before:inset-y-0 before:end-full before:w-[calc(var(--nest-mark)+var(--nest-gap))]',
+	/**
 	 * The start padding of a flat row at the level `--nest-depth`, which the
 	 * row sets in its style. A windowed tree has no nested groups, so each row
 	 * pads to its level.

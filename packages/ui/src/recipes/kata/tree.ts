@@ -63,27 +63,25 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 
 /**
  * The chevron column. Its width is the mark of `narabi.nest`, the icon size of
- * the step. It hangs before the box of its row (`narabi.nest.hung`), so the
- * fill of the row starts at the content after it. The column carries
- * `data-open` and turns (`hannou.turn`). In a tree with `animate` off, it
- * carries `data-still` and turns at once.
+ * the step. The column carries `data-open` and turns (`hannou.turn`). In a
+ * tree with `animate` off, it carries `data-still` and turns at once.
  */
-const chevron = [
-	nest.mark,
-	nest.hung,
-	flex.row,
-	'justify-center',
-	...turn,
-	'data-still:transition-none',
-]
+const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
+
+/**
+ * The box that holds the chevron column, or the prefix of a leaf, before the
+ * box of its row (`narabi.nest.hung`). The fill of the row then starts at the
+ * content after the column.
+ */
+const hang = [nest.hung, flex.row, 'flex-none']
 
 /**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
- * so the prefix goes there, and hangs before the box of the row as the chevron
- * does. The column is at least the width of the mark (`narabi.nest.lead`), so
- * a prefix wider than the mark moves the icon and does not cover it.
+ * so the prefix goes there. The column is at least the width of the mark
+ * (`narabi.nest.lead`), so a prefix wider than the mark moves the icon and
+ * does not cover it.
  */
-const lead = [nest.lead, nest.hung, flex.row, 'justify-center']
+const lead = [nest.lead, flex.row, 'justify-center']
 
 export const k = defineKata(
 	{
@@ -103,7 +101,7 @@ export const k = defineKata(
 			// at its top (`group`). The space then opens and closes with the height
 			// of the group, and no row moves while the group moves.
 			//
-			// On a coarse pointer, each row has the floor (`row`), so a trim does not
+			// On a coarse pointer, each row has the floor (`box`), so a trim does not
 			// make the tree flush. It only moves the content of the row off the
 			// middle of the row. So the trims apply only when the pointer is not
 			// coarse, and the pitch of the rows is the floor.
@@ -133,11 +131,13 @@ export const k = defineKata(
 							// of the row and under the content of the row. Its item goes under the
 							// other items while the mark travels (`item`).
 							'relative isolate',
-							// The chevron column hangs before the box (`chevron`), so the fill, the
-							// hover wash, and the ring start at the icon or the label. The labels
-							// keep their place, and each row of a level starts at the same edge.
+							// The chevron column hangs before the box (`hang`), so the fill, the
+							// hover wash, and the ring start at the content after the column. The
+							// labels keep their place, and each row of a level starts at the same edge.
 							...box,
 							nest.hang,
+							// The space of the hung column stays a hit area of the row.
+							nest.reach,
 							...disabled.base,
 							rounded.lg,
 							// The ring paints over the content, so the `Mark` of the row does not hide it.
@@ -180,6 +180,7 @@ export const k = defineKata(
 				},
 			},
 			chevron,
+			hang,
 			check: {
 				base: check,
 				slots: {
