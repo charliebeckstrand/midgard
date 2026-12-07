@@ -32,22 +32,44 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * washes at the 5% `hannou.tint` value, an interactive variant that
  * out-cascades the non-interactive 2.5% `striped` wash on the hovered row.
  *
+ * Each wash sets the color of the row in `--row-wash`, and {@link wash} paints
+ * it on the cells of the row.
+ *
  * Tailwind scans whole class literals. The `odd` and `even` `striped` rows
  * therefore cannot be built from each other. Keep them in step by hand.
  */
 const projection = {
 	striped: {
 		odd: [
-			'[&>tbody>tr:nth-child(odd)]:bg-zinc-950/2.5',
-			'dark:[&>tbody>tr:nth-child(odd)]:bg-white/2.5',
+			'[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr:nth-child(odd)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 		even: [
-			'[&>tbody>tr:nth-child(even)]:bg-zinc-950/2.5',
-			'dark:[&>tbody>tr:nth-child(even)]:bg-white/2.5',
+			'[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
+			'dark:[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-white)_2.5%,transparent)]',
 		],
 	},
-	hover: ['[&>tbody>tr]:hover:bg-zinc-950/5', 'dark:[&>tbody>tr]:hover:bg-white/5'],
+	hover: [
+		'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
+		'dark:[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_5%,transparent)]',
+	],
 } as const
+
+/**
+ * The paint of the row wash. Each body cell paints `--row-wash` as a
+ * background image, and the row paints no background. A cell that paints an
+ * opaque fill, such as a frozen column of Grid, thus shows the wash over its
+ * fill. On a glass surface, a frozen cell paints no fill, so where a cell
+ * scrolls under it, the washes of both cells show. A row with no wash leaves
+ * `--row-wash` unset, so the image is not valid and the cell paints none.
+ *
+ * The `<table>` sets `--row-wash` to `initial`. Thus a table in a cell does not
+ * take the wash of the row around it.
+ */
+const wash = [
+	'[--row-wash:initial]',
+	'[&>tbody>tr>*]:bg-[image:linear-gradient(var(--row-wash),var(--row-wash))]',
+]
 
 /**
  * The cell rules of `outline`. Each line paints once, at one weight and one
@@ -137,7 +159,7 @@ const gridline = {
 } as const
 
 export const k = defineKata({
-	base: ['w-full text-start', '[--table-rule:0px]', size.md],
+	base: ['w-full text-start', '[--table-rule:0px]', ...wash, size.md],
 	// `true` selects the default weight, and a name selects another weight.
 	outline: {
 		true: [...rule, ...gridline.default],

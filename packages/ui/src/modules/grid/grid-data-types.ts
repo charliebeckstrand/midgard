@@ -826,11 +826,12 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 */
 	striped?: TableVariants['striped']
 	/**
-	 * Washes the body row under the pointer with the hover tint. A grid with a
-	 * row or cell click handler ({@link GridDataProps.onRowClick},
-	 * {@link GridDataProps.onCellClick}, or a double-click one) shows the wash
-	 * with no `hover`, so its rows read as actionable. No row shows the wash
-	 * while a column drag-resize is in progress.
+	 * Washes the body row under the pointer with the hover tint, its pinned
+	 * cells included. A grid with a row or cell click handler
+	 * ({@link GridDataProps.onRowClick}, {@link GridDataProps.onCellClick}, or
+	 * a double-click one) shows the wash with no `hover`, so its rows read as
+	 * actionable. No row shows the wash while a column drag-resize is in
+	 * progress.
 	 * @defaultValue false
 	 * @media hover
 	 */

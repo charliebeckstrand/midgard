@@ -103,7 +103,7 @@ describe('TableBody', () => {
 		// The table element carries the stripe selector; the static tbody
 		// stays bare.
 		expect(container.querySelector('table')?.className).toContain(
-			'[&>tbody>tr:nth-child(even)]:bg-zinc-950/2.5',
+			'[&>tbody>tr:nth-child(even)]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]',
 		)
 
 		expect(bySlot(container, 'table-body')?.className).not.toContain('even:')
@@ -117,7 +117,9 @@ describe('TableBody', () => {
 
 		const table = container.querySelector('table')
 
-		expect(table?.className).toContain(`[&>tbody>tr:nth-child(${striped})]:bg-zinc-950/2.5`)
+		expect(table?.className).toContain(
+			`[&>tbody>tr:nth-child(${striped})]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]`,
+		)
 
 		expect(table?.className).not.toContain(`nth-child(${other})`)
 	})
@@ -127,7 +129,7 @@ describe('TableBody', () => {
 
 		// The hover selector rides the table element; the static tbody stays bare.
 		expect(container.querySelector('table')?.className).toContain(
-			'[&>tbody>tr]:hover:bg-zinc-950/5',
+			'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
 		)
 
 		expect(bySlot(container, 'table-body')?.className).not.toContain('hover:')
@@ -136,7 +138,7 @@ describe('TableBody', () => {
 	it('omits the hover projection when hover is unset', () => {
 		const { container } = renderUI(<Table>{body}</Table>)
 
-		expect(container.querySelector('table')?.className).not.toContain('hover:bg-zinc-950/5')
+		expect(container.querySelector('table')?.className).not.toContain('hover:[--row-wash')
 	})
 
 	it('applies a custom className on TableBody', () => {

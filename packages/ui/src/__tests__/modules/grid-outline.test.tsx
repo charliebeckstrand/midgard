@@ -78,8 +78,12 @@ describe('Grid outline', () => {
 
 		const table = screen.getByRole('table')
 
-		expect(table).toHaveClass(`[&>tbody>tr:nth-child(${on})]:bg-zinc-950/2.5`)
+		expect(table).toHaveClass(
+			`[&>tbody>tr:nth-child(${on})]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]`,
+		)
 
-		expect(table).not.toHaveClass(`[&>tbody>tr:nth-child(${off})]:bg-zinc-950/2.5`)
+		expect(table).not.toHaveClass(
+			`[&>tbody>tr:nth-child(${off})]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_2.5%,transparent)]`,
+		)
 	})
 })
