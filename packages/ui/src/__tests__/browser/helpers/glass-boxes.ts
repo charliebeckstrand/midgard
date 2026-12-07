@@ -17,16 +17,44 @@ const surfaces = {
 export const glassSurfaces = Object.keys(surfaces) as (keyof typeof surfaces)[]
 
 /**
- * Renders a box with the classes of the glass surface `name`, and returns its
- * computed fill. The box goes before the function returns.
+ * Renders a box with the classes of the glass surface `name`, and a child that
+ * paints the `--surface-fill` of the box, as a sticky Grid cell does. Returns
+ * the computed fill of each. The box goes before the function returns.
  *
  * @param name - The glass surface.
- * @returns The computed `background-color` of the box.
+ * @returns The computed `background-color` of the box and of the child.
  */
-export function glassFill(name: keyof typeof surfaces): string {
+export function glassFill(name: keyof typeof surfaces): { box: string; child: string } {
 	const box = document.createElement('div')
 
 	box.className = classNames([surfaces[name]]).join(' ')
+
+	const child = document.createElement('div')
+
+	child.style.backgroundColor = 'var(--surface-fill)'
+
+	box.append(child)
+
+	document.body.append(box)
+
+	const fill = {
+		box: getComputedStyle(box).backgroundColor,
+		child: getComputedStyle(child).backgroundColor,
+	}
+
+	box.remove()
+
+	return fill
+}
+
+/**
+ * The computed fill of `bg.surface`, the opaque surface fill of the mode. The
+ * box goes before the function returns.
+ */
+export function surfaceFill(): string {
+	const box = document.createElement('div')
+
+	box.className = classNames([omote.bg.surface]).join(' ')
 
 	document.body.append(box)
 

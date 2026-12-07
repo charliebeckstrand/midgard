@@ -50,7 +50,9 @@ const resizeMetrics = [dan.space.resize.end]
  *
  * A glass surface (`omote.glass`) sets the fill to `transparent`. No opaque
  * color matches the glass, so the sticky cells paint no fill there, and a row
- * that scrolls under them shows through.
+ * that scrolls under them shows through. Under forced colors, or when the
+ * reader asks for less transparency, the glass sets an opaque fill, and the
+ * sticky cells paint it.
  */
 const hostSurface = mode(
 	'bg-(--surface-fill,var(--color-white))',

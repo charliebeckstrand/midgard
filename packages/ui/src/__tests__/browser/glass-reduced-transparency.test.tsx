@@ -1,28 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
-import { glassFill, glassSurfaces } from './helpers/glass-boxes'
+import { glassFill, glassSurfaces, surfaceFill } from './helpers/glass-boxes'
 import { holdRootClass } from './helpers/root-state'
-
-/** The opaque surface fill of each mode (`omote.bg.surface`), as a computed color. */
-function surfaceFill(): string {
-	const box = document.createElement('div')
-
-	box.className = 'bg-white dark:bg-zinc-900'
-
-	document.body.append(box)
-
-	const fill = getComputedStyle(box).backgroundColor
-
-	box.remove()
-
-	return fill
-}
 
 const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 
 /**
  * A glass surface has no fill, and when the reader asks for less transparency,
- * it paints the opaque surface fill of its mode. The forced half is
+ * it paints the opaque surface fill of its mode. A child that paints the
+ * `--surface-fill` of the glass, as a sticky Grid cell does, paints the same
+ * fill. The forced half is
  * `browser/forced/glass-fill.test.tsx`.
  */
 describe('glass and prefers-reduced-transparency (real browser)', () => {
@@ -32,7 +19,7 @@ describe('glass and prefers-reduced-transparency (real browser)', () => {
 
 			if (mode === 'dark') holdRootClass('dark')
 
-			expect(glassFill(name)).toBe(TRANSPARENT)
+			expect(glassFill(name)).toEqual({ box: TRANSPARENT, child: TRANSPARENT })
 		})
 
 		describe('when the reader asks for less transparency', () => {
@@ -50,11 +37,11 @@ describe('glass and prefers-reduced-transparency (real browser)', () => {
 
 				if (mode === 'dark') holdRootClass('dark')
 
-				const fill = glassFill(name)
+				const surface = surfaceFill()
 
-				expect(fill).not.toBe(TRANSPARENT)
+				expect(surface).not.toBe(TRANSPARENT)
 
-				expect(fill).toBe(surfaceFill())
+				expect(glassFill(name)).toEqual({ box: surface, child: surface })
 			})
 		})
 	})
