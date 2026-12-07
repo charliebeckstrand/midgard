@@ -4,12 +4,19 @@ import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { makePointerEvent } from '../helpers'
 
-/** A panel that measures `height` px on each axis. jsdom lays nothing out. */
+/**
+ * A panel that measures `height` px on each axis, or the size that the gesture
+ * wrote on it, as a browser lays it out. jsdom lays nothing out.
+ */
 function makePanel(height = 300): HTMLDivElement {
 	const panel = document.createElement('div')
 
 	Object.defineProperty(panel, 'getBoundingClientRect', {
-		value: () => DOMRect.fromRect({ width: height, height }),
+		value: () => {
+			const size = Number.parseFloat(panel.style.height || panel.style.width) || height
+
+			return DOMRect.fromRect({ width: size, height: size })
+		},
 	})
 
 	return panel

@@ -400,8 +400,6 @@ export function usePanelResize({
 	useEffect(() => {
 		if (panel === null) return
 
-		measure()
-
 		const observer = new ResizeObserver(() => measure())
 
 		observer.observe(panel)
@@ -421,6 +419,15 @@ export function usePanelResize({
 			window.removeEventListener('resize', onResize)
 		}
 	}, [panel])
+
+	// The bounds can also change while the box stays the same. A density step
+	// makes the chrome of the panel taller, so the floor rises, but a panel of a
+	// fixed size keeps its box. Such a change comes from the props of the owner.
+	// Thus the share is measured after each render of the owner too, and this
+	// also gives the first measure when the panel arrives.
+	useEffect(() => {
+		measure()
+	})
 
 	// A gesture still in flight when the panel unmounts (a panel closed from
 	// elsewhere mid-drag) would leave its listeners on the window for the life of
