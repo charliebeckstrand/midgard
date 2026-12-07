@@ -518,8 +518,9 @@ export const k = {
 			// A 2px rail down the group's leading edge, keyed by color, so a cell reads
 			// `rail[group.color ?? 'neutral']` (see {@link railLayer}). The first cell
 			// of each row in the group carries it: the header, each leaf, the total, and
-			// the loading rows. Thus it shows as one continuous bar, the row analog of
-			// the underline rule of a column group. Each entry is complete, so a cell
+			// the loading rows. Thus it shows as one bar, the row analog of the
+			// underline rule of a column group. In an outlined grid, the row rules cross
+			// the translucent neutral rail. Each entry is complete, so a cell
 			// takes one entry and no merge order applies.
 			rail: { ...railColor, neutral: railNeutral },
 			// The focus ring of a group header that roves: its row or its label cell.
