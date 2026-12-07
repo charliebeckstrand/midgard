@@ -77,11 +77,15 @@ export const k = defineKata({
 	// label is short, and a finger press often lands that far from its target.
 	// Thus a press went to the next row. The gap steps with density, and a single
 	// toggle has no gap, so it keeps its height.
+	//
+	// A RadioGroup with `columns` is a grid (`data-columns`). The grid then gives
+	// the gap between two rows, at the same steps, and a field has no top margin.
 	base: [
 		...group,
 		'touch-manipulation',
 		dan.gap.touch.y.sm,
 		dan.space.fieldset.toggle,
+		dan.space.fieldset.toggleRows,
 		dan.gap.touch.toggle,
 	],
 	slots: {

@@ -54,14 +54,16 @@ export type RadioGroupProps = {
 	 */
 	variant?: RadioCardVariant
 	/**
-	 * The count of columns of the {@link RadioCard} children, as `columns` of
-	 * `<Columns>`. Supports responsive breakpoints, such as `{ initial: 1, md: 2 }`.
-	 * Only a bare `1` is a stack with the look of `variant`. Each other value,
-	 * a responsive value included, makes the group a grid with one gap in both
-	 * axes. Each card then has round corners, whatever the `variant`, because a
-	 * joined stack has one column. Thus `{ initial: 1, md: 2 }` shows separated
-	 * cards at each width. The group sets `data-columns`. Use this prop, not a `grid`
-	 * class, so the cards of a row align.
+	 * The count of columns of the children, {@link RadioCard} or
+	 * {@link RadioField}, as `columns` of `<Columns>`. Supports responsive
+	 * breakpoints, such as `{ initial: 1, md: 2 }`. Only a bare `1` is a stack
+	 * with the look of `variant`. Each other value, a responsive value included,
+	 * makes the group a grid with one gap in both axes. Each card then has round
+	 * corners, whatever the `variant`, because a joined stack has one column.
+	 * Thus `{ initial: 1, md: 2 }` shows separated cards at each width. On a
+	 * coarse pointer, the rows of fields keep the wider gap of a stack of fields.
+	 * The group sets `data-columns`. Use this prop, not a `grid` class, so the
+	 * children of a row align.
 	 * @defaultValue 1
 	 */
 	columns?: ResponsiveColumnCount
