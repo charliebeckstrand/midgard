@@ -15,7 +15,7 @@ import { PanelRoot, type PanelRootProps } from '../../primitives/panel/panel-roo
 import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
 import { type DrawerPanelVariants, k, type scale } from '../../recipes/kata/drawer'
-import { drawerCeiling, drawerFloor } from './drawer-floor'
+import { drawerBody, drawerCeiling, drawerFloor } from './drawer-floor'
 import { DrawerHandle } from './drawer-handle'
 import { DrawerClose, DrawerDefaultFooter } from './slots'
 
@@ -220,6 +220,7 @@ export function DrawerPanel({
 		open,
 		getFloor: drawerFloor,
 		getCeiling: drawerCeiling,
+		getBody: drawerBody,
 	})
 
 	// The other half of the panel's height, and the one the panel itself decides:

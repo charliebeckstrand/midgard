@@ -11,6 +11,16 @@ import { maxHeightIn } from '../../utilities/measure-box'
 const MIN_HEIGHT = 140
 
 /**
+ * The body of a drawer: the one part that gives as the panel shrinks, and that
+ * {@link drawerFloor} reads.
+ *
+ * @internal
+ */
+export function drawerBody(panel: HTMLElement): Element | null {
+	return panel.querySelector('[data-slot="drawer-body"]')
+}
+
+/**
  * The shortest a drawer resizes to: everything in it that does not scroll.
  *
  * Measured, not a constant, because it is the consumer's chrome: a title, a
@@ -26,7 +36,7 @@ const MIN_HEIGHT = 140
  * @internal
  */
 export function drawerFloor(panel: HTMLElement, height: number): number {
-	const body = panel.querySelector('[data-slot="drawer-body"]')
+	const body = drawerBody(panel)
 
 	if (body === null) return MIN_HEIGHT
 

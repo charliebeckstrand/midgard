@@ -15,6 +15,16 @@ import type { PanelAxis } from '../../hooks/use-panel-resize'
 const MIN_WIDTH = 280
 
 /**
+ * The body of a sheet: the one part that gives as a `top` or a `bottom` sheet
+ * shrinks, and that {@link sheetFloor} reads.
+ *
+ * @internal
+ */
+export function sheetBody(panel: HTMLElement): Element | null {
+	return panel.querySelector('[data-slot="sheet-body"]')
+}
+
+/**
  * The smallest a sheet resizes to, given the panel, the size it measures now,
  * and the axis it resizes on.
  *
@@ -37,7 +47,7 @@ export function sheetFloor(panel: HTMLElement, size: number, axis: PanelAxis): n
 	// make it jump wider on the first move of a drag.
 	if (axis === 'width') return Math.min(size, MIN_WIDTH)
 
-	const body = panel.querySelector('[data-slot="sheet-body"]')
+	const body = sheetBody(panel)
 
 	if (body === null) return Math.min(size, MIN_WIDTH)
 

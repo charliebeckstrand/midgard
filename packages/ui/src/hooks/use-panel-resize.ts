@@ -252,6 +252,16 @@ export type PanelResizeOptions = {
 	 */
 	getCeiling: PanelCeiling
 	/**
+	 * The part of the panel that gives as the panel shrinks, such as the body
+	 * that scrolls, or `null` when the panel has none.
+	 *
+	 * The caller's, because the floor reads it. The floor is the panel less this
+	 * part, so chrome that grows moves the floor. In a panel of a fixed size, the
+	 * box of the panel stays the same, and only this part shrinks. The gesture
+	 * thus observes it, as it observes the panel.
+	 */
+	getBody?: (panel: HTMLElement) => Element | null
+	/**
 	 * The cursor that the page holds while a pointer drags. The default is
 	 * `grabbing`, the closed hand of a grab bar. A handle with a resize cursor at
 	 * rest holds that cursor instead.
@@ -302,6 +312,7 @@ export function usePanelResize({
 	open,
 	getFloor,
 	getCeiling,
+	getBody,
 	cursor = 'grabbing',
 	pans = false,
 }: PanelResizeOptions): PanelResize {
@@ -397,6 +408,9 @@ export function usePanelResize({
 		)
 	})
 
+	// An effect event too, so a new function from the caller does not observe again.
+	const findBody = useEffectEvent((node: HTMLElement) => getBody?.(node) ?? null)
+
 	useEffect(() => {
 		if (panel === null) return
 
@@ -405,6 +419,13 @@ export function usePanelResize({
 		const observer = new ResizeObserver(() => measure())
 
 		observer.observe(panel)
+
+		// The part that the floor reads. Chrome that grows, such as a density step
+		// or a line of text, moves the floor and shrinks this part, but the box of
+		// a panel of a fixed size stays the same.
+		const body = findBody(panel)
+
+		if (body !== null) observer.observe(body)
 
 		// The box that the panel docks in. Without one, the panel measures against the window.
 		const box = panel.offsetParent
