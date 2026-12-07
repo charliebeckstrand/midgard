@@ -78,6 +78,16 @@ describe('matchTypeahead', () => {
 		expect(matchTypeahead(makeState(), items, '\u0301', -1)).toBeNull()
 	})
 
+	it('cycles on a repeated key whose fold holds more than one code point', () => {
+		const items = makeItems(['한국', '한글', '일본'])
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, '한', 0)).toBe(1)
+
+		expect(matchTypeahead(state, items, '한', 1)).toBe(0)
+	})
+
 	it('restarts the idle window on a key that folds to no text', () => {
 		let sets = 0
 

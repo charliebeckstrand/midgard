@@ -55,9 +55,12 @@ function matchTypeaheadCore(
 
 	state.query += char
 
-	const repeated = [...state.query].every((char) => char === state.query[0])
+	// The presses repeat one key when the buffer holds only copies of its fold.
+	// A fold can hold more than one code point, such as the jamo of a Hangul
+	// syllable, so the test compares whole folds, not code points.
+	const repeated = state.query.replaceAll(char, '') === ''
 
-	const query = repeated ? state.query.slice(0, 1) : state.query
+	const query = repeated ? char : state.query
 
 	const start = repeated ? currentIndex + 1 : Math.max(currentIndex, 0)
 
