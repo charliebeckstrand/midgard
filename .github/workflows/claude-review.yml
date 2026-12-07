@@ -75,7 +75,7 @@ jobs:
       # is. Otherwise the step writes a notice, and the job passes with no
       # review. The `primary` and `fallback` outputs tell the review steps which
       # secrets are set. The `sha` output is the head commit that the step
-      # examined, so the checkout gets that commit and not a later push.
+      # examined. A comment run checks out that commit and not a later push.
       - id: token
         run: |
           read -r fork sha < <(gh pr view "$PR" --repo "$REPO" --json isCrossRepository,headRefOid --jq '"\(.isCrossRepository) \(.headRefOid)"')
