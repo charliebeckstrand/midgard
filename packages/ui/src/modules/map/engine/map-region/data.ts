@@ -27,8 +27,8 @@ import type { DataKey, MapCategory } from '../types'
  * element is one entry, and the elements that name one `group` are one entry.
  * The legend's box therefore mounts ahead of them, and late-landing buttons
  * do not resize the map or shift the frame. A component that draws more than
- * one mark counts as one entry until its marks register. Set `legend` on such
- * a map to hold the box from the first paint.
+ * one mark, or no mark, counts as one entry until the entries register. Set
+ * `legend` on such a map to hold the box from the first paint.
  *
  * The continuous range bar is the numeric branch's own form and is absent here.
  * A scale bar with no scale behind it has nothing to paint. The resolver drops

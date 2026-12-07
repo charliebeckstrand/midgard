@@ -84,9 +84,9 @@ type MapLegendSwitchboard = {
 	/** The region categories. The range bar takes this count as its bins. */
 	categoryCount: number
 	/**
-	 * The overlay entries: the larger of the registered entries and the entries
-	 * that the overlay children give before they register. The second count
-	 * holds the box steady on the server and on the first paint.
+	 * The overlay entries: the entries that the overlay children give before
+	 * any entry registers, then the registered entries. The first count holds
+	 * the box steady on the server and on the first paint.
 	 */
 	entryCount: number
 }

@@ -396,6 +396,24 @@ describe('MapPlat', () => {
 		expect(bySlot(container, 'map-legend-box')).toBeNull()
 	})
 
+	it('lets the registered entries decide once one registers', () => {
+		// Two elements predict two entries, but the wrapper draws no mark. The one
+		// registered entry then hides the legend.
+		function Empty() {
+			return null
+		}
+
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+				<MapPoint label="Depot" at={[5, 5]} />
+
+				<Empty />
+			</MapPlat>,
+		)
+
+		expect(bySlot(container, 'map-legend-box')).toBeNull()
+	})
+
 	it('shows the legend once a component that draws two marks registers them', () => {
 		// One child element counts as one entry before it registers. Its two
 		// entries then show the legend, which the TSDoc of `legend` states.

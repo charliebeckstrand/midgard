@@ -664,18 +664,25 @@ export type MapPlatProps<T = never> =
 	| MapPlatNoDataProps
 
 /**
- * The legend entries that the overlay children give before they register. Each
- * element is one entry, and the elements that name one `group` are one entry
- * together, as {@link legendItems} merges them. The count reads the children,
- * so the server and the first paint decide the legend as the registered
- * entries later do.
+ * The overlay entries that the legend counts. Before any entry registers, the
+ * children give the count: each element is one entry, and the elements that
+ * name one `group` are one entry together, as {@link legendItems} merges them.
+ * The server and the first paint thus decide the legend before any entry
+ * registers. After that, the registered entries decide, so a child that draws
+ * no mark does not hold the legend of one entry open.
  *
- * @remarks A component that draws more than one mark counts as one entry here.
- * Its entries show the legend when they register, and the frame then moves. Set
- * `legend` on such a map to hold the box from the first paint.
+ * @remarks An element is not always one entry. A component that draws more
+ * than one mark counts as one, and an element that draws no mark counts as one.
+ * When the registered count gives the other answer, the legend shows or hides
+ * after hydration, and the frame moves. Set `legend` on such a map to hold the
+ * box from the first paint.
+ * @param children - The overlay children of the plat.
+ * @param registered - The legend entries of the registered overlays.
  * @internal
  */
-function overlayChildEntries(children: ReactNode): number {
+function overlayEntryCount(children: ReactNode, registered: number): number {
+	if (registered > 0) return registered
+
 	const groups = new Set<string>()
 
 	let count = 0
@@ -1798,7 +1805,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		{ width: containerWidth, height: shape.boxHeight },
 		{
 			categoryCount: categoryMetas.length,
-			entryCount: Math.max(items.length - categoryMetas.length, overlayChildEntries(children)),
+			entryCount: overlayEntryCount(children, items.length - categoryMetas.length),
 		},
 		{
 			colorRange,
