@@ -117,4 +117,4 @@ Fill each part from these sources:
 - Not verified: each check that you did not do and that CI does not do.
 
 6.2 Before you put the section in the description, check each item against the table of `.claude/review.md` §3.1.
-The CI review reports an item that does not give what the table asks (`.claude/review.md` §3.3).
+The CI review reports an item that leaves out a field of the table (`.claude/review.md` §3.3).
