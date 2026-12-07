@@ -46,9 +46,9 @@ type BundleReport = {
 
 /** The file names of the chunks that each page loads before it hydrates. */
 function readEagerChunks(): Set<string> {
-	return new Set(
-		Array.from(fs.readFileSync(SHELL_PAGE, 'utf8').matchAll(MODULE_PRELOAD), ([, file]) => file),
-	)
+	const links = fs.readFileSync(SHELL_PAGE, 'utf8').matchAll(MODULE_PRELOAD)
+
+	return new Set(Array.from(links).flatMap(([, file]) => (file === undefined ? [] : [file])))
 }
 
 /** Measures each asset in the build output. */
