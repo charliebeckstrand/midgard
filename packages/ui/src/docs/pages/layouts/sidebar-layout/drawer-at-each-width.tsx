@@ -12,8 +12,7 @@ const navItems = [
 
 // `layout="drawer"` keeps the sidebar in a drawer at each width. The navbar
 // holds the menu button and `navbar`, and it stays above the content, which
-// scrolls below it. The body grows into the free height of the content, so the
-// `footer` sits at the bottom of the short page.
+// scrolls below it.
 export default function DrawerAtEachWidth() {
 	return (
 		<SidebarLayout
@@ -33,7 +32,6 @@ export default function DrawerAtEachWidth() {
 				</Sidebar>
 			}
 			header={<Heading level={2}>Inbox</Heading>}
-			footer={<Text>Synced a minute ago</Text>}
 		>
 			<Text>You have no new messages.</Text>
 		</SidebarLayout>
