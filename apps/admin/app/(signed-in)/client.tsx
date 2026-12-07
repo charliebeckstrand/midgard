@@ -110,7 +110,9 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 							<Flex align="center" gap="sm">
 								<div className="min-w-0 flex-1">
 									<UserMenu placement="top-start">
-										<SidebarItem current={pathname.startsWith('/account')}>
+										{/* The row opens the menu in the drawer, so it does not close the
+										    drawer. The account link of the menu closes it. */}
+										<SidebarItem current={pathname.startsWith('/account')} closeOnClick={false}>
 											<UserAvatar user={user} />
 											<SidebarLabel>{user.email}</SidebarLabel>
 											<ChevronUpDownIcon />
@@ -224,14 +226,18 @@ type UserMenuProps = {
  * User menu: the account link, and sign-out.
  *
  * @internal
- * @remarks Sign-out is `SignOutMenuItem` from `shared/auth`.
+ * @remarks Sign-out is `SignOutMenuItem` from `shared/auth`. The account link
+ * is not a `SidebarItem`, so it closes the drawer itself, with the rule of an
+ * item. Outside the drawer, the close does nothing.
  */
 function UserMenu({ placement, children }: UserMenuProps) {
+	const closeOffcanvas = useOffcanvasClose()
+
 	return (
 		<Menu placement={placement}>
 			<MenuTrigger>{children}</MenuTrigger>
 			<MenuContent>
-				<MenuItem href="/account">
+				<MenuItem href="/account" onClick={closeOffcanvas}>
 					<KeyIcon />
 					<MenuLabel>Account</MenuLabel>
 				</MenuItem>
