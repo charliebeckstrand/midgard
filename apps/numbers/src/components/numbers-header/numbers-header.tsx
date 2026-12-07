@@ -6,7 +6,6 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
-import { StackedLayoutHeader } from 'ui/layouts'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
 import { ROUTE_LABELS, type Route } from '../../utilities/seed'
@@ -57,7 +56,7 @@ export type NumbersHeaderProps = {
  */
 export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 	return (
-		<StackedLayoutHeader className="border-b border-zinc-950/5 dark:border-white/5">
+		<div className="border-b border-zinc-950/5 dark:border-white/5">
 			<Flex align="center" gap="sm" className="mx-auto max-w-md px-4 py-2.5">
 				<h1 className="sr-only">Numbers</h1>
 
@@ -102,6 +101,6 @@ export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 
 				<NumbersMenu user={user} route={route} />
 			</Flex>
-		</StackedLayoutHeader>
+		</div>
 	)
 }

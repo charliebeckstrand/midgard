@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '../../components/button'
 import { DrawerBody, DrawerPanel, DrawerTitle, DrawerTrigger } from '../../components/drawer'
 import { Icon } from '../../components/icon'
+import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Landmark } from '../../primitives/landmark/landmark'
@@ -18,7 +19,6 @@ import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
 import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
-import { StackedLayout } from '../stacked'
 
 /** The filters and the content stack in the drawer layout, and sit side by side inline. */
 const toDirection = (layout: OffcanvasLayout) => (layout === 'inline' ? 'row' : 'col')
@@ -68,9 +68,9 @@ export type DashboardLayoutProps = ComponentProps<'div'> & {
 }
 
 /**
- * Stacked content layout with a responsive filter rail. Wraps {@link StackedLayout}
- * and, when `filters` is given, shows them beside the main column or inside an
- * offcanvas drawer. `layout` chooses between the two at each breakpoint: a
+ * Stacked content layout with a responsive filter rail: a min-height-collapsing
+ * {@link Stack} column. When `filters` is given, it shows them beside the main
+ * column or inside an offcanvas drawer. `layout` chooses between the two at each breakpoint: a
  * drawer on a compact or a medium viewport, and inline when expanded.
  *
  * @remarks
@@ -94,6 +94,7 @@ export function DashboardLayout({
 	filters,
 	layout: layoutProp = OFFCANVAS_LAYOUT,
 	onOpenChange,
+	className,
 	children,
 	...props
 }: DashboardLayoutProps) {
@@ -103,7 +104,7 @@ export function DashboardLayout({
 	const slots = k({ layout })
 
 	return (
-		<StackedLayout data-slot="dashboard-layout" {...props}>
+		<Stack data-slot="dashboard-layout" {...props} className={cn('min-h-0', className)}>
 			<Flex
 				direction={mapResponsive(layout, toDirection)}
 				align={mapResponsive(layout, toAlign)}
@@ -152,6 +153,6 @@ export function DashboardLayout({
 					{children}
 				</Landmark>
 			</Flex>
-		</StackedLayout>
+		</Stack>
 	)
 }

@@ -1,11 +1,6 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-	StackedLayout,
-	StackedLayoutBody,
-	StackedLayoutFooter,
-	StackedLayoutHeader,
-} from '../../layouts/stacked'
+import { StackedLayout } from '../../layouts/stacked'
 import { bySlot, renderUI } from '../helpers'
 
 describe('StackedLayout', () => {
@@ -26,46 +21,50 @@ describe('StackedLayout', () => {
 
 		expect(root?.getAttribute('aria-label')).toBe('Page')
 	})
-})
 
-describe('StackedLayoutHeader', () => {
-	it('renders a <header> landmark', () => {
-		const { container } = renderUI(<StackedLayoutHeader>content</StackedLayoutHeader>)
+	it('renders the header, the body with the children, and the footer in that order', () => {
+		const { container } = renderUI(
+			<StackedLayout header="Title" footer="Links">
+				Page
+			</StackedLayout>,
+		)
 
-		expect(bySlot(container, 'header')?.tagName).toBe('HEADER')
+		const root = bySlot(container, 'stacked-layout')
+
+		expect(
+			Array.from(root?.children ?? [], (child) => [
+				child.tagName,
+				child.getAttribute('data-slot'),
+				child.textContent,
+			]),
+		).toEqual([
+			['HEADER', 'header', 'Title'],
+			['MAIN', 'body', 'Page'],
+			['FOOTER', 'footer', 'Links'],
+		])
 	})
-})
 
-describe('StackedLayoutBody', () => {
-	it('forwards ref', () => {
+	it('renders no header and no footer while they have no content', () => {
+		const { container } = renderUI(
+			<StackedLayout header={null} footer={false}>
+				Page
+			</StackedLayout>,
+		)
+
+		expect(bySlot(container, 'header')).toBeNull()
+
+		expect(bySlot(container, 'footer')).toBeNull()
+
+		expect(bySlot(container, 'body')?.textContent).toBe('Page')
+	})
+
+	it('gives scrollRef the body', () => {
 		const ref = createRef<HTMLElement>()
 
-		const { container } = renderUI(<StackedLayoutBody ref={ref}>content</StackedLayoutBody>)
+		const { container } = renderUI(<StackedLayout scrollRef={ref}>content</StackedLayout>)
 
 		expect(ref.current).toBeInstanceOf(HTMLElement)
 
 		expect(ref.current).toBe(bySlot(container, 'body'))
-	})
-
-	it('renders a <main> landmark', () => {
-		const { container } = renderUI(<StackedLayoutBody>content</StackedLayoutBody>)
-
-		expect(bySlot(container, 'body')?.tagName).toBe('MAIN')
-	})
-
-	it('keeps the scroll padding of the consumer while no bar sticks in it', () => {
-		const { container } = renderUI(
-			<StackedLayoutBody style={{ scrollPaddingTop: '64px' }}>content</StackedLayoutBody>,
-		)
-
-		expect(bySlot(container, 'body')?.style.scrollPaddingTop).toBe('64px')
-	})
-})
-
-describe('StackedLayoutFooter', () => {
-	it('renders a <footer> landmark', () => {
-		const { container } = renderUI(<StackedLayoutFooter>content</StackedLayoutFooter>)
-
-		expect(bySlot(container, 'footer')?.tagName).toBe('FOOTER')
 	})
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SidebarLayout } from '../../layouts/sidebar'
-import { StackedLayout, StackedLayoutBody } from '../../layouts/stacked'
+import { StackedLayout } from '../../layouts/stacked'
 import { renderUI, screen } from '../helpers'
 
 /** Paragraphs of text, with no control, taller than a box of 200 px. */
@@ -27,12 +27,8 @@ const frames = async () => {
  * Rides the real browser for the layout that decides whether the box scrolls.
  */
 describe('the scroll stops of the layouts (real browser)', () => {
-	it('makes a StackedLayoutBody that scrolls with no control a Tab stop, and keeps its main landmark', async () => {
-		renderUI(
-			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>{lines(40)}</StackedLayoutBody>
-			</StackedLayout>,
-		)
+	it('makes the body of a StackedLayout that scrolls with no control a Tab stop, and keeps its main landmark', async () => {
+		renderUI(<StackedLayout className="h-[200px]">{lines(40)}</StackedLayout>)
 
 		const body = screen.getByRole('main')
 
@@ -41,13 +37,11 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		expect(body).not.toHaveAttribute('aria-label')
 	})
 
-	it('adds no Tab stop to a StackedLayoutBody that scrolls and holds a control', async () => {
+	it('adds no Tab stop to the body of a StackedLayout that scrolls and holds a control', async () => {
 		renderUI(
 			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>
-					<button type="button">Control</button>
-					{lines(40)}
-				</StackedLayoutBody>
+				<button type="button">Control</button>
+				{lines(40)}
 			</StackedLayout>,
 		)
 
@@ -61,11 +55,7 @@ describe('the scroll stops of the layouts (real browser)', () => {
 	})
 
 	it('drops the Tab stop when a control comes into the body, and gives it back when the control turns off', async () => {
-		const { rerender } = renderUI(
-			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>{lines(40)}</StackedLayoutBody>
-			</StackedLayout>,
-		)
+		const { rerender } = renderUI(<StackedLayout className="h-[200px]">{lines(40)}</StackedLayout>)
 
 		const body = screen.getByRole('main')
 
@@ -74,14 +64,12 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		// The control is deep in the body, so a change of the direct children does not find it.
 		rerender(
 			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>
+				<div>
+					{lines(40)}
 					<div>
-						{lines(40)}
-						<div>
-							<button type="button">More</button>
-						</div>
+						<button type="button">More</button>
 					</div>
-				</StackedLayoutBody>
+				</div>
 			</StackedLayout>,
 		)
 
@@ -89,16 +77,14 @@ describe('the scroll stops of the layouts (real browser)', () => {
 
 		rerender(
 			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>
+				<div>
+					{lines(40)}
 					<div>
-						{lines(40)}
-						<div>
-							<button type="button" disabled>
-								More
-							</button>
-						</div>
+						<button type="button" disabled>
+							More
+						</button>
 					</div>
-				</StackedLayoutBody>
+				</div>
 			</StackedLayout>,
 		)
 
@@ -108,24 +94,18 @@ describe('the scroll stops of the layouts (real browser)', () => {
 	it('counts no hidden control', async () => {
 		renderUI(
 			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>
-					<div hidden>
-						<button type="button">Hidden</button>
-					</div>
-					{lines(40)}
-				</StackedLayoutBody>
+				<div hidden>
+					<button type="button">Hidden</button>
+				</div>
+				{lines(40)}
 			</StackedLayout>,
 		)
 
 		await expect.poll(() => screen.getByRole('main').getAttribute('tabindex')).toBe('0')
 	})
 
-	it('adds no Tab stop to a StackedLayoutBody that fits', async () => {
-		renderUI(
-			<StackedLayout className="h-[200px]">
-				<StackedLayoutBody>{lines(1)}</StackedLayoutBody>
-			</StackedLayout>,
-		)
+	it('adds no Tab stop to the body of a StackedLayout that fits', async () => {
+		renderUI(<StackedLayout className="h-[200px]">{lines(1)}</StackedLayout>)
 
 		await frames()
 

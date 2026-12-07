@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import { SignOutMenuItem } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
-import { SidebarLayout, StackedLayout, StackedLayoutBody, StackedLayoutHeader } from 'ui/layouts'
+import { SidebarLayout, StackedLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { NavBar } from 'ui/nav'
@@ -141,28 +141,30 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
  */
 function HeaderShell({ user, children }: { user: User; children: ReactNode }) {
 	return (
-		<StackedLayout className="h-dvh w-full print:h-auto">
-			<StackedLayoutHeader className="border-b border-zinc-950/5 dark:border-white/5">
-				<Container size="md" padding="md">
-					<Flex align="center" gap="sm" className="py-2.5">
-						<Link href="/account" className="flex">
-							<Brand />
-						</Link>
-						<Spacer />
-						<AppearanceSettings />
-						<UserMenu placement="bottom-end">
-							<Button variant="plain" aria-label="User menu">
-								<UserAvatar user={user} />
-							</Button>
-						</UserMenu>
-					</Flex>
-				</Container>
-			</StackedLayoutHeader>
-			<StackedLayoutBody>
-				<Container size="md" padding="md" className="density-pt-[2,3,4,5,6] pb-8 lg:pb-12">
-					{children}
-				</Container>
-			</StackedLayoutBody>
+		<StackedLayout
+			className="h-dvh w-full print:h-auto"
+			header={
+				<div className="border-b border-zinc-950/5 dark:border-white/5">
+					<Container size="md" padding="md">
+						<Flex align="center" gap="sm" className="py-2.5">
+							<Link href="/account" className="flex">
+								<Brand />
+							</Link>
+							<Spacer />
+							<AppearanceSettings />
+							<UserMenu placement="bottom-end">
+								<Button variant="plain" aria-label="User menu">
+									<UserAvatar user={user} />
+								</Button>
+							</UserMenu>
+						</Flex>
+					</Container>
+				</div>
+			}
+		>
+			<Container size="md" padding="md" className="density-pt-[2,3,4,5,6] pb-8 lg:pb-12">
+				{children}
+			</Container>
 		</StackedLayout>
 	)
 }

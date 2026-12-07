@@ -16,9 +16,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 		// (`rootMarks`), so its classes differ from the markup of React.
 		<html lang="en" suppressHydrationWarning>
 			{/* `--surface-fill` names the page ground, so the sticky bar of the number
-			    paints the same color as the page. The body of the page is the box that
-			    scrolls (`StackedLayoutBody`), so the document has the height of the
-			    screen and does not scroll. */}
+			    paints the same color as the page. The body of `StackedLayout` is the box
+			    that scrolls, so the document has the height of the screen and does not
+			    scroll. */}
 			<body className="h-dvh overflow-hidden print:h-auto print:overflow-visible bg-white text-zinc-950 antialiased [--surface-fill:var(--color-white)] dark:bg-zinc-900 dark:text-white dark:[--surface-fill:var(--color-zinc-900)]">
 				<AppProviders>{children}</AppProviders>
 			</body>

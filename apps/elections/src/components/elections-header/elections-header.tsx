@@ -9,7 +9,6 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
-import { StackedLayoutHeader } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Container } from 'ui/structure/container'
@@ -56,7 +55,7 @@ export type ElectionsHeaderProps = {
  */
 export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 	return (
-		<StackedLayoutHeader className="border-b border-zinc-950/10 dark:border-white/10">
+		<div className="border-b border-zinc-950/10 dark:border-white/10">
 			<Container size="lg" padding="lg">
 				<Flex justify="between" align="center" gap="md" className="h-16">
 					{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
@@ -84,6 +83,6 @@ export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 					</Flex>
 				</Flex>
 			</Container>
-		</StackedLayoutHeader>
+		</div>
 	)
 }

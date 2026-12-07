@@ -75,16 +75,18 @@ export default async function ElectionLayout({
 	}
 
 	return (
-		<PageColumn>
-			<ElectionRacesProvider races={races}>
-				<RaceSearchProvider>
-					<ElectionHeader election={election} search={<RaceSearch election={election} />} />
-
+		<ElectionRacesProvider races={races}>
+			<RaceSearchProvider>
+				<PageColumn
+					header={
+						<ElectionHeader election={election} search={<RaceSearch election={election} />} />
+					}
+				>
 					<ElectionViews base={electionPath(election)} views={views} />
 
 					{children}
-				</RaceSearchProvider>
-			</ElectionRacesProvider>
-		</PageColumn>
+				</PageColumn>
+			</RaceSearchProvider>
+		</ElectionRacesProvider>
 	)
 }

@@ -1,5 +1,5 @@
 import type { User } from 'auth'
-import { StackedLayout, StackedLayoutBody } from 'ui/layouts'
+import { StackedLayout } from 'ui/layouts'
 import { FRAME_ID } from '../../utilities/frame'
 import type { GameSettings } from '../../utilities/settings'
 import { GameBoard } from '../game-board'
@@ -30,14 +30,16 @@ export type GameFrameProps = {
 export function GameFrame({ seed, settings, vsCpu = false, user }: GameFrameProps) {
 	return (
 		<GameSettingsProvider settings={settings}>
-			<StackedLayout id={FRAME_ID} className="h-dvh print:h-auto">
-				<RunPreloadProvider vsCpu={vsCpu}>
-					<NumbersHeader user={user} route={vsCpu ? 'vsCpu' : 'solo'} />
-				</RunPreloadProvider>
-
-				<StackedLayoutBody>
-					<GameBoard seed={seed} user={user} vsCpu={vsCpu} />
-				</StackedLayoutBody>
+			<StackedLayout
+				id={FRAME_ID}
+				className="h-dvh print:h-auto"
+				header={
+					<RunPreloadProvider vsCpu={vsCpu}>
+						<NumbersHeader user={user} route={vsCpu ? 'vsCpu' : 'solo'} />
+					</RunPreloadProvider>
+				}
+			>
+				<GameBoard seed={seed} user={user} vsCpu={vsCpu} />
 			</StackedLayout>
 		</GameSettingsProvider>
 	)

@@ -28,14 +28,11 @@ Static scaffold: a min-height-collapsing column with fixed-height ends around a 
 
 | Export | Summary |
 |---|---|
-| `StackedLayout` | Vertically stacked page scaffold: the body flexes between fixed-height header and footer slots (`data-slot="stacked-layout"`). |
-| `StackedLayoutHeader` | Fixed-height header slot (`data-slot="header"`). |
-| `StackedLayoutBody` | Flexible, vertically scrolling main slot between header and footer (`data-slot="body"`). Its scroll box is the client part `LayoutScroller`. |
-| `StackedLayoutFooter` | Fixed-height footer slot (`data-slot="footer"`). |
+| `StackedLayout` | Vertically stacked page scaffold (`data-slot="stacked-layout"`). The `header` and `footer` props have a fixed height. The `children` fill the body (`data-slot="body"`), which flexes between them, scrolls, and is the main landmark. Its scroll box is the client part `LayoutScroller`. |
 
 ## `DashboardLayout`: stacked content with a filter rail
 
-Static layout building on `StackedLayout` with a responsive filter rail.
+Static layout: a stacked column with a responsive filter rail.
 Its filter drawer is a client part.
 
 | Export | Summary |
