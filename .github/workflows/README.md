@@ -92,6 +92,14 @@ The dispatch gives the number of the pull request in `client_payload.pr`, and th
 It re-runs the newest run of each workflow for the head commit, when that run failed.
 The token of the Claude GitHub app cannot re-run a job, but it can send a dispatch.
 
+The `Security alerts` workflow (`security-alerts.yml`) writes the open code scanning, secret scanning, and Dependabot alerts to the log of its job.
+A `security-alerts` repository dispatch or a manual start runs it.
+It reads them with the `SECURITY_ALERTS_TOKEN` secret, a fine-grained token of the owner with only read access to the three kinds of alert.
+A cloud session cannot read the alerts itself, because its proxy sends the token of the Claude GitHub app.
+The repository is public, so the job encrypts the report before it writes it to the log.
+Only the private key in the environment of the cloud sessions of the owner (`SECURITY_ALERTS_KEY`) decrypts it.
+The report gives the location of a secret, never its value.
+
 The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run.
 A draft that becomes ready gets no second review.
 A comment of a collaborator that starts with `@claude review` also starts a review.
