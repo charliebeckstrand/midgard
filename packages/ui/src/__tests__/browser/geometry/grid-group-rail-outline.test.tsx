@@ -89,7 +89,9 @@ describe('grid group rail in an outlined grid (real browser)', () => {
 		const { container } = renderUI(
 			<div style={{ width: 200 }}>
 				<Grid
-					columns={[{ ...columns[0], pinned: 'left' }, ...columns.slice(1)]}
+					columns={columns.map((column, index) =>
+						index === 0 ? { ...column, pinned: 'left' as const } : column,
+					)}
 					rows={sales}
 					getKey={(row) => row.id}
 					outline
