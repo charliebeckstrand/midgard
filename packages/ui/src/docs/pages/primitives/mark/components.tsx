@@ -82,8 +82,9 @@ function SidebarDemo() {
 const PAGES = 5
 
 // Previous and Next belong to the pagination, so the mark travels for them as
-// it does for a press on a page. Each page fits at each width, so the numbers
-// under the mark do not change.
+// it does for a press on a page. Five pages fit in the narrow window, so the
+// numbers under the mark do not change. Below the `2xs` width of the
+// pagination, only the current page shows.
 function PaginationDemo() {
 	const [page, setPage] = useState(1)
 

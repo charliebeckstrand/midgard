@@ -21,8 +21,8 @@ export type PaginationPagesProps = {
  * @remarks
  * The window has seven slots at the `sm` width of the {@link Pagination}
  * container and above, and five slots below it. Each page shows when the count
- * fits the window. The list renders the slots of the two windows, and CSS shows
- * one window at each width, so the server render agrees with the first paint.
+ * fits the window. The list renders the slots of the two windows. CSS shows one
+ * window at each width, so the server render agrees with the first paint.
  * A slot of one window only carries `data-width`, which the list reads.
  */
 export function PaginationPages({ page, count, children }: PaginationPagesProps) {
