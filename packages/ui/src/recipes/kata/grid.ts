@@ -201,13 +201,10 @@ const grip = [flex.inline, 'shrink-0', ...hit, focus.inset, ...grab.grip]
  * The gap does not set `--touch-target-gap-x`, because a control at the edge
  * of a cell has the control of the next cell past the cell edge, and the space
  * there is the inline padding of the two cells. So the property is two times
- * the inline padding of a cell (`dan.space.cell.x`) at each step. Each hit area
+ * the inline padding of a cell at each step (`dan.gap.touch.cell`). Each hit area
  * then goes at most to the cell edge, and two hit areas do not overlap.
  */
-const headerRow = [
-	'pointer-coarse:gap-x-6',
-	'pointer-coarse:density-set-[2,3,4,5,6]/[--touch-target-gap-x]',
-]
+const headerRow = ['pointer-coarse:gap-x-6', dan.gap.touch.cell]
 
 /**
  * The height of a row with a control of 24 px, such as a column header or a
