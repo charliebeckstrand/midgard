@@ -1,6 +1,5 @@
 'use client'
 
-import { isVirtualClick } from '@floating-ui/react/utils'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import {
 	type FocusEvent,
@@ -17,6 +16,7 @@ import {
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { isVirtualClick } from '../../core/virtual-click'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'

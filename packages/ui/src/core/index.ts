@@ -18,3 +18,4 @@ export {
 	rasterizeElement,
 } from './rasterize-element'
 export type { Severity } from './severity'
+export { isVirtualClick } from './virtual-click'

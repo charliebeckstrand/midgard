@@ -4,6 +4,7 @@ import type { User } from 'auth'
 import { CircleUserRound } from 'lucide-react'
 import { type MouseEvent, useState } from 'react'
 import { Button } from 'ui/button'
+import { isVirtualClick } from 'ui/core'
 import { useIntentLoad } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import type { UserMenuPanel } from './user-menu-panel'
@@ -58,8 +59,9 @@ export function UserMenu(props: UserMenuProps) {
 	if (menu !== null) return <menu.module.UserMenuPanel {...props} byKey={menu.byKey} />
 
 	const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-		// A key press clicks the button with no pointer, so the click has no count.
-		const byKey = event.detail === 0
+		// A key or a screen reader press opens the menu on its first row, as it
+		// opens the menu from its own trigger.
+		const byKey = isVirtualClick(event.nativeEvent)
 
 		request((module) => setMenu({ module, byKey }))
 	}

@@ -1,7 +1,6 @@
 'use client'
 
 import { useClick, useInteractions } from '@floating-ui/react'
-import { isVirtualClick } from '@floating-ui/react/utils'
 import {
 	type KeyboardEvent,
 	type MouseEvent,
@@ -12,6 +11,7 @@ import {
 	useMemo,
 	useRef,
 } from 'react'
+import { isVirtualClick } from '../../core/virtual-click'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
@@ -81,9 +81,8 @@ function cursorAnchor(element: Element | null, clientX: number, clientY: number)
 /**
  * Whether a key opened a menu. Floating UI records the event of each open. A
  * key gives a keydown or a keyup, or the click that a button fires for Enter
- * and Space. Floating UI calls that click virtual (`isVirtualClick`): it has no
- * pointer behind it. A screen reader press, also a TalkBack double tap, is
- * virtual too, so it opens the menu on its first row as a key does. A press of
+ * and Space ({@link isVirtualClick}). A screen reader press, also a TalkBack double
+ * tap, is such a click too, so it opens the menu on its first row as a key does. A press of
  * the pointer is not virtual. An open with no event, such as a controlled
  * `open`, is not a key open.
  *
