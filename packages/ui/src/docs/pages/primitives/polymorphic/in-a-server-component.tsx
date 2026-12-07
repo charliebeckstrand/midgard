@@ -29,7 +29,7 @@ function Row({ label, children, ...props }: PolymorphicStaticProps<'div'> & { la
 		>
 			<Text tone="muted">{label}</Text>
 			<Text>{children}</Text>
-			<Icon icon={<ChevronRight />} className="hidden text-zinc-500 in-[a]:block" />
+			<Icon icon={<ChevronRight />} mirror className="hidden text-zinc-500 in-[a]:block" />
 		</PolymorphicStatic>
 	)
 }

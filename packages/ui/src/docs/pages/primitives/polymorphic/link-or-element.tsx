@@ -22,7 +22,7 @@ function Row({ label, children, ...props }: PolymorphicProps<'div'> & { label: s
 		>
 			<Text tone="muted">{label}</Text>
 			<Text>{children}</Text>
-			<Icon icon={<ChevronRight />} className="hidden text-zinc-500 in-[a]:block" />
+			<Icon icon={<ChevronRight />} mirror className="hidden text-zinc-500 in-[a]:block" />
 		</Polymorphic>
 	)
 }
