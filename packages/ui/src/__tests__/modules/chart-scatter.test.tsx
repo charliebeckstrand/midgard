@@ -160,6 +160,26 @@ describe('ScatterChart', () => {
 		expect(allBySlot(container, 'chart-legend-item').map((el) => el.textContent)).toEqual(['Dwell'])
 	})
 
+	it('budgets the legend row of a switched-off lone series, as a forced legend does', () => {
+		// At 480 px and 5/2, the legend row moves the plot from the standard tier to
+		// the compact tier, so the tier shows that the frame budgets the row.
+		const forced = renderUI(scatter({ legend: true, aspectRatio: '5/2' }))
+
+		const tier = getSlot(forced.container, 'chart').getAttribute('data-tier')
+
+		forced.unmount()
+
+		const { container, rerender } = renderUI(
+			scatter({ series: [...DWELL_WEIGHT], aspectRatio: '5/2' }),
+		)
+
+		fireEvent.click(present(allBySlot(container, 'chart-legend-item')[0], 'the Dwell entry'))
+
+		rerender(scatter({ aspectRatio: '5/2' }))
+
+		expect(getSlot(container, 'chart').getAttribute('data-tier')).toBe(tier)
+	})
+
 	it('toggles a series off through the legend', async () => {
 		const user = setupUser()
 

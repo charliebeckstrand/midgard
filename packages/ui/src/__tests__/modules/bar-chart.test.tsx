@@ -337,6 +337,26 @@ describe('BarChart', () => {
 		])
 	})
 
+	it('budgets the legend row of a switched-off lone series, as a forced legend does', () => {
+		// At 400 px and 2/1, the legend row moves the plot from the standard tier to
+		// the compact tier, so the tier shows that the frame budgets the row.
+		const revenue = [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] as const
+
+		const forced = renderUI(chart({ series: [...revenue], legend: true, aspectRatio: '2/1' }))
+
+		const tier = getSlot(forced.container, 'chart').getAttribute('data-tier')
+
+		forced.unmount()
+
+		const { container, rerender } = renderUI(chart({ aspectRatio: '2/1' }))
+
+		fireEvent.click(present(allBySlot(container, 'chart-legend-item')[0], 'the Revenue entry'))
+
+		rerender(chart({ series: [...revenue], aspectRatio: '2/1' }))
+
+		expect(getSlot(container, 'chart').getAttribute('data-tier')).toBe(tier)
+	})
+
 	it('keeps the legend of a switched-off rule when the second series drops', () => {
 		// The rule is a legend entry, but a default legend shows for two series.
 		const reference = [{ value: 50, label: 'Target' }]
