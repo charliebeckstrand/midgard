@@ -74,10 +74,12 @@ jobs:
       # run gets them for any pull request, so the step reads where the head
       # is. Otherwise the step writes a notice, and the job passes with no
       # review. The `primary` and `fallback` outputs tell the review steps which
-      # secrets are set.
+      # secrets are set. The `sha` output is the head commit that the step
+      # examined, so the checkout gets that commit and not a later push.
       - id: token
         run: |
-          fork=$(gh pr view "$PR" --repo "$REPO" --json isCrossRepository --jq .isCrossRepository)
+          read -r fork sha < <(gh pr view "$PR" --repo "$REPO" --json isCrossRepository,headRefOid --jq '"\(.isCrossRepository) \(.headRefOid)"')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           if [ "$fork" != "false" ]; then
             echo "::notice::The pull request comes from a fork, so no review runs."
           elif [ -z "$PRIMARY" ] && [ -z "$FALLBACK" ]; then
@@ -96,7 +98,10 @@ jobs:
 
       # The head of the pull request, not the merge commit, so that the line
       # numbers of the inline comments agree with the diff. A comment event
-      # carries no head SHA, so that run checks out the head ref.
+      # carries no head SHA, so that run checks out the commit that the token
+      # step examined. A ref such as `refs/pull/<n>/head` can move after the
+      # check, so the checkout never uses one. The action does not check out
+      # the pull request again, because a `prompt` starts its agent mode.
       #
       # `persist-credentials: false` keeps the job token out of `.git/config`.
       # Claude reads the files of a pull request that can come from a fork, and
@@ -105,7 +110,7 @@ jobs:
       - if: steps.token.outputs.set
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || format('refs/pull/{0}/head', github.event.issue.number) }}
+          ref: ${{ github.event.pull_request.head.sha || steps.token.outputs.sha }}
           fetch-depth: 1
           persist-credentials: false
 
