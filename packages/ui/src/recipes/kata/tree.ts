@@ -2,7 +2,7 @@
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item` root of each item,
- * the `item.mark` of the current row, the `item.body` of each row, the `check` box, `affix`, `label`, and
+ * the `item.mark` of the current row, the `item.body` of each row, the `hang` box of the chevron column, the `check` box, `affix`, `label`, and
  * `group`. The `closed` axis of `item.content` gives the row of a closed
  * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
@@ -21,11 +21,14 @@ const { focus } = sen
 const { collapse, instant } = ugoki
 
 /**
- * The box of a row: its layout, padding, and gap. The skeleton rows take it
- * too. A row is its own hit area, and the rows touch, so a row takes the
- * coarse floor on a coarse pointer (`narabi.touch.pitchRow`).
+ * The box of a row: its layout, padding, and gap. A row is its own hit area,
+ * and the rows touch, so a row takes the coarse floor on a coarse pointer
+ * (`narabi.touch.pitchRow`).
  */
-const row = [flex.row, 'w-full', dan.space.tree.y, dan.space.tree.x, nest.gap, touch.pitchRow]
+const box = [flex.row, dan.space.tree.y, dan.space.tree.x, nest.gap, touch.pitchRow]
+
+/** The box of a skeleton row: the box of a row at the full width of the tree. */
+const row = [...box, 'w-full']
 
 /**
  * The check box of a checkable row. It is a picture of the state, not a
@@ -60,10 +63,17 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 
 /**
  * The chevron column. Its width is the mark of `narabi.nest`, the icon size of
- * the step. The column carries `data-open` and turns (`hannou.turn`). In a tree
- * with `animate` off, it carries `data-still` and turns at once.
+ * the step. The column carries `data-open` and turns (`hannou.turn`). In a
+ * tree with `animate` off, it carries `data-still` and turns at once.
  */
 const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
+
+/**
+ * The box that holds the chevron column before the box of its row
+ * (`narabi.nest.hung`). The fill of the row then starts at the content after
+ * the column. The prefix of a leaf is content, so it does not hang.
+ */
+const hang = [nest.hung, flex.row, 'flex-none']
 
 /**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
@@ -91,7 +101,7 @@ export const k = defineKata(
 			// at its top (`group`). The space then opens and closes with the height
 			// of the group, and no row moves while the group moves.
 			//
-			// On a coarse pointer, each row has the floor (`row`), so a trim does not
+			// On a coarse pointer, each row has the floor (`box`), so a trim does not
 			// make the tree flush. It only moves the content of the row off the
 			// middle of the row. So the trims apply only when the pointer is not
 			// coarse, and the pitch of the rows is the floor.
@@ -121,7 +131,7 @@ export const k = defineKata(
 							// of the row and under the content of the row. Its item goes under the
 							// other items while the mark travels (`item`).
 							'relative isolate',
-							...row,
+							...box,
 							...disabled.base,
 							rounded.lg,
 							// The ring paints over the content, so the `Mark` of the row does not hide it.
@@ -145,6 +155,15 @@ export const k = defineKata(
 							true: [fg.hover, ...tint.hoverEnabled, ...cursor],
 							false: '',
 						},
+						// A row with a chevron column hangs the column before its box (`hang`), so
+						// the fill, the hover wash, and the ring start at the content after the
+						// column. The labels keep their place. The space of the column stays a hit
+						// area of the row (`narabi.nest.reach`). A leaf with a prefix has no
+						// chevron column: the prefix takes its place, and it is in the box.
+						hung: {
+							true: [nest.hang, nest.reach],
+							false: '',
+						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
 						// row also takes an underline there.
 						current: {
@@ -164,6 +183,7 @@ export const k = defineKata(
 				},
 			},
 			chevron,
+			hang,
 			check: {
 				base: check,
 				slots: {
@@ -212,7 +232,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { closed: false, current: false, indent: false, interactive: false },
+		defaults: { closed: false, current: false, hung: false, indent: false, interactive: false },
 	},
 	{
 		motion: collapse.fade,

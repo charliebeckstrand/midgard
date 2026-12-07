@@ -24,6 +24,25 @@ export const nest = {
 	/** The start padding of a nested group: one level. */
 	indent: 'ps-[calc(var(--nest-mark)+var(--nest-gap))]',
 	/**
+	 * The start margin of a row whose mark column hangs before the box of the
+	 * row: one level. The fill, the hover wash, and the ring of the row then
+	 * start at the content after the mark.
+	 */
+	hang: 'ms-[calc(var(--nest-mark)+var(--nest-gap))]',
+	/**
+	 * The start margin of the column that hangs before its row (`hang`): minus
+	 * one level. The column keeps its place, and the content after it also
+	 * keeps its place.
+	 */
+	hung: '-ms-[calc(var(--nest-mark)+var(--nest-gap))]',
+	/**
+	 * A box of one level before a row that hangs its column (`hang`), at the
+	 * full height of the row. It is the `::before` of the row, so a press in the
+	 * space of the column lands in the row.
+	 */
+	reach:
+		'before:absolute before:inset-y-0 before:end-full before:w-[calc(var(--nest-mark)+var(--nest-gap))]',
+	/**
 	 * The start padding of a flat row at the level `--nest-depth`, which the
 	 * row sets in its style. A windowed tree has no nested groups, so each row
 	 * pads to its level.

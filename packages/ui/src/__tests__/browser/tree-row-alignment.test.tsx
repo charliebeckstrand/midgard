@@ -9,7 +9,8 @@ const levels = densityLevels.map(({ value }) => value)
 
 /**
  * The labels of a Tree line up at each density step. Each row starts with the
- * chevron column, then the row gap, then the label. A nested group adds one
+ * chevron column, then the row gap, then the label. The chevron column hangs
+ * before the box of the row, so the box starts at the label. A nested group adds one
  * level of `narabi.nest`, the column plus the gap, so a child label starts one
  * level after the label of its parent. The file runs in the real browser,
  * because jsdom has no layout.
@@ -18,6 +19,16 @@ describe('Tree row alignment (real browser)', () => {
 	/** The left edge of the text of a label. */
 	const labelStart = (name: string) =>
 		present(screen.getByText(name), name).getBoundingClientRect().left
+
+	/** The box of the chevron column of a row, which a leaf keeps empty. */
+	const chevronBox = (name: string) =>
+		present(
+			screen
+				.getByText(name)
+				.closest('[role="treeitem"]')
+				?.querySelector('[data-slot="tree-item-body"] > :first-child > :first-child'),
+			`${name} chevron`,
+		).getBoundingClientRect()
 
 	it.each(levels)('puts a child label one level after its parent in a %s scope', (density) => {
 		renderUI(
@@ -36,13 +47,47 @@ describe('Tree row alignment (real browser)', () => {
 
 		expect(labelStart('README.md')).toBe(parent)
 
-		const row = present(screen.getByText('src').closest('[role="treeitem"]'), 'src row')
+		// One level equals the distance from the chevron of a top-level row to its
+		// label: the chevron column and the row gap.
+		expect(child - parent).toBe(parent - chevronBox('src').left)
+	})
 
-		const padding = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
+	it.each(levels)('starts the box of each row at its label in a %s scope', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Tree aria-label="Files">
+					<TreeItem label="src" defaultOpen>
+						<TreeItem label="a.ts" current />
+					</TreeItem>
+				</Tree>
+			</DensityProvider>,
+		)
 
-		// One level equals the distance from the content edge of a top-level row
-		// to its label: the chevron column and the row gap.
-		expect(child - parent).toBe(parent - (row.getBoundingClientRect().left + padding))
+		// The chevron column hangs before the box of the row, on a branch and on a
+		// leaf. Thus the fill of the current row starts at its label, and not at an
+		// empty chevron column.
+		for (const name of ['src', 'a.ts']) {
+			const row = present(screen.getByText(name).closest('[role="treeitem"]'), `${name} row`)
+
+			const box = row.getBoundingClientRect()
+
+			const padding = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
+
+			expect(chevronBox(name).right).toBeLessThanOrEqual(box.left)
+
+			expect(labelStart(name)).toBe(box.left + padding)
+
+			// The space before the box is still the row: a press at the top of the
+			// chevron column and a press in the gap after it land in the row.
+			const chevron = chevronBox(name)
+
+			for (const [x, y] of [
+				[chevron.left + 1, box.top + 1],
+				[box.left - 1, box.top + box.height / 2],
+			] as const) {
+				expect(document.elementFromPoint(x, y)?.closest('[role="treeitem"]')).toBe(row)
+			}
+		}
 	})
 
 	/** The box of the icon of a row. */
@@ -85,5 +130,29 @@ describe('Tree row alignment (real browser)', () => {
 		expect(prefix.left).toBe(parent.left)
 
 		expect(prefix.width).toBe(parent.width)
+	})
+
+	it.each(levels)('keeps a wide prefix of a leaf in its row in a %s scope', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Tree aria-label="Files">
+					<TreeItem label="src" defaultOpen>
+						<TreeItem
+							label="a.ts"
+							current
+							prefix={<span className="inline-block w-12">New</span>}
+						/>
+					</TreeItem>
+				</Tree>
+			</DensityProvider>,
+		)
+
+		// The prefix of a leaf takes its chevron column, so the leaf has no column
+		// that hangs. The whole prefix is in the box, and in the fill of the mark.
+		const row = present(screen.getByText('a.ts').closest('[role="treeitem"]'), 'a.ts row')
+
+		expect(screen.getByText('New').getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			row.getBoundingClientRect().left,
+		)
 	})
 })
