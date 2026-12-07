@@ -3,8 +3,11 @@
 import { type ComponentProps, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
+import { k as grid } from '../../recipes/kata/columns'
 import { k as card, type RadioCardVariant } from '../../recipes/kata/radio-card'
+import type { ResponsiveColumnCount } from '../../structure/columns/variants'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { RadioGroupContext } from './context'
@@ -44,10 +47,24 @@ export type RadioGroupProps = {
 	 * The look of the {@link RadioCard} children of the group. `outline` joins
 	 * the cards into one stack: two cards share a border, and only the outer
 	 * corners are round. `separated` puts a gap between the cards, and each card
-	 * has round corners. A {@link Radio} does not change.
+	 * has round corners. A {@link Radio} does not change. The variant applies
+	 * only to a stack: a group with more than one column (`columns`) shows
+	 * separated cards.
 	 * @defaultValue 'outline'
 	 */
 	variant?: RadioCardVariant
+	/**
+	 * The count of columns of the {@link RadioCard} children, as `columns` of
+	 * `<Columns>`. Supports responsive breakpoints, such as `{ initial: 1, md: 2 }`.
+	 * Only a bare `1` is a stack with the look of `variant`. Each other value,
+	 * a responsive value included, makes the group a grid with one gap in both
+	 * axes. Each card then has round corners, whatever the `variant`, because a
+	 * joined stack has one column. Thus `{ initial: 1, md: 2 }` shows separated
+	 * cards at each width. The group sets `data-columns`. Use this prop, not a `grid`
+	 * class, so the cards of a row align.
+	 * @defaultValue 1
+	 */
+	columns?: ResponsiveColumnCount
 } & ComponentProps<'div'>
 
 /**
@@ -80,6 +97,7 @@ export function RadioGroup({
 	readOnly,
 	invalid,
 	variant = 'outline',
+	columns,
 	className,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -112,6 +130,10 @@ export function RadioGroup({
 		[groupReadOnly, invalid, fieldId],
 	)
 
+	// A bare 1 is a stack, so it keeps the look of the variant. More columns
+	// are the grid of `<Columns>`, with the gap of a separated stack in both axes.
+	const inColumns = columns !== undefined && columns !== 1
+
 	// Consumer props spread first; the id, the radiogroup role, the name, the
 	// description, the read-only state, and the validation state after them take
 	// precedence.
@@ -119,8 +141,9 @@ export function RadioGroup({
 		<RadioGroupContext value={group}>
 			<ToggleGroup
 				{...props}
-				className={cn(card.group, className)}
-				data-variant={variant}
+				className={cn(card.group, inColumns && grid({ columns, gap: 'sm' }).base, className)}
+				data-variant={inColumns ? 'separated' : variant}
+				data-columns={dataAttr(inColumns)}
 				id={resolvedId}
 				role="radiogroup"
 				aria-labelledby={resolvedLabelledBy}

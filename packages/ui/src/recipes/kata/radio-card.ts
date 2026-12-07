@@ -8,6 +8,9 @@
  * writes as `data-variant`. An `outline` group joins its cards into one stack:
  * two cards share a border, and only the outer corners are round. A
  * `separated` group puts a gap between its cards.
+ *
+ * A group with more than one column (`columns`) is a grid of separated cards,
+ * whatever its variant, because a joined stack has one column.
  */
 import { mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, sen } from '../kiso'
@@ -33,7 +36,10 @@ const variant = {
 		'group-data-[variant=outline]/radio-group:has-checked:z-10',
 		'group-data-[variant=outline]/radio-group:has-focus-visible:z-20',
 	],
-	/** The group puts the gap between the cards (`dan.space.fieldset.card`). */
+	/**
+	 * The group puts the gap between the cards: a top margin in a stack
+	 * (`dan.space.fieldset.card`), and the gap of the grid in columns.
+	 */
 	separated: [],
 }
 

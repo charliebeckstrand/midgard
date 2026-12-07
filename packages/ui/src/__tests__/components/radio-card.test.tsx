@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Fieldset, Label } from '../../components/fieldset'
-import { RadioCard, RadioGroup } from '../../components/radio'
+import { RadioCard, RadioGroup, type RadioGroupProps } from '../../components/radio'
 import { bySlot, renderUI, screen, setupUser } from '../helpers'
 
 function Plans({ onChange = () => {} }: { onChange?: (value: string) => void }) {
@@ -128,5 +128,42 @@ describe('RadioCard', () => {
 		)
 
 		expect(screen.getByRole('radio', { name: 'A Billed yearly' })).toBeInTheDocument()
+	})
+})
+
+describe('the columns of a RadioGroup', () => {
+	function group(props: RadioGroupProps) {
+		renderUI(
+			<RadioGroup aria-label="Plan" {...props}>
+				<RadioCard name="plan" value="a" title="A" />
+				<RadioCard name="plan" value="b" title="B" />
+			</RadioGroup>,
+		)
+
+		return screen.getByRole('radiogroup', { name: 'Plan' })
+	}
+
+	it.each([undefined, 1] as const)('keeps the stack of the variant with columns %s', (columns) => {
+		const radiogroup = group({ columns })
+
+		expect(radiogroup).not.toHaveAttribute('data-columns')
+
+		expect(radiogroup).toHaveAttribute('data-variant', 'outline')
+
+		expect(radiogroup).not.toHaveClass('grid')
+	})
+
+	it.each([
+		['outline', 2],
+		['separated', 2],
+		['outline', { initial: 1, md: 2 }],
+	] as const)('is a grid of separated cards in an %s group with columns %o', (variant, columns) => {
+		const radiogroup = group({ variant, columns })
+
+		expect(radiogroup).toHaveAttribute('data-columns', '')
+
+		expect(radiogroup).toHaveAttribute('data-variant', 'separated')
+
+		expect(radiogroup).toHaveClass('grid')
 	})
 })
