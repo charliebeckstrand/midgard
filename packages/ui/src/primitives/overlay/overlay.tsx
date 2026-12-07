@@ -163,7 +163,7 @@ export type OverlayProps = {
  * still scrolls. A modal overlay seals the page only while it is open, so the
  * page is in the accessibility tree for the exit. A modal overlay returns the
  * focus to the trigger when it closes, and the trigger takes no Enter and no
- * Space until the exit completes. While a modal overlay is open, the focus stays in it when its
+ * Space until the exit completes or the overlay opens again. While a modal overlay is open, the focus stays in it when its
  * focused element unmounts.
  *
  * The portal carries the density scope and the direction of the place that

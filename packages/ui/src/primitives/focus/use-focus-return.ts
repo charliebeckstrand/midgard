@@ -151,8 +151,8 @@ function giveBack(entry: Entry, target: Element | null): void {
  * the task of the commit, so no frame shows the focus on `<body>`. After a
  * close from other code, such as the end of a request, one frame can.
  *
- * The element that gets the focus at the close takes no Enter and no Space
- * until the overlay unmounts. A fast second Enter on a button of the panel
+ * The element that gets the focus at the close takes no Enter, and no Space
+ * unless it takes text, until the overlay unmounts or opens again. A fast second Enter on a button of the panel
  * thus does not press the trigger and open the overlay again.
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
