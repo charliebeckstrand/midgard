@@ -91,7 +91,7 @@ export const tripValidators: NonNullable<FormProps<TripValues>['validate']> = {
 	name: (value) => (value.trim() === '' ? required('Name') : undefined),
 	days: (value) =>
 		value === undefined || value.some((day) => Number.isNaN(day.getTime()))
-			? required('Dates')
+			? required('Dates', 'are')
 			: undefined,
 	stops: (rows, values) => stopIssue(rows, values.days),
 }

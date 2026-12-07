@@ -60,7 +60,7 @@ describe('tripValidators', () => {
 	})
 
 	it('requires the dates', () => {
-		expect(tripValidators.days?.(undefined, filled())).toBe('Dates is required.')
+		expect(tripValidators.days?.(undefined, filled())).toBe('Dates are required.')
 	})
 
 	it('takes a trip with no places, because its places can come later', () => {
