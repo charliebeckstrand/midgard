@@ -11,6 +11,7 @@ import {
 	useState,
 } from 'react'
 import {
+	clearVirtualActiveIndexed,
 	followVirtualHighlight,
 	type HighlightOrigin,
 	runRovingKey,
@@ -283,18 +284,19 @@ export function useCommandPaletteState({
 		if (!open && !controlled) setHeldQuery('')
 	}
 
-	// The closing panel unmounts its options after its exit animation, so
-	// nothing is highlighted any more. Clearing `activeIndexRef` stops a
-	// virtualized palette from resuming navigation at the prior session's index
-	// on reopen: the closed dialog unmounts its options, so there's no DOM
-	// `data-active` to read the index back off of, and a stale ref would make the first arrow land at `index + 1`
-	// instead of the first item (mirrors Combobox's close reset). The report is a
-	// side effect, so it waits for the commit. `reportActive` dedupes, so a
-	// palette that closed with no highlight is silent.
+	// The close clears the highlight: the index, the `data-active` row, and the
+	// `aria-activedescendant` of the input. The panel keeps its subtree through
+	// the exit animation, and a reopen during the exit keeps the same input and
+	// rows. Without the clear, that reopen shows the row of the last session and
+	// points the input at it, but the palette opens with no highlight. A stale
+	// index also makes the first arrow of a virtualized palette land at
+	// `index + 1` instead of the first item (as the close reset of Combobox). The
+	// report is a side effect, so it waits for the commit. `reportActive`
+	// dedupes, so a palette that closed with no highlight is silent.
 	useEffect(() => {
 		if (open) return
 
-		activeIndexRef.current = -1
+		clearVirtualActiveIndexed(listRef.current, activeIndexRef, inputRef)
 
 		originRef.current = 'empty'
 
