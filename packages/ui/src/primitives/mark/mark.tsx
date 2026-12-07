@@ -68,9 +68,9 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * fills its item, behind the label, and takes its shape from CSS: the kata of
  * the host gives its radius, its color, and its form with `className`.
  *
- * To use it, put the group in a {@link MarkScope}, and make each item
- * `relative`. Render a `Mark` only in the active item, and give the label of
- * each item `relative z-1`, so that the label paints over a mark that travels
+ * To use it, put the group in a {@link MarkScope}. Make each item
+ * `relative`. Render a `Mark` only in the active item. Give the label of each
+ * item `relative z-1`, so that the label paints over a mark that travels
  * across it.
  *
  * @remarks The mark moves only when the reader changes the active item: when

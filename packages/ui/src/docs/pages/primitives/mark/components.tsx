@@ -6,11 +6,11 @@ import { Pagination, PaginationList, PaginationPage } from 'ui/pagination'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Sidebar, SidebarBody, SidebarItem, SidebarLabel, SidebarList } from 'ui/sidebar'
 import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
-import { Switch, SwitchField } from 'ui/switch'
+import { Switch, SwitchChoice, SwitchField } from 'ui/switch'
 import { Tab, TabList, Tabs } from 'ui/tabs'
 import { Tree, TreeItem } from 'ui/tree'
-import { MarkSpeedContext } from '../../../../primitives/mark/context.ts'
 import { orderStatuses } from '../../../data/commerce.ts'
+import { SlowMotion } from './slow-motion.tsx'
 
 function SegmentDemo() {
 	return (
@@ -112,13 +112,14 @@ function CalendarDemo() {
 }
 
 function TreeDemo() {
+	const [open, setOpen] = useState('app')
+
 	return (
 		<Tree aria-label="Files">
-			<TreeItem label="src">
-				<TreeItem label="app.tsx" />
-				<TreeItem label="main.tsx" />
+			<TreeItem label="src" defaultOpen>
+				<TreeItem label="app.tsx" current={open === 'app'} onAction={() => setOpen('app')} />
+				<TreeItem label="main.tsx" current={open === 'main'} onAction={() => setOpen('main')} />
 			</TreeItem>
-			<TreeItem label="package.json" />
 		</Tree>
 	)
 }
@@ -134,7 +135,23 @@ function SwitchDemo() {
 	)
 }
 
-/** Each component of the library that paints the mark of its active item with `Mark`. */
+function SwitchChoiceDemo() {
+	const [mode, setMode] = useState<'ltl' | 'tl' | null>(null)
+
+	return (
+		<SwitchChoice
+			aria-label="Freight"
+			options={[
+				{ value: 'ltl', label: 'LTL' },
+				{ value: 'tl', label: 'TL' },
+			]}
+			value={mode}
+			onValueChange={setMode}
+		/>
+	)
+}
+
+/** Components of the library that paint the mark of their active item with `Mark`, by name. */
 export const markHosts = [
 	{ name: 'Segment', component: SegmentDemo },
 	{ name: 'Tabs', component: TabsDemo },
@@ -145,12 +162,12 @@ export const markHosts = [
 	{ name: 'Calendar', component: CalendarDemo },
 	{ name: 'Tree', component: TreeDemo },
 	{ name: 'Switch', component: SwitchDemo },
+	{ name: 'SwitchChoice', component: SwitchChoiceDemo },
 ]
 
 // Each of these components paints the mark of its active item with `Mark`,
-// and opens a `MarkScope` for its group. The picker over the example sets
-// `component` to the name of one of them. With `slowMotion` on, the travel
-// plays at a quarter of its speed.
+// and opens a `MarkScope` around its items, so an app gives neither. The
+// picker over the example sets `component` to the name of one of them.
 export default function Components({
 	component,
 	slowMotion,
@@ -160,5 +177,5 @@ export default function Components({
 }) {
 	const Host = markHosts.find(({ name }) => name === component)?.component
 
-	return <MarkSpeedContext value={slowMotion ? 0.25 : 1}>{Host && <Host />}</MarkSpeedContext>
+	return <SlowMotion on={slowMotion}>{Host && <Host />}</SlowMotion>
 }

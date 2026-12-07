@@ -2081,7 +2081,7 @@
 	},
 	"docs.demo.3c719afbe12d": {
 		"defaultMessage": "TL",
-		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx."
+		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx, primitives/mark/components.tsx."
 	},
 	"docs.demo.3c8e0fde6fcc": {
 		"defaultMessage": "Guests",
@@ -3215,10 +3215,6 @@
 		"defaultMessage": "Email {name}",
 		"description": "Text of a demo in the docs as label, in modules/grid/events/context-menu-items.tsx. The argument {name} is a value from the code."
 	},
-	"docs.demo.7ae45ad102ea": {
-		"defaultMessage": "package.json",
-		"description": "Text of a demo in the docs as label, in primitives/mark/components.tsx."
-	},
 	"docs.demo.7ae495396324": {
 		"defaultMessage": "Async commit help",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/async-commit.tsx."
@@ -3233,7 +3229,7 @@
 	},
 	"docs.demo.7c49d93fbd65": {
 		"defaultMessage": "LTL",
-		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx."
+		"description": "Text of a demo in the docs as label, in components/switch/three-positions.tsx, primitives/mark/components.tsx."
 	},
 	"docs.demo.7c968fb71f50": {
 		"defaultMessage": "Member",
@@ -3573,7 +3569,7 @@
 	},
 	"docs.demo.8d7d54105c3f": {
 		"defaultMessage": "Freight",
-		"description": "Text of a demo in the docs, in components/switch/three-positions.tsx."
+		"description": "Text of a demo in the docs as aria-label, in components/switch/three-positions.tsx, primitives/mark/components.tsx."
 	},
 	"docs.demo.8d8ccbc6ea40": {
 		"defaultMessage": "Accept the terms to continue.",
