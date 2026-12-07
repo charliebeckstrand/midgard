@@ -1,5 +1,6 @@
+import { renderToString } from 'react-dom/server'
 import { describe, expect, vi } from 'vitest'
-import { MapPlat, MapPoints } from '../../modules/map'
+import { MapGeofence, MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import { ALBERS_USA_ASPECT, REGION_STROKE_WIDTH } from '../../modules/map/engine/map-constants'
 import { REGION_FADE } from '../../modules/map/engine/map-motion'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
@@ -318,11 +319,13 @@ describe('MapPlat', () => {
 	})
 
 	it('reserves the legend box ahead of overlay registration, and not under legend={false}', () => {
-		// A child that never registers stands in for overlays whose entries land
+		// Children that never register stand in for overlays whose entries land
 		// late: the box must hold the space before any button exists.
 		const pending = renderUI(
 			<MapPlat aria-label="Backdrop" geography={FIXTURE_GEOJSON} width={400}>
 				<circle r={1} />
+
+				<circle r={2} />
 			</MapPlat>,
 		)
 
@@ -333,6 +336,130 @@ describe('MapPlat', () => {
 		const off = renderUI(categoricalPlat({ legend: false }))
 
 		expect(bySlot(off.container, 'map-legend-box')).toBeNull()
+	})
+
+	it('hides the legend of one entry, a category or an overlay, unless forced', () => {
+		const category = renderUI(categoricalPlat({ data: [{ state: 'A', zone: 'East' }] }))
+
+		expect(bySlot(category.container, 'map-legend-box')).toBeNull()
+
+		const overlay = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+				<MapPoint label="Depot" at={[5, 5]} />
+			</MapPlat>,
+		)
+
+		expect(bySlot(overlay.container, 'map-legend-box')).toBeNull()
+
+		// `true` and a placement force the legend, as on a chart.
+		for (const legend of [true, 'right'] as const) {
+			const { container, unmount } = renderUI(
+				<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} legend={legend}>
+					<MapPoint label="Depot" at={[5, 5]} />
+				</MapPlat>,
+			)
+
+			expect(allBySlot(container, 'map-legend-item').map((el) => el.textContent)).toEqual(['Depot'])
+
+			unmount()
+		}
+	})
+
+	it('counts one category and one overlay as two entries', () => {
+		const { container } = renderUI(
+			categoricalPlat({
+				data: [{ state: 'A', zone: 'East' }],
+				children: <MapPoint label="Depot" at={[5, 5]} />,
+			}),
+		)
+
+		expect(allBySlot(container, 'map-legend-item').map((el) => el.textContent)).toEqual([
+			'East',
+			'Depot',
+		])
+	})
+
+	it('counts the members of one group as one entry before and after they register', () => {
+		const plat = (
+			<MapPlat aria-label="Depot" geography={FIXTURE_GEOJSON} width={400}>
+				<MapGeofence group="north" label="Catchment" at={[8, 5]} radius={200_000} />
+
+				<MapPoint group="north" label="Depot" at={[8, 5]} />
+			</MapPlat>
+		)
+
+		// The server markup decides the box before any member registers.
+		expect(renderToString(plat)).not.toContain('data-slot="map-legend-box"')
+
+		const { container } = renderUI(plat)
+
+		expect(bySlot(container, 'map-legend-box')).toBeNull()
+	})
+
+	it('lets the registered entries decide once one registers', () => {
+		// Two elements predict two entries, but the wrapper draws no mark. The one
+		// registered entry then hides the legend.
+		function Empty() {
+			return null
+		}
+
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+				<MapPoint label="Depot" at={[5, 5]} />
+
+				<Empty />
+			</MapPlat>,
+		)
+
+		expect(bySlot(container, 'map-legend-box')).toBeNull()
+	})
+
+	it('keeps the legend of a switched-off entry when the other entry unmounts', () => {
+		function plat(withYard: boolean) {
+			return (
+				<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+					<MapPoint label="Depot" at={[5, 5]} />
+
+					{withYard && <MapPoint label="Yard" at={[25, 5]} />}
+				</MapPlat>
+			)
+		}
+
+		const { container, rerender } = renderUI(plat(true))
+
+		const [depot] = allBySlot(container, 'map-legend-item')
+
+		fireEvent.click(present(depot, 'the Depot entry'))
+
+		rerender(plat(false))
+
+		// The one entry left is off, so its switch stays to bring the marks back.
+		expect(allBySlot(container, 'map-legend-item').map((el) => el.textContent)).toEqual(['Depot'])
+	})
+
+	it('shows the legend once a component that draws two marks registers them', () => {
+		// One child element counts as one entry before it registers. Its two
+		// entries then show the legend, which the TSDoc of `legend` states.
+		function Fleet() {
+			return (
+				<>
+					<MapPoint label="Depot" at={[5, 5]} />
+
+					<MapPoint label="Yard" at={[25, 5]} />
+				</>
+			)
+		}
+
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+				<Fleet />
+			</MapPlat>,
+		)
+
+		expect(allBySlot(container, 'map-legend-item').map((el) => el.textContent)).toEqual([
+			'Depot',
+			'Yard',
+		])
 	})
 
 	it('reserves no legend box for children that render nothing', () => {

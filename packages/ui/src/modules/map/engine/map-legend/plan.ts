@@ -11,7 +11,7 @@ import type { LegendBandBreakpoint } from '../../../chart/engine/chart-legend/ba
 import type { ChartRangeLegendOptions } from '../../../chart/engine/chart-legend/range'
 import { rangeLegendBeside, resolveRangeLegend } from '../../../chart/engine/chart-legend/range'
 import type { RangeScale } from '../../../chart/engine/chart-legend/range-legend'
-import { legendAside } from '../../../chart/engine/chart-legend/schema'
+import { legendAside, legendVisible } from '../../../chart/engine/chart-legend/schema'
 import type { MapLegendPlacement } from '../types'
 
 /**
@@ -58,23 +58,51 @@ export function isRangeLegend(legend: MapLegendInput | undefined): legend is Map
 }
 
 /**
- * Whether the legend's box mounts: explicitly asked for, or able to appear. It
- * can appear with two or more categories, a registered overlay, or overlay
- * children whose entries will register from the client. Deciding off the
- * children keeps the box mounted ahead of late registrations, so they never
- * shift the frame.
+ * Whether the switchboard's box mounts. The chart's {@link legendVisible} rule
+ * decides it: an explicit value forces the legend, and by default it shows for
+ * two or more entries. One entry names one color, and a key with one color
+ * tells nothing apart. A range request that falls to the switchboard forces it
+ * as `true` does.
+ *
+ * The count is the categories and the overlay entries together. Overlay
+ * entries register from the client, so the caller counts them before they
+ * register ({@link MapLegendSwitchboard}). The box therefore mounts ahead of
+ * registrations that land on the first commit. An overlay that registers
+ * later can still show or hide the box.
+ *
+ * A legend entry that the reader switched off holds the default legend open,
+ * whatever the count. Thus when the consumer drops the other entries, the
+ * switch that brings the marks back stays.
  *
  * @internal
  */
 function legendCanShow(
 	legend: MapLegendInput | undefined,
-	categoryCount: number,
-	entryCount: number,
-	hasOverlayChildren: boolean,
+	{ categoryCount, entryCount, switchedOff }: MapLegendSwitchboard,
 ): boolean {
-	if (legend !== undefined) return legend !== false
+	// A switched-off entry holds the default legend open: it is the one control
+	// that can switch the marks of that entry on again.
+	if (legend === undefined && switchedOff) return true
 
-	return categoryCount > 1 || entryCount > 0 || hasOverlayChildren
+	return legendVisible(isRangeLegend(legend) ? true : legend, categoryCount + entryCount)
+}
+
+/**
+ * The entries of the switchboard that {@link planLegend} counts.
+ *
+ * @internal
+ */
+type MapLegendSwitchboard = {
+	/** The region categories. The range bar takes this count as its bins. */
+	categoryCount: number
+	/**
+	 * The overlay entries: the entries that the overlay children give before
+	 * any entry registers, then the registered entries. The first count holds
+	 * the box steady on the server and on the first paint.
+	 */
+	entryCount: number
+	/** A live legend entry is switched off. */
+	switchedOff: boolean
 }
 
 /**
@@ -156,7 +184,7 @@ type MapLegendPlan = {
 
 /**
  * Resolves the map's legend against its measured box. The binned switchboard
- * keeps its own can-show and placement rules. The range bar (numeric mode,
+ * takes the show rule of the chart and its own placement rule. The range bar (numeric mode,
  * `'range'` or the object form) resolves placement, orientation, and visibility
  * through the shared {@link resolveRangeLegend}. That bar sheds at the spark
  * tier.
@@ -173,18 +201,13 @@ export function planLegend(
 	legend: MapLegendInput | undefined,
 	numeric: boolean,
 	box: Size,
-	switchboard: { categoryCount: number; entryCount: number; hasOverlayChildren: boolean },
+	switchboard: MapLegendSwitchboard,
 	scale: MapRangeScale,
 ): MapLegendPlan {
 	if (!(numeric && isRangeLegend(legend))) {
 		const placement = resolvePlacement(legend, numeric)
 
-		const show = legendCanShow(
-			legend,
-			switchboard.categoryCount,
-			switchboard.entryCount,
-			switchboard.hasOverlayChildren,
-		)
+		const show = legendCanShow(legend, switchboard)
 
 		return {
 			show,

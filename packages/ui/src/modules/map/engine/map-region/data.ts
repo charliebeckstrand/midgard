@@ -11,8 +11,12 @@ import { isRangeLegend, type MapLegendInput, type MapRangeLegendInput } from '..
 import type { DataKey, MapCategory } from '../types'
 
 /**
- * Show the legend. Defaults to on when there are two or more categories or any
- * registered overlay: the identity channel color alone must never carry. A
+ * Show the legend. Defaults to on for two or more entries and off for one, as
+ * on a chart. The entries are the categories and the overlay entries together.
+ * One entry names one color, and the accessible name, the tooltip, and the
+ * table already name it. `true` or a placement forces the legend for one entry.
+ * An entry that the reader switched off holds the default legend open, so the
+ * switch that brings its marks back stays. A
  * placement moves the centered row under the plot (`'bottom'`) or above it
  * (`'top'`). It can also move it to a column panel beside the plot (`'left'` /
  * `'right'`). The panel sits side by side once the map's own width reaches
@@ -21,8 +25,14 @@ import type { DataKey, MapCategory } from '../types'
  * choropleth.
  *
  * Overlay entries register from the client, so they join the legend after
- * hydration. The legend's box mounts ahead of them, so late-landing buttons
- * never resize the map or shift the frame.
+ * hydration. The map counts its overlay children before they register: each
+ * element is one entry, and the elements that name one `group` are one entry.
+ * The legend's box therefore mounts ahead of them, and the buttons that land
+ * do not resize the map or shift the frame. Once an entry registers, the
+ * registered entries decide. A component that draws more than one mark, or no
+ * mark, counts as one entry, and so does a component that draws its mark after
+ * a fetch. On such a map, the box can show or hide after hydration. Set
+ * `legend` on it to hold the box from the first paint.
  *
  * The continuous range bar is the numeric branch's own form and is absent here.
  * A scale bar with no scale behind it has nothing to paint. The resolver drops

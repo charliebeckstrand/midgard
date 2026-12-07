@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
 	type CSSProperties,
+	isValidElement,
 	type ReactNode,
 	type Ref,
 	type RefObject,
@@ -23,7 +24,7 @@ import { MotionRoot } from '../../primitives/motion'
 import { useUnderOverlay } from '../../primitives/overlay/use-under-overlay'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
-import { hasContent } from '../../utilities/children'
+import { flattenFragments } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
@@ -661,6 +662,47 @@ export type MapPlatProps<T = never> =
 	| MapPlatCategoricalProps<T>
 	| MapPlatNumericProps<T>
 	| MapPlatNoDataProps
+
+/**
+ * The overlay entries that the legend counts. Before any entry registers, the
+ * children give the count: each element is one entry, and the elements that
+ * name one `group` are one entry together, as {@link legendItems} merges them.
+ * The server and the first paint thus decide the legend before any entry
+ * registers. After that, the registered entries decide, so a child that draws
+ * no mark does not hold the legend of one entry open.
+ *
+ * @remarks An element is not always one entry. A component that draws more
+ * than one mark counts as one, and an element that draws no mark counts as one.
+ * When the registered count gives the other answer, the legend shows or hides
+ * after hydration, and the frame moves. Set `legend` on such a map to hold the
+ * box from the first paint.
+ * @param children - The overlay children of the plat.
+ * @param registered - The legend entries of the registered overlays.
+ * @internal
+ */
+function overlayEntryCount(children: ReactNode, registered: number): number {
+	if (registered > 0) return registered
+
+	const groups = new Set<string>()
+
+	let count = 0
+
+	for (const { node } of flattenFragments(children)) {
+		if (!isValidElement<{ group?: unknown }>(node)) continue
+
+		const { group } = node.props
+
+		if (typeof group === 'string') {
+			if (groups.has(group)) continue
+
+			groups.add(group)
+		}
+
+		count++
+	}
+
+	return count
+}
 
 /**
  * The animated wrapper: `MotionRoot` around the marks; static marks render
@@ -1763,8 +1805,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		{ width: containerWidth, height: shape.boxHeight },
 		{
 			categoryCount: categoryMetas.length,
-			entryCount: entries.length,
-			hasOverlayChildren: hasContent(children),
+			entryCount: overlayEntryCount(children, items.length - categoryMetas.length),
+			switchedOff: items.some((item) => switched.has(item.id)),
 		},
 		{
 			colorRange,
