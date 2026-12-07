@@ -14,6 +14,7 @@ import {
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { keepFocusOnClosePress } from '../focus/focus-press'
 
 /**
  * A single element child that a trigger clones. Its own `ref` (React 19 ref as
@@ -89,8 +90,9 @@ export type TriggerElementProps = {
 	/** The own element of the trigger. A `button` gets `type="button"`. */
 	as: 'button' | 'span'
 	/**
-	 * The anchor of the trigger. The own element always gets it. A cloned child
-	 * gets it only when it is a host element with no `data-slot` of its own.
+	 * The default anchor of the trigger. The own element gets it, and so does a
+	 * cloned host element, unless their props carry a `data-slot`. A component
+	 * child does not get it.
 	 */
 	slot: string
 	/**
@@ -118,14 +120,14 @@ export type TriggerElementProps = {
  * The element of a trigger. A single element child is cloned with the props of
  * the trigger, and anything else renders inside the own element of the
  * trigger. The two branches take the same props in the same order: the other
- * props of the trigger, then the props that the trigger owns, then the ref, the
- * slot, and the classes. Thus a trigger writes its rule once, in `own`.
+ * props of the trigger, then the props that the trigger owns, then the ref and
+ * the classes. Thus a trigger writes its rule once, in `own`.
  *
- * The trigger writes its `slot` on a cloned child only when the child is a
- * host element, such as a `<button>`, that has no `data-slot` of its own. A
- * component child, such as a `<Button>`, keeps the anchor that it writes for
- * itself. The key stays out of the props of a component child. An undefined
- * value also overrides an anchor that the component writes before its spread.
+ * The `slot` is a default. The own element and a cloned host element, such as
+ * a `<button>`, get it when their props carry no `data-slot`. The trigger does
+ * not give its `slot` to a component child, such as a `<Button>`, which keeps
+ * the anchor that it writes for itself. An undefined value would also override
+ * an anchor that the component writes before its spread.
  *
  * @internal
  */
@@ -175,7 +177,7 @@ export function TriggerElement({
 			{...childProps}
 			{...own(childProps)}
 			ref={setNode}
-			{...(typeof Child === 'string' && { 'data-slot': child.props['data-slot'] ?? slot })}
+			{...(typeof Child === 'string' && { 'data-slot': childProps['data-slot'] ?? slot })}
 			{...(mergedClassName !== '' && { className: mergedClassName })}
 		/>
 	)
@@ -186,8 +188,9 @@ export function TriggerElement({
  * click event. The `onClick` of the child runs first, and `action` runs also
  * when the child calls `preventDefault()`. `props` go on the clone after the merged `onClick`.
  *
- * A close or clear part, such as `PopoverClose`, lends its action to the child
- * with this. The rest of the child stays as it is.
+ * A clear part, such as the clear of `FormFilters`, lends its action to the
+ * child with this. The rest of the child stays as it is. A close part uses
+ * {@link cloneCloseControl}.
  *
  * @internal
  */
@@ -201,6 +204,25 @@ export function cloneTriggerWithAction(
 			checkForDefaultPrevented: false,
 		}),
 		...props,
+	})
+}
+
+/**
+ * Clones the single child of a close part, so that a click on it runs `close`,
+ * as {@link cloneTriggerWithAction} does. A press anywhere on the child does
+ * not move the focus (`keepFocusOnClosePress`). The `onMouseDown` of the child
+ * runs first.
+ *
+ * `PanelClose` and `PopoverClose` close with this.
+ *
+ * @internal
+ */
+export function cloneCloseControl(
+	child: ReactElement<{ onClick?: MouseEventHandler; onMouseDown?: MouseEventHandler }>,
+	close: MouseEventHandler,
+): ReactElement {
+	return cloneTriggerWithAction(child, close, {
+		onMouseDown: composeEventHandlers(child.props.onMouseDown, keepFocusOnClosePress),
 	})
 }
 

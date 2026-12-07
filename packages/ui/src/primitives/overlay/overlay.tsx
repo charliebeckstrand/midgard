@@ -20,6 +20,7 @@ import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
 import { FocusManager } from '../focus/focus-manager'
+import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
@@ -43,7 +44,9 @@ export type OverlayProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/**
-	 * Whether a press on the backdrop closes the overlay.
+	 * Whether a press on the backdrop closes the overlay. A non-modal overlay
+	 * has no backdrop that takes a press, so the flag then sets whether a
+	 * pointer press outside the panel closes it.
 	 * @defaultValue true
 	 */
 	dismissOnBackdrop?: boolean
@@ -106,8 +109,8 @@ export type OverlayProps = {
 	 * `false` for transient, pointer-driven surfaces that must not steal focus or
 	 * block the page. A hover-revealed sheet is the example. No backdrop renders
 	 * unless `backdrop` is set. The page behind stays interactive, because the
-	 * panel re-enables its own pointer events. Escape or a pointer press outside
-	 * the panel dismisses.
+	 * panel re-enables its own pointer events. Escape dismisses, and so does a
+	 * pointer press outside the panel, unless `dismissOnBackdrop` is `false`.
 	 * @defaultValue true
 	 */
 	modal?: boolean
@@ -150,7 +153,9 @@ export type OverlayProps = {
  * also hides each float that is anchored under it until its exit completes,
  * such as a tooltip that a caller holds open. A float anchored in the overlay
  * stays on top of it. A click on the backdrop stops at the
- * backdrop, so the React ancestors of the overlay do not receive it.
+ * backdrop, so the React ancestors of the overlay do not receive it. A press on
+ * the backdrop does not move the focus, so a focused field keeps its ring until
+ * the click closes the overlay.
  *
  * An overlay that opens in the content of another overlay is a part of that
  * overlay. A press in it is not outside the other overlay, so a Dialog that
@@ -349,7 +354,9 @@ export function Overlay({
 				{ checkForDefaultPrevented: false },
 			)}
 			// A press that ends off the backdrop sends the backdrop no click, so its flag must
-			// not stay for a later click.
+			// not stay for a later click. The handler calls the prop by hand: through
+			// `composeEventHandlers`, the render would pass a closure that reads a ref,
+			// and the React Compiler skips the component.
 			onPointerUpCapture={(event) => {
 				props.onPointerUpCapture?.(event)
 
@@ -393,6 +400,13 @@ export function Overlay({
 					onPointerCancel={() => {
 						pressedRef.current = false
 					}}
+					// The backdrop cannot take the focus, so the default action of a
+					// `mousedown` on it gives the focus to the root of the overlay. A
+					// focused field then loses its ring while the button is down, and a
+					// press that moves off the backdrop leaves the focus on the root. As
+					// for each close control (`cloneCloseControl`), the focus stays where
+					// it is until the click closes the overlay.
+					onMouseDown={keepFocusOnClosePress}
 					onClick={(event) => {
 						event.stopPropagation()
 

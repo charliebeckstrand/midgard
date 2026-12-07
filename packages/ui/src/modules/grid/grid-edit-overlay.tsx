@@ -6,6 +6,7 @@ import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../.
 import { Field, Label, Message } from '../../components/fieldset'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { Stack } from '../../structure/stack'
@@ -305,7 +306,13 @@ export function GridEditOverlay<T>({
 			</Body>
 
 			<Footer>
-				<Button type="button" variant="outline" disabled={busy} onClick={discard}>
+				<Button
+					type="button"
+					variant="outline"
+					disabled={busy}
+					onClick={discard}
+					onMouseDown={keepFocusOnClosePress}
+				>
 					{intl.formatMessage(intlMessages.cancel)}
 				</Button>
 

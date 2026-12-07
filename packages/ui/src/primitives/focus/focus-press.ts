@@ -27,6 +27,25 @@ export function keepFocusOnPress(event: MouseEvent<HTMLElement>) {
 }
 
 /**
+ * Cancels the focus move of a press anywhere on a control that closes its
+ * surface, such as a close button, a close link, or the backdrop of an
+ * overlay. A focused field thus keeps its ring until the click closes the
+ * surface, and the close then gives the focus back. A press that moves off the
+ * control before its release also leaves the focus where it was.
+ *
+ * @remarks A close part takes it through `cloneCloseControl`. A close button
+ * that a component renders by itself, such as the Cancel of `Confirm`, and the
+ * backdrop of an overlay put it on themselves. The
+ * click still closes, and a key or a screen reader activates the control as
+ * before.
+ *
+ * @internal
+ */
+export function keepFocusOnClosePress(event: MouseEvent) {
+	event.preventDefault()
+}
+
+/**
  * Cancels a press on the chrome of a list that an input drives, so that DOM
  * focus stays on the input. Combobox and CommandPalette hold the highlight in
  * `aria-activedescendant`, so the input must keep the keys.

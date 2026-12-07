@@ -151,6 +151,19 @@ describe('Confirm', () => {
 		expect(onOpenChange).toHaveBeenCalledWith(false)
 	})
 
+	it('keeps the focus where it is on a press of the cancel button', () => {
+		renderUI(<Confirm open onOpenChange={() => {}} onConfirm={() => {}} />)
+
+		const button = screen.getByText('Cancel')
+
+		// A press starts with a pointer down, which ends the hold of the mouse events
+		// of the press that opened the overlay (`useOverlayAbsorb`).
+		fireEvent.pointerDown(button)
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.mouseDown(button)).toBe(false)
+	})
+
 	it('leaves onCancel unfired when the dialog is dismissed with Escape', () => {
 		const onCancel = vi.fn()
 

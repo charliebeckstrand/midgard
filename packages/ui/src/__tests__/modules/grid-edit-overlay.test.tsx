@@ -14,6 +14,7 @@ import {
 	act,
 	bySlot,
 	deferred,
+	fireEvent,
 	present,
 	renderUI,
 	screen,
@@ -135,6 +136,21 @@ describe('Grid editing on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 		expect(onCommit).not.toHaveBeenCalled()
+	})
+
+	it('keeps the focus where it is on a press of Cancel', async () => {
+		const { editRow1 } = renderPhoneGrid()
+
+		await editRow1()
+
+		const cancel = within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' })
+
+		// A press starts with a pointer down, which ends the hold of the mouse events
+		// of the press that opened the overlay (`useOverlayAbsorb`).
+		fireEvent.pointerDown(cancel)
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.mouseDown(cancel)).toBe(false)
 	})
 
 	it('blocks Save while a validate refuses a value, and shows why', async () => {

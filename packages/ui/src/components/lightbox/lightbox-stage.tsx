@@ -17,6 +17,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'
 import { Mark, MarkScope } from '../../primitives/mark'
@@ -549,6 +550,7 @@ export function LightboxStage({
 						aria-label={labels.close}
 						icon={X}
 						onClick={handleClose}
+						onMouseDown={keepFocusOnClosePress}
 						className={slots.close}
 					/>
 					{aimed?.original && (

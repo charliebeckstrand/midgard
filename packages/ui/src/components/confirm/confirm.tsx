@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect } from 'react'
 import { cn } from '../../core/cn'
+import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { usePanelA11y } from '../../primitives/panel/context'
@@ -244,6 +245,7 @@ export function Confirm({
 						color={cancel?.color}
 						disabled={cancel?.disabled}
 						onClick={handleCancel}
+						onMouseDown={keepFocusOnClosePress}
 					>
 						{cancel?.label ?? intl.formatMessage(intlMessages.cancel)}
 					</Button>

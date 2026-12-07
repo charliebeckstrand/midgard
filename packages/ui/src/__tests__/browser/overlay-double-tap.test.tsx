@@ -206,7 +206,9 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 	})
 
 	it('keeps the focus where the open put it on the second tap', async () => {
-		setup({ field: true })
+		// The second tap lands on the button of the panel, which a press can focus.
+		// The backdrop keeps the focus by itself, so a tap on it proves nothing here.
+		setup()
 
 		// The run of a double tap reads the time of each event (`timeStamp`). Two
 		// real taps come one round trip to the driver apart, and the case waits for
@@ -247,7 +249,9 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 	}
 
 	it('stops the default of the mousedown of the tap that opened the overlay', async () => {
-		const { x, y, slotAt, isOpen } = setup({ field: true })
+		// The tap lands on the button of the panel, whose `mousedown` would move the
+		// focus. The backdrop keeps the focus by itself, so a tap on it proves nothing.
+		const { x, y, isOpen } = setup()
 
 		const pointer = {
 			bubbles: true,
@@ -266,7 +270,7 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		expect(isOpen()).toBe(true)
 
-		expect(slotAt(x, y)).toBe('overlay-backdrop')
+		expect(document.elementFromPoint(x, y)).toBe(screen.getByRole('button', { name: 'Inside' }))
 
 		const mousedown = sendAt(
 			x,
@@ -286,11 +290,19 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		expect(isOpen()).toBe(true)
 
-		const options = { bubbles: true, cancelable: true, clientX: x, clientY: y }
+		// The press lands on the field. A press on the backdrop always stops the
+		// default of its `mousedown`, so that the focus stays until the close.
+		const field = screen.getByRole('textbox', { name: 'Name' }).getBoundingClientRect()
 
-		sendAt(x, y, new PointerEvent('pointerdown', { ...options, pointerType: 'mouse' }))
+		const fx = field.left + field.width / 2
 
-		const mousedown = sendAt(x, y, new MouseEvent('mousedown', options))
+		const fy = field.top + field.height / 2
+
+		const options = { bubbles: true, cancelable: true, clientX: fx, clientY: fy }
+
+		sendAt(fx, fy, new PointerEvent('pointerdown', { ...options, pointerType: 'mouse' }))
+
+		const mousedown = sendAt(fx, fy, new MouseEvent('mousedown', options))
 
 		expect(mousedown.defaultPrevented).toBe(false)
 	})

@@ -1,4 +1,4 @@
-import type { ComponentType, MouseEventHandler } from 'react'
+import type { ComponentType, DOMAttributes } from 'react'
 import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
@@ -16,9 +16,12 @@ import { ButtonCloseX } from './button-close-x'
  *
  * @internal
  */
-export function ButtonClose({ slot, onClick }: { slot: string; onClick?: MouseEventHandler }) {
+export function ButtonClose({
+	slot,
+	...handlers
+}: { slot: string } & DOMAttributes<HTMLButtonElement>) {
 	return (
-		<Button lockable={false} type="button" variant="soft" data-slot={slot} onClick={onClick}>
+		<Button {...handlers} lockable={false} type="button" variant="soft" data-slot={slot}>
 			<IntlMessage message={intlMessages.close} />
 		</Button>
 	)

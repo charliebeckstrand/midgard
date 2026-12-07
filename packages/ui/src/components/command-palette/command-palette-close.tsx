@@ -1,17 +1,10 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { usePanelState } from '../../primitives/panel/context'
+import { PanelClose } from '../../primitives/panel/panel-close'
 import { Button, type ButtonProps } from '../button'
-
-/**
- * The close is the activation that this button exists to do. A caller
- * `preventDefault()` does not cancel it (CONVENTIONS.md §3.9, the first case).
- */
-const alwaysClose = { checkForDefaultPrevented: false }
 
 /** Props for {@link CommandPaletteClose}: the non-anchor {@link ButtonProps} branch minus `href`. */
 export type CommandPaletteCloseProps = {
@@ -28,33 +21,33 @@ export type CommandPaletteCloseProps = {
  * your own actions.
  *
  * @remarks The label is "Close" and the variant is `soft` when you do not set
- * them. The caller `onClick` runs first, then the palette closes. The button
- * stays live in a locked scope, such as a submitting form.
+ * them. The caller `onClick` runs first, then the palette closes. A press on
+ * the button does not move the focus. The button stays live in a locked scope,
+ * such as a submitting form.
  */
 export function CommandPaletteClose({
 	variant = 'soft',
 	children,
-	onClick,
 	...props
 }: CommandPaletteCloseProps) {
-	const { setOpen } = usePanelState()
-
-	const close = () => setOpen(false)
-
 	const intl = useIntl()
 
+	// `PanelClose` closes the palette after the caller `onClick`, also when the
+	// caller calls `preventDefault()`, because the close is the activation that
+	// this button exists to do (CONVENTIONS.md §3.9, the first case).
 	return (
-		<Button
-			// A close writes no field, so a locked scope, such as a submitting form,
-			// leaves it live.
-			lockable={false}
-			data-slot="command-palette-close"
-			variant={variant}
-			{...props}
-			type="button"
-			onClick={composeEventHandlers(onClick, close, alwaysClose)}
-		>
-			{children ?? intl.formatMessage(intlMessages.close)}
-		</Button>
+		<PanelClose>
+			<Button
+				// A close writes no field, so a locked scope, such as a submitting form,
+				// leaves it live.
+				lockable={false}
+				data-slot="command-palette-close"
+				variant={variant}
+				{...props}
+				type="button"
+			>
+				{children ?? intl.formatMessage(intlMessages.close)}
+			</Button>
+		</PanelClose>
 	)
 }

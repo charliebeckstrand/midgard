@@ -3,6 +3,7 @@
 import type { SubmitEvent } from 'react'
 import { Button } from '../../components/button'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
+import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { QueryBuilder } from '../query'
@@ -89,7 +90,12 @@ export function GridColumnFilterSheet({
 						</SheetBody>
 
 						<SheetFooter>
-							<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+							<Button
+								type="button"
+								variant="outline"
+								onClick={() => onOpenChange(false)}
+								onMouseDown={keepFocusOnClosePress}
+							>
 								{intl.formatMessage(intlMessages.cancel)}
 							</Button>
 
