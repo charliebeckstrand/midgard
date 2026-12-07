@@ -96,7 +96,7 @@ const REFERENCE_DEFAULTS: Required<ChartLegendReferenceOptions> = { variant: 'ch
 /** A `legend` prop resolved to what the frame, item logic, and legend each read. @internal */
 export type ResolvedLegend = {
 	/**
-	 * The boolean / placement the show rule reads (`legend ?? seriesCount > 1`)
+	 * The boolean / placement the show rule reads ({@link legendVisible})
 	 * and the panel/side logic keys off: the object's `placement`, or the bare
 	 * value. Carries the `false` / `true` show-hide the placement alone can't.
 	 */
@@ -154,10 +154,19 @@ export function resolveLegend(
  * identity channel color alone must never carry. The one show rule every
  * engine reads.
  *
+ * A legend entry that the reader switched off holds the default legend open,
+ * whatever the count. Thus when the consumer drops the other entries, the
+ * switch that brings the marks back stays.
+ *
+ * @param switchedOff - A live legend entry is switched off.
  * @internal
  */
-export function legendVisible(legend: ResolvedLegend['value'], count: number): boolean {
-	return Boolean(legend ?? count > 1)
+export function legendVisible(
+	legend: ResolvedLegend['value'],
+	count: number,
+	switchedOff: boolean,
+): boolean {
+	return Boolean(legend ?? (count > 1 || switchedOff))
 }
 
 /**
@@ -179,6 +188,10 @@ export function legendAside(legend: ResolvedLegend['value']): boolean {
  *
  * @internal
  */
-export function legendBands(legend: ResolvedLegend['value'], count: number): boolean {
-	return legendVisible(legend, count) && !legendAside(legend)
+export function legendBands(
+	legend: ResolvedLegend['value'],
+	count: number,
+	switchedOff: boolean,
+): boolean {
+	return legendVisible(legend, count, switchedOff) && !legendAside(legend)
 }

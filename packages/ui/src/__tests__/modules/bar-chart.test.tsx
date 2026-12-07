@@ -322,6 +322,39 @@ describe('BarChart', () => {
 		expect(bySlot(one.container, 'chart-legend')).toBeNull()
 	})
 
+	it('keeps the legend of a switched-off series when the other series drops', () => {
+		const { container, rerender } = renderUI(chart())
+
+		const [revenue] = allBySlot(container, 'chart-legend-item')
+
+		fireEvent.click(present(revenue, 'the Revenue entry'))
+
+		rerender(chart({ series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] }))
+
+		// The one series left is off, so its switch stays to bring the bars back.
+		expect(allBySlot(container, 'chart-legend-item').map((el) => el.textContent)).toEqual([
+			'Revenue',
+		])
+	})
+
+	it('keeps the legend of a switched-off rule when the second series drops', () => {
+		// The rule is a legend entry, but a default legend shows for two series.
+		const reference = [{ value: 50, label: 'Target' }]
+
+		const { container, rerender } = renderUI(chart({ reference }))
+
+		const [target] = allBySlot(container, 'chart-legend-reference')
+
+		fireEvent.click(present(target, 'the Target entry'))
+
+		rerender(chart({ reference, series: [{ xKey: 'quarter', yKey: 'revenue', yName: 'Revenue' }] }))
+
+		// The rule is off, so its switch stays to bring it back.
+		expect(allBySlot(container, 'chart-legend-reference').map((el) => el.textContent)).toEqual([
+			'Target50',
+		])
+	})
+
 	it('opens no tooltip and points no bar on a touch hold', async ({ clock }) => {
 		const { container } = renderUI(chart())
 

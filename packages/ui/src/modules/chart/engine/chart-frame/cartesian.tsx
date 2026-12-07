@@ -315,7 +315,8 @@ function cartesianTargetAt(hit: CartesianHit): ChartTargetAt {
 
 /**
  * The legend of a cartesian chart, and the footer of its rules under the
- * figure. No legend resolves for a lone series with `legend` unset. A stacked
+ * figure. No legend resolves for a lone series with `legend` unset, unless
+ * the reader switched that series off. A stacked
  * legend holds the series alone. The footer holds its rules out of the aspect
  * box, as a row of chips or as notes (`legend.references.variant`), so they
  * take no height from the plot. A side panel holds the rules in its

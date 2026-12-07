@@ -8,6 +8,7 @@ import {
 	expectAnnouncement,
 	fireEvent,
 	getSlot,
+	present,
 	renderUI,
 	setupUser,
 } from '../helpers'
@@ -144,6 +145,19 @@ describe('ScatterChart', () => {
 		expect(discCount(lone.container)).toBe(1)
 
 		expect(discsPath(lone.container)).not.toContain('NaN')
+	})
+
+	it('keeps the legend of a switched-off series when the other series drops', () => {
+		const { container, rerender } = renderUI(scatter({ series: [...DWELL_WEIGHT] }))
+
+		const [dwell] = allBySlot(container, 'chart-legend-item')
+
+		fireEvent.click(present(dwell, 'the Dwell entry'))
+
+		rerender(scatter())
+
+		// The one series left is off, so its switch stays to bring the discs back.
+		expect(allBySlot(container, 'chart-legend-item').map((el) => el.textContent)).toEqual(['Dwell'])
 	})
 
 	it('toggles a series off through the legend', async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { LocaleProvider } from '../../providers/locale'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 
 const DATA = [
@@ -34,6 +34,19 @@ function legendEntryText(entry: Element) {
 }
 
 describe('PieChart', () => {
+	it('keeps the legend of a switched-off slice when the other rows drop', () => {
+		const { container, rerender } = renderUI(chart())
+
+		const [search] = allBySlot(container, 'chart-legend-item')
+
+		fireEvent.click(present(search, 'the Search entry'))
+
+		rerender(chart({ data: DATA.slice(0, 1) }))
+
+		// The one slice left is off, so its switch stays to bring it back.
+		expect(allBySlot(container, 'chart-legend-item').map(legendEntryText)).toEqual(['Search'])
+	})
+
 	it('draws one slice per positive row and names them all in the legend', () => {
 		const { container } = renderUI(chart())
 

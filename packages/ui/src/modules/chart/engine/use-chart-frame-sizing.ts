@@ -34,6 +34,11 @@ type ChartFrameSizingInput = {
 	legend: ResolvedLegend['value']
 	/** How many entries the legend lists, which decides whether it shows by default. */
 	entries: number
+	/**
+	 * A legend entry is switched off. It holds the default legend open, as
+	 * `legendVisible` states.
+	 */
+	switchedOff: boolean
 	/** The `title` prop, which the header draws above the plot. */
 	title?: string
 	/** The `subtitle` prop, which the header draws above the plot. */
@@ -372,7 +377,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	const chrome = {
 		headerLines: headerLineCount(input.title, input.subtitle),
-		legend: legendBands(input.legend, input.entries),
+		legend: legendBands(input.legend, input.entries, input.switchedOff),
 	}
 
 	// A parent of definite height can cap the box. The plot-internal anatomy then
