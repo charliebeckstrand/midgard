@@ -131,4 +131,28 @@ describe('Tree row alignment (real browser)', () => {
 
 		expect(prefix.width).toBe(parent.width)
 	})
+
+	it.each(levels)('keeps a wide prefix of a leaf in its row in a %s scope', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Tree aria-label="Files">
+					<TreeItem label="src" defaultOpen>
+						<TreeItem
+							label="a.ts"
+							current
+							prefix={<span className="inline-block w-12">New</span>}
+						/>
+					</TreeItem>
+				</Tree>
+			</DensityProvider>,
+		)
+
+		// The prefix of a leaf takes its chevron column, so the leaf has no column
+		// that hangs. The whole prefix is in the box, and in the fill of the mark.
+		const row = present(screen.getByText('a.ts').closest('[role="treeitem"]'), 'a.ts row')
+
+		expect(screen.getByText('New').getBoundingClientRect().left).toBeGreaterThanOrEqual(
+			row.getBoundingClientRect().left,
+		)
+	})
 })

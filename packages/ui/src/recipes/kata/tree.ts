@@ -69,9 +69,9 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
 
 /**
- * The box that holds the chevron column, or the prefix of a leaf, before the
- * box of its row (`narabi.nest.hung`). The fill of the row then starts at the
- * content after the column.
+ * The box that holds the chevron column before the box of its row
+ * (`narabi.nest.hung`). The fill of the row then starts at the content after
+ * the column. The prefix of a leaf is content, so it does not hang.
  */
 const hang = [nest.hung, flex.row, 'flex-none']
 
@@ -131,13 +131,7 @@ export const k = defineKata(
 							// of the row and under the content of the row. Its item goes under the
 							// other items while the mark travels (`item`).
 							'relative isolate',
-							// The chevron column hangs before the box (`hang`), so the fill, the
-							// hover wash, and the ring start at the content after the column. The
-							// labels keep their place, and each row of a level starts at the same edge.
 							...box,
-							nest.hang,
-							// The space of the hung column stays a hit area of the row.
-							nest.reach,
 							...disabled.base,
 							rounded.lg,
 							// The ring paints over the content, so the `Mark` of the row does not hide it.
@@ -159,6 +153,15 @@ export const k = defineKata(
 						// too, so it does not show `not-allowed`.
 						interactive: {
 							true: [fg.hover, ...tint.hoverEnabled, ...cursor],
+							false: '',
+						},
+						// A row with a chevron column hangs the column before its box (`hang`), so
+						// the fill, the hover wash, and the ring start at the content after the
+						// column. The labels keep their place. The space of the column stays a hit
+						// area of the row (`narabi.nest.reach`). A leaf with a prefix has no
+						// chevron column: the prefix takes its place, and it is in the box.
+						hung: {
+							true: [nest.hang, nest.reach],
 							false: '',
 						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
@@ -229,7 +232,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { closed: false, current: false, indent: false, interactive: false },
+		defaults: { closed: false, current: false, hung: false, indent: false, interactive: false },
 	},
 	{
 		motion: collapse.fade,
