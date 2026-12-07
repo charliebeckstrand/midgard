@@ -448,7 +448,9 @@ describe('density after backdrop', () => {
 // A component that reads the step as a JS value paints the `md` step on the
 // server and in the hydration render, so the markup is wrong at the first
 // paint. Only the files below may read it. Each uses the value only for work
-// after mount, or for a context that a client descendant reads after mount.
+// after mount, for a context that a client descendant reads after mount, or
+// under a scope that the server renders, which gives the correct step at the
+// first paint.
 //
 //   - The setup of GridData: the virtualizer estimate, the autosizer refit
 //     key, and the step of the overlays that the grid opens.
@@ -496,7 +498,7 @@ describe('density readers', () => {
 	it('only the listed files read the density step in JS', () => {
 		expect(
 			filesMatching(STEP_READ),
-			'a JS read of the step paints md on the server and in the hydration render. Write the step in a stepped class, or add a read after mount to STEP_READERS with its reason',
+			'a JS read of the step paints md on the server and in the hydration render. Write the step in a stepped class, or add a read after mount, or a read under a scope that the server renders, to STEP_READERS with its reason',
 		).toEqual(STEP_READERS)
 	})
 
