@@ -63,7 +63,9 @@ export type GridColumn<T> = {
 	 * hold a control: a button in the sort button is not valid HTML. It is not
 	 * part of the name of the header, and it does not truncate with the title.
 	 * Keep the title a string, so that the sort button, the filter, and the
-	 * export take their labels from it.
+	 * export take their labels from it. The header of an expander or an
+	 * actions column with no title, of a select column, and of a drag-handle
+	 * column does not show it.
 	 */
 	suffix?: ReactNode
 	/** Lets the user sort this data column. Set `false` to opt a column out; sorting flows through the grid's `sort` binding. @defaultValue true */

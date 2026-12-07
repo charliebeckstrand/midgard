@@ -110,6 +110,7 @@ export type GridColumnHeaderProps = {
 		GridColumn<unknown>,
 		| 'id'
 		| 'title'
+		| 'prefix'
 		| 'suffix'
 		| 'sortable'
 		| 'headerClassName'

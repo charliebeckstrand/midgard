@@ -46,6 +46,43 @@ describe('grid header truncation tooltip (real browser)', () => {
 		expect(tip).toHaveTextContent(longTitle)
 	})
 
+	// The suffix sits beside the title, so the title must shrink and truncate
+	// and leave the suffix in the header.
+	it.each([
+		['a sortable', true],
+		['a non-sortable', false],
+	])('truncates the title beside the suffix of %s header', async (_, sortable) => {
+		renderUI(
+			<Grid
+				resizable
+				columns={[
+					{
+						id: 'name',
+						title: longTitle,
+						suffix: <button type="button">About</button>,
+						sortable,
+						cell: (row) => row.name,
+					},
+				]}
+				columnSizing={narrow}
+				rows={rows}
+				getKey={getKey}
+			/>,
+		)
+
+		const title = screen.getByText(longTitle)
+
+		expect(textOverflow(title)).toBeGreaterThan(0)
+
+		const header = screen.getByRole('columnheader').getBoundingClientRect()
+
+		const suffix = screen.getByRole('button', { name: 'About' }).getBoundingClientRect()
+
+		expect(suffix.right).toBeLessThanOrEqual(header.right)
+
+		expect(suffix.left).toBeGreaterThanOrEqual(title.getBoundingClientRect().right)
+	})
+
 	/** Tabs from a button before the grid to the sort button, and gives the sort button. */
 	const tabToSort = vi.defineHelper(async (name: string) => {
 		const before = screen.getByRole('button', { name: 'before' })
