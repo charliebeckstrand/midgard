@@ -111,8 +111,10 @@ export type HoldButtonProps = Omit<
  * arms or completes. Thus a pointer user must hold.
  *
  * No timer ends the confirm step (WCAG 2.2.1). It ends when the action
- * completes, when the button loses focus, or on a pointer press. In a locked
- * scope, a key press completes nothing.
+ * completes, when the button loses focus, on a pointer press, or on Escape. An
+ * Escape that ends the step gets `preventDefault`, so a dialog or a sheet around
+ * the button stays open, and the next Escape closes it. A disable or a locked
+ * scope also ends the step, so a key press in a locked scope completes nothing.
  *
  * Only the activation key that started the hold cancels it; the other key's
  * release mid-hold is ignored. Blur and pointer leave/cancel abort the hold, and
@@ -181,7 +183,8 @@ export function HoldButton({
 
 	// True after an activation with no hold, a click from assistive technology
 	// or a key that lets go early. It stays true until the action completes, the
-	// button loses focus, or a pointer press comes.
+	// button loses focus, a pointer press or Escape comes, or the button disables
+	// or locks.
 	const [armed, setArmed] = useState(false)
 
 	const arm = () => {
@@ -220,10 +223,10 @@ export function HoldButton({
 	// activation of this one.
 	const locked = useControlLock() && lockable
 
-	// A button that disables while it has the focus keeps the focus (`Button`),
-	// so its keys still come here. The disable ends the confirm step, as a blur
-	// does.
-	if (disabled && armed) setArmed(false)
+	// A button that disables or locks while it has the focus keeps the focus
+	// (`Button`), so its keys still come here. The disable or the lock ends the
+	// confirm step, as a blur does, and the hint closes with it.
+	if ((disabled || locked) && armed) setArmed(false)
 
 	// A quick press sends a native click after the pointer pair, and Enter sends
 	// one on keydown. Cancel it, or a `submit` or `reset` button acts on its
@@ -263,6 +266,18 @@ export function HoldButton({
 	// The key handlers read the held-key ref, so each is a stable event and not
 	// a closure that render passes to a function.
 	const handleKeyDown = useStableEvent((event: KeyboardEvent<HTMLButtonElement>) => {
+		// Escape ends the confirm step. `preventDefault` keeps the press from a
+		// surface around the button, because `useEscapeLayer` ignores a press
+		// that is already prevented. With no step, the press goes on to the
+		// surface.
+		if (event.key === 'Escape' && armed) {
+			event.preventDefault()
+
+			setArmed(false)
+
+			return
+		}
+
 		if (!isActivationKey(event.key)) return
 
 		// A held Enter sends a click on each repeat, so each repeat marks a press.
@@ -271,9 +286,10 @@ export function HoldButton({
 		if (event.repeat) return
 
 		// The press that follows an early release completes the action and
-		// starts no hold. A locked scope cancels it, as it cancels a click.
+		// starts no hold. A disable or a lock ends the step in render, so a
+		// locked scope cancels the press, as it cancels a click.
 		if (armed) {
-			if (!locked && !disabled) handleHoldComplete()
+			handleHoldComplete()
 
 			return
 		}
