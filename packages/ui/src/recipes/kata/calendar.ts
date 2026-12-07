@@ -112,7 +112,6 @@ export const k = defineKata(
 					// A day is a stacking context, so while the mark travels, the day goes under
 					// the other days and their labels paint over the mark.
 					marked: [
-						'group/day',
 						travel.under,
 						// The focus ring of a marked day is outside the day, as on a solid day.
 						// The day drops the inset ring of a plain day in the same commit that
@@ -123,13 +122,10 @@ export const k = defineKata(
 						...focus.ring,
 						'forced-colors:focus-visible:outline-[CanvasText]',
 					],
-					// The mark darkens on hover, as a solid day does.
-					mark: [
-						dan.radius.button,
-						...mode('bg-blue-600', 'dark:bg-blue-600'),
-						'group-[:hover:not(:disabled,[data-disabled])]/day:bg-blue-700',
-						forced.mark,
-					],
+					// The fill of the mark does not change on hover. The mark travels between
+					// days, and the hover moves to the next day before the mark does. Thus a
+					// hover color changes the fill before the travel starts.
+					mark: [dan.radius.button, ...mode('bg-blue-600', 'dark:bg-blue-600'), forced.mark],
 					// The label of a day paints over the mark. On the mark (`data-marked`), it
 					// takes the ink of the fill. Under forced colors, it keeps the
 					// `HighlightText` of the selected day.
