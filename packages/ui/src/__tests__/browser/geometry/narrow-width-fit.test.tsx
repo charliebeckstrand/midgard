@@ -29,14 +29,14 @@ import { bySlot, getSlot, present, renderUI, screen, within } from '../../helper
  * Each case now fits. Rides the real browser because jsdom loads no stylesheet and does no layout.
  */
 describe('narrow-width fit (real browser)', () => {
-	function renderPagination(width: number, className?: string) {
+	function renderPagination(width: number, className?: string, current = 2) {
 		return renderUI(
 			<div style={{ width }}>
 				<Pagination className={className}>
 					<PaginationPrevious />
 					<PaginationList>
-						<PaginationPages page={2} count={10}>
-							{(item) => <PaginationPage current={item === 2}>{item}</PaginationPage>}
+						<PaginationPages page={current} count={10}>
+							{(item) => <PaginationPage current={item === current}>{item}</PaginationPage>}
 						</PaginationPages>
 					</PaginationList>
 					<PaginationNext />
@@ -98,6 +98,18 @@ describe('narrow-width fit (real browser)', () => {
 			'…',
 			'10',
 		])
+	})
+
+	// At page 4, the start gap is in the narrow window only, and pages 2, 3, and 5
+	// are in the wide window only.
+	it.each([
+		[400, ['1', '2', '3', '4', '5', '…', '10']],
+		[340, ['1', '…', '4', '…', '10']],
+		[240, ['4']],
+	])('shows one window of page 4 at %i px', (width, slots) => {
+		const { container } = renderPagination(width, undefined, 4)
+
+		expect(shown(getSlot(container, 'pagination')).map((li) => li.textContent)).toEqual(slots)
 	})
 
 	it('keeps the full width of a vertical tab list in a narrow group', () => {
