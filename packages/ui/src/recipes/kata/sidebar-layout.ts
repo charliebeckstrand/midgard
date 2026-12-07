@@ -63,8 +63,8 @@ const actions = [flex.row, 'shrink-0', gap.default]
 // scrolls on its own. A long sidebar thus does not scroll with the content. A
 // scroll that reaches the end of the column stops there and does not chain to
 // the viewport (`overscroll-contain`), so iOS does not bounce the whole page.
-// The column is the containing block of a positioned element in it, as the
-// scroller is for the content (`content.wrapper`).
+// The column is the containing block of an absolute element in it that has no
+// other positioned ancestor, as the wrapper is for the content (`wrapper`).
 const column = [
 	'relative shrink-0 min-w-0',
 	'overscroll-contain',
@@ -119,10 +119,10 @@ const buffer = [sou.overlay, 'fixed top-0 bottom-0 w-10', dan.size.sidebar.edge]
 // stays at the end of the scroll. In print, the wrapper does not scroll. While
 // it scrolls and holds no control, it is a Tab stop, so it shows an inset ring.
 //
-// The wrapper is the containing block of a positioned element of the content,
-// such as an `sr-only` text, that has no positioned ancestor of its own. Thus
+// An absolute element of the content, such as an `sr-only` text, can have no
+// positioned ancestor of its own. The wrapper is then its containing block, so
 // the wrapper clips it and scrolls it. Without this, the containing block is
-// the layout, which does not clip, so an element below the fold makes the
+// the layout, which does not clip. Then an element below the fold makes the
 // layout overflow, and the page or the box around the layout scrolls.
 const wrapper = [
 	flex.col,
