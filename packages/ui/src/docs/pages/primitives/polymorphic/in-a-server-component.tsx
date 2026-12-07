@@ -1,11 +1,7 @@
 import { Link as ReactRouterLink } from 'react-router'
-import { Heading } from 'ui/heading'
 import type { LinkProps } from 'ui/primitives/link'
 import { PolymorphicStatic, type PolymorphicStaticProps } from 'ui/primitives/polymorphic'
-import { Text } from 'ui/text'
-import { tasks } from '../../../data/tasks.ts'
-
-const task = tasks[1]
+import { Flex } from 'ui/structure/flex'
 
 // The router link of the app. In Next.js, it is `Link` from `next/link`.
 function RouterLink({ href, ...props }: LinkProps) {
@@ -15,12 +11,12 @@ function RouterLink({ href, ...props }: LinkProps) {
 // A module with no `'use client'`, such as a React Server Component, cannot
 // read the link that `UIProvider` registers. `PolymorphicStatic` reads no
 // context, so the module gives the router link as `render`.
-function TaskCard({ children, ...props }: PolymorphicStaticProps<'div'>) {
+function Action({ children, ...props }: PolymorphicStaticProps<'button'>) {
 	return (
 		<PolymorphicStatic
-			as="div"
-			data-slot="task-card"
-			className="block rounded-lg p-4 outline outline-zinc-950/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:outline-white/10"
+			as="button"
+			data-slot="action"
+			className="rounded-lg px-3 py-1.5 text-sm/6 font-medium outline outline-zinc-950/10 hover:bg-zinc-950/5 focus-visible:outline-2 focus-visible:outline-blue-500 dark:outline-white/10 dark:hover:bg-white/5"
 			{...props}
 		>
 			{children}
@@ -30,9 +26,11 @@ function TaskCard({ children, ...props }: PolymorphicStaticProps<'div'>) {
 
 export default function InAServerComponent() {
 	return (
-		<TaskCard href="/primitives/polymorphic" render={<RouterLink href="" />}>
-			<Heading level={3}>{task?.title}</Heading>
-			<Text tone="muted">{task?.description}</Text>
-		</TaskCard>
+		<Flex gap="sm">
+			<Action href="/primitives/polymorphic" render={<RouterLink href="" />}>
+				View
+			</Action>
+			<Action type="button">Archive</Action>
+		</Flex>
 	)
 }
