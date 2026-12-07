@@ -113,7 +113,7 @@ describe('corroborate prove.mjs', () => {
 		])
 	})
 
-	it.for([
+	it.for<{ name: string; change: string; h: [number, number, number, number] }>([
 		{ name: 'a replaced line', change: 'a\nB\nc\nd\n', h: [2, 1, 2, 1] },
 		{ name: 'an added line', change: 'a\nb\nnew\nc\nd\n', h: [2, 0, 3, 1] },
 		{ name: 'a removed line', change: 'a\nc\nd\n', h: [2, 1, 1, 0] },
