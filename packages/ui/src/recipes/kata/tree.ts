@@ -21,11 +21,14 @@ const { focus } = sen
 const { collapse, instant } = ugoki
 
 /**
- * The box of a row: its layout, padding, and gap. The skeleton rows take it
- * too. A row is its own hit area, and the rows touch, so a row takes the
- * coarse floor on a coarse pointer (`narabi.touch.pitchRow`).
+ * The box of a row: its layout, padding, and gap. A row is its own hit area,
+ * and the rows touch, so a row takes the coarse floor on a coarse pointer
+ * (`narabi.touch.pitchRow`).
  */
-const row = [flex.row, 'w-full', dan.space.tree.y, dan.space.tree.x, nest.gap, touch.pitchRow]
+const box = [flex.row, dan.space.tree.y, dan.space.tree.x, nest.gap, touch.pitchRow]
+
+/** The box of a skeleton row: the box of a row at the full width of the tree. */
+const row = [...box, 'w-full']
 
 /**
  * The check box of a checkable row. It is a picture of the state, not a
@@ -60,18 +63,27 @@ const mark = ['stroke-white', 'forced-colors:stroke-[HighlightText]', dan.size.c
 
 /**
  * The chevron column. Its width is the mark of `narabi.nest`, the icon size of
- * the step. The column carries `data-open` and turns (`hannou.turn`). In a tree
- * with `animate` off, it carries `data-still` and turns at once.
+ * the step. It hangs before the box of its row (`narabi.nest.hung`), so the
+ * fill of the row starts at the content after it. The column carries
+ * `data-open` and turns (`hannou.turn`). In a tree with `animate` off, it
+ * carries `data-still` and turns at once.
  */
-const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:transition-none']
+const chevron = [
+	nest.mark,
+	nest.hung,
+	flex.row,
+	'justify-center',
+	...turn,
+	'data-still:transition-none',
+]
 
 /**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
- * so the prefix goes there. The column is at least the width of the mark
- * (`narabi.nest.lead`), so a prefix wider than the mark moves the icon and
- * does not cover it.
+ * so the prefix goes there, and hangs before the box of the row as the chevron
+ * does. The column is at least the width of the mark (`narabi.nest.lead`), so
+ * a prefix wider than the mark moves the icon and does not cover it.
  */
-const lead = [nest.lead, flex.row, 'justify-center']
+const lead = [nest.lead, nest.hung, flex.row, 'justify-center']
 
 export const k = defineKata(
 	{
@@ -121,7 +133,11 @@ export const k = defineKata(
 							// of the row and under the content of the row. Its item goes under the
 							// other items while the mark travels (`item`).
 							'relative isolate',
-							...row,
+							// The chevron column hangs before the box (`chevron`), so the fill, the
+							// hover wash, and the ring start at the icon or the label. The labels
+							// keep their place, and each row of a level starts at the same edge.
+							...box,
+							nest.hang,
 							...disabled.base,
 							rounded.lg,
 							// The ring paints over the content, so the `Mark` of the row does not hide it.

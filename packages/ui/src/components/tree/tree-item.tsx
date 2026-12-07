@@ -53,7 +53,8 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	/**
 	 * Marks the row as the current item, such as the page that a navigation tree
 	 * shows. The row gets `aria-current="true"` and a `Mark`, which travels to
-	 * the next current row of the tree.
+	 * the next current row of the tree. The chevron column hangs before the box
+	 * of the row, so the fill starts at the icon or the label.
 	 *
 	 * @remarks
 	 * `current` is not a selection. The tree has no selection model, so the row

@@ -44,7 +44,9 @@ type TreeItemContentProps = Pick<
 /**
  * The `role="treeitem"` row rendered by {@link TreeItem}: chevron,
  * optional check box, optional `icon`, `label`, and `prefix`/`suffix` slots.
- * On a leaf, the `prefix` takes the empty chevron column.
+ * On a leaf, the `prefix` takes the empty chevron column. The chevron column
+ * hangs before the box of the row, so the hover wash, the ring, and the `Mark`
+ * start at the icon or the label.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and

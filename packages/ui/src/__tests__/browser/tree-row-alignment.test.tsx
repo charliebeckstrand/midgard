@@ -9,7 +9,8 @@ const levels = densityLevels.map(({ value }) => value)
 
 /**
  * The labels of a Tree line up at each density step. Each row starts with the
- * chevron column, then the row gap, then the label. A nested group adds one
+ * chevron column, then the row gap, then the label. The chevron column hangs
+ * before the box of the row, so the box starts at the label. A nested group adds one
  * level of `narabi.nest`, the column plus the gap, so a child label starts one
  * level after the label of its parent. The file runs in the real browser,
  * because jsdom has no layout.
@@ -18,6 +19,16 @@ describe('Tree row alignment (real browser)', () => {
 	/** The left edge of the text of a label. */
 	const labelStart = (name: string) =>
 		present(screen.getByText(name), name).getBoundingClientRect().left
+
+	/** The box of the chevron column of a row, which a leaf keeps empty. */
+	const chevronBox = (name: string) =>
+		present(
+			screen
+				.getByText(name)
+				.closest('[role="treeitem"]')
+				?.querySelector('[data-slot="tree-item-body"] > :first-child'),
+			`${name} chevron`,
+		).getBoundingClientRect()
 
 	it.each(levels)('puts a child label one level after its parent in a %s scope', (density) => {
 		renderUI(
@@ -36,13 +47,36 @@ describe('Tree row alignment (real browser)', () => {
 
 		expect(labelStart('README.md')).toBe(parent)
 
-		const row = present(screen.getByText('src').closest('[role="treeitem"]'), 'src row')
+		// One level equals the distance from the chevron of a top-level row to its
+		// label: the chevron column and the row gap.
+		expect(child - parent).toBe(parent - chevronBox('src').left)
+	})
 
-		const padding = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
+	it.each(levels)('starts the box of each row at its label in a %s scope', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Tree aria-label="Files">
+					<TreeItem label="src" defaultOpen>
+						<TreeItem label="a.ts" current />
+					</TreeItem>
+				</Tree>
+			</DensityProvider>,
+		)
 
-		// One level equals the distance from the content edge of a top-level row
-		// to its label: the chevron column and the row gap.
-		expect(child - parent).toBe(parent - (row.getBoundingClientRect().left + padding))
+		// The chevron column hangs before the box of the row, on a branch and on a
+		// leaf. Thus the fill of the current row starts at its label, and not at an
+		// empty chevron column.
+		for (const name of ['src', 'a.ts']) {
+			const row = present(screen.getByText(name).closest('[role="treeitem"]'), `${name} row`)
+
+			const box = row.getBoundingClientRect()
+
+			const padding = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
+
+			expect(chevronBox(name).right).toBeLessThanOrEqual(box.left)
+
+			expect(labelStart(name)).toBe(box.left + padding)
+		}
 	})
 
 	/** The box of the icon of a row. */
