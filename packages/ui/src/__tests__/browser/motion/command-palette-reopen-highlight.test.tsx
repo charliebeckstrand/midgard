@@ -63,6 +63,7 @@ describe('CommandPalette reopen during the exit (real Motion)', () => {
 
 		expect(document.querySelector('[data-slot="command-palette-item"][data-active]')).toBeNull()
 	})
+
 	// A held query opens on the top result of its rows, as it does after the exit.
 	it('highlights the top row of a held query', async () => {
 		const { rerender } = renderUI(heldPalette(true))
