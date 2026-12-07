@@ -1,41 +1,39 @@
-import { Code } from 'ui/code'
-import { Heading } from 'ui/heading'
+import { ChevronRight } from 'lucide-react'
+import { Icon } from 'ui/icon'
 import { Polymorphic, type PolymorphicProps } from 'ui/primitives/polymorphic'
-import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { tasks } from '../../../data/tasks.ts'
+import { person } from '../../../data/people.ts'
+import { taskStatuses, tasks } from '../../../data/tasks.ts'
 
 const [task] = tasks
 
-// With `href`, the card is the link that `UIProvider` registers. Without it,
-// the card is the `as` element. The UI provider page (/providers/ui) shows how
-// to register a link.
-function TaskCard({ children, ...props }: PolymorphicProps<'div'>) {
+const wade = person(1)
+
+// With `href`, the row is the link that `UIProvider` registers, so it takes
+// the hover color and the chevron. Without it, the row is the `as` element.
+// The UI provider page (/providers/ui) shows how to register a link.
+function Row({ label, children, ...props }: PolymorphicProps<'div'> & { label: string }) {
 	return (
 		<Polymorphic
 			as="div"
-			data-slot="task-card"
-			className="block rounded-lg p-4 outline outline-zinc-950/10 focus-visible:outline-2 focus-visible:outline-blue-500 dark:outline-white/10"
+			data-slot="row"
+			className="grid grid-cols-[6rem_1fr_auto] items-center px-4 py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500 [a&]:hover:bg-zinc-950/5 dark:[a&]:hover:bg-white/5"
 			{...props}
 		>
-			{children}
+			<Text tone="muted">{label}</Text>
+			<Text>{children}</Text>
+			<Icon icon={<ChevronRight />} mirror className="hidden text-zinc-500 in-[a]:block" />
 		</Polymorphic>
 	)
 }
 
-// The readout reads the element from the page, so it shows `a` only when the
-// card renders a link.
-export default function LinkOrElement({ linked }: { linked: boolean }) {
+export default function LinkOrElement() {
 	return (
-		<Stack gap="md" className="group">
-			<TaskCard href={linked ? '/primitives/polymorphic' : undefined}>
-				<Heading level={3}>{task?.title}</Heading>
-				<Text tone="muted">{task?.description}</Text>
-			</TaskCard>
-			<Text>
-				Element: <Code className="hidden group-has-[a]:inline">a</Code>
-				<Code className="group-has-[a]:hidden">div</Code>
-			</Text>
-		</Stack>
+		<div className="divide-y overflow-hidden divide-zinc-950/10 rounded-lg outline outline-zinc-950/10 dark:divide-white/10 dark:outline-white/10">
+			<Row label="Assignee" href="/primitives/polymorphic">
+				{wade.name}
+			</Row>
+			<Row label="Status">{task && taskStatuses[task.status]}</Row>
+		</div>
 	)
 }

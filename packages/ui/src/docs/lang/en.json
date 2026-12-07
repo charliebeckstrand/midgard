@@ -2459,10 +2459,6 @@
 		"defaultMessage": "Set password",
 		"description": "Text of a demo in the docs, in components/password-confirm/in-a-form.tsx."
 	},
-	"docs.demo.4e647f547b80": {
-		"defaultMessage": "Element:",
-		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
-	},
 	"docs.demo.4e94c73bb0ca": {
 		"defaultMessage": "The new pricing tiers shipped.",
 		"description": "Text of a demo in the docs as description, in modules/chart/line/reference-notes.tsx."
@@ -2737,7 +2733,7 @@
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
-		"description": "Text of a demo in the docs, in components/combobox/creatable.tsx."
+		"description": "Text of a demo in the docs as label, in components/combobox/creatable.tsx, primitives/polymorphic/in-a-server-component.tsx, primitives/polymorphic/link-or-element.tsx."
 	},
 	"docs.demo.5e2b8e96503d": {
 		"defaultMessage": "Sign up",
@@ -3753,7 +3749,7 @@
 	},
 	"docs.demo.920e413c7d41": {
 		"defaultMessage": "Status",
-		"description": "Text of a demo in the docs as aria-label, label, title, in components/segment/filter.tsx, layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx and 10 more."
+		"description": "Text of a demo in the docs as aria-label, label, title, in components/segment/filter.tsx, layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx and 12 more."
 	},
 	"docs.demo.92340695899b": {
 		"defaultMessage": "Active",
@@ -4229,7 +4225,7 @@
 	},
 	"docs.demo.a6a32dbc5618": {
 		"defaultMessage": "Link",
-		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx, primitives/polymorphic/index.tsx."
+		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx."
 	},
 	"docs.demo.a6b48d9a9a3a": {
 		"defaultMessage": "On time",
@@ -4919,10 +4915,6 @@
 		"defaultMessage": "Off",
 		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx."
 	},
-	"docs.demo.ca978112ca1b": {
-		"defaultMessage": "a",
-		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
-	},
 	"docs.demo.cabad367a168": {
 		"defaultMessage": "About the address",
 		"description": "Text of a demo in the docs as aria-label, in components/fieldset/label-with-hint.tsx."
@@ -4966,10 +4958,6 @@
 	"docs.demo.cd30ad780807": {
 		"defaultMessage": "Build passed",
 		"description": "Text of a demo in the docs, in components/timeline/item-status.tsx."
-	},
-	"docs.demo.cd35a2426062": {
-		"defaultMessage": "div",
-		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
 	},
 	"docs.demo.cd97faa984d9": {
 		"defaultMessage": ", and press",
