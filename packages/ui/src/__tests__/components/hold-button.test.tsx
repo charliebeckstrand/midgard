@@ -4,6 +4,7 @@ import { Activity, type FormEvent } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import { HoldButton, type HoldButtonProps } from '../../components/hold-button'
 import { holdButtonHint } from '../../components/hold-button/hold-button-hint-loader'
+import { useEscapeLayer } from '../../hooks/use-escape-layer'
 import { ControlScope } from '../../primitives/control/context'
 import {
 	act,
@@ -881,6 +882,81 @@ describe('HoldButton', () => {
 			await waitFor(() => present(bySlot(document.body, 'hold-button-hint'), 'hint'))
 
 			fireEvent.blur(el)
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
+
+			await waitFor(() => expect(bySlot(document.body, 'hold-button-hint')).toBeNull())
+		})
+
+		it('ends the armed fill and hint on Escape, and the next press arms again', async () => {
+			const onHoldComplete = vi.fn()
+
+			const { el } = renderHold({ onHoldComplete })
+
+			quickPress(el, 'Enter')
+
+			await waitFor(() => present(bySlot(document.body, 'hold-button-hint'), 'hint'))
+
+			fireEvent.keyDown(el, { key: 'Escape' })
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
+
+			expect(el).toHaveAccessibleDescription('Press and hold to confirm')
+
+			await waitFor(() => expect(bySlot(document.body, 'hold-button-hint')).toBeNull())
+
+			quickPress(el, 'Enter')
+
+			expect(onHoldComplete).not.toHaveBeenCalled()
+
+			expect(el).toHaveAccessibleDescription('Activate again to confirm')
+		})
+
+		it('keeps the surface around it open on the Escape that ends the step', () => {
+			const onDismiss = vi.fn()
+
+			function Surface() {
+				useEscapeLayer({ open: true, onDismiss })
+
+				return <HoldButton>Hold</HoldButton>
+			}
+
+			const { container } = renderUI(<Surface />)
+
+			const el = getSlot(container, 'hold-button')
+
+			// With no step, the press goes on to the surface.
+			fireEvent.keyDown(el, { key: 'Escape' })
+
+			expect(onDismiss).toHaveBeenCalledOnce()
+
+			quickPress(el, 'Enter')
+
+			fireEvent.keyDown(el, { key: 'Escape' })
+
+			expect(onDismiss).toHaveBeenCalledOnce()
+
+			fireEvent.keyDown(el, { key: 'Escape' })
+
+			expect(onDismiss).toHaveBeenCalledTimes(2)
+		})
+
+		it('ends the armed fill and hint when the scope locks', async () => {
+			const tree = (locked: boolean) => (
+				<ControlScope locked={locked}>
+					<HoldButton>Hold</HoldButton>
+				</ControlScope>
+			)
+
+			const { container, rerender } = renderUI(tree(false))
+
+			const el = getSlot(container, 'hold-button')
+
+			quickPress(el, 'Enter')
+
+			await waitFor(() => present(bySlot(document.body, 'hold-button-hint'), 'hint'))
+
+			rerender(tree(true))
 
 			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
 

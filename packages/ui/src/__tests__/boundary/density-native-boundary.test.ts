@@ -449,17 +449,24 @@ describe('density after backdrop', () => {
 // server and in the hydration render, so the markup is wrong at the first
 // paint. Only the files below may read it. Each uses the value only for work
 // after mount, or for a context that a client descendant reads after mount.
+// Or it reads the step under a scope that the server renders, so the first
+// paint has the correct step.
 //
 //   - The setup of GridData: the virtualizer estimate, the autosizer refit
 //     key, and the step of the overlays that the grid opens.
 //   - The docs playground: the step of the page, to mark the option of a
 //     `size` field that the omitted prop renders. The docs app only.
 //   - The density primitive and its barrel: `useDensityStep` itself.
+//   - The "Content by step" example of the docs: a stat chip that changes its
+//     label and its icon at each step. It reads the step under its own
+//     `DensityProvider`, whose context the server also renders, so the first
+//     paint has the correct step. The docs app only.
 //
 // The check reads each name, not only each call, so an aliased import fails it.
 
 const STEP_READERS = [
 	'docs/kit/example/example-playground.tsx',
+	'docs/pages/providers/density/content-by-step.tsx',
 	'modules/grid/use-grid-data-setup.ts',
 	'primitives/density/index.ts',
 	'primitives/density/use-density-step.ts',
@@ -491,7 +498,7 @@ describe('density readers', () => {
 	it('only the listed files read the density step in JS', () => {
 		expect(
 			filesMatching(STEP_READ),
-			'a JS read of the step paints md on the server and in the hydration render. Write the step in a stepped class, or add a read after mount to STEP_READERS with its reason',
+			'a JS read of the step paints md on the server and in the hydration render. Write the step in a stepped class, or add a read after mount, or a read under a scope that the server renders, to STEP_READERS with its reason',
 		).toEqual(STEP_READERS)
 	})
 

@@ -246,7 +246,10 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		showCallouts ? CALLOUT_FRAME : undefined,
 	)
 
-	const hasLegend = legendVisible(resolvedLegend.value, data.length)
+	// A slice that the reader switched off holds the default legend open.
+	const switchedOff = hidden.size > 0
+
+	const hasLegend = legendVisible(resolvedLegend.value, data.length, switchedOff)
 
 	// The pie reads the same intrinsic tier as a cartesian chart from its measured
 	// box: the `data-tier` styling hook, and the legend's row cap so a many-slice
@@ -262,6 +265,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		sizing,
 		legend: resolvedLegend.value,
 		entries: data.length,
+		switchedOff,
 		title: props.title,
 		subtitle: props.subtitle,
 		// Callouts need the width of their columns, so the plot keeps the ratio.

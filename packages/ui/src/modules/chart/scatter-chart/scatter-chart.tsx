@@ -284,6 +284,18 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	// switch and each axis's domain, formatter, title, and grid participation.
 	const { draw, config: axesConfig } = useMemo(() => resolveAxes(heldAxes), [heldAxes])
 
+	const { hidden, toggle } = useChartToggle(
+		series.map((entry) => `${entry.xKey}:${entry.yKey}`),
+		{
+			value: hiddenItems,
+			defaultValue: defaultHiddenItems,
+			onValueChange: onHiddenItemsChange,
+		},
+	)
+
+	// A series that the reader switched off holds the default legend open.
+	const switchedOff = hidden.size > 0
+
 	// The scatter reads the intrinsic tier from its measured box at the floor of
 	// its width on the ladder, as a cartesian chart does: the `data-tier` styling hook, the legend's row cap, and the
 	// tick budget and number format of both value axes. The density target
@@ -295,6 +307,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		sizing: chartFrameSizing(height, aspectRatio),
 		legend: resolvedLegend.value,
 		entries: series.length,
+		switchedOff,
 		title: props.title,
 		subtitle: props.subtitle,
 	})
@@ -309,15 +322,6 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		formatValue,
 		locale,
 		policy.compactFormat,
-	)
-
-	const { hidden, toggle } = useChartToggle(
-		series.map((entry) => `${entry.xKey}:${entry.yKey}`),
-		{
-			value: hiddenItems,
-			defaultValue: defaultHiddenItems,
-			onValueChange: onHiddenItemsChange,
-		},
 	)
 
 	// A series literal is new on each render of the caller, so the chart holds the
@@ -467,7 +471,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const { show: showTooltip, trigger } = resolveTooltip(tooltip)
 
-	const legendItems = scatterLegendItems(metas, resolvedLegend.value)
+	const legendItems = scatterLegendItems(metas, resolvedLegend.value, switchedOff)
 
 	return (
 		<ChartFrame

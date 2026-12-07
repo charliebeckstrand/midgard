@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
+import { foldText } from '../../core/fold-text'
 import type { GridColumn } from '../../modules/grid'
 import { searchRowIndices } from '../../modules/grid/engine/grid-search/search'
 import { resolveClientView } from '../../modules/grid/engine/grid-table/state'
@@ -9,7 +10,8 @@ import { engineTable } from '../helpers/grid-engine'
 /**
  * The grid searches its rows itself, and the engine builds no row model. The
  * rows that the search keeps must equal those of the global filter of a stock
- * engine table, which the grid read before.
+ * engine table, which the grid read before, on folded text. The engine ignores
+ * only the case, so the oracle folds the cells and the query first.
  */
 type Row = { name: unknown; code: unknown; note: unknown }
 
@@ -22,9 +24,20 @@ const columns: GridColumn<Row>[] = [
 	{ id: 'note', title: 'Note' },
 ]
 
-/** The indices of the rows that a stock engine table keeps for `query`. */
+/** The fold of a cell that is text, and any other cell as it is. */
+function foldCell(value: unknown): unknown {
+	return typeof value === 'string' ? foldText(value) : value
+}
+
+/** The indices of the rows that a stock engine table keeps for `query`, on folded text. */
 function engineSearch(rows: Row[], query: string): number[] {
-	return engineTable(rows, columns, (_, index) => index, { query })
+	const folded = rows.map((row) => ({
+		name: foldCell(row.name),
+		code: foldCell(row.code),
+		note: foldCell(row.note),
+	}))
+
+	return engineTable(folded, columns, (_, index) => index, { query: foldText(query) })
 		.getFilteredRowModel()
 		.rows.map((row) => row.index)
 }
@@ -32,7 +45,20 @@ function engineSearch(rows: Row[], query: string): number[] {
 const cell = fc.oneof(
 	fc.string({ maxLength: 6 }),
 	fc.integer({ min: -50, max: 500 }),
-	fc.constantFrom(null, undefined, true, 0, 'Ärger', 'MIXED case', 'ΟΔΟΣ', 'a\u0000b'),
+	fc.constantFrom(
+		null,
+		undefined,
+		true,
+		0,
+		'Ärger',
+		'MIXED case',
+		'ΟΔΟΣ',
+		'a\u0000b',
+		'Café',
+		'cafe\u0301',
+		'İstanbul',
+		'각',
+	),
 )
 
 const rowsArb = fc.array(fc.record({ name: cell, code: cell, note: cell }), { maxLength: 30 })
@@ -40,7 +66,10 @@ const rowsArb = fc.array(fc.record({ name: cell, code: cell, note: cell }), { ma
 describe('searchRowIndices', () => {
 	test.prop([
 		rowsArb,
-		fc.oneof(fc.string({ maxLength: 3 }), fc.constantFrom('\u0000', 'a\u0000', 'σ', 'ς')),
+		fc.oneof(
+			fc.string({ maxLength: 3 }),
+			fc.constantFrom('\u0000', 'a\u0000', 'σ', 'ς', 'cafe', 'É', 'ar', '\u0301'),
+		),
 	])('keeps the rows the engine keeps', (rows, query) => {
 		expect(searchRowIndices(rows, columns, query)).toEqual(engineSearch(rows, query))
 	})
@@ -59,6 +88,24 @@ describe('searchRowIndices', () => {
 			expect(searchRowIndices(rows, columns, query)).toEqual(engineSearch(rows, query))
 		},
 	)
+
+	it('ignores the case and the accents', () => {
+		const rows: Row[] = [
+			{ name: 'Café', code: null, note: null },
+			{ name: 'cafe\u0301', code: null, note: null },
+			{ name: 'Tea', code: null, note: null },
+		]
+
+		expect(searchRowIndices(rows, columns, 'cafe')).toEqual([0, 1])
+
+		expect(searchRowIndices(rows, columns, 'CAFÉ')).toEqual([0, 1])
+	})
+
+	it('keeps every row for a query that folds to no text', () => {
+		const rows: Row[] = [{ name: 'Tea', code: null, note: null }]
+
+		expect(searchRowIndices(rows, columns, '\u0301')).toEqual([0])
+	})
 
 	it('matches no text across two cells, with or without the separator in the query', () => {
 		const rows: Row[] = [{ name: 'ab', code: null, note: null }]

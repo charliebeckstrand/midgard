@@ -462,7 +462,8 @@ export type GridColumnSizing = {
  * Controlled/uncontrolled quick-search binding for {@link GridProps.search}.
  *
  * @remarks Searches the columns that declare a {@link GridColumn.value}
- * accessor. Client-side by default: the client view of the grid filters
+ * accessor, with the case and the accents ignored: the query "cafe" finds the
+ * cell "Café". Client-side by default: the client view of the grid filters
  * `rows`. Set `manual` for server-side, where the consumer refetches from the
  * emitted query and feeds back `rows`.
  */

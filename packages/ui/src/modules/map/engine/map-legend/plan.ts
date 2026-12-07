@@ -71,8 +71,7 @@ export function isRangeLegend(legend: MapLegendInput | undefined): legend is Map
  * later can still show or hide the box.
  *
  * A legend entry that the reader switched off holds the default legend open,
- * whatever the count. Thus when the consumer drops the other entries, the
- * switch that brings the marks back stays.
+ * as on a chart.
  *
  * @internal
  */
@@ -80,11 +79,11 @@ function legendCanShow(
 	legend: MapLegendInput | undefined,
 	{ categoryCount, entryCount, switchedOff }: MapLegendSwitchboard,
 ): boolean {
-	// A switched-off entry holds the default legend open: it is the one control
-	// that can switch the marks of that entry on again.
-	if (legend === undefined && switchedOff) return true
-
-	return legendVisible(isRangeLegend(legend) ? true : legend, categoryCount + entryCount)
+	return legendVisible(
+		isRangeLegend(legend) ? true : legend,
+		categoryCount + entryCount,
+		switchedOff,
+	)
 }
 
 /**

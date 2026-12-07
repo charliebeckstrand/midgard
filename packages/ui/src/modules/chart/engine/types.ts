@@ -309,7 +309,9 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * for one: a single series is already named by the chart's accessible name.
 	 * Forced on for a lone series (or slice), its single entry is still a live
 	 * switch. Toggling it off empties the chart, and the forced-on legend holds the
-	 * switch that brings it back. A placement moves it:
+	 * switch that brings it back. An entry that the reader switched off holds the
+	 * default legend open, so the switch that brings its marks back stays when the
+	 * other entries go. A placement moves it:
 	 *
 	 * - A row under the plot (`'bottom'`, the default) or above it (`'top'`),
 	 *   centered at all widths.
@@ -489,7 +491,9 @@ export type CartesianFrameProps = {
 	 * entries are the series and the reference rules that the legend names
 	 * (`references`). Forced on for a lone series, its single entry is still a
 	 * live switch. Toggling it off empties the chart, and the forced-on legend
-	 * holds the switch that brings it back. A placement moves it:
+	 * holds the switch that brings it back. An entry that the reader switched off
+	 * holds the default legend open, so the switch that brings its marks back
+	 * stays when the other entries go. A placement moves it:
 	 *
 	 * - A row under the plot (`'bottom'`, the default) or above it (`'top'`),
 	 *   centered at all widths.

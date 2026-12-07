@@ -220,13 +220,15 @@ export function SeatChart(props: SeatChartProps) {
 		chartAspectRatio(aspectRatio, SEAT_ASPECT_RATIO, useChartFullscreen()),
 	)
 
-	const hasLegend = legendVisible(resolvedLegend.value, stableGroups.length)
+	// The legend of a seat chart is a key, so no entry is switched off.
+	const hasLegend = legendVisible(resolvedLegend.value, stableGroups.length, false)
 
 	const { ref, frame, policy, aside } = useChartFrameSizing({
 		width,
 		sizing,
 		legend: resolvedLegend.value,
 		entries: stableGroups.length,
+		switchedOff: false,
 		title: props.title,
 		subtitle: props.subtitle,
 	})

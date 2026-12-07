@@ -1479,6 +1479,10 @@
 		"defaultMessage": "⌘R",
 		"description": "Text of a demo in the docs, in components/kbd/inside-a-button.tsx."
 	},
+	"docs.demo.1a596a091cc5": {
+		"defaultMessage": "Gift",
+		"description": "Text of a demo in the docs as label, in primitives/mount-hold/mount-policy.tsx."
+	},
 	"docs.demo.1aa4cb0bcca7": {
 		"defaultMessage": "Image",
 		"description": "Text of a demo in the docs as aria-label, in components/context-menu/playground.tsx, providers/glass/context-menu.tsx."
@@ -1639,6 +1643,10 @@
 		"defaultMessage": "Not saved",
 		"description": "Text of a demo in the docs, in components/signature-pad/imperative-handle.tsx."
 	},
+	"docs.demo.22c9f955e3de": {
+		"defaultMessage": "Snug",
+		"description": "Text of a demo in the docs as label, in providers/density/index.tsx."
+	},
 	"docs.demo.2313fe21ea84": {
 		"defaultMessage": "Edit {name}",
 		"description": "Text of a demo in the docs as aria-label, in modules/grid/events/row-click.tsx. The argument {name} is a value from the code."
@@ -1666,6 +1674,10 @@
 	"docs.demo.25498193b898": {
 		"defaultMessage": "Project name",
 		"description": "Text of a demo in the docs, in components/dialog/with-form.tsx."
+	},
+	"docs.demo.2564814a02d2": {
+		"defaultMessage": "Total revenue",
+		"description": "Text of a demo in the docs as label, in providers/density/content-by-step.tsx."
 	},
 	"docs.demo.257e73202dea": {
 		"defaultMessage": "Hover a message",
@@ -1734,6 +1746,10 @@
 	"docs.demo.27d1b9d8ead5": {
 		"defaultMessage": "Save an empty name, or the name Error, to see the server refuse it.",
 		"description": "Text of a demo in the docs, in modules/grid/editing/async-commit.tsx."
+	},
+	"docs.demo.2821a6a29f57": {
+		"defaultMessage": "Delivery instructions",
+		"description": "Text of a demo in the docs as fieldLabel, in primitives/mount-hold/mount-policy.tsx."
 	},
 	"docs.demo.28587fe37507": {
 		"defaultMessage": "⇧⌘A",
@@ -1929,7 +1945,7 @@
 	},
 	"docs.demo.331551b0de41": {
 		"defaultMessage": "Pending",
-		"description": "Text of a demo in the docs as label, in modules/form/filters/search-and-status.tsx, modules/query/data.ts."
+		"description": "Text of a demo in the docs as label, shortLabel, in modules/form/filters/search-and-status.tsx, modules/query/data.ts, providers/density/content-by-step.tsx."
 	},
 	"docs.demo.332ae76e03c3": {
 		"defaultMessage": "Shift-click or drag across the salaries to see their sum and average",
@@ -2011,6 +2027,10 @@
 		"defaultMessage": "Input.tsx",
 		"description": "Text of a demo in the docs as label, in components/tree/nested.tsx."
 	},
+	"docs.demo.384bf8e88ca4": {
+		"defaultMessage": "Loose",
+		"description": "Text of a demo in the docs as label, in providers/density/index.tsx."
+	},
 	"docs.demo.386ba2d3e0db": {
 		"defaultMessage": "Pickup at 3 PM, $380",
 		"description": "Text of a demo in the docs as description, in modules/chat/actions/select-a-carrier.tsx."
@@ -2047,6 +2067,10 @@
 		"defaultMessage": "Right-click a bar",
 		"description": "Text of a demo in the docs as mouseText, in modules/chart/context-menu-items.tsx."
 	},
+	"docs.demo.396cf6baad9f": {
+		"defaultMessage": "Gift message",
+		"description": "Text of a demo in the docs as fieldLabel, in primitives/mount-hold/mount-policy.tsx."
+	},
 	"docs.demo.39b7370f30a3": {
 		"defaultMessage": "Age",
 		"description": "Text of a demo in the docs as label, in modules/query/data.ts, modules/query/filter-rows.tsx."
@@ -2081,7 +2105,7 @@
 	},
 	"docs.demo.3ac8bbca9a74": {
 		"defaultMessage": "Billing",
-		"description": "Text of a demo in the docs as label, in components/menu/title-and-description.tsx, components/nav/with-content.tsx, components/tabs/settings.ts."
+		"description": "Text of a demo in the docs as label, in components/menu/title-and-description.tsx, components/nav/with-content.tsx, components/tabs/settings.ts and 1 more."
 	},
 	"docs.demo.3b13192b9d88": {
 		"defaultMessage": "Discard your changes?",
@@ -2135,9 +2159,17 @@
 		"defaultMessage": "Double-click a cell to edit it, then press Enter or Tab to save and move.",
 		"description": "Text of a demo in the docs as mouseText, in modules/grid/editing/cell-scope-and-spreadsheet-keys.tsx."
 	},
+	"docs.demo.3e5a254d75e9": {
+		"defaultMessage": "Checkout step",
+		"description": "Text of a demo in the docs as aria-label, in primitives/mount-hold/mount-policy.tsx."
+	},
 	"docs.demo.3e8f480a6a54": {
 		"defaultMessage": "Test the checkout flow",
 		"description": "Text of a demo in the docs as label, in components/list/handle-at-the-end.tsx, components/list/sortable.tsx, components/list/with-descriptions.tsx."
+	},
+	"docs.demo.3e8fdf1ec063": {
+		"defaultMessage": "Pending orders",
+		"description": "Text of a demo in the docs as label, in providers/density/content-by-step.tsx."
 	},
 	"docs.demo.3ece59baa50c": {
 		"defaultMessage": "Read notes",
@@ -2426,6 +2458,10 @@
 	"docs.demo.4e4116871bf1": {
 		"defaultMessage": "Set password",
 		"description": "Text of a demo in the docs, in components/password-confirm/in-a-form.tsx."
+	},
+	"docs.demo.4e647f547b80": {
+		"defaultMessage": "Element:",
+		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
 	},
 	"docs.demo.4e94c73bb0ca": {
 		"defaultMessage": "The new pricing tiers shipped.",
@@ -2955,6 +2991,10 @@
 		"defaultMessage": "How are late stops trending this week?",
 		"description": "Text of a demo in the docs as content, text, in modules/chat/conversation/conversation.tsx, modules/chat/conversation/edit-a-message.tsx, modules/chat/conversation/failed-reply.tsx and 1 more."
 	},
+	"docs.demo.6dfada13d2f4": {
+		"defaultMessage": "Company name",
+		"description": "Text of a demo in the docs as fieldLabel, in primitives/mount-hold/mount-policy.tsx."
+	},
 	"docs.demo.6e16eb32baba": {
 		"defaultMessage": "New row help",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/new-row.tsx."
@@ -3143,6 +3183,10 @@
 		"defaultMessage": "Send invite",
 		"description": "Text of a demo in the docs, in modules/form/playground.tsx."
 	},
+	"docs.demo.76ed96b65056": {
+		"defaultMessage": "Total orders",
+		"description": "Text of a demo in the docs as label, in providers/density/content-by-step.tsx."
+	},
 	"docs.demo.76f68a75f01e": {
 		"defaultMessage": "Business",
 		"description": "Text of a demo in the docs as label, in components/radio/separated-cards.tsx, components/select/with-descriptions.tsx."
@@ -3162,6 +3206,10 @@
 	"docs.demo.7721ed03fef6": {
 		"defaultMessage": "A task can send a reminder a day before it is due.",
 		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+	},
+	"docs.demo.77a283d69258": {
+		"defaultMessage": "Density",
+		"description": "Text of a demo in the docs as label, in providers/density/index.tsx."
 	},
 	"docs.demo.77fd72a7585b": {
 		"defaultMessage": "Units sold by month",
@@ -3883,6 +3931,10 @@
 		"defaultMessage": "⌘E",
 		"description": "Text of a demo in the docs, in components/menu/icons-and-shortcuts.tsx."
 	},
+	"docs.demo.99452646e34b": {
+		"defaultMessage": "Compact",
+		"description": "Text of a demo in the docs as label, in providers/density/index.tsx."
+	},
 	"docs.demo.999246a4ddcb": {
 		"defaultMessage": "You are responsible for the activity on your account. Keep your password private, and tell support at once if someone uses your account without your permission.",
 		"description": "Text of a demo in the docs as text, in components/dialog/long-content.tsx."
@@ -4177,7 +4229,7 @@
 	},
 	"docs.demo.a6a32dbc5618": {
 		"defaultMessage": "Link",
-		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx."
+		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx, primitives/polymorphic/index.tsx."
 	},
 	"docs.demo.a6b48d9a9a3a": {
 		"defaultMessage": "On time",
@@ -4329,7 +4381,7 @@
 	},
 	"docs.demo.ad5751430e29": {
 		"defaultMessage": "Shipping",
-		"description": "Text of a demo in the docs, in primitives/mark/components.tsx."
+		"description": "Text of a demo in the docs as label, in primitives/mark/components.tsx, primitives/mount-hold/mount-policy.tsx."
 	},
 	"docs.demo.ad5aeef12584": {
 		"defaultMessage": "Hold to publish",
@@ -4501,7 +4553,7 @@
 	},
 	"docs.demo.b7e8acdd522e": {
 		"defaultMessage": "Orders",
-		"description": "Text of a demo in the docs as aria-label, colorName, label, title, in layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx and 7 more."
+		"description": "Text of a demo in the docs as aria-label, colorName, label, shortLabel, title, in layouts/dashboard-layout/filter-rail.tsx, layouts/sidebar-layout/app-shell.tsx, layouts/sidebar-layout/with-aside.tsx and 8 more."
 	},
 	"docs.demo.b80355750958": {
 		"defaultMessage": "Invoices",
@@ -4741,7 +4793,7 @@
 	},
 	"docs.demo.c4b7330bd91e": {
 		"defaultMessage": "Revenue",
-		"description": "Text of a demo in the docs as label, title, yName, in components/stat/dashboard-grid.tsx, components/stat/playground.tsx, modules/chart/area/animated.tsx and 26 more."
+		"description": "Text of a demo in the docs as label, shortLabel, title, yName, in components/stat/dashboard-grid.tsx, components/stat/playground.tsx, modules/chart/area/animated.tsx and 27 more."
 	},
 	"docs.demo.c4d6bb200f4c": {
 		"defaultMessage": "Folders",
@@ -4871,6 +4923,10 @@
 		"defaultMessage": "Off",
 		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx."
 	},
+	"docs.demo.ca978112ca1b": {
+		"defaultMessage": "a",
+		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
+	},
 	"docs.demo.cabad367a168": {
 		"defaultMessage": "About the address",
 		"description": "Text of a demo in the docs as aria-label, in components/fieldset/label-with-hint.tsx."
@@ -4882,6 +4938,10 @@
 	"docs.demo.cb907020c136": {
 		"defaultMessage": "Press and hold a bar",
 		"description": "Text of a demo in the docs as touchText, in modules/chart/context-menu-items.tsx."
+	},
+	"docs.demo.cbaa4e13acf4": {
+		"defaultMessage": "Type in the field, and then select another step.",
+		"description": "Text of a demo in the docs, in primitives/mount-hold/mount-policy.tsx."
 	},
 	"docs.demo.cc0e38da9c41": {
 		"defaultMessage": "Subscribe",
@@ -4910,6 +4970,10 @@
 	"docs.demo.cd30ad780807": {
 		"defaultMessage": "Build passed",
 		"description": "Text of a demo in the docs, in components/timeline/item-status.tsx."
+	},
+	"docs.demo.cd35a2426062": {
+		"defaultMessage": "div",
+		"description": "Text of a demo in the docs, in primitives/polymorphic/link-or-element.tsx."
 	},
 	"docs.demo.cd97faa984d9": {
 		"defaultMessage": ", and press",
@@ -5050,6 +5114,10 @@
 	"docs.demo.d51410c43b3b": {
 		"defaultMessage": "Gift wrap",
 		"description": "Text of a demo in the docs, in primitives/mark/components.tsx."
+	},
+	"docs.demo.d5605821c44b": {
+		"defaultMessage": "Mount",
+		"description": "Text of a demo in the docs as label, in primitives/mount-hold/index.tsx."
 	},
 	"docs.demo.d5b477fb91f7": {
 		"defaultMessage": "Warehouses by time zone",
@@ -6315,6 +6383,10 @@
 		"defaultMessage": "Menu",
 		"description": "The common name of the Menu page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
+	"docs.page.mount-hold": {
+		"defaultMessage": "Mount hold",
+		"description": "The common name of the MountHold page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+	},
 	"docs.page.nav": {
 		"defaultMessage": "Nav",
 		"description": "The common name of the Nav page of the docs, which the search finds. Use the noun that a reader of the language searches for."
@@ -6354,6 +6426,10 @@
 	"docs.page.placeholder": {
 		"defaultMessage": "Placeholder",
 		"description": "The common name of the Placeholder page of the docs, which the search finds. Use the noun that a reader of the language searches for."
+	},
+	"docs.page.polymorphic": {
+		"defaultMessage": "Polymorphic",
+		"description": "The common name of the Polymorphic page of the docs, which the search finds. Use the noun that a reader of the language searches for."
 	},
 	"docs.page.popover": {
 		"defaultMessage": "Popover",
@@ -8531,6 +8607,10 @@
 		"defaultMessage": "Components",
 		"description": "The title of an example on a page of the docs. It comes from the file name components.tsx."
 	},
+	"docs.title.content-by-step": {
+		"defaultMessage": "Content by step",
+		"description": "The title of an example on a page of the docs. It comes from the file name content-by-step.tsx."
+	},
 	"docs.title.context-menu": {
 		"defaultMessage": "Context menu",
 		"description": "The title of an example on a page of the docs. It comes from the file name context-menu.tsx."
@@ -8903,6 +8983,10 @@
 		"defaultMessage": "In a group",
 		"description": "The title of an example on a page of the docs. It comes from the file name in-a-group.tsx."
 	},
+	"docs.title.in-a-server-component": {
+		"defaultMessage": "In a server component",
+		"description": "The title of an example on a page of the docs. It comes from the file name in-a-server-component.tsx."
+	},
 	"docs.title.inline-panel": {
 		"defaultMessage": "Inline panel",
 		"description": "The title of an example on a page of the docs. It comes from the file name inline-panel.tsx."
@@ -8978,6 +9062,10 @@
 	"docs.title.lifecycle-callbacks": {
 		"defaultMessage": "Lifecycle callbacks",
 		"description": "The title of an example on a page of the docs. It comes from the file name lifecycle-callbacks.tsx."
+	},
+	"docs.title.link-or-element": {
+		"defaultMessage": "Link or element",
+		"description": "The title of an example on a page of the docs. It comes from the file name link-or-element.tsx."
 	},
 	"docs.title.links": {
 		"defaultMessage": "Links",
@@ -9066,6 +9154,10 @@
 	"docs.title.modifier-glyphs": {
 		"defaultMessage": "Modifier glyphs",
 		"description": "The title of an example on a page of the docs. It comes from the file name modifier-glyphs.tsx."
+	},
+	"docs.title.mount-policy": {
+		"defaultMessage": "Mount policy",
+		"description": "The title of an example on a page of the docs. It comes from the file name mount-policy.tsx."
 	},
 	"docs.title.multi-series": {
 		"defaultMessage": "Multi series",
