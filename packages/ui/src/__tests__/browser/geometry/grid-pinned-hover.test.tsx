@@ -58,6 +58,15 @@ describe('grid pinned cell row wash (real browser)', () => {
 	/** The wash that a cell paints over its fill. */
 	const wash = (cell: HTMLElement) => getComputedStyle(cell).backgroundImage
 
+	/** The alpha of the color of a wash, which Chromium gives as `oklab(l a b / alpha)`. */
+	function alpha(image: string): number {
+		const match = /\/ ([\d.]+)\)/.exec(image)
+
+		if (!match?.[1]) throw new Error(`no alpha in ${image}`)
+
+		return Number(match[1])
+	}
+
 	it('paints the wash of the hovered row over the fill of its pinned cell', async () => {
 		const container = await renderGrid({ hover: true })
 
@@ -108,16 +117,35 @@ describe('grid pinned cell row wash (real browser)', () => {
 		expect(wash(bodyRow(container, 1).pinned)).toBe('none')
 	})
 
-	it('paints the wash of a hovered striped row on its pinned cell as on its other cells', async () => {
+	it('paints a stronger wash on a hovered striped row than the stripe or the hover alone', async () => {
 		const container = await renderGrid({ hover: true, striped: 'odd' })
+
+		const stripe = wash(bodyRow(container, 0).pinned)
+
+		// Row 2 has no stripe, so its wash is the hover wash alone.
+		await userEvent.hover(screen.getByRole('button', { name: 'Edit Bo' }))
+
+		const hover = wash(bodyRow(container, 1).pinned)
 
 		await userEvent.hover(screen.getByRole('button', { name: 'Edit Ada' }))
 
 		const { pinned, center } = bodyRow(container, 0)
 
-		expect(wash(pinned)).not.toBe('none')
+		expect(alpha(wash(pinned))).toBeGreaterThan(alpha(hover))
+
+		expect(alpha(hover)).toBeGreaterThan(alpha(stripe))
 
 		expect(wash(pinned)).toBe(wash(center))
+	})
+
+	it('keeps the stripe on a hovered striped row of a grid with no hover', async () => {
+		const container = await renderGrid({ striped: 'odd' })
+
+		const stripe = wash(bodyRow(container, 0).pinned)
+
+		await userEvent.hover(screen.getByRole('button', { name: 'Edit Ada' }))
+
+		expect(wash(bodyRow(container, 0).pinned)).toBe(stripe)
 	})
 
 	it('paints no wash of the row on the cells of a table in a cell', async () => {

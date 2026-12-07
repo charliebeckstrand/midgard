@@ -29,8 +29,10 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * thead/tbody/tfoot) keep a nested table's cells independent.
  *
  * The `hover` scopes to `tbody` rows only, because the head holds no data. It
- * washes at the 5% `hannou.tint` value, an interactive variant that
- * out-cascades the non-interactive 2.5% `striped` wash on the hovered row.
+ * washes at the 5% `hannou.tint` value. A striped row under the pointer adds
+ * the two washes, 2.5% and 5%, and washes at 7.5% (`hoveredStripe`). Its
+ * selector has one more pseudo-class than each of the two, so it wins the
+ * cascade in each order.
  *
  * Each wash sets the color of the row in `--row-wash`, and {@link wash} paints
  * it on the cells of the row.
@@ -52,6 +54,18 @@ const projection = {
 	hover: [
 		'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
 		'dark:[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_5%,transparent)]',
+	],
+} as const
+
+/** The wash of a striped row under the pointer, for each parity: the stripe and the hover added. */
+const hoveredStripe = {
+	odd: [
+		'[&>tbody>tr:nth-child(odd):hover]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr:nth-child(odd):hover]:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+	],
+	even: [
+		'[&>tbody>tr:nth-child(even):hover]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr:nth-child(even):hover]:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 } as const
 
@@ -169,6 +183,10 @@ export const k = defineKata({
 	},
 	stripe: projection.striped,
 	hover: { true: projection.hover, false: '' },
+	compound: [
+		{ stripe: 'odd', hover: true, class: hoveredStripe.odd },
+		{ stripe: 'even', hover: true, class: hoveredStripe.even },
+	],
 	slots: {
 		// The scroll container. While the table overflows, the edge with more
 		// columns behind it fades, and the container is a tab stop with an inset ring.
