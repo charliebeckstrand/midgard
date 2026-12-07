@@ -13,11 +13,44 @@
  * translucent popover fill would show the content behind it as it is, such as
  * the fields of a dialog.
  *
+ * A reader who cannot use glass, under forced colors or with less
+ * transparency, gets an opaque fill (`glassOpaque`).
+ *
  * Layer: kiso · Concern: glass surface
  */
 
-/** The clear fill of glass, with no blur. */
-const clear = ['bg-transparent', '[--surface-fill:transparent]', '[--popover-alpha:100%]']
+import { mode } from '../../../core/recipe'
+
+/**
+ * The opaque fill that replaces the clear fill when the reader cannot use
+ * glass. Forced colors keep the alpha of an authored fill, so a transparent
+ * fill stays transparent, and the content behind shows through the glass. Thus
+ * the glass paints `Canvas` under forced colors. When the reader asks for less
+ * transparency (`prefers-reduced-transparency`), the glass paints the opaque
+ * surface fill of `bg.surface`. The opaque fill covers the blur.
+ */
+const glassOpaque = [
+	'forced-colors:bg-[Canvas]',
+	'forced-colors:[--surface-fill:Canvas]',
+	...mode(
+		[
+			'[@media(prefers-reduced-transparency:reduce)]:bg-white',
+			'[@media(prefers-reduced-transparency:reduce)]:[--surface-fill:var(--color-white)]',
+		],
+		[
+			'dark:[@media(prefers-reduced-transparency:reduce)]:bg-zinc-900',
+			'dark:[@media(prefers-reduced-transparency:reduce)]:[--surface-fill:var(--color-zinc-900)]',
+		],
+	),
+]
+
+/** The clear fill of glass, with no blur, and its opaque fill for a reader who cannot use glass. */
+const clear = [
+	'bg-transparent',
+	'[--surface-fill:transparent]',
+	'[--popover-alpha:100%]',
+	...glassOpaque,
+]
 
 export const glass = [...clear, 'backdrop-blur-sm']
 
