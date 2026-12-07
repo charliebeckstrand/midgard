@@ -42,6 +42,17 @@ export const [MarkMotionContext] = createContext<ReadableStore<MarkMotion>>('Mar
 })
 
 /**
+ * The speed of each mark motion inside it, as a share of the normal speed.
+ * At `1`, the travel and the dip of a press play at their normal speed. At
+ * `0.25`, they play at a quarter of it. Only the time changes, so each frame
+ * of a motion is the same at each speed. The docs give it, so that a reader
+ * can see a travel slowly.
+ *
+ * @internal
+ */
+export const [MarkSpeedContext, useMarkSpeed] = createContext<number>('MarkSpeed', { default: 1 })
+
+/**
  * A function that gives how the marks of the nearest `MarkScope` move now:
  * `'none'` in a scope with `animate` off, and else the Mark motion setting of
  * the reader. Under reduced motion, the setting `'default'` gives `'reduced'`,

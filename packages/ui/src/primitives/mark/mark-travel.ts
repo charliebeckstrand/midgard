@@ -169,7 +169,8 @@ function lockAxis(from: Box, to: Box, axis: MarkAxis): Box {
  * makes paints the mark at its item with no travel. With the `'none'` motion,
  * the mark paints at its item with no travel. With `'reduced'`, it does not
  * travel: the mark that left dissolves into it (`dissolveMark`).
- * {@link useMarkMotionReader} gives the motion.
+ * {@link useMarkMotionReader} gives the motion. The travel plays at `speed`
+ * (`MarkSpeedContext`).
  *
  * @returns A function that stops the travel and puts the mark at rest, or
  * `undefined` when the mark does not travel.
@@ -180,6 +181,7 @@ export function arriveMark(
 	scope: MarkScopeState,
 	axis: MarkAxis,
 	motion: MarkMotion,
+	speed: number,
 ): (() => void) | undefined {
 	// A mark that left the tree gives the handoff. The ref of a mark also
 	// detaches when a hidden `<Activity>` keeps the mark, or when its scope
@@ -211,7 +213,7 @@ export function arriveMark(
 
 	if (sameBox(from, to)) return undefined
 
-	return travelMark(marker, { from, to, ink: scope.ink }, handoff)
+	return travelMark(marker, { from, to, ink: scope.ink }, handoff, speed)
 }
 
 /** The `border-radius` of `corners` in px on the screen, inside a box scaled by `sx` and `sy`. */
@@ -226,7 +228,7 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
 }
 
 /**
- * Moves `marker` from `from` to its box at rest, on `runTravel`.
+ * Moves `marker` from `from` to its box at rest, on `runTravel` at `speed`.
  *
  * The mark moves with a 2D translate and a scale, so it gets no compositing
  * layer in WebKit, and the label of its item stays above it. The corners are
@@ -240,6 +242,7 @@ function travelMark(
 	marker: HTMLElement,
 	{ from, to, ink }: { from: Box; to: Box; ink: string | undefined },
 	handoff: MarkHandoff,
+	speed: number,
 ): () => void {
 	const toCorners = measureCorners(marker, to)
 
@@ -302,6 +305,7 @@ function travelMark(
 		},
 		paint,
 		rest,
+		speed,
 	)
 
 	return rest

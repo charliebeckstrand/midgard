@@ -5,7 +5,7 @@ import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useSt
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/mark'
 import type { Orientation } from '../../types/orientation'
-import { MarkScopeContext, useMarkMotionReader, useMarkScope } from './context'
+import { MarkScopeContext, useMarkMotionReader, useMarkScope, useMarkSpeed } from './context'
 import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
 
 /** Props for {@link MarkScope}: the group whose marks travel to each other. */
@@ -127,11 +127,13 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 
 	const motion = useMarkMotionReader()
 
+	const speed = useMarkSpeed()
+
 	const travel = useCallback(
 		(marker: HTMLSpanElement | null) => {
 			if (marker === null) return undefined
 
-			const stop = arriveMark(marker, state, axis, motion())
+			const stop = arriveMark(marker, state, axis, motion(), speed)
 
 			return () => {
 				leaveMark(marker, state)
@@ -139,7 +141,7 @@ export function Mark({ className, ref, ...props }: MarkProps) {
 				stop?.()
 			}
 		},
-		[state, axis, motion],
+		[state, axis, motion, speed],
 	)
 
 	const setMarker = useComposedRefs(ref, travel)

@@ -3,7 +3,7 @@
 import { useAnimate } from 'motion/react'
 import { useCallback } from 'react'
 import { k } from '../../recipes/kata/mark'
-import { useMarkMotionReader } from './context'
+import { useMarkMotionReader, useMarkSpeed } from './context'
 
 /**
  * Wires the press feedback of the host of a mark.
@@ -14,7 +14,7 @@ import { useMarkMotionReader } from './context'
  * takes no dip, because the travel writes its transform. The mark dips only
  * with the `'default'` motion ({@link useMarkMotionReader}): not under reduced
  * motion, in a `MarkScope` with `animate` off, or with the Mark motion setting
- * `'reduced'` or `'none'`.
+ * `'reduced'` or `'none'`. The dip plays at the speed of `MarkSpeedContext`.
  * @see {@link Mark}
  *
  * @internal
@@ -24,15 +24,17 @@ export function useMarkPress() {
 
 	const motion = useMarkMotionReader()
 
+	const speed = useMarkSpeed()
+
 	const press = useCallback(
 		(scale: number) => {
 			const marker = scope.current
 
 			if (!marker || marker.dataset.traveling !== undefined || motion() !== 'default') return
 
-			animate(marker, { scale }, k.travel)
+			animate(marker, { scale }, k.travel).speed = speed
 		},
-		[animate, motion, scope],
+		[animate, motion, scope, speed],
 	)
 
 	const onPointerDown = useCallback(() => press(0.99), [press])

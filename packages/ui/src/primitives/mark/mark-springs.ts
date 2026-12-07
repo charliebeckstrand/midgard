@@ -221,7 +221,8 @@ export function travelFrame(route: TravelRoute, progress: number): TravelFrame {
  * (`paced`).
  *
  * The first frame paints before the function returns. `onRest` runs once,
- * when the spring stops.
+ * when the spring stops. The spring plays at `speed`, a share of its normal
+ * speed, so each frame is the same at each speed.
  *
  * @returns A function that stops the spring, and does not call `onRest`.
  * @internal
@@ -230,6 +231,7 @@ export function runTravel(
 	route: TravelRoute,
 	paint: (frame: TravelFrame) => void,
 	onRest: () => void,
+	speed = 1,
 ): () => void {
 	const { from, to } = route
 
@@ -257,6 +259,8 @@ export function runTravel(
 		onUpdate: (progress) => paint(travelFrame(route, progress)),
 		onComplete: onRest,
 	})
+
+	control.speed = speed
 
 	return () => control.stop()
 }

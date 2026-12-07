@@ -3,14 +3,22 @@ import { describe, expect, it } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'
 import { Stepper, StepperStep, StepperTitle } from '../../../components/stepper'
 import { Mark, MarkScope } from '../../../primitives/mark'
+import { MarkSpeedContext } from '../../../primitives/mark/context'
 import { k } from '../../../recipes/kata/mark'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
-/** One frame of a travel: the painted box of the mark, its transform, and its painted corner radius. */
-type Sample = { left: number; right: number; width: number; transform: string; radius: number }
+/** One frame of a travel: the painted box of the mark, its transform, its painted corner radius, and the time of the frame. */
+type Sample = {
+	left: number
+	right: number
+	width: number
+	transform: string
+	radius: number
+	time: number
+}
 
 /** The keys of 30 rows of a column. */
 const ROWS = Array.from({ length: 30 }, (_, index) => `row-${index}`)
@@ -46,8 +54,15 @@ function paintedRadius(mark: HTMLElement, width: number): number {
 	return Number.parseFloat(across) * (width / mark.offsetWidth)
 }
 
-/** Presses `item`, and gives each frame of the mark of `root` until it rests. */
-async function sampleTravel(root: ParentNode, item: HTMLElement): Promise<Sample[]> {
+/**
+ * Presses `item`, and gives each frame of the mark of `root` until it rests.
+ * `deadline` is the time in ms that the travel has to rest, after the press.
+ */
+async function sampleTravel(
+	root: ParentNode,
+	item: HTMLElement,
+	deadline?: number,
+): Promise<Sample[]> {
 	// A reader presses a group that has painted.
 	await nextPaint()
 
@@ -66,13 +81,14 @@ async function sampleTravel(root: ParentNode, item: HTMLElement): Promise<Sample
 					width,
 					transform: mark.style.transform,
 					radius: paintedRadius(mark, width),
+					time: performance.now(),
 				})
 			}
 
 			return samples
 		},
 		(read) => read.some(({ transform }) => transform !== '') && read.at(-1)?.transform === '',
-		{ during: async () => item.click() },
+		{ during: async () => item.click(), ...(deadline === undefined ? {} : { deadline }) },
 	)
 
 	return samples
@@ -111,6 +127,43 @@ describe('Mark travel (real Motion)', () => {
 		expect(mark?.getAttribute('style') ?? '').toBe('')
 
 		expect(mark).not.toHaveAttribute('data-traveling')
+	})
+
+	it('plays the travel at the speed of MarkSpeedContext', async () => {
+		/** The time in ms from the first frame of a travel to its rest, at `speed`. */
+		async function travelTime(speed: number): Promise<number> {
+			const { unmount } = renderUI(
+				<MarkSpeedContext value={speed}>
+					<Segment defaultValue="overview">
+						<SegmentControl aria-label="View">
+							<SegmentItem value="overview">Overview</SegmentItem>
+							<SegmentItem value="county">By county</SegmentItem>
+						</SegmentControl>
+					</Segment>
+				</MarkSpeedContext>,
+			)
+
+			const samples = await sampleTravel(
+				document.body,
+				screen.getByRole('radio', { name: 'By county' }),
+				// A travel at a quarter of the speed takes about 2.5 s.
+				budget(5000),
+			)
+
+			unmount()
+
+			const start = samples.find(({ transform }) => transform !== '')?.time ?? 0
+
+			return (samples.at(-1)?.time ?? 0) - start
+		}
+
+		const normal = await travelTime(1)
+
+		const slow = await travelTime(0.25)
+
+		// The spring runs on the clock of the frames, so a quarter of the speed takes
+		// about four times as long. A long frame under load adds to each time alike.
+		expect(slow).toBeGreaterThan(2 * normal)
 	})
 
 	it('travels under StrictMode', async () => {
