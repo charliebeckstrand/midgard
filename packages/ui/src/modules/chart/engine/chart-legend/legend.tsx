@@ -1098,10 +1098,7 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 				<div
 					ref={listRef}
 					data-slot="chart-legend-overflow"
-					className={cn(
-						'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto overscroll-contain',
-						LEGEND_TOUCH_ROWS,
-					)}
+					className={cn(k.legend.overflow, LEGEND_TOUCH_ROWS)}
 				>
 					{children}
 				</div>

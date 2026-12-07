@@ -7,7 +7,7 @@
 import { defineKata } from '../../core/recipe'
 import { dan, narabi, sou, ugoki } from '../kiso'
 
-const { flex } = narabi
+const { flex, overscroll } = narabi
 const { panel, spring, still } = ugoki
 
 /**
@@ -84,7 +84,8 @@ export const k = defineKata(
 			scroll: {
 				base: [
 					flex.col,
-					'max-h-full overflow-y-auto overscroll-contain',
+					'max-h-full overflow-y-auto',
+					overscroll.contain,
 					dan.size.toast.width,
 					'pointer-events-auto',
 				],

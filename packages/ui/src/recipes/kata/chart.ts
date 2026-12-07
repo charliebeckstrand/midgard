@@ -9,7 +9,7 @@
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, hannou, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import { dan, hannou, iro, kokkaku, narabi, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
 
@@ -93,6 +93,11 @@ export const k = {
 		 * the rendering of its text, so the name takes the class, not the row.
 		 */
 		exact: exactText,
+		/** The list of the entries that do not fit, in the popover of the overflow button. */
+		overflow: [
+			'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto',
+			narabi.overscroll.contain,
+		],
 		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the
 		 * switch of its entry, and the switch has `aria-pressed="false"` while the

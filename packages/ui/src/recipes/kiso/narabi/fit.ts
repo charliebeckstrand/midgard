@@ -10,6 +10,7 @@
  */
 
 import { flex } from './flex'
+import { overscroll } from './overscroll'
 
 export const fit = {
 	/** The positioned wrapper that gets the max-height. */
@@ -17,5 +18,5 @@ export const fit = {
 	/** An item between the wrapper and the scroll region. */
 	column: [flex.col, 'min-h-0'],
 	/** The scroll region. */
-	scroll: 'min-h-0 overflow-y-auto overscroll-contain',
+	scroll: ['min-h-0 overflow-y-auto', overscroll.contain],
 } as const
