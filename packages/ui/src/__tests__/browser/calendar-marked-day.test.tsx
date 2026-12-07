@@ -21,8 +21,8 @@ function renderSelected() {
 /**
  * The selected day of a calendar that selects one day is plain, and its `Mark`
  * paints the fill. The day drops the inset ring of a plain day, and the mark
- * covers its hover wash, so the day keeps the focus ring and the hover of a
- * solid day.
+ * covers its hover wash, so the day keeps the focus ring of a solid day. The
+ * fill of the mark does not follow the hover.
  *
  * Rides the real browser because each claim is a computed style.
  */
@@ -80,12 +80,14 @@ describe('the marked day of a Calendar (real browser)', () => {
 		expect(style.outlineOffset).toBe('2px')
 	})
 
-	it('darkens the mark on hover, as a solid day does', async () => {
+	// The hover reaches the next day before the mark travels to it, so a hover
+	// color changes the fill before the travel starts.
+	it('keeps the fill of the mark on hover', async () => {
 		const { day } = renderSelected()
 
-		const { before, after } = await acrossHover(getSlot(day, 'mark'), 'backgroundColor')
+		const { before, after } = await acrossHover(getSlot(day, 'mark'), 'backgroundColor', day)
 
-		expect(after).not.toBe(before)
+		expect(after).toBe(before)
 	})
 
 	it('steps the ink with no fade', async () => {
