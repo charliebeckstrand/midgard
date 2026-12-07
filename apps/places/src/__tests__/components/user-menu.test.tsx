@@ -5,6 +5,10 @@ import type { ReactNode } from 'react'
 import type { MenuProps } from 'ui/menu'
 import { describe, expect, it, vi } from 'vitest'
 import { UserMenu } from '../../components/user-menu'
+// The press on the button starts the first load of the panel and of the modules
+// that it imports. A cold load can take longer than the budget of `findByRole`,
+// so the file loads the panel at collection (CONVENTIONS §10.14).
+import '../../components/user-menu/user-menu-panel'
 
 const opens = vi.hoisted(() => [] as MenuProps['defaultOpen'][])
 
