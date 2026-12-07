@@ -12,7 +12,7 @@ packages:
 # Playwright image tags of CI copy the version that ui pins, and
 # `playwright-image-boundary.test.ts` reads that literal from its manifest.
 catalog:
-  '@biomejs/biome': ^2.6.8
+  '@biomejs/biome': ^2.6.10
   '@simplewebauthn/browser': ^14.0.0
   '@tailwindcss/postcss': ^4.1.0
   '@tanstack/react-query': ^5.101.2
