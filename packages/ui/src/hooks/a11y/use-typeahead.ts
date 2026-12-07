@@ -42,11 +42,17 @@ function matchTypeaheadCore(
 	key: string,
 	currentIndex: number,
 ): number | null {
+	const char = foldText(key)
+
+	// A key that folds to no text, such as a lone combining mark, adds nothing
+	// to the prefix, as the fold of each label drops it too.
+	if (char === '') return null
+
 	state.reset.set(() => {
 		state.query = ''
 	}, TYPEAHEAD_TIMEOUT_MS)
 
-	state.query += foldText(key)
+	state.query += char
 
 	const repeated = [...state.query].every((char) => char === state.query[0])
 

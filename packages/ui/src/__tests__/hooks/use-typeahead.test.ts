@@ -64,6 +64,20 @@ describe('matchTypeahead', () => {
 		expect(matchTypeahead(state, items, 'e', 2)).toBe(2)
 	})
 
+	it('ignores a key that folds to no text, such as a lone combining mark', () => {
+		const items = makeItems(['कम', 'कि', 'कल'])
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, 'क', -1)).toBe(0)
+
+		expect(matchTypeahead(state, items, '\u093F', 0)).toBeNull()
+
+		expect(state.query).toBe('क')
+
+		expect(matchTypeahead(makeState(), items, '\u0301', -1)).toBeNull()
+	})
+
 	it('reads aria-label in preference to text content', () => {
 		const items = makeItems(['ignored'])
 
