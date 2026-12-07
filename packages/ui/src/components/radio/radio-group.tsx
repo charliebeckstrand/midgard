@@ -47,7 +47,9 @@ export type RadioGroupProps = {
 	 * The look of the {@link RadioCard} children of the group. `outline` joins
 	 * the cards into one stack: two cards share a border, and only the outer
 	 * corners are round. `separated` puts a gap between the cards, and each card
-	 * has round corners. A {@link Radio} does not change.
+	 * has round corners. A {@link Radio} does not change. The variant applies
+	 * only to a stack: a group with more than one column (`columns`) shows
+	 * separated cards.
 	 * @defaultValue 'outline'
 	 */
 	variant?: RadioCardVariant
@@ -56,9 +58,9 @@ export type RadioGroupProps = {
 	 * `<Columns>`. Supports responsive breakpoints, such as `{ initial: 1, md: 2 }`.
 	 * Only a bare `1` is a stack with the look of `variant`. Each other value,
 	 * a responsive value included, makes the group a grid with one gap in both
-	 * axes, and each card has round corners, whatever the `variant`: a joined
-	 * stack has one column. Thus `{ initial: 1, md: 2 }` shows separated cards
-	 * at each width. The group sets `data-columns`. Use this prop, not a `grid`
+	 * axes. Each card then has round corners, whatever the `variant`, because a
+	 * joined stack has one column. Thus `{ initial: 1, md: 2 }` shows separated
+	 * cards at each width. The group sets `data-columns`. Use this prop, not a `grid`
 	 * class, so the cards of a row align.
 	 * @defaultValue 1
 	 */
