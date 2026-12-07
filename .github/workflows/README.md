@@ -45,6 +45,8 @@ It also fails when a page whose HTML names a removed chunk does not reload one t
 It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab.
 It fails when a build for a base path other than the root puts a file or a link outside that base (`base.test.ts`).
 It fails when the bundle goes over its budget, or when a chunk holds the message parser of FormatJS (`bundle-budget.test.ts`).
+It also fails when the critical CSS does not hold the basic font faces.
+It also fails when a page loads a font file before the first paint.
 It fails on a WCAG 2.2 A or AA violation that axe finds in the light or the dark theme (`accessibility.test.ts`).
 It fails on a link to no page or to no element id (`links.test.ts`).
 It fails when the first paint of a page, before hydration, does not show the current sidebar item (`first-paint.test.ts`).
@@ -68,6 +70,7 @@ The `ci-ok` job needs each other job of CI, except `coverage` and `coverage-uplo
 The coverage is a report, so the check does not wait for the merge and the upload.
 The two jobs continue on an error, so a fault in them cannot stop a deploy either.
 A merge requires `ci-ok` and the `commitlint` check of the `PR title` workflow (`pr-title.yml`).
+The title of a Dependabot group pull request can be longer than `header-max-length`, so `commitlint.config.mjs` ignores a Dependabot group header (`commitlint-dependabot-boundary.test.ts`).
 Thus a new CI job goes in the `needs` of `ci-ok`.
 The ruleset of `main` does not require a branch that is up to date with its base (`strict_required_status_checks_policy` is false).
 

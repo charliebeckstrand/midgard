@@ -8,6 +8,10 @@ paths:
 3.3 One directory per unit: `<name>.tsx`, `<name>-<part>.tsx` (sub-components), `use-<name>-<hook>.ts` (hooks), `context.ts`, `slots.ts`, `types.ts`, `variants.ts`, and `index.ts` (the barrel, re-exports only).
 [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §3 shows the full layout.
 `component-filename-boundary.test.ts` and `module-filename-boundary.test.ts` gate the names in `ui`.
+The `engine/` folder of a module is a pure core, with no `'use client'` and no barrel.
+It has no runtime import of React, Motion, dnd-kit, or Floating UI, and no runtime import of a file of the module outside `engine/`.
+In `modules/chart/engine`, which also holds the React shell of the charts, the rule applies to the pure files that the gate lists.
+`engine-purity-boundary.test.ts` holds the rule.
 
 3.6 Composition is compound components over context.
 The root owns state and provides it through `context.ts`; behavior-bearing sub-components consume it (`useTabsContext`, `useCollapseContext`).
@@ -79,7 +83,7 @@ A gate holds each home:
 | A box that scrolls, with the fade on the edge that has more content behind it, on either axis | On the inline axis, `omote.rail` in `recipes/kiso/omote/rail.ts`. On the block axis, the `scroll-fade-block` utility, as the menu viewport writes it. The `scroll-fade-inline` and `scroll-fade-block` utilities in `core/scroll/fade.ts` draw the fade in CSS, with no script | `inline-scroll-boundary.test.ts` |
 | The stored settings of the reader on the root element of a page (§3.13) | `rootMarks` and `markRoot` in `ui/server`. The docs server and `markHtml` in `shared/server` write them. No shipped file renders a script with inline source | `inline-script-boundary.test.ts` |
 | Whether the page has hydrated, for a value that only the browser can read (§3.13) | `useHydrated` in `ui/hooks`, and `useToday` for the day of the reader. A store that changes after hydration keeps its own subscription and its server snapshot | `hydration-gate-boundary.test.ts` |
-| The text of a date in the server markup, which the date data of the JavaScript engine writes (§3.13) | `formatDateText` in `ui/server` writes it, and `DateTime` shows the `DateText`. In the browser, `DateTime`, `useDateFormat`, the labels of `Calendar`, the value of `DatePicker`, and the date labels of a chart wait for hydration | `date-text-boundary.test.ts` |
+| The text of a date in the server markup, which the date data of the JavaScript engine writes (§3.13) | `formatDateText` in `ui/server` writes it, and `DateTime` shows the `DateText`. In the browser, `DateTime`, `useDateFormat`, the labels of `Calendar`, the value of `DatePicker`, and the date labels of a chart wait for hydration. `DateTime` formats with `Intl` and the native `Date`, so no runtime import of `@internationalized/date` is in its module graph | `date-text-boundary.test.ts`, `date-time-boundary.test.ts` |
 | The reduced-motion setting of the reader | `usePrefersReducedMotion` in `ui/hooks` for a reader in the render, and `usePrefersReducedMotionReader` for a reader in an effect or a handler | `no-motion-reduced-motion-hook` |
 | An element that Motion animates | `m` from `primitives/motion/motion-elements`, under a `MotionRoot` from `primitives/motion`. An HTML `m` element is `inert` while it exits under `AnimatePresence`, and `useA11yRoving` skips each item under an `inert` ancestor | `no-full-motion-component` |
 | A boolean ARIA state or `data-*` attribute | `ariaAttr` and `dataAttr` in `ui/core` | `no-hand-written-bool-attr` |

@@ -194,3 +194,8 @@ Vitest runs each file of a project when the import graph of a setup file reaches
 Thus the `unit` project does not load the grid modules in its setup.
 Each file of `unit` whose static imports reach a grid loader imports `setup/grid-modules.ts` itself, and no other file imports it.
 [`grid-preload-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/grid-preload-boundary.test.ts) holds this rule.
+
+The same applies to a Vitest config: a change to a file that the config imports makes each entry of the module cache miss.
+Thus a root config of `ui` imports only the test harness, and the docs plugin loads in `vitest.docs.config.ts`, the config of the `docs` project.
+The CI cache key of each config hashes the files that the config imports.
+`vitest-config-boundary.test.ts` holds both rules.

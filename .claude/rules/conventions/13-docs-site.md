@@ -57,6 +57,9 @@ A generated person is "Person" and the id, such as "Person 12".
 An email address is the first name at `example.com`, such as `wade@example.com`.
 A company, a product, and a place are fictional, so a demo names no real brand.
 Write text that the domain can hold, not filler such as a pangram or "Box content".
+A grid demo that selects or edits rows gives a `rowLabel`.
+Then a screen reader names the person of a row, such as "Select Ada", not "Select row 3".
+`grid-row-label-boundary.test.ts` holds the rule.
 
 Mark each proper noun and each code of the data with `names` (`src/docs/kit/proper-names.ts`).
 Examples are the name of a person, a company, or a project, and a reference such as `ORD-7291`.
@@ -129,6 +132,7 @@ Its message id holds the domain and the key, so the same English word can have a
 When you add or change a demo text, run `pnpm intl`.
 With a translation in `src/docs/lang`, also add the text to it.
 A text that is the same in each language, such as a file name or a shortcut, keeps its English text in the translation.
+`demo-text-boundary.test.ts` holds the places of a demo text, and `docs-intl-catalog-boundary.test.ts` holds the catalog of the docs equal to the output of `pnpm intl`.
 
 13.12 In a demo, the body text under a title is `<Text tone="muted">`.
 Examples are the body of a Card, a Dialog, and a Sheet.
@@ -137,6 +141,9 @@ Examples are the body of a Card, a Dialog, and a Sheet.
 Make it fast through correct code and bug fixes, not through a trick.
 A link that blocks the render, such as `rel="expect"`, is a trick.
 A script that runs before the paint is a trick (§3.13).
+The docs bundle a set of the grammars and themes of Shiki (`src/docs/plugin/shiki-set.ts`).
+Each language that a fence or a `CodeBlock` of the docs names is in the set, because the build shows another language as plain text.
+`shiki-set-boundary.test.ts` holds the rule.
 
 13.14 A component page lists its sections in one order.
 The Playground comes first, and the API table comes last.

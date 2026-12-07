@@ -14,6 +14,7 @@ The component types its `size` prop with `ScaleStep`, and its skeleton takes the
 A JS reader resolves its step with `useDensityStep`, and reads a value at the step with `rampValue` or `geometry.ts`.
 Do not pick or clamp a step by hand.
 `density-geometry.test.ts`, `size-scale-boundary.test.ts`, and `browser/geometry/size-steps.test.tsx` hold the rule.
+`size-axes-boundary.test.ts` holds the list of `size` axes of `size-steps.test.tsx` equal to the API data of the docs, so that the browser test reads each axis.
 
 5.8 In `ui`, a class on the inline axis uses a logical side, not a physical side.
 Examples are `ms-`, `pe-`, `start-`, `border-s`, `rounded-e`, and `text-start`.
@@ -34,6 +35,9 @@ A container query, such as `@max-sm/name:`, stays legal.
 5.10 In `ui`, a part that shows a state or an edge only with a background or a box-shadow keeps a paint under forced colors.
 Kiso owns each ring, so a kata, a component, or a module writes no ring width with no gate.
 It takes an edge from `sen.ring` (`default`, `inset`, or `line[width]`) and a focus ring from `sen.focus`.
+A recipe that paints its own focus mark gives each focus class in `focus-600` a `dark:` class in `focus-500` with the same variants.
+It writes no focus class in blue.
+`dark-focus-color-boundary.test.ts` holds the rule.
 A row whose control has the focus takes `sen.focus.within`.
 A gap around an element, such as the gap of an Avatar group, is an outline, not a ring.
 A part that has no ring takes one entry of `sen.forced`.

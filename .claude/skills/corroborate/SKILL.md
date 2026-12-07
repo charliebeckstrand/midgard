@@ -46,6 +46,8 @@ Run the command again with `--cleanup` to remove the worktree and to check the t
 1.5 Do not edit a file of the checkout while the script runs.
 A file that you do not commit is outside the diff when it is new and untracked.
 
+1.6 `corroborate-script-boundary.test.ts` in `shared` holds the line ranges and the sort of each failure, because a wrong range undoes the wrong code, and a crash sorted as an assertion gives a false proof.
+
 ## 2. Method
 
 2.1 The script lists the hunks of `git diff -U0` between the base and the change.

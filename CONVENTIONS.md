@@ -30,7 +30,7 @@ When no file matches them, add a pattern to the paths, or add a file to the sect
 | §5 Styling | [`05-styling.md`](.claude/rules/conventions/05-styling.md), [`05-styling-ui.md`](.claude/rules/conventions/05-styling-ui.md), [`05-styling-apps.md`](.claude/rules/conventions/05-styling-apps.md) |
 | §6 State & data | [`06-state-data.md`](.claude/rules/conventions/06-state-data.md) |
 | §7 Forms | [`07-forms.md`](.claude/rules/conventions/07-forms.md) |
-| §8 Naming | [`08-naming.md`](.claude/rules/conventions/08-naming.md) |
+| §8 Naming | [`08-naming.md`](.claude/rules/conventions/08-naming.md), [`08-naming-claude.md`](.claude/rules/conventions/08-naming-claude.md) |
 | §9 Imports | [`09-imports.md`](.claude/rules/conventions/09-imports.md) |
 | §10 Testing | [`10-testing.md`](.claude/rules/conventions/10-testing.md), [`10-testing-browser.md`](.claude/rules/conventions/10-testing-browser.md), [`10-testing-compiler.md`](.claude/rules/conventions/10-testing-compiler.md) |
 | §11 Environment | [`11-environment.md`](.claude/rules/conventions/11-environment.md) |
