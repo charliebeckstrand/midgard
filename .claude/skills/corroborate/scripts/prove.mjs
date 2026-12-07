@@ -290,6 +290,23 @@ let unitEnd = Number.POSITIVE_INFINITY
 /** Whether the limit of the call, not of the unit, sets `unitEnd`. */
 let callCapped = false
 
+/**
+ * The end of a unit that starts now, in a call that started at `started`,
+ * and whether the limit of the call sets it. One read of the clock gives both,
+ * so a unit that ends at its own limit is never taken as cut by the call.
+ *
+ * @param {number} started - The start of the call, in ms.
+ * @param {() => number} clock - The clock to read.
+ * @returns {{ end: number, capped: boolean }}
+ */
+export function unitDeadline(started, clock = Date.now) {
+	const now = clock()
+
+	const end = Math.min(now + UNIT_LIMIT, started + CALL_LIMIT)
+
+	return { end, capped: end < now + UNIT_LIMIT }
+}
+
 /** Stops a unit that the limit of the call cuts short, so that the next call runs it again. */
 class Interrupt extends Error {}
 
@@ -744,9 +761,11 @@ function main() {
 
 			units++
 
-			unitEnd = Math.min(Date.now() + UNIT_LIMIT, started + CALL_LIMIT)
+			const deadline = unitDeadline(started)
 
-			callCapped = unitEnd < Date.now() + UNIT_LIMIT
+			unitEnd = deadline.end
+
+			callCapped = deadline.capped
 
 			if (!known) {
 				state.baselines[h.path] = baseline(state, h.path)
