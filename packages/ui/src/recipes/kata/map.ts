@@ -418,8 +418,10 @@ export const k = {
 	/**
 	 * The overview inset of a zoomed map: a thumbnail of the whole geography in
 	 * a bottom corner of the plot, with the current view lit. It takes the
-	 * surface and the ring of the zoom buttons, so the two read as one set of
-	 * controls. It shows only while the view is zoomed in.
+	 * surface of the zoom buttons and a ring of the same tone, so the two read
+	 * as one set of controls. Its ring is outset, because the inset is in the
+	 * plot and never touches the edge of the map. It shows only while the view
+	 * is zoomed in.
 	 *
 	 * The inset shows and hides at once, as the view moves at once. It has no
 	 * opacity fade: WebKit draws an element on a layer of its own while its
@@ -450,7 +452,7 @@ export const k = {
 			'absolute bottom-2 w-1/4 min-w-20 max-w-40 cursor-pointer touch-none overflow-hidden rounded-lg p-1 shadow-xs',
 			'in-[[data-slot=map-plot]:focus-visible]:not-hover:opacity-0',
 			omote.bg.surface,
-			sen.ring.inset,
+			sen.ring.default,
 		],
 		// biome-ignore lint/plugin/no-physical-side: the inset takes the physical side of the zoom buttons
 		left: 'left-2',

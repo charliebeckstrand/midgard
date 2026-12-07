@@ -93,7 +93,7 @@ describe('the zoom buttons of a map on a coarse pointer', () => {
 		// The layers of a box-shadow, split on each comma that is not in a color function.
 		const layers = shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim())
 
-		// A layer that paints past the box is an outset layer with a spread or a blur.
+		// An outset layer with a length that is not zero paints past the box.
 		const outside = layers.filter(
 			(layer) =>
 				!layer.includes('inset') && /\s[1-9][\d.]*px/.test(layer.replace(/\([^)]*\)/g, '')),
