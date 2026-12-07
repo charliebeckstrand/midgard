@@ -4,7 +4,6 @@ import { configureAxe } from 'jest-axe'
 import { type ComponentType, useEffect } from 'react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { Heading } from 'ui/heading'
-import { SidebarLayoutBody } from 'ui/layouts'
 import type { LinkProps } from 'ui/primitives/link'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
@@ -372,7 +371,7 @@ function renderPage(
 						<VisitedPaths visited={visited} at={at} />
 						<Heading translate="no">{page.name}</Heading>
 						<Sidebar />
-						<SidebarLayoutBody>
+						<main>
 							<Routes>
 								<Route path={page.path} element={<Page />}>
 									{tabs.map(([tab, Tab]) => (
@@ -380,7 +379,7 @@ function renderPage(
 									))}
 								</Route>
 							</Routes>
-						</SidebarLayoutBody>
+						</main>
 					</AppearanceProvider>
 				</UIProvider>
 			</LocaleProvider>

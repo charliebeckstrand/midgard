@@ -1,8 +1,8 @@
-import { createRef, useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarItem } from '../../components/sidebar'
 import { Tab, TabList, Tabs } from '../../components/tabs'
-import { SidebarLayout, SidebarLayoutBody } from '../../layouts/sidebar/sidebar'
+import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { dan } from '../../recipes/kiso/dan'
 import { adaptive, BREAKPOINT_WIDTHS } from '../../utilities/responsive'
@@ -89,7 +89,7 @@ describe('SidebarLayout', () => {
 				actions={<button type="button">Save</button>}
 				header={<h1>Title</h1>}
 			>
-				<SidebarLayoutBody>content</SidebarLayoutBody>
+				content
 			</SidebarLayout>,
 		)
 
@@ -115,11 +115,7 @@ describe('SidebarLayout', () => {
 	})
 
 	it('opens the mobile drawer when the trigger is clicked', () => {
-		renderUI(
-			<SidebarLayout sidebar={<div>drawer-sidebar</div>}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
-			</SidebarLayout>,
-		)
+		renderUI(<SidebarLayout sidebar={<div>drawer-sidebar</div>}>body</SidebarLayout>)
 
 		// The inline desktop panel renders the sidebar already, so the drawer adds a copy.
 		const before = screen.getAllByText('drawer-sidebar').length
@@ -142,7 +138,7 @@ describe('SidebarLayout', () => {
 					</Sidebar>
 				}
 			>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -179,7 +175,7 @@ describe('SidebarLayout', () => {
 					</>
 				}
 			>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -205,11 +201,7 @@ describe('SidebarLayout', () => {
 			return <div>probe</div>
 		}
 
-		const { container } = renderUI(
-			<SidebarLayout sidebar={<Probe />}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
-			</SidebarLayout>,
-		)
+		const { container } = renderUI(<SidebarLayout sidebar={<Probe />}>body</SidebarLayout>)
 
 		// The drawer layout hides the inline panel, so its copy rests in a hidden
 		// Activity: in the DOM, with no effect.
@@ -235,7 +227,7 @@ describe('SidebarLayout', () => {
 
 		const drawer = renderUI(
 			<SidebarLayout sidebar={<div>sidebar</div>} aside={<Probe />}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -247,7 +239,7 @@ describe('SidebarLayout', () => {
 
 		renderUI(
 			<SidebarLayout layout="inline" sidebar={<div>sidebar</div>} aside={<Probe />}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -267,7 +259,7 @@ describe('SidebarLayout', () => {
 
 		renderUI(
 			<SidebarLayout layout="inline" sidebar={<Probe />}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -275,11 +267,7 @@ describe('SidebarLayout', () => {
 	})
 
 	it('tells assistive technology that the navbar button opens a dialog, and its state', () => {
-		renderUI(
-			<SidebarLayout sidebar={<div>drawer-sidebar</div>}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
-			</SidebarLayout>,
-		)
+		renderUI(<SidebarLayout sidebar={<div>drawer-sidebar</div>}>body</SidebarLayout>)
 
 		const trigger = screen.getByRole('button', { name: 'Open navigation' })
 
@@ -293,11 +281,7 @@ describe('SidebarLayout', () => {
 	})
 
 	it('names the drawer that holds the navigation', () => {
-		renderUI(
-			<SidebarLayout sidebar={<div>drawer-sidebar</div>}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
-			</SidebarLayout>,
-		)
+		renderUI(<SidebarLayout sidebar={<div>drawer-sidebar</div>}>body</SidebarLayout>)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
 
@@ -309,7 +293,7 @@ describe('SidebarLayout', () => {
 
 		const { container } = renderUI(
 			<SidebarLayout sidebar={<div>drawer-sidebar</div>} onOpenChange={onOpenChange}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -402,20 +386,45 @@ describe('SidebarLayout', () => {
 	})
 })
 
-describe('SidebarLayoutBody', () => {
-	it('forwards ref', () => {
-		const ref = createRef<HTMLElement>()
+describe('SidebarLayout regions', () => {
+	it('puts the children in the body, and the footer after the body in the main landmark', () => {
+		const { container } = renderUI(
+			<SidebarLayout sidebar={<div>sidebar</div>} footer="Legal">
+				content
+			</SidebarLayout>,
+		)
 
-		const { container } = renderUI(<SidebarLayoutBody ref={ref}>content</SidebarLayoutBody>)
+		const main = screen.getByRole('main')
 
-		expect(ref.current?.tagName).toBe('MAIN')
+		const body = getSlot(main, 'body')
 
-		expect(ref.current).toBe(bySlot(container, 'body'))
+		const footer = getSlot(main, 'footer')
+
+		expect(body).toHaveTextContent('content')
+
+		expect(footer.tagName).toBe('FOOTER')
+
+		expect(footer).toHaveTextContent('Legal')
+
+		expect(body.nextElementSibling).toBe(footer)
+
+		// The body grows, so the footer sits at the bottom of a short page.
+		expect(body).toHaveClass('flex-1')
+
+		expect(bySlot(container, 'footer')).toBe(footer)
+	})
+
+	it('renders no footer without a footer', () => {
+		const { container } = renderUI(
+			<SidebarLayout sidebar={<div>sidebar</div>}>content</SidebarLayout>,
+		)
+
+		expect(bySlot(container, 'footer')).toBeNull()
 	})
 })
 
 describe('SidebarLayout skip link', () => {
-	const page = (body = <SidebarLayoutBody>content</SidebarLayoutBody>) =>
+	const page = (body: ReactNode = 'content') =>
 		renderUI(
 			<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar" header={<h1>Title</h1>}>
 				{body}
@@ -493,38 +502,16 @@ describe('SidebarLayout skip link', () => {
 		expect(window.location.hash).toBe(hash)
 	})
 
-	it('gives the id, the ref, and the tabIndex of the consumer to the body', () => {
-		const ref = createRef<HTMLElement>()
-
-		page(
-			<SidebarLayoutBody id="content" ref={ref} tabIndex={0}>
-				content
-			</SidebarLayoutBody>,
-		)
-
-		expect(ref.current).toHaveAttribute('id', 'content')
-
-		expect(ref.current).toHaveAttribute('tabindex', '0')
+	it('keeps the id of the main landmark when the content has an id of its own', () => {
+		page(<div id="content">content</div>)
 
 		expect(skipLink()).toHaveAttribute('href', `#${screen.getByRole('main').id}`)
-	})
-
-	it('renders the link and the main landmark when the layout has no body slot', () => {
-		renderUI(<SidebarLayout sidebar={<div>sidebar</div>}>content</SidebarLayout>)
-
-		expect(skipLink()).toBeInTheDocument()
-
-		expect(screen.getByRole('main')).toHaveTextContent('content')
 	})
 
 	it('renders one link and one main landmark when a page nests a layout', () => {
 		renderUI(
 			<SidebarLayout sidebar={<div>outer</div>}>
-				<SidebarLayoutBody>
-					<SidebarLayout sidebar={<div>inner</div>}>
-						<SidebarLayoutBody>inner content</SidebarLayoutBody>
-					</SidebarLayout>
-				</SidebarLayoutBody>
+				<SidebarLayout sidebar={<div>inner</div>}>inner content</SidebarLayout>
 			</SidebarLayout>,
 		)
 
@@ -767,7 +754,7 @@ describe('SidebarLayout shortcut', () => {
 	it('moves the focus from the inline panel to the main landmark when the sidebar goes offcanvas', () => {
 		const { container } = renderUI(
 			<SidebarLayout layout="inline" sidebar={<a href="/item">item</a>}>
-				<SidebarLayoutBody>body</SidebarLayoutBody>
+				body
 			</SidebarLayout>,
 		)
 
@@ -787,9 +774,7 @@ describe('SidebarLayout shortcut', () => {
 	it('leaves a focus outside the inline panel where it is when the sidebar goes offcanvas', () => {
 		renderUI(
 			<SidebarLayout sidebar={<a href="/item">item</a>}>
-				<SidebarLayoutBody>
-					<button type="button">action</button>
-				</SidebarLayoutBody>
+				<button type="button">action</button>
 			</SidebarLayout>,
 		)
 

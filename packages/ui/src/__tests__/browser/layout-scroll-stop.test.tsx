@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SidebarLayout, SidebarLayoutBody } from '../../layouts/sidebar'
+import { SidebarLayout } from '../../layouts/sidebar'
 import { StackedLayout, StackedLayoutBody } from '../../layouts/stacked'
 import { renderUI, screen } from '../helpers'
 
@@ -135,9 +135,7 @@ describe('the scroll stops of the layouts (real browser)', () => {
 	it('makes the content column of a SidebarLayout that scrolls with no control a Tab stop', async () => {
 		renderUI(
 			<div className="h-[300px] @container-size">
-				<SidebarLayout sidebar={<a href="/home">Home</a>}>
-					<SidebarLayoutBody>{lines(60)}</SidebarLayoutBody>
-				</SidebarLayout>
+				<SidebarLayout sidebar={<a href="/home">Home</a>}>{lines(60)}</SidebarLayout>
 			</div>,
 		)
 
@@ -153,10 +151,8 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		renderUI(
 			<div className="h-[300px] @container-size">
 				<SidebarLayout sidebar={<a href="/home">Home</a>}>
-					<SidebarLayoutBody>
-						<button type="button">Control</button>
-						{lines(60)}
-					</SidebarLayoutBody>
+					<button type="button">Control</button>
+					{lines(60)}
 				</SidebarLayout>
 			</div>,
 		)
@@ -176,7 +172,7 @@ describe('the scroll stops of the layouts (real browser)', () => {
 		const { container } = renderUI(
 			<div className="h-[300px] @container-size overflow-auto">
 				<SidebarLayout layout="inline" sidebar={<a href="/home">Home</a>} aside={lines(60)}>
-					<SidebarLayoutBody>{lines(1)}</SidebarLayoutBody>
+					{lines(1)}
 				</SidebarLayout>
 			</div>,
 		)

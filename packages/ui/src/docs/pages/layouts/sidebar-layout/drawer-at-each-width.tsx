@@ -1,6 +1,6 @@
 import { Inbox, Settings, Users } from 'lucide-react'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout } from 'ui/layouts'
 import { Sidebar, SidebarBody, SidebarItem, SidebarLabel, SidebarSection } from 'ui/sidebar'
 import { Text } from 'ui/text'
 
@@ -12,7 +12,8 @@ const navItems = [
 
 // `layout="drawer"` keeps the sidebar in a drawer at each width. The navbar
 // holds the menu button and `navbar`, and it stays above the content, which
-// scrolls below it.
+// scrolls below it. The body grows into the free height of the content, so the
+// `footer` sits at the bottom of the short page.
 export default function DrawerAtEachWidth() {
 	return (
 		<SidebarLayout
@@ -32,10 +33,9 @@ export default function DrawerAtEachWidth() {
 				</Sidebar>
 			}
 			header={<Heading level={2}>Inbox</Heading>}
+			footer={<Text>Synced a minute ago</Text>}
 		>
-			<SidebarLayoutBody>
-				<Text>You have no new messages.</Text>
-			</SidebarLayoutBody>
+			<Text>You have no new messages.</Text>
 		</SidebarLayout>
 	)
 }

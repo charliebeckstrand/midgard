@@ -4,7 +4,6 @@ import {
 	AuthLayout,
 	DashboardLayout,
 	SidebarLayout,
-	SidebarLayoutBody,
 	StackedLayout,
 	StackedLayoutBody,
 } from '../../layouts'
@@ -23,14 +22,10 @@ describe('Landmark', () => {
 	it('is a main element at the top level, and a div in another layout', () => {
 		const { container } = renderUI(
 			<SidebarLayout sidebar={null}>
-				<SidebarLayoutBody>
-					<SidebarLayout sidebar={null}>
-						<SidebarLayoutBody>Preview</SidebarLayoutBody>
-					</SidebarLayout>
-					<StackedLayout>
-						<StackedLayoutBody>Preview</StackedLayoutBody>
-					</StackedLayout>
-				</SidebarLayoutBody>
+				<SidebarLayout sidebar={null}>Preview</SidebarLayout>
+				<StackedLayout>
+					<StackedLayoutBody>Preview</StackedLayoutBody>
+				</StackedLayout>
 			</SidebarLayout>,
 		)
 
@@ -64,17 +59,15 @@ describe('Landmark', () => {
 
 		renderUI(
 			<SidebarLayout sidebar={null}>
-				<SidebarLayoutBody>
-					<SidebarLayout sidebar={null}>
-						<SidebarLayoutBody
-							ref={(node) => {
-								element = node
-							}}
-						>
-							Preview
-						</SidebarLayoutBody>
-					</SidebarLayout>
-				</SidebarLayoutBody>
+				<StackedLayout>
+					<StackedLayoutBody
+						ref={(node) => {
+							element = node
+						}}
+					>
+						Preview
+					</StackedLayoutBody>
+				</StackedLayout>
 			</SidebarLayout>,
 		)
 
@@ -109,11 +102,7 @@ describe('Landmark', () => {
 	it('drops the navbar region of a layout in another layout', () => {
 		renderUI(
 			<SidebarLayout sidebar={null}>
-				<SidebarLayoutBody>
-					<SidebarLayout sidebar={null}>
-						<SidebarLayoutBody>Preview</SidebarLayoutBody>
-					</SidebarLayout>
-				</SidebarLayoutBody>
+				<SidebarLayout sidebar={null}>Preview</SidebarLayout>
 			</SidebarLayout>,
 		)
 
