@@ -1271,10 +1271,6 @@
 		"defaultMessage": "Store admin",
 		"description": "Text of a demo in the docs as aria-label, in primitives/mark/components.tsx."
 	},
-	"docs.demo.0fac70823a88": {
-		"defaultMessage": "Coarse pointer",
-		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
-	},
 	"docs.demo.0fd702c51087": {
 		"defaultMessage": "Edit a cell, then tap Undo.",
 		"description": "Text of a demo in the docs as touchText, in modules/grid/editing/undo-and-redo.tsx."
@@ -2195,6 +2191,10 @@
 		"defaultMessage": "Select a range, then paste with",
 		"description": "Text of a demo in the docs, in modules/grid/editing/paste-and-fill.tsx."
 	},
+	"docs.demo.435d518aae9c": {
+		"defaultMessage": "Coarse",
+		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
+	},
 	"docs.demo.43af08d5a594": {
 		"defaultMessage": "Updated on March 3",
 		"description": "Text of a demo in the docs, in components/dialog/long-content.tsx."
@@ -2542,10 +2542,6 @@
 	"docs.demo.54fd0713384a": {
 		"defaultMessage": "Last cell click",
 		"description": "Text of a demo in the docs as aria-label, in modules/grid/events/cell-click.tsx."
-	},
-	"docs.demo.5509bb682d35": {
-		"defaultMessage": "Show hit areas",
-		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
 	},
 	"docs.demo.556ddb005272": {
 		"defaultMessage": "Add the new team plan",
@@ -4975,6 +4971,10 @@
 		"defaultMessage": "Shop",
 		"description": "Text of a demo in the docs, in primitives/mark/components.tsx."
 	},
+	"docs.demo.d00f1e4dc001": {
+		"defaultMessage": "Pointer",
+		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
+	},
 	"docs.demo.d09030db8a7f": {
 		"defaultMessage": "The import reads a file of up to ten thousand rows.",
 		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
@@ -5826,6 +5826,10 @@
 	"docs.demo.fa2b2f4397d0": {
 		"defaultMessage": "Type the street, the city, and the state.",
 		"description": "Text of a demo in the docs, in components/fieldset/label-with-hint.tsx."
+	},
+	"docs.demo.fa67303aecda": {
+		"defaultMessage": "Fine",
+		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
 	},
 	"docs.demo.fa67e4d0dae5": {
 		"defaultMessage": "Create project",

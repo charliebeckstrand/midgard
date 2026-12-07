@@ -8,8 +8,14 @@ export default function TouchTargetPage() {
 			<Example
 				of={HitAreas}
 				controls={{
-					showAreas: { label: 'Show hit areas', start: true },
-					coarse: { label: 'Coarse pointer', start: false },
+					pointer: {
+						label: 'Pointer',
+						start: 'fine',
+						options: [
+							{ value: 'fine', label: 'Fine' },
+							{ value: 'coarse', label: 'Coarse' },
+						],
+					},
 					tile: { label: 'Tile the row', start: false },
 				}}
 			/>
