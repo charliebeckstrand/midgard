@@ -85,6 +85,7 @@ if [ -d "$browsers_dir" ]; then
   done
 fi
 
-# The hook does not warm the Turbo or Vitest caches. A measured warmup saved
-# 10 to 15 s of the first `pnpm check`, but it used about 8 GB for 4 minutes,
-# and a push during the warmup ran out of memory (exit 137).
+# The hook starts no background job to warm the Turbo or Vitest caches. A
+# warmup saved only a small part of the time of the first `pnpm check`. It
+# used about as much memory as the gate. A push during the warmup thus ran out
+# of memory (exit 137). `session-start-warmup-boundary.test.ts` holds this rule.
