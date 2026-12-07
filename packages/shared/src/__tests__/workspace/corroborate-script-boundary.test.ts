@@ -3,7 +3,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
 
 // The `corroborate` skill undoes one hunk at a time and sorts each failure.
@@ -72,6 +72,20 @@ function makeRepo(): string {
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
 describe('corroborate prove.mjs', () => {
+	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other variables that point git at the
+	// repository of the hook. With them, git in the temporary folder works on that repository:
+	// `git commit` there writes to it. `git rev-parse --local-env-vars` gives these variables, and
+	// each case removes them, for its own git and for the script that it runs.
+	const repositoryVars = execFileSync('git', ['rev-parse', '--local-env-vars'], {
+		encoding: 'utf8',
+	})
+		.split('\n')
+		.filter(Boolean)
+
+	beforeEach(() => {
+		for (const name of repositoryVars) vi.stubEnv(name, undefined)
+	})
+
 	it('reads each zero-context hunk with its kind', () => {
 		const diff = [
 			'diff --git a/src/a.ts b/src/a.ts',

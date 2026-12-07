@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changedFiles } from './changed-files'
 
 // Each case makes a git repository in a temporary folder, with one commit, and
@@ -27,6 +27,13 @@ describe('changedFiles', () => {
 	}
 
 	beforeEach(() => {
+		// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other `GIT_*` variables. With them, git in the
+		// temporary folder works on the repository of the hook: `git init` there can set `core.bare` in its
+		// config. Thus each case removes them, for its own git and for `changedFiles`.
+		for (const name of Object.keys(process.env)) {
+			if (name.startsWith('GIT_')) vi.stubEnv(name, undefined)
+		}
+
 		root = mkdtempSync(join(tmpdir(), 'changed-files-'))
 
 		git('init', '--quiet')
