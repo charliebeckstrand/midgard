@@ -9,7 +9,7 @@ import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper
 import { Switch, SwitchChoice, SwitchField } from 'ui/switch'
 import { Tab, TabList, Tabs } from 'ui/tabs'
 import { Tree, TreeItem } from 'ui/tree'
-import { orderStatuses } from '../../../data/commerce.ts'
+import { orderStatuses, products } from '../../../data/commerce.ts'
 import { SlowMotion } from './slow-motion.tsx'
 
 function SegmentDemo() {
@@ -29,10 +29,10 @@ function SegmentDemo() {
 function TabsDemo() {
 	return (
 		<Tabs defaultValue="overview">
-			<TabList aria-label="Project">
+			<TabList aria-label="Order">
 				<Tab value="overview">Overview</Tab>
-				<Tab value="activity">Activity</Tab>
-				<Tab value="settings">Settings</Tab>
+				<Tab value="items">Items</Tab>
+				<Tab value="shipping">Shipping</Tab>
 			</TabList>
 		</Tabs>
 	)
@@ -40,31 +40,31 @@ function TabsDemo() {
 
 function NavDemo() {
 	return (
-		<Nav defaultValue="home" aria-label="Main">
+		<Nav defaultValue="shop" aria-label="Store">
 			<NavList orientation="horizontal">
-				<NavItem value="home">Home</NavItem>
-				<NavItem value="about">About</NavItem>
-				<NavItem value="contact">Contact</NavItem>
+				<NavItem value="shop">Shop</NavItem>
+				<NavItem value="orders">Orders</NavItem>
+				<NavItem value="returns">Returns</NavItem>
 			</NavList>
 		</Nav>
 	)
 }
 
 function SidebarDemo() {
-	const [value, setValue] = useState<string | null>('inbox')
+	const [value, setValue] = useState<string | null>('orders')
 
 	return (
-		<Sidebar aria-label="Mail" value={value} onValueChange={setValue}>
+		<Sidebar aria-label="Store admin" value={value} onValueChange={setValue}>
 			<SidebarBody>
-				<SidebarList aria-label="Folders">
-					<SidebarItem value="inbox">
-						<SidebarLabel>Inbox</SidebarLabel>
+				<SidebarList aria-label="Sections">
+					<SidebarItem value="orders">
+						<SidebarLabel>Orders</SidebarLabel>
 					</SidebarItem>
-					<SidebarItem value="drafts">
-						<SidebarLabel>Drafts</SidebarLabel>
+					<SidebarItem value="products">
+						<SidebarLabel>Products</SidebarLabel>
 					</SidebarItem>
-					<SidebarItem value="sent">
-						<SidebarLabel>Sent</SidebarLabel>
+					<SidebarItem value="customers">
+						<SidebarLabel>Customers</SidebarLabel>
 					</SidebarItem>
 				</SidebarList>
 			</SidebarBody>
@@ -76,7 +76,7 @@ function PaginationDemo() {
 	const [page, setPage] = useState(1)
 
 	return (
-		<Pagination aria-label="Pages of results">
+		<Pagination aria-label="Pages of orders">
 			<PaginationList>
 				{[1, 2, 3, 4, 5].map((item) => (
 					<PaginationPage key={item} current={item === page} onClick={() => setPage(item)}>
@@ -93,7 +93,7 @@ function StepperDemo() {
 
 	return (
 		<Stepper value={step} onValueChange={setStep}>
-			{['Account', 'Profile', 'Confirm'].map((title, index) => (
+			{['Cart', 'Shipping', 'Payment'].map((title, index) => (
 				<Fragment key={title}>
 					{index > 0 && <StepperSeparator />}
 					<StepperStep value={index}>
@@ -112,13 +112,19 @@ function CalendarDemo() {
 }
 
 function TreeDemo() {
-	const [open, setOpen] = useState('app')
+	const [open, setOpen] = useState('tea')
 
 	return (
-		<Tree aria-label="Files">
-			<TreeItem label="src" defaultOpen>
-				<TreeItem label="app.tsx" current={open === 'app'} onAction={() => setOpen('app')} />
-				<TreeItem label="main.tsx" current={open === 'main'} onAction={() => setOpen('main')} />
+		<Tree aria-label="Catalog">
+			<TreeItem label="Drinks" defaultOpen>
+				{Object.entries(products).map(([value, label]) => (
+					<TreeItem
+						key={value}
+						label={label}
+						current={open === value}
+						onAction={() => setOpen(value)}
+					/>
+				))}
 			</TreeItem>
 		</Tree>
 	)
@@ -130,20 +136,20 @@ function SwitchDemo() {
 	return (
 		<SwitchField>
 			<Switch checked={checked} onChange={(event) => setChecked(event.target.checked)} />
-			<Label>Email notifications</Label>
+			<Label>Gift wrap</Label>
 		</SwitchField>
 	)
 }
 
 function SwitchChoiceDemo() {
-	const [mode, setMode] = useState<'ltl' | 'tl' | null>(null)
+	const [mode, setMode] = useState<'standard' | 'express' | null>(null)
 
 	return (
 		<SwitchChoice
-			aria-label="Freight"
+			aria-label="Delivery"
 			options={[
-				{ value: 'ltl', label: 'LTL' },
-				{ value: 'tl', label: 'TL' },
+				{ value: 'standard', label: 'Standard' },
+				{ value: 'express', label: 'Express' },
 			]}
 			value={mode}
 			onValueChange={setMode}
