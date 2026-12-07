@@ -196,8 +196,8 @@ describe('Table variants', () => {
 		// draws its inline-end and bottom rule, so no two cells share a rule.
 		expect(outlined.querySelector('table')).toHaveClass(
 			'border-separate',
-			'[&>*>tr>:is(td,th)]:border-e',
-			'[&>*>tr>:is(td,th)]:border-b',
+			'[&>*>tr>:is(td,th)]:border-e-(length:--table-rule)',
+			'[&>*>tr>:is(td,th)]:border-b-(length:--table-rule)',
 		)
 
 		expect(outlined.querySelector('tbody td')?.className).toBe(

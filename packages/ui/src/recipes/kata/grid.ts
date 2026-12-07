@@ -95,29 +95,48 @@ const pinnedRule = [
 ]
 
 /**
- * The fill of a group rail, keyed by {@link PaletteColor}: a 2px inline-start
- * border at the solid `-600` shade, which reads over both light and dark
- * surfaces. That shade matches the underline of a column group (`rule.color`
- * in `kata/grid-group`). The side is logical, so a right-to-left grid draws
- * the rail on the right. The rail sets no padding, so a header row has the
- * height of a data row. Full literals for Tailwind's scanner.
+ * The layer of a group rail: a 2px full-height `::before` at the inline start of
+ * the cell. The rail is not a cell border, so the cell rules of an `outline`
+ * table do not hide it. Each rule paints its own edge, and the rail paints
+ * inside the start rule. The layer also covers the bottom rule of the cell
+ * (`--table-rule`, from `kata/table`), so the rails of the rows in a group join
+ * as one bar. The side is logical, so a right-to-left grid draws the rail on
+ * the right. The rail takes no room, so the content of a rail cell aligns with
+ * the content of the other rows. Forced colors remove the fill, so the rail
+ * paints the `shape` of `sen.forced` on the `::before`.
+ *
+ * A pinned cell is `sticky`, and that class wins over `relative` in the merge.
+ * A sticky cell is also the containing block of the layer.
  */
-const railColor: Record<PaletteColor, string> = {
-	zinc: 'border-s-2 border-s-zinc-600',
-	red: 'border-s-2 border-s-red-600',
-	amber: 'border-s-2 border-s-amber-600',
-	green: 'border-s-2 border-s-green-600',
-	blue: 'border-s-2 border-s-blue-600',
-	rose: 'border-s-2 border-s-rose-600',
-	violet: 'border-s-2 border-s-violet-600',
-	sky: 'border-s-2 border-s-sky-600',
+const railLayer = [
+	'relative',
+	"before:pointer-events-none before:absolute before:start-0 before:top-0 before:w-0.5 before:content-['']",
+	'before:-bottom-(--table-rule,0px)',
+	'forced-colors:before:bg-[CanvasText]',
+]
+
+/**
+ * The fill of a group rail, keyed by {@link PaletteColor}: the solid `-600`
+ * shade, which reads over both light and dark surfaces. That shade matches the
+ * underline of a column group (`rule.color` in `kata/grid-group`). Full
+ * literals for Tailwind's scanner.
+ */
+const railColor: Record<PaletteColor, string[]> = {
+	zinc: [...railLayer, 'before:bg-zinc-600'],
+	red: [...railLayer, 'before:bg-red-600'],
+	amber: [...railLayer, 'before:bg-amber-600'],
+	green: [...railLayer, 'before:bg-green-600'],
+	blue: [...railLayer, 'before:bg-blue-600'],
+	rose: [...railLayer, 'before:bg-rose-600'],
+	violet: [...railLayer, 'before:bg-violet-600'],
+	sky: [...railLayer, 'before:bg-sky-600'],
 }
 
 /**
- * The rail of a group that has no color: the same 2px border in a translucent
- * gray, the row analog of the neutral underline of a column group.
+ * The rail of a group that has no color: the same layer in a translucent gray,
+ * the row analog of the neutral underline of a column group.
  */
-const railNeutral = ['border-s-2', ...mode('border-s-zinc-950/5', 'dark:border-s-white/10')]
+const railNeutral = [...railLayer, ...mode('before:bg-zinc-950/5', 'dark:before:bg-white/10')]
 
 /**
  * A utility column that takes the width of its content, with the content in
@@ -495,7 +514,7 @@ export const k = {
 		loading: busy,
 		group: {
 			// A 2px rail down the group's leading edge, keyed by color, so a cell reads
-			// `rail[group.color ?? 'neutral']` (see {@link railColor}). The first cell
+			// `rail[group.color ?? 'neutral']` (see {@link railLayer}). The first cell
 			// of each row in the group carries it: the header, each leaf, the total, and
 			// the loading rows. Thus it shows as one continuous bar, the row analog of
 			// the underline rule of a column group. Each entry is complete, so a cell
