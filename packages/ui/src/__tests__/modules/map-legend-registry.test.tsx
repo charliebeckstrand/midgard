@@ -8,7 +8,7 @@ describe('map legend registry', () => {
 	it('registers exactly once under StrictMode double effects', () => {
 		const { container } = renderUI(
 			<StrictMode>
-				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400}>
+				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} legend>
 					<MapRoute
 						label="M6"
 						stops={[
@@ -59,7 +59,7 @@ describe('map legend registry', () => {
 	it('drops an unmounted overlay from the legend', () => {
 		function plat(withRoute: boolean) {
 			return (
-				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400}>
+				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} legend>
 					<MapPoint label="Depot" at={[5, 5]} />
 
 					{withRoute && (

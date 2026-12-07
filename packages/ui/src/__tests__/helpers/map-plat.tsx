@@ -43,7 +43,8 @@ export function categoricalPlat(extra?: Partial<RowPlatProps>) {
 
 /**
  * The fixture geography with no data, in a frame 400px wide, and `children`
- * drawn over it.
+ * drawn over it. The legend is forced on, because a case reads the entry of a
+ * lone overlay, and the default hides the legend of one entry.
  *
  * @param children - The overlays: points, routes, markers, and geofences.
  * @param props - The overlays the plat holds selected, where a case sets them.
@@ -51,7 +52,7 @@ export function categoricalPlat(extra?: Partial<RowPlatProps>) {
  */
 export function overlayPlat(children: ReactNode, props?: Pick<MapPlatProps, 'selectedOverlays'>) {
 	return (
-		<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} {...props}>
+		<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} legend {...props}>
 			{children}
 		</MapPlat>
 	)

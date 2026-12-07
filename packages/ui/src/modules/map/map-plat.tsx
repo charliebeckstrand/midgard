@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import {
 	type ComponentProps,
 	type CSSProperties,
+	isValidElement,
 	type ReactNode,
 	type Ref,
 	type RefObject,
@@ -23,7 +24,7 @@ import { MotionRoot } from '../../primitives/motion'
 import { useUnderOverlay } from '../../primitives/overlay/use-under-overlay'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
-import { hasContent } from '../../utilities/children'
+import { flattenFragments } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
@@ -661,6 +662,40 @@ export type MapPlatProps<T = never> =
 	| MapPlatCategoricalProps<T>
 	| MapPlatNumericProps<T>
 	| MapPlatNoDataProps
+
+/**
+ * The legend entries that the overlay children give before they register. Each
+ * element is one entry, and the elements that name one `group` are one entry
+ * together, as {@link legendItems} merges them. The count reads the children,
+ * so the server and the first paint decide the legend as the registered
+ * entries later do.
+ *
+ * @remarks A component that draws more than one mark counts as one entry here.
+ * Its entries show the legend when they register, and the frame then moves. Set
+ * `legend` on such a map to hold the box from the first paint.
+ * @internal
+ */
+function overlayChildEntries(children: ReactNode): number {
+	const groups = new Set<string>()
+
+	let count = 0
+
+	for (const { node } of flattenFragments(children)) {
+		if (!isValidElement<{ group?: unknown }>(node)) continue
+
+		const { group } = node.props
+
+		if (typeof group === 'string') {
+			if (groups.has(group)) continue
+
+			groups.add(group)
+		}
+
+		count++
+	}
+
+	return count
+}
 
 /**
  * The animated wrapper: `MotionRoot` around the marks; static marks render
@@ -1763,8 +1798,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		{ width: containerWidth, height: shape.boxHeight },
 		{
 			categoryCount: categoryMetas.length,
-			entryCount: entries.length,
-			hasOverlayChildren: hasContent(children),
+			entryCount: Math.max(items.length - categoryMetas.length, overlayChildEntries(children)),
 		},
 		{
 			colorRange,
