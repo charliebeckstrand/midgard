@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Example } from '../kit/example/index.ts'
+import Components from '../pages/primitives/mark/components.tsx'
 import Form from '../pages/primitives/skeleton/form.tsx'
 import SwitchLocales, { type LocalePreset } from '../pages/providers/locale/switch-locales.tsx'
 
@@ -81,5 +82,40 @@ describe('Example controls', () => {
 		expect(picker).toHaveTextContent('ja-JP')
 
 		expect(within(instance(container)).getByRole('textbox')).toHaveValue('1,235')
+	})
+
+	it('puts the controls on one line each on a phone, and on one row with space between from sm', () => {
+		const { container } = render(
+			<Example
+				of={Components}
+				remount="replay"
+				controls={{
+					component: {
+						label: 'Component',
+						start: 'Segment',
+						options: [{ value: 'Segment', label: 'Segment' }],
+					},
+					slowMotion: { label: 'Slow motion', start: false },
+				}}
+			/>,
+		)
+
+		const slowMotion = within(header(container)).getByRole('switch', { name: 'Slow motion' })
+
+		const group = [...header(container).children].find((child) => child.contains(slowMotion))
+
+		// The two controls share one group of the header.
+		expect(group?.contains(within(header(container)).getByRole('combobox'))).toBe(true)
+
+		expect(group?.classList).toContain('flex-col')
+
+		expect(group?.classList).toContain('sm:flex-row')
+
+		expect(group?.classList).toContain('sm:justify-between')
+
+		// Replay keeps its own place at the end of the header.
+		const replay = within(header(container)).getByRole('button', { name: 'Replay' })
+
+		expect(group?.contains(replay)).toBe(false)
 	})
 })
