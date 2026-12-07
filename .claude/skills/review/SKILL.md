@@ -33,17 +33,18 @@ mkdir -p "$W"
 - The round is the count of `round-*.json` files in `$W`, plus one.
 - Write the name of the branch to `$W/branch`.
 
-1.3 Get the title and the description up to `## Review`:
+1.3 Before each round, write the body that the pull request would open with now ([`.claude/review.md`](../../review.md) §3.1), in two files:
 
-- When a pull request is open, read them from it with `gh api repos/{owner}/{repo}/pulls/<number>`, and cut the body at the line `## Review`.
-- Otherwise, write the draft title and the draft description to `$W/description.md`, with no `## Review` section.
+- `$W/description.md`: the title on the first line, then the description up to the line `## Review`.
+- `$W/review-section.md`: the `## Review` section, from the record so far (§6).
 
-Do not give the reviewer the `## Review` section, a note of yours, or your reasoning (`reviewer` §2.3).
+When a pull request is open, write the two files from its title and body (`gh api repos/{owner}/{repo}/pulls/<number>`).
+Do not give the reviewer a note of yours or your reasoning (`reviewer` §2.3).
 
 ## 2. Find
 
 2.1 Run one `reviewer` agent.
-Give it the base ref `origin/$BASE`, the title, the description, and the output path `$W/round-<n>.json`.
+Give it the base ref `origin/$BASE`, the two files of §1.3, and the output path `$W/round-<n>.json`.
 
 2.2 In round 2 or 3, also give it the `head` of the last round file and the path of that file.
 In round 1 of a later review, give it the `head` and the path of `$W/last.json` in the same way.
@@ -66,7 +67,7 @@ When it prints a claim, move the line reference of that claim into its evidence 
 Give it:
 
 - the path of the stripped claims, and the scope id `R<n>`;
-- the base ref `origin/$BASE`, and the title and the description of §1.3;
+- the base ref `origin/$BASE`, and `$W/description.md`;
 - the file list: `git diff --name-only origin/$BASE...HEAD`, with a line count for each file;
 - the intent sources: the rule files whose paths match a changed file, the README of each package that the diff touches, and the TSDoc, the comments, and the tests of the code;
 - the consumer roots: for `packages/ui`, the roots of [`ui.md`](../audit/ui.md) §4 of the `audit` skill, and for another package, the apps and the packages that import it (`rubric` §3.4);
@@ -99,15 +100,18 @@ Fix the cause in each place that it reaches (CLAUDE.md §1.4).
 Write the file and the reach of each fix in the record when you make the change.
 Write the reason of each rejection in the record.
 
-5.2 Commit the fixes, and run the skill again.
+5.2 Commit the fixes, write the files of §1.3 again, and run the skill again.
 The next round reviews the new commits.
 
 5.3 Stop when no Important finding is open, or after round 3, and write the file `$W/done`.
+The last round reads the final description.
+When you change the description after the last round, run the skill again.
+An exception is the Fixed items of the Nits of the last round.
 After round 3, put each open Important finding under `Look again` with its reason, and tell the person.
 
 ## 6. Write the review section
 
-6.1 Write the `## Review` section of the description from the record.
+6.1 Write the `## Review` section of the description from the record, before each round (§1.3) and after the last round.
 Use the form and the example of [`.claude/review.md`](../../review.md) §3.1.
 Fill each part from these sources:
 
@@ -116,5 +120,5 @@ Fill each part from these sources:
 - Look again: each open finding after round 3 with its reason, and each area or risk that you know needs a second view.
 - Not verified: each check that you did not do and that CI does not do.
 
-6.2 Before you put the section in the description, check each item against the table of `.claude/review.md` §3.1.
-The CI review reports an item that leaves out a field of the table (`.claude/review.md` §3.3).
+6.2 Each round reads the section (`reviewer` §2.3), but no round reads a Fixed item for a Nit of the last round.
+Before you add one, make sure that the final diff has the fix, and that the item gives each field of the table of `.claude/review.md` §3.1.

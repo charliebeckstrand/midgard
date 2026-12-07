@@ -62,10 +62,15 @@ Report each Important finding.
 - The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
 - The title and the description agree with the diff.
 
-## 3. The review section of the description
+## 3. The description
 
-3.1 The description of a pull request ends with a `## Review` section.
-The `review` skill writes it from the record of its rounds (`workflow` §5).
+3.1 This section is the one rule set of the description of a pull request.
+The author writes to it, and each review reads by it.
+The description tells what the diff changes against the base branch, and why.
+It names each adjacent issue (CLAUDE.md §1.2), and it ends with a `## Review` section.
+Each sentence of the description, the `## Review` section included, is true of the final diff.
+A check that a sentence names ran on the code of the final diff.
+The `review` skill writes the `## Review` section from the record of its rounds (`workflow` §5).
 When the change has no behavior, the author can skip the skill (`workflow` §5.1).
 Then the author writes the section, and its `Not verified` part names the skip and its reason.
 The section has the four parts of the table, in this order.
@@ -85,7 +90,7 @@ A part with two or more items puts each item on its own line, in a nested list:
 - Not verified: <check>, because <reason>.
 ```
 
-This section is the one source of the form.
+This form is the one source of the section.
 Other files point to it and do not restate it.
 
 | Part | Each item gives |
@@ -95,14 +100,15 @@ Other files point to it and do not restate it.
 | Look again | An area or a risk that needs a second view, and the reason. |
 | Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check and an input that the author could not make. |
 
-3.2 The workflow reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
+3.2 Each review reads the `## Review` section only after it has its own findings, so the claims of the author do not steer its review.
 Then it uses the section to extend its review.
 It checks each fix, and it reads each area that a Fixed or a Look again item names.
 It does each Not verified check that its tools permit.
 It does not run a test, a gate, a build, or another check of the CI.
 It does not report that it did not run one, because the CI of the pull request runs these checks.
+The `reviewer` agent and the `Claude review` workflow both do these steps.
 
-3.3 The workflow reports only its own findings (§2).
+3.3 The review reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 The layout of the section, such as its labels, its list form, and its order, is not a finding.
@@ -110,7 +116,7 @@ A missing section and a missing part are findings.
 An item that is not true is a finding.
 An item that leaves out a field of the table of §3.1 is a finding, such as a Fixed item with no reach.
 An item that the part does not need is not a finding, such as a Not verified check that CI also does.
-When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
+When a finding matches a Rejected item, the review reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
 A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.1, so it is a finding.

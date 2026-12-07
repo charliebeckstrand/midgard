@@ -75,19 +75,17 @@ The skill writes the `## Review` section of the description ([`.claude/review.md
 ## 6. Pull request
 
 6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
-The first body of the pull request has the `## Review` section.
+The first body of the pull request is the body that the last round of the review read, with the `## Review` section.
+Write it by [`.claude/review.md`](../../review.md) §3.1.
 A cloud session opens the pull request right after its first push.
 The CI review reads the description one time, when the pull request opens (`.github/workflows/claude-review.yml`), so a section that you add later does not get to it.
 It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.
 
-6.2 Name each adjacent issue (CLAUDE.md §1.2) outside the `## Review` section.
-Name each check that you did not do under `Not verified` in the `## Review` section ([`.claude/review.md`](../../review.md) §3.1), and not again in another section.
-
-6.3 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
+6.2 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
 An example is a diagram of the exports before and after a change, in a `## Migration` section.
 Follow the [`diagram`](../diagram/SKILL.md) skill, §3.3.
 
-6.4 To merge the base branch in, follow [`base.md`](base.md).
+6.3 To merge the base branch in, follow [`base.md`](base.md).
 
 ## 7. CI
 
