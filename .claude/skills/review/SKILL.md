@@ -88,14 +88,15 @@ Then put at most three Nits.
 Add one line for each finding that the verifier refuted, with its reason.
 
 4.3 Keep the record in `$W/record.md`: one row for each finding of each round, with the head of the round, the id, and the status.
-The status is `open`, `fixed <commit>`, `rejected <reason>`, or `refuted <reason>`.
+The status is `open`, `fixed <commit> <file> reach: <places>`, `rejected <reason>`, or `refuted <reason>`.
+The reach is the places that you searched for the same cause, or an area for a wider look (CLAUDE.md §1.4).
 A finding that a later round names in `closed` is `fixed`.
 
 ## 5. Act
 
 5.1 Fix each finding, or reject it under CLAUDE.md §1.5.
 Fix the cause in each place that it reaches (CLAUDE.md §1.4).
-Write the reason of each rejection in the record.
+Write the file and the reach of each fix, and the reason of each rejection, in the record when you make the change.
 
 5.2 Commit the fixes, and run the skill again.
 The next round reviews the new commits.
@@ -107,8 +108,12 @@ After round 3, put each open Important finding under `Look again` with its reaso
 
 6.1 Write the `## Review` section of the description from the record.
 Use the form and the example of [`.claude/review.md`](../../review.md) §3.1.
-Put each finding of the record in its part:
+Fill each part from these sources:
 
-- Fixed: each fixed finding.
-- Rejected: each rejected finding, and each refuted finding with the reason of the verifier.
-- Look again: each open finding after round 3.
+- Fixed: each fixed finding of the record, with its file and its reach.
+- Rejected: each rejected finding with its reason, and each refuted finding with the reason of the verifier.
+- Look again: each open finding after round 3 with its reason, and each area or risk that you know needs a second view.
+- Not verified: each check that you did not do and that CI does not do.
+
+6.2 Before you put the section in the description, check each item against the table of `.claude/review.md` §3.1.
+The CI review reports an item that does not give what the table asks (`.claude/review.md` §3.3).
