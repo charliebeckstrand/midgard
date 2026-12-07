@@ -196,10 +196,18 @@ const grip = [flex.inline, 'shrink-0', ...hit, focus.inset, ...grab.grip]
 /**
  * The gap between the controls of a column header on a coarse pointer, such
  * as the sort button, the filter button, and the reorder grip. The gap is
- * 24 px. Thus the `TouchTarget` of a control of 20 px gets a hit area of
- * 44 px, and the hit areas of two controls do not overlap.
+ * 24 px, so a finger that aims at one control does not reach the next.
+ *
+ * The gap does not set `--touch-target-gap-x`, because a control at the edge
+ * of a cell has the control of the next cell past the cell edge, and the space
+ * there is the inline padding of the two cells. So the property is two times
+ * the inline padding of a cell (`dan.space.cell.x`) at each step. Each hit area
+ * then goes at most to the cell edge, and two hit areas do not overlap.
  */
-const headerRow = 'pointer-coarse:touch-gap-x-6'
+const headerRow = [
+	'pointer-coarse:gap-x-6',
+	'pointer-coarse:density-set-[2,3,4,5,6]/[--touch-target-gap-x]',
+]
 
 /**
  * The height of a row with a control of 24 px, such as a column header or a
@@ -388,15 +396,16 @@ export const k = {
 		title: ['block', 'truncate', 'min-w-0'],
 		// The title with the `prefix` and the `suffix` of the column. `min-w-0`
 		// keeps the title shrinkable, so that it still truncates beside them.
-		titleGroup: [flex.inline, 'min-w-0', dan.gap.scale.xs, headerRow],
+		titleGroup: [flex.inline, 'min-w-0', dan.gap.scale.xs, ...headerRow],
 		// A column header cell, 44 px high on a coarse pointer.
 		cell: coarseRow,
 		// A frozen column's header affordances: the pin button paired with the title.
 		pinned: {
 			// Leading group pairing a pinned column's pin button with its title. `min-w-0`
 			// keeps the title shrinkable so it still truncates beside the button; the `xs`
-			// gap sets the button-to-title spacing.
-			label: [flex.inline, 'min-w-0', dan.gap.scale.xs, headerRow],
+			// gap sets the button-to-title spacing, and `headerRow` sets it on a
+			// coarse pointer.
+			label: [flex.inline, 'min-w-0', dan.gap.scale.xs, ...headerRow],
 			// Pin button on a frozen column's header: an icon-only control that
 			// unpins the column. Muted at rest, tinting on hover/focus so it reads as
 			// the actionable affordance it is. `-ms-1` pulls the button toward the
@@ -510,7 +519,7 @@ export const k = {
 		// flex (not inline) fills the header width so the title between the grip and
 		// the filter button can shrink to an ellipsis instead of overrunning the cell.
 		// The gap caps the hit areas of the header buttons, as in `filter.slot`.
-		layout: [flex.row, 'min-w-0', dan.gap.scale.xs, dan.gap.touch.x.xs, headerRow],
+		layout: [flex.row, 'min-w-0', dan.gap.scale.xs, dan.gap.touch.x.xs, ...headerRow],
 		// The grabbing cursor follows the live drag (`data-[dragging]`), not the
 		// pointer's `:active` state: a right-click presses the grip `<button>` into
 		// `:active` too, and the context menu swallowing the matching pointerup
@@ -749,7 +758,7 @@ export const k = {
 		// Header row: title on the left, filter button across from it on the right.
 		// In a narrow column the group-by and filter buttons close to the gap, so
 		// the gap also caps their hit areas (`TouchTarget`).
-		slot: [flex.row, 'justify-between', dan.gap.scale.xs, dan.gap.touch.x.xs, headerRow],
+		slot: [flex.row, 'justify-between', dan.gap.scale.xs, dan.gap.touch.x.xs, ...headerRow],
 		// The filter icon button in a column header.
 		button: headerButton,
 	},
