@@ -14,6 +14,7 @@ import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
+import { useLazyModule } from '../../hooks/use-lazy-module'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
@@ -23,6 +24,7 @@ import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { Button, type ButtonProps } from '../button'
+import { holdButtonHint } from './hold-button-hint-loader'
 import { useHoldButtonGesture } from './use-hold-button-gesture'
 
 /**
@@ -44,6 +46,12 @@ const messages = defineMessages({
 		defaultMessage: 'Activate again to confirm',
 		description:
 			'Spoken when a hold button is activated once with no hold, such as by assistive technology or a quick key press. A second activation does the action.',
+	},
+	hint: {
+		id: 'ui.holdButton.hint',
+		defaultMessage: 'Press again to confirm',
+		description:
+			'Shown in a tooltip above a hold button after it is activated once with no hold, such as by a quick key press. The next press does the action.',
 	},
 })
 
@@ -92,7 +100,10 @@ export type HoldButtonProps = Omit<
  * A keyboard user can confirm with two presses and no hold (WCAG 2.1.1). A key
  * that lets go before `duration` arms a confirm step: the button announces
  * "Activate again to confirm", and the next activation key completes the action
- * on its keydown, with no hold. Assistive technology, such as a screen reader in
+ * on its keydown, with no hold. While the step is armed, the fill stays full and a
+ * tooltip above the button shows "Press again to confirm", so a sighted keyboard
+ * user sees the step too. The tooltip is `aria-hidden`, because the announcement
+ * and the description already give the step to a screen reader. Assistive technology, such as a screen reader in
  * browse mode or a switch device, often sends a click with no pointer press and
  * no key press. Such a click cannot start a hold, so it also arms the confirm
  * step, and a second such click completes the action. A click that follows a
@@ -150,7 +161,14 @@ export function HoldButton({
 }: HoldButtonProps) {
 	const buttonRef = useRef<HTMLButtonElement>(null)
 
-	const composedRef = useComposedRefs(buttonRef, ref as Ref<HTMLButtonElement> | undefined)
+	// The button as state, for the anchor of the hint, which render reads.
+	const [button, setButton] = useState<HTMLButtonElement | null>(null)
+
+	const composedRef = useComposedRefs(
+		buttonRef,
+		setButton,
+		ref as Ref<HTMLButtonElement> | undefined,
+	)
 
 	const intl = useIntl()
 
@@ -232,6 +250,7 @@ export function HoldButton({
 	const { fillRef, start, cancel } = useHoldButtonGesture({
 		duration,
 		disabled: disabled || locked,
+		armed,
 		onHoldComplete: handleHoldComplete,
 		onHoldStart,
 		onHoldCancel,
@@ -286,50 +305,61 @@ export function HoldButton({
 		cancel()
 	})
 
-	return (
-		<Button
-			{...props}
-			ref={composedRef}
-			type={type}
-			disabled={disabled}
-			lockable={lockable}
-			data-slot={slot}
-			className={cn('relative select-none [-webkit-touch-callout:none]', className)}
-			onPointerDown={composeEventHandlers(
-				// A caller `preventDefault()` stops the hold but not the click that
-				// follows, so the press is marked in each case.
-				composeEventHandlers(onPointerDown, markPress, alwaysEnd),
-				(event: PointerEvent<HTMLButtonElement>) => {
-					// A held touch selects no text on the page.
-					holdTextSelection(event)
+	// The hint loads on the first arm, and stays mounted after it, so it closes
+	// with its exit.
+	const hint = useLazyModule(holdButtonHint, armed)
 
-					if (isPrimaryPress(event)) start()
-				},
-			)}
-			onPointerUp={composeEventHandlers(onPointerUp, cancel, alwaysEnd)}
-			onPointerCancel={composeEventHandlers(onPointerCancel, cancel, alwaysEnd)}
-			onPointerLeave={composeEventHandlers(onPointerLeave, cancel, alwaysEnd)}
-			onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown)}
-			onKeyUp={composeEventHandlers(onKeyUp, handleKeyUp, alwaysEnd)}
-			onBlur={composeEventHandlers(onBlur, handleBlur, alwaysEnd)}
-			onClick={handleClick}
-			aria-describedby={joinAriaIds([describedBy, instructionId])}
-		>
-			{/* The clip holds the fill in the box of the button. The button does not
+	return (
+		<>
+			<Button
+				{...props}
+				ref={composedRef}
+				type={type}
+				disabled={disabled}
+				lockable={lockable}
+				data-slot={slot}
+				className={cn('relative select-none [-webkit-touch-callout:none]', className)}
+				onPointerDown={composeEventHandlers(
+					// A caller `preventDefault()` stops the hold but not the click that
+					// follows, so the press is marked in each case.
+					composeEventHandlers(onPointerDown, markPress, alwaysEnd),
+					(event: PointerEvent<HTMLButtonElement>) => {
+						// A held touch selects no text on the page.
+						holdTextSelection(event)
+
+						if (isPrimaryPress(event)) start()
+					},
+				)}
+				onPointerUp={composeEventHandlers(onPointerUp, cancel, alwaysEnd)}
+				onPointerCancel={composeEventHandlers(onPointerCancel, cancel, alwaysEnd)}
+				onPointerLeave={composeEventHandlers(onPointerLeave, cancel, alwaysEnd)}
+				onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown)}
+				onKeyUp={composeEventHandlers(onKeyUp, handleKeyUp, alwaysEnd)}
+				onBlur={composeEventHandlers(onBlur, handleBlur, alwaysEnd)}
+				onClick={handleClick}
+				aria-describedby={joinAriaIds([describedBy, instructionId])}
+			>
+				{/* The clip holds the fill in the box of the button. The button does not
 			    clip, so the hit area of its TouchTarget can go past its box. */}
-			<span aria-hidden="true" className={k().clip}>
-				<span
-					ref={fillRef}
-					// An inline transform, not a `scale-x-0` class: Tailwind sets `scale`,
-					// which the `transform` that Motion writes does not replace.
-					style={{ transform: 'scaleX(0)' }}
-					className={k().fill}
-				/>
-			</span>
-			<span className="relative inline-flex items-center gap-[inherit]">{children}</span>
-			<span id={instructionId} hidden>
-				{intl.formatMessage(armed ? messages.confirm : messages.instruction)}
-			</span>
-		</Button>
+				<span aria-hidden="true" className={k().clip}>
+					<span
+						ref={fillRef}
+						// An inline transform, not a `scale-x-0` class: Tailwind sets `scale`,
+						// which the `transform` that Motion writes does not replace.
+						style={{ transform: 'scaleX(0)' }}
+						className={k().fill}
+					/>
+				</span>
+				<span className="relative inline-flex items-center gap-[inherit]">{children}</span>
+				<span id={instructionId} hidden>
+					{intl.formatMessage(armed ? messages.confirm : messages.instruction)}
+				</span>
+			</Button>
+			{hint && (
+				<hint.HoldButtonHint anchor={armed ? button : null}>
+					{intl.formatMessage(messages.hint)}
+				</hint.HoldButtonHint>
+			)}
+		</>
 	)
 }

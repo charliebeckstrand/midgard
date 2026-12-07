@@ -30,9 +30,10 @@ export const k = defineKata(
 			// The fill grows at a constant rate, so its width shows the time that is
 			// left. The `duration` prop of the hold sets the length.
 			hold: { ease: ease.linear },
-			// The snap-back of the fill after a hold completes or ends early.
+			// The snap-back of the fill after a hold completes or ends early, and its
+			// move to full and back when the confirm step arms and ends.
 			reset: { duration: duration[150], ease: ease.linear },
-			// The reset under reduced motion: the fill snaps back at once.
+			// The reset under reduced motion: the fill moves at once.
 			instant,
 		},
 	},

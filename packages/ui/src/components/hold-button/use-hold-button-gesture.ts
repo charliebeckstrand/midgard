@@ -13,6 +13,11 @@ import { k } from '../../recipes/kata/hold-button'
 export type HoldGestureOptions = {
 	duration: number
 	disabled: boolean | undefined
+	/**
+	 * Whether the confirm step is armed. The fill then stays full until it ends.
+	 * @defaultValue false
+	 */
+	armed?: boolean
 	onHoldComplete?: () => void
 	onHoldStart?: () => void
 	onHoldCancel?: () => void
@@ -21,6 +26,8 @@ export type HoldGestureOptions = {
 /**
  * Press-and-hold gesture engine behind {@link HoldButton}: runs the completion
  * timer, drives the fill animation through Motion, and guards against focus loss.
+ * While the confirm step is armed, the fill stays full, so a sighted reader sees
+ * that the next activation completes the action.
  *
  * @returns `{ fillRef, start, cancel }`: `fillRef` attaches to the fill overlay
  * span the hook scales directly; `start` begins a hold; `cancel` aborts one in
@@ -28,8 +35,9 @@ export type HoldGestureOptions = {
  * against the current holding state.
  * @remarks
  * The fill animates unconditionally (WCAG 2.3.3 essential exception, gating an
- * irreversible action); only the decorative snap-back reset collapses to instant
- * under prefers-reduced-motion. Window-blur and visibility-change listeners
+ * irreversible action); only the decorative snap-back reset and the move to the
+ * armed fill collapse to instant under prefers-reduced-motion. A hold that starts
+ * while the fill is armed grows from 0, not from the full fill. Window-blur and visibility-change listeners
  * cancel a keyboard hold when focus leaves, since the keyup would otherwise route
  * elsewhere. Toggling `disabled` mid-hold cancels. Timers and listeners are torn
  * down when the effects clean up: at unmount, or when an `<Activity>` hides the
@@ -40,6 +48,7 @@ export type HoldGestureOptions = {
 export function useHoldButtonGesture({
 	duration,
 	disabled,
+	armed = false,
 	onHoldComplete,
 	onHoldStart,
 	onHoldCancel,
@@ -47,6 +56,9 @@ export function useHoldButtonGesture({
 	const fillRef = useRef<HTMLSpanElement>(null)
 
 	const holdingRef = useRef(false)
+
+	// True while the fill shows the armed confirm step.
+	const armedFillRef = useRef(false)
 
 	const timer = useTimeout()
 
@@ -101,7 +113,15 @@ export function useHoldButtonGesture({
 
 		holdingRef.current = true
 
-		setFill(1, { ...k.motion.hold, duration: duration / 1000 })
+		// A pointer press ends the confirm step, and its hold starts at once. The
+		// fill is full then, so the hold grows it from 0.
+		const scaleX = armedFillRef.current ? [0, 1] : 1
+
+		armedFillRef.current = false
+
+		const fill = fillRef.current
+
+		if (fill) animate(fill, { scaleX }, { ...k.motion.hold, duration: duration / 1000 })
 
 		attachGuards()
 
@@ -134,6 +154,20 @@ export function useHoldButtonGesture({
 		return true
 	}
 
+	// The fill follows the confirm step: full while it is armed, and back to 0
+	// when it ends. A hold owns the fill while it runs, and its end resets it.
+	const showArmed = useEffectEvent((next: boolean) => {
+		if (armedFillRef.current === next) return
+
+		armedFillRef.current = next
+
+		if (!holdingRef.current) setFill(next ? 1 : 0, resetTransition())
+	})
+
+	useEffect(() => {
+		showArmed(armed)
+	}, [armed])
+
 	// The cleanup clears the completion timer, so it ends the hold too. An
 	// `<Activity>` that hides the component keeps the refs and the fill, and
 	// without this the next press after the show starts no hold. The effect
@@ -143,6 +177,10 @@ export function useHoldButtonGesture({
 
 		return () => {
 			holdingRef.current = false
+
+			// The fill goes to 0 below, so the armed fill shows again when an
+			// `<Activity>` shows the component.
+			armedFillRef.current = false
 
 			guardsRef.current?.abort()
 

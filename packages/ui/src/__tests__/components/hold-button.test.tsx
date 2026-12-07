@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { animate } from 'motion'
 import { Activity, type FormEvent } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
@@ -840,6 +840,56 @@ describe('HoldButton', () => {
 			quickPress(el, 'Enter')
 
 			expect(onHoldComplete).not.toHaveBeenCalled()
+		})
+
+		it('shows the armed step with a full fill and a hint, and ends both on the second press', async () => {
+			const { el } = renderHold()
+
+			quickPress(el, 'Enter')
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 1 })
+
+			const hint = await waitFor(() => present(bySlot(document.body, 'hold-button-hint'), 'hint'))
+
+			expect(hint).toHaveTextContent('Press again to confirm')
+
+			// The announcement and the description give the step to a screen reader.
+			expect(hint).toHaveAttribute('aria-hidden', 'true')
+
+			quickPress(el, 'Enter')
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
+
+			await waitFor(() => expect(bySlot(document.body, 'hold-button-hint')).toBeNull())
+		})
+
+		it('ends the armed fill and hint on a blur', async () => {
+			const { el } = renderHold()
+
+			quickPress(el, 'Enter')
+
+			await waitFor(() => present(bySlot(document.body, 'hold-button-hint'), 'hint'))
+
+			fireEvent.blur(el)
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
+
+			await waitFor(() => expect(bySlot(document.body, 'hold-button-hint')).toBeNull())
+		})
+
+		it('grows the fill of a pointer hold from 0 when the step is armed', () => {
+			const { el } = renderHold()
+
+			quickPress(el, 'Enter')
+
+			fireEvent.pointerDown(el, PRESS)
+
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: [0, 1] })
+
+			fireEvent.pointerUp(el, PRESS)
+
+			// The hold resets the fill, and the end of the step does not move it again.
+			expect(vi.mocked(animate).mock.lastCall?.[1]).toEqual({ scaleX: 0 })
 		})
 	})
 
