@@ -26,6 +26,7 @@ type Script = {
 		report: unknown,
 		pkgDir: string,
 	) => Map<string, { status: string; message: string; cls: string | null }>
+	unitDeadline: (now: number, started: number) => { end: number; capped: boolean }
 	vitestArgs: (cmd: string) => { env: Record<string, string>; args: string[] }
 	kills: (
 		base: Map<string, { status: string }>,
@@ -241,6 +242,14 @@ describe('corroborate prove.mjs', () => {
 			['src/c.test.ts > c one', 'failed', 'assertion'],
 			['src/c.test.ts > c two', 'passed', null],
 		])
+	})
+
+	it('gives a unit its own limit, and the rest of the call only when that is less', () => {
+		expect(script.unitDeadline(1000, 1000)).toEqual({ end: 541_000, capped: false })
+
+		expect(script.unitDeadline(400_000, 0)).toEqual({ end: 570_000, capped: true })
+
+		expect(script.unitDeadline(30_000, 0)).toEqual({ end: 570_000, capped: false })
 	})
 
 	it('takes the environment and the projects from a test script', () => {
