@@ -1,6 +1,7 @@
 /**
  * Omote popover: floating popover surface. Translucent fill, ring, and
- * blur compose together as a single chrome.
+ * blur compose together as a single chrome. The fill is opaque when the reader
+ * asks for less transparency (`bg.popover`).
  *
  * Layer: kiso · Concern: popover surface
  */

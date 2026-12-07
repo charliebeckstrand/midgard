@@ -8,6 +8,12 @@
  * variant, for the paint before hydration while the reader chose glass
  * surfaces (see `panel.ts`).
  *
+ * A scrim stays translucent when the reader asks for less transparency
+ * (`prefers-reduced-transparency`). It holds no text, and the panel over it is
+ * opaque, so its alpha costs no legibility. A non-modal Sheet or Drawer keeps
+ * the page interactive under its scrim, so an opaque scrim would hide the
+ * content that the reader can still press.
+ *
  * Layer: kiso · Concern: backdrop fill
  */
 
