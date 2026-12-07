@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { Agent, get, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { format } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type AppServerOptions, createAppServer } from '../server/serve-next'
 
@@ -42,10 +43,14 @@ async function start(overrides: Partial<AppServerOptions> = {}) {
 	return { server, stop, options, agent, port: (server.address() as AddressInfo).port }
 }
 
-/** Sends one request, and resolves with its status and body. */
-function request(port: number, agent: Agent): Promise<{ status: number; body: string }> {
+/** Sends one request to `path`, and resolves with its status and body. */
+function request(
+	port: number,
+	agent: Agent,
+	path = '/',
+): Promise<{ status: number; body: string }> {
 	return new Promise((resolve, reject) => {
-		get({ port, host: '127.0.0.1', agent }, (reply) => {
+		get({ port, host: '127.0.0.1', agent, path }, (reply) => {
 			const chunks: Buffer[] = []
 
 			reply.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -64,6 +69,18 @@ describe('createAppServer', () => {
 		const { port, agent } = await start({ handle: () => Promise.reject(new Error('boom')) })
 
 		expect(await request(port, agent)).toEqual({ status: 500, body: 'Internal Server Error' })
+	})
+
+	it('logs the URL of a failed request as text, also when it holds a format specifier', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+		const { port, agent } = await start({ handle: () => Promise.reject(new Error('boom')) })
+
+		await request(port, agent, '/%s')
+
+		expect(format(...(log.mock.calls[0] ?? []))).toMatch(
+			/^Failed to handle request for \/%s Error: boom/,
+		)
 	})
 
 	it('closes Next and exits with the code of the signal after a stop', async () => {
