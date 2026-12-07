@@ -44,8 +44,10 @@ function PageContent({ status, children }: PageBodyProps) {
  * width, so their edges line up.
  *
  * Each view has a layout of its own that fills the body of the column. Thus
- * each view has its own box that scrolls, and a switch shows a view from its
- * top. The body of the column then does not scroll.
+ * each view has its own box that scrolls, and the body of the column does not
+ * scroll. A view does not keep its scroll position from switch to switch:
+ * `Activity` hides each other view with `display: none`, which drops the
+ * scroll position of its box.
  */
 export function PageBody(props: PageBodyProps) {
 	return (
