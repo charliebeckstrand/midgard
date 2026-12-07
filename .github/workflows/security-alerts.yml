@@ -37,15 +37,17 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - run: |
+      # `shell: bash` adds `pipefail`. The default shell of a step has only `-e`.
+      - shell: bash
+        run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::The SECURITY_ALERTS_TOKEN secret is not set."
             exit 1
           fi
 
           # Each open alert of one kind, one JSON object on each line. A failed
-          # request stops the step: the shell of a step has `-e` and
-          # `pipefail`, and the assignment of a failed substitution fails.
+          # request stops the step: the shell has `-e` and `pipefail`, and the
+          # assignment of a failed substitution fails.
           alerts() {
             gh api --paginate "repos/$REPO/$1/alerts?state=open&per_page=100" | jq -c '.[]'
           }
