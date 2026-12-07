@@ -5,7 +5,7 @@ import { workspaceRoot } from './roots'
 
 // The session-start hook of a cloud session starts no background job. A
 // warmup of the Turbo and Vitest caches saved only a small part of the time of
-// the first `pnpm check`, and it used about as much memory as the gate. A push
+// the first `pnpm check`. It used about as much memory as the gate. A push
 // during the warmup thus ran out of memory (exit 137).
 
 /** The lines of `.claude/hooks/session-start.sh` with no comment lines. */
