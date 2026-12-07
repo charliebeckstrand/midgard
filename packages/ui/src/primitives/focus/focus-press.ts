@@ -8,8 +8,7 @@ import { isScrollbarPress } from '../../utilities/scrollbar-press'
  * @remarks `ControlActions` puts it on its row. A row that is not a
  * ControlActions, such as the toolbar of a Wysiwyg, puts it on its own
  * element. A single button, such as a settle control of the Grid, puts it on
- * the button. Each close control of an overlay or a popover takes it through
- * `cloneCloseControl`, and the backdrop of an overlay puts it on itself.
+ * the button.
  *
  * @internal
  */
@@ -25,6 +24,24 @@ export function keepFocusOnPress(event: MouseEvent<HTMLElement>) {
 	const button = event.target.closest('button, [role="button"]')
 
 	if (button && event.currentTarget.contains(button)) event.preventDefault()
+}
+
+/**
+ * Cancels the focus move of a press anywhere on a control that closes its
+ * surface, such as a close button, a close link, or the backdrop of an
+ * overlay. A focused field thus keeps its ring until the click closes the
+ * surface, and the close then gives the focus back. A press that moves off the
+ * control before its release also leaves the focus where it was.
+ *
+ * @remarks Each close control of an overlay or a popover takes it through
+ * `cloneCloseControl`, and the backdrop of an overlay puts it on itself. The
+ * click still closes, and a key or a screen reader activates the control as
+ * before.
+ *
+ * @internal
+ */
+export function keepFocusOnClosePress(event: MouseEvent) {
+	event.preventDefault()
 }
 
 /**

@@ -86,6 +86,29 @@ const CASES: Case[] = [
 		),
 	},
 	{
+		name: 'DialogClose with a link that holds an icon',
+		selector: '[data-testid="all"] svg',
+		render: (onOpenChange) => (
+			<Dialog open onOpenChange={onOpenChange}>
+				<DialogPanel
+					aria-label="Edit"
+					footer={
+						<DialogClose>
+							<a href="#all" data-testid="all">
+								<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+									<rect width="16" height="16" />
+								</svg>
+								View all
+							</a>
+						</DialogClose>
+					}
+				>
+					{field}
+				</DialogPanel>
+			</Dialog>
+		),
+	},
+	{
 		name: 'Sheet Close button',
 		selector: '[data-slot="sheet-close"]',
 		render: (onOpenChange) => (
