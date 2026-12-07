@@ -51,7 +51,7 @@ const messages = defineMessages({
 		id: 'ui.holdButton.hint',
 		defaultMessage: 'Press again to confirm',
 		description:
-			'Shown in a tooltip above a hold button after it is activated once with no hold, such as by a quick key press. The next press does the action.',
+			'Shown in a tooltip above a hold button after it is activated once with no hold, such as by a quick key press. The next key press, or the next activation from assistive technology, does the action. A pointer press must still hold.',
 	},
 })
 
@@ -100,12 +100,12 @@ export type HoldButtonProps = Omit<
  * A keyboard user can confirm with two presses and no hold (WCAG 2.1.1). A key
  * that lets go before `duration` arms a confirm step: the button announces
  * "Activate again to confirm", and the next activation key completes the action
- * on its keydown, with no hold. While the step is armed, the fill stays full and a
+ * on its keydown, with no hold. While the step is armed, the fill stays full. A
  * tooltip above the button shows "Press again to confirm", so a sighted keyboard
- * user sees the step too. The tooltip is `aria-hidden`, because the announcement
- * and the description already give the step to a screen reader. Assistive technology, such as a screen reader in
- * browse mode or a switch device, often sends a click with no pointer press and
- * no key press. Such a click cannot start a hold, so it also arms the confirm
+ * user sees the step too. The tooltip is `aria-hidden`. The announcement and the
+ * description already give the step to a screen reader. Assistive technology,
+ * such as a screen reader in browse mode or a switch device, often sends a
+ * click with no pointer press and no key press. Such a click cannot start a hold, so it also arms the confirm
  * step, and a second such click completes the action. A click that follows a
  * pointer press or an activation keydown is the end of a press, and it never
  * arms or completes. Thus a pointer user must hold.

@@ -1453,7 +1453,7 @@
 	},
 	"ui.holdButton.hint": {
 		"defaultMessage": "Press again to confirm",
-		"description": "Shown in a tooltip above a hold button after it is activated once with no hold, such as by a quick key press. The next press does the action."
+		"description": "Shown in a tooltip above a hold button after it is activated once with no hold, such as by a quick key press. The next key press, or the next activation from assistive technology, does the action. A pointer press must still hold."
 	},
 	"ui.holdButton.instruction": {
 		"defaultMessage": "Press and hold to confirm",

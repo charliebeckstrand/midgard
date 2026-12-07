@@ -4,8 +4,8 @@ import { TooltipAnchor } from '../tooltip/tooltip-anchor'
 
 /**
  * The visible hint of the armed confirm step of {@link HoldButton}, in a tooltip
- * above the button. It loads with its own chunk on the first arm, so a page with a
- * hold button does not load the floating surface before a reader arms one.
+ * above the button. It loads in its own chunk on the first arm. Thus a page with a
+ * hold button loads no floating surface before a reader arms one.
  *
  * @remarks The hint is `aria-hidden`. The button announces the confirm step and
  * carries it in its description, so a screen reader does not hear it two times.
