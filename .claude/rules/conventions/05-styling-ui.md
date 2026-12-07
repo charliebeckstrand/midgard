@@ -69,4 +69,6 @@ Thus, on iOS, it does not start pull-to-refresh, which closes the overlay.
 An in-flow scroller keeps the default `overscroll-behavior` on the block axis.
 Examples are Grid, Kanban, Dashboard, the chat transcript, PdfViewer, and ColumnPicker.
 Thus a wheel that the scroller cannot use, at its end or with no overflow, scrolls the page.
-`overlay-overscroll-contain.test.tsx` and `column-picker-scroll.test.tsx` in the browser suite hold the rule.
+In the browser suite, `overlay-overscroll-contain.test.tsx` holds the rule for the bodies of the modal overlays.
+`column-picker-scroll.test.tsx` holds it for ColumnPicker.
+No test holds it for the other examples.
