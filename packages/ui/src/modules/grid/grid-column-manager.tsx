@@ -7,6 +7,7 @@ import { Icon } from '../../components/icon'
 import { List, ListHandle, ListItem } from '../../components/list'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from '../../components/menu'
 import { SearchInput } from '../../components/search-input'
+import { foldText } from '../../core/fold-text'
 import { useDirectionScope } from '../../primitives/direction/context'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
@@ -38,7 +39,8 @@ export type GridColumnManagerProps = {
 	/**
 	 * Shows the filter field of the manager: a {@link SearchInput} above
 	 * the lists. It narrows every group (frozen, orderable, and the group
-	 * editor's zones) to the columns whose label matches the typed text.
+	 * editor's zones) to the columns whose label contains the typed text, with
+	 * case and accents ignored (`foldText`).
 	 *
 	 * Filtering is display-only. A visibility toggle, a pin, or a reorder made
 	 * while a query is active commits exactly as it would unfiltered. It holds
@@ -426,12 +428,12 @@ export function GridColumnManager({
 	// A cleared field lists every column in the same commit.
 	const deferredQuery = useDeferredQueryValue(query)
 
-	// One normalized needle for every group's filter; empty (matching everything)
+	// One folded needle for every group's filter; empty (matching everything)
 	// with no query, or with the field turned off.
-	const needle = filterable ? deferredQuery.trim().toLowerCase() : ''
+	const needle = filterable ? foldText(deferredQuery.trim()) : ''
 
 	const matches = useCallback(
-		(item: GridColumnManagerItem) => !needle || columnLabel(item).toLowerCase().includes(needle),
+		(item: GridColumnManagerItem) => !needle || foldText(columnLabel(item)).includes(needle),
 		[needle],
 	)
 

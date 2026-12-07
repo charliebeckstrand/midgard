@@ -501,6 +501,32 @@ describe('GridColumnManager filtering', () => {
 		expect(screen.queryByRole('checkbox', { name: 'Show Email' })).not.toBeInTheDocument()
 	})
 
+	it('matches column labels with accents ignored on either side', async () => {
+		const user = setupUser()
+
+		const accented: GridColumnManagerItem[] = [
+			{ id: 'cafe', title: 'Café' },
+			{ id: 'city', title: 'City' },
+			{ id: 'resume', title: 'Resume' },
+		]
+
+		renderUI(<GridColumnManager columns={accented} />)
+
+		await user.type(field(), 'Cafe')
+
+		expect(screen.getByRole('checkbox', { name: 'Show Café' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('checkbox', { name: 'Show City' })).not.toBeInTheDocument()
+
+		await user.clear(field())
+
+		await user.type(field(), 'résumé')
+
+		expect(screen.getByRole('checkbox', { name: 'Show Resume' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('checkbox', { name: 'Show Café' })).not.toBeInTheDocument()
+	})
+
 	it('stands one no-results status in for the lists when nothing matches', async () => {
 		const user = setupUser()
 
