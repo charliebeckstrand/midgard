@@ -40,9 +40,10 @@ const slots = k()
  * The body (`data-slot="body"`) is the main landmark, and the box that
  * scrolls. It scrolls only when a parent bounds the height of the layout (for
  * example `h-dvh`, or a flex parent with a bounded height). Under a `min-h-*`
- * parent, the page scrolls. The body is the containing block of each
- * positioned element in it, so the scroll clips them and they do not make the
- * page taller. In print, it does not scroll, so it prints whole. Inside the
+ * parent, the page scrolls. The body is the containing block of an absolute
+ * element in it that has no other positioned ancestor. Thus the body clips it
+ * and scrolls it, and it does not make the page taller. In print, the body does
+ * not scroll, so it prints whole. Inside the
  * main landmark of another layout, the body renders a `<div>`, so the page
  * keeps one main landmark.
  *
