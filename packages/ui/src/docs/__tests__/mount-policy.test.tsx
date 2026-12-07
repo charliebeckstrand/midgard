@@ -25,4 +25,20 @@ describe('MountPolicy', () => {
 
 		expect(screen.getByLabelText('Delivery instructions')).toHaveValue(value)
 	})
+
+	it('under lazy, does not mount a step that the arrow keys pass', async () => {
+		const user = setupUser()
+
+		renderUI(<MountPolicy mount="lazy" />)
+
+		// The text finds the step under each activation, so the test fails on
+		// the mount and not on the role.
+		await user.click(screen.getByText('Shipping'))
+
+		await user.keyboard('{ArrowRight}{ArrowRight}{Enter}')
+
+		expect(screen.getByLabelText('Gift message')).toBeInTheDocument()
+
+		expect(screen.queryByLabelText('Company name')).toBeNull()
+	})
 })
