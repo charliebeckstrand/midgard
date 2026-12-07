@@ -29,7 +29,7 @@ export const k = defineKata(
 			label,
 			value,
 			delta,
-			description: [dan.text.small, ...text.muted],
+			description: [dan.text.small, ...text.muted, ...iro.on.glass],
 		},
 		defaults: { trend: 'neutral' },
 	},

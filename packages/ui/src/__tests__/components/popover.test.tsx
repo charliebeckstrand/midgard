@@ -24,8 +24,17 @@ describe('Popover', () => {
 			</Popover>,
 		)
 
-		if (glass) expect(popoverContent()).toHaveAttribute('data-glass', '')
-		else expect(popoverContent()).not.toHaveAttribute('data-glass')
+		const content = popoverContent()
+
+		if (glass) {
+			expect(content).toHaveAttribute('data-glass', '')
+
+			expect(content).toHaveClass('group/glass')
+		} else {
+			expect(content).not.toHaveAttribute('data-glass')
+
+			expect(content).not.toHaveClass('group/glass')
+		}
 	})
 
 	it('renders a default button when PopoverTrigger has non-element children', () => {

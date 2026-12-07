@@ -45,7 +45,7 @@ export const k = defineKata({
 				span: [],
 			},
 		},
-		description: [text.muted, dan.text.body, dim],
+		description: [text.muted, iro.on.glass, dan.text.body, dim],
 		message: {
 			base: [dan.text.body, dim],
 			severity: {

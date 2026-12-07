@@ -258,7 +258,8 @@ export const picker = defineGroup(
 			motion: ugoki.popover,
 			/** The panel above the page: its layer, its column, and its text color. */
 			base: ['z-50', fit.column, iro.text.default],
-			glass: omote.glass,
+			/** The glass surface, with `group/glass`: the picker content also sets `data-glass`, the other half of the glass marker. */
+			glass: ['group/glass', omote.glass],
 		},
 	},
 )

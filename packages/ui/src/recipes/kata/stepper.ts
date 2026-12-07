@@ -300,7 +300,7 @@ export const k = defineKata(
 					],
 				},
 			},
-			description: [size.sm, ...text.muted, textWidth, edgeMargin],
+			description: [size.sm, ...text.muted, ...iro.on.glass, textWidth, edgeMargin],
 			/**
 			 * The group of the step panels. The panels add nothing to the intrinsic
 			 * width of the stepper. A host that fits a vertical stepper thus keeps one

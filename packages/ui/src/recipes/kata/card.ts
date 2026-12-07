@@ -47,7 +47,7 @@ export const k = defineKata({
 		header: dan.space.card.header.bottom,
 		body: 'wrap-break-word',
 		footer: [flex.row, 'flex-wrap', dan.space.card.footer.top, dan.gap.default],
-		description: [dan.text.small, text.muted],
+		description: [dan.text.small, text.muted, iro.on.glass],
 	},
 })
 

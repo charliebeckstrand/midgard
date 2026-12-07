@@ -121,7 +121,7 @@ export const k = {
 		],
 		/** A leaf row only checks its checkbox, so an unavailable one refuses the pointer. */
 		leaf: 'group-data-disabled/row:cursor-not-allowed',
-		meta: ['min-w-0 max-w-1/2 shrink-[4] truncate', size.xs, text.muted],
+		meta: ['min-w-0 max-w-1/2 shrink-[4] truncate', size.xs, text.muted, iro.on.glass],
 		chevron: ['shrink-0', text.muted],
 	},
 	/** Picker beside a summary panel; stacks below `lg`. */

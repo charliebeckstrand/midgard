@@ -200,8 +200,15 @@ describe('Tooltip', () => {
 
 		const panel = getSlot(container, 'tooltip-content').firstElementChild
 
-		if (glass) expect(panel).toHaveAttribute('data-glass', '')
-		else expect(panel).not.toHaveAttribute('data-glass')
+		if (glass) {
+			expect(panel).toHaveAttribute('data-glass', '')
+
+			expect(panel).toHaveClass('group/glass')
+		} else {
+			expect(panel).not.toHaveAttribute('data-glass')
+
+			expect(panel).not.toHaveClass('group/glass')
+		}
 	})
 
 	it.each([
