@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { cn } from 'ui/core'
+import { TouchTarget } from 'ui/primitives/touch'
+
+const colors = [
+	{ value: 'slate', label: 'Slate', className: 'bg-slate-500' },
+	{ value: 'red', label: 'Red', className: 'bg-red-500' },
+	{ value: 'amber', label: 'Amber', className: 'bg-amber-500' },
+	{ value: 'emerald', label: 'Emerald', className: 'bg-emerald-500' },
+	{ value: 'sky', label: 'Sky', className: 'bg-sky-500' },
+	{ value: 'violet', label: 'Violet', className: 'bg-violet-500' },
+]
+
+export default function HitAreas({
+	showAreas,
+	coarse,
+	tile,
+}: {
+	showAreas: boolean
+	coarse: boolean
+	tile: boolean
+}) {
+	const [color, setColor] = useState('sky')
+
+	return (
+		<fieldset
+			aria-label="Label color"
+			className={cn(
+				// Each swatch is 16px, and the space between two swatches is 16px.
+				'flex touch-gap-x-4',
+				tile && '[--touch-target-tile-x:1]',
+				// A page cannot switch the pointer media query, so the demo sets
+				// the coarse floor on each hit area, as the coarse pointer does.
+				coarse && '[&_[data-slot=touch-target]]:[--touch-target-floor:2.75rem]',
+				showAreas &&
+					'[&_[data-slot=touch-target]]:bg-sky-500/15 [&_[data-slot=touch-target]]:outline [&_[data-slot=touch-target]]:outline-sky-500 [&_[data-slot=touch-target]]:outline-dashed',
+			)}
+		>
+			{colors.map(({ value, label, className }) => (
+				<button
+					key={value}
+					type="button"
+					aria-label={label}
+					aria-pressed={value === color}
+					onClick={() => setColor(value)}
+					className={cn(
+						'relative rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-500',
+						'aria-pressed:ring-2 aria-pressed:ring-zinc-950 aria-pressed:ring-offset-2 dark:aria-pressed:ring-white dark:aria-pressed:ring-offset-zinc-900',
+					)}
+				>
+					<TouchTarget>
+						<span className={cn('block size-4 rounded-full', className)} />
+					</TouchTarget>
+				</button>
+			))}
+		</fieldset>
+	)
+}
