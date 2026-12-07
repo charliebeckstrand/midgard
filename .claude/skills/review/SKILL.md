@@ -96,7 +96,8 @@ A finding that a later round names in `closed` is `fixed`.
 
 5.1 Fix each finding, or reject it under CLAUDE.md §1.5.
 Fix the cause in each place that it reaches (CLAUDE.md §1.4).
-Write the file and the reach of each fix, and the reason of each rejection, in the record when you make the change.
+Write the file and the reach of each fix in the record when you make the change.
+Write the reason of each rejection in the record.
 
 5.2 Commit the fixes, and run the skill again.
 The next round reviews the new commits.
