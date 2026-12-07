@@ -1,11 +1,6 @@
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
-import {
-	StackedLayout,
-	StackedLayoutBody,
-	StackedLayoutFooter,
-	StackedLayoutHeader,
-} from 'ui/layouts'
+import { StackedLayout } from 'ui/layouts'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
@@ -28,26 +23,28 @@ const updates = [
 
 // The layout has the height of the area, as a page shell has `h-dvh`. The
 // body then scrolls between the header and the footer, which stay in place.
-// The slots have no gap, so each slot has its own padding. While the body
-// overflows, it is a Tab stop, so a keyboard can scroll it.
+// The regions have no gap, so the content of each region has its own padding.
+// While the body overflows, it is a Tab stop, so a keyboard can scroll it.
 export default function ScrollingBody() {
 	return (
-		<StackedLayout className="h-[100cqh]">
-			<StackedLayoutHeader className="border-b border-zinc-200 p-4 dark:border-zinc-800">
-				<Heading level={2}>Release notes</Heading>
-			</StackedLayoutHeader>
-			<StackedLayoutBody className="p-4">
-				<Stack gap="md">
-					{updates.map((update) => (
-						<Text key={update.id}>{update.text}</Text>
-					))}
-				</Stack>
-			</StackedLayoutBody>
-			<StackedLayoutFooter className="border-t border-zinc-200 p-4 dark:border-zinc-800">
-				<Flex justify="end">
+		<StackedLayout
+			className="h-[100cqh]"
+			header={
+				<div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
+					<Heading level={2}>Release notes</Heading>
+				</div>
+			}
+			footer={
+				<Flex justify="end" className="border-t border-zinc-200 p-4 dark:border-zinc-800">
 					<Button>Got it</Button>
 				</Flex>
-			</StackedLayoutFooter>
+			}
+		>
+			<Stack gap="md" className="p-4">
+				{updates.map((update) => (
+					<Text key={update.id}>{update.text}</Text>
+				))}
+			</Stack>
 		</StackedLayout>
 	)
 }

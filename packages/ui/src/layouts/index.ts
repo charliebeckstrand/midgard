@@ -6,13 +6,4 @@ export {
 	type SidebarLayoutAsideProps,
 	type SidebarLayoutProps,
 } from './sidebar'
-export {
-	StackedLayout,
-	StackedLayoutBody,
-	type StackedLayoutBodyProps,
-	StackedLayoutFooter,
-	type StackedLayoutFooterProps,
-	StackedLayoutHeader,
-	type StackedLayoutHeaderProps,
-	type StackedLayoutProps,
-} from './stacked'
+export { StackedLayout, type StackedLayoutProps } from './stacked'

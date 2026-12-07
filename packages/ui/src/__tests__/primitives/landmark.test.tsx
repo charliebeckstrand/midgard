@@ -1,12 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-	AuthLayout,
-	DashboardLayout,
-	SidebarLayout,
-	StackedLayout,
-	StackedLayoutBody,
-} from '../../layouts'
+import { AuthLayout, DashboardLayout, SidebarLayout, StackedLayout } from '../../layouts'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { useLandmark } from '../../primitives/landmark/context'
 import { Landmark } from '../../primitives/landmark/landmark'
@@ -23,9 +17,7 @@ describe('Landmark', () => {
 		const { container } = renderUI(
 			<SidebarLayout sidebar={null}>
 				<SidebarLayout sidebar={null}>Preview</SidebarLayout>
-				<StackedLayout>
-					<StackedLayoutBody>Preview</StackedLayoutBody>
-				</StackedLayout>
+				<StackedLayout>Preview</StackedLayout>
 			</SidebarLayout>,
 		)
 
@@ -40,10 +32,8 @@ describe('Landmark', () => {
 	it('is a div for the auth and the dashboard layouts in another layout', () => {
 		const { container } = renderUI(
 			<StackedLayout>
-				<StackedLayoutBody>
-					<AuthLayout>Sign in</AuthLayout>
-					<DashboardLayout>Orders</DashboardLayout>
-				</StackedLayoutBody>
+				<AuthLayout>Sign in</AuthLayout>
+				<DashboardLayout>Orders</DashboardLayout>
 			</StackedLayout>,
 		)
 
@@ -59,14 +49,12 @@ describe('Landmark', () => {
 
 		renderUI(
 			<SidebarLayout sidebar={null}>
-				<StackedLayout>
-					<StackedLayoutBody
-						ref={(node) => {
-							element = node
-						}}
-					>
-						Preview
-					</StackedLayoutBody>
+				<StackedLayout
+					scrollRef={(node) => {
+						element = node
+					}}
+				>
+					Preview
 				</StackedLayout>
 			</SidebarLayout>,
 		)

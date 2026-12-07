@@ -10,15 +10,7 @@ import {
 	SidebarSection,
 } from '../../components/sidebar'
 import { Text } from '../../components/text'
-import {
-	AuthLayout,
-	DashboardLayout,
-	SidebarLayout,
-	StackedLayout,
-	StackedLayoutBody,
-	StackedLayoutFooter,
-	StackedLayoutHeader,
-} from '../../layouts'
+import { AuthLayout, DashboardLayout, SidebarLayout, StackedLayout } from '../../layouts'
 import { renderUI } from '../helpers'
 import { axePage } from '../helpers/axe'
 
@@ -55,16 +47,12 @@ const pages: readonly [name: string, page: ReactElement][] = [
 	],
 	[
 		'stacked layout',
-		<StackedLayout key="s">
-			<StackedLayoutHeader>
-				<Heading level={1}>Dashboard</Heading>
-			</StackedLayoutHeader>
-			<StackedLayoutBody>
-				<Text>Body content.</Text>
-			</StackedLayoutBody>
-			<StackedLayoutFooter>
-				<Text>© 2026 Midgard</Text>
-			</StackedLayoutFooter>
+		<StackedLayout
+			key="s"
+			header={<Heading level={1}>Dashboard</Heading>}
+			footer={<Text>© 2026 Midgard</Text>}
+		>
+			<Text>Body content.</Text>
 		</StackedLayout>,
 	],
 	[

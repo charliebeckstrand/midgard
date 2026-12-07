@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StackedLayout, StackedLayoutBody } from 'ui/layouts'
+import { StackedLayout } from 'ui/layouts'
 
 /** Props for {@link PageFrame}. */
 export type PageFrameProps = {
@@ -17,10 +17,8 @@ export type PageFrameProps = {
  */
 export function PageFrame({ header, children }: PageFrameProps) {
 	return (
-		<StackedLayout className="h-dvh print:h-auto">
-			{header}
-
-			<StackedLayoutBody>{children}</StackedLayoutBody>
+		<StackedLayout className="h-dvh print:h-auto" header={header}>
+			{children}
 		</StackedLayout>
 	)
 }

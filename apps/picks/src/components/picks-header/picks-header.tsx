@@ -7,7 +7,6 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
-import { StackedLayoutHeader } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Placeholder } from 'ui/placeholder'
 import { AppearanceSettings } from 'ui/providers/appearance'
@@ -20,7 +19,7 @@ import { UserMenu } from '../user-menu'
  */
 function HeaderBar({ trail, menu }: { trail: ReactNode; menu: ReactNode }) {
 	return (
-		<StackedLayoutHeader className="border-b border-zinc-950/10 px-6 py-4 dark:border-white/10">
+		<div className="border-b border-zinc-950/10 px-6 py-4 dark:border-white/10">
 			<Flex justify="between" align="center" gap="md">
 				<Breadcrumb className="min-w-0">
 					<BreadcrumbList className="text-xl/8 font-semibold">{trail}</BreadcrumbList>
@@ -28,7 +27,7 @@ function HeaderBar({ trail, menu }: { trail: ReactNode; menu: ReactNode }) {
 
 				{menu}
 			</Flex>
-		</StackedLayoutHeader>
+		</div>
 	)
 }
 
