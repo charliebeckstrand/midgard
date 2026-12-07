@@ -33,10 +33,15 @@ export type MarkScopeProps = {
 }
 
 /**
- * Scopes the marks of one group of items, such as a nav or a row of tabs. A
- * {@link Mark} travels only from a mark of its own scope, never from a mark of
- * a sibling group.
+ * Opens the scope of the marks of one group of items, such as a nav or a row
+ * of tabs. Put one around each group that holds a {@link Mark}.
  *
+ * @remarks A mark travels only from a mark of its own scope. Each mark
+ * outside a `MarkScope` is in one shared scope. Thus a mark can travel in
+ * from a different group that changes in the same commit, such as two navs
+ * that follow the same route. The scope also gives the axis of
+ * the travel (`orientation`), and turns the motion of its marks off
+ * (`animate`).
  * @see {@link Mark}
  */
 export function MarkScope({ children, orientation, animate = true }: MarkScopeProps) {
@@ -62,6 +67,11 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * The mark of the active item of a group, such as the current tab or page. It
  * fills its item, behind the label, and takes its shape from CSS: the kata of
  * the host gives its radius, its color, and its form with `className`.
+ *
+ * To use it, put the group in a {@link MarkScope}. Make each item
+ * `relative`. Render a `Mark` only in the active item. Give the label of each
+ * item `relative z-1`, so that the label paints over a mark that travels
+ * across it.
  *
  * @remarks The mark moves only when the reader changes the active item: when
  * a mark of its {@link MarkScope} leaves and this mark arrives in the same
@@ -104,10 +114,6 @@ export type MarkProps = Omit<ComponentProps<'span'>, 'children' | 'style'>
  * the same place. A focus that came to the item before the mark keeps its ring at
  * the item. A mark that does not travel, such as a mark that dissolves, and
  * each mark under forced colors, carries no ring.
- *
- * The mark is `absolute` and fills its item, so the item is `relative`. Give
- * the label of each item `relative z-1`, so that it paints over a mark that
- * travels across it.
  *
  * A label can take a different ink on the wash of a mark. A host of the
  * library then gives each label the attributes of `useMarkLabel`: the id of
