@@ -85,17 +85,6 @@ if [ -d "$browsers_dir" ]; then
   done
 fi
 
-# Warm the turbo cache, then Vitest, in one detached background chain.
-# The pre-push gate runs check-types and test:changed, and test:changed
-# dependsOn ^build, so the first push in a fresh container otherwise pays
-# cold tsup/tsc builds — racing this very warmup
-# for CPU/memory. Sequencing both warmups in a single chain keeps them
-# from contending with each other, and the hook still returns as soon as
-# install finishes. Only the packages build: the gate needs no app build,
-# and `next build` stops without BIFROST_URL, which stopped the whole run.
-nohup bash -c '
-  pnpm turbo run build --filter="./packages/*" --output-logs=errors-only
-  pnpm turbo run check-types --output-logs=errors-only
-  LANG=en-US pnpm --filter ui exec vitest run --reporter=dot --silent
-' >"${TMPDIR:-/tmp}/session-warmup.log" 2>&1 </dev/null &
-disown || true
+# The hook does not warm the Turbo or Vitest caches. A measured warmup saved
+# 10 to 15 s of the first `pnpm check`, but it used about 8 GB for 4 minutes,
+# and a push during the warmup ran out of memory (exit 137).
