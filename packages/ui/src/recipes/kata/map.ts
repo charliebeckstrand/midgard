@@ -399,13 +399,18 @@ export const k = {
 	 * so it reads as one control. The buttons touch, so the group is a grid with
 	 * the touch pitch: on a coarse pointer each cell is 44 px, and the hit area
 	 * of a button does not reach over the next (CONVENTIONS §3.10).
+	 *
+	 * The ring is inset. The group can touch the edge of the map, and the map
+	 * can touch the edge of a scroll region, such as the body of a Dialog. A
+	 * scroll region clips each paint past its box, so an outset ring lost its
+	 * outer side there.
 	 */
 	zoomControls: {
 		base: [
 			'grid shrink-0 self-center rounded-lg',
 			narabi.touch.pitch,
 			omote.bg.surface,
-			sen.ring.default,
+			sen.ring.inset,
 		],
 		/** A row above or below the plot. Beside the plot, the grid is a stack. */
 		row: 'grid-flow-col',
@@ -445,7 +450,7 @@ export const k = {
 			'absolute bottom-2 w-1/4 min-w-20 max-w-40 cursor-pointer touch-none overflow-hidden rounded-lg p-1 shadow-xs',
 			'in-[[data-slot=map-plot]:focus-visible]:not-hover:opacity-0',
 			omote.bg.surface,
-			sen.ring.default,
+			sen.ring.inset,
 		],
 		// biome-ignore lint/plugin/no-physical-side: the inset takes the physical side of the zoom buttons
 		left: 'left-2',
