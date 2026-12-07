@@ -1,0 +1,34 @@
+import { useState } from 'react'
+import { Button } from 'ui/button'
+import { Mark, MarkScope } from 'ui/primitives/mark'
+import { MarkSpeedContext } from '../../../../primitives/mark/context.ts'
+
+const numbers = Array.from({ length: 16 }, (_, index) => index + 1)
+
+// The mark travels along the row and the column at the same time, as the mark of a day in a calendar does.
+// While it travels, its item goes under the other items, so their numbers paint over it.
+// With `slowMotion` on, the travel plays at a quarter of its speed.
+export default function TwoAxis({ slowMotion }: { slowMotion: boolean }) {
+	const [current, setCurrent] = useState(6)
+
+	return (
+		<MarkSpeedContext value={slowMotion ? 0.25 : 1}>
+			<MarkScope>
+				<fieldset aria-label="Numbers" className="isolate grid w-fit grid-cols-4 gap-1">
+					{numbers.map((number) => (
+						<Button
+							key={number}
+							variant="plain"
+							aria-pressed={number === current}
+							onClick={() => setCurrent(number)}
+							className="relative size-10 tabular-nums has-data-traveling:-z-1"
+						>
+							{number === current && <Mark />}
+							<span className="relative z-1">{number}</span>
+						</Button>
+					))}
+				</fieldset>
+			</MarkScope>
+		</MarkSpeedContext>
+	)
+}
