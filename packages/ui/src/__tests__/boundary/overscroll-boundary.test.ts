@@ -21,13 +21,14 @@ const HOME = 'recipes/kiso/narabi/overscroll.ts'
 
 /**
  * A stop of the scroll chain on the block axis: a Tailwind class on both axes
- * or on the block axis, a style property, or a CSS declaration.
+ * or on the block axis, a style property in an object or a script write, or a
+ * CSS declaration or a `setProperty` call.
  */
 const CHAIN_STOP = new RegExp(
 	[
 		String.raw`\boverscroll-(?:y-)?(?:contain|none)\b`,
-		String.raw`\boverscrollBehavior(?:Y|Block)?:\s*['"](?:contain|none)['"]`,
-		String.raw`\boverscroll-behavior(?:-y|-block)?:\s*(?:contain|none)\b`,
+		String.raw`\boverscrollBehavior(?:Y|Block)?\s*[:=]\s*['"](?:contain|none)['"]`,
+		String.raw`\boverscroll-behavior(?:-y|-block)?['"]?\s*[:,]\s*['"]?(?:contain|none)\b`,
 	].join('|'),
 )
 

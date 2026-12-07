@@ -75,7 +75,7 @@ export const k = {
 	tick: ['text-sm', 'tabular-nums', exactText, ...mutedFill],
 	/** Legend / tooltip label ink (HTML text; marks carry the color, text never does). */
 	label: ['text-sm text-start', 'leading-tight', ...text.muted],
-	/** The parts of a legend entry: its text (`text`) and its look while it is toggled off (`off`). */
+	/** The parts of a legend: the text of an entry (`text`), its look while it is toggled off (`off`), and the list of the entries that do not fit (`overflow`). */
 	legend: {
 		/**
 		 * The text of a legend entry: its label and the value after it, on one
