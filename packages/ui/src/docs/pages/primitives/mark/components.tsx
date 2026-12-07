@@ -1,8 +1,15 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Calendar } from 'ui/calendar'
 import { Label } from 'ui/fieldset'
 import { Nav, NavItem, NavList } from 'ui/nav'
-import { Pagination, PaginationList, PaginationPage } from 'ui/pagination'
+import {
+	Pagination,
+	PaginationList,
+	PaginationNext,
+	PaginationPage,
+	PaginationPrevious,
+} from 'ui/pagination'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Sidebar, SidebarBody, SidebarItem, SidebarLabel, SidebarList } from 'ui/sidebar'
 import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
@@ -72,18 +79,40 @@ function SidebarDemo() {
 	)
 }
 
+const PAGES = 5
+
+// Previous and Next belong to the pagination, so the mark travels for them as
+// it does for a press on a page. Each page fits at each width, so the numbers
+// under the mark do not change.
 function PaginationDemo() {
 	const [page, setPage] = useState(1)
 
+	const currentRef = useRef<HTMLButtonElement>(null)
+
+	// A step onto the first or the last page disables the button that was pressed,
+	// so the focus moves to the current page.
+	const step = (next: number) => {
+		flushSync(() => setPage(next))
+
+		if (next === 1 || next === PAGES) currentRef.current?.focus()
+	}
+
 	return (
 		<Pagination aria-label="Pages of orders">
+			<PaginationPrevious onClick={() => step(page - 1)} disabled={page === 1} />
 			<PaginationList>
-				{[1, 2, 3, 4, 5].map((item) => (
-					<PaginationPage key={item} current={item === page} onClick={() => setPage(item)}>
+				{Array.from({ length: PAGES }, (_, index) => index + 1).map((item) => (
+					<PaginationPage
+						key={item}
+						ref={item === page ? currentRef : undefined}
+						current={item === page}
+						onClick={() => setPage(item)}
+					>
 						{item}
 					</PaginationPage>
 				))}
 			</PaginationList>
+			<PaginationNext onClick={() => step(page + 1)} disabled={page === PAGES} />
 		</Pagination>
 	)
 }

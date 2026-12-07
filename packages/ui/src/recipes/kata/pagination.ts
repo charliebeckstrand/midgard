@@ -17,10 +17,12 @@ const pagePadding = dan.space.scale.p.sm
 const pageWidth = dan.size.pagination.page
 
 /**
- * The page list. Below the `sm` width of the pagination container, the list
- * goes compact: it keeps the current page and the two items on each side of it,
- * and hides the other items. Below the `2xs` width, it keeps only the
- * current page. Previous and Next stay in the row at each width.
+ * The page list. `PaginationPages` renders the slots of a wide and a narrow
+ * window, and marks each slot of one window only with `data-width`. The list
+ * shows the wide window. Below the `sm` width of the pagination container, it
+ * shows the narrow window, and below the `2xs` width, only the current page. A
+ * list with no pagination container, as in the footer of Grid, keeps the wide
+ * window. Previous and Next stay in the row at each width.
  */
 const list = {
 	base: [
@@ -28,7 +30,9 @@ const list = {
 		'list-none',
 		dan.gap.scale.xs,
 		'm-0 p-0',
-		'@max-sm/pagination:[&>li:not(:has([aria-current=page]),:has(+li_[aria-current=page]),:has(+li+li_[aria-current=page]),:has([aria-current=page])+li,:has([aria-current=page])+li+li)]:hidden',
+		'[&>li:has([data-width=narrow])]:hidden',
+		'@max-sm/pagination:[&>li:has([data-width=narrow])]:list-item',
+		'@max-sm/pagination:[&>li:has([data-width=wide])]:hidden',
 		'@max-2xs/pagination:[&>li:not(:has([aria-current=page]))]:hidden',
 	],
 }
@@ -67,7 +71,7 @@ export const k = defineKata(
 		// The gap also caps the hit areas of Previous and Next (`TouchTarget`). A
 		// narrow grid hides the page list, and the two buttons then sit side by side.
 		//
-		// The root is the size container of the compact page list. A size container
+		// The root is the size container of the page list. A size container
 		// takes no width from its content, so the root fills the inline axis. In a
 		// flex row, the consumer gives it a width, for example `flex-1`.
 		base: ['@container/pagination', 'w-full', flex.row, dan.gap.scale.xs, dan.gap.touch.x.xs],

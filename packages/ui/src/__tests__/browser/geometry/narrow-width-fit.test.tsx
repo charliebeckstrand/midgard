@@ -8,10 +8,10 @@ import {
 import { List, ListItem } from '../../../components/list'
 import {
 	Pagination,
-	PaginationGap,
 	PaginationList,
 	PaginationNext,
 	PaginationPage,
+	PaginationPages,
 	PaginationPrevious,
 } from '../../../components/pagination'
 import { Tab, TabList, Tabs } from '../../../components/tabs'
@@ -29,23 +29,15 @@ import { bySlot, getSlot, present, renderUI, screen, within } from '../../helper
  * Each case now fits. Rides the real browser because jsdom loads no stylesheet and does no layout.
  */
 describe('narrow-width fit (real browser)', () => {
-	const pages = [1, 2, 3, 'gap', 8, 9, 10] as const
-
-	function renderPagination(width: number) {
+	function renderPagination(width: number, className?: string) {
 		return renderUI(
 			<div style={{ width }}>
-				<Pagination>
+				<Pagination className={className}>
 					<PaginationPrevious />
 					<PaginationList>
-						{pages.map((page) =>
-							page === 'gap' ? (
-								<PaginationGap key={page} />
-							) : (
-								<PaginationPage key={page} current={page === 2}>
-									{page}
-								</PaginationPage>
-							),
-						)}
+						<PaginationPages page={2} count={10}>
+							{(item) => <PaginationPage current={item === 2}>{item}</PaginationPage>}
+						</PaginationPages>
 					</PaginationList>
 					<PaginationNext />
 				</Pagination>
@@ -56,12 +48,12 @@ describe('narrow-width fit (real browser)', () => {
 	const shown = (root: Element) =>
 		[...root.querySelectorAll('li')].filter((li) => getComputedStyle(li).display !== 'none')
 
-	it('keeps the current page and the two items on each side of a compact pagination', () => {
+	it('keeps five slots of pages in a compact pagination, and Next inside it', () => {
 		const { container } = renderPagination(340)
 
 		const nav = getSlot(container, 'pagination')
 
-		expect(shown(nav).map((li) => li.textContent)).toEqual(['1', '2', '3', '…'])
+		expect(shown(nav).map((li) => li.textContent)).toEqual(['1', '2', '3', '…', '10'])
 
 		const next = getSlot(container, 'pagination-next').getBoundingClientRect()
 
@@ -82,10 +74,30 @@ describe('narrow-width fit (real browser)', () => {
 		expect(next.right).toBeLessThanOrEqual(nav.getBoundingClientRect().right)
 	})
 
-	it('shows every page of a wide pagination', () => {
-		const { container } = renderPagination(600)
+	it('keeps seven slots of pages in a wide pagination, and Next inside it', () => {
+		const { container } = renderPagination(400)
 
-		expect(shown(getSlot(container, 'pagination'))).toHaveLength(pages.length)
+		const nav = getSlot(container, 'pagination')
+
+		expect(shown(nav).map((li) => li.textContent)).toEqual(['1', '2', '3', '4', '5', '…', '10'])
+
+		const next = getSlot(container, 'pagination-next').getBoundingClientRect()
+
+		expect(next.right).toBeLessThanOrEqual(nav.getBoundingClientRect().right)
+	})
+
+	it('keeps the wide window of a pagination that is not a size container', () => {
+		const { container } = renderPagination(340, 'w-auto @container-normal')
+
+		expect(shown(getSlot(container, 'pagination')).map((li) => li.textContent)).toEqual([
+			'1',
+			'2',
+			'3',
+			'4',
+			'5',
+			'…',
+			'10',
+		])
 	})
 
 	it('keeps the full width of a vertical tab list in a narrow group', () => {
