@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { CommandPalette, CommandPaletteItem } from '../../../components/command-palette'
 import { Confirm } from '../../../components/confirm'
+import { Input } from '../../../components/input'
 import { Overlay } from '../../../primitives/overlay/overlay'
-import { getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { act, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
@@ -43,12 +44,20 @@ async function pressInExit(input: () => Promise<unknown>) {
 }
 
 /** An app Confirm: the handler runs the action and closes the dialog. */
-function DeleteApp({ onDelete }: { onDelete: () => void }) {
+function DeleteApp({ onDelete, onOpen }: { onDelete: () => void; onOpen?: () => void }) {
 	const [open, setOpen] = useState(false)
 
 	return (
 		<>
-			<Button onClick={() => setOpen(true)}>Delete</Button>
+			<Button
+				onClick={() => {
+					onOpen?.()
+
+					setOpen(true)
+				}}
+			>
+				Delete
+			</Button>
 			<Confirm
 				open={open}
 				onOpenChange={setOpen}
@@ -71,6 +80,22 @@ function PaletteApp({ onRun }: { onRun: () => void }) {
 		<CommandPalette open={open} onOpenChange={setOpen}>
 			<CommandPaletteItem onAction={onRun}>Run</CommandPaletteItem>
 		</CommandPalette>
+	)
+}
+
+/** An overlay that gives the focus back to a text field. */
+function FieldApp() {
+	const [open, setOpen] = useState(true)
+
+	const field = useRef<HTMLInputElement>(null)
+
+	return (
+		<>
+			<Input ref={field} aria-label="Note" />
+			<Overlay open={open} onOpenChange={setOpen} returnFocusTo={field}>
+				<Button onClick={() => setOpen(false)}>Close</Button>
+			</Overlay>
+		</>
 	)
 }
 
@@ -166,6 +191,86 @@ describe('Overlay exit guard (real Motion)', () => {
 		await gone()
 
 		expect(onDelete).toHaveBeenCalledOnce()
+	})
+
+	// The focus goes back to the trigger at the close, and the trigger takes no
+	// activation key until the exit completes.
+	it.for([
+		{ keys: '{Enter}{Enter}', name: 'Enter' },
+		{ keys: '[Space][Space]', name: 'Space' },
+	])('does not press the trigger for two quick $name presses', async ({ keys }) => {
+		const onDelete = vi.fn()
+
+		const onOpen = vi.fn()
+
+		renderUI(<DeleteApp onDelete={onDelete} onOpen={onOpen} />)
+
+		const confirm = await openConfirm()
+
+		confirm.focus()
+
+		await pressInExit(() => userEvent.keyboard(keys))
+
+		await gone()
+
+		expect(onDelete).toHaveBeenCalledOnce()
+
+		expect(onOpen).toHaveBeenCalledOnce()
+
+		expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
+	})
+
+	it('lets a text field that gets the focus take a typed Space in the exit', async () => {
+		renderUI(<FieldApp />)
+
+		const close = await waitFor(() => screen.getByRole('button', { name: 'Close' }))
+
+		await waitForOverlayRest(close)
+
+		close.focus()
+
+		await pressInExit(() => userEvent.keyboard('{Enter}a b'))
+
+		await gone()
+
+		expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('a b')
+	})
+
+	it('ends the hold of the trigger at a reopen in the exit', async () => {
+		const onOpen = vi.fn()
+
+		renderUI(<DeleteApp onDelete={() => {}} onOpen={onOpen} />)
+
+		const trigger = screen.getByRole('button', { name: 'Delete' })
+
+		const confirm = await openConfirm()
+
+		// Escape closes, a click opens again in the exit, and Escape closes again.
+		await pressInExit(async () => {
+			confirm.focus()
+
+			await userEvent.keyboard('{Escape}')
+
+			expect(trigger).toHaveFocus()
+
+			await userEvent.click(trigger)
+
+			await waitFor(() => expect(root()).not.toHaveAttribute('inert'))
+
+			act(() => screen.getByRole('button', { name: 'Delete it' }).focus())
+
+			await userEvent.keyboard('{Escape}')
+		})
+
+		await gone()
+
+		expect(trigger).toHaveFocus()
+
+		await userEvent.keyboard('{Enter}')
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Delete it' })).toBeVisible())
+
+		expect(onOpen).toHaveBeenCalledTimes(3)
 	})
 
 	it('runs onAction once for a double click on a palette item', async () => {

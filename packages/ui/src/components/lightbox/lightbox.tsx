@@ -241,14 +241,16 @@ export function Lightbox({
 
 	const images = useRef(new Map<number, HTMLImageElement>())
 
-	// The thumbnail that the photo lands in. The overlay gives it the focus when
-	// the overlay unmounts, after the photo lands. A thumbnail of an earlier open
+	// The thumbnail that the photo lands in. The overlay gives it the focus at
+	// the close, as the photo starts back to it. A thumbnail of an earlier open
 	// does not count.
 	const returnRef = useRef<HTMLElement | null>(null)
 
 	useLayoutEffect(() => {
 		if (open) returnRef.current = null
-	}, [open])
+		else if (shown !== null)
+			returnRef.current = images.current.get(shown)?.closest('button') ?? null
+	}, [open, shown])
 
 	// The viewer itself takes the focus when it opens, not its first button. The
 	// arrow keys then step at once. The close button can be clear until it has
@@ -303,15 +305,7 @@ export function Lightbox({
 						onIndexChange={(next) =>
 							setIndex(next === null ? null : (viewable[next]?.index ?? null))
 						}
-						onReturn={() => {
-							// The overlay returns the focus when it unmounts, so the focus
-							// does not go to the thumbnail now.
-							if (shown !== null) {
-								returnRef.current = images.current.get(shown)?.closest('button') ?? null
-							}
-
-							setShown(null)
-						}}
+						onReturn={() => setShown(null)}
 						// With no press outside the photo to close the viewer, the close
 						// button always shows.
 						closable={closableOptions !== null || !dismissOnBackdrop}

@@ -9,8 +9,8 @@ import { pause } from '../helpers/wall-clock'
 /**
  * When the viewer closes, the photo lands in the thumbnail of the photo on the
  * stage, and the focus goes to that thumbnail, not to the thumbnail that
- * opened the viewer. The overlay moves the focus when it unmounts, after the
- * photo lands. A focus in a hidden or inert subtree makes Chromium report an
+ * opened the viewer. The overlay moves the focus at the close, as the photo
+ * starts back. A focus in a hidden or inert subtree makes Chromium report an
  * error, so no focus may go into one on the way.
  *
  * A mouse press on the stage, such as a drag of the photo, keeps the focus in
@@ -36,52 +36,54 @@ describe('Lightbox focus (real engine, real Motion)', () => {
 	it.for([
 		{ reduced: false, name: 'the flight' },
 		{ reduced: true, name: 'the fade' },
-	])(
-		'moves the focus to the thumbnail that the photo lands in, after $name',
-		async ({ reduced }) => {
-			renderUI(<Gallery photos={photos} reduced={reduced} />)
+	])('moves the focus to the thumbnail that the photo lands in, for $name', async ({ reduced }) => {
+		renderUI(<Gallery photos={photos} reduced={reduced} />)
 
-			// Each element that takes the focus in a subtree that the overlay hides.
-			const hidden: Element[] = []
+		// Each element that takes the focus in a subtree that the overlay hides.
+		const hidden: Element[] = []
 
-			const onFocusIn = (event: FocusEvent) => {
-				const target = event.target as Element
+		const onFocusIn = (event: FocusEvent) => {
+			const target = event.target as Element
 
-				if (target.closest('[aria-hidden="true"], [inert]')) hidden.push(target)
-			}
+			if (target.closest('[aria-hidden="true"], [inert]')) hidden.push(target)
+		}
 
-			document.addEventListener('focusin', onFocusIn)
+		document.addEventListener('focusin', onFocusIn)
 
-			onTestFinished(() => document.removeEventListener('focusin', onFocusIn))
+		onTestFinished(() => document.removeEventListener('focusin', onFocusIn))
 
-			await userEvent.click(thumbnail(0))
+		await userEvent.click(thumbnail(0))
 
-			await waitFor(() => expect(viewer()).toContainElement(document.activeElement as HTMLElement))
+		await waitFor(() => expect(viewer()).toContainElement(document.activeElement as HTMLElement))
 
-			await waitForNoTween(viewerTweens)
+		await waitForNoTween(viewerTweens)
 
-			await userEvent.keyboard('{ArrowRight}')
+		await userEvent.keyboard('{ArrowRight}')
 
-			await expect.poll(liveCount).toBe('2 of 4')
+		await expect.poll(liveCount).toBe('2 of 4')
 
-			await waitForNoTween(viewerTweens)
+		await waitForNoTween(viewerTweens)
 
-			await userEvent.keyboard('{ArrowRight}')
+		await userEvent.keyboard('{ArrowRight}')
 
-			await expect.poll(liveCount).toBe('3 of 4')
+		await expect.poll(liveCount).toBe('3 of 4')
 
-			await waitForNoTween(viewerTweens)
+		await waitForNoTween(viewerTweens)
 
-			await userEvent.keyboard('{Escape}')
+		await userEvent.keyboard('{Escape}')
 
-			// The overlay unmounts after the photo lands, so its focus manager is gone.
-			await expect.poll(viewer).toBeNull()
+		// The focus is on the thumbnail while the photo goes back to it.
+		expect(viewer()).not.toBeNull()
 
-			expect(document.activeElement).toBe(thumbnail(2))
+		expect(document.activeElement).toBe(thumbnail(2))
 
-			expect(hidden).toEqual([])
-		},
-	)
+		// The overlay unmounts after the photo lands, so its focus manager is gone.
+		await expect.poll(viewer).toBeNull()
+
+		expect(document.activeElement).toBe(thumbnail(2))
+
+		expect(hidden).toEqual([])
+	})
 
 	it('keeps the close button clear at an open from the keyboard, until Tab', async () => {
 		renderUI(<Gallery photos={photos} />)

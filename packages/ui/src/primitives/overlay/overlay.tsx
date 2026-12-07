@@ -161,9 +161,9 @@ export type OverlayProps = {
  * fixed to the viewport also stops the touch pans of the page (`touch-none`),
  * which the body lock does not stop on iOS. A scroll container in the panel
  * still scrolls. A modal overlay seals the page only while it is open, so the
- * page is in the accessibility tree for the exit. The focus goes to `<body>`
- * when the overlay closes, and a modal overlay returns it to the trigger at
- * unmount. While a modal overlay is open, the focus stays in it when its
+ * page is in the accessibility tree for the exit. A modal overlay returns the
+ * focus to the trigger when it closes, and the trigger takes no Enter and no
+ * Space until the exit completes or the overlay opens again. While a modal overlay is open, the focus stays in it when its
  * focused element unmounts.
  *
  * The portal carries the density scope and the direction of the place that
@@ -312,7 +312,7 @@ export function Overlay({
 	// `inert` moves the focus out of the panel, but Chromium does this in a
 	// later task. Until then, a fast second Enter still clicks the focused
 	// button. Thus the effect moves the focus to `<body>` at once.
-	// `useFocusReturn` then gives the focus back at unmount.
+	// `useFocusReturn` then gives the focus back after the commit.
 	useLayoutEffect(() => {
 		const node = containerRef.current
 
@@ -456,7 +456,7 @@ function outside(box: Element): Element[] {
  * Wraps the overlay panel in a modal `FocusManager`, which traps focus
  * and seals the page while the overlay is present. `useInitialFocus` moves
  * the focus in on open, `useFocusKeep` keeps it in while the overlay is
- * open, and `useFocusReturn` gives it back at unmount.
+ * open, and `useFocusReturn` gives it back at the close.
  * Only a modal overlay renders it. A non-modal surface renders bare: no trap,
  * no initial-focus steal, no focus return. Focus stays where it is.
  *
