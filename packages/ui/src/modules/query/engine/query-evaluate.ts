@@ -1,3 +1,4 @@
+import { foldText } from '../../../core/fold-text'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { QueryGroup, QueryNode } from './types'
 
@@ -65,6 +66,17 @@ export function asText(value: unknown): string {
 }
 
 /**
+ * Reads a value as text in the form that the text operators compare: with no
+ * accents and in lower case ({@link foldText}), as the grid quick search
+ * reads it. So the rule value "cafe" finds the cell "Café".
+ *
+ * @internal
+ */
+function asFolded(value: unknown): string {
+	return foldText(asText(value))
+}
+
+/**
  * Reads a cell or a bound as a number for numeric operators, through
  * {@link parseNumeric}, the rule the grid sorts by. A value that does not parse
  * is `NaN`, so a blank cell matches no comparison and is not read as `0`.
@@ -91,15 +103,16 @@ export function isBlank(value: unknown): boolean {
  * rule value, which the number input of the builder writes, reads the cell
  * through {@link asNumber}, as the order operators do. So the cell `$1,234.50`
  * holds `1234.5`, and a blank cell holds no number. Each other rule value reads
- * the cell as text and ignores case, as the other text operators do. So the
- * cell `Lee` holds `lee`.
+ * the cell as text, with the case and the accents ignored ({@link foldText}),
+ * as the other text operators do. So the cell `Lee` holds `lee`, and the cell
+ * `Café` holds `cafe`.
  *
  * @internal
  */
 function holdsValue(fieldValue: unknown, ruleValue: unknown): boolean {
 	return typeof ruleValue === 'number'
 		? asNumber(fieldValue) === ruleValue
-		: asText(fieldValue).toLowerCase() === asText(ruleValue).toLowerCase()
+		: asFolded(fieldValue) === asFolded(ruleValue)
 }
 
 /**
@@ -118,8 +131,8 @@ function holdsMember(fieldValue: unknown, set: unknown): boolean {
 
 /**
  * Predicate per operator value, over a field value and the rule's value. Mirrors
- * the default operator sets in {@link getOperators}; text matches are
- * case-insensitive, date comparisons rely on ISO (`YYYY-MM-DD`) string order.
+ * the default operator sets in {@link getOperators}; text matches ignore the
+ * case and the accents ({@link asFolded}), date comparisons rely on ISO (`YYYY-MM-DD`) string order.
  * A blank date cell is not before or after a date, as a blank number cell
  * matches no comparison. A predicate gets only a rule value that
  * {@link imposesConstraint} accepts, so it does not check the shape of that
@@ -130,9 +143,9 @@ function holdsMember(fieldValue: unknown, set: unknown): boolean {
 const matchers: Record<string, (fieldValue: unknown, ruleValue: unknown) => boolean> = {
 	equals: (a, b) => holdsValue(a, b),
 	notEquals: (a, b) => !holdsValue(a, b),
-	contains: (a, b) => asText(a).toLowerCase().includes(asText(b).toLowerCase()),
-	startsWith: (a, b) => asText(a).toLowerCase().startsWith(asText(b).toLowerCase()),
-	endsWith: (a, b) => asText(a).toLowerCase().endsWith(asText(b).toLowerCase()),
+	contains: (a, b) => asFolded(a).includes(asFolded(b)),
+	startsWith: (a, b) => asFolded(a).startsWith(asFolded(b)),
+	endsWith: (a, b) => asFolded(a).endsWith(asFolded(b)),
 	isEmpty: (a) => asText(a) === '',
 	isNotEmpty: (a) => asText(a) !== '',
 	gt: (a, b) => asNumber(a) > asNumber(b),

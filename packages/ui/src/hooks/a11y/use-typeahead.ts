@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
+import { foldText } from '../../core/fold-text'
 import { accessibleName } from '../../utilities/accessible-name'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { type Timeout, useTimeout } from '../use-timeout'
@@ -26,7 +27,8 @@ export type TypeaheadState = { query: string; reset: Timeout }
 /**
  * Extends the type-ahead buffer with `key` and walks `count` candidates from
  * `labelAt`, skipping any `isDisabled` index, to find the next match. The
- * match ignores the case of the label. Shared by the DOM matcher
+ * match ignores the case and the accents of the label ({@link foldText}), so
+ * the key "e" reaches "École". Shared by the DOM matcher
  * ({@link matchTypeahead}) and the index-based matcher of {@link useTypeahead};
  * see {@link matchTypeahead} for the buffer semantics.
  *
@@ -44,7 +46,7 @@ function matchTypeaheadCore(
 		state.query = ''
 	}, TYPEAHEAD_TIMEOUT_MS)
 
-	state.query += key.toLowerCase()
+	state.query += foldText(key)
 
 	const repeated = [...state.query].every((char) => char === state.query[0])
 
@@ -57,7 +59,7 @@ function matchTypeaheadCore(
 
 		if (isDisabled?.(index)) continue
 
-		if (labelAt(index).toLowerCase().startsWith(query)) return index
+		if (foldText(labelAt(index)).startsWith(query)) return index
 	}
 
 	return null

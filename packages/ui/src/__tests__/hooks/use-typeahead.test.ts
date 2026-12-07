@@ -48,6 +48,22 @@ describe('matchTypeahead', () => {
 		expect(matchTypeahead(state, items, 'a', 2)).toBe(0)
 	})
 
+	it('ignores the case and the accents of the label and of the key', () => {
+		const items = makeItems(['Apple', 'École', 'Zoë'])
+
+		expect(matchTypeahead(makeState(), items, 'e', -1)).toBe(1)
+
+		expect(matchTypeahead(makeState(), items, 'É', -1)).toBe(1)
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, 'z', -1)).toBe(2)
+
+		expect(matchTypeahead(state, items, 'o', 2)).toBe(2)
+
+		expect(matchTypeahead(state, items, 'e', 2)).toBe(2)
+	})
+
 	it('reads aria-label in preference to text content', () => {
 		const items = makeItems(['ignored'])
 

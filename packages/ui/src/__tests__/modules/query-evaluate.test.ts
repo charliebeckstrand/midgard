@@ -62,6 +62,24 @@ describe('matchQueryRule', () => {
 		expect(matchQueryRule('notEquals', 'Lee', 'lee')).toBe(false)
 	})
 
+	it('matches text operators with the accents ignored, as the quick search does', () => {
+		expect(matchQueryRule('contains', 'Café Olé', 'cafe')).toBe(true)
+
+		expect(matchQueryRule('contains', 'Cafe', 'CAFÉ')).toBe(true)
+
+		expect(matchQueryRule('startsWith', 'São Paulo', 'sao')).toBe(true)
+
+		expect(matchQueryRule('endsWith', 'Pão de Açúcar', 'acucar')).toBe(true)
+
+		expect(matchQueryRule('equals', 'Zoë', 'zoe')).toBe(true)
+
+		expect(matchQueryRule('notEquals', 'Zoë', 'zoe')).toBe(false)
+
+		expect(matchQueryRule('in', 'Ångström', ['angstrom'])).toBe(true)
+
+		expect(matchQueryRule('notIn', 'Ångström', ['angstrom'])).toBe(false)
+	})
+
 	it('matches numeric operators', () => {
 		expect(matchQueryRule('gt', 5, 3)).toBe(true)
 
