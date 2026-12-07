@@ -40,13 +40,15 @@ Correct each sentence that the change makes false.
 3.1 A commit message follows Conventional Commits, with a scope from the `scope-enum` in [`commitlint.config.mjs`](../../../commitlint.config.mjs).
 Use `midgard` for a change outside one package.
 
-3.2 Run `pnpm check` from the root, or push: the pre-push hook runs the same gate.
+3.2 Run `pnpm check` from the root.
+The pre-push hook runs the same gate again, and the Turbo cache makes that run short.
+Before the pull request opens, do not push to run the gate: the first push comes at §6.1.
 Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
 A hook runs Biome on each file that you edit.
 Leave the full suites, the builds, and the browser suite to the CI of the pull request.
 
 3.3 A wide diff can push the gate past a two-minute timeout.
-Run `git push` with a ten-minute timeout, and never bypass hooks to beat one.
+Run `pnpm check` and `git push` with a ten-minute timeout, and never bypass hooks to beat one.
 
 3.4 When the gate fails in a cloud session before it tests anything, give its output to the [`triage`](../../agents/triage.md) agent.
 
@@ -72,7 +74,10 @@ The skill writes the `## Review` section of the description ([`.claude/review.md
 
 ## 6. Pull request
 
-6.1 Open the pull request as a draft.
+6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
+The first body of the pull request has the `## Review` section.
+A cloud session opens the pull request right after its first push.
+The CI review reads the description one time, when the pull request opens (`.github/workflows/claude-review.yml`), so a section that you add later does not get to it.
 It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.
 
 6.2 Name each adjacent issue (CLAUDE.md §1.2) outside the `## Review` section.
