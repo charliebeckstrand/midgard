@@ -211,21 +211,30 @@ export function useCommandPaletteState({
 		[lagging, query, rovingKeyDown, reportActiveFromDom],
 	)
 
-	// The listbox of the last seed effect, so that the effect can tell an attach.
+	// The listbox and the open state of the last seed effect, so that the effect
+	// can tell an attach and an open.
 	const lastListRef = useRef(listNode)
+
+	const lastOpenRef = useRef(open)
 
 	// On each filter change, moves the keyboard highlight to the top result so
 	// `data-active` / `aria-selected` / `aria-activedescendant` point at a live
 	// option (or are cleared when nothing matches). Skipped on the initial
 	// value; the first arrow key on open picks the first item. A palette that
 	// opens on a query, as a controlled query held across a close, seeds when
-	// its listbox attaches, as the same query typed in does. Under a
+	// its listbox attaches, as the same query typed in does. A reopen during the
+	// exit keeps the listbox, and the close cleared its highlight, so the open
+	// seeds too. Under a
 	// registered `virtualSourceRef`, index math replaces the DOM query (a
 	// windowed-out item isn't in the DOM to find).
 	useEffect(() => {
 		const attached = listNode !== null && listNode !== lastListRef.current
 
 		lastListRef.current = listNode
+
+		const opened = open && !lastOpenRef.current
+
+		lastOpenRef.current = open
 
 		const changed = lastDeferredRef.current !== deferredQuery
 
@@ -239,7 +248,12 @@ export function useCommandPaletteState({
 		// false; guard on it directly.
 		if (!open) return
 
-		if (!changed && !(attached && deferredQuery.trim() !== '')) return
+		// A listbox that the reader sees for the first time in this open.
+		const shown = attached || (opened && listNode !== null)
+
+		const arrived = shown && deferredQuery.trim() !== ''
+
+		if (!changed && !arrived) return
 
 		seedVirtualTopMatch(
 			listRef.current,
@@ -288,7 +302,8 @@ export function useCommandPaletteState({
 	// `aria-activedescendant` of the input. The panel keeps its subtree through
 	// the exit animation, and a reopen during the exit keeps the same input and
 	// rows. Without the clear, that reopen shows the row of the last session and
-	// points the input at it, but the palette opens with no highlight. A stale
+	// points the input at it. The seed effect above then gives the reopen the
+	// highlight of a fresh open: none, or the top row of a held query. A stale
 	// index also makes the first arrow of a virtualized palette land at
 	// `index + 1` instead of the first item (as the close reset of Combobox). The
 	// report is a side effect, so it waits for the commit. `reportActive`

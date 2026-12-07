@@ -27,6 +27,13 @@ const palette = (open: boolean) => (
 	</CommandPalette>
 )
 
+/** A palette whose owner holds the query "be" across a close. */
+const heldPalette = (open: boolean) => (
+	<CommandPalette open={open} onOpenChange={() => {}} query="be" onQueryChange={() => {}}>
+		<FilteredItems />
+	</CommandPalette>
+)
+
 describe('CommandPalette reopen during the exit (real Motion)', () => {
 	it('opens with no highlight', async () => {
 		const { rerender } = renderUI(palette(true))
@@ -55,5 +62,35 @@ describe('CommandPalette reopen during the exit (real Motion)', () => {
 		expect(input).not.toHaveAttribute('aria-activedescendant')
 
 		expect(document.querySelector('[data-slot="command-palette-item"][data-active]')).toBeNull()
+	})
+	// A held query opens on the top result of its rows, as it does after the exit.
+	it('highlights the top row of a held query', async () => {
+		const { rerender } = renderUI(heldPalette(true))
+
+		const input = await waitFor(() => {
+			const element = screen.getByRole('combobox')
+
+			expect(element).toHaveFocus()
+
+			return element
+		})
+
+		const top = await waitFor(() => {
+			const row = screen.getByRole('option', { name: 'Beta' })
+
+			expect(input).toHaveActiveDescendant(row)
+
+			return row
+		})
+
+		rerender(heldPalette(false))
+
+		rerender(heldPalette(true))
+
+		expect(screen.getByRole('combobox')).toBe(input)
+
+		await waitFor(() => expect(input).toHaveActiveDescendant(top))
+
+		expect(top).toHaveAttribute('data-active')
 	})
 })
