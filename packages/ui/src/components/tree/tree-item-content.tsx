@@ -48,7 +48,8 @@ type TreeItemContentProps = Pick<
  * hangs before the box of the row, so the hover wash, the ring, and the `Mark`
  * start at the content after it: the check box, the prefix of a branch, the
  * icon, or the label. A leaf with a prefix has no chevron column, so its box
- * starts at the prefix.
+ * starts at the prefix. A tree with no branch and no prefix of a leaf hides
+ * the column of each row, so the box of each row starts at the edge of the tree.
  * Toggles expansion on a branch row and the check on a checkable leaf row. On a
  * checkable row, `Space` and a click on the box toggle the check. `ArrowRight`
  * opens a closed branch and `ArrowLeft` closes an open one. Reads depth and

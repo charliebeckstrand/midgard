@@ -2,7 +2,7 @@
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item` root of each item,
- * the `item.mark` of the current row, the `item.body` of each row, the `hang` box of the chevron column, the `check` box, `affix`, `label`, and
+ * the `item.mark` of the current row, the `item.body` of each row, the `hang` box of the chevron column, which a tree with no branch and no prefix of a leaf does not show, the `check` box, `affix`, `label`, and
  * `group`. The `closed` axis of `item.content` gives the row of a closed
  * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
@@ -76,6 +76,21 @@ const chevron = [nest.mark, flex.row, 'justify-center', ...turn, 'data-still:tra
 const hang = [nest.hung, flex.row, 'flex-none']
 
 /**
+ * A tree whose rows do not use the chevron column has no column: no row is a
+ * branch, and no leaf has a prefix. A row of that tree does not hang a column,
+ * so the box of the row starts at the edge of the tree. The rule reads the
+ * rows in CSS, so the first paint is correct. Tailwind reads each class as
+ * one literal, so the variant is written out in each class.
+ */
+const flat = {
+	row: [
+		'group-not-has-[[role=treeitem][aria-expanded],[data-slot=tree-item-prefix]]/tree:ms-0',
+		'group-not-has-[[role=treeitem][aria-expanded],[data-slot=tree-item-prefix]]/tree:before:hidden',
+	],
+	hang: 'group-not-has-[[role=treeitem][aria-expanded],[data-slot=tree-item-prefix]]/tree:hidden',
+}
+
+/**
  * The `affix` of the prefix of a leaf. A leaf does not use its chevron column,
  * so the prefix goes there. The column is at least the width of the mark
  * (`narabi.nest.lead`), so a prefix wider than the mark moves the icon and
@@ -87,6 +102,8 @@ export const k = defineKata(
 	{
 		base: [
 			flex.col,
+			// The rows read the tree for the chevron column (`flat`).
+			'group/tree',
 			// A stacking context, so a row can go under the other rows while its mark
 			// travels, and stay over the surface of the tree.
 			travel.group,
@@ -159,9 +176,10 @@ export const k = defineKata(
 						// the fill, the hover wash, and the ring start at the content after the
 						// column. The labels keep their place. The space of the column stays a hit
 						// area of the row (`narabi.nest.reach`). A leaf with a prefix has no
-						// chevron column: the prefix takes its place, and it is in the box.
+						// chevron column: the prefix takes its place, and it is in the box. A
+						// tree with no branch and no prefix of a leaf has no column (`flat`).
 						hung: {
-							true: [nest.hang, nest.reach],
+							true: [nest.hang, nest.reach, ...flat.row],
 							false: '',
 						},
 						// Forced colors map the text of each row to `CanvasText`, so the current
@@ -183,7 +201,7 @@ export const k = defineKata(
 				},
 			},
 			chevron,
-			hang,
+			hang: [...hang, flat.hang],
 			check: {
 				base: check,
 				slots: {
