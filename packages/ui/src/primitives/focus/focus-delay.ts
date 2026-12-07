@@ -29,7 +29,7 @@ export type DelayFocusOptions = {
  * or a `transitionend`. Thus the focus has no timer, and it moves at the
  * exact end of the animation.
  *
- * One rule applies at the call:
+ * These rules apply at the call:
  *
  * - The callback moves the focus one time. A second call, or a call after
  *   `cancel`, does nothing.
