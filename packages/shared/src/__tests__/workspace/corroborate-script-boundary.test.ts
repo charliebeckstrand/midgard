@@ -72,14 +72,18 @@ function makeRepo(): string {
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
 describe('corroborate prove.mjs', () => {
-	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other `GIT_*` variables. With them, git in the
-	// temporary folder works on the repository of the hook: `git commit` there writes to it. Thus each
-	// case removes them, for its own git and for the script that it runs.
+	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other variables that point git at the
+	// repository of the hook. With them, git in the temporary folder works on that repository:
+	// `git commit` there writes to it. `git rev-parse --local-env-vars` gives these variables, and
+	// each case removes them, for its own git and for the script that it runs.
+	const repositoryVars = execFileSync('git', ['rev-parse', '--local-env-vars'], {
+		encoding: 'utf8',
+	})
+		.split('\n')
+		.filter(Boolean)
+
 	beforeEach(() => {
-		// biome-ignore lint/style/noProcessEnv: the case reads the names of the variables to remove, not a setting.
-		for (const name of Object.keys(process.env)) {
-			if (name.startsWith('GIT_')) vi.stubEnv(name, undefined)
-		}
+		for (const name of repositoryVars) vi.stubEnv(name, undefined)
 	})
 
 	it('reads each zero-context hunk with its kind', () => {
