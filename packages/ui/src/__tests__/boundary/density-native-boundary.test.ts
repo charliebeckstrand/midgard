@@ -455,11 +455,16 @@ describe('density after backdrop', () => {
 //   - The docs playground: the step of the page, to mark the option of a
 //     `size` field that the omitted prop renders. The docs app only.
 //   - The density primitive and its barrel: `useDensityStep` itself.
+//   - The "Content by step" example of the docs: a stat chip that changes its
+//     label and its icon at each step. It reads the step under its own
+//     `DensityProvider`, whose context the server also renders, so the first
+//     paint has the correct step. The docs app only.
 //
 // The check reads each name, not only each call, so an aliased import fails it.
 
 const STEP_READERS = [
 	'docs/kit/example/example-playground.tsx',
+	'docs/pages/providers/density/content-by-step.tsx',
 	'modules/grid/use-grid-data-setup.ts',
 	'primitives/density/index.ts',
 	'primitives/density/use-density-step.ts',

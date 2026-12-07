@@ -17,6 +17,10 @@ type StatChipProps = {
 // The CSS sets the size of the badge at each step. The chip reads the step
 // only to change its content: the lg step shows the full label, the md step
 // shows the short label, and a smaller step also drops the icon.
+//
+// The chip reads the step of the `DensityProvider` around it, which the server
+// also renders. Outside each provider, the step comes from the root element,
+// and it is `md` on the server and in the hydration render.
 function StatChip({ icon, label, shortLabel, value }: StatChipProps) {
 	const step = useDensityStep()
 
