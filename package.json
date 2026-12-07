@@ -21,5 +21,5 @@
 		"lefthook": "^2.1.10",
 		"turbo": "2.11.13"
 	},
-	"packageManager": "pnpm@12.23.0"
+	"packageManager": "pnpm@12.26.0"
 }
