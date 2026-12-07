@@ -122,7 +122,7 @@ describe('Grid row click', () => {
 		// The hover wash rides the table element via the `<Table hover>` projection
 		// rather than a per-row tint.
 		expect(container.querySelector('table')?.className).toContain(
-			'[&>tbody>tr]:hover:bg-zinc-950/5',
+			'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
 		)
 
 		// The row keeps its own pointer cursor to read as actionable.
@@ -132,7 +132,7 @@ describe('Grid row click', () => {
 	it('leaves the hover wash and pointer cursor off a grid with neither onRowClick nor hover', () => {
 		const { container } = renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
-		expect(container.querySelector('table')?.className).not.toContain('hover:bg-zinc-950/5')
+		expect(container.querySelector('table')?.className).not.toContain('hover:[--row-wash')
 
 		expect(screen.getByText('Alice').closest('tr')?.className).not.toContain('cursor-pointer')
 	})
@@ -251,7 +251,7 @@ describe('Grid cell click', () => {
 		)
 
 		expect(container.querySelector('table')?.className).toContain(
-			'[&>tbody>tr]:hover:bg-zinc-950/5',
+			'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
 		)
 	})
 })

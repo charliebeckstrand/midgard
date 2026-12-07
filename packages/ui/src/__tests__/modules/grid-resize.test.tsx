@@ -339,13 +339,17 @@ describe('Grid resizable columns', () => {
 		const table = container.querySelector('table')
 
 		// The `hover` grid paints the shared `<Table hover>` wash at rest.
-		expect(table?.className).toContain('[&>tbody>tr]:hover:bg-zinc-950/5')
+		expect(table?.className).toContain(
+			'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
+		)
 
 		const held = holdPointer(screen.getByRole('separator', { name: 'Resize Name' }), {
 			clientX: 200,
 		})
 
-		expect(table?.className).not.toContain('[&>tbody>tr]:hover:bg-zinc-950/5')
+		expect(table?.className).not.toContain(
+			'[&>tbody>tr]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_5%,transparent)]',
+		)
 
 		held.release()
 	})

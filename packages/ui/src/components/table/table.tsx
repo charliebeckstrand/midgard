@@ -35,9 +35,9 @@ export type TableVariants = {
 	striped?: boolean | 'odd' | 'even'
 	/**
 	 * Washes the body row under the pointer with the standard hover tint,
-	 * projected from the `<table>` onto its `tbody` rows. An interactive
-	 * variant, so it out-cascades the {@link TableVariants.striped} shade on the
-	 * hovered row. Header rows are untouched.
+	 * projected from the `<table>` onto its `tbody` rows. On a row that
+	 * {@link TableVariants.striped} shades, the hover adds to the shade, so the
+	 * row shows a stronger wash than either. Header rows are untouched.
 	 * @defaultValue false
 	 * @media hover
 	 */
