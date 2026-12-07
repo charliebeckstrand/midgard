@@ -68,6 +68,7 @@ Report each Important finding.
 The author writes to it, and each review reads by it.
 The description tells what the diff changes against the base branch, and why.
 It names each adjacent issue (CLAUDE.md §1.2), and it ends with a `## Review` section.
+It names each check that the author did not do only under `Not verified` in that section.
 Each sentence of the description, the `## Review` section included, is true of the final diff.
 When a sentence says that a check ran, that check ran on the code of the final diff.
 The `review` skill writes the `## Review` section from the record of its rounds (`workflow` §5).

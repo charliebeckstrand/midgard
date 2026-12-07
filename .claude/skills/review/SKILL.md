@@ -38,7 +38,8 @@ mkdir -p "$W"
 - `$W/description.md`: the title on the first line, then the description up to the line `## Review`.
 - `$W/review-section.md`: the `## Review` section, from the record so far (§6).
 
-When a pull request is open, write the two files from its title and body (`gh api repos/{owner}/{repo}/pulls/<number>`).
+When a pull request is open, take the title and the description from it (`gh api repos/{owner}/{repo}/pulls/<number>`).
+Always write the section from the record.
 Do not give the reviewer a note of yours or your reasoning (`reviewer` §2.3).
 
 ## 2. Find
