@@ -2,7 +2,7 @@ name: Re-run failed jobs
 run-name: 'Re-run failed jobs of #${{ github.event.client_payload.pr }}'
 
 # A `rerun-failed` repository dispatch re-runs the failed jobs of the head
-# commit of a pull request. A run that ended in `startup_failure` has no job,
+# commit of a pull request, in the workflows of the repository. A run that ended in `startup_failure` has no job,
 # so the workflow re-runs all of that run. A Claude session cannot re-run a job
 # itself: the token of the Claude GitHub app has no write permission on
 # Actions, so the API refuses it with a 403. The token can send a repository
@@ -34,6 +34,9 @@ jobs:
       # does not re-run it. A `failure` run gets a re-run of its failed jobs.
       # A `startup_failure` run has no job, so it gets a re-run of all of the
       # run. A startup failure that the workflow file causes occurs again.
+      # The step re-runs only a workflow of the repository, whose path starts
+      # with `.github/workflows/`. GitHub manages a dynamic workflow, such as
+      # the default setup of CodeQL, and refuses its re-run with a 403.
       - run: |
           case "$PR" in
             '' | *[!0-9]*)
@@ -43,9 +46,9 @@ jobs:
           esac
           sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
-            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.conclusion == "failure" or .conclusion == "startup_failure") | "\(.id)/\(if .conclusion == "failure" then "rerun-failed-jobs" else "rerun" end)"')
+            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.path | startswith(".github/workflows/")) | select(.conclusion == "failure" or .conclusion == "startup_failure") | "\(.id)/\(if .conclusion == "failure" then "rerun-failed-jobs" else "rerun" end)"')
           if [ -z "$runs" ]; then
-            echo "::notice::No run of the head commit $sha failed."
+            echo "::notice::No run of a workflow of the repository failed for the head commit $sha."
             exit 0
           fi
           # A refusal for one run does not stop the re-run of the other runs.
