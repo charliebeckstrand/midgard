@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
+import { foldText } from '../../core/fold-text'
 import { accessibleName } from '../../utilities/accessible-name'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { type Timeout, useTimeout } from '../use-timeout'
@@ -26,7 +27,8 @@ export type TypeaheadState = { query: string; reset: Timeout }
 /**
  * Extends the type-ahead buffer with `key` and walks `count` candidates from
  * `labelAt`, skipping any `isDisabled` index, to find the next match. The
- * match ignores the case of the label. Shared by the DOM matcher
+ * match ignores the case and the accents of the label ({@link foldText}), so
+ * the key "e" reaches "École". Shared by the DOM matcher
  * ({@link matchTypeahead}) and the index-based matcher of {@link useTypeahead};
  * see {@link matchTypeahead} for the buffer semantics.
  *
@@ -44,11 +46,21 @@ function matchTypeaheadCore(
 		state.query = ''
 	}, TYPEAHEAD_TIMEOUT_MS)
 
-	state.query += key.toLowerCase()
+	const char = foldText(key)
 
-	const repeated = [...state.query].every((char) => char === state.query[0])
+	// A key that folds to no text, such as a lone combining mark, adds nothing
+	// to the prefix, as the fold of each label drops it too. It still restarts
+	// the idle window, because a key press is not idle time.
+	if (char === '') return null
 
-	const query = repeated ? state.query.slice(0, 1) : state.query
+	state.query += char
+
+	// The presses repeat one key when the buffer holds only copies of its fold.
+	// A fold can hold more than one code point, such as the jamo of a Hangul
+	// syllable, so the test compares whole folds, not code points.
+	const repeated = state.query.replaceAll(char, '') === ''
+
+	const query = repeated ? char : state.query
 
 	const start = repeated ? currentIndex + 1 : Math.max(currentIndex, 0)
 
@@ -57,7 +69,7 @@ function matchTypeaheadCore(
 
 		if (isDisabled?.(index)) continue
 
-		if (labelAt(index).toLowerCase().startsWith(query)) return index
+		if (foldText(labelAt(index)).startsWith(query)) return index
 	}
 
 	return null

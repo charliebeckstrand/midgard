@@ -48,6 +48,59 @@ describe('matchTypeahead', () => {
 		expect(matchTypeahead(state, items, 'a', 2)).toBe(0)
 	})
 
+	it('ignores the case and the accents of the label and of the key', () => {
+		const items = makeItems(['Apple', 'École', 'Zoë'])
+
+		expect(matchTypeahead(makeState(), items, 'e', -1)).toBe(1)
+
+		expect(matchTypeahead(makeState(), items, 'É', -1)).toBe(1)
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, 'z', -1)).toBe(2)
+
+		expect(matchTypeahead(state, items, 'o', 2)).toBe(2)
+
+		expect(matchTypeahead(state, items, 'e', 2)).toBe(2)
+	})
+
+	it('ignores a key that folds to no text, such as a lone combining mark', () => {
+		const items = makeItems(['कम', 'कि', 'कल'])
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, 'क', -1)).toBe(0)
+
+		expect(matchTypeahead(state, items, '\u093F', 0)).toBeNull()
+
+		expect(state.query).toBe('क')
+
+		expect(matchTypeahead(makeState(), items, '\u0301', -1)).toBeNull()
+	})
+
+	it('cycles on a repeated key whose fold holds more than one code point', () => {
+		const items = makeItems(['한국', '한글', '일본'])
+
+		const state = makeState()
+
+		expect(matchTypeahead(state, items, '한', 0)).toBe(1)
+
+		expect(matchTypeahead(state, items, '한', 1)).toBe(0)
+	})
+
+	it('restarts the idle window on a key that folds to no text', () => {
+		let sets = 0
+
+		const state: TypeaheadState = {
+			query: '',
+			reset: { set: () => void sets++, clear: () => {}, pending: () => false },
+		}
+
+		matchTypeahead(state, makeItems(['कि']), '\u093F', -1)
+
+		expect(sets).toBe(1)
+	})
+
 	it('reads aria-label in preference to text content', () => {
 		const items = makeItems(['ignored'])
 
