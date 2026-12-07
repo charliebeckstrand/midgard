@@ -1,7 +1,7 @@
 name: Security alerts
 
 # A `security-alerts` repository dispatch reads the open code scanning, secret
-# scanning, and Dependabot alerts, and writes them to the log of the job as
+# scanning, and Dependabot alerts. It writes them to the log of the job as
 # encrypted text. A cloud Claude session cannot read the alerts itself. Its
 # proxy sends the token of the Claude GitHub app, which has no permission on
 # alerts. The proxy also refuses each `secret-scanning` path. The session can
