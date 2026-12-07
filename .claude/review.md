@@ -68,9 +68,25 @@ Report each Important finding.
 The `review` skill writes it from the record of its rounds (`workflow` §5).
 When the change has no behavior, the author can skip the skill (`workflow` §5.1).
 Then the author writes the section, and its `Not verified` part names the skip and its reason.
-The section has the four parts of the table, in this order, each with a bold label.
-Each item is one line.
+The section has the four parts of the table, in this order.
+Each part is one list item that starts with its label and a colon.
 A part with no item holds the word "None".
+A part with one item, or with "None", keeps it on the same line.
+A part with two or more items puts each item on its own line, in a nested list:
+
+```md
+## Review
+
+- Fixed:
+  - <finding> in `<file>`. Reach: <places searched, or an area for a wider look>.
+  - <finding> in `<file>`. Reach: <places searched>.
+- Rejected: None
+- Look again: None
+- Not verified: <check>, because <reason>.
+```
+
+This section is the one source of the form.
+Other files point to it and do not restate it.
 
 | Part | Each item gives |
 |---|---|
@@ -89,6 +105,8 @@ It does not report that it did not run one, because the CI of the pull request r
 3.3 The workflow reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
+The layout of the section, such as its labels, its list form, and its order, is not a finding.
+A missing section, a missing part, a Fixed item with no reach, and an item that is not true are findings.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).

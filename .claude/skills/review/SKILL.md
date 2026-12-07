@@ -105,11 +105,10 @@ After round 3, put each open Important finding under `Look again` with its reaso
 
 ## 6. Write the review section
 
-6.1 Write the `## Review` section of the description from the record, in the form of `.claude/review.md` §3.1:
+6.1 Write the `## Review` section of the description from the record.
+Use the form and the example of [`.claude/review.md`](../../review.md) §3.1.
+Put each finding of the record in its part:
 
-- `Fixed`: each fixed finding, the file of its fix, and the reach of its cause.
-- `Rejected`: each rejected finding with its reason, and each refuted finding with the reason of the verifier.
-- `Look again`: each open finding after round 3, and each area or risk that you know needs a second view.
-- `Not verified`: each check that you did not do and that CI does not do, such as a browser check.
-
-6.2 Write "None" in a part with no item.
+- Fixed: each fixed finding.
+- Rejected: each rejected finding, and each refuted finding with the reason of the verifier.
+- Look again: each open finding after round 3.
