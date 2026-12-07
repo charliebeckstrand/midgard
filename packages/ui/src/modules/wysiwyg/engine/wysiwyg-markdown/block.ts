@@ -232,10 +232,10 @@ function someChild(node: Node, test: (child: Node) => boolean): boolean {
  * The reader can take each line after a quote or a `raw` block, such as HTML,
  * into it. `marked` 18 also throws on some lines after a quote in a list
  * item, such as the line after `> 0. a`. An empty item that ends a list in
- * an item reads as text of that item. Thus the reader takes the next line into
- * the item, such as the `c` of `- - a\n    - b\n    - \n  c` into the item of
- * `a`. The paragraph, the quote, the `raw` block, or the empty item can be
- * the last block of a list.
+ * the last item of a list reads as text of that last item. Thus the reader
+ * takes the next line into that item, such as the `c` of
+ * `- - a\n    - b\n    - \n  c` into the item of `a`. The paragraph, the
+ * quote, the `raw` block, or the empty item can be the last block of a list.
  *
  * @internal
  */
