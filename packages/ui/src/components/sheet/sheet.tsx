@@ -12,7 +12,7 @@ import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
 import { k, type SheetPanelVariants } from '../../recipes/kata/sheet'
 import { adaptive, type Responsive } from '../../utilities/responsive'
-import { sheetCeiling, sheetFloor } from './sheet-floor'
+import { sheetBody, sheetCeiling, sheetFloor } from './sheet-floor'
 import { SheetHandle } from './sheet-handle'
 import { SheetClose, SheetDefaultFooter } from './slots'
 
@@ -219,6 +219,7 @@ export function SheetPanel({
 		open,
 		getFloor: (panel, size) => sheetFloor(panel, size, axis),
 		getCeiling: (panel, viewport) => sheetCeiling(panel, viewport, axis),
+		getBody: sheetBody,
 	})
 
 	// The gesture reads the node only while the panel has a handle. A consumer

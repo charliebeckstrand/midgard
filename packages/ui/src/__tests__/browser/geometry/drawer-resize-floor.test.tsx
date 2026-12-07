@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import {
 	Drawer,
 	DrawerBody,
@@ -11,7 +13,21 @@ import { drawerFloor } from '../../../components/drawer/drawer-floor'
 import { frames, getSlot, renderUI } from '../../helpers'
 import { settledRect } from '../helpers/sample'
 
-/** An open drawer with a grip, at a density step. */
+/** A footer that shows one more line after a click, from its own state. */
+function GrowingFooter() {
+	const [error, setError] = useState(false)
+
+	return (
+		<DrawerFooter>
+			{error ? <p style={{ height: 120 }}>Could not save.</p> : null}
+			<button type="button" onClick={() => setError(true)}>
+				Save
+			</button>
+		</DrawerFooter>
+	)
+}
+
+/** An open drawer of a fixed height with a grip, at a density step. */
 function probe(size: DrawerPanelProps['size']) {
 	return (
 		<Drawer open onOpenChange={() => {}}>
@@ -20,9 +36,7 @@ function probe(size: DrawerPanelProps['size']) {
 				<DrawerBody>
 					<div style={{ height: 2000 }} />
 				</DrawerBody>
-				<DrawerFooter>
-					<button type="button">Save</button>
-				</DrawerFooter>
+				<GrowingFooter />
 			</DrawerPanel>
 		</Drawer>
 	)
@@ -39,12 +53,17 @@ function floorShare(): number {
 	return Math.round((drawerFloor(panel, height) / box.clientHeight) * 100)
 }
 
+/** The floor that the grip reports. */
+function reportedFloor(): number {
+	return Number(getSlot(document.body, 'drawer-handle').getAttribute('aria-valuemin'))
+}
+
 /**
- * The grip of an open drawer reports the floor of the props that the drawer has now.
+ * The grip of an open drawer reports the floor of the chrome that the drawer has now.
  *
- * A density step makes the chrome taller, so the floor rises. The panel has a
- * fixed height, so its box stays the same, and an observer of the box does not
- * fire. The grip then kept the floor of the last step as its `aria-valuemin`.
+ * Chrome that grows makes the floor rise. The panel has a fixed height, so its
+ * box stays the same, and an observer of the box alone does not fire. The grip
+ * then kept the old floor as its `aria-valuemin`.
  *
  * Rides the real browser because jsdom lays nothing out.
  */
@@ -54,11 +73,9 @@ describe('drawer grip floor (real browser)', () => {
 
 		await frames()
 
-		const handle = getSlot(document.body, 'drawer-handle')
-
 		const before = floorShare()
 
-		expect(Number(handle.getAttribute('aria-valuemin'))).toBe(before)
+		expect(reportedFloor()).toBe(before)
 
 		rerender(probe('xl'))
 
@@ -70,6 +87,26 @@ describe('drawer grip floor (real browser)', () => {
 
 		expect(after).toBeGreaterThan(before)
 
-		expect(Number(handle.getAttribute('aria-valuemin'))).toBe(after)
+		expect(reportedFloor()).toBe(after)
+	})
+
+	it('follows chrome that grows from state inside the drawer', async () => {
+		renderUI(probe('md'))
+
+		await frames()
+
+		const before = floorShare()
+
+		await userEvent.click(
+			getSlot(document.body, 'drawer-footer').querySelector('button') as HTMLElement,
+		)
+
+		await frames()
+
+		const after = floorShare()
+
+		expect(after).toBeGreaterThan(before)
+
+		expect(reportedFloor()).toBe(after)
 	})
 })
