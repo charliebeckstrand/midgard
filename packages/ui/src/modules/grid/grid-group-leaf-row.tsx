@@ -177,9 +177,9 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
 			data-grid-col={dataCell ? col.id : undefined}
 			aria-colindex={props.ariaColIndex}
 			{...roving}
-			// The first cell carries the group's rail, so it runs unbroken down the
-			// group's leaf rows and joins the header's segment above: in the group's
-			// color when the row manager assigns one, else the neutral tint.
+			// The first cell carries the group's rail, so it runs down the group's
+			// leaf rows and joins the header's segment above: in the group's color when
+			// the row manager assigns one, else the neutral tint (`k.row.group.rail`).
 			className={cn(
 				cellRoving && dataCell && k.cell.rovable,
 				leading && k.row.group.rail[color ?? 'neutral'],
