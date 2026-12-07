@@ -1,9 +1,9 @@
 import { Polymorphic, type PolymorphicProps } from 'ui/primitives/polymorphic'
 import { Flex } from 'ui/structure/flex'
 
-// One component, two elements. With `href`, the action is the link that
-// `UIProvider` registers. Without it, the action is the `as` element. The UI
-// provider page (/providers/ui) shows how to register a link.
+// With `href`, the action is the link that `UIProvider` registers. Without
+// it, the action is the `as` element. The UI provider page (/providers/ui)
+// shows how to register a link.
 function Action({ children, ...props }: PolymorphicProps<'button'>) {
 	return (
 		<Polymorphic
