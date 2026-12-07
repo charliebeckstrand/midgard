@@ -1,10 +1,10 @@
 name: Security alerts
 
 # A `security-alerts` repository dispatch writes the open code scanning,
-# secret scanning, and Dependabot alerts to the log of the job. A Claude
-# session cannot read the alerts itself: the proxy of a cloud session sends
-# the token of the Claude GitHub app, which has no permission on alerts, and
-# it refuses each `secret-scanning` path. The session can send a dispatch and
+# secret scanning, and Dependabot alerts to the log of the job. A cloud Claude
+# session cannot read the alerts itself. Its proxy sends the token of the
+# Claude GitHub app, which has no permission on alerts. The proxy also refuses
+# each `secret-scanning` path. The session can send a dispatch and
 # read the log of a job. Send the dispatch with:
 #
 #   gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=security-alerts
@@ -37,15 +37,11 @@ jobs:
             exit 1
           fi
 
-          # Each open alert of one kind, one JSON object on each line.
+          # Each open alert of one kind, one JSON object on each line. A failed
+          # request stops the step, because the assignment of a failed command
+          # substitution fails under `bash -e`.
           alerts() {
-            page=1
-            while :; do
-              batch=$(gh api "repos/$REPO/$1/alerts?state=open&per_page=100&page=$page")
-              [ "$(jq length <<<"$batch")" -eq 0 ] && break
-              jq -c '.[]' <<<"$batch"
-              page=$((page + 1))
-            done
+            gh api --paginate "repos/$REPO/$1/alerts?state=open&per_page=100" --jq '.[]'
           }
 
           code=$(alerts code-scanning)
@@ -73,7 +69,7 @@ jobs:
           # stays out of the log.
           for n in $(jq -r '.number' <<<"$secret"); do
             jq -r --argjson n "$n" 'select(.number == $n) | "::group::secret scanning \(.number) \(.secret_type_display_name) validity=\(.validity // "unknown") created=\(.created_at)"' <<<"$secret"
-            gh api "repos/$REPO/secret-scanning/alerts/$n/locations?per_page=100" \
+            gh api --paginate "repos/$REPO/secret-scanning/alerts/$n/locations?per_page=100" \
               --jq '.[] | "\(.type) \(.details.path // .details.html_url // "") \(.details.start_line // "")"'
             echo "::endgroup::"
           done
