@@ -50,7 +50,7 @@ function matchTypeaheadCore(
 
 	// A key that folds to no text, such as a lone combining mark, adds nothing
 	// to the prefix, as the fold of each label drops it too. It still restarts
-	// the idle window, because the user is still typing.
+	// the idle window, because a key press is not idle time.
 	if (char === '') return null
 
 	state.query += char
