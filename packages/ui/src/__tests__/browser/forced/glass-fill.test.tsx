@@ -9,7 +9,7 @@ import { holdRootClass } from '../helpers/root-state'
  * the content behind the glass shows through it. A child that paints the
  * `--surface-fill` of the glass, as a sticky Grid cell does, paints `Canvas`
  * too. The fine half is
- * `browser/glass-reduced-transparency.test.tsx`, where the glass has no fill.
+ * `browser/glass-fill.test.tsx`, where the glass has no fill.
  */
 describe('glass under forced colors (real browser)', () => {
 	eachAuthorScheme(() => {
