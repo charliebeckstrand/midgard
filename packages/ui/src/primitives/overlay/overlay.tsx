@@ -354,14 +354,14 @@ export function Overlay({
 				{ checkForDefaultPrevented: false },
 			)}
 			// A press that ends off the backdrop sends the backdrop no click, so its flag must
-			// not stay for a later click.
-			onPointerUpCapture={composeEventHandlers(
-				props.onPointerUpCapture,
-				(event) => {
-					if (event.target !== backdropRef.current) pressedRef.current = false
-				},
-				{ checkForDefaultPrevented: false },
-			)}
+			// not stay for a later click. The handler calls the prop by hand: through
+			// `composeEventHandlers`, the render would pass a closure that reads a ref,
+			// and the React Compiler skips the component.
+			onPointerUpCapture={(event) => {
+				props.onPointerUpCapture?.(event)
+
+				if (event.target !== backdropRef.current) pressedRef.current = false
+			}}
 			onClickCapture={composeEventHandlers(props.onClickCapture, absorb.onClickCapture, {
 				checkForDefaultPrevented: false,
 			})}
