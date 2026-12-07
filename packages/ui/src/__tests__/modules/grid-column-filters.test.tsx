@@ -232,6 +232,21 @@ describe('Grid per-column filters', () => {
 		expect(readDensityStep(screen.getByRole('menuitem', { name: 'Edit filters' }))).toBe('xl')
 	})
 
+	it('keeps the focus where it is on a press of Cancel in the filter sheet', () => {
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
+
+		fireEvent.click(screen.getByRole('button', { name: /^Filter Name/ }))
+
+		const cancel = screen.getByRole('button', { name: 'Cancel' })
+
+		// A press starts with a pointer down, which ends the hold of the mouse events
+		// of the press that opened the overlay (`useOverlayAbsorb`).
+		fireEvent.pointerDown(cancel)
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.mouseDown(cancel)).toBe(false)
+	})
+
 	it('hides the remove control while a single rule remains, restoring it past one', () => {
 		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
 
