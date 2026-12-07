@@ -25,6 +25,7 @@ Read each part only at its step:
 The scripts are in [`scripts/`](scripts).
 Run each one from the root of the repository, with the path that this skill gives.
 Each one fails with a message that names the fix.
+`audit-scripts-boundary.test.ts` in `shared` runs the scripts on fixture data, so that no script leaks evidence to a blind judge or drops a claim from the record.
 
 ## 1. Terms
 

@@ -12,3 +12,6 @@ A regex manager in `renovate.json` moves both Dockerfile pins in the same branch
 No file of `ui` names an app or another package, or reads its source.
 When `ui` needs a resource, `ui` holds it.
 A check that holds a rule of `ui` on its consumers is outside `ui`.
+
+1.4 Renovate and pnpm take a new version only when it is `minimumReleaseAge` old, and the two ages are equal (`release-age-boundary.test.ts`).
+An update of `pdfjs-dist` keeps the map of the files that `PdfViewer` gives pdf.js equal to the package (`pdf-viewer-binary-data-boundary.test.ts`).

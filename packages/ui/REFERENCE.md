@@ -99,6 +99,7 @@ Each file that it reaches must have no directive, no hook call, and no ambient i
 Thus a transitive client pull fails the test, not only the `next build` of an app.
 `component-boundary.test.ts` holds the other side.
 Each `.tsx` file of the library that calls a hook carries `'use client'`, so that a server module that imports it first does not crash.
+The `require-client-directive-in-hooks` Biome plugin holds the directive at the top of each module under `hooks/`, except the barrels.
 
 Two cascades still cross the boundary through context, `locale` and `glass`.
 A format cannot move to CSS, so `locale` stays in context.
@@ -186,9 +187,9 @@ The root commands, such as the build of each package and `pnpm check`, are in th
 | The server of the docs build as one JavaScript file, for the image of `Dockerfile.docs` | `pnpm docs:build-server` |
 | Load time of the docs app | `pnpm docs:bench` |
 | Compare the computed style of two docs builds | `pnpm docs:parity` |
-| Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`attest`](../../.claude/skills/attest/SKILL.md) skill) | `pnpm docs:shoot` / `pnpm docs:compare` |
+| Screenshots of pages of the docs app, and a pixel compare of two sets, for the browser check of a UI change ([`attest`](../../.claude/skills/attest/SKILL.md) skill). `docs-port-boundary.test.ts` holds the port of `docs:shoot` equal to the port of `dev` and `docs:preview` | `pnpm docs:shoot` / `pnpm docs:compare` |
 | The font files and `src/fonts/fonts.css`, after a change to a source font in `fonts/` or to `scripts/fonts/build.ts`. `fonts-boundary.test.ts` fails when they do not agree | `pnpm fonts` |
-| The English catalogs of ui and of the docs app, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale | `pnpm intl` |
+| The English catalogs of ui and of the docs app, after a change to a message. `intl-catalog-boundary.test.ts` fails when the catalog of ui is stale, and `docs-intl-catalog-boundary.test.ts` when the catalog of the docs is stale | `pnpm intl` |
 | The comments of the source that break the sentence cap ([STE.md](../../STE.md) rule 6) | `pnpm ste:report` |
 
 To debug a page of the docs, open it with `?debug`.
@@ -202,11 +203,18 @@ They are Biome and Knip (the root tasks `lint` and `knip`), and the type check, 
 It runs a task when the branch changes a file in the `inputs` of that task or of a task that it depends on (`turbo --affected`).
 The `affectedUsingTaskInputs` flag of the root `turbo.json` sets this rule.
 The `inputs` of Biome and Knip are each file except the Markdown files, so a change to Markdown alone does not run them.
+Each Biome run of the gate gives `--error-on-warnings`, so a warning fails it as an error does (`biome-warning-gate-boundary.test.ts`).
 Turbo caches each task on the machine, with no remote cache, so a second run with no edit replays the results.
 Turbo runs at most two tasks at a time (`--concurrency=2`).
 Each Vitest task uses a worker for each core.
 Thus more test tasks at a time make each test slower, but not the gate faster.
 A task shows its logs only when it fails.
+
+The git hooks are in `lefthook.yml`.
+The pre-push hook runs `pnpm check`, and the commit-msg hook runs commitlint.
+The pre-commit hook corrects the format of each staged file with `biome check --write`, and `stage_fixed` stages the changes again (`pre-commit-format-boundary.test.ts`).
+A session in a project thread runs no hook of `.claude/settings.json`, so this hook formats its edits.
+It also stops a commit that adds a conflict marker, because Biome reads no Markdown.
 
 [`scripts/README.md`](scripts/README.md) gives the script files under `scripts/` and the rule that keeps them runnable.
 [`.github/workflows/README.md`](../../.github/workflows/README.md) gives each CI job, what a merge requires, and the behaviors of GitHub Actions that surprise.

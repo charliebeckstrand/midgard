@@ -20,6 +20,8 @@ A registry takes its props from a `<Unit><Thing>Registry` type in the `types.ts`
 A provider that serves one unit stays in the directory of that unit.
 `ui/providers/*` holds only the providers that many unrelated components read.
 A context and its value type take the name of the component that provides them, not of the module, as `GridHeadContextValue` does for `GridHead` (#3450).
+When a unit splits its state into more than one context, each context gets its own name in `createContext`, such as `MenuState` and `MenuPointer`.
+`context-name-boundary.test.ts` holds the rule.
 
 8.4 A binding takes a full word, as short as its meaning allows.
 The repository has one form for each common binding.

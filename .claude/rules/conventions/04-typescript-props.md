@@ -48,6 +48,8 @@ A feature prop follows these rules:
   A prop with a shorthand arm first changes the shorthand into its options object, such as `'bottom'` into `{ placement: 'bottom' }`.
   That check of the shorthand is the only check of the type that the component writes.
   A `TooltipProp` reads through `resolveTooltip`, because a `ReactElement` is an object too.
+  A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp`, and no sibling prop such as `tooltipPlacement`.
+  `tooltip-prop-boundary.test.ts` holds the rule.
 - The opposite spelling `Options | false` (on by default) becomes `boolean | Options` with `@defaultValue true`.
 
 `prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input.

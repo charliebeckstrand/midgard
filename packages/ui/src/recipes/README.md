@@ -70,6 +70,7 @@ These pin the contract:
 - `check-types`: the `recipes` barrel exports types alone, so under `verbatimModuleSyntax` a value import from it does not compile.
   `core/recipe` does not export `defineRecipe`, so a kata builds each recipe as a unit with `defineKata`.
 - `.biome/plugins/no-value-import-from-sibling-kata.grit`: a kata imports no value from a sibling kata.
+- `__tests__/boundary/grid-group-kata-boundary.test.ts`: each slot of the `grid-group` kata has a reader in the grid module, because a slot that no part reads styles nothing.
 
 ## 4. Key names
 
