@@ -26,8 +26,9 @@ export default function HitAreas({
 		<fieldset
 			aria-label="Label color"
 			className={cn(
-				// Each swatch is 16px, and the space between two swatches is 16px.
-				'flex touch-gap-x-4',
+				// Each swatch is 16px, and the space between two swatches is 28px, so
+				// the pitch is 44px, the coarse floor.
+				'flex touch-gap-x-7',
 				tile && '[--touch-target-tile-x:1]',
 				// A page cannot switch the pointer media query, so the demo sets
 				// the coarse floor on each hit area, as the coarse pointer does.
@@ -37,21 +38,28 @@ export default function HitAreas({
 			)}
 		>
 			{colors.map(({ value, label, className }) => (
-				<button
+				<label
 					key={value}
-					type="button"
-					aria-label={label}
-					aria-pressed={value === color}
-					onClick={() => setColor(value)}
 					className={cn(
-						'relative rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-500',
-						'aria-pressed:ring-2 aria-pressed:ring-zinc-950 aria-pressed:ring-offset-2 dark:aria-pressed:ring-white dark:aria-pressed:ring-offset-zinc-900',
+						'relative rounded-full outline-offset-2',
+						'has-checked:outline-2 has-checked:outline-zinc-950 dark:has-checked:outline-white',
+						'has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-blue-500',
 					)}
 				>
+					<input
+						type="radio"
+						name="label-color"
+						value={value}
+						aria-label={label}
+						checked={value === color}
+						onChange={() => setColor(value)}
+						className="sr-only"
+					/>
 					<TouchTarget>
-						<span className={cn('block size-4 rounded-full', className)} />
+						{/* Forced colors remove a background, so the dot keeps its hue. */}
+						<span className={cn('block size-4 rounded-full forced-color-adjust-none', className)} />
 					</TouchTarget>
-				</button>
+				</label>
 			))}
 		</fieldset>
 	)
