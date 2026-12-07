@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Label } from '../../../components/fieldset'
 import { Radio, RadioField, RadioGroup, type RadioGroupProps } from '../../../components/radio'
 import { renderUI } from '../../helpers'
+import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 
 /**
  * On a coarse pointer, two rows of radio fields have a wider gap
@@ -60,5 +61,37 @@ describe('the radio fields of a RadioGroup on a coarse pointer', () => {
 		const reach = -Number.parseFloat(getComputedStyle(label, '::after').top)
 
 		expect(reach * 2).toBe(rowGap)
+	})
+
+	it('keeps the hit areas of two columns apart when a label fills its column', () => {
+		const { container } = renderUI(
+			<div style={{ width: 240 }}>
+				<RadioGroup aria-label="Plan" columns={2}>
+					<RadioField>
+						<Radio name="plan" value="a" />
+						<Label>A plan with a long name that wraps</Label>
+					</RadioField>
+					<RadioField>
+						<Radio name="plan" value="b" />
+						<Label>Team</Label>
+					</RadioField>
+				</RadioGroup>
+			</div>,
+		)
+
+		expect(overlappingHitAreas(container)).toEqual([])
+
+		const [first, second] = Array.from(container.querySelectorAll('[data-slot="field"]'))
+
+		const box = second?.querySelector('[data-slot="control"]')?.getBoundingClientRect()
+
+		const end = first?.getBoundingClientRect()
+
+		if (!first || !box || !end) throw new Error('two fields')
+
+		// A press at the end of the first column, beside the second radio, goes to the first field.
+		const hit = document.elementFromPoint(end.right - 1, box.top + box.height / 2)
+
+		expect(hit?.closest('[data-slot="field"]')).toBe(first)
 	})
 })

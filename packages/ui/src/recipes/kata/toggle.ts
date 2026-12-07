@@ -80,6 +80,7 @@ export const k = defineKata({
 	//
 	// A RadioGroup with `columns` is a grid (`data-columns`). The grid then gives
 	// the gap between two rows, at the same steps, and a field has no top margin.
+	// The column gap of the grid is also the inline touch gap.
 	base: [
 		...group,
 		'touch-manipulation',
@@ -87,6 +88,7 @@ export const k = defineKata({
 		dan.space.fieldset.toggle,
 		dan.space.fieldset.toggleRows,
 		dan.gap.touch.toggle,
+		dan.gap.touch.columns,
 	],
 	slots: {
 		// The field row also dims the label of a disabled control.
