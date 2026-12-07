@@ -477,8 +477,8 @@ describe('sidebar layout in a size container (real browser)', () => {
 		expect(scroller.scrollHeight).toBeGreaterThan(3000)
 	})
 
-	// The panel and the aside scroll on their own, so each is the containing
-	// block of a positioned element in it, as the scroller is for the content.
+	// The panel and the aside scroll on their own. Each is the containing block
+	// of an absolute element in it that has no other positioned ancestor.
 	it.each(['sidebar', 'aside'] as const)(
 		'scrolls a positioned element of the %s in its own column, so the box does not scroll',
 		async (part) => {
