@@ -8,8 +8,8 @@ import type { DensityLevel } from '../../providers/density/context.ts'
 import ContentByStep from '../pages/providers/density/content-by-step.tsx'
 
 // The "Content by step" example reads the step in JS. Its DensityProvider
-// opens the density context on the server too, so the prerender already shows
-// the content of the level, and not the content of `md`.
+// opens the density context on the server too. Thus the prerender shows the
+// content of the level, and not the content of `md`.
 
 const cases: [DensityLevel, string, boolean][] = [
 	['loose', 'Total revenue', true],

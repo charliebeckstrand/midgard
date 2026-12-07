@@ -448,9 +448,9 @@ describe('density after backdrop', () => {
 // A component that reads the step as a JS value paints the `md` step on the
 // server and in the hydration render, so the markup is wrong at the first
 // paint. Only the files below may read it. Each uses the value only for work
-// after mount, for a context that a client descendant reads after mount, or
-// under a scope that the server renders, which gives the correct step at the
-// first paint.
+// after mount, or for a context that a client descendant reads after mount.
+// Or it reads the step under a scope that the server renders, so the first
+// paint has the correct step.
 //
 //   - The setup of GridData: the virtualizer estimate, the autosizer refit
 //     key, and the step of the overlays that the grid opens.
