@@ -291,15 +291,17 @@ let unitEnd = Number.POSITIVE_INFINITY
 let callCapped = false
 
 /**
- * The end of a unit that starts at `now`, in a call that started at `started`,
+ * The end of a unit that starts now, in a call that started at `started`,
  * and whether the limit of the call sets it. One read of the clock gives both,
  * so a unit that ends at its own limit is never taken as cut by the call.
  *
- * @param {number} now - The start of the unit, in ms.
  * @param {number} started - The start of the call, in ms.
+ * @param {() => number} clock - The clock to read.
  * @returns {{ end: number, capped: boolean }}
  */
-export function unitDeadline(now, started) {
+export function unitDeadline(started, clock = Date.now) {
+	const now = clock()
+
 	const end = Math.min(now + UNIT_LIMIT, started + CALL_LIMIT)
 
 	return { end, capped: end < now + UNIT_LIMIT }
@@ -759,7 +761,7 @@ function main() {
 
 			units++
 
-			const deadline = unitDeadline(Date.now(), started)
+			const deadline = unitDeadline(started)
 
 			unitEnd = deadline.end
 
