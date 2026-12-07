@@ -64,7 +64,7 @@ For a refactor, also compare the docs app with main.
 
 5.1 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
-Then write the `## Review` section yourself, and name the skip and its reason under `Not verified` ([`.claude/review.md`](../../review.md) §3.1).
+Then write the `## Review` section yourself in the form of [`.claude/review.md`](../../review.md) §3.1, and name the skip and its reason under `Not verified`.
 Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
 The skill writes the `## Review` section of the description ([`.claude/review.md`](../../review.md) §3).
 
@@ -75,7 +75,8 @@ The skill writes the `## Review` section of the description ([`.claude/review.md
 6.1 Open the pull request as a draft.
 It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.
 
-6.2 Name each adjacent issue (CLAUDE.md §1.2) and each check that you did not do, outside the `## Review` section.
+6.2 Name each adjacent issue (CLAUDE.md §1.2) outside the `## Review` section.
+Name each check that you did not do under `Not verified` in the `## Review` section ([`.claude/review.md`](../../review.md) §3.1), and not again in another section.
 
 6.3 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
 An example is a diagram of the exports before and after a change, in a `## Migration` section.
