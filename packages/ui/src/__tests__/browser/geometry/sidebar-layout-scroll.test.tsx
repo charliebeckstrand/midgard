@@ -386,10 +386,13 @@ describe('sidebar layout in a size container (real browser)', () => {
 	beforeAll(() => page.viewport(1100, 800))
 
 	/** A box that scrolls, as a demo frame does, around the layout. */
-	function renderInBox(children: ReactNode) {
+	function renderInBox(
+		children: ReactNode,
+		{ sidebar = <nav>Links</nav>, aside }: { sidebar?: ReactNode; aside?: ReactNode } = {},
+	) {
 		const { container } = renderUI(
 			<div className="@container-size h-[400px] overflow-auto">
-				<SidebarLayout stickyHeader sidebar={<nav>Links</nav>} header="Title">
+				<SidebarLayout stickyHeader sidebar={sidebar} aside={aside} header="Title">
 					{children}
 				</SidebarLayout>
 			</div>,
@@ -404,7 +407,7 @@ describe('sidebar layout in a size container (real browser)', () => {
 			layout: present(box.firstElementChild, 'layout'),
 			header,
 			scroller: present(header.parentElement?.parentElement, 'scroller'),
-			panel: present(screen.getByText('Links').parentElement, 'desktop panel'),
+			panel: present(screen.getAllByText('Links')[0]?.parentElement, 'desktop panel'),
 		}
 	}
 
@@ -454,4 +457,54 @@ describe('sidebar layout in a size container (real browser)', () => {
 
 		expect(header.getBoundingClientRect().top).toBeNear(top, HALF_PIXEL)
 	})
+
+	it('scrolls a positioned element of the content in its scroller, so the box does not scroll', async () => {
+		// An `sr-only` text is `position: absolute`, and here it has no positioned
+		// ancestor in the content. Below the fold, it must not make the box taller.
+		const { box, scroller } = renderInBox(
+			<>
+				<div className="h-[3000px]">Content</div>
+				<span className="sr-only">Hidden</span>
+			</>,
+		)
+
+		await frames()
+
+		expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight)
+
+		expect(scroller).toContainElement(screen.getByText('Hidden'))
+
+		expect(scroller.scrollHeight).toBeGreaterThan(3000)
+	})
+
+	// The panel and the aside scroll on their own. Each is the containing block
+	// of an absolute element in it that has no other positioned ancestor.
+	it.each(['sidebar', 'aside'] as const)(
+		'scrolls a positioned element of the %s in its own column, so the box does not scroll',
+		async (part) => {
+			const tall = (
+				<div>
+					<div className="h-[3000px]">Links</div>
+					<span className="sr-only">Hidden</span>
+				</div>
+			)
+
+			const { box } = renderInBox('Short', { [part]: tall })
+
+			await frames()
+
+			const hidden = screen.getByText('Hidden')
+
+			// The nearest ancestor of the text that scrolls is its column.
+			let column = present(hidden.parentElement, 'column')
+
+			while (getComputedStyle(column).overflowY !== 'auto') {
+				column = present(column.parentElement, 'column')
+			}
+
+			expect(box.scrollHeight).toBeLessThanOrEqual(box.clientHeight)
+
+			expect(hidden.offsetParent).toBe(column)
+		},
+	)
 })
