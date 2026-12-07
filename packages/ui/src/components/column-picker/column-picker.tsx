@@ -44,6 +44,9 @@ const EMPTY_PATH: readonly string[] = []
  * The open row of each column holds a `Mark`, which travels to the next row
  * that opens in that column.
  *
+ * Search: a search that hides the open row of its column closes that row and
+ * the columns after it. The selection does not change.
+ *
  * When the picker itself is narrower than `minColumnWidth` per level, one
  * column shows at a time: a row that opens moves the view to the next column, and a back
  * button returns. A click on the open row opens it again.
@@ -172,7 +175,7 @@ export function ColumnPicker<T>({
 		setFocusLevel(focusNext || !wide ? level + 1 : null)
 	}
 
-	// Wide: a second click on the open row closes it and the columns after it.
+	// A second click on the open row (wide), or a search that hides it (both layouts), closes it and the columns after it.
 	const close = (level: number) => {
 		setPath((prev = EMPTY_PATH) => prev.slice(0, level))
 
@@ -218,7 +221,7 @@ export function ColumnPicker<T>({
 				nextListId={nextOnScreen ? `${id}-c${level + 1}-list` : undefined}
 				shared={shared}
 				onView={view}
-				onClose={wide ? close : undefined}
+				onClose={close}
 				onBack={!wide && level > 0 ? () => back(level) : undefined}
 				backLabel={previous?.label}
 				onFocusPrevious={level > 0 ? () => back(level) : undefined}
