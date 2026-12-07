@@ -28,6 +28,8 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 	graph: ['/modules/chart'],
 	'drag and drop': ['/modules/kanban'],
 	'active indicator': ['/primitives/mark'],
+	'hit area': ['/primitives/touch-target'],
+	'tap target': ['/primitives/touch-target'],
 	'keep alive': ['/primitives/mount-hold'],
 	'rich text': ['/modules/wysiwyg'],
 	editor: ['/modules/wysiwyg'],
