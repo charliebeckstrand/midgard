@@ -43,12 +43,20 @@ async function pressInExit(input: () => Promise<unknown>) {
 }
 
 /** An app Confirm: the handler runs the action and closes the dialog. */
-function DeleteApp({ onDelete }: { onDelete: () => void }) {
+function DeleteApp({ onDelete, onOpen }: { onDelete: () => void; onOpen?: () => void }) {
 	const [open, setOpen] = useState(false)
 
 	return (
 		<>
-			<Button onClick={() => setOpen(true)}>Delete</Button>
+			<Button
+				onClick={() => {
+					onOpen?.()
+
+					setOpen(true)
+				}}
+			>
+				Delete
+			</Button>
 			<Confirm
 				open={open}
 				onOpenChange={setOpen}
@@ -166,6 +174,33 @@ describe('Overlay exit guard (real Motion)', () => {
 		await gone()
 
 		expect(onDelete).toHaveBeenCalledOnce()
+	})
+
+	// The focus goes back to the trigger at the close, and the trigger takes no
+	// activation key until the exit completes.
+	it.for([
+		{ keys: '{Enter}{Enter}', name: 'Enter' },
+		{ keys: '[Space][Space]', name: 'Space' },
+	])('does not press the trigger for two quick $name presses', async ({ keys }) => {
+		const onDelete = vi.fn()
+
+		const onOpen = vi.fn()
+
+		renderUI(<DeleteApp onDelete={onDelete} onOpen={onOpen} />)
+
+		const confirm = await openConfirm()
+
+		confirm.focus()
+
+		await pressInExit(() => userEvent.keyboard(keys))
+
+		await gone()
+
+		expect(onDelete).toHaveBeenCalledOnce()
+
+		expect(onOpen).toHaveBeenCalledOnce()
+
+		expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
 	})
 
 	it('runs onAction once for a double click on a palette item', async () => {

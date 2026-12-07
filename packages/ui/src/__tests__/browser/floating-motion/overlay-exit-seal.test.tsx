@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Confirm } from '../../../components/confirm'
@@ -10,8 +10,10 @@ import { fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
  * A modal overlay seals the page only while it is open. A closed overlay stays
  * on screen for its exit, and it is `inert` for that time. If the page stays
  * `aria-hidden` too, assistive technology finds no content until the exit
- * completes. The focus goes to `<body>` at the close and back to the trigger
- * at unmount, so a fast second Enter does not press the trigger.
+ * completes. The focus goes back to the trigger at the close, not at unmount,
+ * so it never stays on `<body>` for the exit (WCAG 2.4.3). The trigger takes no
+ * Enter and no Space until the exit completes, so a fast second Enter does not
+ * press the trigger.
  *
  * The real engine and real Motion are necessary. The mocked engine has no
  * focus manager, so nothing marks the page. The instant Motion mock removes
@@ -93,7 +95,7 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 
 		expect(sealed(trigger())).toBe(false)
 
-		expect(document.activeElement).toBe(document.body)
+		expect(trigger()).toHaveFocus()
 
 		await gone()
 
@@ -123,6 +125,39 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 		rerender(overlay(true))
 
 		await waitFor(() => expect(sealed(page)).toBe(true))
+	})
+
+	it('gives the focus back during the exit of a close by Escape', async () => {
+		renderUI(<App />)
+
+		trigger().focus()
+
+		await userEvent.keyboard('{Enter}')
+
+		await waitFor(() => expect(sealed(trigger())).toBe(true))
+
+		// Each element that takes the focus from the close to the unmount.
+		const focused: Element[] = []
+
+		const onFocusIn = (event: FocusEvent) => focused.push(event.target as Element)
+
+		document.addEventListener('focusin', onFocusIn)
+
+		onTestFinished(() => document.removeEventListener('focusin', onFocusIn))
+
+		await userEvent.keyboard('{Escape}')
+
+		expect(root()).not.toBeNull()
+
+		expect(trigger()).toHaveFocus()
+
+		expect(trigger().matches(':focus-visible')).toBe(true)
+
+		await gone()
+
+		expect(trigger()).toHaveFocus()
+
+		expect(focused).toEqual([trigger()])
 	})
 
 	it('does not open the Confirm again for two quick Enter presses on the confirm button', async () => {
