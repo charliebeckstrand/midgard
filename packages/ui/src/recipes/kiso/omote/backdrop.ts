@@ -8,24 +8,20 @@
  * variant, for the paint before hydration while the reader chose glass
  * surfaces (see `panel.ts`).
  *
+ * A scrim stays translucent when the reader asks for less transparency
+ * (`prefers-reduced-transparency`). It holds no text, and the panel over it is
+ * opaque, so its alpha costs no legibility. A non-modal Sheet or Drawer keeps
+ * the page interactive under its scrim, so an opaque scrim would hide the
+ * content that the reader can still press.
+ *
  * Layer: kiso · Concern: backdrop fill
  */
 
 import { mode } from '../../../core/recipe'
 
-/**
- * The opaque scrim for a reader who asks for less transparency
- * (`prefers-reduced-transparency`): the color of the scrim, with no alpha. It
- * covers the page and the blur.
- */
-const opaque = mode(
-	'[@media(prefers-reduced-transparency:reduce)]:bg-white',
-	'dark:[@media(prefers-reduced-transparency:reduce)]:bg-zinc-950',
-)
-
 const fill = {
-	md: [...mode('bg-white/50', 'dark:bg-zinc-950/50'), ...opaque],
-	lg: [...mode('bg-white/75', 'dark:bg-zinc-950/75'), ...opaque],
+	md: mode('bg-white/50', 'dark:bg-zinc-950/50'),
+	lg: mode('bg-white/75', 'dark:bg-zinc-950/75'),
 } as const
 
 const base = [fill.md, 'backdrop-blur-sm']
