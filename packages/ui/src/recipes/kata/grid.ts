@@ -98,9 +98,7 @@ const pinnedRule = [
  * The layer of a group rail: a 2px full-height `::before` at the inline start of
  * the cell. The rail is not a cell border, so the cell rules of an `outline`
  * table do not hide it. Each rule paints its own edge, and the rail paints
- * inside the start rule. The layer also covers the bottom rule of the cell
- * (`--table-rule`, from `kata/table`), so the rails of the rows in a group join
- * as one bar. The side is logical, so a right-to-left grid draws the rail on
+ * inside the start rule. The side is logical, so a right-to-left grid draws the rail on
  * the right. The rail takes no room, so the content of a rail cell aligns with
  * the content of the other rows. Forced colors remove the fill, so the rail
  * paints the `shape` of `sen.forced` on the `::before`.
@@ -110,8 +108,7 @@ const pinnedRule = [
  */
 const railLayer = [
 	'relative',
-	"before:pointer-events-none before:absolute before:start-0 before:top-0 before:w-0.5 before:content-['']",
-	'before:-bottom-(--table-rule,0px)',
+	"before:pointer-events-none before:absolute before:start-0 before:inset-y-0 before:w-0.5 before:content-['']",
 	'forced-colors:before:bg-[CanvasText]',
 ]
 
@@ -120,21 +117,26 @@ const railLayer = [
  * shade, which reads over both light and dark surfaces. That shade matches the
  * underline of a column group (`rule.color` in `kata/grid-group`). Full
  * literals for Tailwind's scanner.
+ *
+ * The solid fill also covers the bottom rule of the cell (`--table-rule`, from
+ * `kata/table`), so the rails of the rows in a group join as one bar.
  */
 const railColor: Record<PaletteColor, string[]> = {
-	zinc: [...railLayer, 'before:bg-zinc-600'],
-	red: [...railLayer, 'before:bg-red-600'],
-	amber: [...railLayer, 'before:bg-amber-600'],
-	green: [...railLayer, 'before:bg-green-600'],
-	blue: [...railLayer, 'before:bg-blue-600'],
-	rose: [...railLayer, 'before:bg-rose-600'],
-	violet: [...railLayer, 'before:bg-violet-600'],
-	sky: [...railLayer, 'before:bg-sky-600'],
+	zinc: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-zinc-600'],
+	red: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-red-600'],
+	amber: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-amber-600'],
+	green: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-green-600'],
+	blue: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-blue-600'],
+	rose: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-rose-600'],
+	violet: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-violet-600'],
+	sky: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-sky-600'],
 }
 
 /**
  * The rail of a group that has no color: the same layer in a translucent gray,
- * the row analog of the neutral underline of a column group.
+ * the row analog of the neutral underline of a column group. The gray is
+ * translucent, so the layer stops at the bottom rule of the cell. If it
+ * covered the rule, the two alphas would add to a darker tick.
  */
 const railNeutral = [...railLayer, ...mode('before:bg-zinc-950/5', 'dark:before:bg-white/10')]
 
