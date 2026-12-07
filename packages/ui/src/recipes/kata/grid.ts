@@ -518,7 +518,8 @@ export const k = {
 		// Keeps the grip, title, and any sort control on one baseline. A block-level
 		// flex (not inline) fills the header width so the title between the grip and
 		// the filter button can shrink to an ellipsis instead of overrunning the cell.
-		// The gap caps the hit areas of the header buttons, as in `filter.slot`.
+		// On a fine pointer, the gap caps the hit areas of the header buttons, as in
+		// `filter.slot`. On a coarse pointer, `headerRow` sets the gap and the cap.
 		layout: [flex.row, 'min-w-0', dan.gap.scale.xs, dan.gap.touch.x.xs, ...headerRow],
 		// The grabbing cursor follows the live drag (`data-[dragging]`), not the
 		// pointer's `:active` state: a right-click presses the grip `<button>` into
@@ -757,7 +758,8 @@ export const k = {
 	filter: {
 		// Header row: title on the left, filter button across from it on the right.
 		// In a narrow column the group-by and filter buttons close to the gap, so
-		// the gap also caps their hit areas (`TouchTarget`).
+		// on a fine pointer the gap also caps their hit areas (`TouchTarget`). On a
+		// coarse pointer, `headerRow` sets the gap and the cap.
 		slot: [flex.row, 'justify-between', dan.gap.scale.xs, dan.gap.touch.x.xs, ...headerRow],
 		// The filter icon button in a column header.
 		button: headerButton,
