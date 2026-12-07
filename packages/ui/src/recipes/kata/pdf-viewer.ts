@@ -464,7 +464,7 @@ export const k = defineKata({
 								// The title and the detail, read as one alert.
 								message: [flex.col, 'items-center', dan.gap.scale.xs, 'max-w-80'],
 								title: [size.md, 'font-medium', text.default],
-								detail: [size.sm, text.muted],
+								detail: [size.sm, text.muted, iro.on.glass],
 								actions: [flex.row, 'flex-wrap justify-center', dan.gap.scale.sm],
 							},
 						},

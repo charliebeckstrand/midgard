@@ -3,6 +3,7 @@
 import type { FloatingRootContext } from '@floating-ui/react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import {
 	FloatingSurface,
@@ -93,6 +94,9 @@ export function ColorPickerContent({
 			<m.div
 				{...k.content.motion}
 				data-slot="color-picker-content"
+				// Half the glass marker; the `group/glass` class of `k.content.glass` is
+				// the other half. See `onGlass` in `recipes/kiso/iro/ramp.ts`.
+				data-glass={dataAttr(glass)}
 				className={cn(k.content.base, glass && k.content.glass)}
 			>
 				<Box

@@ -206,7 +206,7 @@ export const k = defineKata({
 		// visual change, not a cleanup: it needs a width and a design call.
 		head: [text.muted],
 		// Above the table and aligned to the start, with the muted color of the head.
-		caption: ['caption-top text-start pb-2', size.sm, text.muted],
+		caption: ['caption-top text-start pb-2', size.sm, text.muted, iro.on.glass],
 		// A browser centers a `<th>` through its own stylesheet, and the `text-start` of
 		// the table does not reach it. So the header states its alignment, as a cell does.
 		header: ['text-start', 'font-bold', text.muted, padding],

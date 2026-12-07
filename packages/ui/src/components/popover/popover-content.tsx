@@ -146,6 +146,9 @@ export function PopoverContent({
 				aria-label={ariaLabel}
 				aria-labelledby={ariaLabelledby}
 				data-open={dataAttr(open)}
+				// Half the glass marker; the `group/glass` class of the glass content is
+				// the other half. See `onGlass` in `recipes/kiso/iro/ramp.ts`.
+				data-glass={dataAttr(glass)}
 				className={slots.content}
 			>
 				<Box

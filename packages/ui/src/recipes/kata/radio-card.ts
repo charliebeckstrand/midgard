@@ -68,7 +68,7 @@ export const k = {
 	 * The muted rung of a wash, because the checked card has a wash. The muted
 	 * rung of the page misses the text floor on it.
 	 */
-	description: [size.sm, ...on.wash.muted],
+	description: [size.sm, ...on.wash.muted, ...on.glass],
 	variant,
 	/**
 	 * The classes of a RadioGroup for its cards: the named group that the

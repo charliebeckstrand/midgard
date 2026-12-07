@@ -234,7 +234,7 @@ export const k = defineKata(
 			label: 'min-w-0 truncate',
 			// `on.wash.muted`, not `muted`: the `solid` variant grounds a row on the
 			// wash, which `muted` is not legal over. See `iro/ramp.ts`.
-			description: ['min-w-0 truncate', size.sm, on.wash.muted],
+			description: ['min-w-0 truncate', size.sm, on.wash.muted, on.glass],
 		},
 		defaults: {
 			variant: 'separated',

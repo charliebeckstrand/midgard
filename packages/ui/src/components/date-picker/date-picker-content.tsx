@@ -10,6 +10,7 @@ import {
 	useRef,
 } from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import {
 	FloatingSurface,
@@ -273,6 +274,9 @@ export function DatePickerContent({
 			<m.div
 				{...k.content.motion}
 				data-slot="datepicker-content"
+				// Half the glass marker; the `group/glass` class of `k.content.glass` is
+				// the other half. See `onGlass` in `recipes/kiso/iro/ramp.ts`.
+				data-glass={dataAttr(glass)}
 				className={cn(k.content.base, glass && k.content.glass)}
 				onMouseDown={handleMouseDown}
 			>

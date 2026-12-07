@@ -2,6 +2,7 @@
 
 import { type ComponentProps, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useFocusReachable } from '../../primitives/focus/use-focus-reachable'
@@ -119,6 +120,9 @@ export function TooltipBody({
 
 					reportFocus?.(false)
 				}}
+				// Half the glass marker; the `group/glass` class of the glass surface is
+				// the other half. See `onGlass` in `recipes/kiso/iro/ramp.ts`.
+				data-glass={dataAttr(glass)}
 				className={cn(k({ surface: glass ? 'glass' : 'flat' }).base, className)}
 			>
 				{children}

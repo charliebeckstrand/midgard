@@ -93,7 +93,7 @@ export const k = defineKata(
 				base: ['shrink-0', dan.space.menu.item.x, 'pb-1 pt-2'],
 				slots: {
 					title: [dan.text.body, 'font-semibold', text.default],
-					description: [size.xs, text.muted],
+					description: [size.xs, text.muted, iro.on.glass],
 				},
 			},
 			section: 'first:pt-0 last:pb-0',

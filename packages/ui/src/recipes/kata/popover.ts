@@ -43,10 +43,14 @@ export const k = defineKata(
 		slots: {
 			trigger: 'inline-flex',
 			portal: [sou.float, focus.ring],
-			/** The body text inside the panel. The glass content draws no fill of its own. */
+			/**
+			 * The body text inside the panel. The glass content draws no fill of its
+			 * own. Its `group/glass` class and the `data-glass` of `PopoverContent`
+			 * are the glass marker, as on the panel.
+			 */
 			content: {
 				base: ['text-pretty', iro.text.default],
-				surface: { flat: '', glass: omote.glass },
+				surface: { flat: '', glass: ['group/glass', omote.glass] },
 			},
 			/** The box inside the content, padded at each density step: the `lg` stop of the padding scale. */
 			body: dan.space.popover,
