@@ -4,6 +4,7 @@ import { configureAxe } from 'jest-axe'
 import { type ComponentType, useEffect } from 'react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { Heading } from 'ui/heading'
+import { SidebarLayout } from 'ui/layouts'
 import type { LinkProps } from 'ui/primitives/link'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
@@ -348,9 +349,10 @@ function loadPage(page: Page, from: Modules): Promise<Loaded> {
 
 /**
  * Renders a page at its path in `locale`, with a child route for each tab, as
- * the routes of the docs app give it. The providers are the providers of the
- * shell of the docs app, and the `h1` of the page is the heading of the header
- * of the shell. The heading shows the name of a component, which is code.
+ * the routes of the docs app give it. The providers and the `SidebarLayout`
+ * are those of the shell of the docs app, and the `h1` of the page is the
+ * heading of the header of the shell. The heading shows the name of a
+ * component, which is code.
  *
  * The render is synchronous, so the first visit of the page goes into `act`
  * before an update of the page that waits for a microtask. `at` holds the path
@@ -369,9 +371,10 @@ function renderPage(
 				<UIProvider link={RouterLink}>
 					<AppearanceProvider>
 						<VisitedPaths visited={visited} at={at} />
-						<Heading translate="no">{page.name}</Heading>
-						<Sidebar />
-						<main>
+						<SidebarLayout
+							sidebar={<Sidebar />}
+							header={<Heading translate="no">{page.name}</Heading>}
+						>
 							<Routes>
 								<Route path={page.path} element={<Page />}>
 									{tabs.map(([tab, Tab]) => (
@@ -379,7 +382,7 @@ function renderPage(
 									))}
 								</Route>
 							</Routes>
-						</main>
+						</SidebarLayout>
 					</AppearanceProvider>
 				</UIProvider>
 			</LocaleProvider>
