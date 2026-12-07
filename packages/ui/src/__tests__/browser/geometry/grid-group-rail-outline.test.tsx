@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Grid, type GridColumn } from '../../../modules/grid'
 import { present, renderUI } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * The group rail of an outlined grid. The rail is a layer and not a cell
@@ -74,7 +75,7 @@ describe('grid group rail in an outlined grid (real browser)', () => {
 				expect(rail.left).toBe('0px')
 
 				// The layer reaches the bottom edge of the cell, over the bottom rule.
-				expect(bottom).toBeCloseTo(box.bottom, 1)
+				expect(bottom).toBeNear(box.bottom, PIXEL)
 
 				expect(top).toBeGreaterThanOrEqual(box.top)
 			}
