@@ -48,4 +48,17 @@ describe('returnFocus', () => {
 
 		expect(sibling).toHaveFocus()
 	})
+
+	// The body is the target when no element had the focus as the surface
+	// opened. A call to `focus()` on the body seems to take, so the walk must
+	// not stop there.
+	it('gives the focus to the first tab stop of the page when the target is the body', () => {
+		const first = document.body.appendChild(document.createElement('button'))
+
+		document.body.appendChild(document.createElement('button'))
+
+		returnFocus(document.body, returnPath(document.body))
+
+		expect(first).toHaveFocus()
+	})
 })

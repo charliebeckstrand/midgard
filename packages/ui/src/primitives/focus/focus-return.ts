@@ -33,7 +33,12 @@ export function returnPath(element: Element | null): Element[] {
  */
 function* candidates(target: Element | null, path: readonly Element[]): Generator<HTMLElement> {
 	if (target instanceof HTMLElement && target.isConnected) {
-		yield target
+		// The target is the body when no element had the focus as the surface
+		// opened, such as a surface that is open in the server render. The body
+		// cannot get the focus, but a call to `focus()` on it seems to take,
+		// because the focus is on the body already. Thus the first tab stop of
+		// the page gets the focus.
+		if (target !== target.ownerDocument.body) yield target
 
 		yield* getTabbableElements(target)
 	}
