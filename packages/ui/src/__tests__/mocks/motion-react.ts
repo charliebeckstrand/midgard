@@ -332,17 +332,6 @@ function MotionConfig({
 	return createElement(MotionConfigContext, { value: { ...parent, ...config } }, children)
 }
 
-// One stable spy, as the real hook's `animate` is stable. A `vi.fn()` made in
-// the hook was a new spy on every render, and each one stays in Vitest's
-// worker-wide mock registry, which `clearMocks` walks before every test. Like
-// the real `animate`, it gives a control, so a caller can set its `speed`, and
-// a suite reads that control from `mock.results`.
-export const animateNothing = vi.fn(() => ({ speed: 1, stop: noop }))
-
-function useAnimate(): [{ current: null }, (...args: unknown[]) => { speed: number }] {
-	return [{ current: null }, animateNothing]
-}
-
 // The real motion values, so a value an animation drives reaches what reads it,
 // as the Odometer readout does. They need no animation runtime: a `set` notifies
 // the subscribers at once, and a `useTransform` output follows on the next frame.
@@ -405,7 +394,6 @@ export default {
 	domMax,
 	MotionConfig,
 	MotionConfigContext,
-	useAnimate,
 	useComposedRefs,
 	useInView,
 	useMotionValue,

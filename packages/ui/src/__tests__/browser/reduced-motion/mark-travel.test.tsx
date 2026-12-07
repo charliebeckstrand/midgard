@@ -326,8 +326,9 @@ describe('Mark under reduced motion (real browser)', () => {
 
 		const current = screen.getByRole('radio', { name: 'Overview' })
 
+		// The travel writes the transform of the mark, and a press dip writes its scale.
 		const frames = await sampleWindow(
-			() => readFade().mark?.style.transform ?? '',
+			() => `${readFade().mark?.style.transform ?? ''}${readFade().mark?.style.scale ?? ''}`,
 			() => userEvent.click(current),
 		)
 
