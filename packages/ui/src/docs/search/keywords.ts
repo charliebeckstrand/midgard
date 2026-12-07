@@ -30,6 +30,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 	'active indicator': ['/primitives/mark'],
 	'rich text': ['/modules/wysiwyg'],
 	editor: ['/modules/wysiwyg'],
+	'router link': ['/providers/ui', '/primitives/polymorphic'],
 	'dark mode': ['/providers/appearance'],
 	theme: ['/providers/appearance'],
 	rtl: ['/providers/locale'],
