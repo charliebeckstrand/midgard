@@ -48,7 +48,12 @@ export default function MountPolicy({ mount }: { mount: Mount }) {
 	return (
 		<Stack gap="lg">
 			<Text tone="muted">Type in the field, and then select another step.</Text>
-			<Segment value={step} onValueChange={(value) => setStep(value ?? 'shipping')}>
+			{/* Each pick shows another panel, so an arrow key moves only the focus. */}
+			<Segment
+				activation="manual"
+				value={step}
+				onValueChange={(value) => setStep(value ?? 'shipping')}
+			>
 				<SegmentControl aria-label="Checkout step">
 					{steps.map(({ value, label }) => (
 						<SegmentItem key={value} value={value}>
