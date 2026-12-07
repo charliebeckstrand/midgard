@@ -201,26 +201,38 @@ describe('RouterLink prefetch', () => {
 		render(<Stub initialEntries={['/button']} />)
 	}
 
-	/** The count of the module preloads in the document. */
+	/**
+	 * The count of the module preloads of the link in the document. The stub
+	 * gives each route the module `build/stub-path-to-module.js`. The count
+	 * ignores the resource hints that other files of the worker leave in the
+	 * head. React keeps each hint of `preload` and `preloadModule` for the life of
+	 * the page. The patch of React Router adds the preloads of a navigation.
+	 */
 	function preloads(): number {
-		return document.querySelectorAll('link[rel="modulepreload"]').length
+		return document.querySelectorAll(
+			'link[rel="modulepreload"][href="build/stub-path-to-module.js"]',
+		).length
 	}
 
-	it('loads the code of a page 100 ms after a hover', async ({ clock }) => {
+	it('loads the code of a page 100 ms after a hover, and removes the preload when the hover ends', async ({
+		clock,
+	}) => {
 		renderStub()
 
-		// The count starts from the preloads already in the head. A test file that
-		// runs before this one in the same worker can leave one there: a server
-		// render under the client React DOM writes its module preloads to the
-		// document.
-		const before = preloads()
+		const link = screen.getByRole('link', { name: 'Menu' })
 
-		fireEvent.mouseEnter(screen.getByRole('link', { name: 'Menu' }))
+		fireEvent.mouseEnter(link)
 
-		expect(preloads()).toBe(before)
+		await clock.advance(99)
 
-		await clock.advance(100)
+		expect(preloads()).toBe(0)
 
-		expect(preloads()).toBe(before + 1)
+		await clock.advance(1)
+
+		expect(preloads()).toBe(1)
+
+		fireEvent.mouseLeave(link)
+
+		expect(preloads()).toBe(0)
 	})
 })
