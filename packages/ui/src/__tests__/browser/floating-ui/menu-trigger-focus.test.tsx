@@ -365,6 +365,65 @@ describe('MenuTrigger key open (real floating engine)', () => {
 })
 
 /**
+ * A dropdown that mounts open has no event that opened it. A consumer that
+ * mounts it after a press tells the input with `defaultOpen`: `'key'` opens it
+ * on its first row, and `true` opens it with the focus on the panel.
+ */
+describe('Menu defaultOpen focus (real floating engine)', () => {
+	function startOpen(defaultOpen: true | 'key') {
+		renderUI(
+			<Menu placement="bottom-start" defaultOpen={defaultOpen}>
+				<MenuTrigger>
+					<Button>Open</Button>
+				</MenuTrigger>
+				<MenuContent>
+					<MenuItem disabled>Archive</MenuItem>
+					<MenuItem>Edit</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+	}
+
+	it("opens on the first row with defaultOpen 'key'", async () => {
+		startOpen('key')
+
+		const edit = await screen.findByRole('menuitem', { name: 'Edit' })
+
+		await waitFor(() => expect(edit).toHaveFocus())
+	})
+
+	it('opens with the focus on the panel with defaultOpen true', async () => {
+		startOpen(true)
+
+		const menu = await screen.findByRole('menu')
+
+		await frames()
+
+		expect(menu).toHaveFocus()
+	})
+
+	// The value tells the input of the first open only. A later click is a
+	// pointer open.
+	it("opens with the focus on the panel on a click after a defaultOpen 'key' open", async () => {
+		startOpen('key')
+
+		await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus())
+
+		await userEvent.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+
+		await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+		const menu = await screen.findByRole('menu')
+
+		await frames()
+
+		expect(menu).toHaveFocus()
+	})
+})
+
+/**
  * On a phone the dropdown opens as a sheet, and the rows rove by real focus. A
  * key opens the sheet with the focus on the first row. A tap opens it with the
  * focus on the panel, so no row shows focus.

@@ -25,9 +25,13 @@ export type MenuProps = {
 	 * Initial open state when uncontrolled. With no `placement`, a `true` value
 	 * also selects the static inline mode. The panel then renders in place, traps
 	 * no focus, and never closes. With a `placement`, the dropdown starts open.
+	 * The menu cannot see an event that came before its mount. Thus `true` opens
+	 * the dropdown as a pointer press does, with the focus on the panel. Use
+	 * `'key'` when a key press caused the mount. The dropdown then opens as a
+	 * key press opens it, with the focus on its first row.
 	 * @defaultValue false
 	 */
-	defaultOpen?: boolean
+	defaultOpen?: boolean | 'key'
 	/** Fires when the open state changes, in any of the three modes. */
 	onOpenChange?: (open: boolean) => void
 	/**

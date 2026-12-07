@@ -24,6 +24,7 @@ import { cn, createContext, announce } from 'ui/core'
 | `RasterImageType` *(type)* | The bitmap formats of a raster: `'image/png' \| 'image/jpeg'`. |
 | `readCookie` | The value of a cookie by name, or `undefined`, from the page or from a `Cookie` header. |
 | `foldText` | The text with no accents and in lower case, the form that a search compares. |
+| `isVirtualClick` | Whether a click comes from a key or a screen reader, not a pointer: the rule that opens a menu on its first row. |
 | `toIsoDay` | The ISO date (`YYYY-MM-DD`) of the local day of a `Date`: the day key that the calendar gives a cell. |
 | `fromIsoDay` | The local midnight of the day of an ISO date, the inverse of `toIsoDay`. |
 | `writeCookie` | Writes a cookie for each path of the site. Browser only. |

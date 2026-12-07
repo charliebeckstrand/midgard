@@ -1,7 +1,6 @@
 'use client'
 
 import { CircleUserRound, Luggage, MapPinned, Plus } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 import { SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
@@ -15,10 +14,10 @@ function counted(label: string, count: number | undefined, format: FormatNumber)
 	return count === undefined ? label : `${label} (${format(count)})`
 }
 
-/** Props for {@link UserMenuPanel}: the menu, and where the focus goes when it opens. */
+/** Props for {@link UserMenuPanel}: the menu, and the input that opened it. */
 export type UserMenuPanelProps = UserMenuProps & {
-	/** Moves the focus to the trigger when the menu opens, where the focus was on the button before. */
-	focus: boolean
+	/** A key press opened the menu, so the focus goes to its first row. */
+	byKey: boolean
 }
 
 /**
@@ -43,23 +42,16 @@ export function UserMenuPanel({
 	tripCount,
 	onAddTrip,
 	onListTrips,
-	focus,
+	byKey,
 }: UserMenuPanelProps) {
 	const intl = useIntl()
 
-	const trigger = useRef<HTMLButtonElement>(null)
-
-	// The trigger replaces the button of `UserMenu`, so the focus that the
-	// keyboard put on that button goes to the trigger. The menu keeps the focus
-	// on its trigger while it is open.
-	useEffect(() => {
-		if (focus) trigger.current?.focus()
-	}, [focus])
-
+	// The menu mounts open, after the press on the button of `UserMenu`, so it
+	// cannot see that press. `'key'` tells it that a key pressed the button.
 	return (
-		<Menu placement="bottom-end" defaultOpen>
+		<Menu placement="bottom-end" defaultOpen={byKey ? 'key' : true}>
 			<MenuTrigger>
-				<Button ref={trigger} variant="bare" aria-label="User menu">
+				<Button variant="bare" aria-label="User menu">
 					<Icon icon={<CircleUserRound />} />
 				</Button>
 			</MenuTrigger>

@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { User } from 'auth'
+import type { ReactNode } from 'react'
+import type { MenuProps } from 'ui/menu'
+import { describe, expect, it, vi } from 'vitest'
+import { UserMenu } from '../../components/user-menu'
+
+const opens = vi.hoisted(() => [] as MenuProps['defaultOpen'][])
+
+// The menu records how it opens. Its focus is the test of `ui`, so this test
+// does not drive Floating UI.
+vi.mock('ui/menu', () => {
+	const Part = ({ children }: { children?: ReactNode }) => <>{children}</>
+
+	return {
+		Menu: ({ defaultOpen }: MenuProps) => {
+			opens.push(defaultOpen)
+
+			return <div role="menu" />
+		},
+		MenuContent: Part,
+		MenuItem: Part,
+		MenuLabel: Part,
+		MenuSeparator: Part,
+		MenuTrigger: Part,
+	}
+})
+
+const user = { email: 'me@example.com', name: null, is_verified: true } as User
+
+/** Renders the menu button, clicks it with `detail` as the click count, and gives the value of `defaultOpen`. */
+async function press(detail: number): Promise<MenuProps['defaultOpen']> {
+	opens.length = 0
+
+	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
+
+	fireEvent.click(screen.getByRole('button', { name: 'User menu' }), { detail })
+
+	await screen.findByRole('menu')
+
+	return opens[0]
+}
+
+/**
+ * The menu mounts open after the press on its button, so it cannot see the
+ * press. The button tells the menu if a key pressed it: a key opens the menu
+ * on its first row, and a pointer opens it with the focus on the panel.
+ */
+describe('UserMenu', () => {
+	it("opens the menu with defaultOpen 'key' after a key press", async () => {
+		expect(await press(0)).toBe('key')
+	})
+
+	it('opens the menu with defaultOpen true after a pointer press', async () => {
+		expect(await press(1)).toBe(true)
+	})
+})
