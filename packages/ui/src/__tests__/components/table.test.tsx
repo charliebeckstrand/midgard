@@ -137,16 +137,16 @@ describe('TableBody', () => {
 		const table = container.querySelector('table')
 
 		expect(table?.className).toContain(
-			`[&>tbody>tr:nth-child(${striped}):hover]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]`,
+			`[&>tbody>tr:nth-child(${striped})]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]`,
 		)
 
-		expect(table?.className).not.toContain(`nth-child(${other}):hover`)
+		expect(table?.className).not.toContain(`nth-child(${other})]:hover`)
 	})
 
 	it('keeps the hovered stripe off a striped table with no hover', () => {
 		const { container } = renderUI(<Table striped="odd">{body}</Table>)
 
-		expect(container.querySelector('table')?.className).not.toContain(':hover]')
+		expect(container.querySelector('table')?.className).not.toContain('7.5%')
 	})
 
 	it('washes body rows on hover through the Table projection, not the tbody', () => {

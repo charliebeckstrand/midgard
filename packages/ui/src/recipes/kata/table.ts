@@ -32,7 +32,9 @@ const padding = [dan.space.cell.x, dan.space.cell.y]
  * washes at the 5% `hannou.tint` value. A striped row under the pointer adds
  * the two washes, 2.5% and 5%, and washes at 7.5% (`hoveredStripe`). Its
  * selector has one more pseudo-class than each of the two, so it wins the
- * cascade in each order.
+ * cascade in each order. It uses the `hover:` variant, as `hover` does, so it
+ * applies only on a device that can hover, and a tap on a touch screen leaves
+ * no wash.
  *
  * Each wash sets the color of the row in `--row-wash`, and {@link wash} paints
  * it on the cells of the row.
@@ -60,12 +62,12 @@ const projection = {
 /** The wash of a striped row under the pointer, for each parity: the stripe and the hover added. */
 const hoveredStripe = {
 	odd: [
-		'[&>tbody>tr:nth-child(odd):hover]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(odd):hover]:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr:nth-child(odd)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 	even: [
-		'[&>tbody>tr:nth-child(even):hover]:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
-		'dark:[&>tbody>tr:nth-child(even):hover]:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
+		'[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-zinc-950)_7.5%,transparent)]',
+		'dark:[&>tbody>tr:nth-child(even)]:hover:[--row-wash:color-mix(in_oklab,var(--color-white)_7.5%,transparent)]',
 	],
 } as const
 
