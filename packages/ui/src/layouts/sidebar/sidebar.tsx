@@ -132,6 +132,9 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * layout, the panel has the height of the layout and scrolls on its own. A
  * scroll that reaches the end of the panel stops there, and the content does
  * not move. There, `stickyHeader` keeps the header at the top of the scroller.
+ * The scroller, the panel, and the aside are each the containing block of each
+ * positioned element in them, so the scroll clips them and they do not make
+ * the page or the box around the layout taller.
  * In print, the layout has the height of its content and does not scroll.
  *
  * The layout sets the top `scroll-padding` of its scroller to the height of the
