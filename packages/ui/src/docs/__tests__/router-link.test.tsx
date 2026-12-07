@@ -203,10 +203,10 @@ describe('RouterLink prefetch', () => {
 
 	/**
 	 * The count of the module preloads of the link in the document. The stub
-	 * gives each route the module `build/stub-path-to-module.js`. The count does
-	 * not include the preloads of other tests in the worker: React keeps each
-	 * preload of a client render, such as the stylesheet of the docs shell or the
-	 * `preloadModule` of `localize`, for the life of the page.
+	 * gives each route the module `build/stub-path-to-module.js`. The count
+	 * ignores the resource hints that other files of the worker leave in the
+	 * head. React keeps each hint of `preload` and `preloadModule` for the life of
+	 * the page, and the patch of React Router adds the preloads of a navigation.
 	 */
 	function preloads(): number {
 		return document.querySelectorAll(
