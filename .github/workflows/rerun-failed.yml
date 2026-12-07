@@ -2,10 +2,12 @@ name: Re-run failed jobs
 run-name: 'Re-run failed jobs of #${{ github.event.client_payload.pr }}'
 
 # A `rerun-failed` repository dispatch re-runs the failed jobs of the head
-# commit of a pull request. A Claude session cannot re-run a job itself: the
-# token of the Claude GitHub app has no write permission on Actions, so the API
-# refuses it with a 403. The token can send a repository dispatch, and the job
-# token of this workflow has the permission to re-run a job. Send the dispatch
+# commit of a pull request. A run that ended in `startup_failure` has no job,
+# so the workflow re-runs all of that run. A Claude session cannot re-run a job
+# itself: the token of the Claude GitHub app has no write permission on
+# Actions, so the API refuses it with a 403. The token can send a repository
+# dispatch, and the job token of this workflow has the permission to re-run a
+# job. Send the dispatch
 # with the number of the pull request:
 #
 #   gh api -X POST repos/{owner}/{repo}/dispatches \
@@ -29,7 +31,9 @@ jobs:
     steps:
       # The newest run of each workflow for the head commit. A run that is
       # older than the newest run of its workflow is out of date, so the step
-      # does not re-run it.
+      # does not re-run it. A `failure` run gets a re-run of its failed jobs.
+      # A `startup_failure` run has no job, so it gets a re-run of all of the
+      # run. A startup failure that the workflow file causes occurs again.
       - run: |
           case "$PR" in
             '' | *[!0-9]*)
@@ -39,18 +43,18 @@ jobs:
           esac
           sha=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
           runs=$(gh api "repos/$REPO/actions/runs?head_sha=$sha&per_page=100" \
-            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.conclusion == "failure") | .id')
+            --jq '.workflow_runs | group_by(.workflow_id) | map(max_by(.run_number)) | .[] | select(.conclusion == "failure" or .conclusion == "startup_failure") | "\(.id)/\(if .conclusion == "failure" then "rerun-failed-jobs" else "rerun" end)"')
           if [ -z "$runs" ]; then
             echo "::notice::No run of the head commit $sha failed."
             exit 0
           fi
           # A refusal for one run does not stop the re-run of the other runs.
           status=0
-          for run in $runs; do
-            if gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs"; then
-              echo "::notice::Re-ran the failed jobs of run $run."
+          for target in $runs; do
+            if gh api -X POST "repos/$REPO/actions/runs/$target"; then
+              echo "::notice::Sent the re-run $target."
             else
-              echo "::warning::GitHub refused the re-run of run $run."
+              echo "::warning::GitHub refused the re-run $target."
               status=1
             fi
           done

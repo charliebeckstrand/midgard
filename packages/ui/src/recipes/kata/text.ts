@@ -26,7 +26,8 @@ const { palette, text } = iro
 
 export const k = defineKata(
 	{
-		tone: text,
+		// Muted prose takes the default ink on glass (`iro.on.glass`).
+		tone: { ...text, muted: [...text.muted, ...iro.on.glass] },
 		color: {
 			current: mode('text-current', 'dark:text-current'),
 			...palette.bare,

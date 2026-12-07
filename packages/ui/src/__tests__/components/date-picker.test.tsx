@@ -6,6 +6,7 @@ import { DatePickerCalendarButton } from '../../components/date-picker/date-pick
 import { useDatePickerState } from '../../components/date-picker/use-date-picker-state'
 import { Description, Field, Label } from '../../components/fieldset'
 import { Form } from '../../modules/form'
+import { GlassProvider } from '../../providers/glass'
 import { LocaleProvider } from '../../providers/locale'
 import {
 	act,
@@ -2173,5 +2174,21 @@ describe('DatePicker ref', () => {
 		const { container } = renderUI(<DatePicker relative ref={ref} />)
 
 		expect(ref.current).toBe(getSlot(container, 'datepicker-button'))
+	})
+})
+
+describe('DatePicker glass marker', () => {
+	it('marks the glass content with the glass marker', async () => {
+		renderUI(
+			<GlassProvider>
+				<DatePicker defaultOpen />
+			</GlassProvider>,
+		)
+
+		const content = await vi.waitFor(() => getSlot(document.body, 'datepicker-content'))
+
+		expect(content).toHaveAttribute('data-glass', '')
+
+		expect(content).toHaveClass('group/glass')
 	})
 })

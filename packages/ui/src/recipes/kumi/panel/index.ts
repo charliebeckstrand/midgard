@@ -51,11 +51,11 @@ export const panel = defineGroup({
 		header: [flex.col, scale.sm],
 		/** Color, leading, and the balanced wrap of a heading (`kata/heading.ts`) only; weight and font size are derived from the heading scale by the Title component. */
 		title: [...text.default, 'leading-none', '[text-wrap-style:balance]'],
-		description: [...text.muted, size.md, 'leading-tight'],
+		description: [...text.muted, ...iro.on.glass, size.md, 'leading-tight'],
 		/** Optional wrapper around body + footer; a Form or similar can wrap both while preserving the panel's slot rhythm. */
 		content: [...fit.column, scale.lg],
 		/** A body that scrolls is a tab stop (`useScrollRegion`). The focus ring goes outside the body, in the padding of the panel, so it does not cover the text. */
-		body: [...text.muted, fit.scroll, sen.focus.ring, 'rounded-sm'],
+		body: [...text.muted, ...iro.on.glass, fit.scroll, sen.focus.ring, 'rounded-sm'],
 		footer: [flex.row, 'justify-end', scale.sm],
 	},
 	defaults: { surface: 'flat' },

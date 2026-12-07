@@ -61,6 +61,15 @@ describe('iro ramp contrast', () => {
 		expect(getContrast(dark, SURFACE.dark)).toBeGreaterThanOrEqual(TEXT_AA)
 	})
 
+	it('gives muted prose inside a glass parent the strong ink', () => {
+		const [light, dark] = strong
+
+		expect(iro.on.glass).toEqual([
+			`group-data-glass/glass:${light}`,
+			`dark:group-data-glass/glass:${dark.replace('dark:', '')}`,
+		])
+	})
+
 	describe('marker clears non-text 3:1 on the page surface', () => {
 		it.each(colors)('%s', (color) => {
 			const [light = '', dark = ''] = marker[color]

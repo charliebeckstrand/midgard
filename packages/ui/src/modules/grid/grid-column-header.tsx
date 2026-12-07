@@ -108,7 +108,15 @@ export function untitledHeaderName<T>(column: GridColumn<T>): MessageDescriptor 
 export type GridColumnHeaderProps = {
 	column: Pick<
 		GridColumn<unknown>,
-		'id' | 'title' | 'sortable' | 'headerClassName' | 'filterType' | 'filterOptions' | 'groupable'
+		| 'id'
+		| 'title'
+		| 'prefix'
+		| 'suffix'
+		| 'sortable'
+		| 'headerClassName'
+		| 'filterType'
+		| 'filterOptions'
+		| 'groupable'
 	>
 	/**
 	 * The hidden name of a column whose header shows no title, such as an

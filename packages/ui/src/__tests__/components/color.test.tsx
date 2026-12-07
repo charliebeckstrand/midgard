@@ -20,6 +20,7 @@ import { useColorState } from '../../components/color/use-color-state'
 import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Form, useFormActions } from '../../modules/form'
+import { GlassProvider } from '../../providers/glass'
 import { contrastRatio, WCAG_NON_TEXT } from '../../utilities/contrast'
 import {
 	allBySlot,
@@ -1599,5 +1600,21 @@ describe('ColorPicker ref', () => {
 		expect(ref.current).toBe(getSlot(container, 'color-picker-button'))
 
 		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+	})
+})
+
+describe('ColorPicker glass marker', () => {
+	it('marks the glass content with the glass marker', async () => {
+		renderUI(
+			<GlassProvider>
+				<ColorPicker defaultOpen />
+			</GlassProvider>,
+		)
+
+		const content = await vi.waitFor(() => getSlot(document.body, 'color-picker-content'))
+
+		expect(content).toHaveAttribute('data-glass', '')
+
+		expect(content).toHaveClass('group/glass')
 	})
 })
