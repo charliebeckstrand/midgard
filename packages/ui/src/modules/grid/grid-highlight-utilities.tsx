@@ -2,22 +2,32 @@
 
 import { Children, cloneElement, isValidElement, type ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import { foldText } from '../../core/fold-text'
 import { k } from '../../recipes/kata/grid'
 import { useGridHighlight } from './context'
 
 /** The static highlight-mark class, composed once, not per marked run. @internal */
 const MARK_CLASS = cn(k.cell.mark)
 
-/**
- * The lowercased form of `text`, with the original span of each of its code
- * units. A character such as `İ` lowercases to two code units, so an offset in
- * the lowered text is not an offset in the original. `from[i]` and `to[i]` are
- * the start and the end, in `text`, of the character that lowered unit `i`
- * comes from. @internal
- */
-function lowerWithSpans(text: string): { lower: string; from: number[]; to: number[] } {
-	let lower = ''
+/** A text with a character outside ASCII, whose fold can move the offsets. @internal */
+const NOT_ASCII = /\P{ASCII}/u
 
+/**
+ * The span in `text` of each code unit of its fold ({@link foldText}).
+ * `from[i]` and `to[i]` are the start and the end, in `text`, of the character
+ * that folded unit `i` comes from.
+ *
+ * @remarks The fold can change the length of a text. `é` written as `e` and a
+ * combining accent folds to one unit, and `각` folds to two. Thus an offset in
+ * the folded text is not an offset in the original. The map folds each
+ * character alone, and gives each of its units the span of that character. A
+ * character that folds to no unit, such as a combining accent, extends the span
+ * of the unit before it, so a mark holds the accent with its letter. The fold
+ * of each character alone has the same length as the fold of the full text,
+ * because the lower case does not change the length of a text with no accents.
+ * @internal
+ */
+function foldSpans(text: string): { from: number[]; to: number[] } {
 	const from: number[] = []
 
 	const to: number[] = []
@@ -25,55 +35,48 @@ function lowerWithSpans(text: string): { lower: string; from: number[]; to: numb
 	let at = 0
 
 	for (const char of text) {
-		const lowered = char.toLowerCase()
+		const units = foldText(char).length
 
 		const next = at + char.length
 
-		for (let unit = 0; unit < lowered.length; unit++) {
+		if (units === 0 && to.length > 0) to[to.length - 1] = next
+
+		for (let unit = 0; unit < units; unit++) {
 			from.push(at)
 
 			to.push(next)
 		}
 
-		lower += lowered
-
 		at = next
 	}
 
-	return { lower, from, to }
+	return { from, to }
 }
 
 /**
  * Splits a plain-text run into its unmarked segments and `<mark>`-wrapped
- * matches: every case-insensitive occurrence of `query`, its original casing
- * preserved. Returns the string untouched when it holds no match, so a
- * non-matching cell keeps its bare text node rather than an array wrapper.
+ * matches: each occurrence of `query`, with the case and the accents ignored
+ * ({@link foldText}), in its original form. Returns the string untouched when
+ * it holds no match, so a cell with no match keeps its bare text node and not
+ * an array wrapper.
  *
- * The scan runs on the lowered text. When lowering keeps the length, each
- * lowered offset is the original offset. Otherwise the offsets map back
- * through {@link lowerWithSpans}.
+ * The scan runs on the folded text. An ASCII text folds to the same length, so
+ * each folded offset is the original offset. Otherwise the offsets map back
+ * through {@link foldSpans}.
  *
- * @param lowerQuery - `query` pre-lowercased, so the scan lowercases only the
- *   text; the match slice still comes from the original run.
+ * @param foldedQuery - The fold of the query, not empty, so the scan folds
+ *   only the text; the match slice still comes from the original run.
  * @internal
  */
-function markString(text: string, lowerQuery: string): ReactNode {
-	let lowerText = text.toLowerCase()
+function markString(text: string, foldedQuery: string): ReactNode {
+	const folded = foldText(text)
 
-	let from = lowerText.indexOf(lowerQuery)
+	let from = folded.indexOf(foldedQuery)
 
 	if (from === -1) return text
 
-	// The common case keeps the length, and pays for no map.
-	const spans = lowerText.length === text.length ? null : lowerWithSpans(text)
-
-	if (spans) {
-		lowerText = spans.lower
-
-		from = lowerText.indexOf(lowerQuery)
-
-		if (from === -1) return text
-	}
+	// The common case keeps the offsets, and pays for no map.
+	const spans = NOT_ASCII.test(text) ? foldSpans(text) : null
 
 	const segments: ReactNode[] = []
 
@@ -82,23 +85,27 @@ function markString(text: string, lowerQuery: string): ReactNode {
 	let key = 0
 
 	while (from !== -1) {
-		const lowerEnd = from + lowerQuery.length
+		const foldedEnd = from + foldedQuery.length
 
-		const start = spans ? (spans.from[from] as number) : from
+		// Two matches can meet inside one character that folds to two units.
+		// The first mark then holds the character, and the second starts after it.
+		const start = spans ? Math.max(spans.from[from] as number, last) : from
 
-		const end = spans ? (spans.to[lowerEnd - 1] as number) : lowerEnd
+		const end = spans ? (spans.to[foldedEnd - 1] as number) : foldedEnd
 
-		if (start > last) segments.push(text.slice(last, start))
+		if (end > start) {
+			if (start > last) segments.push(text.slice(last, start))
 
-		segments.push(
-			<mark key={key++} className={MARK_CLASS}>
-				{text.slice(start, end)}
-			</mark>,
-		)
+			segments.push(
+				<mark key={key++} className={MARK_CLASS}>
+					{text.slice(start, end)}
+				</mark>,
+			)
 
-		last = end
+			last = end
+		}
 
-		from = lowerText.indexOf(lowerQuery, lowerEnd)
+		from = folded.indexOf(foldedQuery, foldedEnd)
 	}
 
 	if (last < text.length) segments.push(text.slice(last))
@@ -110,29 +117,29 @@ function markString(text: string, lowerQuery: string): ReactNode {
  * Marks every occurrence of `query` in a cell's rendered content, walking into
  * string and number leaves. Those leaves include ones nested inside a custom
  * `cell` node, whose elements are cloned around their re-marked children. Any
- * non-text node (an icon, an image) stays untouched. Case-insensitive, matching the
- * quick-search's `includesString`; the empty query is a no-op that returns the
- * node as-is.
+ * non-text node (an icon, an image) stays untouched. It ignores the case and
+ * the accents ({@link foldText}), as the quick search does. A query that folds
+ * to no text, such as the empty query, returns the node as-is.
  *
  * @remarks A literal substring scan, not a regex, so a query carrying regex
  * metacharacters marks literally and no escaping is needed.
  * @internal
  */
 export function highlightMatches(node: ReactNode, query: string): ReactNode {
-	if (query === '') return node
+	const folded = foldText(query)
 
-	return walk(node, query.toLowerCase())
+	return folded === '' ? node : walk(node, folded)
 }
 
 /** Recurses the node tree, marking text leaves and cloning elements around their marked children. @internal */
-function walk(node: ReactNode, lowerQuery: string): ReactNode {
+function walk(node: ReactNode, foldedQuery: string): ReactNode {
 	// String() is identity on a string, so both text-leaf kinds share one scan.
 	if (typeof node === 'string' || typeof node === 'number') {
-		return markString(String(node), lowerQuery)
+		return markString(String(node), foldedQuery)
 	}
 
 	if (Array.isArray(node)) {
-		return Children.map(node, (child) => walk(child, lowerQuery))
+		return Children.map(node, (child) => walk(child, foldedQuery))
 	}
 
 	if (isValidElement(node)) {
@@ -140,7 +147,7 @@ function walk(node: ReactNode, lowerQuery: string): ReactNode {
 
 		if (children == null) return node
 
-		return cloneElement(node, undefined, walk(children, lowerQuery))
+		return cloneElement(node, undefined, walk(children, foldedQuery))
 	}
 
 	return node

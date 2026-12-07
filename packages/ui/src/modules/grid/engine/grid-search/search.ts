@@ -1,3 +1,4 @@
+import { foldText } from '../../../../core/fold-text'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { GridColumn } from '../../types'
 import { filterRowIndices, type RowTest } from '../grid-filter/filter'
@@ -21,13 +22,14 @@ const haystacks = new WeakMap<readonly unknown[], WeakMap<object, string[]>>()
 
 /**
  * The searched text of each row, by position: the text of each cell that is
- * not `null` or `undefined`, in lowercase, joined by {@link SEPARATOR}.
+ * not `null` or `undefined`, folded ({@link foldText}), joined by
+ * {@link SEPARATOR}.
  *
  * @remarks
  * The haystacks build one time for each row array and column set, on the
  * first search. Each later keystroke then makes one substring check for each
- * row, and reads no cell. Each cell is put in lowercase before the join,
- * because the lowercase form of a character can depend on the next one.
+ * row, and reads no cell. Each cell folds before the join, because the lower
+ * case of a character can depend on the next one.
  *
  * @internal
  */
@@ -45,7 +47,7 @@ function buildHaystacks<T>(
 			for (const read of readers) {
 				const value = read(row)
 
-				if (value != null) cells.push(String(value).toLowerCase())
+				if (value != null) cells.push(foldText(String(value)))
 			}
 
 			return cells.join(SEPARATOR)
@@ -56,14 +58,16 @@ function buildHaystacks<T>(
 /**
  * Compiles the quick search over `rows` into a row test, or gives `null` when
  * the search keeps every row. A row passes when the text of one of its
- * searched cells contains the query, with the case ignored.
+ * searched cells contains the query, with the case and the accents ignored
+ * ({@link foldText}). Thus the query "cafe" finds the cell "Café".
  *
  * @remarks
- * It gives the same rows as the `includesString` global filter of a stock
- * engine table. That filter searches each column that declares a `value`, and
- * reads the cell through that `value`. A cell that is
- * `null` or `undefined` matches nothing. A grid with no searched column keeps
- * every row. `grid-search.test.ts` holds the parity with the engine.
+ * It searches each column that declares a `value`, and reads the cell through
+ * that `value`. A cell that is `null` or `undefined` matches nothing. A grid
+ * with no searched column keeps every row, and so does a query that folds to
+ * no text. On folded text, it gives the same rows as the `includesString`
+ * global filter of a stock engine table. `grid-search.test.ts` holds that
+ * parity.
  *
  * The test reads the cached haystack of each row (see {@link buildHaystacks}), so
  * it holds for the rows at the positions of `rows` only. A query that holds
@@ -79,9 +83,9 @@ export function compileSearch<T>(
 ): RowTest<T> | null {
 	const readers = columns.flatMap((col) => (col.value ? [col.value] : []))
 
-	if (query === '' || readers.length === 0) return null
+	const needle = foldText(query)
 
-	const needle = query.toLowerCase()
+	if (needle === '' || readers.length === 0) return null
 
 	if (!needle.includes(SEPARATOR)) {
 		const text = buildHaystacks(rows, columns, readers)
@@ -93,7 +97,7 @@ export function compileSearch<T>(
 		for (const read of readers) {
 			const value = read(row)
 
-			if (value != null && String(value).toLowerCase().includes(needle)) return true
+			if (value != null && foldText(String(value)).includes(needle)) return true
 		}
 
 		return false
