@@ -7,12 +7,13 @@ import { PageBody, PageColumn } from '../components/page-frame'
 describe('PageColumn', () => {
 	it('keeps one main landmark, and gives each view a body of its own in it', () => {
 		const { container } = render(
-			h(
-				PageColumn,
-				{ header: 'Trail' },
-				h(PageBody, null, 'Overview'),
-				h(PageBody, null, 'Senate'),
-			),
+			h(PageColumn, {
+				header: 'Trail',
+				children: [
+					h(PageBody, { key: 'overview', children: 'Overview' }),
+					h(PageBody, { key: 'senate', children: 'Senate' }),
+				],
+			}),
 		)
 
 		const main = screen.getByRole('main')
