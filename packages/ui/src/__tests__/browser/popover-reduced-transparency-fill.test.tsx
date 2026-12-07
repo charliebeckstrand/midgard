@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp } from 'vitest/browser'
 import { omote } from '../../recipes/kiso/omote'
 import { classNames } from '../helpers/class-stops'
+import { alpha } from './helpers/mark-fade'
 import { holdRootClass } from './helpers/root-state'
 
 /**
@@ -26,19 +27,12 @@ function paint(): string {
 	return fill
 }
 
-/** The alpha of a computed color, 1 when the color has no alpha. */
-function readAlpha(color: string): number {
-	const alpha = color.match(/\/\s*([\d.]+)\s*\)$/) ?? color.match(/rgba\([^)]*,\s*([\d.]+)\)$/)
-
-	return alpha ? Number(alpha[1]) : 1
-}
-
 describe('popover fill and prefers-reduced-transparency (real browser)', () => {
 	describe.each(['light', 'dark'] as const)('in %s', (mode) => {
 		it('paints the popover translucent by default', () => {
 			if (mode === 'dark') holdRootClass('dark')
 
-			expect(readAlpha(paint())).toBeLessThan(1)
+			expect(alpha(paint())).toBeLessThan(1)
 		})
 
 		describe('when the reader asks for less transparency', () => {
@@ -54,7 +48,7 @@ describe('popover fill and prefers-reduced-transparency (real browser)', () => {
 			it('paints the popover opaque', () => {
 				if (mode === 'dark') holdRootClass('dark')
 
-				expect(readAlpha(paint())).toBe(1)
+				expect(alpha(paint())).toBe(1)
 			})
 		})
 	})
