@@ -129,8 +129,10 @@ export function createAppServer({ handle, compress, close, exit }: AppServerOpti
 
 			// A failed request gets a 500, as in the `server.js` of Next. Without the
 			// catch, the rejection stops the process and each open request fails.
+			// The URL is an argument and not a part of the format string, because
+			// the client writes it: a `%s` in a URL takes the place of the error.
 			handle(request, response).catch((error: unknown) => {
-				console.error(`Failed to handle request for ${request.url}`, error)
+				console.error('Failed to handle request for %s', request.url, error)
 
 				response.statusCode = 500
 
