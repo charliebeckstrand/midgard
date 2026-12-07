@@ -19,9 +19,9 @@ export default function HitAreas({ pointer }: { pointer: 'fine' | 'coarse' }) {
 			aria-label="Label color"
 			className={cn(
 				// Each swatch is 16px, and the space between two swatches is 28px, so
-				// the pitch is 44px, the coarse floor. The padding keeps each 44px hit
-				// area inside the row. The hit areas tile the row, so each hit area
-				// fills the gap to the next swatch.
+				// the pitch is 44px, the coarse floor. The vertical padding keeps each
+				// 44px hit area inside the row. The hit areas tile the row, so each hit
+				// area fills half of the gap on each side, and the hit areas meet.
 				'flex touch-gap-x-7 py-3.5 [--touch-target-tile-x:1]',
 				// A page cannot switch the pointer media query, so the demo sets the
 				// floor of the selected pointer on each hit area.
