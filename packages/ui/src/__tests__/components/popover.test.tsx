@@ -75,6 +75,21 @@ describe('Popover', () => {
 		expect(trigger).toHaveAttribute('data-testid', 'manual-child')
 	})
 
+	it('gives a host element child the anchor that the trigger props carry', () => {
+		renderUI(
+			<Popover>
+				<PopoverTrigger data-slot="filters-trigger">
+					<button type="button">Open</button>
+				</PopoverTrigger>
+			</Popover>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Open' })).toHaveAttribute(
+			'data-slot',
+			'filters-trigger',
+		)
+	})
+
 	it('keeps the anchor of a component child', () => {
 		renderUI(
 			<Popover>

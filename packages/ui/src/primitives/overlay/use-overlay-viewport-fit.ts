@@ -33,9 +33,9 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * field in the box has the focus. It also stops when a field outside the box
  * takes the keyboard, and when the page loses the focus, for example to the
  * address bar. The focus change alone does not move the
- * box. A tap on a button in the panel, such as Close, takes the focus from
- * the field when the press starts. If the box moved then, the button would
- * move out from under the finger, and the tap would not click it.
+ * box. A tap on a button in the panel, such as Save, takes the focus from the
+ * field when the press starts. If the box moved then, the button would move
+ * out from under the finger, and the tap would not click it.
  *
  * A pinch zoom also makes the visual viewport smaller, but the page is then
  * larger, not covered. The box then keeps the full viewport.

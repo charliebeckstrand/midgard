@@ -453,6 +453,21 @@ describe('SidebarHeader', () => {
 
 		expect(close).toHaveBeenCalledOnce()
 	})
+
+	it('keeps the focus where it is on a press of the close button', () => {
+		renderUI(
+			<OffcanvasContext value={{ close: () => {} }}>
+				<Sidebar>
+					<SidebarHeader>Header</SidebarHeader>
+				</Sidebar>
+			</OffcanvasContext>,
+		)
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Close navigation' }))).toBe(
+			false,
+		)
+	})
 })
 
 describe('SidebarItem', () => {

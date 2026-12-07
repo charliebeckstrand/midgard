@@ -3,6 +3,7 @@
 import { X } from 'lucide-react'
 import { type ComponentProps, use } from 'react'
 import { cn } from '../../core/cn'
+import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { OffcanvasContext } from '../../primitives/offcanvas/context'
@@ -49,6 +50,7 @@ export function SidebarHeader({ className, children, ...props }: SidebarHeaderPr
 					className="ms-auto"
 					icon={X}
 					onClick={offcanvas.close}
+					onMouseDown={keepFocusOnClosePress}
 				/>
 			)}
 		</div>

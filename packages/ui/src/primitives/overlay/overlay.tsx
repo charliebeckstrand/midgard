@@ -44,7 +44,9 @@ export type OverlayProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/**
-	 * Whether a press on the backdrop closes the overlay.
+	 * Whether a press on the backdrop closes the overlay. A non-modal overlay
+	 * has no backdrop that takes a press, so the flag then sets whether a
+	 * pointer press outside the panel closes it.
 	 * @defaultValue true
 	 */
 	dismissOnBackdrop?: boolean
@@ -107,8 +109,8 @@ export type OverlayProps = {
 	 * `false` for transient, pointer-driven surfaces that must not steal focus or
 	 * block the page. A hover-revealed sheet is the example. No backdrop renders
 	 * unless `backdrop` is set. The page behind stays interactive, because the
-	 * panel re-enables its own pointer events. Escape or a pointer press outside
-	 * the panel dismisses.
+	 * panel re-enables its own pointer events. Escape dismisses, and so does a
+	 * pointer press outside the panel, unless `dismissOnBackdrop` is `false`.
 	 * @defaultValue true
 	 */
 	modal?: boolean
@@ -353,11 +355,13 @@ export function Overlay({
 			)}
 			// A press that ends off the backdrop sends the backdrop no click, so its flag must
 			// not stay for a later click.
-			onPointerUpCapture={(event) => {
-				props.onPointerUpCapture?.(event)
-
-				if (event.target !== backdropRef.current) pressedRef.current = false
-			}}
+			onPointerUpCapture={composeEventHandlers(
+				props.onPointerUpCapture,
+				(event) => {
+					if (event.target !== backdropRef.current) pressedRef.current = false
+				},
+				{ checkForDefaultPrevented: false },
+			)}
 			onClickCapture={composeEventHandlers(props.onClickCapture, absorb.onClickCapture, {
 				checkForDefaultPrevented: false,
 			})}

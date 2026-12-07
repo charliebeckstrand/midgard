@@ -88,8 +88,8 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		/**
 		 * Fires when the palette asks for a new open state, with that state. It asks
 		 * for `true` from `triggerShortcut` while closed. It asks for `false` from
-		 * `triggerShortcut`, Escape, a backdrop click, the X close, or a selected
-		 * item while open.
+		 * `triggerShortcut`, Escape, a backdrop click, the X close, a
+		 * {@link CommandPaletteClose}, or a selected item while open.
 		 */
 		onOpenChange?: (open: boolean) => void
 		/**

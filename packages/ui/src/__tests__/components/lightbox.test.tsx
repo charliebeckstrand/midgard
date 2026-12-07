@@ -275,6 +275,19 @@ describe('Lightbox', () => {
 		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
+	it('keeps the focus where it is on a press of the close button', () => {
+		renderUI(<Gallery defaultIndex={2} closable />)
+
+		const button = screen.getByRole('button', { name: 'Close' })
+
+		// A press starts with a pointer down, which ends the hold of the mouse events
+		// of the press that opened the overlay (`useOverlayAbsorb`).
+		fireEvent.pointerDown(button)
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.mouseDown(button)).toBe(false)
+	})
+
 	it('closes on a press on the stage outside the photo, and not on the photo', async () => {
 		const user = setupUser()
 

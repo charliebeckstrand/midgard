@@ -110,9 +110,9 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().height).toBeCloseTo(height, 0)
 	})
 
-	// A tap on Close takes the focus from the field when the press starts. If the
-	// box moved then, Close would move out from under the finger, and the tap
-	// would not click it.
+	// A tap on a button, such as Save, takes the focus from the field when the
+	// press starts. If the box moved then, the button would move out from under
+	// the finger, and the tap would not click it.
 	it('keeps the box over the keyboard when the field loses the focus', () => {
 		const panel = renderDrawer()
 

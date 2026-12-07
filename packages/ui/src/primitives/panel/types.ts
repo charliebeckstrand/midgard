@@ -33,7 +33,8 @@ export type PanelContentProps = ComponentProps<'div'>
  */
 export type PanelOverlayProps = {
 	/**
-	 * Lets a press on the backdrop close the panel.
+	 * Lets a press on the backdrop close the panel. For a non-modal panel, it
+	 * lets a press outside the panel close it.
 	 * @defaultValue true
 	 */
 	dismissOnBackdrop?: boolean
@@ -42,7 +43,8 @@ export type PanelOverlayProps = {
 	 * into the panel on open, locks body scroll, and dims the page behind a
 	 * blocking backdrop. Pass `false` for a transient, pointer-driven surface
 	 * that leaves focus and the page alone. A hover-revealed peek is the example.
-	 * Escape or a press outside still closes it.
+	 * Escape still closes it, and so does a press outside, unless
+	 * `dismissOnBackdrop` is `false`.
 	 * @defaultValue true
 	 */
 	modal?: boolean

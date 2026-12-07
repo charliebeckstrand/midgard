@@ -33,8 +33,9 @@ export function keepFocusOnPress(event: MouseEvent<HTMLElement>) {
  * surface, and the close then gives the focus back. A press that moves off the
  * control before its release also leaves the focus where it was.
  *
- * @remarks Each close control of an overlay or a popover takes it through
- * `cloneCloseControl`, and the backdrop of an overlay puts it on itself. The
+ * @remarks A close part takes it through `cloneCloseControl`. A close button
+ * that a component renders by itself, such as the Cancel of `Confirm`, and the
+ * backdrop of an overlay put it on themselves. The
  * click still closes, and a key or a screen reader activates the control as
  * before.
  *
