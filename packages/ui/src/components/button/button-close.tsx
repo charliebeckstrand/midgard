@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, DOMAttributes } from 'react'
 import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
@@ -7,7 +7,6 @@ import type { PanelHeaderProps } from '../../primitives/panel/types'
 import { k } from '../../recipes/kata/panel'
 import { Button } from './button'
 import { ButtonCloseX } from './button-close-x'
-import type { CloseButtonProps } from './types'
 
 /**
  * The standard Close button of a panel or a popover: a `soft` button with the
@@ -17,16 +16,12 @@ import type { CloseButtonProps } from './types'
  *
  * @internal
  */
-export function ButtonClose({ slot, onClick, onMouseDown }: CloseButtonProps) {
+export function ButtonClose({
+	slot,
+	...handlers
+}: { slot: string } & DOMAttributes<HTMLButtonElement>) {
 	return (
-		<Button
-			lockable={false}
-			type="button"
-			variant="soft"
-			data-slot={slot}
-			onClick={onClick}
-			onMouseDown={onMouseDown}
-		>
+		<Button {...handlers} lockable={false} type="button" variant="soft" data-slot={slot}>
 			<IntlMessage message={intlMessages.close} />
 		</Button>
 	)
