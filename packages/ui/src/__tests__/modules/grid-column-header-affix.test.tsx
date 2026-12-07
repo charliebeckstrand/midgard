@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { Grid, type GridColumn } from '../../modules/grid'
 import { renderUI, screen } from '../helpers'
 
-// The `suffix` of a column follows the title, outside the sort button. A
-// button in the sort button is not valid HTML. The suffix is not part of the
-// name of the header.
+// The `prefix` and the `suffix` of a column go before and after the title,
+// outside the sort button. A button in the sort button is not valid HTML.
+// Neither is part of the name of the header.
 
 type Row = { id: number; api: boolean }
 
@@ -52,5 +52,19 @@ describe('the suffix of a column', () => {
 		expect(screen.queryByRole('button', { name: /^Sort by/ })).toBeNull()
 
 		expect(screen.getByRole('button', { name: 'About API Supported' })).toBeInTheDocument()
+	})
+
+	it('renders the prefix before the title, outside the sort button', () => {
+		renderColumn({ sortable: true, prefix: <button type="button">Status</button> })
+
+		const sort = screen.getByRole('button', { name: 'Sort by API Supported' })
+
+		const status = screen.getByRole('button', { name: 'Status' })
+
+		expect(sort).not.toContainElement(status)
+
+		expect(status.compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+		expect(screen.getByRole('columnheader')).toHaveAccessibleName('API Supported')
 	})
 })

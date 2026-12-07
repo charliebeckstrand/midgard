@@ -371,8 +371,8 @@ export const k = {
 		// within the header's flex slot (and, for a sortable column, within the sort
 		// button) instead of pushing past the cell into its neighbor.
 		title: ['block', 'truncate', 'min-w-0'],
-		// The title and the `suffix` of the column. `min-w-0` keeps the title
-		// shrinkable, so that it still truncates beside the suffix.
+		// The title with the `prefix` and the `suffix` of the column. `min-w-0`
+		// keeps the title shrinkable, so that it still truncates beside them.
 		titleGroup: [flex.inline, 'min-w-0', dan.gap.scale.xs],
 		// A frozen column's header affordances: the pin button paired with the title.
 		pinned: {

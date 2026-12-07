@@ -107,7 +107,7 @@ function GridHeaderTitle({
 /** Props for {@link GridColumnHeaderLabel}. @internal */
 type GridColumnHeaderLabelProps = {
 	titleId: string
-	column: Pick<GridColumn<unknown>, 'id' | 'title' | 'suffix' | 'sortable'>
+	column: Pick<GridColumn<unknown>, 'id' | 'title' | 'prefix' | 'suffix' | 'sortable'>
 	direction: GridSortState['direction'] | undefined
 	sortPriority: number | undefined
 	toggleSort: (column: string | number, additive: boolean) => void
@@ -118,19 +118,23 @@ type GridColumnHeaderLabelProps = {
  * Title text, wrapped in a sort-toggle button when the column is sortable and
  * interactive. The title span takes `titleId`, so that the header cell can take
  * its name from the title alone (see `aria-labelledby` on the header). The
- * `suffix` of the column follows the title, outside the sort button.
+ * `prefix` and the `suffix` of the column go before and after the title,
+ * outside the sort button.
  *
  * @internal
  */
 export function GridColumnHeaderLabel(props: GridColumnHeaderLabelProps): ReactNode {
+	const { prefix, suffix } = props.column
+
 	const title = <GridColumnHeaderTitle {...props} />
 
-	if (!hasContent(props.column.suffix)) return title
+	if (!hasContent(prefix) && !hasContent(suffix)) return title
 
 	return (
 		<span className={cn(k.head.titleGroup)}>
+			{prefix}
 			{title}
-			{props.column.suffix}
+			{suffix}
 		</span>
 	)
 }

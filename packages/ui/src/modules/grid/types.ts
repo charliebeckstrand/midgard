@@ -53,6 +53,11 @@ export type GridColumn<T> = {
 	 */
 	title?: ReactNode
 	/**
+	 * Content before the title, such as a status icon. It is the same slot as
+	 * {@link GridColumn.suffix}, before the title.
+	 */
+	prefix?: ReactNode
+	/**
 	 * Content after the title, such as an info button that explains the
 	 * column. It sits outside the sort button of a sortable column, so it can
 	 * hold a control: a button in the sort button is not valid HTML. It is not
