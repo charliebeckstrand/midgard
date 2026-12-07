@@ -16,6 +16,18 @@ import {
 const popoverContent = () => document.querySelector<HTMLElement>('[data-slot="popover-content"]')
 
 describe('Popover', () => {
+	it.each([true, false])('marks the content as glass when glass is %s', (glass) => {
+		renderUI(
+			<Popover defaultOpen>
+				<PopoverTrigger>Open</PopoverTrigger>
+				<PopoverContent glass={glass}>panel</PopoverContent>
+			</Popover>,
+		)
+
+		if (glass) expect(popoverContent()).toHaveAttribute('data-glass', '')
+		else expect(popoverContent()).not.toHaveAttribute('data-glass')
+	})
+
 	it('renders a default button when PopoverTrigger has non-element children', () => {
 		const { container } = renderUI(
 			<Popover>

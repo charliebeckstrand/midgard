@@ -191,6 +191,19 @@ describe('Tooltip', () => {
 		expect(bySlot(container, 'tooltip-trigger')).not.toBeInTheDocument()
 	})
 
+	it.each([true, false])('marks a glass panel as glass when glass is %s', (glass) => {
+		const { container } = renderUI(
+			<Shared value={makeContext({ open: true })}>
+				<TooltipContent glass={glass}>Tip body</TooltipContent>
+			</Shared>,
+		)
+
+		const panel = getSlot(container, 'tooltip-content').firstElementChild
+
+		if (glass) expect(panel).toHaveAttribute('data-glass', '')
+		else expect(panel).not.toHaveAttribute('data-glass')
+	})
+
 	it.each([
 		['button', <Button key="button">Hover me</Button>],
 		['hold-button', <HoldButton key="hold-button">Hold me</HoldButton>],

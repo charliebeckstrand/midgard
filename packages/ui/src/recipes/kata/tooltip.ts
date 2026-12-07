@@ -46,7 +46,8 @@ export const k = defineKata(
 		],
 		surface: {
 			flat: popover,
-			glass: [glass, ring.default],
+			// `group/glass` and the `data-glass` of `TooltipBody` are the glass marker.
+			glass: ['group/glass', glass, ring.default],
 		},
 		slots: {
 			trigger: {

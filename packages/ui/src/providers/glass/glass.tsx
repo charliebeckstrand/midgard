@@ -17,6 +17,8 @@ export type GlassProviderProps = {
  *
  * A glass surface has no fill. Under forced colors, or when the reader asks for
  * less transparency (`prefers-reduced-transparency`), it paints an opaque fill.
+ * Muted text on a glass surface takes the default ink, because the content
+ * behind the glass is the ground of its text.
  *
  * @remarks The file has no `'use client'`, so an RSC tree can host the
  * provider. A client leaf writes the context.

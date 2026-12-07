@@ -6,12 +6,13 @@
  *
  * Each intent reads the `onSurface` shade of its color in the ramp: the
  * foreground shade that clears AA on the page / card surface. `default` is
- * the max-emphasis neutral foreground.
+ * the max-emphasis neutral foreground. `muted` also takes `onGlass`, so it is
+ * the `default` ink inside a glass parent.
  *
  * Layer: kiso · Concern: semantic text intent
  */
 
-import { onSurface, strong } from './ramp'
+import { onGlass, onSurface, strong } from './ramp'
 
 export const intent = {
 	default: strong,
@@ -19,5 +20,5 @@ export const intent = {
 	success: onSurface.green,
 	warning: onSurface.amber,
 	error: onSurface.red,
-	muted: onSurface.zinc,
+	muted: [...onSurface.zinc, ...onGlass],
 } as const

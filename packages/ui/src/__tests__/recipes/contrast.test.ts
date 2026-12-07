@@ -17,7 +17,7 @@ import { k as pdfViewer } from '../../recipes/kata/pdf-viewer'
 import { k as radioCard } from '../../recipes/kata/radio-card'
 import { k as tabs } from '../../recipes/kata/tabs'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
-import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
+import { onGlass, onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
 import { classNames } from '../helpers/class-stops'
 import { getContrast, SURFACE, tinted } from '../helpers/contrast'
@@ -59,6 +59,19 @@ describe('iro ramp contrast', () => {
 		expect(getContrast(light, SURFACE.light)).toBeGreaterThanOrEqual(TEXT_AA)
 
 		expect(getContrast(dark, SURFACE.dark)).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+
+	it('gives a muted rung inside a glass parent the strong ink', () => {
+		const [light, dark] = strong
+
+		expect(onGlass).toEqual([
+			`group-data-glass/glass:${light}`,
+			`dark:group-data-glass/glass:${dark.replace('dark:', '')}`,
+		])
+
+		expect(iro.text.muted).toEqual(expect.arrayContaining(onGlass))
+
+		expect(iro.on.wash.muted).toEqual(expect.arrayContaining(onGlass))
 	})
 
 	describe('marker clears non-text 3:1 on the page surface', () => {
@@ -297,8 +310,12 @@ const SOFT_WASH = {
 	dark: tinted(SOFT_HOVER.dark, SURFACE.dark),
 }
 
-/** The muted rung every consumer of that wash inks with. */
-const MUTED = byMode(iro.on.wash.muted)
+/**
+ * The muted rung every consumer of that wash inks with. The rung also carries
+ * the `onGlass` pair for a glass parent, which is `strong`, so the wash rung is
+ * the classes without it.
+ */
+const MUTED = byMode(iro.on.wash.muted.filter((name) => !onGlass.includes(name)))
 
 /**
  * A foreground class carrying a palette color, whatever utility and state
@@ -526,8 +543,9 @@ describe('PdfViewer viewport message', () => {
 		/^(?:dark:)?bg-zinc-\d+$/.test(className),
 	)
 
-	const ink = classNames([pdfViewer().viewport.page.empty]).filter((className) =>
-		FOREGROUND.test(className),
+	// The viewport is opaque, so the `onGlass` pair of the muted rung does not apply.
+	const ink = classNames([pdfViewer().viewport.page.empty]).filter(
+		(className) => FOREGROUND.test(className) && !onGlass.includes(className),
 	)
 
 	const GROUND = byMode(ground)

@@ -30,6 +30,24 @@ export const onSurface = Object.fromEntries(
 export const strong: [light: string, dark: string] = ['text-zinc-950', 'dark:text-white']
 
 /**
+ * The muted text inside a glass parent: the `strong` pair, keyed on the glass
+ * marker. A glass surface has a clear fill, so the content behind it is the
+ * ground of its text. Over busy content, no ink clears a fixed ratio there,
+ * and `strong` is the ink that comes nearest. Thus a muted rung on glass takes
+ * `strong`, and size and weight keep the hierarchy. `muted` and
+ * `onWash.muted` add this pair.
+ *
+ * `group-data-glass/glass` compiles to `.group\/glass[data-glass] *`, the
+ * marker of `hannou.tint.glass`. Each glass surface sets it: the Popover
+ * panel, `PopoverContent`, the Tooltip, and the modal panel. The `strong` pair clears its floor on the page in each mode
+ * (`__tests__/recipes/contrast.test.ts`).
+ */
+export const onGlass: [light: string, dark: string] = [
+	'group-data-glass/glass:text-zinc-950',
+	'dark:group-data-glass/glass:text-white',
+]
+
+/**
  * Foregrounds for the neutral wash: the translucent zinc/white overlay a row,
  * track, or item sits on when it is hovered, roved, or otherwise picked out.
  * Keyed by purpose, like `intent`, since what varies here is emphasis rather
@@ -67,7 +85,7 @@ export const strong: [light: string, dark: string] = ['text-zinc-950', 'dark:tex
  * parts them.
  */
 export const onWash = {
-	muted: ['text-zinc-600', 'dark:text-zinc-400'] as [light: string, dark: string],
+	muted: ['text-zinc-600', 'dark:text-zinc-400', ...onGlass],
 } as const
 
 /**
