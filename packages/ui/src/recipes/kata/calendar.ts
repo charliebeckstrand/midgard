@@ -112,7 +112,6 @@ export const k = defineKata(
 					// A day is a stacking context, so while the mark travels, the day goes under
 					// the other days and their labels paint over the mark.
 					marked: [
-						'group/day',
 						travel.under,
 						// The focus ring of a marked day is outside the day, as on a solid day.
 						// The day drops the inset ring of a plain day in the same commit that
