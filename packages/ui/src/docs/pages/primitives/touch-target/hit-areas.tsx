@@ -11,7 +11,7 @@ const colors = [
 	{ value: 'violet', label: 'Violet', className: 'bg-violet-500' },
 ]
 
-export default function HitAreas({ pointer, tile }: { pointer: 'fine' | 'coarse'; tile: boolean }) {
+export default function HitAreas({ pointer }: { pointer: 'fine' | 'coarse' }) {
 	const [color, setColor] = useState('sky')
 
 	return (
@@ -20,12 +20,14 @@ export default function HitAreas({ pointer, tile }: { pointer: 'fine' | 'coarse'
 			className={cn(
 				// Each swatch is 16px, and the space between two swatches is 28px, so
 				// the pitch is 44px, the coarse floor. The padding keeps each 44px hit
-				// area inside the row.
-				'flex touch-gap-x-7 py-3.5',
-				tile && '[--touch-target-tile-x:1]',
-				// A page cannot switch the pointer media query, so the demo sets
-				// the coarse floor on each hit area, as the coarse pointer does.
-				pointer === 'coarse' && '[&_[data-slot=touch-target]]:[--touch-target-floor:2.75rem]',
+				// area inside the row. The hit areas tile the row, so each hit area
+				// fills the gap to the next swatch.
+				'flex touch-gap-x-7 py-3.5 [--touch-target-tile-x:1]',
+				// A page cannot switch the pointer media query, so the demo sets the
+				// floor of the selected pointer on each hit area.
+				pointer === 'fine'
+					? '[&_[data-slot=touch-target]]:[--touch-target-floor:1.5rem]'
+					: '[&_[data-slot=touch-target]]:[--touch-target-floor:2.75rem]',
 				// The dashed box of each hit area.
 				'[&_[data-slot=touch-target]]:bg-sky-500/15 [&_[data-slot=touch-target]]:outline [&_[data-slot=touch-target]]:outline-sky-500 [&_[data-slot=touch-target]]:outline-dashed',
 			)}

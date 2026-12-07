@@ -4447,10 +4447,6 @@
 		"defaultMessage": "Volume",
 		"description": "Text of a demo in the docs as aria-label, in components/slider/controlled.tsx, components/slider/playground.tsx."
 	},
-	"docs.demo.b16ef695ef9c": {
-		"defaultMessage": "Tile the row",
-		"description": "Text of a demo in the docs as label, in primitives/touch-target/index.tsx."
-	},
 	"docs.demo.b173c0060a58": {
 		"defaultMessage": "Sparrow",
 		"description": "Text of a demo in the docs as label, in components/tree/without-icons.tsx."
