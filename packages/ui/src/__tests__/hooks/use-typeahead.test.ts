@@ -78,6 +78,19 @@ describe('matchTypeahead', () => {
 		expect(matchTypeahead(makeState(), items, '\u0301', -1)).toBeNull()
 	})
 
+	it('restarts the idle window on a key that folds to no text', () => {
+		let sets = 0
+
+		const state: TypeaheadState = {
+			query: '',
+			reset: { set: () => void sets++, clear: () => {}, pending: () => false },
+		}
+
+		matchTypeahead(state, makeItems(['कि']), '\u093F', -1)
+
+		expect(sets).toBe(1)
+	})
+
 	it('reads aria-label in preference to text content', () => {
 		const items = makeItems(['ignored'])
 

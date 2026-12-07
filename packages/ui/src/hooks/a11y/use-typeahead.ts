@@ -42,15 +42,16 @@ function matchTypeaheadCore(
 	key: string,
 	currentIndex: number,
 ): number | null {
-	const char = foldText(key)
-
-	// A key that folds to no text, such as a lone combining mark, adds nothing
-	// to the prefix, as the fold of each label drops it too.
-	if (char === '') return null
-
 	state.reset.set(() => {
 		state.query = ''
 	}, TYPEAHEAD_TIMEOUT_MS)
+
+	const char = foldText(key)
+
+	// A key that folds to no text, such as a lone combining mark, adds nothing
+	// to the prefix, as the fold of each label drops it too. It still restarts
+	// the idle window, because the user is still typing.
+	if (char === '') return null
 
 	state.query += char
 
