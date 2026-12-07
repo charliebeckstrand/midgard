@@ -96,7 +96,9 @@ The `Security alerts` workflow (`security-alerts.yml`) writes the open code scan
 A `security-alerts` repository dispatch or a manual start runs it.
 It reads them with the `SECURITY_ALERTS_TOKEN` secret, a fine-grained token of the owner with only read access to the three kinds of alert.
 A cloud session cannot read the alerts itself, because its proxy sends the token of the Claude GitHub app.
-The log gives the location of a secret, never its value.
+The repository is public, so the job encrypts the report before it writes it to the log.
+Only the private key in the environment of the cloud sessions of the owner (`SECURITY_ALERTS_KEY`) decrypts it.
+The report gives the location of a secret, never its value.
 
 The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run.
 A draft that becomes ready gets no second review.

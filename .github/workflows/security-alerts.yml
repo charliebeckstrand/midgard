@@ -1,19 +1,25 @@
 name: Security alerts
 
-# A `security-alerts` repository dispatch writes the open code scanning,
-# secret scanning, and Dependabot alerts to the log of the job. A cloud Claude
-# session cannot read the alerts itself. Its proxy sends the token of the
-# Claude GitHub app, which has no permission on alerts. The proxy also refuses
-# each `secret-scanning` path. The session can send a dispatch and
-# read the log of a job. Send the dispatch with:
+# A `security-alerts` repository dispatch reads the open code scanning, secret
+# scanning, and Dependabot alerts, and writes them to the log of the job as
+# encrypted text. A cloud Claude session cannot read the alerts itself. Its
+# proxy sends the token of the Claude GitHub app, which has no permission on
+# alerts. The proxy also refuses each `secret-scanning` path. The session can
+# send a dispatch and read the log of a job. Send the dispatch with:
 #
 #   gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=security-alerts
 #
+# The repository is public, so each person can read the logs of its jobs. The
+# job thus encrypts the report before it writes it. It encrypts the report
+# with a new random key (AES-256), and it encrypts that key with the public
+# RSA key below (OAEP, SHA-256). The private key is in the environment of the
+# cloud sessions of the owner (`SECURITY_ALERTS_KEY`), and not in GitHub.
+# Thus the log gives no count, no rule, and no path.
+#
 # The `SECURITY_ALERTS_TOKEN` secret is a fine-grained token of the owner. It
 # has only read access, on this repository only, to the three kinds of alert.
-# The job token has no permission, and the job checks out no code.
-#
-# The log gives the location of a secret, never its value.
+# The job token has no permission, and the job checks out no code. The report
+# gives the location of a secret, never its value.
 on:
   repository_dispatch:
     types: [security-alerts]
@@ -38,50 +44,84 @@ jobs:
           fi
 
           # Each open alert of one kind, one JSON object on each line. A failed
-          # request stops the step, because the assignment of a failed command
-          # substitution fails under `bash -e`.
+          # request stops the step: the shell of a step has `-e` and
+          # `pipefail`, and the assignment of a failed substitution fails.
           alerts() {
-            gh api --paginate "repos/$REPO/$1/alerts?state=open&per_page=100" --jq '.[]'
+            gh api --paginate "repos/$REPO/$1/alerts?state=open&per_page=100" | jq -c '.[]'
           }
 
           code=$(alerts code-scanning)
           secret=$(alerts secret-scanning)
           dependabot=$(alerts dependabot)
 
-          count() { [ -z "$1" ] && echo 0 || wc -l <<<"$1"; }
-          echo "Open alerts: code scanning $(count "$code"), secret scanning $(count "$secret"), Dependabot $(count "$dependabot")" |
-            tee -a "$GITHUB_STEP_SUMMARY"
+          # The report, in a file and not in the log.
+          report="$RUNNER_TEMP/report.txt"
+          {
+            count() { jq -s length <<<"$1"; }
+            echo "Open alerts: code scanning $(count "$code"), secret scanning $(count "$secret"), Dependabot $(count "$dependabot")"
 
-          # Code scanning: the rule, the location, the message, and the help
-          # of the rule, which only the request for one alert gives.
-          for n in $(jq -r '.number' <<<"$code"); do
-            gh api "repos/$REPO/code-scanning/alerts/$n" --jq '
-              "::group::code scanning \(.number) \(.rule.security_severity_level // .rule.severity) \(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)",
-              "Message: \(.most_recent_instance.message.text)",
-              "Rule: \(.rule.full_description // .rule.description)",
-              "Tool: \(.tool.name) \(.tool.version)",
+            # Code scanning: the rule, the location, the message, and the help
+            # of the rule, which only the request for one alert gives.
+            for n in $(jq -r '.number' <<<"$code"); do
+              gh api "repos/$REPO/code-scanning/alerts/$n" --jq '
+                "",
+                "## code scanning \(.number) \(.rule.security_severity_level // .rule.severity) \(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)",
+                "Message: \(.most_recent_instance.message.text)",
+                "Rule: \(.rule.full_description // .rule.description)",
+                "Tool: \(.tool.name) \(.tool.version)",
+                "",
+                (.rule.help // "")'
+            done
+
+            # Secret scanning: the kind of secret and each location. The value
+            # stays out of the report.
+            for n in $(jq -r '.number' <<<"$secret"); do
+              jq -r --argjson n "$n" 'select(.number == $n) | "", "## secret scanning \(.number) \(.secret_type_display_name) validity=\(.validity // "unknown") created=\(.created_at)"' <<<"$secret"
+              gh api --paginate "repos/$REPO/secret-scanning/alerts/$n/locations?per_page=100" \
+                --jq '.[] | "\(.type) \(.details.path // .details.html_url // "") \(.details.start_line // "")"'
+            done
+
+            # Dependabot: the advisory, the package, and the first fixed version.
+            jq -r '
               "",
-              (.rule.help // ""),
-              "::endgroup::"'
-          done
+              "## dependabot \(.number) \(.security_advisory.severity) \(.security_advisory.ghsa_id) \(.dependency.package.name) \(.dependency.manifest_path)",
+              "Summary: \(.security_advisory.summary)",
+              "Vulnerable: \(.security_vulnerability.vulnerable_version_range)",
+              "Fixed in: \(.security_vulnerability.first_patched_version.identifier // "no fixed release")",
+              "Scope: \(.dependency.scope // "unknown")"' <<<"$dependabot"
+          } > "$report"
 
-          # Secret scanning: the kind of secret and each location. The value
-          # stays out of the log.
-          for n in $(jq -r '.number' <<<"$secret"); do
-            jq -r --argjson n "$n" 'select(.number == $n) | "::group::secret scanning \(.number) \(.secret_type_display_name) validity=\(.validity // "unknown") created=\(.created_at)"' <<<"$secret"
-            gh api --paginate "repos/$REPO/secret-scanning/alerts/$n/locations?per_page=100" \
-              --jq '.[] | "\(.type) \(.details.path // .details.html_url // "") \(.details.start_line // "")"'
-            echo "::endgroup::"
-          done
+          # The encryption. The random key stays out of the log.
+          printf '%s\n' "$PUBLIC_KEY" > "$RUNNER_TEMP/public.pem"
+          key=$(openssl rand -hex 32)
+          KEY="$key" openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:KEY \
+            -in "$report" -out "$RUNNER_TEMP/report.enc"
+          printf '%s' "$key" | openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/public.pem" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "$RUNNER_TEMP/key.enc"
+          rm "$report"
 
-          # Dependabot: the advisory, the package, and the first fixed version.
-          jq -r '
-            "::group::dependabot \(.number) \(.security_advisory.severity) \(.security_advisory.ghsa_id) \(.dependency.package.name) \(.dependency.manifest_path)",
-            "Summary: \(.security_advisory.summary)",
-            "Vulnerable: \(.security_vulnerability.vulnerable_version_range)",
-            "Fixed in: \(.security_vulnerability.first_patched_version.identifier // "no fixed release")",
-            "Scope: \(.dependency.scope // "unknown")",
-            "::endgroup::"' <<<"$dependabot"
+          echo "-----BEGIN ALERTS KEY-----"
+          base64 "$RUNNER_TEMP/key.enc"
+          echo "-----END ALERTS KEY-----"
+          echo "-----BEGIN ALERTS REPORT-----"
+          base64 "$RUNNER_TEMP/report.enc"
+          echo "-----END ALERTS REPORT-----"
         env:
           GH_TOKEN: ${{ secrets.SECURITY_ALERTS_TOKEN }}
           REPO: ${{ github.repository }}
+          # The public half of `SECURITY_ALERTS_KEY`.
+          PUBLIC_KEY: |
+            -----BEGIN PUBLIC KEY-----
+            MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA1v9Xx7R+nDlOtu+rg73Y
+            kRkTaWEAeuiyCMIxDMy6EEctdH89W/zpI0eImaF14fsOejNNzs/JjKFbiwTwHwYH
+            dRaJzYHhn+mDbbX4wsZIR0LnwzImqel69JSpNaKrEQNPAV+I++QLpWTXuB+iL8qe
+            9GkA36gp9CWekiRfRVQb5uEjlvHK3yd7UUNMkzFgcsDhFZi6iAAD5rNnMm4wSJeA
+            Wqdp+rXlUGwOutSg3OvuH3Q8nUSewp+jJRiYQZQ70DYGj9STqYCB8NcqlAkMqeFx
+            0CThqY6BJwboxqLD4B1iolAcZO776CU9xSUBUaxBuat6pX5f67wrxrgFxsxc3Jxj
+            7oOBVsM4d5U4UxZ6TEzUDn2FhlP5w1Z4U6X7jlnCC+x7j94KFsZYiOcG4SIVuyh7
+            z0xURavfm9uLwzPV39SU26WBdNLYDCfr73ve1TSgBpbV69sds6YaVuZ7biRyMRHj
+            W4nTOMLTzB/CeOkEc8h/gCO4W1sY2lNxKdSnGQqDOvKEroF7yWj9EZtur3SWTJde
+            oqArwLDIHkkLoAPV2JVjLqvRDSy9ypTuHtFXbBhHe4kqyvPRw9p14O3em5f1va8u
+            PammNDinSPI0fEIXWS5uROPqRpDfTQ51HUKEiHO3lgm07KwkTR5giECh4irEAdVf
+            KlevynuQMRwOp3I722iQE10CAwEAAQ==
+            -----END PUBLIC KEY-----
