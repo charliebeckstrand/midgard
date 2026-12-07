@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { animate } from 'motion'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import {
 	type HoldGestureOptions,
@@ -16,7 +16,8 @@ function renderGesture(initial: HoldGestureOptions) {
 		(props: HoldGestureOptions) => {
 			const gesture = useHoldButtonGesture(props)
 
-			const fill = document.createElement('span')
+			// One element for each render of the hook, as a mounted fill is.
+			const [fill] = useState(() => document.createElement('span'))
 
 			// Attach the ref to a real element, which setFill animates.
 			useEffect(() => {
@@ -240,6 +241,18 @@ describe('useHoldButtonGesture under prefers-reduced-motion', () => {
 		act(() => result.current.start())
 
 		act(() => result.current.cancel())
+
+		expect(animate).toHaveBeenLastCalledWith(result.current.fill, { scaleX: 0 }, { duration: 0 })
+	})
+
+	it('moves the fill to the armed step and back at once', () => {
+		const { result, rerender } = renderGesture({ duration: 500, disabled: false })
+
+		rerender({ duration: 500, disabled: false, armed: true })
+
+		expect(animate).toHaveBeenLastCalledWith(result.current.fill, { scaleX: 1 }, { duration: 0 })
+
+		rerender({ duration: 500, disabled: false, armed: false })
 
 		expect(animate).toHaveBeenLastCalledWith(result.current.fill, { scaleX: 0 }, { duration: 0 })
 	})
