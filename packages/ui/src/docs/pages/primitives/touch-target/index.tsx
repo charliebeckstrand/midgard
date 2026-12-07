@@ -16,7 +16,6 @@ export default function TouchTargetPage() {
 							{ value: 'coarse', label: 'Coarse' },
 						],
 					},
-					tile: { label: 'Tile the row', start: false },
 				}}
 			/>
 			<ApiTable api={api} />
