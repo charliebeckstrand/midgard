@@ -13,6 +13,9 @@ import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
  * width, so the group is on the edge of the box. The box scrolled sideways by
  * 3 px.
  *
+ * The same box clips each paint past its edge, so the ring of the group is
+ * inset. An outset ring lost its outer side on the edge of the box.
+ *
  * The page has a touch screen, so the real `(pointer: coarse)` rules of the CSS
  * lay out each case. `floating-ui/map-zoom-controls.test.tsx` holds the presses
  * of a mouse.
@@ -76,5 +79,28 @@ describe('the zoom buttons of a map on a coarse pointer', () => {
 		const scrollBox = getByTestId('scroll-box')
 
 		expect(scrollBox.scrollWidth).toBe(scrollBox.clientWidth)
+	})
+
+	it('paints the ring of the group inside the group', () => {
+		const { container } = renderUI(
+			<div className="w-100 overflow-y-auto">
+				<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} zoom />
+			</div>,
+		)
+
+		const shadow = getComputedStyle(getSlot(container, 'map-zoom-controls')).boxShadow
+
+		// The layers of a box-shadow, split on each comma that is not in a color function.
+		const layers = shadow.split(/,(?![^(]*\))/).map((layer) => layer.trim())
+
+		// An outset layer with a length that is not zero paints past the box.
+		const outside = layers.filter(
+			(layer) =>
+				!layer.includes('inset') && /\s[1-9][\d.]*px/.test(layer.replace(/\([^)]*\)/g, '')),
+		)
+
+		expect(layers.some((layer) => layer.includes('inset'))).toBe(true)
+
+		expect(outside).toEqual([])
 	})
 })

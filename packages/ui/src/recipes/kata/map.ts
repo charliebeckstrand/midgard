@@ -399,13 +399,18 @@ export const k = {
 	 * so it reads as one control. The buttons touch, so the group is a grid with
 	 * the touch pitch: on a coarse pointer each cell is 44 px, and the hit area
 	 * of a button does not reach over the next (CONVENTIONS §3.10).
+	 *
+	 * The ring is inset. The group can touch the edge of the map, and the map
+	 * can touch the edge of a scroll region, such as the body of a Dialog. A
+	 * scroll region clips each paint past its box, so an outset ring lost its
+	 * outer side there.
 	 */
 	zoomControls: {
 		base: [
 			'grid shrink-0 self-center rounded-lg',
 			narabi.touch.pitch,
 			omote.bg.surface,
-			sen.ring.default,
+			sen.ring.inset,
 		],
 		/** A row above or below the plot. Beside the plot, the grid is a stack. */
 		row: 'grid-flow-col',
@@ -413,8 +418,10 @@ export const k = {
 	/**
 	 * The overview inset of a zoomed map: a thumbnail of the whole geography in
 	 * a bottom corner of the plot, with the current view lit. It takes the
-	 * surface and the ring of the zoom buttons, so the two read as one set of
-	 * controls. It shows only while the view is zoomed in.
+	 * surface of the zoom buttons and a ring of the same tone, so the two read
+	 * as one set of controls. Its ring is outset, because the inset is in the
+	 * plot and never touches the edge of the map. It shows only while the view
+	 * is zoomed in.
 	 *
 	 * The inset shows and hides at once, as the view moves at once. It has no
 	 * opacity fade: WebKit draws an element on a layer of its own while its
