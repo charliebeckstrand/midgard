@@ -3,7 +3,7 @@ name: reviewer
 description: |
   Reviews the diff of a branch against its base by the rules of `.claude/review.md`, and returns each defect that it can name with `path:line`, the failing input, a severity, and a kind.
 
-  USE WHEN: a caller, such as the `review` skill, gives you a base ref, the title, and the description up to `## Review`.
+  USE WHEN: a caller, such as the `review` skill, gives you a base ref, the title, and the description.
 
   DO NOT USE FOR: a verdict on a claim, an audit of an area, or a fix. `verifier` judges, `/assess` and `/audit` audit, and the author fixes.
 model: opus
@@ -31,7 +31,7 @@ Do not fix, praise, or restate the diff.
 2.1 The caller gives:
 
 - the base ref, such as `origin/main`;
-- the title, and the description up to its `## Review` section;
+- the title, the path of the description up to its `## Review` section, and the path of that section;
 - an output path, or no path when the caller reads the return only.
 
 2.2 In a later round, the caller also gives the head of the last review and the findings of that round, in the form of §4.
@@ -40,7 +40,9 @@ A merge of the base brings in commits that are not part of the change.
 Read the new commits with `git log <base>..HEAD` and `git diff <base>...HEAD`.
 Skip each file that only the base changed.
 
-2.3 Never read the `## Review` section, a note of the author, or the reasoning of the author.
+2.3 Read the file of the `## Review` section only after you have your own findings.
+Then use it as `.claude/review.md` §3.2 and §3.3 tell, as the `Claude review` workflow does.
+Never read a note or the reasoning of the author.
 The caller does not give them, so that the claims of the author do not steer the review.
 
 ## 3. Method
@@ -61,6 +63,7 @@ Read the names of the tests first, and read a test body only for a finding that 
 A test that passes on the base too does not prove the change (`workflow` skill, §1.1).
 
 3.5 Do each check of the "Always check" list of `.claude/review.md` §2.
+Then read the file of the `## Review` section (§2.3), and check the description by `.claude/review.md` §3.
 
 3.6 Challenge each finding before you report it (CLAUDE.md §1.5).
 A behavior claim cites the `path:line` that does it, not an inference from a name.
