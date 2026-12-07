@@ -10,6 +10,7 @@ import HoldButtonDestructive from '../pages/components/hold-button/destructive.t
 import PaginationPlayground from '../pages/components/pagination/playground.tsx'
 import StepperWithContentPanels from '../pages/components/stepper/with-content-panels.tsx'
 import TextareaWithActions from '../pages/components/textarea/with-actions.tsx'
+import { markHosts } from '../pages/primitives/mark/components.tsx'
 
 // An example that removes, replaces, or disables the control that has the focus
 // gives the focus to another control. Otherwise the focus falls to the body, and
@@ -92,25 +93,34 @@ describe('demo focus', () => {
 		expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull()
 	})
 
-	it('moves the focus to the current page at the first and the last page', () => {
-		render(<PaginationPlayground />)
+	const MarkPagination =
+		markHosts.find(({ name }) => name === 'Pagination')?.component ?? (() => null)
 
-		const next = screen.getByRole('button', { name: 'Next page' })
+	it.each([
+		['Pagination playground', PaginationPlayground, 10],
+		['Mark Pagination', MarkPagination, 5],
+	])(
+		'moves the focus to the current page at the first and the last page of the %s example',
+		(_, Demo, pages) => {
+			render(<Demo />)
 
-		for (let page = 1; page < 10; page++) press(next)
+			const next = screen.getByRole('button', { name: 'Next page' })
 
-		expect(document.activeElement).toBe(screen.getByRole('button', { current: 'page' }))
+			for (let page = 1; page < pages; page++) press(next)
 
-		expect(document.activeElement?.textContent).toBe('10')
+			expect(document.activeElement).toBe(screen.getByRole('button', { current: 'page' }))
 
-		const previous = screen.getByRole('button', { name: 'Previous page' })
+			expect(document.activeElement?.textContent).toBe(String(pages))
 
-		for (let page = 10; page > 1; page--) press(previous)
+			const previous = screen.getByRole('button', { name: 'Previous page' })
 
-		expect(document.activeElement).toBe(screen.getByRole('button', { current: 'page' }))
+			for (let page = pages; page > 1; page--) press(previous)
 
-		expect(document.activeElement?.textContent).toBe('1')
-	})
+			expect(document.activeElement).toBe(screen.getByRole('button', { current: 'page' }))
+
+			expect(document.activeElement?.textContent).toBe('1')
+		},
+	)
 
 	it('moves the focus between Back and Next at the ends of the Stepper example', () => {
 		render(<StepperWithContentPanels />)

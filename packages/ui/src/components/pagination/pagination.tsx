@@ -29,10 +29,10 @@ export type PaginationProps = {
  * nearest density scope. An explicit `size` makes the pagination that scope.
  *
  * @remarks
- * The root fills the inline axis and is a size container. Below the `sm`
- * container width (24rem), {@link PaginationList} goes compact: it keeps the
- * current page and the two items on each side of it, and hides the other
- * items. Below the `2xs` width (18rem), it keeps only the current page.
+ * The root fills the inline axis and is a size container.
+ * {@link PaginationPages} shows seven slots of pages at the `sm` container width
+ * (24rem) and above, and five slots below it. Below the `2xs` width (18rem),
+ * {@link PaginationList} keeps only the current page.
  * Previous and Next stay in view at each width. In a flex row, give the root a
  * width (for example `flex-1`), because a size container takes no width from
  * its content.

@@ -2,21 +2,18 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
 	Pagination,
-	PaginationGap,
 	PaginationList,
 	PaginationNext,
 	PaginationPage,
+	PaginationPages,
 	PaginationPrevious,
 	type PaginationProps,
 } from 'ui/pagination'
-import { getVisiblePages } from '../../../../modules/grid/engine/grid-pagination-utilities.ts'
 
 const TOTAL_PAGES = 10
 
 export default function PaginationPlayground(props: PaginationProps) {
 	const [page, setPage] = useState(1)
-
-	const visible = getVisiblePages(page, TOTAL_PAGES)
 
 	const currentRef = useRef<HTMLButtonElement>(null)
 
@@ -32,20 +29,17 @@ export default function PaginationPlayground(props: PaginationProps) {
 		<Pagination {...props}>
 			<PaginationPrevious onClick={() => step(page - 1)} disabled={page === 1} />
 			<PaginationList>
-				{visible.map((item) =>
-					typeof item === 'string' ? (
-						<PaginationGap key={item} />
-					) : (
+				<PaginationPages page={page} count={TOTAL_PAGES}>
+					{(item) => (
 						<PaginationPage
-							key={item}
 							ref={item === page ? currentRef : undefined}
 							current={item === page}
 							onClick={() => setPage(item)}
 						>
 							{item}
 						</PaginationPage>
-					),
-				)}
+					)}
+				</PaginationPages>
 			</PaginationList>
 			<PaginationNext onClick={() => step(page + 1)} disabled={page === TOTAL_PAGES} />
 		</Pagination>

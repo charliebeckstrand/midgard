@@ -3,10 +3,10 @@
 import { type SetStateAction, useId, useLayoutEffect, useRef } from 'react'
 import {
 	Pagination,
-	PaginationGap,
 	PaginationList,
 	PaginationNext,
 	PaginationPage,
+	PaginationPages,
 	PaginationPrevious,
 } from '../../components/pagination'
 import { Select, SelectLabel, SelectOption } from '../../components/select'
@@ -17,7 +17,6 @@ import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/grid'
 import { gridMessages } from './engine/grid-messages'
-import { getVisiblePages } from './engine/grid-pagination-utilities'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 
 /** Props for {@link GridPagination}. @internal */
@@ -221,19 +220,16 @@ export function GridPagination({ pagination, label, labelledBy }: GridPagination
 
 							{knownPages && (
 								<PaginationList ref={pagesRef} className={cn(k.footer.pages)}>
-									{getVisiblePages(pageNumber, pageCount).map((item) =>
-										typeof item === 'string' ? (
-											<PaginationGap key={item} />
-										) : (
+									<PaginationPages page={pageNumber} count={pageCount}>
+										{(item) => (
 											<PaginationPage
-												key={item}
 												current={item === pageNumber}
 												onClick={() => goToPage(item - 1)}
 											>
 												{intl.formatNumber(item)}
 											</PaginationPage>
-										),
-									)}
+										)}
+									</PaginationPages>
 								</PaginationList>
 							)}
 

@@ -754,8 +754,8 @@ export const k = {
 		},
 		// The `<Pagination>` in the track. The footer has its own narrow layout
 		// (`pages`), so the pagination is not a size container here, and the
-		// compact page list of `<Pagination>` stays off. It also takes the width
-		// of its content again, so the track centers it.
+		// page list of `<Pagination>` keeps its wide window. It also takes the
+		// width of its content again, so the track centers it.
 		pagination: ['w-auto', '@container-normal'],
 		// Numbered pages: only from `@2xl`. Below it, Previous/Next carry the
 		// navigation and the status names the position.

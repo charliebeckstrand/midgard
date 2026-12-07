@@ -5,6 +5,7 @@ import {
 	PaginationList,
 	PaginationNext,
 	PaginationPage,
+	PaginationPages,
 	PaginationPrevious,
 } from '../../components/pagination'
 import { bySlot, fireEvent, renderUI, screen } from '../helpers'
@@ -231,5 +232,39 @@ describe('Pagination keyboard model', () => {
 		fireEvent.keyDown(screen.getByRole('navigation'), { key: 'ArrowRight' })
 
 		expect(document.activeElement).toBe(links[0])
+	})
+})
+
+describe('PaginationPages', () => {
+	function renderPages(page: number, count: number) {
+		return renderUI(
+			<Pagination>
+				<PaginationList>
+					<PaginationPages page={page} count={count}>
+						{(item) => <PaginationPage current={item === page}>{item}</PaginationPage>}
+					</PaginationPages>
+				</PaginationList>
+			</Pagination>,
+		)
+	}
+
+	it('renders the slots of both windows, and marks each slot of one window with data-width', () => {
+		const { container } = renderPages(4, 12)
+
+		const slots = [...container.querySelectorAll('li')].map((li) => {
+			const slot = li.querySelector('[data-slot]')
+
+			return `${slot?.textContent}${slot?.getAttribute('data-width') ? `:${slot.getAttribute('data-width')}` : ''}`
+		})
+
+		expect(slots).toEqual(['1', '…:narrow', '2:wide', '3:wide', '4', '5:wide', '…', '12'])
+	})
+
+	it('leaves data-width off each page when every page fits', () => {
+		const { container } = renderPages(2, 5)
+
+		expect(container.querySelectorAll('[data-width]')).toHaveLength(0)
+
+		expect(container.querySelectorAll('li')).toHaveLength(5)
 	})
 })
