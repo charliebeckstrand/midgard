@@ -212,18 +212,19 @@ export function useMenuRoot({
 		[changeOpen],
 	)
 
+	// A dropdown that starts open has no event that opened it. `defaultOpen`
+	// tells if a key caused the mount.
+	const mountedByKey = useRef(defaultOpen === 'key')
+
 	// A context menu has no trigger. `openAt` lends `triggerRef` the element that
 	// held focus at a keyboard open, and the focus restore of the disclosure reads
 	// it in an earlier effect. Release it here.
 	//
-	// The effect also drops the record of the event that opened the menu. A
-	// row and the Close button of a sheet close the menu through `close`, which
-	// does not go through Floating UI, so the record stays otherwise. A later
-	// open with no event, such as a controlled `open`, then reads it as a key.
-	// A dropdown that starts open has no event that opened it. `defaultOpen`
-	// tells if a key caused the mount. The record holds for the first open only.
-	const mountedByKey = useRef(defaultOpen === 'key')
-
+	// The effect also drops the record of the event that opened the menu, and
+	// the record of `defaultOpen`. A row and the Close button of a sheet close
+	// the menu through `close`, which does not go through Floating UI, so the
+	// record stays otherwise. A later open with no event, such as a controlled
+	// `open`, then reads it as a key.
 	useEffect(() => {
 		if (open) return
 

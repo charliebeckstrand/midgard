@@ -1,41 +1,58 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { User } from 'auth'
-import { describe, expect, it } from 'vitest'
+import type { ReactNode } from 'react'
+import type { MenuProps } from 'ui/menu'
+import { describe, expect, it, vi } from 'vitest'
 import { UserMenu } from '../../components/user-menu'
+
+const opens = vi.hoisted(() => [] as MenuProps['defaultOpen'][])
+
+// The menu records how it opens. Its focus is the test of `ui`, so this test
+// does not drive Floating UI.
+vi.mock('ui/menu', () => {
+	const Part = ({ children }: { children?: ReactNode }) => <>{children}</>
+
+	return {
+		Menu: ({ defaultOpen }: MenuProps) => {
+			opens.push(defaultOpen)
+
+			return <div role="menu" />
+		},
+		MenuContent: Part,
+		MenuItem: Part,
+		MenuLabel: Part,
+		MenuSeparator: Part,
+		MenuTrigger: Part,
+	}
+})
 
 const user = { email: 'me@example.com', name: null, is_verified: true } as User
 
-/** Renders the menu button, and clicks it with `detail` as the click count. */
-async function press(detail: number): Promise<HTMLElement> {
+/** Renders the menu button, clicks it with `detail` as the click count, and gives the value of `defaultOpen`. */
+async function press(detail: number): Promise<MenuProps['defaultOpen']> {
+	opens.length = 0
+
 	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
 
 	fireEvent.click(screen.getByRole('button', { name: 'User menu' }), { detail })
 
-	// jsdom has no layout, so the panel stays hidden until it is placed.
-	return screen.findByRole('menu', { hidden: true })
+	await screen.findByRole('menu')
+
+	return opens[0]
 }
 
 /**
  * The menu mounts open after the press on its button, so it cannot see the
- * press. A key press opens it on its first row, and a pointer press opens it
- * with the focus on the panel, as the menu does for its own trigger.
+ * press. The button tells the menu if a key pressed it: a key opens the menu
+ * on its first row, and a pointer opens it with the focus on the panel.
  */
 describe('UserMenu', () => {
-	it('opens on the first row after a key press', async () => {
-		await press(0)
-
-		// The first row is Add place.
-		const [add] = await screen.findAllByRole('menuitem', { hidden: true })
-
-		expect(add).toHaveTextContent('Add place')
-
-		await waitFor(() => expect(add).toHaveFocus())
+	it("opens the menu with defaultOpen 'key' after a key press", async () => {
+		expect(await press(0)).toBe('key')
 	})
 
-	it('opens with the focus on the panel after a pointer press', async () => {
-		const menu = await press(1)
-
-		await waitFor(() => expect(menu).toHaveFocus())
+	it('opens the menu with defaultOpen true after a pointer press', async () => {
+		expect(await press(1)).toBe(true)
 	})
 })
