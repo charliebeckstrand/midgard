@@ -204,7 +204,7 @@ describe('ColumnPicker', () => {
 		expect(getRows(columns(container)[1])).toHaveLength(0)
 	})
 
-	it('closes the open row of a column and the columns after it when its search changes, and keeps the checks', async () => {
+	it('closes the open row of a column and the columns after it when its search hides the row, and keeps the checks', async () => {
 		const user = setupUser()
 
 		const { container, onPathChange, onToggle } = renderPicker({
@@ -261,6 +261,33 @@ describe('ColumnPicker', () => {
 		expect(screen.getByRole('button', { name: 'Acme Foods' })).toBeExpanded()
 
 		expect(getRows(columns(container)[2])).toHaveLength(2)
+	})
+
+	it('waits for the commit of an input method to close the open row', () => {
+		const { onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		const search = screen.getByRole('searchbox', { name: 'Search Companies' })
+
+		// A step of the composition does not find the row, but the committed text does.
+		fireEvent.compositionStart(search)
+
+		fireEvent.change(search, { target: { value: 'あ' } })
+
+		fireEvent.change(search, { target: { value: 'a' } })
+
+		fireEvent.compositionEnd(search)
+
+		expect(onPathChange).not.toHaveBeenCalled()
+
+		fireEvent.compositionStart(search)
+
+		fireEvent.change(search, { target: { value: 'ab' } })
+
+		expect(onPathChange).not.toHaveBeenCalled()
+
+		fireEvent.compositionEnd(search)
+
+		expect(onPathChange).toHaveBeenLastCalledWith([])
 	})
 
 	it("filters a column's rows by its search and counts the matches", async () => {

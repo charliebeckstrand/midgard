@@ -1,6 +1,7 @@
 'use client'
 
 import {
+	type CompositionEvent,
 	type FocusEvent,
 	Fragment,
 	type KeyboardEvent,
@@ -162,11 +163,13 @@ export function ColumnPickerColumn<T>({
 
 	const trimmed = query.trim()
 
+	// An input method reports each step of a composition as a change of the query. A step can hide the open row that
+	// the committed text finds again, so the check waits for the commit.
+	const composing = useRef(false)
+
 	// A search that hides the open row closes it, so the next columns do not list the children of a hidden row. The
 	// checks stay as they are.
-	const search = (next: string) => {
-		setQuery(next)
-
+	const closeIfHidden = (next: string) => {
 		const nextTrimmed = next.trim()
 
 		if (viewedKey === undefined || !nextTrimmed) return
@@ -174,6 +177,22 @@ export function ColumnPickerColumn<T>({
 		const open = items?.find((node) => getKey(node) === viewedKey)
 
 		if (open !== undefined && !matches(open, nextTrimmed)) onClose(level)
+	}
+
+	const search = (next: string) => {
+		setQuery(next)
+
+		if (!composing.current) closeIfHidden(next)
+	}
+
+	const startComposition = () => {
+		composing.current = true
+	}
+
+	const endComposition = (event: CompositionEvent<HTMLInputElement>) => {
+		composing.current = false
+
+		closeIfHidden(event.currentTarget.value)
 	}
 
 	const visible = useMemo(
@@ -369,6 +388,8 @@ export function ColumnPickerColumn<T>({
 				backLabel={backLabel}
 				query={query}
 				onQueryChange={search}
+				onCompositionStart={startComposition}
+				onCompositionEnd={endComposition}
 				searchRef={searchRef}
 				searchLabel={intl.formatMessage(messages.search, { label: config.label })}
 				searchPlaceholder={
