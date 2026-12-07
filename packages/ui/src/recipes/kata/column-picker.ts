@@ -50,11 +50,15 @@ export const k = {
 		actions: [flex.row, 'flex-wrap gap-0.5 *:whitespace-nowrap'],
 		/** The consumer's per-level slot, between the toolbar and the list. */
 		slot: ['px-2.5 py-2 contain-inline-size'],
-		// The list is a stacking context, so a row can go under the other rows while
-		// its mark travels.
+		/**
+		 * The scroller of a column. It keeps the default `overscroll-behavior`, so
+		 * a wheel that the column cannot use, such as at its end or when it has no
+		 * overflow, scrolls the page. The list is a stacking context, so a row can
+		 * go under the other rows while its mark travels.
+		 */
 		list: [
 			travel.group,
-			'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain contain-inline-size',
+			'relative flex-1 min-h-0 overflow-x-hidden overflow-y-auto contain-inline-size',
 		],
 		empty: [flex.col, 'items-center justify-center gap-1 p-6 text-center', size.sm, text.muted],
 		skeleton: [flex.row, 'gap-2 ps-2.5 pe-2', touch.pitchRow, ...rule],
