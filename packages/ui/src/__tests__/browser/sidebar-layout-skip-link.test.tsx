@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { SidebarLayout, SidebarLayoutBody } from '../../layouts/sidebar'
+import { SidebarLayout } from '../../layouts/sidebar'
 import { renderUI, screen } from '../helpers'
 
 /** A page with a link in the sidebar, a title in the header, and buttons in the body. */
 const page = () =>
 	renderUI(
 		<SidebarLayout sidebar={<a href="/home">Home</a>} navbar="Navbar" header={<h1>Title</h1>}>
-			<SidebarLayoutBody>
-				<button type="button">In the content</button>
-				<p>Text of the content</p>
-				<button type="button">After the text</button>
-			</SidebarLayoutBody>
+			<button type="button">In the content</button>
+			<p>Text of the content</p>
+			<button type="button">After the text</button>
 		</SidebarLayout>,
 	)
 

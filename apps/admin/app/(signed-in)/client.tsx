@@ -13,13 +13,7 @@ import type { ReactNode } from 'react'
 import { SignOutMenuItem } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
-import {
-	SidebarLayout,
-	SidebarLayoutBody,
-	StackedLayout,
-	StackedLayoutBody,
-	StackedLayoutHeader,
-} from 'ui/layouts'
+import { SidebarLayout, StackedLayout, StackedLayoutBody, StackedLayoutHeader } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { NavBar } from 'ui/nav'
@@ -132,7 +126,7 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 				}
 			>
 				{/* The body of the page, in the main landmark of the layout. */}
-				<SidebarLayoutBody>{children}</SidebarLayoutBody>
+				{children}
 			</SidebarLayout>
 		</UIProvider>
 	)

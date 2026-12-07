@@ -14,7 +14,6 @@ import {
 	AuthLayout,
 	DashboardLayout,
 	SidebarLayout,
-	SidebarLayoutBody,
 	StackedLayout,
 	StackedLayoutBody,
 	StackedLayoutFooter,
@@ -84,9 +83,7 @@ const pages: readonly [name: string, page: ReactElement][] = [
 			actions={<Button>Share</Button>}
 			header={<Heading level={1}>Project kickoff</Heading>}
 		>
-			<SidebarLayoutBody>
-				<Text>Conversation content.</Text>
-			</SidebarLayoutBody>
+			<Text>Conversation content.</Text>
 		</SidebarLayout>,
 	],
 	[
@@ -94,25 +91,21 @@ const pages: readonly [name: string, page: ReactElement][] = [
 		// main landmark of the page.
 		'layout in the main slot of another layout',
 		<SidebarLayout key="n" sidebar={sidebar} header={<Heading level={1}>Density</Heading>}>
-			<SidebarLayoutBody>
-				<SidebarLayout
-					sidebar={
-						<Sidebar aria-label="Preview">
-							<SidebarBody>
-								<SidebarSection>
-									<SidebarItem href="#inbox" current>
-										<SidebarLabel>Inbox</SidebarLabel>
-									</SidebarItem>
-								</SidebarSection>
-							</SidebarBody>
-						</Sidebar>
-					}
-				>
-					<SidebarLayoutBody>
-						<Text>Preview content.</Text>
-					</SidebarLayoutBody>
-				</SidebarLayout>
-			</SidebarLayoutBody>
+			<SidebarLayout
+				sidebar={
+					<Sidebar aria-label="Preview">
+						<SidebarBody>
+							<SidebarSection>
+								<SidebarItem href="#inbox" current>
+									<SidebarLabel>Inbox</SidebarLabel>
+								</SidebarItem>
+							</SidebarSection>
+						</SidebarBody>
+					</Sidebar>
+				}
+			>
+				<Text>Preview content.</Text>
+			</SidebarLayout>
 		</SidebarLayout>,
 	],
 ]

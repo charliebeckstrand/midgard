@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SidebarLayout, SidebarLayoutAside, SidebarLayoutBody } from '../../../layouts'
+import { SidebarLayout, SidebarLayoutAside } from '../../../layouts'
 import { present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
@@ -28,7 +28,7 @@ function renderAside(className?: string) {
 					</SidebarLayoutAside>
 				}
 			>
-				<SidebarLayoutBody>Content</SidebarLayoutBody>
+				Content
 			</SidebarLayout>
 		</div>,
 	)

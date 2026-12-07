@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { densitySteps } from '../../../core/density'
-import { SidebarLayout, SidebarLayoutBody } from '../../../layouts'
+import { SidebarLayout } from '../../../layouts'
 import type { DensityLevel } from '../../../providers/density/context'
 import { DensityProvider } from '../../../providers/density/density'
 import { frames, getSlot, present, renderUI } from '../../helpers'
@@ -27,11 +27,7 @@ describe('sidebar layout width (real browser)', () => {
 		async (step, { signal }) => {
 			holdRoot(step)
 
-			const inline = renderUI(
-				<SidebarLayout sidebar={<nav>Links</nav>}>
-					<SidebarLayoutBody>Content</SidebarLayoutBody>
-				</SidebarLayout>,
-			)
+			const inline = renderUI(<SidebarLayout sidebar={<nav>Links</nav>}>Content</SidebarLayout>)
 
 			await frames()
 
@@ -46,9 +42,7 @@ describe('sidebar layout width (real browser)', () => {
 			signal.throwIfAborted()
 
 			const { open } = await renderFloatingSidebar(
-				<SidebarLayout sidebar={<nav>Links</nav>}>
-					<SidebarLayoutBody>Content</SidebarLayoutBody>
-				</SidebarLayout>,
+				<SidebarLayout sidebar={<nav>Links</nav>}>Content</SidebarLayout>,
 			)
 
 			const sheet = await open()
@@ -69,9 +63,7 @@ describe('sidebar layout width (real browser)', () => {
 		async (density) => {
 			const { open } = await renderFloatingSidebar(
 				<DensityProvider density={density}>
-					<SidebarLayout sidebar={<nav>Links</nav>}>
-						<SidebarLayoutBody>Content</SidebarLayoutBody>
-					</SidebarLayout>
+					<SidebarLayout sidebar={<nav>Links</nav>}>Content</SidebarLayout>
 				</DensityProvider>,
 			)
 

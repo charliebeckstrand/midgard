@@ -939,8 +939,8 @@ describe('density scopes on families (real browser)', () => {
 			</DensityProvider>,
 		)
 
-		// The content region holds the children as its own text.
-		const content = screen.getByText('body')
+		// The content region is the main landmark, which holds the body.
+		const content = screen.getByRole('main')
 
 		expect(Number.parseFloat(getComputedStyle(content).paddingLeft)).toBe(16)
 	})

@@ -2,7 +2,7 @@ import { Inbox, Plus, Settings, Users } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
-import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout } from 'ui/layouts'
 import {
 	Sidebar,
 	SidebarBody,
@@ -52,26 +52,24 @@ export default function AppShell() {
 			actions={<Button prefix={<Icon icon={<Plus />} />}>New order</Button>}
 			header={<Heading level={2}>Orders</Heading>}
 		>
-			<SidebarLayoutBody>
-				<Table aria-label="Orders">
-					<TableHead>
-						<TableRow>
-							<TableHeader>Order</TableHeader>
-							<TableHeader>Customer</TableHeader>
-							<TableHeader>Status</TableHeader>
+			<Table aria-label="Orders">
+				<TableHead>
+					<TableRow>
+						<TableHeader>Order</TableHeader>
+						<TableHeader>Customer</TableHeader>
+						<TableHeader>Status</TableHeader>
+					</TableRow>
+				</TableHead>
+				<TableBody>
+					{orders.map((order) => (
+						<TableRow key={order.id}>
+							<TableCell className="whitespace-nowrap">{order.id}</TableCell>
+							<TableCell>{order.customer}</TableCell>
+							<TableCell>{orderStatuses[order.status]}</TableCell>
 						</TableRow>
-					</TableHead>
-					<TableBody>
-						{orders.map((order) => (
-							<TableRow key={order.id}>
-								<TableCell className="whitespace-nowrap">{order.id}</TableCell>
-								<TableCell>{order.customer}</TableCell>
-								<TableCell>{orderStatuses[order.status]}</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			</SidebarLayoutBody>
+					))}
+				</TableBody>
+			</Table>
 		</SidebarLayout>
 	)
 }

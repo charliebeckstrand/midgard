@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Sheet, SheetBody, SheetPanel } from '../../../components/sheet'
-import { SidebarLayout, SidebarLayoutBody } from '../../../layouts'
+import { SidebarLayout } from '../../../layouts'
 import { k as pdf } from '../../../recipes/kata/pdf-viewer'
 import { frames, getSlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
@@ -75,9 +75,7 @@ describe('sidebar layout in RTL (real browser)', () => {
 		holdDir(dir)
 
 		const { strip, open } = await renderFloatingSidebar(
-			<SidebarLayout sidebar={<nav>Links</nav>}>
-				<SidebarLayoutBody>Content</SidebarLayoutBody>
-			</SidebarLayout>,
+			<SidebarLayout sidebar={<nav>Links</nav>}>Content</SidebarLayout>,
 		)
 
 		expect(fromStart(strip.getBoundingClientRect(), dir)).toBeNear(0, HALF_PIXEL)

@@ -4,7 +4,7 @@ import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-ro
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout } from 'ui/layouts'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
@@ -183,11 +183,9 @@ function Shell() {
 					}
 				>
 					<SearchPaletteHost />
-					<SidebarLayoutBody>
-						<Stack gap="xl">
-							<Outlet />
-						</Stack>
-					</SidebarLayoutBody>
+					<Stack gap="xl">
+						<Outlet />
+					</Stack>
 				</SidebarLayout>
 			</DocsSearch>
 		</UIProvider>

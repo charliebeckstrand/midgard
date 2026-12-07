@@ -1,7 +1,7 @@
 import { Inbox, Settings, Users } from 'lucide-react'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutAside, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout, SidebarLayoutAside } from 'ui/layouts'
 import { useIntl } from 'ui/primitives/intl'
 import {
 	Sidebar,
@@ -71,26 +71,24 @@ export default function WithAside() {
 			}
 			header={<Heading level={2}>Orders</Heading>}
 		>
-			<SidebarLayoutBody>
-				<Table aria-label="Orders">
-					<TableHead>
-						<TableRow>
-							<TableHeader>Order</TableHeader>
-							<TableHeader>Customer</TableHeader>
-							<TableHeader className="text-end">Amount</TableHeader>
+			<Table aria-label="Orders">
+				<TableHead>
+					<TableRow>
+						<TableHeader>Order</TableHeader>
+						<TableHeader>Customer</TableHeader>
+						<TableHeader className="text-end">Amount</TableHeader>
+					</TableRow>
+				</TableHead>
+				<TableBody>
+					{orders.map((order) => (
+						<TableRow key={order.id}>
+							<TableCell className="whitespace-nowrap">{order.id}</TableCell>
+							<TableCell>{order.customer}</TableCell>
+							<TableCell className="text-end">{intl.formatNumber(order.amount, usd)}</TableCell>
 						</TableRow>
-					</TableHead>
-					<TableBody>
-						{orders.map((order) => (
-							<TableRow key={order.id}>
-								<TableCell className="whitespace-nowrap">{order.id}</TableCell>
-								<TableCell>{order.customer}</TableCell>
-								<TableCell className="text-end">{intl.formatNumber(order.amount, usd)}</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			</SidebarLayoutBody>
+					))}
+				</TableBody>
+			</Table>
 		</SidebarLayout>
 	)
 }

@@ -32,8 +32,8 @@ const messages = defineMessages({
 })
 
 /**
- * Props for {@link SidebarLayout}: the sidebar content and the slots beside it.
- * The root `<div>` takes the rest.
+ * Props for {@link SidebarLayout}: the content of each region. The `children`
+ * fill the body. The root `<div>` takes the rest.
  */
 export type SidebarLayoutProps = ComponentProps<'div'> & {
 	/** Content of the navbar in the drawer layout, after the menu button, such as the name of the app. */
@@ -66,6 +66,13 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	 * Muted text directly on the ground does not have the contrast of WCAG 1.4.3.
 	 */
 	aside?: ReactNode
+	/**
+	 * Content of the footer, such as the legal links of an app. The layout
+	 * renders the footer (`data-slot="footer"`) last in its content column, after
+	 * the body. The body grows into the free height of the column, so the footer
+	 * sits at the bottom of a short page. The footer scrolls with the content.
+	 */
+	footer?: ReactNode
 	/** Keeps the `header` at the top of the content region in the inline layout. @defaultValue false */
 	stickyHeader?: boolean
 	/**
@@ -97,8 +104,10 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * App shell with a persistent sidebar: an inline panel (or a hover-revealed
  * floating `Sheet` when the sidebar is offcanvas), or a `Drawer`.
  * `layout` chooses between the two at each breakpoint: a drawer on a compact or
- * a medium viewport, and inline when expanded. A content column hosts the
- * `header`, {@link SidebarLayoutBody}, and {@link SidebarLayoutFooter}.
+ * a medium viewport, and inline when expanded. The layout places each region
+ * from its prop: `sidebar`, `navbar`, `actions`, `header`, `footer`, and
+ * `aside`. The `children` fill the body, between the `header` and the
+ * `footer` in the content column.
  *
  * The Sidebar setting of `AppearanceProvider` selects the inline sidebar:
  * `'locked'` shows the inline panel, and `'offcanvas'` shows the floating sheet.
@@ -155,8 +164,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * on the right. The `aside` sits on the end edge.
  *
  * The content column is the main landmark (`data-slot="sidebar-content"`).
- * It holds the `header` with the title of the page, and then the children:
- * {@link SidebarLayoutBody} and {@link SidebarLayoutFooter}. A reader
+ * It holds the `header` with the title of the page, the body
+ * (`data-slot="body"`) with the `children`, and the `footer`. A reader
  * that goes to the main landmark thus gets the title of the page first.
  *
  * A "Skip to content" link is first in the tab order, so a reader with a
@@ -172,6 +181,7 @@ export function SidebarLayout({
 	aside,
 	actions,
 	header,
+	footer,
 	stickyHeader = false,
 	scrollRef,
 	layout: layoutProp = OFFCANVAS_LAYOUT,
@@ -231,7 +241,16 @@ export function SidebarLayout({
 								{hasContent(actions) && <div className={slots.header.actions}>{actions}</div>}
 							</LayoutBar>
 						)}
-						{children}
+						{/* The body grows into the free height of the content region, so the
+						    footer sits at the bottom of a short page. */}
+						<div data-slot="body" className={slots.body}>
+							{children}
+						</div>
+						{hasContent(footer) && (
+							<footer data-slot="footer" className={slots.footer}>
+								{footer}
+							</footer>
+						)}
 					</SidebarLayoutMain>
 				</LayoutScroller>
 
@@ -246,23 +265,6 @@ export function SidebarLayout({
 	)
 }
 
-/** Props for {@link SidebarLayoutBody} (`<main>` attributes); `ref` reaches the element that it renders. */
-export type SidebarLayoutBodyProps = ComponentProps<'main'>
-
-const bodyClass = k().body
-
-/**
- * Body slot for {@link SidebarLayout} (`data-slot="body"`). It scrolls
- * with the content column at each width. It grows into the free height of the content
- * region, so the footer sits at the bottom of a short page. The content
- * column of the layout is the main landmark, so the header with the title of
- * the page is in it too, and the slot renders a `<div>`. Outside a layout, it
- * renders a `<main>`.
- */
-export function SidebarLayoutBody({ className, ...props }: SidebarLayoutBodyProps) {
-	return <Landmark as="main" data-slot="body" {...props} className={cn(bodyClass, className)} />
-}
-
 /** Props for {@link SidebarLayoutAside} (`<aside>` attributes). */
 export type SidebarLayoutAsideProps = ComponentProps<'aside'>
 
@@ -274,9 +276,3 @@ export type SidebarLayoutAsideProps = ComponentProps<'aside'>
  * content sets its own. While it does not show, the aside takes no room.
  */
 export const SidebarLayoutAside = createSlot('aside', 'aside', k().aside.card)
-
-/** Props for {@link SidebarLayoutFooter} (`<footer>` attributes). */
-export type SidebarLayoutFooterProps = ComponentProps<'footer'>
-
-/** Footer slot for {@link SidebarLayout} (`data-slot="footer"`). */
-export const SidebarLayoutFooter = createSlot('footer', 'footer', k().footer)

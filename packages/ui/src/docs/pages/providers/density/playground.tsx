@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { foldText } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { IconButton } from 'ui/icon-button'
-import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout } from 'ui/layouts'
 import {
 	FormFilters,
 	FormFiltersBar,
@@ -112,52 +112,50 @@ export default function DensityPlayground(props: DensityProviderProps) {
 	return (
 		<DensityProvider {...props}>
 			<SidebarLayout sidebar={sidebar} header={<Heading level={2}>Orders</Heading>}>
-				<SidebarLayoutBody>
-					<Stack gap="md">
-						<OrdersFilters value={filters} onValueChange={setFilters} />
-						{filteredOrders.length ? (
-							<Table>
-								<TableHead>
-									<TableRow>
-										<TableHeader>Order</TableHeader>
-										<TableHeader>Customer</TableHeader>
-										<TableHeader>Status</TableHeader>
-										<TableHeader className="text-end">Amount</TableHeader>
-										<TableHeader className="text-end">Actions</TableHeader>
+				<Stack gap="md">
+					<OrdersFilters value={filters} onValueChange={setFilters} />
+					{filteredOrders.length ? (
+						<Table>
+							<TableHead>
+								<TableRow>
+									<TableHeader>Order</TableHeader>
+									<TableHeader>Customer</TableHeader>
+									<TableHeader>Status</TableHeader>
+									<TableHeader className="text-end">Amount</TableHeader>
+									<TableHeader className="text-end">Actions</TableHeader>
+								</TableRow>
+							</TableHead>
+							<TableBody>
+								{filteredOrders.map((order) => (
+									<TableRow key={order.id}>
+										<TableCell className="font-medium whitespace-nowrap">{order.id}</TableCell>
+										<TableCell>{order.customer}</TableCell>
+										<TableCell>{orderStatuses[order.status]}</TableCell>
+										<TableCell className="text-end">
+											{intl.formatNumber(order.amount, { style: 'currency', currency: 'USD' })}
+										</TableCell>
+										<TableCell>
+											<Flex justify="end">
+												<IconButton
+													aria-label={`Edit order ${order.id}`}
+													color="blue"
+													icon={<Pencil />}
+												/>
+												<IconButton
+													aria-label={`Delete order ${order.id}`}
+													color="red"
+													icon={<Trash />}
+												/>
+											</Flex>
+										</TableCell>
 									</TableRow>
-								</TableHead>
-								<TableBody>
-									{filteredOrders.map((order) => (
-										<TableRow key={order.id}>
-											<TableCell className="font-medium whitespace-nowrap">{order.id}</TableCell>
-											<TableCell>{order.customer}</TableCell>
-											<TableCell>{orderStatuses[order.status]}</TableCell>
-											<TableCell className="text-end">
-												{intl.formatNumber(order.amount, { style: 'currency', currency: 'USD' })}
-											</TableCell>
-											<TableCell>
-												<Flex justify="end">
-													<IconButton
-														aria-label={`Edit order ${order.id}`}
-														color="blue"
-														icon={<Pencil />}
-													/>
-													<IconButton
-														aria-label={`Delete order ${order.id}`}
-														color="red"
-														icon={<Trash />}
-													/>
-												</Flex>
-											</TableCell>
-										</TableRow>
-									))}
-								</TableBody>
-							</Table>
-						) : (
-							<Text tone="warning">No orders match your filters.</Text>
-						)}
-					</Stack>
-				</SidebarLayoutBody>
+								))}
+							</TableBody>
+						</Table>
+					) : (
+						<Text tone="warning">No orders match your filters.</Text>
+					)}
+				</Stack>
 			</SidebarLayout>
 		</DensityProvider>
 	)

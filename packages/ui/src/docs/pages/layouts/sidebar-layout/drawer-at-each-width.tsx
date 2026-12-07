@@ -1,6 +1,6 @@
 import { Inbox, Settings, Users } from 'lucide-react'
 import { Heading } from 'ui/heading'
-import { SidebarLayout, SidebarLayoutBody } from 'ui/layouts'
+import { SidebarLayout } from 'ui/layouts'
 import { Sidebar, SidebarBody, SidebarItem, SidebarLabel, SidebarSection } from 'ui/sidebar'
 import { Text } from 'ui/text'
 
@@ -33,9 +33,7 @@ export default function DrawerAtEachWidth() {
 			}
 			header={<Heading level={2}>Inbox</Heading>}
 		>
-			<SidebarLayoutBody>
-				<Text>You have no new messages.</Text>
-			</SidebarLayoutBody>
+			<Text>You have no new messages.</Text>
 		</SidebarLayout>
 	)
 }
