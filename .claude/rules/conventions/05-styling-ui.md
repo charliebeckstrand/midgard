@@ -61,3 +61,12 @@ Each such panel takes `contain-inline-size`.
 A `pressed`, `defaultPressed`, or `onPressedChange` prop makes it a toggle, which sets `aria-pressed`.
 Without one, it is an action, such as Close.
 A toggle keeps one accessible name, and `aria-pressed` gives its state.
+
+5.17 In `ui`, a scroller of an overlay or of chrome contains its overscroll (`overscroll-contain`).
+Examples are the scroll regions of a popover, a dialog, a sheet, a toast, the sidebar, and `narabi.fit`.
+A scroll at the end of such a region does not move on to the page.
+Thus, on iOS, it does not start pull-to-refresh, which closes the overlay.
+An in-flow scroller keeps the default `overscroll-behavior` on the block axis.
+Examples are Grid, Kanban, Dashboard, the chat transcript, PdfViewer, and ColumnPicker.
+Thus a wheel that the scroller cannot use, at its end or with no overflow, scrolls the page.
+`overlay-overscroll-contain.test.tsx` and `column-picker-scroll.test.tsx` in the browser suite hold the rule.
