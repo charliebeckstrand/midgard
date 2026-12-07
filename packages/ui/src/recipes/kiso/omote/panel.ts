@@ -17,7 +17,7 @@ import { mode } from '../../../core/recipe'
 import { bg } from './bg'
 import { panelGlass } from './glass'
 
-/** The `glass` surface behind the `surfaces-glass` variant: no fill, the blur of `panelGlass`, and its `--popover-alpha`. */
+/** The `glass` surface behind the `surfaces-glass` variant: no fill, the blur of `panelGlass`, its `--popover-alpha`, and its opaque fill for a reader who cannot use glass. */
 const glassBehind = [
 	...mode(
 		['surfaces-glass:bg-transparent', 'surfaces-glass:[--surface-fill:transparent]'],
@@ -25,6 +25,19 @@ const glassBehind = [
 	),
 	'surfaces-glass:[--popover-alpha:100%]',
 	'surfaces-glass:backdrop-blur-lg',
+	// The opaque fill of `glassOpaque` in `glass.ts`, behind the same variant.
+	'surfaces-glass:forced-colors:bg-[Canvas]',
+	'surfaces-glass:forced-colors:[--surface-fill:Canvas]',
+	...mode(
+		[
+			'surfaces-glass:[@media(prefers-reduced-transparency:reduce)]:bg-white',
+			'surfaces-glass:[@media(prefers-reduced-transparency:reduce)]:[--surface-fill:var(--color-white)]',
+		],
+		[
+			'dark:surfaces-glass:[@media(prefers-reduced-transparency:reduce)]:bg-zinc-900',
+			'dark:surfaces-glass:[@media(prefers-reduced-transparency:reduce)]:[--surface-fill:var(--color-zinc-900)]',
+		],
+	),
 ]
 
 export const panel = {

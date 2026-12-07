@@ -15,6 +15,9 @@ export type GlassProviderProps = {
  * that it replaces. Dialog, Drawer, and Sheet do not read the flag: they follow
  * the Surfaces setting of the reader. Button does not read the flag. Renders a `display: contents` span.
  *
+ * A glass surface has no fill. Under forced colors, or when the reader asks for
+ * less transparency (`prefers-reduced-transparency`), it paints an opaque fill.
+ *
  * @remarks The file has no `'use client'`, so an RSC tree can host the
  * provider. A client leaf writes the context.
  *
