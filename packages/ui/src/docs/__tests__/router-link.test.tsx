@@ -206,7 +206,7 @@ describe('RouterLink prefetch', () => {
 	 * gives each route the module `build/stub-path-to-module.js`. The count
 	 * ignores the resource hints that other files of the worker leave in the
 	 * head. React keeps each hint of `preload` and `preloadModule` for the life of
-	 * the page, and the patch of React Router adds the preloads of a navigation.
+	 * the page. The patch of React Router adds the preloads of a navigation.
 	 */
 	function preloads(): number {
 		return document.querySelectorAll(
