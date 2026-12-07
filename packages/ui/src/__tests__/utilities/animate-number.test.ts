@@ -58,14 +58,22 @@ describe('animateNumber', () => {
 	it.each([
 		['type: false', { type: false as const }],
 		['a duration of 0', { duration: 0 }],
-	])('jumps to the end for %s', (_, transition) => {
+	])('jumps to the end after the delay for %s', (_, transition) => {
 		stubValue()
 
 		animateNumber(0, 10, { ...transition, delay: 1 })
 
-		expect(lastOptions()).toMatchObject({ type: 'keyframes', duration: 0 })
+		expect(lastOptions()).toMatchObject({ type: 'keyframes', duration: 0, delay: 1000 })
+	})
 
-		expect(lastOptions()?.delay).toBeUndefined()
+	it('plays a duration of 0 with a repeatDelay, as animate does', () => {
+		stubValue()
+
+		animateNumber(0, 10, { duration: 0, repeat: 2, repeatDelay: 0.5 })
+
+		expect(lastOptions()).toMatchObject({ duration: 0, repeatDelay: 500 })
+
+		expect(lastOptions()?.type).toBeUndefined()
 	})
 
 	it.each(['skipAnimations', 'instantAnimations'] as const)(
@@ -79,9 +87,9 @@ describe('animateNumber', () => {
 
 			stubValue()
 
-			animateNumber(0, 1, { type: 'spring', stiffness: 300 })
+			animateNumber(0, 1, { type: 'spring', stiffness: 300, delay: 1 })
 
-			expect(lastOptions()).toMatchObject({ type: 'keyframes', duration: 0 })
+			expect(lastOptions()).toMatchObject({ type: 'keyframes', duration: 0, delay: 0 })
 		},
 	)
 
