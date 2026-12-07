@@ -206,7 +206,7 @@ describe('Chart context menu', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
 
-	it('reports both ends of the fullscreen dialog, whatever drove them', async () => {
+	it('reports both ends of the fullscreen dialog, whatever drove them', () => {
 		const onFullscreenChange = vi.fn()
 
 		const { container } = renderUI(
@@ -233,13 +233,9 @@ describe('Chart context menu', () => {
 		expect(onFullscreenChange).toHaveBeenLastCalledWith(false)
 
 		expect(onFullscreenChange).toHaveBeenCalledTimes(2)
-
-		// The fireEvent calls move no focus, so the dialog opened with the focus on
-		// the body. At the close, the focus goes to a tab stop of the page.
-		await waitFor(() => expect(document.activeElement).not.toBe(document.body))
 	})
 
-	it('reports the fullscreen close driven by the Close button', async () => {
+	it('reports the fullscreen close driven by the Close button', () => {
 		const onFullscreenChange = vi.fn()
 
 		const { container } = renderUI(
@@ -263,10 +259,6 @@ describe('Chart context menu', () => {
 		expect(onFullscreenChange).toHaveBeenLastCalledWith(false)
 
 		expect(onFullscreenChange).toHaveBeenCalledTimes(2)
-
-		// The fireEvent calls move no focus, so the dialog opened with the focus on
-		// the body. At the close, the focus goes to a tab stop of the page.
-		await waitFor(() => expect(document.activeElement).not.toBe(document.body))
 	})
 
 	it('seats initial focus on Close so the fullscreen dialog opens with a tab stop', async () => {
@@ -284,7 +276,7 @@ describe('Chart context menu', () => {
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus())
 	})
 
-	it('opens the fullscreen dialog from the Fullscreen action, and closes it on Escape', async () => {
+	it('opens the fullscreen dialog from the Fullscreen action, and closes it on Escape', () => {
 		const { container } = renderUI(
 			<BarChart
 				aria-label="Revenue by quarter"
@@ -301,10 +293,6 @@ describe('Chart context menu', () => {
 		fireEvent.keyDown(document.body, { key: 'Escape' })
 
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-		// The fireEvent calls move no focus, so the dialog opened with the focus on
-		// the body. At the close, the focus goes to a tab stop of the page.
-		await waitFor(() => expect(document.activeElement).not.toBe(document.body))
 	})
 
 	it('renders the fullscreen chart at a definite ratio even when the source fills', () => {

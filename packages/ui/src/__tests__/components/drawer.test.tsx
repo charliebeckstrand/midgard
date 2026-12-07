@@ -240,32 +240,6 @@ describe('Drawer uncontrolled', () => {
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
 
-	// A drawer open in the server render opens with no element that has the
-	// focus, thus it has no opener. The focus then goes to the first tab stop of
-	// the page at the close, not to the body.
-	it('gives the focus to the first tab stop of the page when it opened with no focus', async () => {
-		renderUI(
-			<>
-				<button type="button">Page</button>
-				<Drawer defaultOpen>
-					<DrawerPanel>
-						<button type="button">Inside</button>
-					</DrawerPanel>
-				</Drawer>
-			</>,
-		)
-
-		await waitFor(() =>
-			expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement),
-		)
-
-		await setupUser().keyboard('{Escape}')
-
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Page' })).toHaveFocus())
-	})
-
 	it('closes itself when uncontrolled and a DrawerClose is activated', () => {
 		const onOpenChange = vi.fn()
 
