@@ -109,6 +109,7 @@ The layout of the section, such as its labels, its list form, and its order, is 
 A missing section and a missing part are findings.
 An item that is not true is a finding.
 An item that does not give what the table of §3.1 asks is a finding, such as a Fixed item with no reach.
+An extra item is not a finding, such as a Not verified check that CI also runs.
 When a finding matches a Rejected item, the workflow reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
 A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
