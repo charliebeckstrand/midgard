@@ -3351,6 +3351,10 @@
 		"defaultMessage": "Weight",
 		"description": "Text of a demo in the docs as sizeName, title, yName, in modules/chart/bubble/animated.tsx, modules/chart/bubble/size-encoding.tsx, modules/chart/line/dashed-line.tsx and 1 more."
 	},
+	"docs.demo.82039acbe7ee": {
+		"defaultMessage": "Synced a minute ago",
+		"description": "Text of a demo in the docs, in layouts/sidebar-layout/drawer-at-each-width.tsx."
+	},
 	"docs.demo.822716406658": {
 		"defaultMessage": "Signature preview",
 		"description": "Text of a demo in the docs as alt, in components/signature-pad/preview-and-download.tsx."

@@ -49,7 +49,7 @@ Its panel, sheet, drawer, and scroll box are client parts.
 
 | Export | Summary |
 |---|---|
-| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. It places each region from its prop: `sidebar`, `navbar`, `actions`, `header`, `footer`, and an optional end `aside`. Its content column is the main landmark: the `header`, the body (`data-slot="body"`) with the `children`, and the `footer`. |
+| `SidebarLayout` | App shell with a sidebar, or a drawer and navbar on a narrow screen. Each region is a prop, such as `header`, `footer`, and an end `aside`. The `children` fill the body of the content column, which is the main landmark. |
 | `SidebarLayoutAside` | Card slot of the `aside` (`data-slot="aside"`), with the surface of the content card. |
 
 ---
