@@ -170,9 +170,13 @@ describe('Grid row manager', () => {
 		// solid rail. The color stays on the rail and washes no cell.
 		const headerRow = screen.getByText('Developer (2)').closest('tr')
 
-		expect(headerRow?.querySelector('[class*="border-s-red-600"]')).not.toBeNull()
+		expect(headerRow?.querySelector('[class*="before:bg-red-600"]')).not.toBeNull()
 
-		expect(headerRow?.querySelector('[class*="bg-red-"]')).toBeNull()
+		const washes = [...(headerRow?.querySelectorAll('*') ?? [])].filter((element) =>
+			[...element.classList].some((name) => name.startsWith('bg-red-')),
+		)
+
+		expect(washes).toEqual([])
 	})
 
 	it('offers the color menu None only once a group is colored', async () => {

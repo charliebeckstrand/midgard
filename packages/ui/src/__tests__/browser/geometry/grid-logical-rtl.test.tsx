@@ -42,11 +42,13 @@ describe('grid group rail in a right-to-left grid (real browser)', () => {
 			'a group header cell',
 		)
 
-		const style = getComputedStyle(cell)
+		const rail = getComputedStyle(cell, '::before')
 
-		expect(style.borderRightWidth).toBe('2px')
+		expect(rail.width).toBe('2px')
 
-		expect(style.borderLeftWidth).toBe('0px')
+		expect(rail.right).toBe('0px')
+
+		expect(rail.left).not.toBe('0px')
 	})
 })
 

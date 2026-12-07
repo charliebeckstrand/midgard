@@ -72,6 +72,11 @@ const projection = {
  * row that it spans. Those rows then draw their inline-start edge on an
  * interior line.
  *
+ * The `--table-rule` property holds the width of each rule. A layer that
+ * paints over a cell edge, such as the group rail of Grid, reads it too. The
+ * base sets it to `0px`, so a table with no outline inside an outlined table
+ * does not take the width of the outer rules.
+ *
  * The top rule names its cells (`:is(td,th)`) and does not use `*`. A
  * `:first-child` compound followed by `>*` makes Chromium restyle each child
  * of every element whose `:first-child` state changes, on all pages
@@ -79,10 +84,11 @@ const projection = {
  */
 const rule = [
 	'border-separate border-spacing-0',
-	'[&>*>tr>:is(td,th)]:border-e',
-	'[&>*>tr>:is(td,th)]:border-b',
-	'[&>:nth-child(1_of_thead,tbody,tfoot)>tr:first-child>:is(td,th)]:border-t',
-	'[&>*>tr>*:first-child]:border-s',
+	'[--table-rule:1px]',
+	'[&>*>tr>:is(td,th)]:border-e-(length:--table-rule)',
+	'[&>*>tr>:is(td,th)]:border-b-(length:--table-rule)',
+	'[&>:nth-child(1_of_thead,tbody,tfoot)>tr:first-child>:is(td,th)]:border-t-(length:--table-rule)',
+	'[&>*>tr>*:first-child]:border-s-(length:--table-rule)',
 ]
 
 /**
@@ -131,7 +137,7 @@ const gridline = {
 } as const
 
 export const k = defineKata({
-	base: ['w-full text-start', size.md],
+	base: ['w-full text-start', '[--table-rule:0px]', size.md],
 	// `true` selects the default weight, and a name selects another weight.
 	outline: {
 		true: [...rule, ...gridline.default],

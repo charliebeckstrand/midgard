@@ -30,10 +30,10 @@ describe('Grid outline', () => {
 		for (const name of [
 			'border-separate',
 			'border-spacing-0',
-			'[&>*>tr>:is(td,th)]:border-e',
-			'[&>*>tr>:is(td,th)]:border-b',
-			'[&>:nth-child(1_of_thead,tbody,tfoot)>tr:first-child>:is(td,th)]:border-t',
-			'[&>*>tr>*:first-child]:border-s',
+			'[&>*>tr>:is(td,th)]:border-e-(length:--table-rule)',
+			'[&>*>tr>:is(td,th)]:border-b-(length:--table-rule)',
+			'[&>:nth-child(1_of_thead,tbody,tfoot)>tr:first-child>:is(td,th)]:border-t-(length:--table-rule)',
+			'[&>*>tr>*:first-child]:border-s-(length:--table-rule)',
 		]) {
 			expect(table).toHaveClass(name)
 		}
@@ -61,7 +61,7 @@ describe('Grid outline', () => {
 
 		expect(table).not.toHaveClass('border-separate')
 
-		expect(table).not.toHaveClass('[&>*>tr>:is(td,th)]:border-e')
+		expect(table).not.toHaveClass('[&>*>tr>:is(td,th)]:border-e-(length:--table-rule)')
 	})
 
 	// Outlined + bare `striped` reads as `'odd'`, not `<Table>`'s even default. An

@@ -658,6 +658,31 @@ describe('controls show their state under forced colors (real browser)', () => {
 
 			expect(fill || edge).toBe(true)
 		})
+
+		// The group rail is a layer that shows only by its background. Forced colors
+		// replace that background, so the rail paints a color other than Canvas, in
+		// an outlined grid too.
+		it.each([true, false] as const)(
+			'grid group rail: paints a color other than Canvas, outline %s',
+			(outline) => {
+				const { container } = renderUI(
+					<Grid
+						columns={personColumns}
+						rows={people}
+						getKey={(row) => row.id}
+						outline={outline}
+						groupBy={{ value: 'name' }}
+					/>,
+				)
+
+				const header = present(
+					container.querySelector<HTMLElement>('tr[data-group-row] > td'),
+					'a group header cell',
+				)
+
+				expect(showsOnCanvas(getComputedStyle(header, '::before').backgroundColor)).toBe(true)
+			},
+		)
 	})
 })
 
