@@ -414,6 +414,29 @@ describe('MapPlat', () => {
 		expect(bySlot(container, 'map-legend-box')).toBeNull()
 	})
 
+	it('keeps the legend of a switched-off entry when the other entry unmounts', () => {
+		function plat(withYard: boolean) {
+			return (
+				<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400}>
+					<MapPoint label="Depot" at={[5, 5]} />
+
+					{withYard && <MapPoint label="Yard" at={[25, 5]} />}
+				</MapPlat>
+			)
+		}
+
+		const { container, rerender } = renderUI(plat(true))
+
+		const [depot] = allBySlot(container, 'map-legend-item')
+
+		fireEvent.click(present(depot, 'the Depot entry'))
+
+		rerender(plat(false))
+
+		// The one entry left is off, so its switch stays to bring the marks back.
+		expect(allBySlot(container, 'map-legend-item').map((el) => el.textContent)).toEqual(['Depot'])
+	})
+
 	it('shows the legend once a component that draws two marks registers them', () => {
 		// One child element counts as one entry before it registers. Its two
 		// entries then show the legend, which the TSDoc of `legend` states.

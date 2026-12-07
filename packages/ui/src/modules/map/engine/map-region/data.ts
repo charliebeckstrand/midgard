@@ -14,7 +14,9 @@ import type { DataKey, MapCategory } from '../types'
  * Show the legend. Defaults to on for two or more entries and off for one, as
  * on a chart. The entries are the categories and the overlay entries together.
  * One entry names one color, and the accessible name, the tooltip, and the
- * table already name it. `true` or a placement forces the legend for one entry. A
+ * table already name it. `true` or a placement forces the legend for one entry.
+ * An entry that the reader switched off holds the default legend open, so the
+ * switch that brings its marks back stays. A
  * placement moves the centered row under the plot (`'bottom'`) or above it
  * (`'top'`). It can also move it to a column panel beside the plot (`'left'` /
  * `'right'`). The panel sits side by side once the map's own width reaches

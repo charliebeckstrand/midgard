@@ -1806,6 +1806,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		{
 			categoryCount: categoryMetas.length,
 			entryCount: overlayEntryCount(children, items.length - categoryMetas.length),
+			switchedOff: items.some((item) => switched.has(item.id)),
 		},
 		{
 			colorRange,
