@@ -1,6 +1,7 @@
 'use client'
 
 import {
+	type CompositionEvent,
 	type FocusEvent,
 	Fragment,
 	type KeyboardEvent,
@@ -50,8 +51,8 @@ type ColumnPickerColumnProps<T> = {
 	shared: ColumnPickerShared<T>
 	/** Open `node`; `focusNext` moves focus into the column it opens. */
 	onView: (node: T, level: number, focusNext: boolean) => void
-	/** Wide layout only: close the open row of `level` and the columns after it. */
-	onClose?: (level: number) => void
+	/** Close the open row of `level` and the columns after it. */
+	onClose: (level: number) => void
 	/** Narrow layout only: return to the previous column. */
 	onBack?: () => void
 	backLabel?: string
@@ -161,6 +162,38 @@ export function ColumnPickerColumn<T>({
 	const searchRef = useRef<HTMLInputElement>(null)
 
 	const trimmed = query.trim()
+
+	// An input method reports each step of a composition as a change of the query. A step can hide the open row that
+	// the committed text finds again, so the check waits for the commit.
+	const composing = useRef(false)
+
+	// A search that hides the open row closes it, so the next columns do not list the children of a hidden row. The
+	// checks stay as they are.
+	const closeIfHidden = (next: string) => {
+		const nextTrimmed = next.trim()
+
+		if (viewedKey === undefined || !nextTrimmed) return
+
+		const open = items?.find((node) => getKey(node) === viewedKey)
+
+		if (open !== undefined && !matches(open, nextTrimmed)) onClose(level)
+	}
+
+	const search = (next: string) => {
+		setQuery(next)
+
+		if (!composing.current) closeIfHidden(next)
+	}
+
+	const startComposition = () => {
+		composing.current = true
+	}
+
+	const endComposition = (event: CompositionEvent<HTMLInputElement>) => {
+		composing.current = false
+
+		closeIfHidden(event.currentTarget.value)
+	}
 
 	const visible = useMemo(
 		() => (items && trimmed ? items.filter((node) => matches(node, trimmed)) : (items ?? [])),
@@ -273,7 +306,8 @@ export function ColumnPickerColumn<T>({
 
 		if (!hasChildren(hit.node, level)) return
 
-		if (onClose && getKey(hit.node) === viewedKey) onClose(level)
+		// While the next column is on screen, a press on the open row closes it. Else the press shows that column.
+		if (nextListId !== undefined && getKey(hit.node) === viewedKey) onClose(level)
 		else onView(hit.node, level, false)
 	}
 
@@ -353,7 +387,9 @@ export function ColumnPickerColumn<T>({
 				onBack={onBack}
 				backLabel={backLabel}
 				query={query}
-				onQueryChange={setQuery}
+				onQueryChange={search}
+				onCompositionStart={startComposition}
+				onCompositionEnd={endComposition}
 				searchRef={searchRef}
 				searchLabel={intl.formatMessage(messages.search, { label: config.label })}
 				searchPlaceholder={

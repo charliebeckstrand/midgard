@@ -204,6 +204,92 @@ describe('ColumnPicker', () => {
 		expect(getRows(columns(container)[1])).toHaveLength(0)
 	})
 
+	it('closes the open row of a column and the columns after it when its search hides the row, and keeps the checks', async () => {
+		const user = setupUser()
+
+		const { container, onPathChange, onToggle } = renderPicker({
+			defaultPath: ['acme', 'acme-east'],
+			getState: (node) => (node.id === 'acme' ? 'checked' : 'unchecked'),
+		})
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'b')
+
+		expect(onPathChange).toHaveBeenLastCalledWith([])
+
+		expect(getRows(columns(container)[1])).toHaveLength(0)
+
+		expect(getRows(columns(container)[2])).toHaveLength(0)
+
+		await user.clear(screen.getByRole('searchbox', { name: 'Search Companies' }))
+
+		expect(checkbox('Acme Foods')).toBeChecked()
+
+		expect(onToggle).not.toHaveBeenCalled()
+	})
+
+	it('keeps the open rows of the columns before the one that is searched', async () => {
+		const user = setupUser()
+
+		const { onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Divisions' }), 'w')
+
+		expect(onPathChange).toHaveBeenLastCalledWith(['acme'])
+
+		expect(screen.getByRole('button', { name: 'Acme Foods' })).toBeExpanded()
+	})
+
+	it('does not change the path when a search with no open row changes', async () => {
+		const user = setupUser()
+
+		const { onPathChange } = renderPicker()
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'blue')
+
+		expect(onPathChange).not.toHaveBeenCalled()
+	})
+
+	it('keeps the open row and the columns after it while the search still finds the row', async () => {
+		const user = setupUser()
+
+		const { container, onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'acme')
+
+		expect(onPathChange).not.toHaveBeenCalled()
+
+		expect(screen.getByRole('button', { name: 'Acme Foods' })).toBeExpanded()
+
+		expect(getRows(columns(container)[2])).toHaveLength(2)
+	})
+
+	it('waits for the commit of an input method to close the open row', () => {
+		const { onPathChange } = renderPicker({ defaultPath: ['acme', 'acme-east'] })
+
+		const search = screen.getByRole('searchbox', { name: 'Search Companies' })
+
+		// A step of the composition does not find the row, but the committed text does.
+		fireEvent.compositionStart(search)
+
+		fireEvent.change(search, { target: { value: 'あ' } })
+
+		fireEvent.change(search, { target: { value: 'a' } })
+
+		fireEvent.compositionEnd(search)
+
+		expect(onPathChange).not.toHaveBeenCalled()
+
+		fireEvent.compositionStart(search)
+
+		fireEvent.change(search, { target: { value: 'ab' } })
+
+		expect(onPathChange).not.toHaveBeenCalled()
+
+		fireEvent.compositionEnd(search)
+
+		expect(onPathChange).toHaveBeenLastCalledWith([])
+	})
+
 	it("filters a column's rows by its search and counts the matches", async () => {
 		const user = setupUser()
 
@@ -604,6 +690,16 @@ describe('ColumnPicker', () => {
 			expect(onPathChange).not.toHaveBeenCalled()
 
 			expect(screen.getByRole('heading', { name: 'Acme Foods' })).toBeInTheDocument()
+		})
+
+		it('closes the open row when the search of its column hides it', async () => {
+			const user = setupUser()
+
+			const { onPathChange } = renderPicker({ defaultPath: ['acme'] })
+
+			await user.type(screen.getByRole('searchbox', { name: 'Search Companies' }), 'b')
+
+			expect(onPathChange).toHaveBeenLastCalledWith([])
 		})
 	})
 })

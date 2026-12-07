@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronLeft } from 'lucide-react'
-import type { ReactNode, Ref } from 'react'
+import type { CompositionEvent, ReactNode, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/column-picker'
@@ -26,6 +26,10 @@ type ColumnPickerHeaderProps = {
 	backLabel?: string
 	query: string
 	onQueryChange: (query: string) => void
+	/** An input method starts to compose text in the search. */
+	onCompositionStart: () => void
+	/** An input method commits its text to the search. */
+	onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => void
 	searchRef: Ref<HTMLInputElement>
 	searchLabel: string
 	searchPlaceholder: string
@@ -54,6 +58,8 @@ export function ColumnPickerHeader({
 	backLabel,
 	query,
 	onQueryChange,
+	onCompositionStart,
+	onCompositionEnd,
 	searchRef,
 	searchLabel,
 	searchPlaceholder,
@@ -90,6 +96,8 @@ export function ColumnPickerHeader({
 				size="sm"
 				value={query}
 				onValueChange={onQueryChange}
+				onCompositionStart={onCompositionStart}
+				onCompositionEnd={onCompositionEnd}
 				placeholder={searchPlaceholder}
 				aria-label={searchLabel}
 				aria-controls={listId}
