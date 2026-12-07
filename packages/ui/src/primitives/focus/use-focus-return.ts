@@ -91,8 +91,8 @@ function holdKeys(element: HTMLElement): () => void {
 /**
  * Gives the focus back to `target` for `entry`, which closed. An overlay that
  * mounted after it and is open owns the focus, so the focus stays. The element
- * that gets the focus takes no activation key until the overlay unmounts
- * ({@link holdKeys}).
+ * that gets the focus takes no activation key until the overlay unmounts or
+ * opens again ({@link holdKeys}).
  */
 function giveBackAtClose(entry: Entry, target: Element | null): void {
 	if ([...entries].some((other) => other.order > entry.order && other.open)) return
