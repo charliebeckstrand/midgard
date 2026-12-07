@@ -1,10 +1,10 @@
 'use client'
 
 import { X } from 'lucide-react'
-import type { MouseEventHandler } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { IconButton } from '../icon-button'
+import type { CloseButtonProps } from './types'
 
 /**
  * The X close of a panel header: a `bare` icon button with the label "Close"
@@ -15,7 +15,7 @@ import { IconButton } from '../icon-button'
  *
  * @internal
  */
-export function ButtonCloseX({ slot, onClick }: { slot: string; onClick?: MouseEventHandler }) {
+export function ButtonCloseX({ slot, onClick, onMouseDown }: CloseButtonProps) {
 	const intl = useIntl()
 
 	return (
@@ -25,6 +25,7 @@ export function ButtonCloseX({ slot, onClick }: { slot: string; onClick?: MouseE
 			aria-label={intl.formatMessage(intlMessages.close)}
 			icon={X}
 			onClick={onClick}
+			onMouseDown={onMouseDown}
 		/>
 	)
 }

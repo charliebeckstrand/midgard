@@ -20,6 +20,7 @@ import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
 import { FocusManager } from '../focus/focus-manager'
+import { keepFocusOnPress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
@@ -398,12 +399,10 @@ export function Overlay({
 					// The backdrop cannot take the focus, so the default action of a
 					// `mousedown` on it gives the focus to the root of the overlay. A
 					// focused field then loses its ring while the button is down, and a
-					// press that moves off the backdrop leaves the focus on the root. The
-					// focus stays where it is until the click closes the overlay, and
-					// the close returns it to the trigger.
-					onMouseDown={(event) => {
-						event.preventDefault()
-					}}
+					// press that moves off the backdrop leaves the focus on the root. As
+					// for each close control (`cloneCloseControl`), the focus stays where
+					// it is until the click closes the overlay.
+					onMouseDown={keepFocusOnPress}
 					onClick={(event) => {
 						event.stopPropagation()
 

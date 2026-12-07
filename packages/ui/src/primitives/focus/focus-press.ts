@@ -8,7 +8,8 @@ import { isScrollbarPress } from '../../utilities/scrollbar-press'
  * @remarks `ControlActions` puts it on its row. A row that is not a
  * ControlActions, such as the toolbar of a Wysiwyg, puts it on its own
  * element. A single button, such as a settle control of the Grid, puts it on
- * the button.
+ * the button. Each close control of an overlay or a popover takes it through
+ * `cloneCloseControl`, and the backdrop of an overlay puts it on itself.
  *
  * @internal
  */

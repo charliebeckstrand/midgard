@@ -14,6 +14,7 @@ import {
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { keepFocusOnPress } from '../focus/focus-press'
 
 /**
  * A single element child that a trigger clones. Its own `ref` (React 19 ref as
@@ -201,6 +202,28 @@ export function cloneTriggerWithAction(
 			checkForDefaultPrevented: false,
 		}),
 		...props,
+	})
+}
+
+/**
+ * Clones the single child of a close part, so that a click on it runs `close`,
+ * as {@link cloneTriggerWithAction} does. A press on the child does not move
+ * the focus. A focused field thus keeps its ring until the click closes the
+ * surface, and the close then gives the focus back. The `onMouseDown` of the
+ * child runs first.
+ *
+ * `PanelClose` and `PopoverClose` close with this, so each close control of
+ * a Dialog, a Sheet, a Drawer, a CommandPalette, and a Popover keeps the focus
+ * through its press. The backdrop of an overlay does the same.
+ *
+ * @internal
+ */
+export function cloneCloseControl(
+	child: ReactElement<{ onClick?: MouseEventHandler; onMouseDown?: MouseEventHandler }>,
+	close: MouseEventHandler,
+): ReactElement {
+	return cloneTriggerWithAction(child, close, {
+		onMouseDown: composeEventHandlers(child.props.onMouseDown, keepFocusOnPress),
 	})
 }
 

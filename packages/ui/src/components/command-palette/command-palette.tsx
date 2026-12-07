@@ -12,6 +12,7 @@ import { useKeybindings } from '../../hooks/use-keybindings'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
+import { PanelClose } from '../../primitives/panel/panel-close'
 import { DeferredQueryContext, QueryContext } from '../../primitives/query/context'
 import { useQueryValue } from '../../primitives/query/use-query-value'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
@@ -297,7 +298,9 @@ export function CommandPalette({
 									onKeyDown={onKeyDown}
 								/>
 							</div>
-							<ButtonCloseX slot="command-palette-dismiss" onClick={() => setOpen(false)} />
+							<PanelClose>
+								<ButtonCloseX slot="command-palette-dismiss" />
+							</PanelClose>
 						</div>
 						{/* A press on the chrome of the list, such as a heading or the gap
 						    between the rows, keeps the focus on the input, as a row does. */}

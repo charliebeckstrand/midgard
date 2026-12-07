@@ -1,7 +1,7 @@
 'use client'
 
 import type { MouseEventHandler, ReactElement } from 'react'
-import { cloneTriggerWithAction } from '../../primitives/trigger/trigger-element'
+import { cloneCloseControl } from '../../primitives/trigger/trigger-element'
 import { ButtonClose } from '../button/button-close'
 import { usePopoverContext } from './context'
 
@@ -14,11 +14,12 @@ export type PopoverCloseProps = {
  * A control that closes the enclosing {@link Popover}. With no child, it
  * renders the standard Close button, which stays live in a locked scope, such
  * as a submitting form. With one child, a click on the child closes the
- * popover, and the child's own `onClick` runs first. Focus goes back to the
- * trigger, as after a close by Escape.
+ * popover, and the child's own `onClick` runs first. A press on the control
+ * does not move the focus, so a focused field keeps its ring until the close.
+ * Focus then goes back to the trigger, as after a close by Escape.
  */
 export function PopoverClose({ children }: PopoverCloseProps) {
 	const { close } = usePopoverContext()
 
-	return cloneTriggerWithAction(children ?? <ButtonClose slot="popover-close" />, close)
+	return cloneCloseControl(children ?? <ButtonClose slot="popover-close" />, close)
 }

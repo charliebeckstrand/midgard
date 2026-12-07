@@ -206,7 +206,9 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 	})
 
 	it('keeps the focus where the open put it on the second tap', async () => {
-		setup({ field: true })
+		// The second tap lands on the button of the panel, which a press can focus.
+		// The backdrop keeps the focus by itself, so a tap on it proves nothing here.
+		setup()
 
 		// The run of a double tap reads the time of each event (`timeStamp`). Two
 		// real taps come one round trip to the driver apart, and the case waits for
@@ -247,7 +249,9 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 	}
 
 	it('stops the default of the mousedown of the tap that opened the overlay', async () => {
-		const { x, y, slotAt, isOpen } = setup({ field: true })
+		// The tap lands on the button of the panel, whose `mousedown` would move the
+		// focus. The backdrop keeps the focus by itself, so a tap on it proves nothing.
+		const { x, y, isOpen } = setup()
 
 		const pointer = {
 			bubbles: true,
@@ -266,7 +270,7 @@ describe('overlay: the second tap of a double tap (real browser)', () => {
 
 		expect(isOpen()).toBe(true)
 
-		expect(slotAt(x, y)).toBe('overlay-backdrop')
+		expect(document.elementFromPoint(x, y)).toBe(screen.getByRole('button', { name: 'Inside' }))
 
 		const mousedown = sendAt(
 			x,
