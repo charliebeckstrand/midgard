@@ -2,7 +2,7 @@
  * Tree kata: the unit of the `<Tree>` treeview. The `item.content` row, its
  * `chevron`, and the check `mark` take the step of the nearest density scope.
  * The other slots are the `base` container, the `item` root of each item,
- * the `item.mark` of the current row, the `item.body` of each row, the `check` box, `affix`, `label`, and
+ * the `item.mark` of the current row, the `item.body` of each row, the `hang` box of the chevron column, the `check` box, `affix`, `label`, and
  * `group`. The `closed` axis of `item.content` gives the row of a closed
  * branch the muted ink. The `indent` axis of `group` pads each nested group. `motion` is the collapse transition, and
  * `still` makes the same move at once for a tree with `animate` off.
