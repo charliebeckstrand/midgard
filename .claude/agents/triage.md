@@ -40,7 +40,7 @@ Give its cause, and the next step that the rules of §1.3 give.
 - CONVENTIONS §10.11: "A test that fails only on some runs has a cause.
   Report it, and fix the cause in a change of its own.
   Do not skip the test."
-- The `workflow` skill, §3.3: "Run `git push` with a ten-minute timeout, and never bypass hooks to beat one."
+- The `workflow` skill, §3.3: "Run `pnpm check` and `git push` with a ten-minute timeout, and never bypass hooks to beat one."
 
 1.4 Never send a dispatch, re-run a job, push, or edit a file.
 The caller acts on your result.

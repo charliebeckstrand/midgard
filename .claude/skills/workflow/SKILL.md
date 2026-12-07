@@ -28,11 +28,10 @@ The gate of §3 runs the tests that the change reaches.
 2.1 When you change a public `ui` export, update its TSDoc.
 Update the related surface index in `packages/ui/docs` in the same commit ([CONVENTIONS.md](../../../CONVENTIONS.md) §12).
 
-2.2 When you change behavior, give the [`scout`](../../agents/scout.md) agent each name that the change touches.
+2.2 When you change behavior, search the Markdown, the TSDoc, and the comments for each name that the change touches.
 Names include an export, a prop, a key, a data attribute, a CSS variable, and a file name.
-Give a key alone and with its owner, such as `toast` and `sou.toast`.
-A comment often names a key alone.
-Ask it for each sentence in the Markdown, TSDoc, and comments that names one, as `path:line` and the sentence.
+Search for a key alone and with its owner, such as `toast` and `sou.toast`, because a comment often names a key alone.
+When the matches reach more than about ten files that you do not know, give the search to the [`scout`](../../agents/scout.md) agent (CLAUDE.md §3.4).
 Correct each sentence that the change makes false.
 
 ## 3. Commit and gate
