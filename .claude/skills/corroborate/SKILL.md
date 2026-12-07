@@ -1,0 +1,84 @@
+---
+name: corroborate
+description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Use for the proof of `workflow` §1.1, for a test-gap claim, or for a "without the fix" run. The `prover` agent preloads it.
+argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
+---
+
+# Corroborate
+
+A change that alters behavior needs a test that fails without it (`workflow` §1.1).
+This skill gives the facts for that rule.
+It judges nothing: the caller decides if a hunk that no test kills needs a test.
+A refactor hunk, a dead branch, or a type can survive by right.
+
+## 1. Run
+
+1.1 Run the script from the root of the repository, with a Bash timeout of 600000 ms:
+
+```sh
+node .claude/skills/corroborate/scripts/prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
+```
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `--out` | A folder outside the repository for the plan, the reports, and the logs. | Required. |
+| `--base` | The ref that the change starts from. | `git merge-base origin/main <change>`. |
+| `--change` | A commit. The script checks it out in a worktree in `<out>/wt` and installs it. | The working tree, also with edits that you did not commit. |
+| `--paths` | The source paths to examine, relative to the root. | Each changed file that is not a test or a bench. |
+| `--browser` | Browser test files to run for each hunk, relative to the root. | None. |
+| `--budget` | The seconds after which a call stops. | 480. |
+
+1.2 The first call prints the count of code hunks and of files.
+Each file takes one baseline, and each code hunk takes one run of the same tests, so a file that many tests import costs minutes for each hunk.
+When the plan has more hunks than you can wait for, end it with `--cleanup`, and narrow it with `--paths`.
+
+1.3 Exit code 3 means that hunks stay.
+Run the same command again, with the same `--out`, until the exit code is 0 or 1.
+The script keeps its plan in `<out>/state.json`, so each call continues the last one.
+The first call only makes the plan.
+Each later call runs one or more units of work, and one unit stops after 540 s, so a call ends before the Bash timeout.
+When a call ends with no exit code all the same, run the same command again: it puts back the file of the stopped unit first.
+
+1.4 Exit code 1 means an error, and the message names it.
+The script restores the file of the hunk before it exits.
+Run the command again with `--cleanup` to remove the worktree and to check the tree.
+
+1.5 Do not edit a file of the checkout while the script runs.
+A file that you do not commit is outside the diff when it is new and untracked.
+
+## 2. Method
+
+2.1 The script lists the hunks of `git diff -U0` between the base and the change.
+A hunk of a script file with only comments or blank lines is `comment`, a hunk of a Markdown or text file is `doc`, and the script skips both.
+
+2.2 For each file, a baseline runs `vitest related` on the file, with the projects of the `test` script of its package.
+The baseline fixes the test files of the file, and it leaves out each test that fails on the change.
+Browser test files run only when you name them.
+
+2.3 For each `code` hunk, the script puts the base lines of the hunk back, runs the baseline test files, and restores the file.
+A test that fails then, and passed in the baseline, kills the hunk.
+A hunk holds each line that changed together, so a kill proves the hunk, not each edit in it.
+To prove one edit of a branch with many commits, give the commit before the edit as the base.
+
+2.4 The first line of the error sorts each kill:
+
+| Class | First line | Proof |
+| --- | --- | --- |
+| `crash` | A `ReferenceError`, `SyntaxError`, `TypeError`, or `RangeError`, an export or a module that is not there, or a file that does not load. | No. A half change that no longer fits the code around it can give such an error. |
+| `timeout` | `Test timed out` or `Hook timed out`. | No. |
+| `assertion` | Each other failure, such as a failed `expect` or a query that finds no element. | Yes, when the test fails again on a second run. |
+
+## 3. Results
+
+| Result | Meaning |
+| --- | --- |
+| `assertion` | One or more tests fail by an assertion two times without the hunk, and no test crashes. The row names them. |
+| `crash` | One or more crashes. Assertion failures of the same run do not count, because an error boundary or a console guard can turn the crash into an assertion failure in another test. |
+| `timeout` | Only timeouts. |
+| `flaky` | An assertion failed one time, and passed on the second run. |
+| `survived` | No test fails without the hunk. |
+| `skipped` | A `comment` or `doc` hunk. |
+| `n/a` | The file has no related test, or a run wrote no report or passed the limit of one unit. The note gives the reason. |
+
+The script prints the table, at most 40 lines, and writes `<out>/hunks.tsv` with each row and each test.
+`<out>/runs/` holds the JSON report and the log of each run.
