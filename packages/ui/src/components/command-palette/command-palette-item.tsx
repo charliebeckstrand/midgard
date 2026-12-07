@@ -29,16 +29,17 @@ type CommandPaletteItemBaseProps = {
 }
 
 // Href discrimination comes from the shared PolymorphicProps. Rendered custom:
-// carries `role="option"`, roving tabindex, and palette-close on activation.
+// carries `role="option"`, `tabIndex` -1, and palette-close on activation.
 /** Props for {@link CommandPaletteItem}; polymorphic over `<button>` and, when `href` is set, the configured Link. */
 export type CommandPaletteItemProps = CommandPaletteItemBaseProps &
 	PolymorphicProps<'button', keyof CommandPaletteItemBaseProps>
 
 /**
  * Selectable palette entry (`role="option"`): renders a `<button>` or, when
- * `href` is set, a Link anchor, with roving tabindex and the input's
- * active-descendant pointing at it. Runs the consumer `onClick` then
- * `onAction`, closing the palette afterward unless `closeOnAction` is false;
+ * `href` is set, a Link anchor. The row takes no Tab stop (`tabIndex` -1):
+ * the focus stays on the input, and its active-descendant points at the row.
+ * Runs the consumer `onClick` then `onAction`, closing the palette afterward
+ * unless `closeOnAction` is false;
  * `disabled` items are inert on every input path. A disabled link renders an
  * inert `<span>` with no `href`. A press on any row keeps focus on the input:
  * the row cancels the mousedown default after a consumer `onMouseDown` runs.
