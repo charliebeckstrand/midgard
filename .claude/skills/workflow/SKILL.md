@@ -44,7 +44,8 @@ Use `midgard` for a change outside one package.
 The pre-push hook runs the same gate again, and the Turbo cache makes that run short.
 Before the pull request opens, do not push to run the gate: the first push comes at §6.1.
 Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
-A hook runs Biome on each file that you edit.
+The pre-commit hook formats each staged file with Biome.
+Outside a project thread, a hook of `.claude/settings.json` also formats each file that you edit.
 Leave the full suites, the builds, and the browser suite to the CI of the pull request.
 
 3.3 A wide diff can push the gate past a two-minute timeout.
