@@ -13,9 +13,19 @@
 
 import { mode } from '../../../core/recipe'
 
+/**
+ * The opaque scrim for a reader who asks for less transparency
+ * (`prefers-reduced-transparency`): the color of the scrim, with no alpha. It
+ * covers the page and the blur.
+ */
+const opaque = mode(
+	'[@media(prefers-reduced-transparency:reduce)]:bg-white',
+	'dark:[@media(prefers-reduced-transparency:reduce)]:bg-zinc-950',
+)
+
 const fill = {
-	md: mode('bg-white/50', 'dark:bg-zinc-950/50'),
-	lg: mode('bg-white/75', 'dark:bg-zinc-950/75'),
+	md: [...mode('bg-white/50', 'dark:bg-zinc-950/50'), ...opaque],
+	lg: [...mode('bg-white/75', 'dark:bg-zinc-950/75'), ...opaque],
 } as const
 
 const base = [fill.md, 'backdrop-blur-sm']
