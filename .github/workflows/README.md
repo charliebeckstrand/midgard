@@ -90,6 +90,7 @@ Only a manual start runs it.
 The `Re-run failed jobs` workflow (`rerun-failed.yml`) re-runs the failed jobs of a pull request on a `rerun-failed` repository dispatch.
 The dispatch gives the number of the pull request in `client_payload.pr`, and the workflow file gives the command.
 It re-runs the newest run of each workflow for the head commit, when that run failed.
+A run that ended in `startup_failure` has no job, so the workflow re-runs all of that run.
 The token of the Claude GitHub app cannot re-run a job, but it can send a dispatch.
 
 The `Security alerts` workflow (`security-alerts.yml`) writes the open code scanning, secret scanning, and Dependabot alerts to the log of its job.

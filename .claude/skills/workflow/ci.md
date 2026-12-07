@@ -12,6 +12,7 @@ Examples are a runner or network error, and a test that the change does not reac
 
 1.3 To re-run a job, send a `rerun-failed` repository dispatch with the number of the pull request.
 Your token cannot re-run a job, and the `Re-run failed jobs` workflow re-runs it.
+The dispatch also re-runs a run that ended in `startup_failure` with no job.
 [`rerun-failed.yml`](../../../.github/workflows/rerun-failed.yml) gives the command.
 
 1.4 A second failure of the same job is a real failure.

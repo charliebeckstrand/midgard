@@ -140,6 +140,7 @@ Put the jobs with the same error and cause in one block, and name each job in it
 4.3 The `rerun-failed` dispatch re-runs the failed runs of the head commit of a pull request ([`rerun-failed.yml`](../../.github/workflows/rerun-failed.yml)).
 Name the command for the caller: `gh api -X POST repos/charliebeckstrand/midgard/dispatches -f event_type=rerun-failed -F 'client_payload[pr]=<n>'`.
 It re-runs only the newest run of each workflow for the current head of the pull request.
+It also re-runs a run that ended in `startup_failure` with no job.
 When the head moved after the run, the run of the new head takes the place of the re-run.
 A run on `main` has no head commit of a pull request, so the dispatch cannot re-run it.
 For such a run, say so, and name the next push to `main` as the re-run.
