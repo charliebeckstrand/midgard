@@ -69,7 +69,10 @@ const DENSITY_FILES = [
  * WebKit. The instances `press-firefox` and `press-webkit` run these files
  * with no module mock, as the density instances do.
  */
-const PRESS_FILES = ['src/__tests__/browser/floating-ui/overlay-open-press-focus.test.tsx']
+const PRESS_FILES = [
+	'src/__tests__/browser/floating-ui/overlay-open-press-focus.test.tsx',
+	'src/__tests__/browser/floating-ui/close-press-focus.test.tsx',
+]
 
 /**
  * The Firefox preferences of `density-firefox` and `press-firefox`. Vitest sets
