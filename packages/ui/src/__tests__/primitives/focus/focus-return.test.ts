@@ -48,4 +48,20 @@ describe('returnFocus', () => {
 
 		expect(sibling).toHaveFocus()
 	})
+
+	// The body takes the focus only for a moment, to move the start of the next
+	// Tab. A `tabindex` that the page gave the body stays.
+	it('leaves the focus on the body, and keeps the tabindex of the body', () => {
+		document.body.appendChild(document.createElement('button'))
+
+		document.body.setAttribute('tabindex', '0')
+
+		returnFocus(document.body, returnPath(document.body))
+
+		expect(document.activeElement).toBe(document.body)
+
+		expect(document.body).toHaveAttribute('tabindex', '0')
+
+		document.body.removeAttribute('tabindex')
+	})
 })

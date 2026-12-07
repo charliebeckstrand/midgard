@@ -48,11 +48,37 @@ function* candidates(target: Element | null, path: readonly Element[]): Generato
 }
 
 /**
+ * Gives the focus to the body for a moment, so that the next Tab goes to the
+ * first tab stop of the page, as it does after the page loads. The focus then
+ * stays on the body, with no ring.
+ *
+ * @remarks The body is the old focus when no element had the focus as the
+ * surface opened. Examples are a surface that is open in the server render,
+ * and a button that a click in Safari does not focus. The focus is on the body
+ * already at the close, but the browser starts the next Tab from the place of
+ * the panel that it removed. That place is at the end of the page, so the Tab
+ * leaves the page. A focus on the body moves the start of the Tab to the top.
+ * The body takes the focus only while it has a `tabindex`.
+ */
+function restartTabOrder(body: HTMLElement): void {
+	const tabIndex = body.getAttribute('tabindex')
+
+	body.tabIndex = -1
+
+	focusFromInput(body, { preventScroll: true })
+
+	if (tabIndex === null) body.removeAttribute('tabindex')
+	else body.setAttribute('tabindex', tabIndex)
+}
+
+/**
  * Gives the focus back to `target`, else to the first tabbable element of
  * `target`, or, when `target` is gone, to the nearest element on its `path`
  * that can get the focus. A modal overlay
  * (`useFocusReturn`) and a floating panel (`useFloatingFocusReturn`) give the focus
- * back by this one rule.
+ * back by this one rule. When `target` is the body, the focus stays on the
+ * body, and the next Tab goes to the first tab stop of the page
+ * ({@link restartTabOrder}).
  *
  * @remarks A call to `focus()` does nothing on an element that cannot get the
  * focus, such as a hidden one. The active element then tells if the call took,
@@ -71,6 +97,12 @@ export function returnFocus(
 	const doc = (target ?? path[0])?.ownerDocument
 
 	if (!doc) return
+
+	if (target === doc.body) {
+		restartTabOrder(doc.body)
+
+		return
+	}
 
 	for (const element of candidates(target, path)) {
 		focusFromInput(element, options)
