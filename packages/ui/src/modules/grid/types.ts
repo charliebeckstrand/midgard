@@ -52,6 +52,15 @@ export type GridColumn<T> = {
 	 * the export, use a string title, else the `id`.
 	 */
 	title?: ReactNode
+	/**
+	 * Content after the title, such as an info button that explains the
+	 * column. It sits outside the sort button of a sortable column, so it can
+	 * hold a control: a button in the sort button is not valid HTML. It is not
+	 * part of the name of the header, and it does not truncate with the title.
+	 * Keep the title a string, so that the sort button, the filter, and the
+	 * export take their labels from it.
+	 */
+	suffix?: ReactNode
 	/** Lets the user sort this data column. Set `false` to opt a column out; sorting flows through the grid's `sort` binding. @defaultValue true */
 	sortable?: boolean
 	/**
