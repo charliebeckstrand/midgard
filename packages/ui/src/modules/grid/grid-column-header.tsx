@@ -302,6 +302,7 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 			data-grid-col={gridCol}
 			data-grid-fit={gridFit}
 			className={cn(
+				k.head.cell,
 				stickyHeader && k.sticky.head,
 				canResize && !stickyHeader && k.resize.cell,
 				fit.className,
@@ -477,6 +478,7 @@ export function GridReorderableColumnHeaderView({
 			data-resizable={dataAttr(canResize)}
 			data-grid-col={gridCol}
 			className={cn(
+				k.head.cell,
 				stickyHeader ? k.sticky.head : k.reorder.cell.shift,
 				k.reorder.cell.base,
 				// Handle-less: the whole cell is the grab target (grabbing while lifted).

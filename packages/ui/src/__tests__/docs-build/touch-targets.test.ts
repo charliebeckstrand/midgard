@@ -165,22 +165,12 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'crowded table-cell/control',
-		paths: [
-			'/modules/grid/editing',
-			'/modules/grid/footer',
-			'/modules/grid/pinning',
-			'/modules/grid/selection',
-		],
+		paths: ['/modules/grid/editing'],
 		reason: 'The select checkbox of a row is 20 px, with no touch floor, and the rows touch.',
 	},
 	{
 		finding: 'crowded table-header/control',
-		paths: [
-			'/modules/grid/editing',
-			'/modules/grid/footer',
-			'/modules/grid/pinning',
-			'/modules/grid/selection',
-		],
+		paths: ['/modules/grid/editing', '/modules/grid/pinning'],
 		reason:
 			'The select all checkbox of the header is 20 px, with no touch floor, against the first row.',
 	},
@@ -345,27 +335,15 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	// Grid.
 	{
 		finding: 'crowded table-header/button',
-		paths: [
-			'/modules/grid/export',
-			'/modules/grid/filters',
-			'/modules/grid/groups',
-			'/modules/grid/locking',
-			'/modules/grid/pinning',
-			'/modules/grid/reordering',
-			'/modules/grid/toolbar',
-			'/modules/grid/virtualization',
-		],
-		reason: 'The sort and filter buttons of a column header are 35 × 24 px, and they touch.',
+		paths: ['/modules/grid/pinning'],
+		reason:
+			'The unpin button of a pinned column is 20 px, at the start of the header, against the select all checkbox.',
 	},
 	{
-		finding: 'crowded table-header/icon-button',
-		paths: ['/modules/grid/export', '/modules/grid/filters'],
-		reason: 'The filter button of a column header is 34 px wide, against the sort button.',
-	},
-	{
-		finding: 'overlap table-cell/button | table-cell/button',
-		paths: ['/modules/grid/groups'],
-		reason: 'The hit areas of the buttons of two group rows overlap.',
+		finding: 'overlap table-header/button | table-header/button',
+		paths: ['/modules/grid/pinning'],
+		reason:
+			'A column that scrolls under a pinned column has its sort button under the unpin button of that column.',
 	},
 	{
 		finding: 'overlap control-frame/grid-edit-input | table-cell/grid-new-row-add',
@@ -393,17 +371,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		finding: 'crowded pdf-viewer-highlights/button',
 		paths: ['/pdf-viewer'],
 		reason: 'A highlight of PdfViewer is 9 px tall, against the next highlight.',
-	},
-	// The docs.
-	{
-		finding: 'crowded collapse/collapse-trigger',
-		paths: ['/modules/grid/virtualization'],
-		reason: 'The show code button of an example is 36 px tall, against the example.',
-	},
-	{
-		finding: 'overlap collapse/collapse-trigger | table-cell/button',
-		paths: ['/modules/grid/virtualization'],
-		reason: 'The hit area of the show code button grows into the example.',
 	},
 ]
 

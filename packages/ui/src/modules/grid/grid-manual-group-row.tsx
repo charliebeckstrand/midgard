@@ -91,7 +91,12 @@ function GridManualGroupRowImpl<T>({
 			<TableCell
 				colSpan={span}
 				data-roving={dataAttr(cellRoving)}
-				className={cn(k.row.group.rail.neutral, cellRoving && k.row.group.roving, pinned.className)}
+				className={cn(
+					k.row.group.rail.neutral,
+					k.row.group.cell,
+					cellRoving && k.row.group.roving,
+					pinned.className,
+				)}
 				style={pinned.style}
 				data-grid-pin={pinned.pin}
 			>

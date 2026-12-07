@@ -7,6 +7,7 @@ import { Icon } from '../../components/icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
+import { TouchTarget } from '../../primitives/touch'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
@@ -141,7 +142,10 @@ export function GridColumnHeaderLabel(props: GridColumnHeaderLabelProps): ReactN
 
 /**
  * The title of {@link GridColumnHeaderLabel}, in the sort button of a sortable
- * column. @internal
+ * column. The button is headless, and a headless `Button` has no hit area. So
+ * the button holds its own `TouchTarget`.
+ *
+ * @internal
  */
 function GridColumnHeaderTitle({
 	titleId,
@@ -182,15 +186,17 @@ function GridColumnHeaderTitle({
 								: intl.formatMessage(gridMessages.sortBy, { column: columnLabel(column) })
 						}
 					>
-						{title}
-						{sortDirectionIcon(direction)}
-						{sortPriority != null && (
-							<span
-								aria-hidden
-								data-priority={intl.formatNumber(sortPriority)}
-								className={cn(k.sort.badge)}
-							/>
-						)}
+						<TouchTarget>
+							{title}
+							{sortDirectionIcon(direction)}
+							{sortPriority != null && (
+								<span
+									aria-hidden
+									data-priority={intl.formatNumber(sortPriority)}
+									className={cn(k.sort.badge)}
+								/>
+							)}
+						</TouchTarget>
 					</Button>
 				)}
 			/>
