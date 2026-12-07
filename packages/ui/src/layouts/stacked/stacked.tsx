@@ -58,8 +58,8 @@ const slots = k()
  * such a page it draws the old page under the toolbar for a frame. In this
  * mode, the toolbars of a phone stay at their full size.
  *
- * To give each of a set of views under one header a box of its own that
- * scrolls, give each view a `StackedLayout` of its own with `h-full`.
+ * For a set of views under one header, give each view a `StackedLayout` with
+ * `h-full`. Each view then has a body of its own that scrolls.
  */
 export function StackedLayout({
 	header,
