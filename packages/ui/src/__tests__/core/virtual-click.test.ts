@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { isVirtualClick } from '../../core/virtual-click'
 
 /** A click with the fields that tell its input. */
@@ -13,11 +13,6 @@ function click(init: { detail: number; pointerType?: string; buttons?: number })
 }
 
 describe('isVirtualClick', () => {
-	afterEach(() => {
-		vi.unstubAllGlobals()
-		vi.restoreAllMocks()
-	})
-
 	it('is true for the click of a key, which has no count', () => {
 		expect(isVirtualClick(click({ detail: 0 }))).toBe(true)
 	})
