@@ -48,7 +48,8 @@ const prose = {
 	Stat: stat(),
 	Stepper: stepper(),
 	Table: table(),
-	'the modal panel': panel,
+	'the modal panel body': panel.slots.body,
+	'the modal panel description': panel.slots.description,
 } as const
 
 const states = {
