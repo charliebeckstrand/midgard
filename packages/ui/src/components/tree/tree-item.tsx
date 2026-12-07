@@ -56,7 +56,8 @@ export type TreeItemProps = Omit<ComponentProps<'div'>, 'prefix' | 'defaultCheck
 	 * the next current row of the tree. The chevron column hangs before the box
 	 * of the row, so the fill starts at the content after it, such as the icon
 	 * or the label. On a leaf, a `prefix` takes the chevron column, so the fill
-	 * starts at the prefix.
+	 * starts at the prefix. A tree with no branch and no prefix of a leaf has
+	 * no chevron column, so the fill starts at the edge of the tree.
 	 *
 	 * @remarks
 	 * `current` is not a selection. The tree has no selection model, so the row

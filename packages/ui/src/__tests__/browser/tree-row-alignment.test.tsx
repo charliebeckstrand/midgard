@@ -12,7 +12,8 @@ const levels = densityLevels.map(({ value }) => value)
  * chevron column, then the row gap, then the label. The chevron column hangs
  * before the box of the row, so the box starts at the label. A nested group adds one
  * level of `narabi.nest`, the column plus the gap, so a child label starts one
- * level after the label of its parent. The file runs in the real browser,
+ * level after the label of its parent. A tree with no branch and no prefix of
+ * a leaf has no column. The file runs in the real browser,
  * because jsdom has no layout.
  */
 describe('Tree row alignment (real browser)', () => {
@@ -155,4 +156,58 @@ describe('Tree row alignment (real browser)', () => {
 			row.getBoundingClientRect().left,
 		)
 	})
+
+	it.each(levels)(
+		'starts each row at the edge of a tree with no branch in a %s scope',
+		(density) => {
+			renderUI(
+				<DensityProvider density={density}>
+					<Tree aria-label="Files">
+						<TreeItem label="a.ts" icon={<File />} current />
+						<TreeItem label="b.ts" icon={<File />} />
+					</Tree>
+				</DensityProvider>,
+			)
+
+			// No row uses the chevron column, so the tree has no column. The box of
+			// each row, and the fill of the current row, start at the edge of the tree.
+			const tree = screen.getByRole('tree').getBoundingClientRect()
+
+			for (const name of ['a.ts', 'b.ts']) {
+				const row = present(screen.getByText(name).closest('[role="treeitem"]'), `${name} row`)
+
+				const box = row.getBoundingClientRect()
+
+				const padding = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
+
+				expect(box.left).toBe(tree.left)
+
+				expect(iconBox(name).left).toBe(box.left + padding)
+
+				expect(chevronBox(name).width).toBe(0)
+			}
+		},
+	)
+
+	it.each(levels)(
+		'keeps the column of a tree with no branch for the prefix of a leaf in a %s scope',
+		(density) => {
+			renderUI(
+				<DensityProvider density={density}>
+					<Tree aria-label="Files">
+						<TreeItem label="a.ts" icon={<File />} />
+						<TreeItem label="b.ts" icon={<File />} prefix={<StatusDot status="info" />} />
+					</Tree>
+				</DensityProvider>,
+			)
+
+			// A prefix of a leaf takes the chevron column, so the column stays, and
+			// the prefix does not move the icon of its row.
+			expect(iconBox('b.ts').left).toBe(iconBox('a.ts').left)
+
+			const row = present(screen.getByText('a.ts').closest('[role="treeitem"]'), 'a.ts row')
+
+			expect(chevronBox('a.ts').right).toBeLessThanOrEqual(row.getBoundingClientRect().left)
+		},
+	)
 })
