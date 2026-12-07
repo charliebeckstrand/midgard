@@ -20,6 +20,7 @@ Components split into a **static** (server-renderable) tier and a **client** tie
 For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcodeMask` preset.
 
 For an option that needs a sentence to tell what it means, use `RadioCard` from `radio`.
+To put the cards in more than one column, give the `RadioGroup` the `columns` prop, not a `grid` class.
 
 `column-picker` selects rows of a tree in one column for each level.
 `ColumnPickerLayout` sets it beside a summary panel, and `createCascadeSelection` gives the model where a selected parent covers its descendants.

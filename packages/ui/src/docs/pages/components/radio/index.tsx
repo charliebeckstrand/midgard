@@ -6,6 +6,7 @@ import {
 	ExamplePlayground,
 	ExampleState,
 } from '../../../kit/index.ts'
+import CardColumns from './card-columns.tsx'
 import Cards from './cards.tsx'
 import Controlled from './controlled.tsx'
 import DisabledOption from './disabled-option.tsx'
@@ -20,6 +21,7 @@ export default function RadioPage() {
 			<Example of={WithDescriptions} />
 			<Example of={Cards} />
 			<Example of={SeparatedCards} />
+			<Example of={CardColumns} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={RadioPlayground} state="disabled" />
 			<Example of={DisabledOption} />
