@@ -231,11 +231,11 @@ function someChild(node: Node, test: (child: Node) => boolean): boolean {
  * starts a block that can interrupt a paragraph ({@link interruptsParagraph}).
  * The reader can take each line after a quote or a `raw` block, such as HTML,
  * into it. `marked` 18 also throws on some lines after a quote in a list
- * item, such as the line after `> 0. a`. The reader can also take the line
- * after an empty item in a nested list into the item that holds that list,
- * such as the `c` of `- - a\n    - b\n    - \n  c` into the item of `a`. The
- * paragraph, the quote, the `raw` block, or the empty item can be the last
- * block of a list.
+ * item, such as the line after `> 0. a`. An empty item that ends a list in
+ * an item reads as text of that item. Thus the reader takes the next line into
+ * the item, such as the `c` of `- - a\n    - b\n    - \n  c` into the item of
+ * `a`. The paragraph, the quote, the `raw` block, or the empty item can be
+ * the last block of a list.
  *
  * @internal
  */
@@ -262,7 +262,10 @@ function joins(previous: Node, next: Node): boolean {
 
 	const last = lastBlock(previous)
 
-	if (last.type === raw || last.type === blockquote || last.type === list_item) return true
+	// The reader ends an empty item that is the last item of `previous` itself.
+	const nestedEmptyItem = last.type === list_item && last !== previous.lastChild
+
+	if (last.type === raw || last.type === blockquote || nestedEmptyItem) return true
 
 	return last.type === paragraph && !interruptsParagraph(next)
 }

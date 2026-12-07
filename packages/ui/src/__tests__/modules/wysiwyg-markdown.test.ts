@@ -581,6 +581,19 @@ describe('wysiwyg markdown', () => {
 				'- - a\n    - b\n    - \n\n  c',
 			],
 			[
+				'a paragraph after a list that ends with an empty item in the item of a tight list',
+				[
+					bullets(
+						item(
+							paragraph(text('a')),
+							bullets(item(paragraph(text('b'))), item(paragraph())),
+							paragraph(text('c')),
+						),
+					),
+				],
+				'- a\n  - b\n  - \n  c',
+			],
+			[
 				'code in emphasis before a letter',
 				[paragraph(text('a', em, marks.code.create()), text('b'))],
 				'*`a`*&#98;',
