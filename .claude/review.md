@@ -69,7 +69,7 @@ The author writes to it, and each review reads by it.
 The description tells what the diff changes against the base branch, and why.
 It names each adjacent issue (CLAUDE.md §1.2), and it ends with a `## Review` section.
 Each sentence of the description, the `## Review` section included, is true of the final diff.
-A check that a sentence names ran on the code of the final diff.
+When a sentence says that a check ran, that check ran on the code of the final diff.
 The `review` skill writes the `## Review` section from the record of its rounds (`workflow` §5).
 When the change has no behavior, the author can skip the skill (`workflow` §5.1).
 Then the author writes the section, and its `Not verified` part names the skip and its reason.
