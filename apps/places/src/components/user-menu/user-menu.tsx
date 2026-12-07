@@ -40,7 +40,7 @@ export type UserMenuProps = {
  * is the button of the menu alone. A press opens the menu, with its trigger in
  * place of the button. When the module is there, the menu opens in the render
  * of the press. Before that, it opens when the module arrives. A press from the
- * keyboard leaves the focus on the trigger, as the menu does.
+ * keyboard opens the menu on its first row, as a key opens the menu.
  *
  * The trigger replaces the button only on a press, not in idle time. A swap in
  * idle time can come between the pointer down and the click of a press, and
@@ -50,17 +50,18 @@ export type UserMenuProps = {
 export function UserMenu(props: UserMenuProps) {
 	const [menu, setMenu] = useState<{
 		module: { UserMenuPanel: typeof UserMenuPanel }
-		focus: boolean
+		byKey: boolean
 	} | null>(null)
 
 	const { request, preload } = useIntentLoad(loadMenu)
 
-	if (menu !== null) return <menu.module.UserMenuPanel {...props} focus={menu.focus} />
+	if (menu !== null) return <menu.module.UserMenuPanel {...props} byKey={menu.byKey} />
 
 	const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
-		const focus = event.currentTarget === document.activeElement
+		// A key press clicks the button with no pointer, so the click has no count.
+		const byKey = event.detail === 0
 
-		request((module) => setMenu({ module, focus }))
+		request((module) => setMenu({ module, byKey }))
 	}
 
 	return (

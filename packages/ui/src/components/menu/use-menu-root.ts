@@ -146,7 +146,7 @@ export function useMenuRoot({
 
 	const isSheet = isDropdown && sheet && phone
 
-	const isStatic = defaultOpen && !isDropdown
+	const isStatic = defaultOpen !== false && !isDropdown
 
 	// Only a true right-click context menu wires `onContextMenu`. A static menu is
 	// also `!isDropdown`, but suppressing its native context menu (via
@@ -167,7 +167,7 @@ export function useMenuRoot({
 	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, getReference, dismiss } =
 		useFloatingDisclosure({
 			open: openProp,
-			defaultOpen,
+			defaultOpen: defaultOpen !== false,
 			onOpenChange,
 			placement: placement ?? 'bottom-start',
 			matchReferenceWidth: isDropdown,
@@ -220,10 +220,16 @@ export function useMenuRoot({
 	// row and the Close button of a sheet close the menu through `close`, which
 	// does not go through Floating UI, so the record stays otherwise. A later
 	// open with no event, such as a controlled `open`, then reads it as a key.
+	// A dropdown that starts open has no event that opened it. `defaultOpen`
+	// tells if a key caused the mount. The record holds for the first open only.
+	const mountedByKey = useRef(defaultOpen === 'key')
+
 	useEffect(() => {
 		if (open) return
 
 		dataRef.current.openEvent = undefined
+
+		mountedByKey.current = false
 
 		if (isContextMenu) triggerRef.current = null
 	}, [open, isContextMenu, triggerRef, dataRef])
@@ -231,12 +237,14 @@ export function useMenuRoot({
 	// Whether a key opened the menu. A key opens the menu on its first row,
 	// as the menu button pattern of the APG tells (`firstMenuRow`). A press of
 	// the pointer opens it with the focus on the panel and no active row. A
-	// dropdown reads the event that opened it. A context menu has a `triggerRef`
-	// only after a keyboard open (`openAt`).
-	const openedByKey = useCallback(
-		() => (isContextMenu ? triggerRef.current !== null : isKeyOpen(dataRef.current.openEvent)),
-		[isContextMenu, triggerRef, dataRef],
-	)
+	// dropdown reads the event that opened it, or `defaultOpen` when it starts
+	// open. A context menu has a `triggerRef` only after a keyboard open
+	// (`openAt`).
+	const openedByKey = useCallback(() => {
+		if (isContextMenu) return triggerRef.current !== null
+
+		return mountedByKey.current || isKeyOpen(dataRef.current.openEvent)
+	}, [isContextMenu, triggerRef, dataRef])
 
 	// Toggling the menu is floating-ui's, not the trigger's: `useClick` supplies
 	// the keyboard activation a cloned non-button child never gets from the
