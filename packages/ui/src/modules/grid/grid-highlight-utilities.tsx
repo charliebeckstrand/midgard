@@ -18,13 +18,13 @@ const NOT_ASCII = /\P{ASCII}/u
  * that folded unit `i` comes from.
  *
  * @remarks The fold can change the length of a text. `é` written as `e` and a
- * combining accent folds to one unit, and `각` folds to two. Thus an offset in
- * the folded text is not an offset in the original. The map folds each
- * character alone, and gives each of its units the span of that character. A
- * character that folds to no unit, such as a combining accent, extends the span
- * of the unit before it, so a mark holds the accent with its letter. The fold
- * of each character alone has the same length as the fold of the full text,
- * because the lower case does not change the length of a text with no accents.
+ * combining accent folds to one unit, and `각` folds to three. Thus an offset
+ * in the folded text is not an offset in the original. The map folds each
+ * character alone, and gives each of its units the span of that character.
+ * A character that folds to no unit, such as a combining accent, extends the
+ * span of the unit before it. Thus a mark holds the accent with its letter.
+ * The fold of each character alone has the length of the fold of the full
+ * text. The lower case does not change the length of a text with no accents.
  * @internal
  */
 function foldSpans(text: string): { from: number[]; to: number[] } {

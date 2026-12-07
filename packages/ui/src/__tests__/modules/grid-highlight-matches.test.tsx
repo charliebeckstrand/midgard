@@ -16,13 +16,13 @@ describe('highlightMatches', () => {
 		expect(renderMarks('Ada and ADA', 'ada')).toEqual(['Ada', 'ADA'])
 	})
 
-	it('marks the match after a character that lowercases to two code units', () => {
-		// `İ` lowercases to `i̇`, two code units, so the lowered offsets run one
-		// ahead of the original ones after it.
+	it('marks the match after `İ`, which lowercases to two code units', () => {
+		// The lower case of `İ` is two code units, but its fold is the one unit
+		// `i`. The offsets after it therefore do not move.
 		expect(renderMarks('İstanbul Ada', 'ada')).toEqual(['Ada'])
 	})
 
-	it('marks a query that holds a character that lowercases to two code units', () => {
+	it('marks a query that holds `İ`', () => {
 		expect(renderMarks('İzmir', 'İz')).toEqual(['İz'])
 	})
 
@@ -36,14 +36,14 @@ describe('highlightMatches', () => {
 		expect(renderMarks('cafe\u0301 au lait', 'cafe')).toEqual(['cafe\u0301'])
 	})
 
-	it('marks a match after a character that folds to two code units', () => {
-		// `각` folds to two jamo, so the folded offsets run one ahead after it.
+	it('marks a match after a character that folds to three code units', () => {
+		// `각` folds to three jamo, so the folded offsets run two ahead after it.
 		expect(renderMarks('각 Ada', 'ada')).toEqual(['Ada'])
 	})
 
 	it('marks two matches that meet inside one character once each', () => {
-		// Each `각` folds to the jamo `각`, so a match of `ᆨ가` ends inside the
-		// character where the next match starts.
+		// Each `각` folds to three jamo. Thus a match of `ᆨ가` (jamo) ends
+		// inside the character where the next match starts.
 		const { container } = renderUI(<p>{highlightMatches('각각각각', 'ᆨ가')}</p>)
 
 		expect(container.textContent).toBe('각각각각')
