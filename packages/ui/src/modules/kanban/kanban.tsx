@@ -1,20 +1,19 @@
 'use client'
 
-import type { DragStartEvent } from '@dnd-kit/core'
-import { DndContext, closestCorners } from '@dnd-kit/core'
+import { DndContext } from '@dnd-kit/core'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
+import { useSortableContainers } from '../../primitives/sortable/use-sortable-containers'
 import { k } from '../../recipes/kata/kanban'
 import type { AccessibleName } from '../../types/accessible-name'
 import { KanbanContext, KanbanDragStateContext } from './context'
-import type { KanbanColumnBase } from './engine/kanban-board'
 import { KanbanDragOverlay } from './kanban-drag-overlay'
-import { useKanbanDrag } from './use-kanban-drag'
+import { cardName, columnName } from './kanban-names'
+import type { KanbanColumnBase, KanbanOverlayEntry } from './types'
 import { useKanbanKeyboard } from './use-kanban-keyboard'
 
 /**
@@ -89,32 +88,39 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 
 	const containerRef = useRef<HTMLElement>(null)
 
+	// The content of the dragged card. The card writes it while a pointer drags
+	// it, so the overlay follows the content that the card has now.
+	const [overlayEntry, setOverlayEntry] = useState<KanbanOverlayEntry>()
+
+	// The names of the cards and the columns, read from the board at drag time.
+	// Each name reads the ref when it runs, so the render reads no ref.
+	const names = {
+		item: (cardId: string) => cardName(containerRef.current, cardId),
+		container: (columnId: string) => columnName(containerRef.current, columnId),
+	}
+
 	const {
 		activeId,
-		dropColumnId,
-		overlayEntry,
-		setOverlayEntry,
-		columnItemIds,
-		handleDragStart: rawDragStart,
-		handleDragOver,
-		handleDragEnd,
-		handleDragCancel,
-		announcements,
-	} = useKanbanDrag({ columns, getKey, onReorder, containerRef })
+		dropContainerId: dropColumnId,
+		containerItemIds: columnItemIds,
+		commits: moving,
+		dndContextProps,
+	} = useSortableContainers({
+		containers: columns,
+		getKey,
+		onReorder,
+		disabled,
+		names,
+		// A pointer drag drops a keyboard lift.
+		onDragStart: () => setLiftedCardId(null),
+		onDragEnd: () => setOverlayEntry(undefined),
+	})
 
 	// Whether a card can move now. A lock, such as a `Form` while a submit runs,
 	// stops a move as `disabled` does: it ends a keyboard lift, stops the live
 	// moves of a pointer drag, and makes its drop a cancel. The grip stops each
 	// new drag, but a drag that started before the lock goes on until its drop.
-	// The lock changes no render: the handles and the menus stay. The board
-	// lifts a card with `useKeyboardLifted`, so dnd-kit reads only the pointer.
-	const { commits: moving, contextProps } = useSortableContext({
-		keyboard: 'lift',
-		announcements,
-		dragging: activeId !== null,
-		interactive,
-	})
-
+	// The lock changes no render: the handles and the menus stay.
 	const { liftedCardId, setLiftedCardId, onCardKeyDown, onCardBlur, cardMoves, moveCard } =
 		useKanbanKeyboard({
 			columns,
@@ -127,12 +133,6 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	// Each card reads its own lift from the store, so a lift renders only the card
 	// that lifts and the card that drops.
 	const liftedStore = useKeyedStore(liftedCardId, keyMatcher)
-
-	// Clear keyboard-lifted state when a pointer drag begins.
-	const handleDragStart = (event: DragStartEvent) => {
-		setLiftedCardId(null)
-		rawDragStart(event)
-	}
 
 	// The board is a named region already. While its columns overflow, it is
 	// also a tab stop, so a keyboard user can scroll it.
@@ -154,17 +154,7 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 			cardMoves,
 			moveCard,
 		}),
-		[
-			interactive,
-			disabled,
-			onReorder,
-			liftedStore,
-			setOverlayEntry,
-			onCardKeyDown,
-			onCardBlur,
-			cardMoves,
-			moveCard,
-		],
+		[interactive, disabled, onReorder, liftedStore, onCardKeyDown, onCardBlur, cardMoves, moveCard],
 	)
 
 	// Column-facing drag state: churns every drag-over move; confined to columns.
@@ -176,18 +166,7 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	return (
 		<KanbanContext value={contextValue}>
 			<KanbanDragStateContext value={dragStateValue}>
-				<DndContext
-					{...contextProps}
-					collisionDetection={closestCorners}
-					onDragStart={interactive ? handleDragStart : undefined}
-					onDragOver={moving ? handleDragOver : undefined}
-					// The end and the cancel stay wired, so a drag that continues after
-					// the board turns non-interactive or locked still ends. The drop
-					// rule of `contextProps` then makes the drop a cancel, and the
-					// cancel reverts.
-					onDragEnd={handleDragEnd}
-					onDragCancel={handleDragCancel}
-				>
+				<DndContext {...dndContextProps}>
 					<section data-slot="kanban" {...props} ref={boardRef} className={cn(k().base, className)}>
 						{children}
 					</section>

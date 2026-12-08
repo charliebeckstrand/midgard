@@ -15,7 +15,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //
 //   1. Each file that starts a drag calls the rule: `useDragCursor`,
 //      `useDragCursorHold`, `holdDragCursor`, `useSortableContext`, which calls
-//      it for each dnd-kit context, or `useSortableList`, which builds on it. A file on DELEGATED starts the drag, and the
+//      it for each dnd-kit context, or `useSortableList` or `useSortableContainers`, which build on it. A file on DELEGATED starts the drag, and the
 //      reason names the file that holds the cursor for it.
 //
 //   2. No file but the home writes a cursor rule for the page or sets a cursor
@@ -34,7 +34,7 @@ const DRAG_START =
 
 /** A call of the rule, directly or through the sortable setup that calls it. */
 const CALLS_RULE =
-	/\b(?:useDragCursor|useDragCursorHold|holdDragCursor|useSortableContext|useSortableList)\(/
+	/\b(?:useDragCursor|useDragCursorHold|holdDragCursor|useSortableContext|useSortableList|useSortableContainers)\(/
 
 /** A cursor that script sets: an inline style write, or an injected `!important` rule. */
 const SCRIPTED_CURSOR = /\.style\.cursor\s*=|cursor:[^;'"`]*!important/

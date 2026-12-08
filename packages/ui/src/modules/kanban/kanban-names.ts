@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
+import type { BoardNames } from '../../primitives/sortable/sortable-board'
 import { accessibleName, ownAccessibleName } from '../../utilities/accessible-name'
 import { querySlot } from '../../utilities/query-slot'
-import type { KanbanNames } from './engine/kanban-announcements'
 
 /**
  * Accessible name of a card, for announcements. The `<li>` of an interactive
@@ -45,7 +45,7 @@ export function columnName(container: ParentNode | null, columnId: string): stri
  *
  * @internal
  */
-export const kanbanNames = (containerRef: RefObject<ParentNode | null>): KanbanNames => ({
-	card: (cardId) => cardName(containerRef.current, cardId),
-	column: (columnId) => columnName(containerRef.current, columnId),
+export const kanbanNames = (containerRef: RefObject<ParentNode | null>): BoardNames => ({
+	item: (cardId) => cardName(containerRef.current, cardId),
+	container: (columnId) => columnName(containerRef.current, columnId),
 })
