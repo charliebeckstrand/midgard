@@ -276,7 +276,11 @@ function useResizeView<T>(args: {
 	// change, or a controlled binding that names a width.
 	const customized = args.manual || Object.keys(args.bound ?? {}).length > 0
 
-	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths, endDrag } = args.sizer
+	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths } = args.sizer
+
+	// The end of a drag reads the columns of the commit that it ends in, not the
+	// columns at the press: the columns can change while the drag runs.
+	const endDrag = useStableEvent(args.sizer.endDrag)
 
 	// Starts a drag from the widths of the newest commit. A stable event reads the
 	// props of that commit, so it reads the widths that `syncWidths` copies.

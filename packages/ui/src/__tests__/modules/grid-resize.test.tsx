@@ -116,7 +116,7 @@ describe('Grid resizable columns', () => {
 			/>,
 		)
 
-		// The checkbox column holds a narrow natural width rather than the engine's
+		// The checkbox column holds a narrow natural width rather than the
 		// 150px default a width-less column would otherwise take.
 		const cols = container.querySelectorAll('colgroup col')
 
@@ -138,7 +138,7 @@ describe('Grid resizable columns', () => {
 		expect((cols[0] as HTMLElement).style.width).toBe('64px')
 	})
 
-	it('sizes data-column headers from the engine in the fixed layout', () => {
+	it('sizes data-column headers from the sizing state in the fixed layout', () => {
 		renderUI(
 			<Grid
 				resizable

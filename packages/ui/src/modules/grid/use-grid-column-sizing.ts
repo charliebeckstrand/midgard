@@ -81,7 +81,7 @@ type GridColumnSizingOptions<T> = {
 	 */
 	initialSizing?: Record<string, number>
 	/**
-	 * The hook sets it true around its automatic `setColumnSizing` writes. The
+	 * The hook sets it true around its automatic writes of the sizing state. The
 	 * table hook can then tell a content fit from a user resize, and keep the fit
 	 * off the consumer's `columnSizing.onValueChange`. Owned by the caller.
 	 */

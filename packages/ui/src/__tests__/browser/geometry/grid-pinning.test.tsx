@@ -145,8 +145,8 @@ describe('grid column pinning (real browser)', () => {
 /**
  * A stack of frozen columns must sit flush: every one against the next, with no
  * gap for the scrolling columns to show through. The offsets sum the frozen
- * columns' widths, and only a resizable grid's fixed-layout `<colgroup>` makes
- * the engine's column sizes those widths; a non-resizable grid lays out `auto`
+ * columns' widths, and only a resizable grid's fixed-layout `<colgroup>` sets
+ * those widths from the sizing state; a non-resizable grid lays out `auto`
  * and sizes each column to its content, so its offsets are measured from the
  * rendered header. Only a real layout engine can tell the two apart.
  */
