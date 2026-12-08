@@ -9,9 +9,11 @@
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, hannou, iro, kokkaku, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import { dan, hannou, iro, kokkaku, narabi, type SeriesSlot, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
+
+const { overscroll } = narabi
 
 const { palette, ink, touch } = zu
 
@@ -75,7 +77,7 @@ export const k = {
 	tick: ['text-sm', 'tabular-nums', exactText, ...mutedFill],
 	/** Legend / tooltip label ink (HTML text; marks carry the color, text never does). */
 	label: ['text-sm text-start', 'leading-tight', ...text.muted],
-	/** The parts of a legend entry: its text (`text`) and its look while it is toggled off (`off`). */
+	/** The parts of a legend: `text`, `exact`, `off`, and the list of the entries that do not fit (`overflow`). */
 	legend: {
 		/**
 		 * The text of a legend entry: its label and the value after it, on one
@@ -93,6 +95,11 @@ export const k = {
 		 * the rendering of its text, so the name takes the class, not the row.
 		 */
 		exact: exactText,
+		/** The list of the entries that do not fit, in the popover of the overflow button. */
+		overflow: [
+			'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto',
+			overscroll.contain,
+		],
 		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the
 		 * switch of its entry, and the switch has `aria-pressed="false"` while the

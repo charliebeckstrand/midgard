@@ -2,13 +2,13 @@
  * Panel kata: the unit of the panel slots that `createPanel` gives by default.
  * `stack` is the column of the slots, at the gap of the slot rhythm, which a
  * region inside a panel takes to keep that rhythm. `bar` is the header of a
- * closable panel.
+ * closable panel. `scroll` is the scroll region of a region inside a panel.
  */
 import { defineKata } from '../../core/recipe'
 import { dan, narabi } from '../kiso'
 import { panel, stack } from '../kumi/panel'
 
-const { flex } = narabi
+const { fit, flex } = narabi
 
 /**
  * The header of a closable panel: a row with the column of the title (`lead`)
@@ -21,4 +21,4 @@ const bar = {
 	lead: [flex.col, 'min-w-0', 'flex-1', dan.gap.scale.sm],
 }
 
-export const k = defineKata({ extends: panel }, { stack, bar })
+export const k = defineKata({ extends: panel }, { stack, bar, scroll: fit.scroll })

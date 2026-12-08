@@ -12,9 +12,10 @@
  */
 import { defineScale } from '../../core/density'
 import { defineKata } from '../../core/recipe'
-import { dan, hannou, iro, kasane, omote, sen, sou, ugoki } from '../kiso'
+import { dan, hannou, iro, kasane, narabi, omote, sen, sou, ugoki } from '../kiso'
 
 const { cursor } = hannou
+const { overscroll } = narabi
 const { rounded } = kasane
 const { focus, ring } = sen
 
@@ -25,7 +26,8 @@ export const k = defineKata(
 			'absolute isolate',
 			'min-w-full',
 			'p-1 space-y-0.5',
-			'overflow-y-auto overscroll-contain',
+			'overflow-y-auto',
+			overscroll.contain,
 			rounded.lg,
 			'outline outline-transparent focus:outline-hidden',
 			...cursor,

@@ -11,7 +11,7 @@ import { dan, narabi, shaku, ugoki } from '../kiso'
 import { grip, panel } from '../kumi/panel'
 
 const { space } = dan
-const { flex } = narabi
+const { flex, overscroll } = narabi
 
 /**
  * The widest a floating sheet is drawn at: the screen, less the inset it floats on.
@@ -99,7 +99,7 @@ const DOCKED_WIDTHS = INLINE_SIDES.flatMap((side) => [
 export const k = defineKata(
 	{
 		extends: panel,
-		base: 'absolute overflow-y-auto overscroll-contain',
+		base: ['absolute overflow-y-auto', overscroll.contain],
 		side: {
 			// The `layout` rules give a side its insets.
 			right: 'w-full',

@@ -10,6 +10,7 @@ import { flex } from './flex'
 import { item } from './item'
 import { nest } from './nest'
 import { offcanvas } from './offcanvas'
+import { overscroll } from './overscroll'
 import { touch } from './touch'
 
 export const narabi = {
@@ -19,6 +20,8 @@ export const narabi = {
 	/** The height fit of a capped panel: the wrapper, a column, and the scroll region. */
 	fit,
 	offcanvas,
+	/** The scroll chain of a scroller of an overlay or of chrome. */
+	overscroll,
 	/** The geometry of a tree that indents each level under a mark column. */
 	nest,
 	/** The touch gaps and the touch pitch of a container whose hosts touch. */

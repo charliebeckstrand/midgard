@@ -10,7 +10,7 @@
 import { defineKata, mode } from '../../core/recipe'
 import { dan, kasane, narabi, omote, sen, sou } from '../kiso'
 
-const { flex, offcanvas } = narabi
+const { flex, offcanvas, overscroll } = narabi
 const { gap, space } = dan
 const { focus } = sen
 
@@ -62,12 +62,12 @@ const actions = [flex.row, 'shrink-0', gap.default]
 // only. The row of the layout stretches it to the height of the layout, and it
 // scrolls on its own. A long sidebar thus does not scroll with the content. A
 // scroll that reaches the end of the column stops there and does not chain to
-// the viewport (`overscroll-contain`), so iOS does not bounce the whole page.
+// the viewport (`overscroll.contain`), so iOS does not bounce the whole page.
 // The column is the containing block of an absolute element in it that has no
 // other positioned ancestor, as the wrapper is for the content (`wrapper`).
 const column = [
 	'relative shrink-0 min-w-0',
-	'overscroll-contain',
+	overscroll.contain,
 	'overflow-x-hidden overflow-y-auto',
 ]
 

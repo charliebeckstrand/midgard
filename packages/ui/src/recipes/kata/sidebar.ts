@@ -9,7 +9,7 @@ import { defineKata } from '../../core/recipe'
 import { dan, kokkaku, narabi, sen } from '../kiso'
 import { box, nav, stack } from '../kumi/nav'
 
-const { flex, touch } = narabi
+const { flex, overscroll, touch } = narabi
 const { divider } = sen
 
 /**
@@ -94,7 +94,7 @@ const item = defineKata(
  * padding, so on the vertical axis it keeps the hit area of its last item in
  * the box (`touch.scroll`).
  */
-const scroll = 'overflow-x-hidden overflow-y-auto overscroll-contain'
+const scroll = ['overflow-x-hidden overflow-y-auto', overscroll.contain]
 
 export const k = defineKata(
 	{
