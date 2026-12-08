@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LegendEntryRect } from '../../modules/chart/engine/chart-legend/fit'
 import {
 	OVERFLOW_CHIP_RESERVE,
+	legendColumnRanges,
 	legendColumns,
 	legendRanges,
 	packLegendRow,
@@ -172,5 +173,35 @@ describe('legendRanges', () => {
 			{ from: 0, rows: 1, shown: 4 },
 			{ from: 383.5, rows: 2, shown: 4 },
 		])
+	})
+})
+
+describe('legendColumnRanges', () => {
+	it('starts a range at each height at which one more row fits', () => {
+		// Five entries of 32 px in one column: the chip alone up to two rows, as
+		// the chip takes the last cell, then a cut until all five fit.
+		expect(legendColumnRanges(5, 32, 0, 1)).toEqual([
+			{ from: 0, rows: 1, shown: 0 },
+			{ from: 64, rows: 2, shown: 1 },
+			{ from: 96, rows: 3, shown: 2 },
+			{ from: 128, rows: 4, shown: 3 },
+			{ from: 160, rows: 5, shown: 5 },
+		])
+	})
+
+	it('gives each height the grid that the fit gives it', () => {
+		for (const gap of [0, 12]) {
+			for (const columns of [1, 2]) {
+				const ranges = legendColumnRanges(9, 32, gap, columns)
+
+				for (let height = 0; height <= 500; height += 0.25) {
+					const range = ranges.findLast((candidate) => candidate.from <= height)
+
+					expect(range, `${height} px, gap ${gap}, ${columns} columns`).toEqual(
+						expect.objectContaining(legendColumns(9, height, 32, gap, columns)),
+					)
+				}
+			}
+		}
 	})
 })

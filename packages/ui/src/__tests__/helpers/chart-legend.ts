@@ -1,3 +1,5 @@
+import { getSlot } from './slot-queries'
+
 /**
  * The legend switch of a chart series or a pie row.
  *
@@ -14,4 +16,51 @@ export function legendItem(container: HTMLElement, name: string): HTMLButtonElem
 	if (!item) throw new Error(`expected the legend item ${name}`)
 
 	return item
+}
+
+/**
+ * The drawn box of each legend switch and of the `+N` chip in `container`, by
+ * its label: its place in the legend and its width. A switch that the cut
+ * hides draws no box, and has no entry.
+ */
+export function legendPlaces(container: HTMLElement): Map<string, string> {
+	const legend = getSlot(container, 'chart-legend')
+
+	const origin = legend.getBoundingClientRect()
+
+	const places = new Map<string, string>()
+
+	const controls = legend.querySelectorAll<HTMLElement>(
+		'[data-slot="chart-legend-item"], [data-slot="chart-legend-more"]',
+	)
+
+	for (const control of controls) {
+		if (control.getClientRects().length === 0) continue
+
+		const box = control.getBoundingClientRect()
+
+		const name = control.dataset.slot === 'chart-legend-more' ? '+N' : (control.textContent ?? '')
+
+		places.set(
+			name,
+			[box.x - origin.x, box.y - origin.y, box.width].map((value) => value.toFixed(1)).join(' '),
+		)
+	}
+
+	return places
+}
+
+/** The box of the side panel and of the plot in `container`, and the {@link legendPlaces}. */
+export function sideLegendPlaces(container: HTMLElement) {
+	const box = (slot: string) => {
+		const rect = getSlot(container, slot).getBoundingClientRect()
+
+		return [rect.x, rect.y, rect.width, rect.height].map((value) => value.toFixed(1)).join(' ')
+	}
+
+	return {
+		panel: box('chart-legend-panel'),
+		plot: box('chart-plot'),
+		switches: Object.fromEntries(legendPlaces(container)),
+	}
 }

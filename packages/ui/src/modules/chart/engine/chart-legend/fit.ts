@@ -238,3 +238,45 @@ export function legendRanges(
 
 	return ranges
 }
+
+/** The grid of a column legend from a height of its panel. @internal */
+export type LegendColumnRange = LegendColumns & {
+	/** The least height of the panel, in px, that the range holds. */
+	from: number
+}
+
+/**
+ * The ranges of panel heights in which a column legend keeps one grid
+ * ({@link legendColumns}), from `0` up. The server cannot measure the height,
+ * so a container query applies the range of the height of the panel. The
+ * count of the rows that fit changes only where one more row fits, so the
+ * ranges start only at those heights.
+ *
+ * @param count - The count of the entries.
+ * @param rowHeight - The height of one entry.
+ * @param gap - The gap between two rows.
+ * @param maxColumns - The most columns that the width of the panel holds.
+ * @internal
+ */
+export function legendColumnRanges(
+	count: number,
+	rowHeight: number,
+	gap: number,
+	maxColumns: number,
+): LegendColumnRange[] {
+	const ranges: LegendColumnRange[] = []
+
+	for (let rows = 0; rows <= count; rows++) {
+		const from = rows === 0 ? 0 : rows * (rowHeight + gap) - gap
+
+		const columns = legendColumns(count, from, rowHeight, gap, maxColumns)
+
+		const previous = ranges.at(-1)
+
+		if (previous?.rows === columns.rows && previous.shown === columns.shown) continue
+
+		ranges.push({ from, ...columns })
+	}
+
+	return ranges
+}

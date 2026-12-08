@@ -1108,6 +1108,7 @@ export function ChartFrame({
 													containerFill={containerFill}
 													capped={capped}
 													aspect={aspect}
+													height={height}
 												/>
 
 												{chrome.footer}
@@ -1175,12 +1176,17 @@ type ChartFigureProps = {
 	capped: boolean
 	/** The whole-chart `width / height`, carried as CSS `aspect-ratio`; unset reserves none. */
 	aspect?: number
+	/** The drawing height in px, which a `beside` body that does not stretch takes. */
+	height: number
 }
 
 /**
  * The classes of the body of a figure with a side legend: a column that turns
  * into a row from `@sm`. A `beside` row centers the plot and the panel as one
- * group.
+ * group. From `@sm`, a `beside` body is a size container (`chart-body`), so
+ * the server paint of the panel reads its height (`columnRangeRules`). A body
+ * that does not stretch takes the height of its plot ({@link bodyStyle}),
+ * because a size container takes no height from its content.
  *
  * @internal
  */
@@ -1196,9 +1202,22 @@ function asideBodyClass(
 		// takes the figure's own gap, as a bottom bar does.
 		rail ? 'gap-3 @sm:gap-4' : 'gap-2',
 		stretch ? '@sm:items-stretch' : '@sm:items-center',
-		beside && '@sm:justify-center',
+		beside && '@sm:justify-center @sm:[container:chart-body/size]',
+		beside && !stretch && '@sm:h-(--chart-body-height) @sm:flex-none',
 		legendBandRow(placement),
 	)
+}
+
+/**
+ * The style that gives a `beside` body that does not stretch the `height` of
+ * its plot ({@link asideBodyClass}).
+ *
+ * @internal
+ */
+function bodyStyle(beside: boolean, stretch: boolean, height: number): CSSProperties | undefined {
+	return beside && !stretch
+		? ({ '--chart-body-height': `${height}px` } as CSSProperties)
+		: undefined
 }
 
 /**
@@ -1240,6 +1259,7 @@ function ChartFigure({
 	containerFill,
 	capped,
 	aspect,
+	height,
 }: ChartFigureProps) {
 	// A height-measured or capped frame stretches the side legend and plot to one
 	// height. The plot then fills its column, or its box centers in the column and
@@ -1264,6 +1284,7 @@ function ChartFigure({
 		<div
 			data-slot="chart-body"
 			className={aside ? asideBodyClass(legendPlacement, beside, rail, stretch) : 'contents'}
+			style={aside ? bodyStyle(beside, stretch, height) : undefined}
 		>
 			{legendPlacement === 'top' && legend}
 
