@@ -105,7 +105,8 @@ Import these from `utilities/layer-stack`.
 
 | Export | Summary |
 |---|---|
-| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer and to each transient layer. |
+| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer. A press goes down the stack until one layer takes it; its TSDoc gives the rules. |
+| `isPressTarget` | Whether a layer takes a press. A modal overlay asks it for a press on its backdrop. |
 | `takeLayerOrder` | Gives the next open order for `registerLayer`. Call it in the render that opens a layer. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 
@@ -120,7 +121,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `publishPortalReference` | Records the reference element of the surface in a portal node, so that another surface can find it. `Portal` calls it. Returns the teardown. |
 | `portalReference` | The reference element of the surface in a portal node, or `null`. |
 | `referenceOpenedWithin` | Whether the surface in a portal node was opened from inside a container, at any depth. A surface that opened from a surface in the container is in the container too. |
-| `isOutsidePress` | The one outside-press test, which `useDismissable` and `useFloatingDismissal` ask. |
+| `isOutsidePress` | The one outside-press test, which the layer stack asks for each layer. |
 | `containsThroughPortals` | Whether an element is in a container, or in a floating surface that was opened from inside the container, at any depth. |
 
 ## Overlay layers

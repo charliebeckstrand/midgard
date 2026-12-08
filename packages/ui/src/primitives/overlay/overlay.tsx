@@ -7,7 +7,6 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import { registerOverlayLayer } from '../../utilities/overlay-layers'
@@ -23,6 +22,7 @@ import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
 import { useOverlayEntering } from './use-overlay-entering'
+import { useOverlayLayer } from './use-overlay-layer'
 import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
 /**
@@ -221,15 +221,9 @@ export function Overlay({
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
-	useDismissable({
-		open,
-		onDismiss: () => onOpenChange(false),
-		// A modal overlay owns outside-press dismissal through a click on the
-		// backdrop, or on its root when no backdrop renders. A non-modal overlay
-		// blocks nothing, so an outside pointer press dismisses it directly.
-		outsidePointer: !modal && dismissOnBackdrop,
-		containerRef,
-	})
+	const isPressTarget = useOverlayLayer(open, modal, dismissOnBackdrop, getNode, () =>
+		onOpenChange(false),
+	)
 
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
@@ -386,8 +380,11 @@ export function Overlay({
 					// panel stops its own clicks. The backdrop stops its clicks too. If it
 					// did not, the press that dismisses a menu sheet would also click the
 					// grid row that holds the menu.
-					onPointerDown={() => {
-						pressedRef.current = true
+					// A press on the backdrop closes the overlay only when the layer stack
+					// gives the press to it. A press outside a menu in the overlay goes
+					// to the menu, so it closes the menu and not the overlay.
+					onPointerDown={(event) => {
+						pressedRef.current = isPressTarget(event.nativeEvent)
 					}}
 					onPointerCancel={() => {
 						pressedRef.current = false
@@ -406,10 +403,11 @@ export function Overlay({
 
 						pressedRef.current = false
 
-						// A click closes only for a press that started on the backdrop. On
-						// iOS, the tap that opens an overlay on its lift still sends its click
-						// after the overlay is up, and that click lands on the backdrop. A
-						// click from a script has no press (`detail` 0), so it closes.
+						// A click closes only for a press that started on the backdrop and
+						// went to the overlay. On iOS, the tap that opens an overlay on its
+						// lift still sends its click after the overlay is up, and that click
+						// lands on the backdrop. A click from a script has no press
+						// (`detail` 0), so it closes.
 						if (dismissOnBackdrop && (pressed || event.detail === 0)) onOpenChange(false)
 					}}
 					aria-hidden="true"

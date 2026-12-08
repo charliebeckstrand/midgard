@@ -94,8 +94,16 @@ describe('floating sidebar menu dismissal (real browser)', () => {
 		expect(screen.getByRole('button', { name: 'user menu' })).toBeInTheDocument()
 	})
 
+	// An outside press closes only the top surface, as Escape does. The first
+	// press closes the menu, and the second closes the peek.
 	it('still dismisses the peek on a press outside it', async () => {
 		await openPeekMenu(<FloatingSidebar onAction={() => {}} />)
+
+		pressOn(screen.getByTestId('page-body'))
+
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+
+		expect(screen.getByRole('button', { name: 'user menu' })).toBeInTheDocument()
 
 		pressOn(screen.getByTestId('page-body'))
 

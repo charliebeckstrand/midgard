@@ -1,5 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { claimEscape, registerLayer, takeLayerOrder } from '../../utilities/layer-stack'
+import {
+	claimEscape,
+	isPressTarget,
+	registerLayer,
+	takeLayerOrder,
+} from '../../utilities/layer-stack'
+import { attach } from '../helpers'
+import { scrollbarPress } from '../helpers/scrollbar-press'
 
 // The stack is module-level state. Each registration unregisters when its case
 // finishes, so a leaked layer can't corrupt a later shuffled test: the unit
@@ -250,5 +257,146 @@ describe('claimEscape', () => {
 		press()
 
 		expect(escapes).toEqual(['surface'])
+	})
+})
+
+describe('outside press', () => {
+	/** Each outside press that reached a surface, by the name of the surface. */
+	let presses: string[] = []
+
+	/** Opens a surface with an attached element as its boundary. */
+	function surface(name: string, { transient }: { transient?: boolean } = {}) {
+		const element = attach(document.createElement('div'))
+
+		const unregister = registerLayer({
+			transient,
+			node: () => element,
+			onOutsidePress: () => presses.push(name),
+		})
+
+		onTestFinished(() => {
+			unregister()
+
+			presses = []
+		})
+
+		return element
+	}
+
+	function pointerDown(target: EventTarget = document.body) {
+		target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+	}
+
+	it('closes only the top surface on a press outside each surface', () => {
+		surface('dialog')
+
+		surface('menu')
+
+		pointerDown()
+
+		expect(presses).toEqual(['menu'])
+	})
+
+	it('goes on to the surface below when the top surface holds the press', () => {
+		surface('sheet')
+
+		const popover = surface('popover')
+
+		pointerDown(popover)
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('goes past a layer with no outside press or no element', () => {
+		surface('sheet')
+
+		const unregisterModal = registerLayer({ node: () => attach(document.createElement('div')) })
+
+		onTestFinished(unregisterModal)
+
+		const unregisterEmpty = registerLayer({
+			node: () => null,
+			onOutsidePress: () => presses.push('empty'),
+		})
+
+		onTestFinished(unregisterEmpty)
+
+		pointerDown()
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('closes a transient surface on each press outside it', () => {
+		surface('dialog')
+
+		const tooltip = surface('tooltip', { transient: true })
+
+		pointerDown()
+
+		pointerDown(tooltip)
+
+		expect(presses).toEqual(['dialog', 'tooltip', 'dialog'])
+	})
+
+	it('does not close on a press on a scrollbar outside the surface', () => {
+		surface('sheet')
+
+		const scroller = attach(document.createElement('div'))
+
+		scroller.dispatchEvent(scrollbarPress(scroller))
+
+		expect(presses).toEqual([])
+	})
+
+	it('stops each press in a modal layer, and lets a press outside it go on', () => {
+		surface('sheet')
+
+		const modalElement = attach(document.createElement('div'))
+
+		const modal = { modal: true, node: () => modalElement }
+
+		const unregister = registerLayer(modal)
+
+		onTestFinished(unregister)
+
+		const press = new PointerEvent('pointerdown', { bubbles: true })
+
+		modalElement.dispatchEvent(press)
+
+		expect(isPressTarget(modal, press)).toBe(true)
+
+		pointerDown()
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('gives a press to a modal layer past a layer that does not close on it, and not past one that does', () => {
+		const modalElement = attach(document.createElement('div'))
+
+		const modal = { modal: true, node: () => modalElement }
+
+		const unregister = registerLayer(modal)
+
+		onTestFinished(unregister)
+
+		const unregisterSheet = registerLayer({ node: () => attach(document.createElement('div')) })
+
+		onTestFinished(unregisterSheet)
+
+		const first = new PointerEvent('pointerdown', { bubbles: true })
+
+		modalElement.dispatchEvent(first)
+
+		expect(isPressTarget(modal, first)).toBe(true)
+
+		surface('menu')
+
+		const second = new PointerEvent('pointerdown', { bubbles: true })
+
+		modalElement.dispatchEvent(second)
+
+		expect(isPressTarget(modal, second)).toBe(false)
+
+		expect(presses).toEqual(['menu'])
 	})
 })
