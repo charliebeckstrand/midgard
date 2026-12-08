@@ -1,62 +1,8 @@
-import type {
-	ColumnOrderState,
-	ColumnPinningState,
-	ColumnSizingState,
-	ColumnVisibilityState,
-	OnChangeFn,
-	columnResizingState,
-} from '@tanstack/react-table'
+import type { ColumnSizingState, OnChangeFn, columnResizingState } from '@tanstack/react-table'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
-import {
-	DRAG_HANDLE_COLUMN_SIZE,
-	EXPANDER_COLUMN_SIZE,
-	SELECT_COLUMN_SIZE,
-} from '../grid-constants'
-import { NEW_ROW_ADD_COLUMN_SIZE, isNewRowAddColumn } from '../grid-new-row-column'
-import { columnMinWidth } from '../grid-sizing/measure'
-import type { EngineColumn, EngineColumnDef, EngineOptions } from './features'
-import { parsePxWidth } from './resize-view'
-
-/**
- * The seed width of a non-data column whose content the design system fixes: a checkbox, a
- * grip, a chevron. The autosizer replaces it with the content width (see `isContentSized`)
- * in the pass that reveals the table. The seed holds where no pass runs: a grid without
- * layout, or one whose sizing the consumer controls.
- *
- * An `actions` column gets no seed. Its content is the consumer's: one text button, a
- * save/discard pair, a lone icon. Any number here would be a guess that is wrong for most of
- * them, and the autosizer measures it like the others. The Add column of the new-row slot
- * is the exception, because the grid supplies its icon button (see `withNewRowAddColumn`).
- *
- * @internal
- */
-function affordanceColumnSize<T>(col: GridColumn<T>): number | undefined {
-	if (col.selectable) return SELECT_COLUMN_SIZE
-
-	if (col.dragHandle) return DRAG_HANDLE_COLUMN_SIZE
-
-	if (col.expander) return EXPANDER_COLUMN_SIZE
-
-	if (isNewRowAddColumn(col.id)) return NEW_ROW_ADD_COLUMN_SIZE
-
-	return undefined
-}
-
-/**
- * The engine `minSize` of a column: its `minWidth`, else, for a data column,
- * `DEFAULT_MIN_COLUMN_SIZE` or a declared width below it (see
- * {@link columnMinWidth}). A pointer drag, the keyboard, the separator's
- * `aria-valuemin`, and the measured floor then share one floor. A non-data
- * column does not resize, so it keeps the engine default.
- *
- * @internal
- */
-function resolveMinSize<T>(col: GridColumn<T>): { minSize?: number } {
-	if (col.minWidth == null && !isDataColumn(col)) return {}
-
-	return { minSize: columnMinWidth(col) }
-}
+import { columnSize } from '../grid-column/width'
+import type { EngineColumnDef, EngineOptions } from './features'
 
 /**
  * Maps a grid column to its engine `ColumnDef`: identity, whether it resizes,
@@ -65,43 +11,17 @@ function resolveMinSize<T>(col: GridColumn<T>): { minSize?: number } {
  * @internal
  */
 export function toColumnDef<T>(col: GridColumn<T>): EngineColumnDef<T> {
-	// A width-less column takes the engine's 150px default; the selection,
-	// drag-handle, and expander columns instead take a seed width near their
-	// content, until the autosizer measures it. (The non-resizable auto layout
-	// sizes them to content via `w-px`.)
-	const size = parsePxWidth(col.width) ?? affordanceColumnSize(col)
-
 	return {
 		id: String(col.id),
 		// Only data columns resize; non-data columns (selection, actions, drag handle, expander) hold their width.
 		enableResizing: isDataColumn(col),
-		...(size != null ? { size } : {}),
-		...resolveMinSize(col),
-		...(col.maxWidth != null ? { maxSize: col.maxWidth } : {}),
+		...columnSize(col),
 	}
 }
 
-/**
- * The engine's `ColumnDef[]` for the grid's columns. `meta` carries the source
- * column, so the engine's visible columns map back to it.
- *
- * @internal
- */
+/** The engine's `ColumnDef[]` for the grid's columns. @internal */
 export function toColumnDefs<T>(columns: GridColumn<T>[]): EngineColumnDef<T>[] {
-	return columns.map((col) => ({ ...toColumnDef(col), meta: { gridColumn: col } }))
-}
-
-/**
- * Maps the engine's visible leaf columns back to their source
- * {@link GridColumn}s, in order, through `meta`.
- *
- * @internal
- */
-export function toGridColumns<T>(leaves: readonly EngineColumn<T>[]): GridColumn<T>[] {
-	// An engine of `T` rows holds only the `GridColumn<T>` that `toColumnDefs` gave it.
-	return leaves.flatMap(
-		(leaf) => (leaf.columnDef.meta?.gridColumn as GridColumn<T> | undefined) ?? [],
-	)
+	return columns.map(toColumnDef)
 }
 
 /** Column-resize slice of the table options, or `{}` when resizing is off. @internal */
@@ -166,42 +86,15 @@ export function clampSizingToFloors(
 }
 
 /**
- * The controlled state slices passed to the engine: the sizing slices are
- * optional, but the grid always owns column order, visibility, and pinning.
- * The pinning slice is empty when no column is pinned. If the slice is absent,
- * the engine keeps the last pinning that it got, and an unpinned column stays
- * at its pinned edge.
+ * The controlled state slices of the engine: the sizing and the drag of a
+ * resize. A grid that does not resize gives none.
  *
  * @internal
  */
-type GridControlledState = {
-	columnSizing?: ColumnSizingState
-	columnResizing?: columnResizingState
-	columnPinning: ColumnPinningState
-	columnOrder: ColumnOrderState
-	columnVisibility: ColumnVisibilityState
-}
-
-/** The controlled state slices the active features own. @internal */
 export function buildState(args: {
 	resizable: boolean
 	sizing: ColumnSizingState
 	sizingInfo: columnResizingState
-	columnPinning: ColumnPinningState
-	columnOrder: ColumnOrderState
-	columnVisibility: ColumnVisibilityState
-}): GridControlledState {
-	const state: GridControlledState = {
-		columnPinning: args.columnPinning,
-		columnOrder: args.columnOrder,
-		columnVisibility: args.columnVisibility,
-	}
-
-	if (args.resizable) {
-		state.columnSizing = args.sizing
-
-		state.columnResizing = args.sizingInfo
-	}
-
-	return state
+}): { columnSizing?: ColumnSizingState; columnResizing?: columnResizingState } {
+	return args.resizable ? { columnSizing: args.sizing, columnResizing: args.sizingInfo } : {}
 }

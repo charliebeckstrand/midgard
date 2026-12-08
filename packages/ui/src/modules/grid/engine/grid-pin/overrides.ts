@@ -65,7 +65,7 @@ export function isLocked<T>(column: GridColumn<T>): boolean {
  * locked, which is the immutable freeze. Otherwise it is its
  * {@link GridColumn.pinned} side, the one the header menu and column manager
  * move. `undefined` when the column
- * scrolls. This is the single resolution the engine, the column slice, the
+ * scrolls. This is the single resolution the column layout, the column slice, the
  * header, and the menus all read.
  *
  * @internal

@@ -48,7 +48,7 @@ function headerRowCells(container: HTMLElement): HTMLElement[] | null {
  * These are the cells a measured offset sums, and the exact set whose width
  * change moves one.
  *
- * @param side - A column's frozen edge, read from the engine.
+ * @param side - A column's frozen edge, read from the column layout.
  * @internal
  */
 export function frozenHeaderCells<T>(

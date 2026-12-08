@@ -28,12 +28,10 @@ import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isFunctionLike } from '../helpers/ts-ast'
 import { srcDir, uiRoot } from '../helpers/walk-source'
 
-// Engine-handle boundary (CONVENTIONS.md §10.7). The grid boundary holds two
-// table objects. The table of the render changes with the options and the
-// state, so a render read of it stays current, also when the React Compiler
-// caches it. The engine handle keeps one identity, so a render read of it goes
-// stale under the compiler. Render code therefore reads the table of the
-// render, and only an action or an effect reads the handle.
+// Engine-handle boundary (CONVENTIONS.md §10.7). The engine handle of the grid
+// keeps one identity, so a render read of it goes stale under the React
+// Compiler. Render code therefore reads no table, and only an action or an
+// effect reads the handle.
 //
 // The suite follows the handle from its origin, `const [engine] = useState(…)`
 // in `useGridTable`, through each function that receives it. In a function
@@ -402,7 +400,7 @@ describe('engine-handle boundary', () => {
 	it('reads the engine handle only when an action or an effect runs', () => {
 		expect(
 			lines(scan.violations),
-			'render code reads the table of the render, and only an action or an effect reads the engine handle (CONVENTIONS §10.7). Move the read into a callback or an effect, or add the function that takes the handle to RECEIVERS',
+			'render code reads no table, and only an action or an effect reads the engine handle (CONVENTIONS §10.7). Move the read into a callback or an effect, or add the function that takes the handle to RECEIVERS',
 		).toEqual([])
 	})
 

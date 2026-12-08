@@ -52,7 +52,7 @@ describe('useGridColumns', () => {
 		expect(result.current.columnOrder).toEqual(['status', 'name', 'age'])
 	})
 
-	it('marks a hidden column false in the engine columnVisibility map', () => {
+	it('marks a hidden column false in the columnVisibility map', () => {
 		const { result } = renderHook(() =>
 			useGridColumns<Row>({
 				columns,

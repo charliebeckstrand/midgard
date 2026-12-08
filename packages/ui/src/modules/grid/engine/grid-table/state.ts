@@ -29,7 +29,7 @@ export const IDLE_SIZING_INFO: columnResizingState = {
 /** Stable empty column-filters default; read-only, replaced wholesale on change. Typed as the public row, which the engine's own `ColumnFiltersState` accepts. @internal */
 export const EMPTY_COLUMN_FILTERS: GridColumnFilterState[] = []
 
-/** Stable empty column-order default (engine reads definition order); read-only. @internal */
+/** Stable empty column-order default (the column layout reads definition order); read-only. @internal */
 export const EMPTY_COLUMN_ORDER: (string | number)[] = []
 
 /** Stable empty column-visibility default (all visible); read-only. @internal */

@@ -89,7 +89,7 @@ export function useGridDataView<T>({
 	// Cursor index space: rendered rows and every visible column. The non-data
 	// columns (selection, actions, drag handle, expander) are cells of the cursor
 	// too, so the keyboard reaches their controls. Synced into the refs below,
-	// after the engine resolves order and visibility, so the cell ids,
+	// after the column layout resolves order and visibility, so the cell ids,
 	// `aria-activedescendant`, and click-to-focus track the displayed grid even as
 	// it sorts, filters, or paginates.
 	const cursorColumns = visibleColumns

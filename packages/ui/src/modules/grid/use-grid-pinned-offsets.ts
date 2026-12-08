@@ -1,9 +1,9 @@
 'use client'
 
-import type { ColumnPinningState } from '@tanstack/react-table'
 import type { RefObject } from 'react'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { rewatchResize } from '../../utilities/rewatch-resize'
+import type { ColumnPinningState } from './engine/grid-column/layout'
 import { pinSide } from './engine/grid-pin/layout'
 import type { FrozenCell, FrozenOffsets } from './engine/grid-pin/measure'
 import { frozenHeaderCells, frozenOffsets, sameFrozenOffsets } from './engine/grid-pin/measure'
@@ -20,7 +20,7 @@ type GridPinnedOffsetsOptions<T> = {
 	 * down. A fit pass lays out `auto` (see `GridColumnResize.fit`), so it measures.
 	 */
 	engineSized: boolean
-	/** The engine's pin state, which names the columns frozen to each edge. */
+	/** The pin state of the column layout, which names the columns frozen to each edge. */
 	pinning: ColumnPinningState
 	/** Visible columns in render order: one rendered header cell each. */
 	columns: GridColumn<T>[]
