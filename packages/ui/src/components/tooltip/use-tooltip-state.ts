@@ -17,7 +17,7 @@ import {
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
-import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal'
+import { subscribeOverlaySignal } from '../../utilities/layer-stack'
 import { noop, noopSubscribe } from '../../utilities/noop'
 import type { TooltipContextValue } from './context'
 import { useTooltipGroup } from './context'

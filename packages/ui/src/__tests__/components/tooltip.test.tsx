@@ -17,7 +17,7 @@ import type { TooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipState } from '../../components/tooltip/use-tooltip-state'
 import { useTooltipTriggerValue } from '../../components/tooltip/use-tooltip-trigger-value'
-import { notifyOverlaySignal } from '../../primitives/overlay/overlay-signal'
+import { registerLayer } from '../../utilities/layer-stack'
 import {
 	act,
 	attach,
@@ -30,6 +30,11 @@ import {
 	setupUser,
 	waitFor,
 } from '../helpers'
+
+/** Opens a surface on the layer stack, which sends the overlay signal. Returns its close. */
+function openSurface(): () => void {
+	return registerLayer({ node: () => null })
+}
 
 /** Shares a tooltip value through both contexts, as `<Tooltip>` does. */
 function Shared({ value, children }: { value: TooltipContextValue; children: ReactNode }) {
@@ -89,7 +94,7 @@ describe('Tooltip', () => {
 		let close = noop
 
 		act(() => {
-			close = notifyOverlaySignal()
+			close = openSurface()
 		})
 
 		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
@@ -115,7 +120,7 @@ describe('Tooltip', () => {
 		let close = noop
 
 		act(() => {
-			close = notifyOverlaySignal()
+			close = openSurface()
 		})
 
 		await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false))

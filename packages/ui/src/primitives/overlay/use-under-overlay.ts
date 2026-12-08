@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react'
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
+import { isUnderEnteringOverlay, subscribeLayers } from '../../utilities/layer-stack'
 
 /**
  * Holds a value of a mark on the page while the backdrop of an overlay that
@@ -33,7 +33,7 @@ import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/
  */
 export function useUnderOverlay<T>(value: T, ref: RefObject<Element | null>): T {
 	const covered = useSyncExternalStore(
-		subscribeOverlayLayers,
+		subscribeLayers,
 		() => ref.current !== null && isUnderEnteringOverlay(ref.current),
 		() => false,
 	)

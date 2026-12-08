@@ -5,9 +5,14 @@ import { Listbox } from '../../../components/listbox'
 import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
-import { notifyOverlaySignal } from '../../../primitives/overlay/overlay-signal'
+import { registerLayer } from '../../../utilities/layer-stack'
 import { act, frames, renderUI, screen, waitFor } from '../../helpers'
 import { pause } from '../helpers/wall-clock'
+
+/** Opens a surface on the layer stack, which sends the overlay signal. Returns its close. */
+function openSurface(): () => void {
+	return registerLayer({ node: () => null })
+}
 
 /**
  * A surface that opens hides an open tooltip with the overlay signal. When that
@@ -204,7 +209,7 @@ describe('a tooltip that a surface hid (real browser)', () => {
 
 		// A surface that opens and closes while the mouse stays on the trigger, such
 		// as a dialog that a keyboard shortcut opens.
-		const close = notifyOverlaySignal()
+		const close = openSurface()
 
 		act(() => close())
 

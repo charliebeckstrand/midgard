@@ -37,6 +37,11 @@ export type LayerOptions = {
 	 * @defaultValue false
 	 */
 	modal?: boolean
+	/**
+	 * The surface that the layer belongs to. A listener of the overlay signal
+	 * with the same owner does not get the signal of the layer.
+	 */
+	owner?: object
 }
 
 /**
@@ -69,6 +74,7 @@ export function useLayer({
 	reference,
 	onOutsidePress,
 	modal = false,
+	owner,
 }: LayerOptions): (event: PointerEvent) => boolean {
 	const dismiss = useEffectEvent(onEscape)
 
@@ -100,6 +106,7 @@ export function useLayer({
 			reference: () => readReference(),
 			onOutsidePress: outside ? (event) => pressOutside(event) : undefined,
 			modal,
+			owner,
 		}
 
 		layerRef.current = layer
@@ -111,7 +118,7 @@ export function useLayer({
 
 			unregister()
 		}
-	}, [open, enabled, transient, order, outside, modal])
+	}, [open, enabled, transient, order, outside, modal, owner])
 
 	return useStableEvent(
 		(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
