@@ -44,29 +44,12 @@ import {
 	resolvedSymbol,
 } from '../helpers/public-barrels'
 import { isFunctionLike } from '../helpers/ts-ast'
-import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // `ComponentProps<'tag'>` is the only native-prop base (CONVENTIONS §4.3). It
 // carries `ref`, so the older bases (which drop it) are gone: a props type
 // built on one of them silently rejects a ref the component would forward.
 // `SlotProps` was an exact alias of `ComponentProps` and is gone with them.
-
-// Shipped-source directories. Tests, benchmarks, and the docs app are
-// excluded.
-const SCAN_DIRS = [
-	'components',
-	'core',
-	'hooks',
-	'layouts',
-	'modules',
-	'plot',
-	'primitives',
-	'providers',
-	'recipes',
-	'structure',
-	'types',
-	'utilities',
-]
 
 const BANNED = /\b(ComponentPropsWithoutRef|ComponentPropsWithRef|SlotProps)\s*</g
 
@@ -100,7 +83,7 @@ function scan(
 
 	const used = new Set<string>()
 
-	for (const dir of SCAN_DIRS) {
+	for (const dir of shippedLayers) {
 		walkSource(join(srcDir, dir), (file, content) => {
 			if (!isSourceFile(file)) return
 

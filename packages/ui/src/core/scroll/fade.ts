@@ -37,6 +37,7 @@
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
+import { directionRules } from '../direction/variants.ts'
 
 /** The width of the fade at an edge with content behind it. */
 const WIDTH = '1.5rem'
@@ -100,9 +101,6 @@ function animate(axis: 'inline' | 'block') {
 	}
 }
 
-/** The Tailwind `rtl` variant: the element is in a right-to-left context. */
-const RTL = '&:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *)'
-
 /** The test for scroll-driven animations. */
 const SCROLL_TIMELINE = '@supports (animation-timeline: scroll())'
 
@@ -146,7 +144,7 @@ export const handler: PluginCreator = ({ addBase, addUtilities }) => {
 		'.scroll-fade-inline': {
 			'mask-repeat': 'no-repeat',
 			...inlineBox('--scroll-fade-start', '--scroll-fade-end'),
-			[RTL]: inlineBox('--scroll-fade-end', '--scroll-fade-start'),
+			...directionRules('rtl', inlineBox('--scroll-fade-end', '--scroll-fade-start')),
 			[SCROLL_TIMELINE]: animate('inline'),
 		},
 		'.scroll-fade-block': {

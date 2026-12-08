@@ -2,7 +2,7 @@ import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { fireEvent, holdPointer, renderUI, screen, setupUser } from '../helpers'
+import { act, fireEvent, frame, holdPointer, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid resizable columns', () => {
 	type Row = { id: number; name: string; age: number }
@@ -398,9 +398,9 @@ describe('Grid resizable columns', () => {
 		held.release()
 	})
 
-	// Escape cancels the drag. The column keeps the width of its last move, and
+	// Escape cancels the drag. The column gets the width of the start again, and
 	// a later move of the held pointer resizes nothing.
-	it('ends a drag on Escape at the width of its last move', () => {
+	it('ends a drag on Escape at the width of its start', () => {
 		const onResizeEnd = vi.fn()
 
 		renderUI(
@@ -427,16 +427,84 @@ describe('Grid resizable columns', () => {
 
 		expect(name).not.toHaveAttribute('data-resizing')
 
-		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width)
 
 		held.move({ clientX: 300 })
 
-		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width)
 
 		held.release()
 
 		expect(onResizeEnd).toHaveBeenCalledOnce()
 	})
+
+	// A press that Escape cancels before a move writes no width, so a persisting
+	// reader of the widths saves no automatic width.
+	it('reports no width when Escape cancels a press before a move', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onValueChange }}
+			/>,
+		)
+
+		const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(name, { clientX: 200 })
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		held.release()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	// A cancel after a move gives the consumer the widths that it held at the
+	// press, and not the copy of the automatic layout.
+	it.each([
+		['no widths', undefined, {}],
+		['saved widths', { name: 150 }, { name: 150 }],
+	])(
+		'reports %s again when Escape cancels a drag that moved',
+		async (_name, defaultValue, held) => {
+			const onValueChange = vi.fn()
+
+			renderUI(
+				<Grid
+					resizable
+					columns={columns}
+					rows={rows}
+					getKey={getKey}
+					columnSizing={{ defaultValue, onValueChange }}
+				/>,
+			)
+
+			const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+			const width = Number(name.getAttribute('aria-valuenow'))
+
+			const press = holdPointer(name, { clientX: 200 })
+
+			press.move({ clientX: 240 })
+
+			await act(() => frame())
+
+			expect(onValueChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: width + 40 }))
+
+			fireEvent.keyDown(window, { key: 'Escape' })
+
+			press.release()
+
+			expect(onValueChange).toHaveBeenLastCalledWith(held)
+
+			expect(Number(name.getAttribute('aria-valuenow'))).toBe(width)
+		},
+	)
 
 	// While a pen or a mouse resizes, the touch of a palm on another handle is a primary
 	// press too. It starts no second drag.

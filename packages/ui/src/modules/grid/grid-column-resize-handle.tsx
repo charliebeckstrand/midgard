@@ -50,7 +50,7 @@ type GridColumnResizeHandleProps = {
  * drags from its press. A finger or a pen drags only when it moves along the x
  * axis past the slop of a tap, so a swipe along the y axis scrolls the page
  * from the handle too. Escape and the other cancels of the press end the drag,
- * and the column keeps the width of its last move.
+ * and the column gets the width of the start again.
  *
  * A touch screen does not send a double-click for each double tap: the root
  * `touch-action: manipulation` of `ui` stops it on iOS. Thus the handle finds
@@ -125,6 +125,11 @@ export function GridColumnResizeHandle({
 			return dragRef.current !== null
 		},
 		onMove: (point) => dragRef.current?.move(point.x),
+		onCancel: () => {
+			dragRef.current?.cancel()
+
+			dragRef.current = null
+		},
 		onEnd: () => {
 			dragRef.current?.end()
 

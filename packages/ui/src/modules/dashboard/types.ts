@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react'
+import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import type { FocusEvent, KeyboardEvent, ReactNode, RefObject } from 'react'
 import type { Mount } from '../../primitives/mount'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import type { QueryGroup } from '../query/engine/types'
 import type { DashboardTileProps } from './dashboard-tile'
-import type { DashboardLayoutItem } from './engine/dashboard-layout'
+import type { DashboardOffset } from './engine/dashboard-drag'
+import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
+import type { DashboardResizeEdge } from './engine/dashboard-resize'
 import type { DashboardSelection } from './engine/dashboard-scope'
 import type { DashboardSpecTile } from './engine/dashboard-spec'
 
@@ -180,4 +183,78 @@ export type DashboardResize = {
 	end: () => void
 	/** Ends the resize as canceled, so the tile goes back to its start. */
 	cancel: () => void
+}
+
+/** What `useDashboardResize` returns. @internal */
+export type DashboardResizeHandlers = {
+	/**
+	 * Starts the pointer resize of the tile `id` from `edge` at a point, and
+	 * returns its steps. Returns `null` when the tile cannot resize, or while
+	 * another resize runs. The press of a splitter calls it (`useTouchAxis`),
+	 * so the press holds the capture, the cursor, and Escape.
+	 */
+	startResize: (id: string, edge: DashboardResizeEdge, point: AxisPoint) => DashboardResize | null
+	/**
+	 * Resizes the span that `edge` drives toward `span`, in columns or rows, and
+	 * commits it at once. A key on the splitter of the edge sets it.
+	 */
+	resizeTo: (id: string, edge: DashboardResizeEdge, span: number) => void
+}
+
+/** What `useDashboardSteps` returns. @internal */
+export type DashboardStepHandlers = {
+	/** The steps that change the board for the tile `id` now, in menu order. */
+	tileSteps: (id: string) => DashboardTileStep[]
+	/**
+	 * Runs one step of the tile `id`, commits it at once, and tells the live
+	 * region. It returns whether the board kept the step.
+	 */
+	stepTile: (id: string, step: DashboardTileStep) => boolean
+	/**
+	 * Commits `origin`, the saved cells from the start of a keyboard lift of the
+	 * tile `id`, and tells the live region where the tile returned. It does
+	 * nothing while a gesture owns the board.
+	 */
+	returnTile: (id: string, origin: readonly DashboardCell[]) => void
+}
+
+/**
+ * One item of the menu of a tile. The four moves name the side of the screen,
+ * and the four size steps name the span that changes.
+ *
+ * @internal
+ */
+export type DashboardTileStep =
+	| 'left'
+	| 'right'
+	| 'up'
+	| 'down'
+	| 'wider'
+	| 'narrower'
+	| 'taller'
+	| 'shorter'
+
+/** What `useDashboardTileDrag` returns. @internal */
+export type DashboardTileDrag = {
+	/** Whether the store gesture drags this tile, or the keyboard lifts it. */
+	dragging: boolean
+	/**
+	 * Whether the keyboard lifts this tile. Each step of a lift snaps the tile to
+	 * its new cell, so the step can scroll the grip into view at once.
+	 */
+	lifted: boolean
+	/** The clamped pointer offset while the tile is dragged, else `null`. */
+	carried: DashboardOffset | null
+	/** The ref for the tile shell. */
+	setNodeRef: (element: HTMLElement | null) => void
+	/** The tile shell, which `setNodeRef` holds. */
+	node: RefObject<HTMLElement | null>
+	/** The props for the drag grip: the pointer activator of dnd-kit, and the keyboard lift. */
+	grip: {
+		attributes: DraggableAttributes
+		listeners: DraggableSyntheticListeners
+		setActivatorNodeRef: (element: HTMLElement | null) => void
+		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+		onBlur: (event: FocusEvent<HTMLElement>) => void
+	}
 }

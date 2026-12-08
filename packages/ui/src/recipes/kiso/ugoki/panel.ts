@@ -35,14 +35,10 @@ function slide(axis: 'x' | 'y', value: string) {
 
 /**
  * The class that gives a panel the sign of its inline axis, for the `start`
- * and `end` slides. `:dir()` reads the direction of the nearest `dir`
- * attribute, so a scope inside a box of the other direction is correct.
- * Chrome 111 to 119 has no `:dir()` and drops that rule. There the `@supports`
- * class applies the Tailwind `rtl` variant, which also reads a `dir="rtl"`
- * attribute on the panel or on an ancestor.
+ * and `end` slides. The `rtl` variant reads the direction of the nearest `dir`
+ * attribute (`core/direction/variants.ts`).
  */
-export const inlineSign =
-	'[--ui-inline-sign:1] [&:dir(rtl)]:[--ui-inline-sign:-1] [@supports_not_selector(:dir(rtl))]:rtl:[--ui-inline-sign:-1]'
+export const inlineSign = '[--ui-inline-sign:1] rtl:[--ui-inline-sign:-1]'
 
 /**
  * A slide on the inline axis. Each keyframe has the same form, so Motion

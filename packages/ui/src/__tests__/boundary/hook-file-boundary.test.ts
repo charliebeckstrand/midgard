@@ -3,7 +3,7 @@ import { basename, dirname, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { exportedHooks, hookStem } from '../../../scripts/source/hook-files'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
-import { srcDir, srcRelative, workspaceRoot } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative, workspaceRoot } from '../helpers/walk-source'
 
 // Each unit keeps its hooks in leaf files (CONVENTIONS.md §3.3 to §3.5). A
 // unit is a component, a module, a structure unit, a provider, a layout, or a
@@ -32,17 +32,7 @@ import { srcDir, srcRelative, workspaceRoot } from '../helpers/walk-source'
 // barrel, and takes each unit of the other trees to have one. The last case
 // here holds both against the disk.
 
-const TREES = [
-	'components',
-	'docs',
-	'hooks',
-	'layouts',
-	'modules',
-	'plot',
-	'primitives',
-	'providers',
-	'structure',
-]
+const TREES = [...shippedLayers, 'docs']
 
 const HOOK_FILE = /^(?:use-[a-z0-9-]+|context)\.tsx?$/
 

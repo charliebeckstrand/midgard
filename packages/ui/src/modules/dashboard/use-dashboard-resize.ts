@@ -18,7 +18,12 @@ import {
 	samePreview,
 } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
-import type { DashboardGestureEndEvent, DashboardGestureStartEvent, DashboardResize } from './types'
+import type {
+	DashboardGestureEndEvent,
+	DashboardGestureStartEvent,
+	DashboardResize,
+	DashboardResizeHandlers,
+} from './types'
 
 /** Options for {@link useDashboardResize}. @internal */
 export type DashboardResizeOptions = {
@@ -32,22 +37,6 @@ export type DashboardResizeOptions = {
 	onResizeStart?: (event: DashboardGestureStartEvent) => void
 	/** Receives the end of each pointer resize. */
 	onResizeEnd?: (event: DashboardGestureEndEvent) => void
-}
-
-/** What {@link useDashboardResize} returns. @internal */
-export type DashboardResizeHandlers = {
-	/**
-	 * Starts the pointer resize of the tile `id` from `edge` at a point, and
-	 * returns its steps. Returns `null` when the tile cannot resize, or while
-	 * another resize runs. The press of a splitter calls it (`useTouchAxis`),
-	 * so the press holds the capture, the cursor, and Escape.
-	 */
-	startResize: (id: string, edge: DashboardResizeEdge, point: AxisPoint) => DashboardResize | null
-	/**
-	 * Resizes the span that `edge` drives toward `span`, in columns or rows, and
-	 * commits it at once. A key on the splitter of the edge sets it.
-	 */
-	resizeTo: (id: string, edge: DashboardResizeEdge, span: number) => void
 }
 
 /**

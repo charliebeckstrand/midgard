@@ -50,8 +50,6 @@ import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 // form-submit hazard, which is a button concern, so `type="password"` on a CVV
 // field is a legitimate override.
 
-const SCAN_ROOTS = ['components', 'primitives', 'layouts', 'structure', 'modules', 'plot']
-
 // The spread a consumer's props arrive through: `props`, `rest`, or a rest
 // binding of the props under another name (`{ value, ...labelProps }`). An
 // internal bag (`{...triggerProps}`) is resolved wiring, not consumer input.
@@ -395,11 +393,7 @@ function scan(server: TypeScriptServer): { sites: Site[]; anchors: Set<string> }
 				if (selector[1]) anchors.add(selector[1])
 			}
 
-			const file = srcRelative(path)
-
-			if (path.endsWith('.tsx') && SCAN_ROOTS.some((root) => file.startsWith(`${root}/`))) {
-				files.push(path)
-			}
+			if (path.endsWith('.tsx')) files.push(path)
 		},
 		docsSites,
 	)

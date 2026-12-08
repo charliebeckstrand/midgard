@@ -5,7 +5,6 @@ import { cn } from '../core/cn'
 import { k } from '../recipes/kata/chart'
 import type { Orientation } from '../types/orientation'
 import { hasContent } from '../utilities/children'
-import { keptInk } from './pattern-defs'
 
 /** The shape of a mark, as a readout names it. @internal */
 export type ReadoutSwatchShape = 'rect' | 'line' | 'dot'
@@ -25,6 +24,19 @@ export const readoutSwatchShapes = {
 	line: 'line',
 	dot: 'circle',
 } as const satisfies Record<ReadoutSwatchShape, NonNullable<SwatchProps['shape']>>
+
+/**
+ * The ink class of a swatch whose mark keeps its hue under forced colors
+ * (`k.legend.ink`), by its variant. An outline key draws a border, which forced
+ * colors already ink, so it takes none.
+ *
+ * @internal
+ */
+export function keptInk(variant: 'solid' | 'dashed' | 'outline' | undefined): string | undefined {
+	if (variant === 'outline') return undefined
+
+	return variant === 'dashed' ? k.legend.ink.dashed : k.legend.ink.solid
+}
 
 /** Props for {@link ReadoutSwatch}. @internal */
 type ReadoutSwatchProps = Pick<SwatchProps, 'data-slot'> & {

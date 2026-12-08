@@ -19,7 +19,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
-import type { DashboardTileStep } from './use-dashboard-steps'
+import type { DashboardTileStep } from './types'
 
 /** The label and the glyph of each item of the menu. */
 const ITEMS = {

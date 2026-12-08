@@ -15,6 +15,7 @@
 @import '../src/fonts/fonts.css';
 
 @plugin '../src/core/density/variants.ts';
+@plugin '../src/core/direction/variants.ts';
 @plugin '../src/core/density/utilities.ts';
 @plugin '../src/core/touch/base.ts';
 @plugin '../src/core/touch/gap.ts';

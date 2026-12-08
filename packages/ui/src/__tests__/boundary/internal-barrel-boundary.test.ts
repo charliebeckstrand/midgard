@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
-import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // `@internal` marks a helper no barrel re-exports (CONVENTIONS.md §12.1). The
 // tag and a barrel entry are mutually exclusive: a symbol on a barrel is public
@@ -16,21 +16,6 @@ import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 //   1. No `@internal` symbol is re-exported from a barrel.
 //   2. package.json `exports` never surfaces ./types, which is reached by
 //      relative import within the package exactly as ./utilities is.
-
-/** Source layers whose `index.ts` files form a public surface. */
-const LAYERS = [
-	'components',
-	'core',
-	'hooks',
-	'layouts',
-	'modules',
-	'primitives',
-	'providers',
-	'recipes',
-	'structure',
-	'types',
-	'utilities',
-]
 
 /**
  * Named bindings a barrel re-exports. `export * from` carries no names to
@@ -99,7 +84,7 @@ describe('internal-surface boundary', () => {
 	it('no @internal symbol is re-exported from a barrel', () => {
 		const violations: string[] = []
 
-		for (const layer of LAYERS) {
+		for (const layer of shippedLayers) {
 			walkSource(join(srcDir, layer), (file, content) => {
 				if (!file.endsWith('index.ts')) return
 

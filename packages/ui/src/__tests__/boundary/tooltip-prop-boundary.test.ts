@@ -2,15 +2,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // A component that a tooltip can describe takes the one `tooltip` prop of
 // `TooltipProp` (`components/tooltip/tooltip-prop.ts`). The object form holds
 // each option, so no props type declares a `tooltip` prop of its own or a
 // sibling prop such as `tooltipPlacement`.
-
-/** The shipped source. Tests, benchmarks, and the docs app are not in it. */
-const SCAN_DIRS = ['components', 'layouts', 'modules', 'plot', 'primitives', 'structure']
 
 /** The one declaration of the prop. */
 const HOME = 'components/tooltip/tooltip-prop.ts'
@@ -50,7 +47,7 @@ const DECLARATION = /^\s*(tooltip\w*)\?:/gm
 function declarations(): string[] {
 	const found: string[] = []
 
-	for (const dir of SCAN_DIRS) {
+	for (const dir of shippedLayers) {
 		walkSource(join(srcDir, dir), (file, content) => {
 			if (!isSourceFile(file)) return
 

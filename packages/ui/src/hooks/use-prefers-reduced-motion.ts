@@ -1,27 +1,9 @@
 'use client'
 
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback } from 'react'
 import { useReducedMotionSetting } from '../primitives/motion/context'
-import {
-	REDUCED_MOTION_QUERY,
-	matchesMediaQuery,
-	subscribeMediaQuery,
-} from '../utilities/media-query'
-
-/** Subscribes to the platform setting of reduced motion. */
-function subscribePlatform(callback: () => void): () => void {
-	return subscribeMediaQuery(REDUCED_MOTION_QUERY, callback)
-}
-
-/** Whether the platform asks for reduced motion now. */
-function getPlatformSnapshot(): boolean {
-	return matchesMediaQuery(REDUCED_MOTION_QUERY)
-}
-
-/** The platform setting of the server render and of the hydration render: no reduced motion. */
-function getPlatformServerSnapshot(): boolean {
-	return false
-}
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../utilities/media-query'
+import { useMediaQuery } from './use-media-query'
 
 /**
  * Whether the reader asks for reduced motion: through the platform setting, or
@@ -49,11 +31,7 @@ function getPlatformServerSnapshot(): boolean {
 export function usePrefersReducedMotion(): boolean {
 	const setting = useReducedMotionSetting()
 
-	const platform = useSyncExternalStore(
-		subscribePlatform,
-		getPlatformSnapshot,
-		getPlatformServerSnapshot,
-	)
+	const platform = useMediaQuery(REDUCED_MOTION_QUERY)
 
 	return setting || platform
 }
