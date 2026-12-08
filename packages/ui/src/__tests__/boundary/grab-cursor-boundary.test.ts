@@ -1,9 +1,8 @@
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { hannou, iro } from '../../recipes/kiso'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Grab-cursor boundary.
 //
@@ -24,16 +23,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //   3. Each bundle shows `not-allowed` on a disabled surface, and reads the
 //      native `:disabled` and `data-disabled`, so no reader adds the cursor.
 
-// Every layer that spells Tailwind classes.
-const SCAN_ROOTS = [
-	join(srcDir, 'recipes'),
-	join(srcDir, 'components'),
-	join(srcDir, 'modules'),
-	join(srcDir, 'plot'),
-	join(srcDir, 'primitives'),
-	join(srcDir, 'layouts'),
-	join(srcDir, 'hooks'),
-].filter((root) => existsSync(root))
+const SCAN_ROOTS = shippedLayers.map((layer) => join(srcDir, layer))
 
 /** The one file that spells the grab cursors. */
 const HOME = 'recipes/kiso/hannou/cursor.ts'

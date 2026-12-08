@@ -1,9 +1,8 @@
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { hannou } from '../../recipes/kiso'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Touch-axis boundary.
 //
@@ -24,18 +23,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // the surface holds the page still while a drag runs. It takes the ref that
 // `useTouchAxis` returns, under the name `holdRef`, or `holdTouchScroll`.
 
-// Every layer that spells Tailwind classes.
-const SCAN_ROOTS = [
-	join(srcDir, 'recipes'),
-	join(srcDir, 'components'),
-	join(srcDir, 'modules'),
-	join(srcDir, 'plot'),
-	join(srcDir, 'primitives'),
-	join(srcDir, 'layouts'),
-	join(srcDir, 'hooks'),
-	join(srcDir, 'structure'),
-	join(srcDir, 'docs'),
-].filter((root) => existsSync(root))
+// Each shipped layer, and the docs site.
+const SCAN_ROOTS = [...shippedLayers, 'docs'].map((layer) => join(srcDir, layer))
 
 /** The files that spell the touch rules of a drag: along both axes, and along one axis. */
 const HOMES = new Set(['recipes/kiso/hannou/cursor.ts', 'recipes/kiso/hannou/drag.ts'])
