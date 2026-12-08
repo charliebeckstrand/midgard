@@ -362,6 +362,37 @@ describe('Textarea touch grip', () => {
 		expect(field.style.height).toBe('')
 	})
 
+	// Escape cancels the drag, and the field gets the inline size of the start
+	// again: none for a field that had none.
+	it.each([
+		['no inline height', ''],
+		['an inline height', '90px'],
+	])('puts back %s when Escape cancels a drag', (_name, inline) => {
+		const { container } = renderUI(<Textarea resize="vertical" />)
+
+		const field = sized(container, 300, 80)
+
+		field.style.height = inline
+
+		const grip = getSlot(container, 'textarea-grip')
+
+		const finger = { isPrimary: true, button: 0, pointerId: 1, pointerType: 'touch' }
+
+		fireEvent.pointerDown(grip, { ...finger, clientX: 10, clientY: 100 })
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 10, clientY: 160 })
+
+		expect(field.style.height).toBe('140px')
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		expect(field.style.height).toBe(inline)
+
+		fireEvent.pointerMove(grip, { ...finger, clientX: 10, clientY: 200 })
+
+		expect(field.style.height).toBe(inline)
+	})
+
 	it('ignores a second pointer while one drags the grip', () => {
 		const { container } = renderUI(<Textarea resize="vertical" />)
 

@@ -17,7 +17,12 @@ type TextareaGripProps = {
 
 /** Sets the inline height or width of the field, in px, not below 0. */
 function resizeField(textarea: HTMLTextAreaElement, vertical: boolean, size: number) {
-	textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size)}px`
+	setInlineSize(textarea, vertical, `${Math.max(0, size)}px`)
+}
+
+/** Sets the inline height or width of the field to a CSS value, or removes it for `''`. */
+function setInlineSize(textarea: HTMLTextAreaElement, vertical: boolean, value: string) {
+	textarea.style[vertical ? 'height' : 'width'] = value
 }
 
 /**
@@ -32,7 +37,8 @@ function resizeField(textarea: HTMLTextAreaElement, vertical: boolean, size: num
  * The press is the press of a one-axis drag ({@link useTouchAxis}). A finger
  * drags the grip only when it moves along the axis of the grip past the slop of
  * a tap. A swipe along the other axis scrolls the page, and a tap moves
- * nothing.
+ * nothing. Escape and the other cancels of the press put back the inline size
+ * that the field had at the start of the drag.
  *
  * The grip is `aria-hidden`, because it is a pointer target only, as the
  * native grip is. Under headless context, it does not render.
@@ -42,8 +48,9 @@ function resizeField(textarea: HTMLTextAreaElement, vertical: boolean, size: num
 export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 	const vertical = axis === 'vertical'
 
-	// Where the drag started, the size of the field then, and the sign of its travel.
-	const grab = useRef({ at: { x: 0, y: 0 }, size: 0, sign: 1 })
+	// Where the drag started, the size of the field then, its inline size then,
+	// and the sign of its travel.
+	const grab = useRef({ at: { x: 0, y: 0 }, size: 0, inline: '', sign: 1 })
 
 	const { ref: holdRef, ...press } = useTouchAxis({
 		orientation: axis,
@@ -62,6 +69,8 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 				// The preflight gives the field `border-box`, so the inline size is the
 				// border box, as the offset size is.
 				size: vertical ? textarea.offsetHeight : textarea.offsetWidth,
+				// A field with no inline size gets none again at a cancel.
+				inline: textarea.style[vertical ? 'height' : 'width'],
 				// The end edge of a right-to-left field is its left edge, so a travel to
 				// the left widens the field.
 				sign: vertical || getComputedStyle(textarea).direction !== 'rtl' ? 1 : -1,
@@ -79,6 +88,11 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 			const travel = sign * (vertical ? point.y - at.y : point.x - at.x)
 
 			resizeField(textarea, vertical, size + travel)
+		},
+		onCancel: () => {
+			const textarea = field.current
+
+			if (textarea) setInlineSize(textarea, vertical, grab.current.inline)
 		},
 	})
 

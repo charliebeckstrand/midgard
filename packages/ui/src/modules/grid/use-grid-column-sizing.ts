@@ -197,7 +197,7 @@ function splitContentSizing<T>(
  * Runs a write with `ref` held true, so the table hook keeps it off the
  * consumer's `onValueChange` (see `autoSizingRef`). @internal
  */
-function flagged(ref: RefObject<boolean>, write: () => void): void {
+export function flagged(ref: RefObject<boolean>, write: () => void): void {
 	ref.current = true
 
 	try {
