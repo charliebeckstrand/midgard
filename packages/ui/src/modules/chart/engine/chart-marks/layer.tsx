@@ -59,10 +59,11 @@ export type ChartGenerationProps = {
  * the preference alone never swaps it. The server and the hydration render read
  * no reduced motion, and a key that followed the preference would swap when a
  * reader with reduced motion hydrates, and replay the reveal of a
- * server-rendered chart. The CSS entry obeys the preference through `motion-safe:`, and a
- * later reveal through the surrounding {@link MotionRoot}. The group shows the
- * current generation as `data-generation`, for tests and debugging. Static
- * content renders a plain group.
+ * server-rendered chart. The CSS entry obeys the preference through
+ * `motion-safe:`, and a later reveal through the surrounding
+ * {@link MotionRoot}. The group shows the current generation as
+ * `data-generation`, for tests and debugging. Static content renders a plain
+ * group.
  *
  * @internal
  */

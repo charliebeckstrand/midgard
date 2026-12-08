@@ -38,7 +38,7 @@ function getServerSnapshot(): boolean {
  * @remarks The hydration render reads the root mark, not the default setting.
  * Motion reads the `reducedMotion` of `MotionConfig` one time, when an `m`
  * element mounts. Thus an element that mounts at hydration must get the stored
- * setting at once. Thus the hydration render can read another value than the
+ * setting at once. The hydration render can then read another value than the
  * server render, but no reader puts the value in its markup:
  * `usePrefersReducedMotion` changes only how a part moves, and `MotionConfig`
  * renders no element.

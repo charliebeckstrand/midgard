@@ -169,9 +169,9 @@ export type SortableSensorsOptions = {
  * keyboard sensor reads the platform preference when its drag starts, and not
  * in a render. The server and the hydration render take no reduced motion, so
  * a read in the render gives a new array after hydration for a reader who asks
- * for reduced motion. That array renders
- * `DndContext` again, and each Suspense boundary under it that did not hydrate
- * yet then hydrates at once, in one long task.
+ * for reduced motion. That array renders `DndContext` again, and each Suspense
+ * boundary under it that did not hydrate yet then hydrates at once, in one long
+ * task.
  *
  * @internal
  */
