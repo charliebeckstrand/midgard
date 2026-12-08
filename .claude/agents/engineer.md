@@ -3,7 +3,7 @@ name: engineer
 description: |
   Sizes the surface of each part of a design before the code exists: the smallest props, parameters, exports, and types that the consumers of the part need, each with its evidence. It also answers one surface question.
 
-  USE WHEN: the `design` skill (§2) gives you the survey, and the plan of `architect` (mode `plan`). A session asks one surface question, such as "does this prop need to exist?", before or while it writes the code (mode `consult`).
+  USE WHEN: the `design` skill (§3) gives you the survey, and the plan of `architect` (mode `plan`). A session asks one surface question, such as "does this prop need to exist?", before or while it writes the code (mode `consult`).
 
   DO NOT USE FOR: the parts of a design, a review of a diff, a defect, or a fix. `architect` plans the parts, `sculptor` cuts excess from a diff, `reviewer` reviews defects, and the caller decides and fixes.
 model: opus

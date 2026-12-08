@@ -3,7 +3,7 @@ name: surveyor
 description: |
   Maps the scope of a planned change over one area: the units, their consumers and what each consumer uses, the exports, the contracts, the rules, and the tests that the change reaches, each as a `path:line` fact. It proposes nothing.
 
-  USE WHEN: the `design` skill (§2) or a session knows the area and the goal of a change, and needs its scope before a design. The caller gives the goal, the area, and the paths to start from.
+  USE WHEN: the `design` skill (§3) or a session knows the area and the goal of a change, and needs its scope before a design. The caller gives the goal, the area, and the paths to start from.
 
   DO NOT USE FOR: one research question, a defect, a design, or a fix. `scout` answers one question, `/assess` finds defects, `architect` designs the structure, and the caller fixes.
 model: sonnet
