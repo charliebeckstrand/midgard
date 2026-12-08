@@ -20,8 +20,9 @@
  * built-in variant.
  *
  * A build step that lowers `:dir()` for the browser floor writes a list of
- * `:lang()` selectors in its place. The Tailwind optimizer keeps `:dir()`, and
- * the Next config of the apps tells Turbopack to keep it.
+ * `:lang()` selectors in its place, and that list does not read the `dir`
+ * attribute. Thus a build of these classes keeps `:dir()`, as the Tailwind
+ * optimizer does.
  */
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'

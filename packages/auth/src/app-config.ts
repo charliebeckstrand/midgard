@@ -54,6 +54,14 @@ export const appConfig: NextConfig = {
 	// instant navigation to a route whose request reads sit in `<Suspense>`.
 	cacheComponents: true,
 	partialPrefetching: true,
+	experimental: {
+		// For the browser floor (`.browserslistrc`), Lightning CSS writes a list
+		// of `:lang()` selectors in place of `:dir()`. That list does not read
+		// the `dir` attribute, so the `rtl` and `ltr` variants of ui did not
+		// match a right-to-left box. Each browser of the floor reads a `:dir()`
+		// rule or the `@supports` rule beside it, so the build keeps `:dir()`.
+		lightningCssFeatures: { exclude: ['dir-selector'] },
+	},
 	turbopack: {
 		// The message loader of ui precompiles each message: the descriptors of
 		// each module that defines messages, and each translation in a `lang`
