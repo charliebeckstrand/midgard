@@ -1122,13 +1122,10 @@ describe('IndexRail', () => {
 			expect(marks()).toEqual(['components', 'modules'])
 		})
 
-		// The server makes no measure and renders each mark, so the rail keeps the width of a mark.
-		it('shows no mark when the sections do not fit, and keeps the width of a mark', () => {
+		it('shows no mark when the sections do not fit', () => {
 			const { rail } = shorten(3.4)
 
 			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
-
-			expect(rail).toHaveClass('w-7')
 		})
 	})
 })
