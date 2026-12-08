@@ -267,6 +267,20 @@ describe('chart entry window (real browser)', () => {
 		expect(entries(group, 'scale')).toEqual([])
 	})
 
+	it('sweeps in a pie that the server rendered with no prepaint', async () => {
+		// A fluid pie with callouts paints no marks on the server: the callouts
+		// need the measure.
+		const { container } = hydrateServerRender(
+			<div style={{ width: 640 }}>
+				<PieChart aria-label="Pie" data={DATA} series={[PIE]} labels={{ callouts: true }} animate />
+			</div>,
+		)
+
+		const sweep = await waitFor(() => getSlot(container, 'chart-slice-sweep'))
+
+		expect(entries(sweep, 'stroke-dasharray')).toHaveLength(1)
+	})
+
 	it('fades in through Motion the labels that a chart that the server painted turns on later', async () => {
 		const chart = (labels: boolean) => (
 			<LineChart

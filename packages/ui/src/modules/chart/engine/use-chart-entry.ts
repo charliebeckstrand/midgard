@@ -11,10 +11,11 @@ import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
  * The entry of a group of marks that mounts now ({@link ChartMarkEntry}). The
- * frame reads the hydration one time, at its mount. Thus the first marks of a
- * chart that the client mounts enter through CSS, and the first marks of a
- * chart that the server painted rest. After the first drawing, each group
- * enters through Motion. Outside a frame, the marks rest.
+ * frame reads the hydration one time, at its mount ({@link useChartEntry}).
+ * Thus the first marks of a chart that the client mounts enter through CSS,
+ * and the first marks of a chart whose marks the server painted rest. After the
+ * first drawing, each group enters through Motion. Outside a frame, the marks
+ * rest.
  *
  * @internal
  */
@@ -24,17 +25,21 @@ export const [ChartEntryContext] = createContext<ChartMarkEntry>('ChartEntry', {
 
 /**
  * The value of {@link ChartEntryContext} for a frame. The first render decides,
- * so the hydration of a chart that the server painted never enters its first
- * marks.
+ * so the hydration of a chart whose marks the server painted never enters its
+ * first marks. A chart that the server rendered with no marks, such as a fluid
+ * chart with no prepaint, enters them through CSS after the measure.
  *
  * @param drawn - Whether the frame shows its drawing. Each group that mounts
  * after the first drawing enters through Motion.
+ * @param prepainted - Whether the frame shows a prepaint of its marks.
  * @internal
  */
-export function useChartEntry(drawn: boolean): ChartMarkEntry {
+export function useChartEntry(drawn: boolean, prepainted: boolean): ChartMarkEntry {
 	const hydrated = useHydrated()
 
-	const [entry, setEntry] = useState<ChartMarkEntry>(hydrated ? 'css' : 'rest')
+	const [entry, setEntry] = useState<ChartMarkEntry>(
+		hydrated || !(drawn || prepainted) ? 'css' : 'rest',
+	)
 
 	useEffect(() => {
 		if (drawn) setEntry('motion')
@@ -46,10 +51,11 @@ export function useChartEntry(drawn: boolean): ChartMarkEntry {
 /**
  * How a mark mounts:
  *
- * - `css`: a first mark of a chart that the client mounted. It mounts at
- *   rest, and the CSS of its entry window plays its entry.
- * - `rest`: a first mark of a chart that the server painted. It mounts at
- *   rest and plays no entry.
+ * - `css`: a first mark that the page did not show before, as in a chart
+ *   that the client mounted. It mounts at rest, and the CSS of its entry
+ *   window plays its entry.
+ * - `rest`: a first mark of a chart whose marks the server painted. It mounts
+ *   at rest and plays no entry.
  * - `motion`: a mark that mounts after the first marks, such as a series that a
  *   toggle shows again, or the marks of a new generation. Motion plays its
  *   entry.
