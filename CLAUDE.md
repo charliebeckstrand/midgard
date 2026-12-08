@@ -62,7 +62,16 @@ Do not read a section file that the task does not reach.
 A draft pull request is not a proposal.
 Give each proposal or explanation of a feature, a data model, or a change of architecture to the [`architect`](.claude/agents/architect.md) agent.
 Show the person its diagrams and each flaw that it finds.
-When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
+
+Write the design yourself.
+In one eval, a sequence of agents gave the same plan as one planner, at more than twice the tokens.
+Call an agent for its area only when it does the work better than you:
+
+- [`surveyor`](.claude/agents/surveyor.md): before you design a change whose units and consumers are in more than about ten files that you do not know.
+- [`architect`](.claude/agents/architect.md), mode `consult`: when you cannot tell which layer or package owns a part.
+- [`architect`](.claude/agents/architect.md), mode `plan`: when your context holds much unrelated work, and the structure needs a fresh read.
+- [`engineer`](.claude/agents/engineer.md), mode `consult`: before you add a prop, a parameter, or an export, to get the smallest surface that its consumers need.
+  When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
 
 3.3 [asgard `.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) is the one record of the contract between Midgard and asgard.
 Read it before you change a call to bifrost.
