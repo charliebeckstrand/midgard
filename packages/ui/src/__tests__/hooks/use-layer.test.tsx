@@ -1,7 +1,8 @@
-import { act, render } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useLayer } from '../../hooks/use-layer'
+import { attach } from '../helpers'
 
 function Layer({
 	name,
@@ -113,5 +114,76 @@ describe('useLayer', () => {
 		pressEscape()
 
 		expect(onDismiss.mock.calls).toEqual([['dialog']])
+	})
+})
+
+describe('useLayer outside press', () => {
+	function pointerDown() {
+		act(() => {
+			document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+		})
+	}
+
+	it('reaches the latest callback without registering again', () => {
+		const element = attach(document.createElement('div'))
+
+		const first = vi.fn()
+
+		const second = vi.fn()
+
+		const { rerender } = renderHook(
+			({ onOutsidePress }: { onOutsidePress: () => void }) =>
+				useLayer({ open: true, onEscape: () => {}, element: () => element, onOutsidePress }),
+			{ initialProps: { onOutsidePress: first } },
+		)
+
+		rerender({ onOutsidePress: second })
+
+		pointerDown()
+
+		expect(first).not.toHaveBeenCalled()
+
+		expect(second).toHaveBeenCalledOnce()
+	})
+
+	it('does not close a surface with no outside press, and lets the press go on', () => {
+		const sheet = vi.fn()
+
+		const sheetElement = attach(document.createElement('div'))
+
+		const modalElement = attach(document.createElement('div'))
+
+		renderHook(() =>
+			useLayer({
+				open: true,
+				onEscape: () => {},
+				element: () => sheetElement,
+				onOutsidePress: sheet,
+			}),
+		)
+
+		renderHook(() => useLayer({ open: true, onEscape: () => {}, element: () => modalElement }))
+
+		pointerDown()
+
+		expect(sheet).toHaveBeenCalledOnce()
+	})
+
+	it('reports whether the surface is the top layer', () => {
+		const { result: below } = renderHook(() => useLayer({ open: true, onEscape: () => {} }))
+
+		expect(below.current()).toBe(true)
+
+		const { result: above, unmount } = renderHook(() =>
+			useLayer({ open: true, onEscape: () => {} }),
+		)
+
+		expect(below.current()).toBe(false)
+
+		expect(above.current()).toBe(true)
+
+		unmount()
+
+		expect(below.current()).toBe(true)
 	})
 })

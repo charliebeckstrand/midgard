@@ -194,7 +194,7 @@ export function useMenuRoot({
 	// backs `MenuActionsContext`. Depending on the whole object would therefore
 	// re-identify that context on each `autoUpdate` tick and re-render every
 	// `MenuItem` under it. The handler itself holds one identity for the mount
-	// (see {@link useFloatingOutsidePress}), and so does `dataRef`, so naming
+	// (floating-ui keeps it as an effect event), and so does `dataRef`, so naming
 	// those two alone is safe.
 	const { onOpenChange: changeOpen, dataRef } = context
 

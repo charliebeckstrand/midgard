@@ -1,5 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { claimEscape, registerLayer, takeLayerOrder } from '../../utilities/layer-stack'
+import { claimEscape, isTopLayer, registerLayer, takeLayerOrder } from '../../utilities/layer-stack'
+import { attach } from '../helpers'
+import { scrollbarPress } from '../helpers/scrollbar-press'
 
 // The stack is module-level state. Each registration unregisters when its case
 // finishes, so a leaked layer can't corrupt a later shuffled test: the unit
@@ -250,5 +252,110 @@ describe('claimEscape', () => {
 		press()
 
 		expect(escapes).toEqual(['surface'])
+	})
+})
+
+describe('outside press', () => {
+	/** Each outside press that reached a surface, by the name of the surface. */
+	let presses: string[] = []
+
+	/** Opens a surface with an attached element as its boundary. */
+	function surface(name: string, { transient }: { transient?: boolean } = {}) {
+		const element = attach(document.createElement('div'))
+
+		const unregister = registerLayer({
+			transient,
+			element: () => element,
+			onOutsidePress: () => presses.push(name),
+		})
+
+		onTestFinished(() => {
+			unregister()
+
+			presses = []
+		})
+
+		return element
+	}
+
+	function pointerDown(target: EventTarget = document.body) {
+		target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+	}
+
+	it('closes only the top surface on a press outside each surface', () => {
+		surface('dialog')
+
+		surface('menu')
+
+		pointerDown()
+
+		expect(presses).toEqual(['menu'])
+	})
+
+	it('goes on to the surface below when the top surface holds the press', () => {
+		surface('sheet')
+
+		const popover = surface('popover')
+
+		pointerDown(popover)
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('goes past a layer with no outside press or no element', () => {
+		surface('sheet')
+
+		const unregisterModal = registerLayer({ element: () => attach(document.createElement('div')) })
+
+		onTestFinished(unregisterModal)
+
+		const unregisterEmpty = registerLayer({
+			element: () => null,
+			onOutsidePress: () => presses.push('empty'),
+		})
+
+		onTestFinished(unregisterEmpty)
+
+		pointerDown()
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('closes a transient surface on each press outside it', () => {
+		surface('dialog')
+
+		const tooltip = surface('tooltip', { transient: true })
+
+		pointerDown()
+
+		pointerDown(tooltip)
+
+		expect(presses).toEqual(['dialog', 'tooltip', 'dialog'])
+	})
+
+	it('does not close on a press on a scrollbar outside the surface', () => {
+		surface('sheet')
+
+		const scroller = attach(document.createElement('div'))
+
+		scroller.dispatchEvent(scrollbarPress(scroller))
+
+		expect(presses).toEqual([])
+	})
+
+	it('reports the top layer, which a transient layer never is', () => {
+		const layer = {}
+
+		const unregister = registerLayer(layer)
+
+		onTestFinished(unregister)
+
+		surface('tooltip', { transient: true })
+
+		expect(isTopLayer(layer)).toBe(true)
+
+		surface('menu')
+
+		expect(isTopLayer(layer)).toBe(false)
 	})
 })

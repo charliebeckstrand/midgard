@@ -1,13 +1,14 @@
 import { subscribeDocumentEvent } from './document-listener'
+import { isOutsidePress } from './floating-portal-registry'
 import { isComposing } from './is-composing'
 import { callEach } from './listener-registry'
 
 /**
  * Stack of the open surfaces and the live gestures, in open order. One
- * document listener routes each Escape press through the stack, so stacked
- * surfaces close one per press, innermost first. A menu inside a dialog, or a
- * dialog over a sheet, each consume their own press instead of every open
- * surface closing at once.
+ * document listener routes each Escape press through the stack, and one routes
+ * each outside press. Stacked surfaces close one per press, innermost first. A
+ * menu inside a dialog, or a dialog over a sheet, each consume their own press
+ * instead of every open surface closing at once.
  *
  * A layer registers from an effect, and React runs the effects of one commit
  * child first. A parent and a child that open in the same commit therefore
@@ -26,6 +27,12 @@ export type Layer = {
 	transient?: boolean
 	/** Runs on an Escape press while the layer is the top layer, or on each press for a transient layer. */
 	onEscape?: (event: KeyboardEvent) => void
+	/** The boundary of an outside press, or `null` before the surface mounts. */
+	element?: () => Element | null
+	/** The trigger of a floating surface, which is part of its boundary. */
+	reference?: () => Element | null
+	/** Runs on a press outside the boundary that the layers above let go (see {@link registerLayer}). */
+	onOutsidePress?: (event: PointerEvent) => void
 }
 
 type LayerEntry = { layer: Layer; order: number | undefined }
@@ -35,7 +42,7 @@ const entries: LayerEntry[] = []
 
 let lastOrder = 0
 
-/** Removes the document listener. Set while the stack holds a layer. */
+/** Removes the document listeners. Set while the stack holds a layer. */
 let unsubscribe: (() => void) | undefined
 
 /**
@@ -53,6 +60,15 @@ export function takeLayerOrder(): number {
 /**
  * Puts `layer` on the stack. Returns the call that removes it. A second call of
  * the removal does nothing.
+ *
+ * A `pointerdown` goes down the stack from the top layer. The first layer that
+ * the press is outside of, and that has an `onOutsidePress`, gets the press,
+ * and the layers below it do not. So a press outside a menu in a dialog closes
+ * the menu only, as Escape does. A layer that holds the press lets it go on, so
+ * a press in a popover beside a non-modal sheet still closes the sheet. A layer
+ * with no `onOutsidePress` or no element also lets it go on. Each transient
+ * layer that the press is outside of gets it too. The test of a boundary is
+ * `isOutsidePress`.
  *
  * @param order - The open order from {@link takeLayerOrder}. The layer goes
  * below each layer with a higher order. With no order, the layer goes on top,
@@ -74,7 +90,7 @@ export function registerLayer(layer: Layer, order?: number): () => void {
 
 	entries.splice(at, 0, entry)
 
-	unsubscribe ??= subscribeDocumentEvent('keydown', onKeyDown)
+	unsubscribe ??= subscribe()
 
 	return () => {
 		const index = entries.indexOf(entry)
@@ -89,6 +105,28 @@ export function registerLayer(layer: Layer, order?: number): () => void {
 
 		unsubscribe = undefined
 	}
+}
+
+/** Adds the document listeners of the stack. Returns the call that removes them. */
+function subscribe(): () => void {
+	const unsubscribeKeyDown = subscribeDocumentEvent('keydown', onKeyDown)
+
+	const unsubscribePointerDown = subscribeDocumentEvent('pointerdown', onPointerDown)
+
+	return () => {
+		unsubscribeKeyDown()
+
+		unsubscribePointerDown()
+	}
+}
+
+/**
+ * Whether `layer` is the top layer of the stack.
+ *
+ * @internal
+ */
+export function isTopLayer(layer: Layer): boolean {
+	return topLayer() === layer
 }
 
 /** The top layer: the highest layer that is not transient. */
@@ -115,6 +153,43 @@ function onKeyDown(event: KeyboardEvent): void {
 	]
 
 	const handlers = layers.flatMap((layer) => (layer?.onEscape ? [layer.onEscape] : []))
+
+	callEach(handlers, event)
+}
+
+/** Whether `event` presses outside the boundary of `layer`. A layer with no element has no boundary. */
+function pressesOutside(layer: Layer, event: PointerEvent): boolean {
+	const element = layer.element?.()
+
+	return element != null && isOutsidePress(event, element, layer.reference?.() ?? null)
+}
+
+/** The layer that is not transient and that an outside press reaches first, from the top down. */
+function pressedLayer(event: PointerEvent): Layer | undefined {
+	for (let at = entries.length - 1; at >= 0; at -= 1) {
+		const layer = entries[at]?.layer
+
+		if (!layer || layer.transient || !layer.onOutsidePress) continue
+
+		if (pressesOutside(layer, event)) return layer
+	}
+
+	return undefined
+}
+
+/**
+ * Routes a `pointerdown` to the layer that it reaches first, and to each
+ * transient layer that it is outside of (see {@link registerLayer}).
+ */
+function onPointerDown(event: PointerEvent): void {
+	const layers = [
+		pressedLayer(event),
+		...entries
+			.map((entry) => entry.layer)
+			.filter((layer) => layer.transient && pressesOutside(layer, event)),
+	]
+
+	const handlers = layers.flatMap((layer) => (layer?.onOutsidePress ? [layer.onOutsidePress] : []))
 
 	callEach(handlers, event)
 }
@@ -159,7 +234,7 @@ export function claimEscape(listener?: EscapeClaimListener): () => void {
 	const { view, onEscape } = listener
 
 	const onCapture = (event: KeyboardEvent) => {
-		if (event.key !== 'Escape' || topLayer() !== layer) return
+		if (event.key !== 'Escape' || !isTopLayer(layer)) return
 
 		event.preventDefault()
 
