@@ -115,11 +115,12 @@ describe('chart data-change transition', () => {
 		expect(generation(container)).toBe(before)
 	})
 
-	it('holds the generation when the preference reads false after hydration', () => {
-		// The server and the hydration render read reduced motion. The client then
-		// reads the real setting. A key that followed the preference swapped at
-		// that read and replayed the reveal of a server-rendered chart.
-		let reduced = true
+	it('holds the generation when the preference reads true after hydration', () => {
+		// The server and the hydration render read no reduced motion from the
+		// platform. A reader with reduced motion then reads the real setting. A key that followed the
+		// preference would swap at that read and replay the reveal of a
+		// server-rendered chart.
+		let reduced = false
 
 		const listeners = new Set<() => void>()
 
@@ -141,7 +142,7 @@ describe('chart data-change transition', () => {
 
 		const before = generation(container)
 
-		reduced = false
+		reduced = true
 
 		act(() => {
 			for (const listener of listeners) listener()

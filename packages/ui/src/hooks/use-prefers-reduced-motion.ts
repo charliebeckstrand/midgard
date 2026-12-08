@@ -1,9 +1,27 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { useReducedMotionSetting } from '../primitives/motion/context'
-import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../utilities/media-query'
-import { useMediaQuery } from './use-media-query'
+import {
+	REDUCED_MOTION_QUERY,
+	matchesMediaQuery,
+	subscribeMediaQuery,
+} from '../utilities/media-query'
+
+/** Subscribes to the platform setting of reduced motion. */
+function subscribePlatform(callback: () => void): () => void {
+	return subscribeMediaQuery(REDUCED_MOTION_QUERY, callback)
+}
+
+/** Whether the platform asks for reduced motion now. */
+function getPlatformSnapshot(): boolean {
+	return matchesMediaQuery(REDUCED_MOTION_QUERY)
+}
+
+/** The platform setting of the server render and of the hydration render: no reduced motion. */
+function getPlatformServerSnapshot(): boolean {
+	return false
+}
 
 /**
  * Whether the reader asks for reduced motion: through the platform setting, or
@@ -16,18 +34,26 @@ import { useMediaQuery } from './use-media-query'
  * for a `transitionend` can then wait forever, because the CSS stops the
  * transition when the reader turns reduced motion on.
  *
- * The value is `true` on the server and in the hydration render, which is the
- * safe default for motion. For most readers it then changes to `false` after
- * the hydration, and the caller renders again. A caller that reads the value
- * only in an effect or in an event handler uses
- * {@link usePrefersReducedMotionReader}, which does not render again.
+ * The value is `false` on the server. The hydration render reads the platform
+ * as `false` too, and the Motion setting from the root mark. Thus most readers
+ * do not render again after the hydration. For a reader that asks for reduced
+ * motion, the value changes to `true` after the hydration, and the caller
+ * renders again. A caller must not put the value in its markup: it can change
+ * only a transition, an exit, or the state that Motion reads when an animation
+ * starts. A chart mark picks its mount state from its entry, not from this
+ * value. A caller that reads the value only in an effect or in an event handler
+ * uses {@link usePrefersReducedMotionReader}, which does not render again.
  *
  * @returns `true` when the reader asks for reduced motion.
  */
 export function usePrefersReducedMotion(): boolean {
 	const setting = useReducedMotionSetting()
 
-	const platform = useMediaQuery(REDUCED_MOTION_QUERY)
+	const platform = useSyncExternalStore(
+		subscribePlatform,
+		getPlatformSnapshot,
+		getPlatformServerSnapshot,
+	)
 
 	return setting || platform
 }
