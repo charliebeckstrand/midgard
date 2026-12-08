@@ -21,7 +21,7 @@ import { DashboardTileControls } from './dashboard-tile-controls'
 import { DashboardTileExpand } from './dashboard-tile-expand'
 import { DashboardTileHeader } from './dashboard-tile-header'
 import { DashboardTileMenu } from './dashboard-tile-menu'
-import type { DashboardTileDrag } from './use-dashboard-tile-drag'
+import type { DashboardTileDrag } from './types'
 
 /** Props for {@link DashboardTileCard}. @internal */
 export type DashboardTileCardProps = {
