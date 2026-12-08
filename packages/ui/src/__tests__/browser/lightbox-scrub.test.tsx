@@ -42,7 +42,7 @@ const open = vi.defineHelper(
 	async (colors: readonly string[], thumbnails: LightboxProps['thumbnails'] = true) => {
 		const photos = fieldPhotos(colors)
 
-		renderUI(<Gallery photos={photos} thumbnails={thumbnails} />)
+		const view = renderUI(<Gallery photos={photos} thumbnails={thumbnails} />)
 
 		await userEvent.click(screen.getByRole('button', { name: `${colors[0]} field` }))
 
@@ -51,6 +51,8 @@ const open = vi.defineHelper(
 		await waitForNoTween(tweens)
 
 		await frames()
+
+		return view
 	},
 )
 
@@ -114,6 +116,59 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 		expect(centerAlt()).toBe('tomato field')
 
 		expect(document.querySelector('style[data-drag-cursor]')).toBeNull()
+	})
+
+	it.each([
+		['Escape', () => userEvent.keyboard('{Escape}')],
+		[
+			'a context menu',
+			async () => {
+				window.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+			},
+		],
+	])(
+		'ends a scrub on %s at the photo that it showed last, and keeps the lightbox open',
+		async (_name, cancel) => {
+			await open(['teal', 'tomato', 'gold', 'navy', 'plum'])
+
+			await press(SELECTOR)
+
+			await hoverThumbnail(2)
+
+			expect(centerAlt()).toBe('gold field')
+
+			await cancel()
+
+			await frames()
+
+			expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+			expect(document.querySelector('style[data-drag-cursor]')).toBeNull()
+
+			// The scrub ended, so the held mouse shows no other photo.
+			await hoverThumbnail(3)
+
+			expect(centerAlt()).toBe('gold field')
+
+			await commands.releasePointer()
+		},
+	)
+
+	// A row that leaves the page during a scrub gives Escape back to the page.
+	it('releases its claim of Escape when it unmounts during a scrub', async () => {
+		const { unmount } = await open(['teal', 'tomato', 'gold'])
+
+		await press(SELECTOR)
+
+		await hoverThumbnail(2)
+
+		unmount()
+
+		const keydown = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+
+		expect(window.dispatchEvent(keydown)).toBe(true)
+
+		await commands.releasePointer()
 	})
 
 	it('holds the scroll of the row during the scrub, and centers the current thumbnail at the lift', async () => {

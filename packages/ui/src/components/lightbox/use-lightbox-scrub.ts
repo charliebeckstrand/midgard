@@ -1,10 +1,10 @@
 'use client'
 
 import type { PointerEvent, RefObject } from 'react'
-import { useCallback, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import type { AxisGate } from '../../primitives/touch/touch-axis-intent'
-import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import { claimPressEnd, createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
@@ -53,6 +53,8 @@ type ScrubPress = {
 	layout: { centers: number[]; start: number; end: number } | null
 	/** The place of the thumbnail that the scrub showed last. */
 	shown: number
+	/** Releases the claim of Escape and the context-menu listener of a scrub that runs. */
+	release?: () => void
 }
 
 /** The place of the center in `centers` nearest to `x`. */
@@ -99,7 +101,9 @@ function nearest(centers: readonly number[], x: number): number {
  * Once the scrub starts, the row captures its pointer, so the scrub follows
  * the pointer off the row, and the lift is not the click of a thumbnail. A
  * press ends at its lift, at a cancel, at a loss of the capture, and at a move
- * with no button down. The page holds the cursor of a thumbnail while the
+ * with no button down. Escape, and the context menu of a mouse, end a scrub at
+ * the photo that it showed last, and the claim of Escape keeps the lightbox open
+ * ({@link claimPressEnd}). The page holds the cursor of a thumbnail while the
  * scrub runs.
  *
  * @internal
@@ -110,6 +114,9 @@ export function useLightboxScrub(
 ): LightboxScrub {
 	const press = useRef<ScrubPress | null>(null)
 
+	// A row that leaves the page during a scrub releases its claim of Escape.
+	useLayoutEffect(() => () => press.current?.release?.(), [])
+
 	// The pointer keeps the cursor of a thumbnail while it scrubs off the row.
 	const cursor = useDragCursorHold('pointer')
 
@@ -119,6 +126,8 @@ export function useLightboxScrub(
 		if (current?.id !== pointerId) return
 
 		press.current = null
+
+		current.release?.()
 
 		cursor.end()
 
@@ -159,6 +168,14 @@ export function useLightboxScrub(
 		event.currentTarget.setPointerCapture(event.pointerId)
 
 		cursor.start()
+
+		// Escape and the context menu of a mouse end the scrub at the photo that it
+		// showed last. The claim keeps the Escape press from the dialog of the lightbox.
+		current.release = claimPressEnd({
+			element: row,
+			mouse: current.gate === null,
+			onEnd: () => end(current.id),
+		})
 
 		return true
 	}

@@ -269,6 +269,23 @@ describe('useTouchAxis', () => {
 			expect(onEnd).toHaveBeenCalledTimes(3)
 		})
 
+		// A long press of a finger sends a context menu on Android.
+		it('does not cancel the drag of a finger on a context menu', () => {
+			const { api, event, onCancel, onEnd } = setup()
+
+			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+			api().onPointerMove(event({ ...touch, clientX: 40, clientY: 5 }))
+
+			window.dispatchEvent(new MouseEvent('contextmenu'))
+
+			expect(onCancel).not.toHaveBeenCalled()
+
+			expect(pressEscape().defaultPrevented).toBe(true)
+
+			expect(onEnd).toHaveBeenCalledOnce()
+		})
+
 		it('does not cancel a release, a tap, or a pan', () => {
 			const { api, event, onCancel, onEnd } = setup()
 

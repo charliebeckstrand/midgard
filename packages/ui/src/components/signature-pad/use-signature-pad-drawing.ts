@@ -38,7 +38,7 @@ type SignatureDrawingOptions = {
  * edge.
  *
  * Each end of a stroke commits it: a release, and also a cancel, such as
- * Escape or a context menu. The ink of a canceled stroke is already on the
+ * Escape or the context menu of a mouse. The ink of a canceled stroke is already on the
  * canvas. A pad that turns disabled or leaves the page also ends its stroke.
  * The commit gives the snapshot to `setCurrent`, which the state hook
  * records as shown, so its value-sync effect skips a repaint of a value it

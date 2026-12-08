@@ -147,7 +147,7 @@ describe('SignaturePad', () => {
 	})
 
 	it.each([
-		['a context menu', () => fireEvent.contextMenu(window)],
+		['the context menu of a mouse', () => fireEvent.contextMenu(window)],
 		[
 			'the loss of the capture',
 			(canvas: HTMLElement) => fireEvent.lostPointerCapture(canvas, { pointerId: 1 }),
@@ -165,7 +165,12 @@ describe('SignaturePad', () => {
 
 		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
 
-		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+		fireEvent.pointerDown(canvas, {
+			pointerId: 1,
+			button: 0,
+			isPrimary: true,
+			pointerType: 'mouse',
+		})
 
 		cancel(canvas)
 
