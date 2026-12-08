@@ -426,8 +426,9 @@ const TOUCH_ROW_GAP = 12
 
 /**
  * The rules that give the side panel of a pie its grid from `@sm`, until the
- * first fit. The chart body is a size container from `@sm`, so a container
- * query applies the grid of the height of the panel ({@link
+ * first fit. From `@sm`, the chart body is a size container where the frame
+ * sets its height (a ratio, a fill, or a fixed height), so a container query
+ * applies the grid of the height of the panel ({@link
  * legendColumnRanges}). A query on the width of the chart opens the second
  * column ({@link twoColumnsFrom}). Each range sets the rows of the switches
  * and of the ghost, which gives the panel its width, and cuts the switches
