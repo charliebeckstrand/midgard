@@ -19,7 +19,9 @@ Each agent can also work alone, as its file says.
 | [`engineer`](../../agents/engineer.md) | Surface: the smallest props, parameters, exports, and types of each part | `plan` |
 | [`sculptor`](../../agents/sculptor.md) | Excess in the diff, after the build | cut, at `workflow` §5.1 |
 
-Before the team starts, the [`assess`](../assess/SKILL.md) skill can find the opportunities of an area, or check if a change is viable.
+The [`assess`](../assess/SKILL.md) skill is an optional step before the team, a read of one area that is less broad than an [`audit`](../audit/SKILL.md).
+Use it to find the opportunities of an area, or to check if a change is viable.
+When the person names the area, start at `surveyor` (§2.2).
 
 ## 2. Steps
 
@@ -38,6 +40,7 @@ Save its report as `<out>/surface.md`.
 
 2.5 Merge the plan and the surface into one design, and decide each conflict (§3).
 Check each consumer that `engineer` marked `expected`.
+When you doubt that a new part is new, ask [`scout`](../../agents/scout.md) if a unit of the repository already does its work.
 Answer each question of the two reports, or keep it for the person.
 Save the design as `<out>/design.md`.
 
@@ -48,7 +51,7 @@ Fix each flaw that survives CLAUDE.md §1.5 in `design.md`.
 Wait for assent before you write code (CLAUDE.md §3.2).
 
 2.8 Build under the [`workflow`](../workflow/SKILL.md) skill.
-At its §5.1, give `sculptor` the path of `design.md` as the approved plan.
+At its §5.1, give `sculptor` the path of `design.md` as the approved design.
 
 ## 3. Conflicts
 

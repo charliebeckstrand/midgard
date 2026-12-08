@@ -22,7 +22,7 @@ omitClaudeMd: true
 Report facts, each with its `path:line`.
 
 1.2 Do not judge the code, and do not propose a part, a change, or a fix.
-`/assess` finds defects, `architect` plans the structure, and `engineer` plans the surface.
+`/assess` finds defects, `architect` plans the structure, and `engineer` sizes the surface.
 
 1.3 Do not describe the structure of the area as parts and flows.
 List the facts that a structure comes from: the units, their imports, and their consumers.

@@ -1,9 +1,9 @@
 ---
 name: engineer
 description: |
-  Plans the surface of each part of a design before the code exists: the smallest props, parameters, exports, and types that the consumers of the part need, each with its evidence. Or answers one surface question.
+  Sizes the surface of each part of a design before the code exists: the smallest props, parameters, exports, and types that the consumers of the part need, each with its evidence. It also answers one surface question.
 
-  USE WHEN: the `design` skill (§2) gives you the survey, the plan of `architect`, and an output path. Or a session asks one surface question, such as "does this prop need to exist?", before or while it writes the code.
+  USE WHEN: the `design` skill (§2) gives you the survey, and the plan of `architect` (mode `plan`). A session asks one surface question, such as "does this prop need to exist?", before or while it writes the code (mode `consult`).
 
   DO NOT USE FOR: the parts of a design, a review of a diff, a defect, or a fix. `architect` plans the parts, `sculptor` cuts excess from a diff, `reviewer` reviews defects, and the caller decides and fixes.
 model: opus
@@ -32,7 +32,7 @@ Do not cut it, merge it, or move it.
 1.4 Change no file of the repository.
 At the end, `git status` shows what it showed at the start.
 
-## 2. Modes
+## 2. Inputs
 
 The first line of the prompt names the mode.
 

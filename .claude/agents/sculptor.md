@@ -46,12 +46,12 @@ At the end, `git status` shows what it showed at the start.
 - the base ref, such as `origin/main`;
 - the purpose of the change, in one paragraph;
 - optional: the paths to read first, and the cuts that the person declined before;
-- optional: the approved plan of the `design` skill.
+- optional: the approved design (`design.md`) of the `design` skill.
 
 2.2 Do not propose a declined cut again.
 
-2.3 A cut that removes a part or a surface item of the approved plan is a question, not a cut.
-The person approved the plan, so put the cut under `Questions`, with its call-site evidence.
+2.3 A cut that removes a part or a surface item of the approved design is a question, not a cut.
+The person approved the design, so put the cut under `Questions`, with its call-site evidence.
 
 ## 3. Method
 
