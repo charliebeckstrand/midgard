@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk.ts'
 
@@ -35,6 +36,27 @@ export function srcRelative(file: string): string {
  * of {@link walkSource}.
  */
 export const docsSites: ReadonlySet<string> = new Set(['docs'])
+
+/**
+ * The folders of {@link srcDir} that ship in the package, by name, in order:
+ * each folder but the test and benchmark trees and the {@link docsSites}.
+ *
+ * @remarks
+ * The one list of the shipped layers for a boundary test that scans each of
+ * them. The list comes from the disk, so a new layer joins each such scan
+ * with no edit. A test that holds a rule on some of the layers only keeps its
+ * own list, and says why.
+ */
+export const shippedLayers: readonly string[] = readdirSync(srcDir, { withFileTypes: true })
+	.filter(
+		(entry) =>
+			entry.isDirectory() &&
+			!entry.name.startsWith('.') &&
+			!['__tests__', '__benchmarks__'].includes(entry.name) &&
+			!docsSites.has(entry.name),
+	)
+	.map((entry) => entry.name)
+	.sort()
 
 /**
  * The test folder of the docs site. The `docs` project runs its jsdom files and

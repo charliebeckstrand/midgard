@@ -1,8 +1,7 @@
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { stripSourceComments, walkSource } from '../../../scripts/source/walk'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // The stacking of a mark that travels.
 //
@@ -15,18 +14,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // The docs pages are out of the scan: a demo composes the public components, and the
 // recipes are internal.
 
-// Every layer that spells Tailwind classes.
-const SCAN_ROOTS = [
-	join(srcDir, 'recipes'),
-	join(srcDir, 'components'),
-	join(srcDir, 'modules'),
-	join(srcDir, 'plot'),
-	join(srcDir, 'primitives'),
-	join(srcDir, 'structure'),
-	join(srcDir, 'layouts'),
-	join(srcDir, 'hooks'),
-	join(srcDir, 'providers'),
-].filter((root) => existsSync(root))
+const SCAN_ROOTS = shippedLayers.map((layer) => join(srcDir, layer))
 
 /** The one file that spells the stacking of a mark that travels. */
 const HOME = 'recipes/kiso/kasane/travel.ts'

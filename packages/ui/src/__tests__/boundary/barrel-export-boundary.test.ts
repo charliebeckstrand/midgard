@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // A barrel names what it exports (CONVENTIONS §4.6). `export *` hides the
 // surface: it re-exports whatever the module gains next, and the barrel tests
@@ -11,29 +11,12 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // One statement per source module, too: a module split across a value clause
 // and a type clause reads as two dependencies.
 
-// Shipped-source directories. Tests, benchmarks, and the docs app are
-// excluded.
-const SCAN_DIRS = [
-	'components',
-	'core',
-	'hooks',
-	'layouts',
-	'modules',
-	'plot',
-	'primitives',
-	'providers',
-	'recipes',
-	'structure',
-	'types',
-	'utilities',
-]
-
 const STAR = /^export \* from '([^']+)'/gm
 
 const FROM = /^export (?:type )?\{[^}]*\} from '([^']+)'/gms
 
 function eachBarrel(visit: (rel: string, content: string) => void): void {
-	for (const dir of SCAN_DIRS) {
+	for (const dir of shippedLayers) {
 		walkSource(join(srcDir, dir), (file, content) => {
 			if (!file.endsWith('index.ts')) return
 
