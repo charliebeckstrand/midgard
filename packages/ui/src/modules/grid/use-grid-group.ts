@@ -19,7 +19,7 @@ const NO_GROUPS: GridColumnGroup[] = []
  * from each group's `defaultCollapsed`. A `resolveHeader` maps the current
  * visible columns into the band-row {@link GridGroupSpan}s. Kept apart from the
  * engine so `grid-data` only wires it. That module feeds the groups and the
- * collapse state into the column slice, which resolves the order and the ids
+ * collapse state into the column view, which resolves the order and the ids
  * that the collapse hides. It then renders `resolveHeader` above the column
  * header.
  *

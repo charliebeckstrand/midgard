@@ -116,6 +116,12 @@ export type SortableListOptions<T> = {
 	 * the announcements read the key of the item.
 	 */
 	describe?: (item: T) => string
+	/**
+	 * How the keyboard moves an item (see `useSortableContext`). With `'lift'`,
+	 * the owner reorders with keys of its own, and the drag takes only a pointer.
+	 * @defaultValue 'sensor'
+	 */
+	keyboard?: 'sensor' | 'lift'
 }
 
 /** A rect seen in a mirror: its left and right edges swap sides of zero. */
@@ -144,8 +150,8 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
 /**
  * Single-list reorder hook backed by @dnd-kit. Owns the drag lifecycle and
  * commits reorders via `arrayMove`, leaving rendering of `<DndContext>` and
- * `<SortableContext>` to the caller. It builds on {@link useSortableContext}
- * with the keyboard sensor of dnd-kit. It announces each drag step by the
+ * `<SortableContext>` to the caller. It builds on {@link useSortableContext},
+ * and arms the keyboard sensor of dnd-kit only for `keyboard: 'sensor'`. It announces each drag step by the
  * item's name and position, in the language of the reader (see
  * {@link sortableAnnouncements}).
  *
@@ -166,6 +172,7 @@ export function useSortableList<T>({
 	onDragStart,
 	onDragEnd,
 	describe,
+	keyboard = 'sensor',
 }: SortableListOptions<T>) {
 	const intl = useIntl()
 
@@ -261,7 +268,7 @@ export function useSortableList<T>({
 	// A drag that runs when the list turns disabled, or when a lock arrives, ends
 	// as a cancel at its drop. No drop that commits nothing is announced.
 	const { contextProps } = useSortableContext({
-		keyboard: 'sensor',
+		keyboard,
 		announcements,
 		dragging: activeId !== null,
 		interactive,

@@ -1,6 +1,6 @@
 'use client'
 
-import { loadListReorder } from '../../components/list/use-list-reorder'
+import { loadListDnd } from '../../components/list/use-list-dnd'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
 import { noop } from '../../utilities/noop'
@@ -10,15 +10,15 @@ import type { GridDataDialogsProps } from './grid-data-dialogs-body'
  * The module of the dialogs. It carries the managers, their drag and drop, and
  * the dialog surface, so a grid that opens no dialog does not load it.
  *
- * The load also gets the reorder parts of `List`, in parallel. The lists
- * of the managers then render the `Reorder` group in their first render. Without
+ * The load also gets the dnd-kit parts of `List`, in parallel. The lists
+ * of the managers then render the parts in their first render. Without
  * this, each list gets the parts after it mounts, in a second round trip, and
  * React then mounts its rows again.
  *
  * @internal
  */
 const dialogs = createLazyModule(() =>
-	Promise.all([import('./grid-data-dialogs-body'), loadListReorder()]).then(([body]) => body),
+	Promise.all([import('./grid-data-dialogs-body'), loadListDnd()]).then(([body]) => body),
 )
 
 /**

@@ -1,7 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import type { MotionValue } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
-import { Sparkline } from '../../components/sparkline'
 import { useStrokeDraw } from '../../hooks/use-stroke-draw'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
@@ -10,14 +9,13 @@ import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { renderUI, stubMatchMedia } from '../helpers'
 
 /**
- * A reduced-motion reader gets the line, scatter, pie and sparkline marks at
- * rest on mount, and the sparkline bars too.
+ * A reduced-motion reader gets the line, scatter, and pie marks at rest on
+ * mount.
  *
  * The reduced-motion config of motion skips a transform, but the line draw
- * (`pathLength`), the point pop (`r`), and the bar grow of a sparkline
- * (`height`) are no transform. The marks therefore must skip their `initial`
- * state themselves. A stroke that draws itself starts its drawn share at rest
- * instead (`useStrokeDraw`). Motion writes the SVG values after the render, so
+ * (`pathLength`) and the point pop (`r`) are no transform. The marks therefore
+ * must skip their `initial` state themselves. A stroke that draws itself starts
+ * its drawn share at rest instead (`useStrokeDraw`). Motion writes the SVG values after the render, so
  * jsdom cannot read them. The suite reads the `initial` prop and the drawn
  * share that each `motion` element takes instead, keyed by its slot. It needs a
  * module mock, so it sits in `boundary/`.
@@ -153,11 +151,6 @@ describe('other animated marks under reduced motion', () => {
 				/>
 			),
 		],
-		['sparkline', () => <Sparkline data={[1, 4, 2, 8, 5]} aria-label="Trend" animate endPoint />],
-		[
-			'sparkline bars',
-			() => <Sparkline data={[1, 4, 2, 8, 5]} shape="bar" aria-label="Trend" animate />,
-		],
 	])('mounts the %s at rest', (_name, chart) => {
 		initials.clear()
 
@@ -213,9 +206,9 @@ describe('first pie marks', () => {
 })
 
 /**
- * The chart line, the sparkline, and the map line share one stroke draw. A
- * switch to reduced motion mid-draw changes no animation target, so the stroke
- * itself must stop the tween in flight.
+ * The chart line and the map line share one stroke draw. A switch to reduced
+ * motion mid-draw changes no animation target, so the stroke itself must stop
+ * the tween in flight.
  */
 describe('a stroke that draws itself, when reduced motion turns on mid-draw', () => {
 	it('stops the draw in flight and puts the stroke at its drawn end', () => {

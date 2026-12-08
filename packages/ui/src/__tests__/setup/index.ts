@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
-import { loadListReorder } from '../../components/list/use-list-reorder'
+import { loadListDnd } from '../../components/list/use-list-dnd'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
@@ -58,11 +58,11 @@ beforeAll(() => {
 // depend on the order. The browser setups load the panel in the same way.
 beforeAll(() => tooltipBody.load())
 
-// A reorderable `List` loads its `Reorder` parts after it mounts, and the rows
+// A reorderable `List` loads its dnd-kit parts after it mounts, and the rows
 // mount again when they arrive. A case that drags or lifts a row at once would
 // then depend on the order of the cases. The load before each file gives each
 // case the state of a page that already loaded the parts.
-beforeAll(() => loadListReorder())
+beforeAll(() => loadListDnd())
 
 // A `QueryBuilder` that reorders loads its pointer drag after it mounts, and its
 // tree mounts again when the drag arrives. The load before each file gives each

@@ -1,14 +1,12 @@
 'use client'
 
 import { GripVertical } from 'lucide-react'
-import type { ComponentProps, PointerEvent } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
 import { k } from '../../recipes/kata/list'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { isPrimaryPress } from '../../utilities/primary-press'
 import { Icon } from '../icon'
 import { useListContext, useListItemContext } from './context'
 
@@ -29,21 +27,13 @@ export type ListHandleProps = ComponentProps<'span'>
 export function ListHandle({ children, className, onPointerDown, ...props }: ListHandleProps) {
 	const { interactive, disabled, itemCount } = useListContext()
 
-	const { reorder, dragging } = useListItemContext()
+	const { startDrag, dragging } = useListItemContext()
 
 	// A lock starts no drag, and the grip stays.
 	const locked = useControlLock()
 
 	// A list that cannot reorder shows no grip. A disabled list keeps a muted one.
 	if (itemCount <= 1 || (!interactive && !disabled)) return null
-
-	const startDrag = (event: PointerEvent<HTMLSpanElement>) => {
-		if (!isPrimaryPress(event)) return
-
-		holdTextSelection(event)
-
-		reorder?.controls.start(event)
-	}
 
 	return (
 		<span
@@ -53,11 +43,12 @@ export function ListHandle({ children, className, onPointerDown, ...props }: Lis
 			data-dragging={dataAttr(dragging)}
 			data-disabled={dataAttr(disabled)}
 			className={cn(k().handle, className)}
-			// The drag start is the activation of the handle, so a consumer's
-			// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
+			// The consumer handler runs first. dnd-kit starts no drag from a press
+			// whose default is prevented, so a consumer's preventDefault() cancels
+			// the drag start.
 			onPointerDown={
-				interactive && !locked
-					? composeEventHandlers(onPointerDown, startDrag, { checkForDefaultPrevented: false })
+				interactive && !locked && startDrag
+					? composeEventHandlers(onPointerDown, startDrag)
 					: onPointerDown
 			}
 		>

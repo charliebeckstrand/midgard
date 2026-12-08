@@ -125,9 +125,9 @@ if (typeof window !== 'undefined') {
 // a run. The load before each file gives each bench the component of a page
 // that already loaded the chunk, as the setup of the tests does. The imports
 // come after the stubs above, so the modules load against them.
-const [{ loadGridEditing }, { loadListReorder }] = await Promise.all([
+const [{ loadGridEditing }, { loadListDnd }] = await Promise.all([
 	import('../modules/grid/grid-data'),
-	import('../components/list/use-list-reorder'),
+	import('../components/list/use-list-dnd'),
 ])
 
-await Promise.all([loadGridEditing(), loadListReorder()])
+await Promise.all([loadGridEditing(), loadListDnd()])

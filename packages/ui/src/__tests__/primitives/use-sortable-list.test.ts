@@ -10,6 +10,7 @@ import { horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { intlEn } from '../../primitives/intl/intl-catalog'
+import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import {
 	restrictToHorizontalAxis,
@@ -278,6 +279,34 @@ describe('useSortableList announcements', () => {
 
 		expect(announcements?.onDragStart({ active: { id: 'c' } as Active })).toBe(
 			'Picked up Charlie, position 3 of 3.',
+		)
+	})
+})
+
+describe('useSortableList keyboard', () => {
+	const instructions = (props: {
+		accessibility?: { screenReaderInstructions?: { draggable: string } }
+	}) => props.accessibility?.screenReaderInstructions?.draggable
+
+	it('arms the keyboard sensor of dnd-kit by default', () => {
+		const { result } = renderList()
+
+		expect(result.current.dndContextProps.sensors).toHaveLength(2)
+
+		expect(instructions(result.current.dndContextProps)).toBe(
+			intlEn.formatMessage(sortableMessages.sensorInstructions),
+		)
+	})
+
+	// The owner reorders with keys of its own, so dnd-kit takes only a pointer,
+	// and its instructions give the keys of the lift.
+	it('arms only the pointer with the lift', () => {
+		const { result } = renderList({ keyboard: 'lift' })
+
+		expect(result.current.dndContextProps.sensors).toHaveLength(1)
+
+		expect(instructions(result.current.dndContextProps)).toBe(
+			intlEn.formatMessage(sortableMessages.liftInstructions),
 		)
 	})
 })

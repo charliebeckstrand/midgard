@@ -46,6 +46,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Stored settings on the root element (§3.13) | `rootMarks`, `markRoot` in `ui/server` | `inline-script-boundary.test.ts` |
 | A value that only the browser can read (§3.13) | `useHydrated`, `useToday` | `hydration-gate-boundary.test.ts` |
 | Date text in server markup (§3.13) | `formatDateText`, `DateTime` | `date-text-boundary.test.ts`, `date-time-boundary.test.ts` |
+| The entry window of a group of marks (`data-entry`, `@starting-style`) | `useEntryWindow`, `ugoki.mark.entry` | `entry-window-boundary.test.ts` |
 | The reduced-motion setting | `usePrefersReducedMotion`, `usePrefersReducedMotionReader` | `no-motion-reduced-motion-hook` |
 | A number that a shell module animates | `animateNumber` | `bundle-budget.test.ts` |
 | An element that Motion animates | `m` under a `MotionRoot` | `no-full-motion-component` |

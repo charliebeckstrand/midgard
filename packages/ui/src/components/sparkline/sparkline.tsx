@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { CSSProperties, ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/sparkline'
@@ -6,11 +6,10 @@ import { k } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { SparklineAnimatedMarks } from './sparkline-animated-marks'
 import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
+import { SparklineEntry } from './sparkline-entry'
 import type { SparklineGeometry, SparklineGeometryOptions } from './sparkline-geometry'
 import { sparklineGeometry } from './sparkline-geometry'
-import type { SparklineMarksProps } from './types'
 
 /**
  * The range of `strokeWidth`. The `@minimum` and `@maximum` tags of the prop
@@ -79,16 +78,16 @@ export type SparklineProps = AccessibleName &
 		 */
 		endPoint?: boolean
 		/**
-		 * Animates the marks in on mount with Framer Motion. The line draws itself
-		 * (`pathLength`), the area wash fades in behind it, the end-point pops, and
-		 * bars grow from the zero line in sequence. Honors `prefers-reduced-motion`
-		 * through {@link MotionRoot}. Off by default: a static grid of many
-		 * sparklines stays a plain-SVG leaf with no motion runtime.
+		 * Animates the marks in on mount with CSS. The line draws itself, the area
+		 * wash fades in behind it, the end point pops, and the bars grow from the
+		 * zero line in sequence. A reader who asks for reduced motion sees the
+		 * marks at rest. A later change of `data` moves the marks to the new
+		 * values at once.
 		 *
-		 * @remarks The reveal plays on a client mount. A sparkline that the server
-		 * renders arrives at rest, because the server cannot read the preference of
-		 * the reader. The marks are then visible before the script loads, and they
-		 * do not draw again after hydration.
+		 * @remarks The entry plays on a client mount. A sparkline that the server
+		 * renders arrives at rest, so the marks are visible before the script
+		 * loads, and they do not enter again after hydration. A browser with no
+		 * `@starting-style` shows the marks at rest.
 		 * @defaultValue false
 		 */
 		animate?: boolean
@@ -133,9 +132,21 @@ function projectSparkline(data: number[], options: SparklineGeometryOptions): Sp
 	return getOrCompute(boxes, box, () => sparklineGeometry(data, options))
 }
 
+/** Props for {@link SparklineMarks}. @internal */
+type SparklineMarksProps = {
+	shape: 'line' | 'bar'
+	geometry: SparklineGeometry
+	strokeWidth: number
+	fill: boolean
+	endPoint: boolean
+	color: SparklineColor
+	/** Whether each mark takes its CSS entry, which acts in the window of {@link SparklineEntry}. */
+	entry: boolean
+}
+
 /**
- * The plain-SVG marks: the cheap default, so a grid of many sparklines carries
- * no motion runtime. @internal
+ * The marks: plain SVG, so a sparkline renders on the server, and a grid of
+ * many sparklines carries no motion runtime. @internal
  */
 function SparklineMarks({
 	shape,
@@ -143,12 +154,18 @@ function SparklineMarks({
 	strokeWidth,
 	fill,
 	endPoint,
-	barRadius,
-	pointRadius,
-	strokeClass,
-	fillClass,
+	color,
+	entry,
 }: SparklineMarksProps) {
+	const { stroke: strokeClass, fill: fillClass } = k.color[color]
+
 	if (shape === 'bar') {
+		// `bar.index` paces the stagger too, so a bar rises on its own slot's beat.
+		// The run ends at the slot of the last bar.
+		const slots = (geometry.bars.at(-1)?.index ?? 0) + 1
+
+		const { transition, from } = k.entry.bar.grow
+
 		return geometry.bars.map((bar) => (
 			<rect
 				key={bar.index}
@@ -156,8 +173,16 @@ function SparklineMarks({
 				y={bar.y}
 				width={bar.width}
 				height={bar.height}
-				rx={barRadius}
-				className={fillClass}
+				rx={SPARKLINE_METRICS.barRadius}
+				className={cn(
+					fillClass,
+					entry && [transition, from.vertical, bar.y < geometry.baseline ? k.grow.up : k.grow.down],
+				)}
+				style={
+					entry
+						? ({ '--mark-delay': `${k.motion.stagger.delay(bar.index, slots)}s` } as CSSProperties)
+						: undefined
+				}
 			/>
 		))
 	}
@@ -171,21 +196,29 @@ function SparklineMarks({
 					d={geometry.area}
 					stroke="none"
 					fillOpacity={AREA_FILL_OPACITY}
-					className={fillClass}
+					className={cn(fillClass, entry && k.entry.area.fade)}
 				/>
 			)}
 
 			<path
 				d={geometry.line}
 				fill="none"
+				// The draw moves the dash along a length of 1, from none to the whole line.
+				pathLength={entry ? 1 : undefined}
+				strokeDasharray={entry ? '1 1' : undefined}
 				strokeWidth={strokeWidth}
 				strokeLinecap="round"
 				strokeLinejoin="round"
-				className={strokeClass}
+				className={cn(strokeClass, entry && k.entry.line.draw)}
 			/>
 
 			{endPoint && geometry.last && (
-				<circle cx={geometry.last.x} cy={geometry.last.y} r={pointRadius} className={fillClass} />
+				<circle
+					cx={geometry.last.x}
+					cy={geometry.last.y}
+					r={SPARKLINE_METRICS.pointRadius}
+					className={cn(fillClass, entry && k.entry.point.pop)}
+				/>
 			)}
 		</>
 	)
@@ -204,8 +237,9 @@ function SparklineMarks({
  * cells, unless it has an explicit `size`. The accessible name is required by
  * {@link SparklineProps}; summarize the trend (e.g. `aria-label="Revenue, up
  * over 7 days"`) rather than naming the component. It is a static leaf, so it
- * renders in React Server Components. Pass `animate` to reveal the marks on
- * mount through Framer Motion; only those marks are a client part.
+ * renders in React Server Components. Pass `animate` to enter the marks on
+ * mount through CSS; only the group that holds their entry window is a client
+ * part.
  */
 export function Sparkline({
 	data,
@@ -248,17 +282,17 @@ export function Sparkline({
 		max,
 	})
 
-	const marksProps: SparklineMarksProps = {
-		shape,
-		geometry,
-		strokeWidth,
-		fill,
-		endPoint,
-		barRadius: SPARKLINE_METRICS.barRadius,
-		pointRadius: SPARKLINE_METRICS.pointRadius,
-		strokeClass: cn(k.color[color].stroke),
-		fillClass: cn(k.color[color].fill),
-	}
+	const marks = (
+		<SparklineMarks
+			shape={shape}
+			geometry={geometry}
+			strokeWidth={strokeWidth}
+			fill={fill}
+			endPoint={endPoint}
+			color={color}
+			entry={animate}
+		/>
+	)
 
 	return (
 		// The name rides the wrapper (role="img" + the label in props) and the decorative
@@ -278,7 +312,7 @@ export function Sparkline({
 				height={fixed ? boxHeight : undefined}
 				viewBox={`0 0 ${boxWidth} ${boxHeight}`}
 			>
-				{animate ? <SparklineAnimatedMarks {...marksProps} /> : <SparklineMarks {...marksProps} />}
+				{animate ? <SparklineEntry>{marks}</SparklineEntry> : marks}
 			</svg>
 		</span>
 	)

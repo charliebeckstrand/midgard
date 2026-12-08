@@ -29,9 +29,8 @@ function sameControl(root: HTMLElement, lost: Element): HTMLElement | SVGElement
  * Keeps the focus on the same control of a row when the row mounts again.
  *
  * @remarks
- * A reorderable list changes its `<ul>` to the `Reorder` group when the module
- * of the group arrives, and React then mounts the rows again (see
- * `useListReorder`). The focused element leaves the DOM, and the browser moves
+ * A reorderable list moves its `<ul>` into the dnd-kit parts when their module
+ * arrives, and React then mounts the rows again (see `useListDnd`). The focused element leaves the DOM, and the browser moves
  * the focus to `<body>`. The focus keep (`useFocusKeep`) gives the focus to the
  * element at the same place in the new row. When the row is gone, the loss goes
  * to a keep around the list, such as the keep of an overlay.

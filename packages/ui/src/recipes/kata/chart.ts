@@ -270,74 +270,32 @@ export const k = {
 	 * The CSS entry of the first marks of a chart that the client mounts. Each
 	 * class acts only in the entry window of its group (`useChartEntryWindow`),
 	 * through `in-data-entry`: the transition, and the `@starting-style` that it
-	 * leaves. Each mark takes a transition and a from state. The timing of each
-	 * transition is the timing of its Motion reveal, and `chart-entry.test.ts`
-	 * holds the two equal. A heatmap cell has no Motion reveal. It keeps its own
-	 * fill transition, so its key gives only the from state.
+	 * leaves. The entries that a sparkline shares come from `ugoki.mark.entry`.
+	 * The timing of each transition is the timing of its Motion reveal, and
+	 * `chart-entry.test.ts` holds the two equal. A heatmap cell has no Motion
+	 * reveal. It keeps its own fill transition, so its key gives only the from
+	 * state.
 	 * A from state that Motion also writes inline at rest takes `!`, because an
 	 * inline style beats a `@starting-style` rule.
 	 */
 	entry: {
-		/** The grow of a bar from its baseline end: `BAR_GROW`. */
-		barGrow: {
-			transition: 'motion-safe:in-data-entry:[transition:scale_400ms_cubic-bezier(0,0,0.58,1)]',
-			from: {
-				vertical: 'motion-safe:in-data-entry:starting:[scale:1_0]',
-				horizontal: 'motion-safe:in-data-entry:starting:[scale:0_1]',
-			},
-		},
+		bar: ugoki.mark.entry.bar,
 		/**
 		 * The clip of a cell bar that opens from its baseline end: `BAR_GROW`. The
-		 * bar gives its steps as its timing function.
+		 * bar gives its steps as its timing function, and its delay as
+		 * `--mark-delay`, as a bar does.
 		 */
-		cellReveal: {
-			transition: 'motion-safe:in-data-entry:[transition:clip-path_400ms_cubic-bezier(0,0,0.58,1)]',
-			from: {
-				up: 'motion-safe:in-data-entry:starting:[clip-path:inset(100%_0%_0%_0%)_fill-box]!',
-				down: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_100%_0%)_fill-box]!',
-				right: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_100%_0%_0%)_fill-box]!',
-				left: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_0%_100%)_fill-box]!',
-			},
-		},
-		/**
-		 * The draw of a solid line along its own length: `LINE_DRAW`. The dash
-		 * starts at zero length, so the stroke paints only the cap at its start.
-		 */
-		lineDraw: [
-			'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)]',
-			'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
-		],
-		/** The wipe of the clip that a dashed line reveals under: `LINE_DRAW`. */
-		lineWipe: [
-			'motion-safe:in-data-entry:[transition:scale_700ms_cubic-bezier(0.42,0,0.58,1)]',
-			'motion-safe:in-data-entry:starting:[scale:0_1]',
-		],
-		/** The fade of an area wash: `AREA_FADE`. */
-		areaFade: [
-			'motion-safe:in-data-entry:[transition:opacity_500ms_cubic-bezier(0,0,0.58,1)_150ms]',
-			'motion-safe:in-data-entry:starting:opacity-0!',
-		],
-		/** The pop of a point marker, after its line draws: `POINT_POP`. */
-		pointPop: [
-			'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)_700ms,opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
-			'motion-safe:in-data-entry:starting:[scale:0]',
-			'motion-safe:in-data-entry:starting:opacity-0!',
-			'[transform-box:fill-box] origin-center',
-		],
-		disc: {
-			/** The pop of a scatter disc from its center, with no line to wait for: `DISC_POP`. */
-			pop: [
-				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)]',
-				'motion-safe:in-data-entry:starting:[scale:0]',
-				'[transform-box:fill-box] origin-center',
-			],
-		},
-		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
-		labelFade: [
-			'motion-safe:in-data-entry:[transition:opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
-			'motion-safe:in-data-entry:starting:opacity-0!',
-		],
 		cell: {
+			reveal: {
+				transition:
+					'motion-safe:in-data-entry:[transition:clip-path_400ms_cubic-bezier(0,0,0.58,1)_var(--mark-delay,0s)]',
+				from: {
+					up: 'motion-safe:in-data-entry:starting:[clip-path:inset(100%_0%_0%_0%)_fill-box]!',
+					down: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_100%_0%)_fill-box]!',
+					right: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_100%_0%_0%)_fill-box]!',
+					left: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_0%_100%)_fill-box]!',
+				},
+			},
 			/**
 			 * The no-data neutral that the color of a heatmap cell washes in from.
 			 * The cell keeps its own fill transition, which also crossfades a later
@@ -348,16 +306,43 @@ export const k = {
 				'dark:motion-safe:in-data-entry:starting:fill-zinc-800',
 			],
 		},
+		line: {
+			...ugoki.mark.entry.line,
+			/** The wipe of the clip that a dashed line reveals under: `LINE_DRAW`. */
+			wipe: [
+				'motion-safe:in-data-entry:[transition:scale_700ms_cubic-bezier(0.42,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[scale:0_1]',
+			],
+		},
+		area: ugoki.mark.entry.area,
+		point: ugoki.mark.entry.point,
+		disc: {
+			/** The pop of a scatter disc from its center, with no line to wait for: `DISC_POP`. */
+			pop: [
+				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[scale:0]',
+				'[transform-box:fill-box] origin-center',
+			],
+		},
+		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
+		label: {
+			fade: [
+				'motion-safe:in-data-entry:[transition:opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
+				'motion-safe:in-data-entry:starting:opacity-0!',
+			],
+		},
 		/**
 		 * The rise of a reference rule from the baseline to its value:
 		 * `REFERENCE_RISE`. The rule gives its offset as `--chart-rise`.
 		 */
-		referenceRise: {
-			transition:
-				'motion-safe:in-data-entry:[transition:translate_500ms_cubic-bezier(0,0,0.58,1)_200ms]',
-			from: {
-				vertical: 'motion-safe:in-data-entry:starting:[translate:0_var(--chart-rise)]',
-				horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
+		reference: {
+			rise: {
+				transition:
+					'motion-safe:in-data-entry:[transition:translate_500ms_cubic-bezier(0,0,0.58,1)_200ms]',
+				from: {
+					vertical: 'motion-safe:in-data-entry:starting:[translate:0_var(--chart-rise)]',
+					horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
+				},
 			},
 		},
 		/** The entry of a pie. */

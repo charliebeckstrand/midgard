@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import type { ListProps } from '../../../components/list'
-import { List, ListItem } from '../../../components/list'
-import { allBySlot, fireEvent, frames, getSlot, renderUI } from '../../helpers'
-import { drag } from '../helpers/drag'
-import { budget } from '../helpers/wall-clock'
+import type { ListProps } from '../../components/list'
+import { List, ListHandle, ListItem } from '../../components/list'
+import { allBySlot, fireEvent, frames, getSlot, renderUI } from '../helpers'
+import { drag } from './helpers/drag'
+import { budget } from './helpers/wall-clock'
 
 /**
- * The pointer drag of a reorderable List over Motion's `Reorder`. Rides the real
- * browser and the real Motion, because the claim needs a real pointer drag and
- * real layout measures.
+ * The pointer drag of a reorderable List over dnd-kit. Rides the real browser,
+ * because the claim needs a real pointer drag and real layout measures.
  */
 describe('List pointer reorder (real browser)', () => {
 	type Item = { id: string; label: string }
@@ -39,6 +38,17 @@ describe('List pointer reorder (real browser)', () => {
 
 		return drag(handle, from, path, init)
 	}
+
+	/**
+	 * The keys of the rows of `list` in the order that the page shows them. During
+	 * a drag, a transform moves each row, and the DOM keeps the order of the
+	 * last commit.
+	 */
+	const shownOrder = (list: HTMLElement) =>
+		allBySlot(list, 'list-item')
+			.map((row) => ({ id: row.dataset.itemId, box: row.getBoundingClientRect() }))
+			.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left)
+			.map((row) => row.id)
 
 	/** Presses the grip of `row` and moves the pointer down past the next row. */
 	const dragDown = (row: HTMLElement, next: HTMLElement, init?: PointerEventInit) =>
@@ -81,9 +91,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		await expect.poll(() => first.hasAttribute('data-dragging')).toBe(true)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		expect(onReorder).not.toHaveBeenCalled()
 
@@ -96,8 +104,8 @@ describe('List pointer reorder (real browser)', () => {
 		expect(first.getAttribute('aria-describedby')).toBeTruthy()
 	})
 
-	// On macOS a Ctrl-click is the secondary click. Motion lets it start a drag,
-	// and the context menu can take the release, so the grip refuses it.
+	// On macOS a Ctrl-click is the secondary click. The context menu can take the
+	// release and leave the drag live, so the grip refuses it.
 	it('starts no drag from a Ctrl-click on the grip', async () => {
 		const onReorder = vi.fn()
 
@@ -137,9 +145,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		await held.release()
 
@@ -158,15 +164,13 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+		document.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+		)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['a', 'b', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['a', 'b', 'c'])
 
 		await expect.poll(() => first.hasAttribute('data-dragging')).toBe(false)
 
@@ -175,8 +179,7 @@ describe('List pointer reorder (real browser)', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 	})
 
-	// Motion routes a pointercancel to the handler of a pointerup. The browser
-	// ended the gesture, so the user dropped nothing.
+	// The browser ended the gesture, so the user dropped nothing.
 	it('puts the rows back and reports nothing when a pointercancel ends the drag', async () => {
 		const onReorder = vi.fn()
 
@@ -184,15 +187,81 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		fireEvent.pointerCancel(getSlot(first, 'list-handle'), { isPrimary: true })
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['a', 'b', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['a', 'b', 'c'])
+
+		await held.release()
+
+		expect(onReorder).not.toHaveBeenCalled()
+	})
+
+	// A list that turns disabled during a drag, such as a list of a form that
+	// starts to save, ends the drag as a cancel at its drop.
+	it('reports nothing when the list turns disabled during the drag', async () => {
+		const onReorder = vi.fn()
+
+		const view = (disabled: boolean) => (
+			<List items={items} getKey={(item) => item.id} onReorder={onReorder} disabled={disabled}>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>
+		)
+
+		const { container, rerender } = renderUI(view(false))
+
+		const list = getSlot(container, 'list')
+
+		const [first, second] = allBySlot(list, 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
+
+		rerender(view(true))
+
+		await frames()
+
+		await held.release()
+
+		await frames()
+
+		expect(onReorder).not.toHaveBeenCalled()
+
+		expect(shownOrder(getSlot(container, 'list'))).toEqual(['a', 'b', 'c'])
+	})
+
+	// The consumer handler of the grip runs first, and dnd-kit starts no drag
+	// from a press whose default is prevented.
+	it('starts no drag from a grip press that the consumer prevents', async () => {
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(
+			<List items={items} getKey={(item) => item.id} onReorder={onReorder} handle={false}>
+				{(item) => (
+					<ListItem prefix={<ListHandle onPointerDown={(event) => event.preventDefault()} />}>
+						{item.label}
+					</ListItem>
+				)}
+			</List>,
+		)
+
+		const list = getSlot(container, 'list')
+
+		const [first, second] = allBySlot(list, 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await frames()
+
+		expect(first).not.toHaveAttribute('data-dragging')
+
+		expect(shownOrder(list)).toEqual(['a', 'b', 'c'])
 
 		await held.release()
 
@@ -369,10 +438,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await drag(handle, from, path)
 
-		const order = () =>
-			allBySlot(list, 'list-item')
-				.map((row) => row.dataset.itemId)
-				.join()
+		const order = () => shownOrder(list).join()
 
 		// The order once the row gets to the end of the rail.
 		const moved = ['In progress', 'Review', 'Done', 'Blocked', 'Archived', 'Todo']
@@ -393,9 +459,7 @@ describe('List pointer reorder (real browser)', () => {
 			await frames()
 		}
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(moved)
+		await expect.poll(() => shownOrder(list)).toEqual(moved)
 
 		await held.release()
 
@@ -443,8 +507,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		if (!first) throw new Error('expected rows')
 
-		// In view once the move comes to its end. Until then, a transform keeps
-		// the row at its old place, which is in view.
+		// In view once the move comes to its end.
 		const settledInView = () => {
 			if (getComputedStyle(first).transform !== 'none') return false
 
@@ -472,65 +535,6 @@ describe('List pointer reorder (real browser)', () => {
 		expect(allBySlot(rail, 'list-item').at(-1)).toBe(first)
 
 		expect(rail.scrollLeft).toBeGreaterThan(0)
-
-		await userEvent.keyboard('{Escape}')
-	})
-
-	// Motion writes an inline z-index on each `Reorder.Item`, `unset` while x and
-	// y are 0. A keyboard move is a layout animation with x and y at 0, so the
-	// inline value took the raise off the lifted row. A row that moves up comes
-	// first in the DOM, so the row that it passed painted over it.
-	it('keeps the lifted row over the row that it passes during a keyboard move', async () => {
-		function Rows() {
-			const [order, setOrder] = useState(items)
-
-			return (
-				<List items={order} getKey={(item) => item.id} onReorder={setOrder}>
-					{(item) => <ListItem>{item.label}</ListItem>}
-				</List>
-			)
-		}
-
-		const { container } = renderUI(<Rows />)
-
-		const list = getSlot(container, 'list')
-
-		const [, second] = allBySlot(list, 'list-item')
-
-		if (!second) throw new Error('expected rows')
-
-		second.focus()
-
-		await expect.poll(() => document.activeElement).toBe(second)
-
-		await userEvent.keyboard(' ')
-
-		await expect.poll(() => second.hasAttribute('data-lifted')).toBe(true)
-
-		expect(getComputedStyle(second).zIndex).toBe('10')
-
-		await userEvent.keyboard('{ArrowUp}')
-
-		await expect.poll(() => allBySlot(list, 'list-item')[0]).toBe(second)
-
-		// Each frame of the move: the point at the center of the lifted row hits the lifted row.
-		let moving = 0
-
-		while (getComputedStyle(second).transform !== 'none') {
-			moving += 1
-
-			expect(getComputedStyle(second).zIndex).toBe('10')
-
-			const box = second.getBoundingClientRect()
-
-			const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-
-			expect(second.contains(top)).toBe(true)
-
-			await frames()
-		}
-
-		expect(moving).toBeGreaterThan(0)
 
 		await userEvent.keyboard('{Escape}')
 	})
