@@ -526,8 +526,6 @@ export type GridSearch = {
  *
  * @remarks The value is typed rather than `unknown`. The grid's filter function
  * evaluates it as a {@link QueryGroup} and reads anything else as no filter.
- * The engine's own state stays `unknown`-valued, which a narrower type is
- * assignable to.
  */
 export type GridColumnFilterState = { id: string; value: QueryGroup }
 
