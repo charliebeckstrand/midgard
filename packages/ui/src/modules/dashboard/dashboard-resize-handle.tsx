@@ -1,14 +1,17 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type PointerEvent, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
+import type { DragCursor } from '../../hooks/use-drag-cursor'
+import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useControlLock } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { k } from '../../recipes/kata/dashboard'
+import type { Orientation } from '../../types/orientation'
 import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardCell } from './engine/dashboard-layout'
@@ -28,6 +31,25 @@ export type DashboardResizeHandleProps = {
 	label: string
 	/** Whether this tile resizes now. */
 	resizing: boolean
+}
+
+/** The axis that each edge drags along. The corner drags along both. */
+const dragAxis: Record<DashboardResizeEdge, Orientation | undefined> = {
+	e: 'horizontal',
+	s: 'vertical',
+	se: undefined,
+}
+
+/**
+ * The cursor that one resize holds: the cursor of its splitter at rest. The corner
+ * sits at the end edge, so a right-to-left tile slants the cursor the other way.
+ */
+function edgeCursor(edge: DashboardResizeEdge, rtl: boolean): DragCursor {
+	if (edge === 'e') return 'ew-resize'
+
+	if (edge === 's') return 'ns-resize'
+
+	return rtl ? 'nesw-resize' : 'nwse-resize'
 }
 
 /**
@@ -59,7 +81,7 @@ export function DashboardResizeHandle({
 }: DashboardResizeHandleProps) {
 	const intl = useIntl()
 
-	const { beginResize, resizeTo } = useDashboardActions()
+	const { resize, resizeTo } = useDashboardActions()
 
 	// The board refuses a resize while a lock holds. The handle says so, and it
 	// stays in the tab order, as a locked button does.
@@ -79,8 +101,23 @@ export function DashboardResizeHandle({
 
 	const ref = useRef<HTMLHRElement>(null)
 
+	const rtl = useIsRtl()
+
+	// A mouse and a press on the corner resize from the press. A finger or a pen on
+	// an edge resizes from its first move along the axis of the edge, and a tap
+	// resizes nothing. Escape, a lock, and an unmount end the resize as canceled.
+	const { ref: holdRef, ...press } = useTouchAxis({
+		orientation: dragAxis[edge],
+		disabled: locked,
+		cursor: edgeCursor(edge, rtl),
+		onStart: (point, start) => start !== 'tap' && resize.start(id, edge, point),
+		onMove: resize.move,
+		onCancel: resize.cancel,
+		onEnd: resize.end,
+	})
+
 	// A finger that drags the edge holds the page still.
-	const setRef = useComposedRefs(ref, holdTouchScroll)
+	const setRef = useComposedRefs(ref, holdRef)
 
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)
@@ -106,10 +143,10 @@ export function DashboardResizeHandle({
 		'data-resizing': dataAttr(resizing),
 		'aria-disabled': ariaAttr(locked),
 		className: k({ edge }).resize.handle,
-		onPointerDown: (event: PointerEvent<HTMLElement>) => beginResize(id, edge, event),
+		...press,
 	}
 
-	if (edge === 'se') return <div {...shared} aria-hidden />
+	if (edge === 'se') return <div {...shared} ref={setRef} aria-hidden />
 
 	return (
 		<Splitter

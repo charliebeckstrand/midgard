@@ -1,29 +1,20 @@
 'use client'
 
-import {
-	type PointerEvent as ReactPointerEvent,
-	type RefObject,
-	useEffect,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import { type RefObject, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
-import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
 import type { PanelConfig } from './types'
 
 type DragState = {
 	handleIndex: number
 	startPos: number
 	startSizes: number[]
+	/** The panel set at the start. A cancel puts back the start sizes only in the same set. */
+	panelSet: string
 	availableSize: number
 	/** Whether the group lays out right to left. A horizontal drag then mirrors. */
 	rtl: boolean
@@ -58,12 +49,8 @@ function measureDragRoom(group: HTMLElement, orientation: Orientation): number {
  *
  * @internal
  */
-function dragDeltaPercent(drag: DragState, event: PointerEvent): number {
-	const horizontal = drag.orientation === 'horizontal'
-
-	const pos = horizontal ? event.clientX : event.clientY
-
-	const sign = horizontal && drag.rtl ? -1 : 1
+function dragDeltaPercent(drag: DragState, pos: number): number {
+	const sign = drag.orientation === 'horizontal' && drag.rtl ? -1 : 1
 
 	return ((pos - drag.startPos) / drag.availableSize) * 100 * sign
 }
@@ -74,8 +61,8 @@ function dragDeltaPercent(drag: DragState, event: PointerEvent): number {
  *
  * @internal
  */
-function dragSizes(drag: DragState, event: PointerEvent): number[] {
-	const delta = dragDeltaPercent(drag, event)
+function dragSizes(drag: DragState, pos: number): number[] {
+	const delta = dragDeltaPercent(drag, pos)
 
 	const left = drag.handleIndex
 
@@ -265,11 +252,11 @@ type PanelResize = {
 
 /**
  * Resize engine for {@link ResizableGroup}: normalized panel sizes, the active
- * drag index, and the pointer/keyboard `startDrag`/`resize`/`reset` actions. Sizes are
- * percentages summing to 100; pointer drags attach document listeners and
- * redistribute adjacent panels within their min/max via `clampPair`. A mouse
- * drags from its press, and a finger or a pen from the move that
- * `createAxisGate` reads as a drag.
+ * drag index, the `drag` steps of a handle, and the keyboard `resize`/`reset`
+ * actions. Sizes are percentages summing to 100. A drag redistributes adjacent
+ * panels within their min/max via `clampPair`. The handle owns the press
+ * (`useTouchAxis`), and the group owns the math: `drag.start`, `drag.move`,
+ * `drag.end`, and `drag.cancel`, which puts back the sizes of the start.
  *
  * @internal
  */
@@ -281,14 +268,10 @@ export function useResizablePanel({
 	onResizeStart,
 	onResizeEnd,
 }: PanelResize) {
-	const cleanupRef = useRef<(() => void) | null>(null)
-
 	// Whether the last press moved past a tap. The second press of a double-click
 	// can drag, and the drag must stay, so a double-click after it resets nothing.
 	const draggedRef = useRef(false)
 
-	// The pointer that drives the drag, on whichever handle it pressed.
-	const [press] = useState(createPressOwner)
 	// Seed the sizes from the panel defaults: normalized to 100%, then clamped.
 	const [sizes, setSizes] = useState(() => seedSizes(panelConfigs))
 
@@ -308,8 +291,6 @@ export function useResizablePanel({
 	}
 
 	const [dragging, setDragging] = useState<number | null>(null)
-
-	useDragCursor(dragging !== null, orientation === 'horizontal' ? 'col-resize' : 'row-resize')
 
 	const reportSizes = useEffectEvent((next: number[]) => onSizesChange?.(next))
 
@@ -339,11 +320,6 @@ export function useResizablePanel({
 	const reportResizeStart = useEffectEvent((handleIndex: number) => onResizeStart?.(handleIndex))
 
 	const reportResizeEnd = useEffectEvent((handleIndex: number) => onResizeEnd?.(handleIndex))
-
-	// A drag reads the orientation and the constraints of the newest render on
-	// each move, not the ones of the render that started it. A changed
-	// orientation ends the drag, because its start and length are on the old axis.
-	const readLayout = useStableEvent(() => ({ orientation, constraints: panelConfigs }))
 
 	// A discrete event commits before the next one, so each step reads the sizes
 	// that the last step committed.
@@ -386,194 +362,79 @@ export function useResizablePanel({
 		resize(handleIndex, ((left + right) * seedLeft) / seedTotal - left)
 	})
 
-	const startDrag = useStableEvent((handleIndex: number, event: ReactPointerEvent) => {
+	// The drag that runs, from its start to its end. One drag runs in a group at a
+	// time, so a palm that lands on a second handle mid-drag starts nothing.
+	const dragRef = useRef<DragState | null>(null)
+
+	/**
+	 * Starts the drag of the handle `handleIndex` at `point`. It refuses a drag
+	 * while another one runs, and in a group with no room to drag.
+	 */
+	const start = useStableEvent((handleIndex: number, point: AxisPoint) => {
 		const group = groupRef.current
 
-		// A palm that lands on any handle mid-drag takes no drag.
-		if (!group || !press.claim(event)) return
-
-		draggedRef.current = false
-
-		holdTextSelection(event)
-
-		event.preventDefault()
+		if (group === null || dragRef.current !== null) return false
 
 		const availableSize = measureDragRoom(group, orientation)
 
-		if (availableSize <= 0) {
-			press.release()
+		if (availableSize <= 0) return false
 
-			return
-		}
+		draggedRef.current = false
 
-		const target = event.currentTarget
-
-		const { pointerId } = event
-
-		const startPos = orientation === 'horizontal' ? event.clientX : event.clientY
-
-		const drag: DragState = {
+		dragRef.current = {
 			handleIndex,
-			startPos,
-			startSizes: [...sizes],
+			startPos: orientation === 'horizontal' ? point.x : point.y,
+			startSizes: [...committed.current],
+			panelSet,
 			availableSize,
 			rtl: isRtl(group),
 			orientation,
 		}
 
-		// A finger or a pen starts the drag only when it moves along the axis of the
-		// group (`createAxisGate`), so a swipe along the other axis scrolls the page.
-		// A mouse starts it with the press.
-		const gate = createAxisGate(event, orientation)
+		setDragging(handleIndex)
 
-		let started = false
+		reportResizeStart(handleIndex)
 
-		// Capture holds the handle as the pointer target for the whole drag, so
-		// the panel content under the pointer shows no hover. `useDragCursor`
-		// holds the resize cursor. The browser releases the capture on pointerup
-		// and pointercancel.
-		const begin = () => {
-			started = true
-
-			target.setPointerCapture(pointerId)
-
-			setDragging(handleIndex)
-
-			reportResizeStart(handleIndex)
-		}
-
-		// Whether the press drags at this move. A press that waits starts the drag
-		// at its first move along the axis, and the pan of a finger ends the press.
-		const drags = (event: PointerEvent) => {
-			if (started) return true
-
-			const intent = gate.read({ x: event.clientX, y: event.clientY })
-
-			if (intent === 'drag') begin()
-			else if (intent === 'pan') onUp()
-
-			return started
-		}
-
-		// Pointermove can outpace the frame rate (coalesced move bursts), and each
-		// event would otherwise commit React state + fire onSizesChange, forcing a
-		// synchronous layout per event. Coalesce to one commit per frame: stash the
-		// latest clamped sizes and let a single rAF flush them.
-		let frame: number | null = null
-		let pending: number[] | null = null
-
-		const commitPending = () => {
-			frame = null
-
-			if (!pending) return
-
-			const clamped = pending
-
-			pending = null
-
-			commit(clamped)
-		}
-
-		const onMove = (event: PointerEvent) => {
-			const { orientation: currentOrientation, constraints } = readLayout()
-
-			// A coordinate on the new axis does not agree with a start and a length
-			// on the old one. End the drag at the last sizes, and calculate no delta.
-			if (currentOrientation !== drag.orientation) {
-				onUp()
-
-				return
-			}
-
-			// A press that is still a tap moves nothing, and a press that pans the
-			// page is not a drag.
-			if (!drags(event)) return
-
-			const pos = drag.orientation === 'horizontal' ? event.clientX : event.clientY
-
-			if (Math.abs(pos - drag.startPos) > TOUCH_TAP_THRESHOLD) draggedRef.current = true
-
-			pending = clampPair(dragSizes(drag, event), drag.handleIndex, constraints)
-
-			if (frame === null) frame = requestAnimationFrame(commitPending)
-		}
-
-		const onUp = () => {
-			if (started) setDragging(null)
-
-			// Flush the final position synchronously so the last move isn't dropped
-			// when the pointer lifts before the pending frame runs.
-			if (frame !== null) {
-				cancelAnimationFrame(frame)
-
-				frame = null
-			}
-
-			commitPending()
-
-			controller.abort()
-
-			press.release()
-
-			cleanupRef.current = null
-
-			/*
-			 * Last, and that ordering is what keeps the bracket balanced without a latch.
-			 * The abort drops all four listeners, so a canceled pointer that also fires
-			 * pointerup cannot re-enter. Clearing `cleanupRef` disarms the unmount exit,
-			 * so a consumer starting a fresh drag from inside this
-			 * callback gets a clean one. The flush above has already delivered the settled sizes
-			 * through `onSizesChange`. A press that did not start a drag ends none.
-			 */
-			if (started) reportResizeEnd(handleIndex)
-		}
-
-		// One controller for the drag's whole listener set: `onUp` and the
-		// unmount path in `cleanupRef` tear down the same four listeners, and
-		// a single `abort()` cannot drift from the add list the way two hand-kept
-		// removal lists can.
-		const controller = new AbortController()
-
-		const { signal } = controller
-
-		// Only the pointer that started the drag moves it or ends it. A second
-		// finger on the panel content sends its own events to the document, and
-		// they do nothing. `onUp` takes no event, so the filter is here.
-		const onOwnMove = (moveEvent: PointerEvent) => {
-			if (press.owns(moveEvent)) onMove(moveEvent)
-		}
-
-		const onOwnUp = (upEvent: PointerEvent) => {
-			if (press.owns(upEvent)) onUp()
-		}
-
-		document.addEventListener('pointermove', onOwnMove, { signal })
-		document.addEventListener('pointerup', onOwnUp, { signal })
-		// A canceled pointer (OS gesture, pen leaving range) never fires
-		// pointerup; without this the drag flag stays set and buttonless
-		// movement keeps resizing.
-		document.addEventListener('pointercancel', onOwnUp, { signal })
-		document.addEventListener('contextmenu', onUp, { signal })
-
-		cleanupRef.current = () => {
-			if (frame !== null) cancelAnimationFrame(frame)
-
-			controller.abort()
-
-			press.release()
-
-			// The unmount exit closes the bracket of a drag that started too. `onUp`
-			// clears `cleanupRef` before it reports, so a normal lift never reaches here.
-			if (started) reportResizeEnd(handleIndex)
-		}
-
-		if (gate.read(gate.origin) === 'drag') begin()
+		return true
 	})
 
-	// Clean up document listeners on unmount.
-	useEffect(() => {
-		return () => cleanupRef.current?.()
-	}, [])
+	// The press of the handle gives at most one move in each frame. Each move would
+	// otherwise commit state and report the sizes, a layout for each event.
+	const move = useStableEvent((point: AxisPoint) => {
+		const drag = dragRef.current
 
-	return { sizes, dragging, startDrag, resize, reset }
+		// A coordinate on a new axis does not agree with a start and a length on the
+		// old one, so the drag keeps its last sizes until its release.
+		if (drag === null || drag.orientation !== orientation) return
+
+		const pos = drag.orientation === 'horizontal' ? point.x : point.y
+
+		if (Math.abs(pos - drag.startPos) > TOUCH_TAP_THRESHOLD) draggedRef.current = true
+
+		commit(clampPair(dragSizes(drag, pos), drag.handleIndex, panelConfigs))
+	})
+
+	const end = useStableEvent(() => {
+		const drag = dragRef.current
+
+		if (drag === null) return
+
+		dragRef.current = null
+
+		setDragging(null)
+
+		reportResizeEnd(drag.handleIndex)
+	})
+
+	// A cancel puts back the sizes of the start. A new panel set has its own sizes,
+	// so the sizes of the old set do not come back.
+	const cancel = useStableEvent(() => {
+		const drag = dragRef.current
+
+		if (drag !== null && drag.panelSet === panelSet) commit(drag.startSizes)
+	})
+
+	const drag = useMemo(() => ({ start, move, end, cancel }), [start, move, end, cancel])
+
+	return { sizes, dragging, drag, resize, reset }
 }

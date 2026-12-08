@@ -62,7 +62,7 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 	'components/pdf-viewer/pdf-viewer-rail-handle.tsx': [
 		'components/pdf-viewer/pdf-viewer-rail-handle.tsx',
 	],
-	'components/resizable/use-resizable-panel.ts': ['components/resizable/resizable-handle.tsx'],
+	'components/resizable/resizable-handle.tsx': ['components/resizable/resizable-handle.tsx'],
 	'components/slider/use-slider-press.ts': [
 		'components/slider/slider.tsx',
 		'components/slider/range/range-slider.tsx',
@@ -76,7 +76,9 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 	'modules/chart/engine/chart-legend/range-legend.tsx': [
 		'modules/chart/engine/chart-legend/range-legend.tsx',
 	],
-	'modules/dashboard/use-dashboard-resize.ts': ['modules/dashboard/dashboard-resize-handle.tsx'],
+	'modules/dashboard/dashboard-resize-handle.tsx': [
+		'modules/dashboard/dashboard-resize-handle.tsx',
+	],
 	'modules/grid/grid-column-resize-handle.tsx': ['modules/grid/grid-column-resize-handle.tsx'],
 }
 

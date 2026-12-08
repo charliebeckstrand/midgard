@@ -107,7 +107,7 @@ export function ResizableGroup({
 		[children],
 	)
 
-	const { sizes, dragging, startDrag, resize, reset } = useResizablePanel({
+	const { sizes, dragging, drag, resize, reset } = useResizablePanel({
 		groupRef,
 		orientation,
 		panelConfigs,
@@ -149,8 +149,8 @@ export function ResizableGroup({
 	}, [children])
 
 	const contextValue = useMemo(
-		() => ({ orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId }),
-		[orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId],
+		() => ({ orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId }),
+		[orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId],
 	)
 
 	return (

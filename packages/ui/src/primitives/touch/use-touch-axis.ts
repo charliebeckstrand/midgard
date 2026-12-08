@@ -1,9 +1,10 @@
 'use client'
 
-import { type PointerEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type PointerEvent, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { type DragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
+import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'
 import { type AxisGate, type AxisPoint, createAxisGate, holdTouchScroll } from './touch-axis-intent'
@@ -29,11 +30,21 @@ type TouchAxisActions = {
 	/** A move of a press that acts. The move that starts a drag comes here too. */
 	onMove: (point: AxisPoint) => void
 	/**
+	 * A press that acts ends with no release: Escape, a `pointercancel`, the
+	 * loss of the capture, a context menu, a surface that turns disabled, or a
+	 * surface that leaves the page. The surface puts back the value of the
+	 * start, or keeps its last value. `onEnd` comes after it.
+	 */
+	onCancel?: () => void
+	/**
 	 * The end of each press that the hook owns, also of a press that did not
 	 * act, and of a press that runs when the surface leaves the page.
 	 */
 	onEnd?: () => void
 }
+
+/** The element and the pointer of a press, which a cancel with no pointer event releases. */
+type Press = { element: HTMLElement; pointerId: number }
 
 /**
  * The press of a pointer on a track or a surface that drags: the one press
@@ -62,13 +73,19 @@ type TouchAxisActions = {
  * The press captures the pointer at the `pointerdown`, also a press that waits
  * for its intent. A pen has no implicit capture, so a press that leaves a thin
  * track still gets its release. A finger has an implicit capture on the element
- * that it pressed, and the loss of that capture does not end the press. A
- * surface that turns disabled during a press ends the press at the next event.
- * A surface that leaves the page ends its press.
+ * that it pressed, and the loss of that capture does not end the press.
+ *
+ * A press that acts ends with a release, or it is canceled
+ * ({@link TouchAxisActions.onCancel}). While it acts, it claims Escape
+ * ({@link claimEscape}), so an Escape press cancels the drag, and a dialog
+ * around the surface stays open. A context menu, a `pointercancel`, the loss of
+ * the capture of the surface, a surface that turns disabled, and a surface that
+ * leaves the page also cancel it.
  *
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
- * @param options.disabled - Whether a press does nothing. It ends a press that runs.
+ * @param options.disabled - Whether a press does nothing. It cancels a press that runs.
  * @param options.cursor - The cursor that the page holds while a drag runs.
+ * @param options.coalesce - Whether `onMove` gets at most one move in each frame, the last one. A release gives the move that waits before the press ends, and a cancel drops it.
  * @returns The pointer handlers and the `ref` of the surface.
  * @internal
  */
@@ -77,15 +94,18 @@ export function useTouchAxis(
 		orientation?: Orientation
 		disabled: boolean
 		cursor: DragCursor
+		coalesce?: boolean
 	},
 ) {
-	const { orientation, disabled, cursor } = options
+	const { orientation, disabled, cursor, coalesce = false } = options
 
 	// The handlers run from pointer events. A new callback must not re-arm a
 	// press that runs.
 	const onStart = useStableEvent(options.onStart)
 
 	const onMove = useStableEvent(options.onMove)
+
+	const onCancel = useStableEvent(options.onCancel ?? (() => {}))
 
 	const onEnd = useStableEvent(options.onEnd ?? (() => {}))
 
@@ -98,41 +118,104 @@ export function useTouchAxis(
 	// Whether the press acts: a mouse press, or a drag of a finger or a pen.
 	const actingRef = useRef(false)
 
+	// The element and the pointer of the press that runs.
+	const pressRef = useRef<Press | null>(null)
+
+	// The move that waits for the next frame, and the frame, when `coalesce` is on.
+	const pendingRef = useRef<AxisPoint | null>(null)
+
+	const frameRef = useRef<number | null>(null)
+
+	// Releases the claim of Escape and the context-menu listener of a press that acts.
+	const releaseRef = useRef<(() => void) | null>(null)
+
 	const cursorHold = useDragCursorHold(cursor)
 
-	/** Ends the press that runs. */
-	function finish() {
-		if (gateRef.current === null) return
+	/** Drops the move that waits, and returns it. */
+	function takePending() {
+		if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+
+		frameRef.current = null
+
+		const point = pendingRef.current
+
+		pendingRef.current = null
+
+		return point
+	}
+
+	function move(point: AxisPoint) {
+		if (!coalesce) {
+			onMove(point)
+
+			return
+		}
+
+		pendingRef.current = point
+
+		frameRef.current ??= requestAnimationFrame(() => {
+			const next = takePending()
+
+			if (next !== null) onMove(next)
+		})
+	}
+
+	/** Ends the press that runs. A press that acted and is canceled calls `onCancel` first. */
+	function finish(canceled: boolean) {
+		const press = pressRef.current
+
+		if (gateRef.current === null || press === null) return
+
+		takePending()
+
+		const acted = actingRef.current
 
 		gateRef.current = null
 
+		pressRef.current = null
+
 		actingRef.current = false
+
+		releaseRef.current?.()
+
+		releaseRef.current = null
 
 		owner.release()
 
 		cursorHold.end()
 
+		// After the state is clear, so the loss of the capture that the release sends finds no press.
+		if (press.element.hasPointerCapture(press.pointerId)) {
+			press.element.releasePointerCapture(press.pointerId)
+		}
+
+		if (canceled && acted) onCancel()
+
 		onEnd()
 	}
 
-	function end(event: PointerEvent<HTMLElement>) {
-		if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-			event.currentTarget.releasePointerCapture(event.pointerId)
-		}
-
-		finish()
-	}
+	const cancel = () => finish(true)
 
 	// A surface that leaves the page gets no release, and the page drops its
-	// capture. The press ends here, so its owner and its cursor do not stay held.
-	const finishOnUnmount = useEffectEvent(finish)
+	// capture. The press is canceled before the paint, so its owner, its cursor,
+	// and its value do not stay held.
+	const cancelOnUnmount = useEffectEvent(cancel)
 
-	useEffect(() => () => finishOnUnmount(), [])
+	useLayoutEffect(() => () => cancelOnUnmount(), [])
+
+	// A surface that turns disabled cancels its press at once, not at its next event.
+	useLayoutEffect(() => {
+		if (disabled) cancelOnUnmount()
+	}, [disabled])
 
 	/** Starts to act. A start that the surface refuses ends the press. */
-	function start(event: PointerEvent<HTMLElement>, point: AxisPoint, kind: TouchAxisStart) {
+	function start(point: AxisPoint, kind: TouchAxisStart) {
+		const press = pressRef.current
+
+		if (press === null) return false
+
 		if (onStart(point, kind) === false) {
-			end(event)
+			finish(false)
 
 			return false
 		}
@@ -140,6 +223,19 @@ export function useTouchAxis(
 		actingRef.current = true
 
 		cursorHold.start()
+
+		const view = press.element.ownerDocument.defaultView ?? window
+
+		// A context menu can take the release, so it cancels the press.
+		view.addEventListener('contextmenu', cancel, true)
+
+		const releaseEscape = claimEscape({ view, onEscape: cancel })
+
+		releaseRef.current = () => {
+			view.removeEventListener('contextmenu', cancel, true)
+
+			releaseEscape()
+		}
 
 		return true
 	}
@@ -161,7 +257,9 @@ export function useTouchAxis(
 
 		gateRef.current = gate
 
-		if (gate.read(gate.origin) === 'drag') start(event, gate.origin, 'press')
+		pressRef.current = { element: event.currentTarget, pointerId: event.pointerId }
+
+		if (gate.read(gate.origin) === 'drag') start(gate.origin, 'press')
 	}
 
 	function onPointerMove(event: PointerEvent<HTMLElement>) {
@@ -170,27 +268,30 @@ export function useTouchAxis(
 		if (gate === null || !owner.owns(event)) return
 
 		if (disabled) {
-			end(event)
+			cancel()
 
 			return
 		}
 
 		const point = { x: event.clientX, y: event.clientY }
 
-		if (!actingRef.current) {
-			const intent = gate.read(point)
+		if (actingRef.current || startsDrag(gate, point)) move(point)
+	}
 
-			if (intent === 'press') return
+	/** Whether a press that waits starts to drag at this move. A pan ends it. */
+	function startsDrag(gate: AxisGate, point: AxisPoint) {
+		const intent = gate.read(point)
 
-			// A swipe along the other axis is the scroll of the page, not a drag.
-			if (intent === 'pan' || !start(event, gate.origin, 'drag')) {
-				end(event)
+		if (intent === 'press') return false
 
-				return
-			}
+		// A swipe along the other axis is the scroll of the page, not a drag.
+		if (intent === 'pan') {
+			finish(false)
+
+			return false
 		}
 
-		onMove(point)
+		return start(gate.origin, 'drag')
 	}
 
 	// The release of a tap acts at the point where the press landed.
@@ -199,13 +300,19 @@ export function useTouchAxis(
 
 		if (gate === null || !owner.owns(event)) return
 
-		if (!(actingRef.current || disabled)) onStart(gate.origin, 'tap')
+		if (actingRef.current) {
+			const last = takePending()
 
-		end(event)
+			if (last !== null) onMove(last)
+		} else if (!disabled) {
+			onStart(gate.origin, 'tap')
+		}
+
+		finish(false)
 	}
 
 	function onPointerCancel(event: PointerEvent<HTMLElement>) {
-		if (owner.owns(event)) end(event)
+		if (owner.owns(event)) cancel()
 	}
 
 	// The loss of the capture of the surface ends the press: a release, a
@@ -213,7 +320,7 @@ export function useTouchAxis(
 	// capture on the element that it pressed, and the press moves the capture
 	// to the surface. That loss bubbles to the surface, and does not end it.
 	function onLostPointerCapture(event: PointerEvent<HTMLElement>) {
-		if (event.target === event.currentTarget && owner.owns(event)) end(event)
+		if (event.target === event.currentTarget && owner.owns(event)) cancel()
 	}
 
 	return {

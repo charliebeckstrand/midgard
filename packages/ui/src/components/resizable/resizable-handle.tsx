@@ -8,7 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { Splitter } from '../../primitives/splitter/splitter'
-import { holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { k } from '../../recipes/kata/resizable'
 import { useResizable, useResizableIndex } from './context'
 import { pairRange } from './use-resizable-panel'
@@ -36,7 +36,7 @@ export type ResizableHandleProps = Omit<ComponentProps<'hr'>, 'children' | 'role
 }
 
 /** The drag is the activation of the handle, so a consumer cannot cancel it. @internal */
-const alwaysResize = { checkForDefaultPrevented: false }
+const alwaysPress = { checkForDefaultPrevented: false }
 
 /** How far one arrow press moves the handle, in percent of the group. @internal */
 const STEP = 5
@@ -52,6 +52,7 @@ const PAGE_STEP = 10
  * grows the panel before the handle, and PageDown shrinks it. Home/End reach
  * the extremes. A key
  * with Ctrl, Meta, or Alt is for the browser, so it keeps its default.
+ * Escape during a drag ends it, and puts back the sizes of its start.
  * A double-click moves the handle back to where the default sizes of its two
  * panels put it, so two panels of `defaultSize={50}` go back to half each. A
  * double-click whose second press dragged keeps the drag. In a
@@ -67,13 +68,17 @@ export function ResizableHandle({
 	'aria-label': ariaLabel,
 	className,
 	onPointerDown,
+	onPointerMove,
+	onPointerUp,
+	onPointerCancel,
+	onLostPointerCapture,
 	onKeyDown,
 	onDoubleClick,
 	...props
 }: ResizableHandleProps) {
 	const intl = useIntl()
 
-	const { orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId } =
+	const { orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId } =
 		useResizable()
 	const { handleIndex = 0 } = useResizableIndex()
 
@@ -87,8 +92,21 @@ export function ResizableHandle({
 
 	const isDragging = dragging === handleIndex
 
+	// A mouse drags from its press, and a finger or a pen from its first move along
+	// the axis of the group. A tap moves nothing. Escape puts back the sizes of the start.
+	const { ref: holdRef, ...press } = useTouchAxis({
+		orientation,
+		disabled: false,
+		cursor: isHorizontal ? 'col-resize' : 'row-resize',
+		coalesce: true,
+		onStart: (point, start) => start !== 'tap' && drag.start(handleIndex, point),
+		onMove: drag.move,
+		onCancel: drag.cancel,
+		onEnd: drag.end,
+	})
+
 	// A finger that drags the handle holds the page still.
-	const setRef = useComposedRefs(ref, holdTouchScroll)
+	const setRef = useComposedRefs(ref, holdRef)
 
 	return (
 		<Splitter
@@ -106,10 +124,16 @@ export function ResizableHandle({
 			// The group finds its handles by this anchor, so a consumer cannot replace it.
 			data-slot="resizable-handle"
 			data-dragging={dataAttr(isDragging)}
-			onPointerDown={composeEventHandlers(
-				onPointerDown,
-				(event) => startDrag(handleIndex, event),
-				alwaysResize,
+			// The drag is the activation of the handle, and its moves and its end keep its
+			// state true, so a consumer cannot cancel them.
+			onPointerDown={composeEventHandlers(onPointerDown, press.onPointerDown, alwaysPress)}
+			onPointerMove={composeEventHandlers(onPointerMove, press.onPointerMove, alwaysPress)}
+			onPointerUp={composeEventHandlers(onPointerUp, press.onPointerUp, alwaysPress)}
+			onPointerCancel={composeEventHandlers(onPointerCancel, press.onPointerCancel, alwaysPress)}
+			onLostPointerCapture={composeEventHandlers(
+				onLostPointerCapture,
+				press.onLostPointerCapture,
+				alwaysPress,
 			)}
 			step={STEP}
 			pageStep={PAGE_STEP}

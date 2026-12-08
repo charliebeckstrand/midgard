@@ -10,7 +10,7 @@ import { makePointerEvent, touchMoveCanceled } from '../helpers'
  * reads `touch-action` in a real browser, is in `browser/coarse/color-slider-swipe.test.tsx`.
  */
 describe('useTouchAxis', () => {
-	function setup(options: { disabled?: boolean; refuse?: boolean } = {}) {
+	function setup(options: { disabled?: boolean; refuse?: boolean; coalesce?: boolean } = {}) {
 		const node = document.createElement('div')
 
 		vi.spyOn(node, 'setPointerCapture')
@@ -18,6 +18,8 @@ describe('useTouchAxis', () => {
 		const onStart = vi.fn(() => !options.refuse)
 
 		const onMove = vi.fn()
+
+		const onCancel = vi.fn()
 
 		const onEnd = vi.fn()
 
@@ -27,8 +29,10 @@ describe('useTouchAxis', () => {
 					orientation: 'horizontal',
 					disabled,
 					cursor: 'pointer',
+					coalesce: options.coalesce,
 					onStart,
 					onMove,
+					onCancel,
 					onEnd,
 				}),
 			{ initialProps: { disabled: options.disabled ?? false } },
@@ -37,7 +41,17 @@ describe('useTouchAxis', () => {
 		const event = (overrides: Partial<ReactPointerEvent<HTMLElement>> = {}) =>
 			makePointerEvent<HTMLElement>({ currentTarget: node, target: node, ...overrides })
 
-		return { api: () => result.current, rerender, unmount, node, event, onStart, onMove, onEnd }
+		return {
+			api: () => result.current,
+			rerender,
+			unmount,
+			node,
+			event,
+			onStart,
+			onMove,
+			onCancel,
+			onEnd,
+		}
 	}
 
 	const touch = { pointerType: 'touch' } as const
@@ -182,5 +196,169 @@ describe('useTouchAxis', () => {
 		release?.()
 
 		node.remove()
+	})
+
+	describe('cancel', () => {
+		const mouse = { pointerType: 'mouse' } as const
+
+		function pressEscape() {
+			const press = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+
+			window.dispatchEvent(press)
+
+			return press
+		}
+
+		it('cancels a press that acts on Escape, and takes the key from the page', () => {
+			const { api, event, onCancel, onEnd } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			const keydown = pressEscape()
+
+			expect(keydown.defaultPrevented).toBe(true)
+
+			expect(onCancel).toHaveBeenCalledTimes(1)
+
+			expect(onEnd).toHaveBeenCalledTimes(1)
+
+			expect(onCancel.mock.invocationCallOrder[0]).toBeLessThan(
+				onEnd.mock.invocationCallOrder[0] ?? 0,
+			)
+		})
+
+		it('lets Escape go after the press ends', () => {
+			const { api, event, onCancel } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerUp(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			expect(pressEscape().defaultPrevented).toBe(false)
+
+			expect(onCancel).not.toHaveBeenCalled()
+		})
+
+		it('does not claim Escape for a finger that waits for its intent', () => {
+			const { api, event, onEnd } = setup()
+
+			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+			expect(pressEscape().defaultPrevented).toBe(false)
+
+			expect(onEnd).not.toHaveBeenCalled()
+		})
+
+		it('cancels a press that acts on a pointercancel, a context menu, and the loss of the capture', () => {
+			const { api, event, node, onCancel, onEnd } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerCancel(event(mouse))
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			window.dispatchEvent(new MouseEvent('contextmenu'))
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onLostPointerCapture(event({ ...mouse, target: node }))
+
+			expect(onCancel).toHaveBeenCalledTimes(3)
+
+			expect(onEnd).toHaveBeenCalledTimes(3)
+		})
+
+		it('does not cancel a release, a tap, or a pan', () => {
+			const { api, event, onCancel, onEnd } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerUp(event(mouse))
+
+			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+			api().onPointerUp(event(touch))
+
+			api().onPointerDown(event({ ...touch, clientX: 10, clientY: 5 }))
+
+			api().onPointerMove(event({ ...touch, clientX: 12, clientY: 40 }))
+
+			expect(onCancel).not.toHaveBeenCalled()
+
+			expect(onEnd).toHaveBeenCalledTimes(3)
+		})
+
+		it('cancels a press at once when the surface turns disabled', () => {
+			const { api, rerender, event, onCancel, onEnd } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			rerender({ disabled: true })
+
+			expect(onCancel).toHaveBeenCalledTimes(1)
+
+			expect(onEnd).toHaveBeenCalledTimes(1)
+		})
+
+		it('cancels a press that acts when the surface leaves the page', () => {
+			const { api, event, unmount, onCancel } = setup()
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			unmount()
+
+			expect(onCancel).toHaveBeenCalledTimes(1)
+		})
+	})
+
+	describe('coalesce', () => {
+		const mouse = { pointerType: 'mouse' } as const
+
+		it('gives onMove the last move of each frame', () => {
+			vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+
+			const { api, event, onMove } = setup({ coalesce: true })
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerMove(event({ ...mouse, clientX: 12, clientY: 5 }))
+
+			api().onPointerMove(event({ ...mouse, clientX: 14, clientY: 5 }))
+
+			expect(onMove).not.toHaveBeenCalled()
+
+			vi.advanceTimersToNextFrame()
+
+			expect(onMove).toHaveBeenCalledExactlyOnceWith({ x: 14, y: 5 })
+
+			vi.useRealTimers()
+		})
+
+		it('gives the move that waits at the release, and drops it at a cancel', () => {
+			vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
+
+			const { api, event, onMove } = setup({ coalesce: true })
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerMove(event({ ...mouse, clientX: 12, clientY: 5 }))
+
+			api().onPointerUp(event({ ...mouse, clientX: 12, clientY: 5 }))
+
+			expect(onMove).toHaveBeenCalledExactlyOnceWith({ x: 12, y: 5 })
+
+			api().onPointerDown(event({ ...mouse, clientX: 10, clientY: 5 }))
+
+			api().onPointerMove(event({ ...mouse, clientX: 30, clientY: 5 }))
+
+			api().onPointerCancel(event(mouse))
+
+			vi.advanceTimersToNextFrame()
+
+			expect(onMove).toHaveBeenCalledTimes(1)
+
+			vi.useRealTimers()
+		})
 	})
 })
