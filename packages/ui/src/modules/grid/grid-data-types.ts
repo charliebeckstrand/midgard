@@ -1019,8 +1019,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	pagination?: GridPaginationOptions
 
 	/**
-	 * Enables drag- and keyboard-resizing of data columns through the grid's
-	 * TanStack Table engine, over the automatic content sizing. Each data column's
+	 * Enables drag- and keyboard-resizing of data columns, over the automatic
+	 * content sizing. Each data column's
 	 * header gains a resize handle on its trailing edge, carrying an always-visible
 	 * grip. The grip is a short centered bar that tints on hover, and turns accent
 	 * on keyboard focus or active drag. Columns auto-size to their content by default (a `px`

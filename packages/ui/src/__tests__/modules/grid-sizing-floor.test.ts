@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { clampSizingToFloors } from '../../modules/grid/engine/grid-table/options'
+import { clampSizingToFloors } from '../../modules/grid/engine/grid-column/width'
 
 describe('clampSizingToFloors', () => {
 	it('raises a width below its floor up to the floor', () => {

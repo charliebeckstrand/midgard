@@ -1,19 +1,18 @@
-import type { columnResizingState } from '@tanstack/react-table'
 import { clamp } from '../../../../utilities/clamp'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
-import { columnSize, resizeBounds } from '../grid-column/width'
+import type { ColumnSize } from '../grid-column/width'
+import { columnSize, columnWidth, resizeBounds } from '../grid-column/width'
 import { DEFAULT_COLUMN_SIZE } from '../grid-constants'
 import type { GridFitMode } from '../grid-sizing/fit-layout'
-import type { EngineTable } from './features'
 
 /**
  * Column-resize controls the header renders from.
  *
  * @remarks A value with actions. The widths, the bounds, and the drag are a
  * snapshot, and the grid gives a new object each time one of them changes. A
- * memoized cell can therefore read them during render. The actions write to the
- * engine, and the render code calls them only from an event.
+ * memoized cell can therefore read them during render. The actions write the
+ * sizing state of the grid, and the render code calls them only from an event.
  *
  * @internal
  */
@@ -82,7 +81,7 @@ export type GridColumnResizeActions = Pick<
 
 /**
  * A drag-resize of one column in flight. The handle drives it with the moves of
- * its pointer, and the engine holds its state (`columnResizing`) until it ends.
+ * its pointer, and the grid holds its {@link ColumnDragState} until it ends.
  *
  * @internal
  */
@@ -93,9 +92,15 @@ export type GridColumnDrag = {
 	end: () => void
 }
 
-/** The column mid drag-resize in the drag state, or `null`. @internal */
-export function resizingColumn(resizable: boolean, info: columnResizingState): string | null {
-	return resizable && info.isResizingColumn ? info.isResizingColumn : null
+/**
+ * The state of a drag-resize in flight: the column, and the travel (px) of the
+ * pointer since the press, along the inline axis of the header.
+ *
+ * @internal
+ */
+export type ColumnDragState = {
+	column: string
+	travel: number
 }
 
 /**
@@ -151,93 +156,90 @@ export function buildColumnResize<T>(args: {
 }
 
 /**
- * The engine actions of {@link GridColumnResize}. Each reads the engine when it
- * runs, so two presses in one frame see each other's width.
+ * The width (px) of a column after a keyboard nudge of `delta`, held to its
+ * resize bounds.
  *
- * @param floors - The autosizer's live floors, read when a nudge runs.
+ * @param size - The declared width and the bounds of the column.
+ * @param sized - The column's entry in the sizing state, or `undefined`.
+ * @param floor - The measured floor of the column, or `undefined`.
  * @internal
  */
-export function columnResizeActions<T>(
-	table: EngineTable<T>,
-	floors: ReadonlyMap<string, number>,
-): Pick<GridColumnResizeActions, 'startResize' | 'nudge'> {
-	return {
-		startResize: (id, at, rtl) => {
-			// One drag at a time. While a pen or a mouse drags, the press of a palm is
-			// also a primary press. It starts no drag and does not take the drag that runs.
-			if (table.atoms.columnResizing.get().isResizingColumn) return null
+export function nudgedWidth(
+	size: ColumnSize,
+	sized: number | undefined,
+	delta: number,
+	floor: number | undefined,
+): number {
+	const limit = resizeBounds(size, floor)
 
-			const column = table.getColumn(String(id))
-
-			if (!column?.getCanResize()) return null
-
-			return startColumnDrag(table, column.id, column.getSize(), at, rtl ? -1 : 1)
-		},
-		nudge: (id, delta) => {
-			const column = table.getColumn(String(id))
-
-			if (!column) return
-
-			const limit = resizeBounds(column.columnDef, floors.get(String(id)))
-
-			const next = clamp(column.getSize() + delta, limit.min, limit.max)
-
-			table.setColumnSizing((prev) => ({ ...prev, [String(id)]: next }))
-		},
-	}
+	return clamp(columnWidth(size, sized) + delta, limit.min, limit.max)
 }
 
 /**
- * Starts the drag of the column `id` from the width `size`, at the press `at`
- * (client px). A move sets the width of the start plus the travel of the
+ * The width (px) of a dragged column: the width at the press plus the travel of
+ * the pointer.
+ *
+ * @remarks
+ * The share of the travel stays above -1, and the width rounds to 0.01 px, so a
+ * fractional pointer position gives no long fraction. These are the rules of the
+ * `onChange` resize mode of TanStack Table, which the grid used before.
+ *
+ * @internal
+ */
+export function draggedWidth(start: number, travel: number): number {
+	const share = start > 0 ? Math.max(travel / start, -0.999999) : 0
+
+	return Math.round(Math.max(start + start * share, 0) * 100) / 100
+}
+
+/**
+ * Starts the drag of the column `column` from the width `start`, at the press
+ * `at` (client px). A move sets the width of the start plus the travel of the
  * pointer, which `sign` turns over for a right-to-left header: its trailing
- * edge is on the left, so a drag to the left widens it. The engine holds the
- * drag in `columnResizing`, so each reader sees the column that resizes, and
- * the end of the drag gives its travel (`deltaOffset`) to the grid.
+ * edge is on the left, so a drag to the left widens it. The grid holds the drag
+ * in its {@link ColumnDragState}, so each reader sees the column that resizes,
+ * and the end of the drag gives its travel to `onEnd`.
  *
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
  * each frame. The end writes the newest point at once.
+ *
+ * @internal
  */
-function startColumnDrag<T>(
-	table: EngineTable<T>,
-	id: string,
-	size: number,
-	at: number,
-	sign: 1 | -1,
-): GridColumnDrag {
-	table.setColumnResizing((prev) => ({
-		...prev,
-		isResizingColumn: id,
-		startOffset: at,
-		startSize: size,
-		deltaOffset: 0,
-		deltaPercentage: 0,
-		columnSizingStart: [[id, size]],
-	}))
+export function startColumnDrag(args: {
+	column: string
+	start: number
+	at: number
+	sign: 1 | -1
+	/** Writes the drag state, or `null` when the drag ends. */
+	setDrag: (next: ColumnDragState | null) => void
+	/** Writes the width of the column. */
+	setWidth: (width: number) => void
+	/** Called with the travel of the last move when the drag ends, in the event that ends it. */
+	onEnd: (travel: number) => void
+}): GridColumnDrag {
+	const { column, start, at, sign, setDrag, setWidth, onEnd } = args
+
+	setDrag({ column, travel: 0 })
 
 	let frame: number | null = null
 
 	let pending: number | null = null
+
+	let travel = 0
 
 	const write = () => {
 		frame = null
 
 		if (pending === null) return
 
-		const deltaOffset = (pending - at) * sign
+		travel = (pending - at) * sign
 
 		pending = null
 
-		// As the engine's own handler does, the share stays above -1, and the width
-		// rounds to 0.01 px, so a fractional pointer position gives no long fraction.
-		const deltaPercentage = size > 0 ? Math.max(deltaOffset / size, -0.999999) : 0
+		setDrag({ column, travel })
 
-		table.setColumnResizing((prev) => ({ ...prev, deltaOffset, deltaPercentage }))
-
-		const width = Math.round(Math.max(size + size * deltaPercentage, 0) * 100) / 100
-
-		table.setColumnSizing((prev) => ({ ...prev, [id]: width }))
+		setWidth(draggedWidth(start, travel))
 	}
 
 	return {
@@ -251,7 +253,9 @@ function startColumnDrag<T>(
 
 			write()
 
-			table.resetHeaderSizeInfo(true)
+			setDrag(null)
+
+			onEnd(travel)
 		},
 	}
 }

@@ -1,8 +1,6 @@
-import type { PaginationState } from '@tanstack/react-table'
-import { functionalUpdate } from '@tanstack/react-table'
 import type { SetStateAction } from 'react'
 import { clamp } from '../../../../utilities/clamp'
-import type { GridPaginationOptions } from '../../types'
+import type { GridPaginationOptions, GridPaginationState } from '../../types'
 import {
 	manualTotals,
 	pageOffset,
@@ -56,8 +54,8 @@ export type GridPaginationView = {
  * @internal
  */
 export function buildPaginationView(args: {
-	write: (update: (prev: PaginationState) => PaginationState) => void
-	pagination: PaginationState
+	write: (update: (prev: GridPaginationState) => GridPaginationState) => void
+	pagination: GridPaginationState
 	manual: boolean
 	config: GridPaginationOptions
 	rows: number
@@ -91,7 +89,9 @@ export function buildPaginationView(args: {
 		// one. `-1` (unknown) leaves the top open.
 		setPageIndex: (index) =>
 			write((prev) => {
-				const next = functionalUpdate(index, shownPageIndex(prev.pageIndex, pageCount))
+				const shown = shownPageIndex(prev.pageIndex, pageCount)
+
+				const next = typeof index === 'function' ? index(shown) : index
 
 				const last = pageCount - 1
 

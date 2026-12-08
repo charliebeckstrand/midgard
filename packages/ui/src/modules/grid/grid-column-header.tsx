@@ -129,7 +129,7 @@ export type GridColumnHeaderProps = {
 	stickyHeader: boolean
 	toggleSort: (column: string | number, additive: boolean) => void
 	/**
-	 * Resolved width: engine size (px) when the fixed layout sizes the column, else
+	 * Resolved width: the sized width (px) when the fixed layout sizes the column, else
 	 * the column's CSS `width`. `undefined` in the automatic layout.
 	 */
 	width: number | string | undefined

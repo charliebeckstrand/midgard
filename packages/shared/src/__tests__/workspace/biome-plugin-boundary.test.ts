@@ -739,8 +739,8 @@ const SCOPE: Record<string, { in: string; out: string }> = {
 		out: 'packages/ui/src/recipes/kiso',
 	},
 	'no-value-import-from-tanstack-table': {
-		in: 'packages/ui/src/modules/grid',
-		out: 'packages/ui/src/modules/grid/engine',
+		in: 'packages/ui/src/modules/grid/engine',
+		out: 'packages/ui/src/__tests__/modules',
 	},
 	'no-whole-floating-context-dep': {
 		in: 'packages/ui/src/components',

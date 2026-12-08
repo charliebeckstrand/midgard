@@ -64,7 +64,7 @@ type GridHeadProps<T> = {
 	reorderHandle?: boolean
 	/**
 	 * Column-resize controls when the grid is `resizable`: data columns take
-	 * their width from the engine and gain a resize separator. `null` otherwise.
+	 * their width from the sizing state and gain a resize separator. `null` otherwise.
 	 */
 	resize?: GridColumnResize | null
 	/** Per-column filter controls; each filterable header shows a filter button when present. */
@@ -85,7 +85,7 @@ type GridHeadProps<T> = {
  * Header row for {@link Grid}: one {@link GridHeaderCell} per column, reading
  * selection and sort state from {@link useGridHead}, which it provides. When `reorderable`, visible
  * non-pinned data columns carry a drag handle backed by the column-reorder
- * sortable. When `resize` is supplied, data columns size from the engine and
+ * sortable. When `resize` is supplied, data columns size from the sizing state and
  * gain a resize separator. Under a sticky header with a band row, the two rows
  * stack. The band sticks at the top edge, and the column row sticks below it.
  * {@link useGridStickyHead} keeps the band height current.
@@ -194,12 +194,12 @@ function headerSizing<T>(resize: GridColumnResize | null, column: GridColumn<T>)
 
 	const bounds = sizing?.bounds(column.id)
 
-	// The automatic layout sizes no header from the engine (see `GridColumnResize.fit`).
-	const engineWidth = sizing?.fit ? undefined : sizing?.getSize(column.id)
+	// The automatic layout sizes no header from the sizing state (see `GridColumnResize.fit`).
+	const sizedWidth = sizing?.fit ? undefined : sizing?.getSize(column.id)
 
 	return {
-		width: sizing ? engineWidth : column.width,
-		// The separator reads the engine width, which copies the width on the screen in
+		width: sizing ? sizedWidth : column.width,
+		// The separator reads the sized width, which copies the width on the screen in
 		// the automatic layout.
 		size: sizing?.getSize(column.id),
 		least: sizing?.least(column.id),
@@ -218,7 +218,7 @@ function headerSizing<T>(resize: GridColumnResize | null, column: GridColumn<T>)
  * - a reorderable header, for draggable data columns;
  * - a plain sort header otherwise.
  *
- * It resolves the engine width and the resize controls for data columns along
+ * It resolves the sized width and the resize controls for data columns along
  * the way.
  *
  * @internal

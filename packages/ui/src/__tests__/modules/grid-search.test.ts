@@ -2,7 +2,7 @@
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { foldText } from '../../core/fold-text'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import { searchRowIndices } from '../../modules/grid/engine/grid-search/search'
 import { resolveClientView } from '../../modules/grid/engine/grid-table/state'
 import { engineTable } from '../helpers/grid-engine'
@@ -131,6 +131,16 @@ describe('searchRowIndices', () => {
 	})
 })
 
+/** An active column filter: a query with one rule. */
+const NAME_FILTER: GridColumnFilterState = {
+	id: 'name',
+	value: {
+		id: 'root',
+		type: 'group',
+		children: [{ id: 'rule', type: 'rule', field: 'name', operator: 'contains', value: 'x' }],
+	},
+}
+
 describe('resolveClientView', () => {
 	const page = { pageIndex: 2, pageSize: 10 }
 
@@ -147,10 +157,10 @@ describe('resolveClientView', () => {
 
 	it.each([
 		['a search', {}],
-		['an active column filter', { columnFilters: [{ id: 'name', value: 'x' }] }],
+		['an active column filter', { columnFilters: [NAME_FILTER] }],
 		[
 			'a column filter next to a search that only marks',
-			{ globalHighlights: true, columnFilters: [{ id: 'name', value: 'x' }] },
+			{ globalHighlights: true, columnFilters: [NAME_FILTER] },
 		],
 	])('filters the rows with %s', (_, change) => {
 		expect(resolveClientView({ ...base, ...change }).filtered).toBe(true)
@@ -161,7 +171,7 @@ describe('resolveClientView', () => {
 		['a search that only marks', { globalHighlights: true }],
 		['a manual filter', { filterManual: true }],
 		['a grid with no search', { globalFiltered: false }],
-		['a manual column filter', { filterManual: true, columnFilters: [{ id: 'name', value: 'x' }] }],
+		['a manual column filter', { filterManual: true, columnFilters: [NAME_FILTER] }],
 	])('filters no row with %s', (_, change) => {
 		expect(resolveClientView({ ...base, ...change }).filtered).toBe(false)
 	})

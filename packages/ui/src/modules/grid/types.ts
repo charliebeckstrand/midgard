@@ -384,8 +384,6 @@ export type GridColumnManagerItem = Pick<GridColumn<unknown>, 'hideable'> & {
 
 /**
  * Active page coordinate: the zero-based `pageIndex` and the `pageSize`.
- * Structurally identical to TanStack Table's `PaginationState`, so it threads
- * straight into a `useTable` instance.
  */
 export type GridPaginationState = {
 	pageIndex: number
@@ -437,8 +435,8 @@ export type GridPaginationOptions = {
 export type GridColumnSizingState = Record<string, number>
 
 /**
- * Controlled/uncontrolled column-width binding for {@link GridProps.columnSizing},
- * backed by the grid's TanStack Table engine. Pairs with
+ * Controlled/uncontrolled column-width binding for {@link GridProps.columnSizing}.
+ * Pairs with
  * {@link GridProps.resizable} to persist and restore drag-resized widths.
  *
  * @remarks `onValueChange` reports *user/consumer* width changes: a drag, a

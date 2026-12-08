@@ -598,13 +598,7 @@
 			"plugins": ["./.biome/plugins/no-deep-main-file-import.grit"]
 		},
 		{
-			"includes": [
-				"packages/ui/src/**",
-				"!packages/ui/src/modules/grid/use-grid-table.ts",
-				"!packages/ui/src/modules/grid/engine/**",
-				"!**/__tests__/**",
-				"!**/__benchmarks__/**"
-			],
+			"includes": ["packages/ui/src/**", "!**/__tests__/**", "!**/__benchmarks__/**"],
 			"plugins": ["./.biome/plugins/no-value-import-from-tanstack-table.grit"]
 		},
 		{

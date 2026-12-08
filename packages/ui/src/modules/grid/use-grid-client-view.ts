@@ -1,11 +1,10 @@
 'use client'
 
 // The client view, the row views that derive from it, and the facets of the
-// column filters. The grid filters, sorts, groups, and pages its rows itself,
-// so these hooks read no engine table. `useGridTable` calls them (see
+// column filters. The grid filters, sorts, groups, and pages its rows itself.
+// `useGridTable` calls them (see
 // `use-grid-table.ts`).
 
-import type { PaginationState } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
 import type { GridSortState } from './context'
@@ -25,7 +24,7 @@ import {
 	sliceOrder,
 	sortSignature,
 } from './engine/grid-table/client-view'
-import type { GridColumn } from './types'
+import type { GridColumn, GridPaginationState } from './types'
 
 /**
  * The client view: the client filters, the sort, and the client pagination,
@@ -40,7 +39,7 @@ import type { GridColumn } from './types'
  * shown row at its original index through {@link materializeSort} (see
  * `useGridRowModel`), and a grouped body reads its groups, so it builds no
  * row list. The parity tests hold the result equal to the filtered and sorted
- * row models of a stock engine table.
+ * row models of a stock TanStack Table (see `helpers/grid-engine.ts`).
  *
  * The sort columns are resolved to {@link SmartSortField}s in their own memo,
  * keyed on the sort and columns. A data change therefore re-sorts without
@@ -60,7 +59,7 @@ export function useGridClientView<T>(args: {
 	/** Whether the grid applies the client filters (see `resolveClientView`). */
 	filtered: boolean
 	/** The page of a client pagination, else `null`. */
-	page: PaginationState | null
+	page: GridPaginationState | null
 	/** The query of the quick search, or `''` when the search prunes no rows. */
 	query: string
 	/** The compiled column filters (see `compileColumnFilters`). */
