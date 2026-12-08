@@ -923,12 +923,15 @@ export function MapPoints({
 		}
 	}, [unmeasured, overlay.color, overlay.group, gap, positions, project, clusters.getRadius])
 
-	// A set that the server painted (`MapPointsPrepaint`) shows its dots at rest,
-	// so they do not enter again after the measure. A client mount measures
-	// before its first paint, so its dots enter.
+	// A set whose dots the server painted (`MapPointsPrepaint`) shows them at
+	// rest, so they do not enter again after the measure. A client mount measures
+	// before its first paint, so its dots enter, as do the dots of a set that the
+	// server painted empty.
 	const hydrated = useHydrated()
 
-	const [prepainted] = useState(!hydrated && prepaint !== null)
+	const [prepainted, setPrepainted] = useState(
+		!hydrated && prepaint !== null && positions.length > 0,
+	)
 
 	const pass = useSyncExternalStore(clusters.subscribe, clusters.grouping, clusters.grouping)
 
@@ -1189,6 +1192,9 @@ export function MapPoints({
 
 		return groups.map(({ members }) => groupPaint(points, members, mark))
 	}, [groups, points, slot])
+
+	// A legend toggle hides the set, so the dots that it shows again enter.
+	if (hidden && prepainted) setPrepainted(false)
 
 	if (hidden) return null
 

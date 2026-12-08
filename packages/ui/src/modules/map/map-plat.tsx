@@ -1807,14 +1807,12 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			>
 				<MapPlatContext value={plat}>
 					<MapZoomLayer>
-						{/* Inside the zoom, above the marks layer. Inside, because a meridian
-					    is a position on the globe like every other. It draws in frame
-					    units, so it must travel and scale with the geography it rules
-					    rather than hang over a map moving under it. Its hairlines convert
-					    their width through the same zoom scale every other mark here
-					    does. Above the marks layer rather than within it, because chrome
-					    is frame and not data: it never animates on, and it joins no
-					    motion group. */}
+						{/* Inside the zoom, under the regions and the marks. Inside, because a
+					    meridian is a position on the globe like every other. It draws in
+					    frame units, so it must travel and scale with the geography it
+					    rules rather than hang over a map moving under it. Its hairlines
+					    convert their width through the same zoom scale every other mark
+					    here does. Chrome is frame and not data: it never animates on. */}
 						<MapChrome paths={shape.chrome} sphere={sphere} />
 
 						<MapRegions

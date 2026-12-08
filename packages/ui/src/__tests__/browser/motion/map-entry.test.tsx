@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { MapGeofence, MapMarker, MapPlat, MapPoints, MapRoute } from '../../../modules/map'
-import { frames, getSlot, present, renderUI, waitFor } from '../../helpers'
+import { act, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { hydrateServerRender } from '../../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
 import { budget } from '../helpers/wall-clock'
@@ -178,5 +179,41 @@ describe('map entry window (real browser)', () => {
 		expect(container.querySelector('[data-entry]')).toBeNull()
 
 		expect(entries(container, 'scale')).toEqual([])
+	})
+
+	it('pops the dots of a set that the server painted empty, when they fill', async () => {
+		const plat = (points: typeof POINTS) => (
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} animate>
+				<MapPoints label="Stops" color="blue" points={points} />
+			</MapPlat>
+		)
+
+		const { container, root } = hydrateServerRender(plat([]))
+
+		await frames()
+
+		act(() => root.render(plat(POINTS)))
+
+		await waitFor(() => expect(entries(container, 'scale')).toHaveLength(POINTS.length))
+	})
+
+	it('pops the dots of a set that the server painted, when a legend toggle shows them again', async () => {
+		const plat = (hidden: ReadonlySet<string>): ReactNode => (
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} animate hiddenItems={hidden}>
+				<MapPoints id="stops" label="Stops" color="blue" points={POINTS} />
+			</MapPlat>
+		)
+
+		const { container, root } = hydrateServerRender(plat(new Set()))
+
+		await frames()
+
+		act(() => root.render(plat(new Set(['stops']))))
+
+		expect(container.querySelector('[data-slot="map-points-dot"]')).toBeNull()
+
+		act(() => root.render(plat(new Set())))
+
+		await waitFor(() => expect(entries(container, 'scale')).toHaveLength(POINTS.length))
 	})
 })

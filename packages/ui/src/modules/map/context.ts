@@ -253,7 +253,7 @@ export type MapPlatContextValue = {
 	moves: MapStopMoves
 	/** The picked marks, by the plat's own prop name; each named mark haloes the stops they resolve to. */
 	selectedOverlays: readonly MapOverlaySelection[]
-	/** Whether the plat animates; overlays pick their motion renderers off it. */
+	/** Whether the plat animates; each overlay enters its marks when it does. */
 	animate: boolean
 	/** Whether the pointed mark and the legend emphasis recede the other marks (`MapPlatProps.recede`). */
 	recede: boolean
