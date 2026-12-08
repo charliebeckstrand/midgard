@@ -105,8 +105,8 @@ Import these from `utilities/layer-stack`.
 
 | Export | Summary |
 |---|---|
-| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer. An outside press goes to the highest layer that it is outside of. |
-| `isTopLayer` | Whether a layer is the top layer of the stack. |
+| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer. A press goes down the stack until one layer takes it; its TSDoc gives the rules. |
+| `isPressTarget` | Whether a layer takes a press. A modal overlay asks it for a press on its backdrop. |
 | `takeLayerOrder` | Gives the next open order for `registerLayer`. Call it in the render that opens a layer. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 

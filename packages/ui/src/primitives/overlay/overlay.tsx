@@ -221,7 +221,9 @@ export function Overlay({
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
-	const isTop = useOverlayLayer(open, modal, dismissOnBackdrop, getNode, () => onOpenChange(false))
+	const isPressTarget = useOverlayLayer(open, modal, dismissOnBackdrop, getNode, () =>
+		onOpenChange(false),
+	)
 
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
@@ -378,11 +380,11 @@ export function Overlay({
 					// panel stops its own clicks. The backdrop stops its clicks too. If it
 					// did not, the press that dismisses a menu sheet would also click the
 					// grid row that holds the menu.
-					// A press on the backdrop is a press outside the overlay. It closes
-					// only the top layer, as each outside press does, so a press outside
-					// a menu in the overlay closes the menu and not the overlay.
-					onPointerDown={() => {
-						pressedRef.current = isTop()
+					// A press on the backdrop closes the overlay only when the layer stack
+					// gives the press to it. A press outside a menu in the overlay goes
+					// to the menu, so it closes the menu and not the overlay.
+					onPointerDown={(event) => {
+						pressedRef.current = isPressTarget(event.nativeEvent)
 					}}
 					onPointerCancel={() => {
 						pressedRef.current = false
@@ -401,11 +403,11 @@ export function Overlay({
 
 						pressedRef.current = false
 
-						// A click closes only for a press that started on the backdrop while
-						// the overlay was the top layer. On
-						// iOS, the tap that opens an overlay on its lift still sends its click
-						// after the overlay is up, and that click lands on the backdrop. A
-						// click from a script has no press (`detail` 0), so it closes.
+						// A click closes only for a press that started on the backdrop and
+						// went to the overlay. On iOS, the tap that opens an overlay on its
+						// lift still sends its click after the overlay is up, and that click
+						// lands on the backdrop. A click from a script has no press
+						// (`detail` 0), so it closes.
 						if (dismissOnBackdrop && (pressed || event.detail === 0)) onOpenChange(false)
 					}}
 					aria-hidden="true"

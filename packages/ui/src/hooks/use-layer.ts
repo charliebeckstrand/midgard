@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Layer } from '../utilities/layer-stack'
-import { isTopLayer, registerLayer, takeLayerOrder } from '../utilities/layer-stack'
+import { isPressTarget, registerLayer, takeLayerOrder } from '../utilities/layer-stack'
 import { useStableEvent } from './use-stable-event'
 
 /**
@@ -30,6 +30,13 @@ export type LayerOptions = {
 	 * for a surface that an outside press does not close.
 	 */
 	onOutsidePress?: (event: PointerEvent) => void
+	/**
+	 * A modal surface takes each press in `element`, backdrop included, so the
+	 * layers below do not get it. It closes on a press on its backdrop, which
+	 * asks the returned query. Give it no `onOutsidePress`.
+	 * @defaultValue false
+	 */
+	modal?: boolean
 }
 
 /**
@@ -49,8 +56,8 @@ export type LayerOptions = {
  * child that open in the same commit therefore stack parent below child, as
  * they render, although the child's effect registers first.
  *
- * @returns Whether the layer is the top layer of the stack now. Call it in an
- * event handler, not in render.
+ * @returns Whether a `pointerdown` goes to this layer, as the stack routes it.
+ * Call it in an event handler, not in render.
  * @internal
  */
 export function useLayer({
@@ -61,7 +68,8 @@ export function useLayer({
 	element,
 	reference,
 	onOutsidePress,
-}: LayerOptions): () => boolean {
+	modal = false,
+}: LayerOptions): (event: PointerEvent) => boolean {
 	const dismiss = useEffectEvent(onEscape)
 
 	const readElement = useEffectEvent(() => element?.() ?? null)
@@ -91,6 +99,7 @@ export function useLayer({
 			element: () => readElement(),
 			reference: () => readReference(),
 			onOutsidePress: outside ? (event) => pressOutside(event) : undefined,
+			modal,
 		}
 
 		layerRef.current = layer
@@ -102,7 +111,9 @@ export function useLayer({
 
 			unregister()
 		}
-	}, [open, enabled, transient, order, outside])
+	}, [open, enabled, transient, order, outside, modal])
 
-	return useStableEvent(() => layerRef.current !== null && isTopLayer(layerRef.current))
+	return useStableEvent(
+		(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
+	)
 }

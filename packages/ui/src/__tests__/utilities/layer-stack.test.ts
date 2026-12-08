@@ -1,5 +1,10 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { claimEscape, isTopLayer, registerLayer, takeLayerOrder } from '../../utilities/layer-stack'
+import {
+	claimEscape,
+	isPressTarget,
+	registerLayer,
+	takeLayerOrder,
+} from '../../utilities/layer-stack'
 import { attach } from '../helpers'
 import { scrollbarPress } from '../helpers/scrollbar-press'
 
@@ -343,19 +348,59 @@ describe('outside press', () => {
 		expect(presses).toEqual([])
 	})
 
-	it('reports the top layer, which a transient layer never is', () => {
-		const layer = {}
+	it('stops each press in a modal layer, and lets a press outside it go on', () => {
+		surface('sheet')
 
-		const unregister = registerLayer(layer)
+		const modalElement = attach(document.createElement('div'))
+
+		const modal = {
+			modal: true,
+			element: () => modalElement,
+			onOutsidePress: () => presses.push('modal'),
+		}
+
+		const unregister = registerLayer(modal)
 
 		onTestFinished(unregister)
 
-		surface('tooltip', { transient: true })
+		const press = new PointerEvent('pointerdown', { bubbles: true })
 
-		expect(isTopLayer(layer)).toBe(true)
+		modalElement.dispatchEvent(press)
+
+		expect(isPressTarget(modal, press)).toBe(true)
+
+		pointerDown()
+
+		expect(presses).toEqual(['sheet'])
+	})
+
+	it('gives a press to a modal layer past a layer that does not close on it, and not past one that does', () => {
+		const modalElement = attach(document.createElement('div'))
+
+		const modal = { modal: true, element: () => modalElement }
+
+		const unregister = registerLayer(modal)
+
+		onTestFinished(unregister)
+
+		const unregisterSheet = registerLayer({ element: () => attach(document.createElement('div')) })
+
+		onTestFinished(unregisterSheet)
+
+		const first = new PointerEvent('pointerdown', { bubbles: true })
+
+		modalElement.dispatchEvent(first)
+
+		expect(isPressTarget(modal, first)).toBe(true)
 
 		surface('menu')
 
-		expect(isTopLayer(layer)).toBe(false)
+		const second = new PointerEvent('pointerdown', { bubbles: true })
+
+		modalElement.dispatchEvent(second)
+
+		expect(isPressTarget(modal, second)).toBe(false)
+
+		expect(presses).toEqual(['menu'])
 	})
 })

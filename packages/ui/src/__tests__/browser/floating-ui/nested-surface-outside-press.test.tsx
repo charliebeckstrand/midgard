@@ -103,4 +103,98 @@ describe('outside press over nested surfaces (real browser)', () => {
 
 		await waitFor(() => expect(screen.queryByTestId('overlay-body')).toBeNull())
 	})
+
+	it('closes only a dialog on its backdrop, and not a non-modal sheet under it', async () => {
+		renderUI(<DialogOverSheet />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open sheet' }))
+
+		await screen.findByTestId('sheet-body')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open dialog' }))
+
+		await screen.findByTestId('dialog-body')
+
+		pressAndClick(getSlot(document.body, 'overlay-backdrop'))
+
+		await waitFor(() => expect(screen.queryByTestId('dialog-body')).toBeNull())
+
+		expect(screen.getByTestId('sheet-body')).toBeInTheDocument()
+	})
+
+	it('closes a dialog on its backdrop past a sheet in it that an outside press does not close', async () => {
+		renderUI(<SheetInDialog />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Open dialog' }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Open sheet' }))
+
+		await screen.findByTestId('sheet-body')
+
+		pressAndClick(getSlot(document.body, 'overlay-backdrop'))
+
+		await waitFor(() => expect(screen.queryByTestId('dialog-body')).toBeNull())
+	})
 })
+
+/** A modal Dialog and a non-modal Sheet that both open from the page. */
+function DialogOverSheet() {
+	const [sheetOpen, setSheetOpen] = useState(false)
+
+	const [dialogOpen, setDialogOpen] = useState(false)
+
+	return (
+		<>
+			<button type="button" onClick={() => setSheetOpen(true)}>
+				Open sheet
+			</button>
+			<button type="button" onClick={() => setDialogOpen(true)}>
+				Open dialog
+			</button>
+			<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+				<SheetPanel side="start" modal={false} footer={null} aria-label="Navigation">
+					<p data-testid="sheet-body">Sheet</p>
+				</SheetPanel>
+			</Sheet>
+			<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+				<DialogPanel aria-label="Report">
+					<p data-testid="dialog-body">Dialog</p>
+				</DialogPanel>
+			</Dialog>
+		</>
+	)
+}
+
+/** A non-modal Sheet that an outside press does not close, which opens from inside a modal Dialog. */
+function SheetInDialog() {
+	const [dialogOpen, setDialogOpen] = useState(false)
+
+	const [sheetOpen, setSheetOpen] = useState(false)
+
+	return (
+		<>
+			<button type="button" onClick={() => setDialogOpen(true)}>
+				Open dialog
+			</button>
+			<Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+				<DialogPanel aria-label="Report">
+					<p data-testid="dialog-body">Dialog</p>
+					<button type="button" onClick={() => setSheetOpen(true)}>
+						Open sheet
+					</button>
+					<Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+						<SheetPanel
+							side="start"
+							modal={false}
+							dismissOnBackdrop={false}
+							footer={null}
+							aria-label="Navigation"
+						>
+							<p data-testid="sheet-body">Sheet</p>
+						</SheetPanel>
+					</Sheet>
+				</DialogPanel>
+			</Dialog>
+		</>
+	)
+}

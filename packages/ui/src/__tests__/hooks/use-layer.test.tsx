@@ -169,21 +169,41 @@ describe('useLayer outside press', () => {
 		expect(sheet).toHaveBeenCalledOnce()
 	})
 
-	it('reports whether the surface is the top layer', () => {
-		const { result: below } = renderHook(() => useLayer({ open: true, onEscape: () => {} }))
+	it('reports whether a press goes to the surface', () => {
+		const element = attach(document.createElement('div'))
 
-		expect(below.current()).toBe(true)
-
-		const { result: above, unmount } = renderHook(() =>
-			useLayer({ open: true, onEscape: () => {} }),
+		const { result: below } = renderHook(() =>
+			useLayer({ open: true, onEscape: () => {}, element: () => element, modal: true }),
 		)
 
-		expect(below.current()).toBe(false)
+		// A press in the element of the modal surface.
+		const press = () => {
+			const event = new PointerEvent('pointerdown', { bubbles: true })
 
-		expect(above.current()).toBe(true)
+			act(() => {
+				element.dispatchEvent(event)
+			})
+
+			return event
+		}
+
+		expect(below.current(press())).toBe(true)
+
+		const { result: above, unmount } = renderHook(() =>
+			useLayer({
+				open: true,
+				onEscape: () => {},
+				element: () => attach(document.createElement('div')),
+				onOutsidePress: () => {},
+			}),
+		)
+
+		expect(below.current(press())).toBe(false)
+
+		expect(above.current(press())).toBe(true)
 
 		unmount()
 
-		expect(below.current()).toBe(true)
+		expect(below.current(press())).toBe(true)
 	})
 })

@@ -33,6 +33,12 @@ export type Layer = {
 	reference?: () => Element | null
 	/** Runs on a press outside the boundary that the layers above let go (see {@link registerLayer}). */
 	onOutsidePress?: (event: PointerEvent) => void
+	/**
+	 * A modal layer covers the page under its element, backdrop included. It
+	 * takes each press in its element, and the layers below do not get the
+	 * press. It closes on a press on its backdrop, not through `onOutsidePress`.
+	 */
+	modal?: boolean
 }
 
 type LayerEntry = { layer: Layer; order: number | undefined }
@@ -61,14 +67,18 @@ export function takeLayerOrder(): number {
  * Puts `layer` on the stack. Returns the call that removes it. A second call of
  * the removal does nothing.
  *
- * A `pointerdown` goes down the stack from the top layer. The first layer that
- * the press is outside of, and that has an `onOutsidePress`, gets the press,
- * and the layers below it do not. So a press outside a menu in a dialog closes
- * the menu only, as Escape does. A layer that holds the press lets it go on, so
- * a press in a popover beside a non-modal sheet still closes the sheet. A layer
- * with no `onOutsidePress` or no element also lets it go on. Each transient
- * layer that the press is outside of gets it too. The test of a boundary is
- * `isOutsidePress`.
+ * A `pointerdown` goes down the stack from the top layer, and one layer takes
+ * it ({@link isPressTarget}). The layers below that layer do not get it:
+ *
+ * - A layer with an `onOutsidePress` takes a press outside its element. So a
+ *   press outside a menu in a dialog closes the menu only, as Escape does.
+ * - A layer that holds the press lets it go on. So a press in a popover beside
+ *   a non-modal sheet still closes the sheet.
+ * - A layer with no `onOutsidePress`, or with no element, lets the press go on.
+ * - A modal layer takes each press in its element, backdrop included.
+ *
+ * Each transient layer that the press is outside of gets the press too. The
+ * test of a boundary is `isOutsidePress`.
  *
  * @param order - The open order from {@link takeLayerOrder}. The layer goes
  * below each layer with a higher order. With no order, the layer goes on top,
@@ -120,15 +130,6 @@ function subscribe(): () => void {
 	}
 }
 
-/**
- * Whether `layer` is the top layer of the stack.
- *
- * @internal
- */
-export function isTopLayer(layer: Layer): boolean {
-	return topLayer() === layer
-}
-
 /** The top layer: the highest layer that is not transient. */
 function topLayer(): Layer | undefined {
 	return entries.findLast((entry) => !entry.layer.transient)?.layer
@@ -164,17 +165,30 @@ function pressesOutside(layer: Layer, event: PointerEvent): boolean {
 	return element != null && isOutsidePress(event, element, layer.reference?.() ?? null)
 }
 
-/** The layer that is not transient and that an outside press reaches first, from the top down. */
-function pressedLayer(event: PointerEvent): Layer | undefined {
-	for (let at = entries.length - 1; at >= 0; at -= 1) {
-		const layer = entries[at]?.layer
+/** Whether `layer` takes `event` and stops it, as {@link registerLayer} gives the rules. */
+function takesPress(layer: Layer, event: PointerEvent): boolean {
+	if (layer.modal) {
+		const element = layer.element?.()
 
-		if (!layer || layer.transient || !layer.onOutsidePress) continue
-
-		if (pressesOutside(layer, event)) return layer
+		return element != null && !isOutsidePress(event, element)
 	}
 
-	return undefined
+	return layer.onOutsidePress !== undefined && pressesOutside(layer, event)
+}
+
+/** The layer that takes `event`, from the top of the stack down. A transient layer takes none. */
+function pressedLayer(event: PointerEvent): Layer | undefined {
+	return entries.findLast(({ layer }) => !layer.transient && takesPress(layer, event))?.layer
+}
+
+/**
+ * Whether `layer` takes the press `event` (see {@link registerLayer}). A modal
+ * overlay asks it for a press on its backdrop.
+ *
+ * @internal
+ */
+export function isPressTarget(layer: Layer, event: PointerEvent): boolean {
+	return pressedLayer(event) === layer
 }
 
 /**
@@ -182,8 +196,10 @@ function pressedLayer(event: PointerEvent): Layer | undefined {
  * transient layer that it is outside of (see {@link registerLayer}).
  */
 function onPointerDown(event: PointerEvent): void {
+	const target = pressedLayer(event)
+
 	const layers = [
-		pressedLayer(event),
+		target?.modal ? undefined : target,
 		...entries
 			.map((entry) => entry.layer)
 			.filter((layer) => layer.transient && pressesOutside(layer, event)),
@@ -234,7 +250,7 @@ export function claimEscape(listener?: EscapeClaimListener): () => void {
 	const { view, onEscape } = listener
 
 	const onCapture = (event: KeyboardEvent) => {
-		if (event.key !== 'Escape' || !isTopLayer(layer)) return
+		if (event.key !== 'Escape' || topLayer() !== layer) return
 
 		event.preventDefault()
 
