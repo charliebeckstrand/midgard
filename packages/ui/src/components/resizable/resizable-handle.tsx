@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps } from 'react'
+import { type ComponentProps, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -11,6 +11,7 @@ import { Splitter } from '../../primitives/splitter/splitter'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { k } from '../../recipes/kata/resizable'
 import { useResizable, useResizableIndex } from './context'
+import type { ResizableDrag } from './types'
 import { pairRange } from './use-resizable-panel'
 
 const messages = defineMessages({
@@ -79,7 +80,7 @@ export function ResizableHandle({
 }: ResizableHandleProps) {
 	const intl = useIntl()
 
-	const { orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId } =
+	const { orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId } =
 		useResizable()
 	const { handleIndex = 0 } = useResizableIndex()
 
@@ -93,6 +94,9 @@ export function ResizableHandle({
 
 	const isDragging = dragging === handleIndex
 
+	// The steps of the drag of this handle, from its start to its end.
+	const drag = useRef<ResizableDrag | null>(null)
+
 	// A mouse drags from its press, and a finger or a pen from its first move along
 	// the axis of the group. A tap moves nothing. A cancel, such as Escape, puts
 	// back the sizes of the start.
@@ -101,10 +105,18 @@ export function ResizableHandle({
 		disabled: false,
 		cursor: isHorizontal ? 'col-resize' : 'row-resize',
 		coalesce: true,
-		onStart: (point, start) => drag.start(handleIndex, point, start),
-		onMove: drag.move,
-		onCancel: () => drag.cancel(handleIndex),
-		onEnd: () => drag.end(handleIndex),
+		onStart: (point, start) => {
+			drag.current = startDrag(handleIndex, point, start)
+
+			return drag.current !== null
+		},
+		onMove: (point) => drag.current?.move(point),
+		onCancel: () => drag.current?.cancel(),
+		onEnd: () => {
+			drag.current?.end()
+
+			drag.current = null
+		},
 	})
 
 	// A finger that drags the handle holds the page still.

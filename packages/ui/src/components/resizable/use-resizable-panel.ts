@@ -1,6 +1,6 @@
 'use client'
 
-import { type RefObject, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
@@ -8,7 +8,7 @@ import type { TouchAxisStart } from '../../primitives/touch/use-touch-axis'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
-import type { PanelConfig } from './types'
+import type { PanelConfig, ResizableDrag } from './types'
 
 type DragState = {
 	handleIndex: number
@@ -253,11 +253,12 @@ type PanelResize = {
 
 /**
  * Resize engine for {@link ResizableGroup}: normalized panel sizes, the active
- * drag index, the `drag` steps of a handle, and the keyboard `resize`/`reset`
- * actions. Sizes are percentages summing to 100. A drag redistributes adjacent
- * panels within their min/max via `clampPair`. The handle owns the press
- * (`useTouchAxis`), and the group owns the math: `drag.start`, `drag.move`,
- * `drag.end`, and `drag.cancel`, which puts back the sizes of the start.
+ * drag index, `startDrag` for the press of a handle, and the keyboard
+ * `resize`/`reset` actions. Sizes are percentages summing to 100. A drag
+ * redistributes adjacent panels within their min/max via `clampPair`. The
+ * handle owns the press (`useTouchAxis`), and the group owns the math: the
+ * steps that `startDrag` returns move, end, or cancel the drag, and a cancel
+ * puts back the sizes of the start.
  *
  * @internal
  */
@@ -367,47 +368,12 @@ export function useResizablePanel({
 	// time, so a palm that lands on a second handle mid-drag starts nothing.
 	const dragRef = useRef<DragState | null>(null)
 
-	/**
-	 * Starts the drag of the handle `handleIndex` at `point`. It refuses a tap,
-	 * a drag while another one runs, and a drag in a group with no room.
-	 */
-	const start = useStableEvent((handleIndex: number, point: AxisPoint, kind: TouchAxisStart) => {
-		const group = groupRef.current
-
-		if (group === null || dragRef.current !== null) return false
-
-		// Each press of the handle that runs, a tap too, starts with no travel.
-		draggedRef.current = false
-
-		const availableSize = kind === 'tap' ? 0 : measureDragRoom(group, orientation)
-
-		if (availableSize <= 0) return false
-
-		dragRef.current = {
-			handleIndex,
-			startPos: orientation === 'horizontal' ? point.x : point.y,
-			startSizes: [...committed.current],
-			panelSet,
-			availableSize,
-			rtl: isRtl(group),
-			orientation,
-		}
-
-		setDragging(handleIndex)
-
-		reportResizeStart(handleIndex)
-
-		return true
-	})
-
 	// The press of the handle gives at most one move in each frame. Each move would
 	// otherwise commit state and report the sizes, a layout for each event.
-	const move = useStableEvent((point: AxisPoint) => {
-		const drag = dragRef.current
-
+	const moveDrag = useStableEvent((drag: DragState, point: AxisPoint) => {
 		// A coordinate on a new axis does not agree with a start and a length on the
 		// old one, so the drag keeps its last sizes until its release.
-		if (drag === null || drag.orientation !== orientation) return
+		if (dragRef.current !== drag || drag.orientation !== orientation) return
 
 		const pos = drag.orientation === 'horizontal' ? point.x : point.y
 
@@ -416,12 +382,8 @@ export function useResizablePanel({
 		commit(clampPair(dragSizes(drag, pos), drag.handleIndex, panelConfigs))
 	})
 
-	// The end and the cancel of a press on another handle, such as a palm that the
-	// group refused, do not end the drag that runs.
-	const end = useStableEvent((handleIndex: number) => {
-		const drag = dragRef.current
-
-		if (drag?.handleIndex !== handleIndex) return
+	const endDrag = useStableEvent((drag: DragState) => {
+		if (dragRef.current !== drag) return
 
 		dragRef.current = null
 
@@ -432,13 +394,52 @@ export function useResizablePanel({
 
 	// A cancel puts back the sizes of the start. A new panel set has its own sizes,
 	// so the sizes of the old set do not come back.
-	const cancel = useStableEvent((handleIndex: number) => {
-		const drag = dragRef.current
-
-		if (drag?.handleIndex === handleIndex && drag.panelSet === panelSet) commit(drag.startSizes)
+	const cancelDrag = useStableEvent((drag: DragState) => {
+		if (dragRef.current === drag && drag.panelSet === panelSet) commit(drag.startSizes)
 	})
 
-	const drag = useMemo(() => ({ start, move, end, cancel }), [start, move, end, cancel])
+	/**
+	 * Starts the drag of the handle `handleIndex` at `point`, and returns its
+	 * steps. It refuses a tap, a drag while another one runs, and a drag in a
+	 * group with no room. Each drag holds its own steps, so the end of a refused
+	 * press, or of a handle that moved in the group, does not end another drag.
+	 */
+	const startDrag = useStableEvent(
+		(handleIndex: number, point: AxisPoint, kind: TouchAxisStart): ResizableDrag | null => {
+			const group = groupRef.current
 
-	return { sizes, dragging, drag, resize, reset }
+			if (group === null || dragRef.current !== null) return null
+
+			// Each press of the handle that runs, a tap too, starts with no travel.
+			draggedRef.current = false
+
+			const availableSize = kind === 'tap' ? 0 : measureDragRoom(group, orientation)
+
+			if (availableSize <= 0) return null
+
+			const drag: DragState = {
+				handleIndex,
+				startPos: orientation === 'horizontal' ? point.x : point.y,
+				startSizes: [...committed.current],
+				panelSet,
+				availableSize,
+				rtl: isRtl(group),
+				orientation,
+			}
+
+			dragRef.current = drag
+
+			setDragging(handleIndex)
+
+			reportResizeStart(handleIndex)
+
+			return {
+				move: (next) => moveDrag(drag, next),
+				end: () => endDrag(drag),
+				cancel: () => cancelDrag(drag),
+			}
+		},
+	)
+
+	return { sizes, dragging, startDrag, resize, reset }
 }

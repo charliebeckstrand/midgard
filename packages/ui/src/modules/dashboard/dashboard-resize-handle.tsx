@@ -16,6 +16,7 @@ import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardCell } from './engine/dashboard-layout'
 import type { DashboardResizeEdge, DashboardResizeRange } from './engine/dashboard-resize'
+import type { DashboardResize } from './use-dashboard-resize'
 
 /** Props for {@link DashboardResizeHandle}. @internal */
 export type DashboardResizeHandleProps = {
@@ -81,7 +82,7 @@ export function DashboardResizeHandle({
 }: DashboardResizeHandleProps) {
 	const intl = useIntl()
 
-	const { resize, resizeTo } = useDashboardActions()
+	const { startResize, resizeTo } = useDashboardActions()
 
 	// The board refuses a resize while a lock holds. The handle says so, and it
 	// stays in the tab order, as a locked button does.
@@ -103,6 +104,9 @@ export function DashboardResizeHandle({
 
 	const rtl = useIsRtl()
 
+	// The steps of the resize of this splitter, from its start to its end.
+	const resize = useRef<DashboardResize | null>(null)
+
 	// A mouse and a press on the corner resize from the press. A finger or a pen on
 	// an edge resizes from its first move along the axis of the edge, and a tap
 	// resizes nothing. Escape, a lock, and an unmount end the resize as canceled.
@@ -110,10 +114,18 @@ export function DashboardResizeHandle({
 		orientation: dragAxis[edge],
 		disabled: locked,
 		cursor: edgeCursor(edge, rtl),
-		onStart: (point, start) => start !== 'tap' && resize.start(id, edge, point),
-		onMove: resize.move,
-		onCancel: () => resize.cancel(id, edge),
-		onEnd: () => resize.end(id, edge),
+		onStart: (point, start) => {
+			resize.current = start === 'tap' ? null : startResize(id, edge, point)
+
+			return resize.current !== null
+		},
+		onMove: (point) => resize.current?.move(point),
+		onCancel: () => resize.current?.cancel(),
+		onEnd: () => {
+			resize.current?.end()
+
+			resize.current = null
+		},
 	})
 
 	// A finger that drags the edge holds the page still.

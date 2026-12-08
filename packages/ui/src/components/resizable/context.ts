@@ -4,23 +4,15 @@ import { createContext } from '../../core/create-context'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import type { TouchAxisStart } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'
-import type { PanelConfig } from './types'
+import type { PanelConfig, ResizableDrag } from './types'
 
 type ResizableContextType = {
 	orientation: Orientation
 	dragging: number | null
 	sizes: number[]
 	panelConfigs: PanelConfig[]
-	/** The steps of a handle drag. The press of the handle calls them. */
-	drag: {
-		/** Starts the drag of a handle at a point. Returns `false` for a tap, while another drag runs, or with no room to drag. */
-		start: (handleIndex: number, point: AxisPoint, kind: TouchAxisStart) => boolean
-		move: (point: AxisPoint) => void
-		/** Ends the drag of a handle. A handle with no drag ends nothing. */
-		end: (handleIndex: number) => void
-		/** Puts back the sizes of the start of the drag of a handle. */
-		cancel: (handleIndex: number) => void
-	}
+	/** Starts the drag of a handle at a point, and returns its steps, or `null` for a refused press. */
+	startDrag: (handleIndex: number, point: AxisPoint, kind: TouchAxisStart) => ResizableDrag | null
 	resize: (handleIndex: number, delta: number) => void
 	/** Moves a handle back to where the default sizes of its two panels put it. */
 	reset: (handleIndex: number) => void

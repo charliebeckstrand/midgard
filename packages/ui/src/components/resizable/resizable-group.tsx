@@ -53,8 +53,8 @@ export type ResizableGroupProps = ComponentProps<'div'> & {
 	onResizeStart?: (handleIndex: number) => void
 	/**
 	 * Fires when a pointer drag-resize ends, with the index of the handle: the pointer lifted,
-	 * the gesture was canceled, or the `orientation` of the group changed (the next move
-	 * then ends the drag). The press, the move, or the lift of a different pointer does
+	 * or the gesture was canceled. A change of the `orientation` of the group keeps the last
+	 * sizes until the end. The press, the move, or the lift of a different pointer does
 	 * not start a drag or end this one. Exactly one end follows each start.
 	 *
 	 * The settled sizes have already flowed through `onSizesChange`; this only marks the
@@ -107,7 +107,7 @@ export function ResizableGroup({
 		[children],
 	)
 
-	const { sizes, dragging, drag, resize, reset } = useResizablePanel({
+	const { sizes, dragging, startDrag, resize, reset } = useResizablePanel({
 		groupRef,
 		orientation,
 		panelConfigs,
@@ -149,8 +149,8 @@ export function ResizableGroup({
 	}, [children])
 
 	const contextValue = useMemo(
-		() => ({ orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId }),
-		[orientation, dragging, sizes, panelConfigs, drag, resize, reset, panelId],
+		() => ({ orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId }),
+		[orientation, dragging, sizes, panelConfigs, startDrag, resize, reset, panelId],
 	)
 
 	return (

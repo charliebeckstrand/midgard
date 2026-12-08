@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { createRef, type RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { PanelConfig } from '../../components/resizable/types'
+import type { PanelConfig, ResizableDrag } from '../../components/resizable/types'
 import { useResizablePanel } from '../../components/resizable/use-resizable-panel'
 
 function makeGroup(
@@ -295,19 +295,34 @@ describe('useResizablePanel', () => {
 	})
 
 	describe('drag', () => {
-		/** Starts a drag of handle 0 at `x`, `y`, and returns whether the group took it. */
-		function start(result: { current: ReturnType<typeof useResizablePanel> }, x = 500, y = 0) {
-			let taken = false
+		type Panel = { current: ReturnType<typeof useResizablePanel> }
+
+		/** Starts a press of a handle at `x`, `y`, and returns the steps of its drag, or `null`. */
+		function start(
+			result: Panel,
+			x = 500,
+			y = 0,
+			kind: 'press' | 'tap' = 'press',
+			handleIndex = 0,
+		) {
+			let drag: ResizableDrag | null = null
 
 			act(() => {
-				taken = result.current.drag.start(0, { x, y }, 'press')
+				drag = result.current.startDrag(handleIndex, { x, y }, kind)
 			})
 
-			return taken
+			return drag as ResizableDrag | null
 		}
 
-		function move(result: { current: ReturnType<typeof useResizablePanel> }, x: number, y = 0) {
-			act(() => result.current.drag.move({ x, y }))
+		/** Runs a step of a drag that started, in `act`. */
+		function step(drag: ResizableDrag | null, run: (drag: ResizableDrag) => void) {
+			if (drag === null) throw new Error('The drag did not start.')
+
+			act(() => run(drag))
+		}
+
+		function move(drag: ResizableDrag | null, x: number, y = 0) {
+			step(drag, (live) => live.move({ x, y }))
 		}
 
 		it('exposes dragging=null initially', () => {
@@ -325,7 +340,7 @@ describe('useResizablePanel', () => {
 		])('refuses a drag %s', (_name, groupRef) => {
 			const { result } = renderPanel({ groupRef: groupRef() })
 
-			expect(start(result)).toBe(false)
+			expect(start(result)).toBeNull()
 
 			expect(result.current.dragging).toBeNull()
 		})
@@ -333,11 +348,11 @@ describe('useResizablePanel', () => {
 		it('sets dragging=handleIndex at the start and clears it at the end', () => {
 			const { result } = renderPanel({ groupRef: wideGroup() })
 
-			expect(start(result)).toBe(true)
+			const drag = start(result)
 
 			expect(result.current.dragging).toBe(0)
 
-			act(() => result.current.drag.end(0))
+			step(drag, (live) => live.end())
 
 			expect(result.current.dragging).toBeNull()
 		})
@@ -347,9 +362,7 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange })
 
-			start(result)
-
-			move(result, 600)
+			move(start(result), 600)
 
 			// 100px delta / 1000px available = 10% shift.
 			expect(result.current.sizes).toEqual([60, 40])
@@ -363,9 +376,7 @@ describe('useResizablePanel', () => {
 				orientation: 'vertical',
 			})
 
-			start(result, 0, 500)
-
-			act(() => result.current.drag.move({ x: 900, y: 700 }))
+			move(start(result, 0, 500), 900, 700)
 
 			expect(result.current.sizes).toEqual([70, 30])
 		})
@@ -375,9 +386,7 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: makeRef(group), orientation: 'vertical' })
 
-			start(result, 0, 500)
-
-			act(() => result.current.drag.move({ x: 0, y: 580 }))
+			move(start(result, 0, 500), 0, 580)
 
 			// 80px delta / (1000px - 200px of handle) = 10% shift.
 			expect(result.current.sizes).toEqual([60, 40])
@@ -392,9 +401,7 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: makeRef(group) })
 
-			start(result)
-
-			move(result, 600)
+			move(start(result), 600)
 
 			expect(result.current.sizes).toEqual([40, 60])
 
@@ -413,10 +420,10 @@ describe('useResizablePanel', () => {
 				onSizesChange,
 			})
 
-			start(result)
+			const drag = start(result)
 
 			// Past the maxSize of the first panel, each move clamps to the same pair.
-			for (const x of [700, 800, 900]) move(result, x)
+			for (const x of [700, 800, 900]) move(drag, x)
 
 			expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([60, 40])
 		})
@@ -426,14 +433,14 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange })
 
-			start(result)
+			const drag = start(result)
 
-			move(result, 700)
+			move(drag, 700)
 
-			act(() => {
-				result.current.drag.cancel(0)
+			step(drag, (live) => {
+				live.cancel()
 
-				result.current.drag.end(0)
+				live.end()
 			})
 
 			expect(result.current.sizes).toEqual([50, 50])
@@ -448,9 +455,9 @@ describe('useResizablePanel', () => {
 				{ initialProps: { panelConfigs: equalPanels } },
 			)
 
-			start(result)
+			const drag = start(result)
 
-			move(result, 700)
+			move(drag, 700)
 
 			rerender({
 				panelConfigs: [
@@ -459,7 +466,7 @@ describe('useResizablePanel', () => {
 				],
 			})
 
-			act(() => result.current.drag.cancel(0))
+			step(drag, (live) => live.cancel())
 
 			expect(result.current.sizes).toEqual([25, 75])
 		})
@@ -471,13 +478,13 @@ describe('useResizablePanel', () => {
 				{ initialProps: { orientation: 'horizontal' as 'horizontal' | 'vertical' } },
 			)
 
-			start(result)
+			const drag = start(result)
 
-			move(result, 600)
+			move(drag, 600)
 
 			rerender({ orientation: 'vertical' })
 
-			move(result, 900, 900)
+			move(drag, 900, 900)
 
 			expect(result.current.sizes).toEqual([60, 40])
 		})
@@ -487,48 +494,56 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: wideGroup(), onResizeStart })
 
-			start(result)
+			const drag = start(result)
 
-			let taken = true
-
-			act(() => {
-				taken = result.current.drag.start(1, { x: 100, y: 0 }, 'press')
-			})
-
-			expect(taken).toBe(false)
+			expect(start(result, 100, 0, 'press', 1)).toBeNull()
 
 			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
 
-			// The refused press ends, and its end does not end the drag that runs.
-			act(() => {
-				result.current.drag.cancel(1)
-
-				result.current.drag.end(1)
-			})
-
 			expect(result.current.dragging).toBe(0)
 
-			move(result, 600)
+			move(drag, 600)
 
 			expect(result.current.sizes).toEqual([60, 40])
+		})
+
+		it('ends a drag through its own steps after a change of the panel set moves its handle', () => {
+			const onResizeEnd = vi.fn()
+
+			const { result, rerender } = renderHook(
+				({ panelConfigs }: { panelConfigs: PanelConfig[] }) =>
+					useResizablePanel({
+						groupRef: wideGroup(),
+						orientation: 'horizontal',
+						panelConfigs,
+						onResizeEnd,
+					}),
+				{ initialProps: { panelConfigs: panels(1, 1, 1) } },
+			)
+
+			const drag = start(result, 500, 0, 'press', 1)
+
+			rerender({ panelConfigs: panels(1, 1) })
+
+			step(drag, (live) => live.end())
+
+			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(1)
+
+			expect(result.current.dragging).toBeNull()
+
+			expect(start(result)).not.toBeNull()
 		})
 
 		it('resets on a double tap after a drag, because a tap has no travel', () => {
 			const { result } = renderPanel({ groupRef: wideGroup() })
 
-			start(result)
+			const drag = start(result)
 
-			move(result, 700)
+			move(drag, 700)
 
-			act(() => result.current.drag.end(0))
+			step(drag, (live) => live.end())
 
-			let taken = true
-
-			act(() => {
-				taken = result.current.drag.start(0, { x: 700, y: 0 }, 'tap')
-			})
-
-			expect(taken).toBe(false)
+			expect(start(result, 700, 0, 'tap')).toBeNull()
 
 			act(() => result.current.reset(0))
 
@@ -541,12 +556,12 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: wideGroup(), onResizeStart, onResizeEnd })
 
-			start(result)
+			const drag = start(result)
 
-			act(() => {
-				result.current.drag.end(0)
+			step(drag, (live) => {
+				live.end()
 
-				result.current.drag.end(0)
+				live.end()
 			})
 
 			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
@@ -570,15 +585,13 @@ describe('useResizablePanel', () => {
 		it('resets nothing on a double-click whose second press dragged', () => {
 			const { result } = renderPanel({ groupRef: wideGroup() })
 
-			start(result)
+			const drag = start(result)
 
-			move(result, 700)
+			move(drag, 700)
 
-			act(() => {
-				result.current.drag.end(0)
+			step(drag, (live) => live.end())
 
-				result.current.reset(0)
-			})
+			act(() => result.current.reset(0))
 
 			expect(result.current.sizes).toEqual([70, 30])
 		})

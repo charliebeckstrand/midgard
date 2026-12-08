@@ -505,7 +505,7 @@ export function Dashboard({
 		onDragEnd,
 	})
 
-	const { resize, resizeTo } = useDashboardResize({
+	const { startResize, resizeTo } = useDashboardResize({
 		store,
 		canvasRef,
 		commit,
@@ -543,7 +543,7 @@ export function Dashboard({
 
 	const actions = useMemo<DashboardActions>(
 		() => ({
-			resize,
+			startResize,
 			resizeTo: lockedSteps.resizeTo,
 			tileSteps,
 			stepTile: lockedSteps.stepTile,
@@ -552,7 +552,7 @@ export function Dashboard({
 			updateSelections: (update) => setSelectionValue((prev) => update(prev ?? [])),
 			reportError,
 		}),
-		[resize, lockedSteps, tileSteps, setFilterValue, setSelectionValue, reportError],
+		[startResize, lockedSteps, tileSteps, setFilterValue, setSelectionValue, reportError],
 	)
 
 	// The root reads flags only, so a preview never renders the root again.
