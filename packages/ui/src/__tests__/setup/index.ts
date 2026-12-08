@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
 import { loadListReorder } from '../../components/list/use-list-reorder'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
+import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreTestState } from '../helpers/restore-test-state'
@@ -62,6 +63,11 @@ beforeAll(() => tooltipBody.load())
 // then depend on the order of the cases. The load before each file gives each
 // case the state of a page that already loaded the parts.
 beforeAll(() => loadListReorder())
+
+// A `QueryBuilder` that reorders loads its pointer drag after it mounts, and its
+// tree mounts again when the drag arrives. The load before each file gives each
+// case the state of a page that already loaded the drag.
+beforeAll(() => loadQueryBuilderDnd())
 
 // Vitest keeps the doubles of `module-mocks.ts` in a registry for each file. It
 // clears the registry when a file ends, and the setup of the next file fills it

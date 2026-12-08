@@ -9,7 +9,7 @@ import { expectAnnouncement, fireEvent, renderUI, screen, waitFor } from '../hel
  * The keyboard reorder of the query builder: each child of a group lifts from
  * its grip, and each move commits through the tree's `move` action. Each AND/OR
  * keeps its position. Real focus, so this runs in the browser suite. The pointer
- * drag needs the real Motion, so it runs in `motion/query-builder-reorder.test.tsx`.
+ * drag is in `query-builder-drag.test.tsx`.
  */
 describe('QueryBuilder reorder (real browser)', () => {
 	const fields: QueryField[] = [{ name: 'name', label: 'Name', type: 'text' }]

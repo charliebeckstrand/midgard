@@ -422,7 +422,7 @@ describe('controls show their state under forced colors (real browser)', () => {
 			expect(getComputedStyle(node).outlineStyle).toBe('none')
 			present(bySlot(node, 'query-reorder-handle'), 'grip').focus()
 			await userEvent.keyboard(' ')
-			await expect.poll(() => node.hasAttribute('data-dragging')).toBe(true)
+			await expect.poll(() => node.hasAttribute('data-lifted')).toBe(true)
 			const style = getComputedStyle(node)
 			expect(style.outlineStyle).toBe('solid')
 

@@ -7,8 +7,10 @@
  *
  * An editable grid renders from a chunk of its own. Until the chunk is loaded,
  * the grid shows the read-only grid, and then it mounts again as an editable
- * grid. The setup loads the chunk before each file, so an editable bench
- * measures the grid of a page that already loaded it, as the test setup does.
+ * grid. A QueryBuilder that reorders also mounts again in the board of its
+ * pointer drag when that chunk arrives. The setup loads both chunks before each
+ * file, so a bench measures the component of a page that already loaded them,
+ * as the test setup does.
  *
  * Each file runs in a new tester frame, and each frame after the first loads
  * the module graph again. For each module of such a load, the renderer keeps
@@ -23,8 +25,9 @@
 import '../../__tests__/browser/setup/tailwind.css'
 import { afterAll } from 'vitest'
 import { loadGridEditing } from '../../modules/grid/grid-data'
+import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 
-await loadGridEditing()
+await Promise.all([loadGridEditing(), loadQueryBuilderDnd()])
 
 // The browser loads a font face only when text first needs it, and then it
 // swaps the font in. A bench that sizes columns from their text would then
