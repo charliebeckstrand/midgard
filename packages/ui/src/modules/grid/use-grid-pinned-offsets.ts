@@ -146,7 +146,7 @@ export function useGridPinnedOffsets<T>({
 	}, [enabled, publish, cells, write])
 
 	// Gated on the way out rather than cleared in the effect above, so a grid that
-	// releases its last frozen column (or turns resizable) falls back to the engine
-	// in the same render, not a frame later.
+	// releases its last frozen column (or turns resizable) falls back to the sized
+	// widths in the same render, not a frame later.
 	return enabled ? offsets : null
 }

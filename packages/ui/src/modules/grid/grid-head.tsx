@@ -185,7 +185,7 @@ type GridHeaderCellProps<T> = {
  * The width and the resize facts of one header. They are plain values and the
  * stable actions, not the resize snapshot, which is new on each frame of a
  * drag. The memoized header then holds unless its own width or state changed.
- * Engine-driven widths and the resize handle apply to data columns only.
+ * Sized widths and the resize handle apply to data columns only.
  *
  * @internal
  */

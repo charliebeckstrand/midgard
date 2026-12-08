@@ -330,7 +330,7 @@ export function createColumnSizer({
 	}
 
 	// Each content-sized column takes its content width, and none of the spare width.
-	// A column that no pass has measured yet keeps its engine width.
+	// A column that no pass has measured yet keeps its sized width.
 	function contentWidths<T>(cols: readonly GridColumn<T>[]): Record<string, number> {
 		const content: Record<string, number> = {}
 

@@ -275,7 +275,7 @@ export const k = {
 		// through, lifted just above the center cells (below the z-10 sticky head,
 		// so a vertical scroll still tucks pinned cells under it). The fill matches
 		// the surface under the grid (see `hostSurface`); the inline-start or
-		// inline-end offset is an inline style summed from the engine.
+		// inline-end offset is an inline style summed from the sized widths.
 		cell: ['sticky z-[1]', hostSurface],
 		// Frozen header cell: above the sticky head so the top corner stays on top.
 		// Shares the sticky header's fill (see `hostSurface`), so the pinned header

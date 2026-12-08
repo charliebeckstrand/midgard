@@ -355,7 +355,7 @@ describe('Grid resizable columns', () => {
 		held.release()
 	})
 
-	// The drag lifecycle brackets a pointer resize: the engine flags the column on
+	// The drag lifecycle brackets a pointer resize: the grid holds the column on
 	// the press of a mouse, and clears it on the release.
 	it('fires onResizeStart on a primary-button press and onResizeEnd on release', () => {
 		const onResizeStart = vi.fn()

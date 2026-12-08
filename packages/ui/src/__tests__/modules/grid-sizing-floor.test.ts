@@ -16,9 +16,9 @@ describe('clampSizingToFloors', () => {
 		expect(clampSizingToFloors({ name: 200 }, floors)).toEqual({ name: 200 })
 	})
 
-	it('leaves a column with no measured floor to the engine minimum', () => {
-		// `age` has no entry: it isn't clamped here; the engine's own `minSize` still
-		// applies through `getSize`.
+	it('leaves a column with no measured floor to its own minimum', () => {
+		// `age` has no entry: it isn't clamped here; its own `minSize` still
+		// applies through `columnWidth`.
 		expect(clampSizingToFloors({ age: 10 }, new Map([['name', 90]]))).toEqual({ age: 10 })
 	})
 
