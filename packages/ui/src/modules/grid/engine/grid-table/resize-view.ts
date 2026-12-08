@@ -91,7 +91,10 @@ export type GridColumnDrag = {
 	move: (clientX: number) => void
 	/** Writes the width of the last move, and ends the drag. */
 	end: () => void
-	/** Writes the width of the start again, and ends the drag with no travel. */
+	/**
+	 * Ends the drag with no travel. When a move wrote a width, it restores the
+	 * width of the start.
+	 */
 	cancel: () => void
 }
 
@@ -195,10 +198,9 @@ export function draggedWidth(start: number, travel: number): number {
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
  * each frame. The end writes the newest point at once. A cancel drops the
- * point that waits, writes the width of the start again when a move wrote a
- * width, and gives a travel of 0 to `onEnd`, as a press that did not move does.
- * A cancel before a write thus writes nothing, so a persisting reader of the
- * widths gets no automatic width.
+ * point that waits, gives the width of the start to `restore` when a move wrote
+ * a width, and gives a travel of 0 to `onEnd`, as a press that did not move
+ * does. A cancel before a write thus writes nothing.
  *
  * @internal
  */
@@ -211,10 +213,12 @@ export function startColumnDrag(args: {
 	setResizing: (column: string | null) => void
 	/** Writes the width of the column. */
 	setWidth: (width: number) => void
+	/** Writes the width of the start again, at a cancel after a write. */
+	restore: (width: number) => void
 	/** Called with the travel of the last move when the drag ends, in the event that ends it. */
 	onEnd: (travel: number) => void
 }): GridColumnDrag {
-	const { column, start, at, sign, setResizing, setWidth, onEnd } = args
+	const { column, start, at, sign, setResizing, setWidth, restore, onEnd } = args
 
 	setResizing(column)
 
@@ -263,7 +267,7 @@ export function startColumnDrag(args: {
 
 			pending = null
 
-			if (wrote) setWidth(start)
+			if (wrote) restore(start)
 
 			setResizing(null)
 

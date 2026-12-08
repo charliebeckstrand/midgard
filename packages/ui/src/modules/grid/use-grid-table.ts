@@ -61,7 +61,7 @@ import type {
 } from './types'
 import { useGridClientView } from './use-grid-client-view'
 import { useColumnResizeLifecycle } from './use-grid-column-resize-lifecycle'
-import { useGridColumnSizing } from './use-grid-column-sizing'
+import { flagged, useGridColumnSizing } from './use-grid-column-sizing'
 import { useFacetSource } from './use-grid-facet-source'
 import { useFilterModeMismatchWarning } from './use-grid-filter-mode-mismatch-warning'
 import { useGroupTree } from './use-grid-group-tree'
@@ -260,6 +260,10 @@ function useResizeView<T>(args: {
 	manual: boolean
 	/** The widths of a controlled binding, or `undefined`. */
 	bound: GridColumnSizingState | undefined
+	/** The widths that the consumer holds, and the report of new ones (see `useSizingPreference`). */
+	preference: Pick<ReturnType<typeof useSizingPreference>, 'read' | 'report'>
+	/** Held true around a write that stays off the consumer's `onValueChange`. */
+	autoSizingRef: RefObject<boolean>
 	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
 		takeControl: () => void
 		syncWidths: () => void
@@ -268,7 +272,7 @@ function useResizeView<T>(args: {
 }): { resize: GridColumnResize | null; settle: GridSettleStore } {
 	const { resizable, visibleColumns, widths, floors, columnFloors, resizing } = args
 
-	const { setResizing, hasDrag, writeSizing } = args
+	const { setResizing, hasDrag, writeSizing, preference, autoSizingRef } = args
 
 	const { fit, least } = args
 
@@ -296,13 +300,26 @@ function useResizeView<T>(args: {
 		// Only data columns resize.
 		if (!col || !isDataColumn(col) || start === undefined) return null
 
+		// The widths that the consumer holds at the press. A cancel gives them back.
+		const held = preference.read()
+
+		const setWidth = (width: number) => writeSizing((prev) => ({ ...prev, [id]: width }))
+
 		return startColumnDrag({
 			column: id,
 			start,
 			at,
 			sign: rtl ? -1 : 1,
 			setResizing,
-			setWidth: (width) => writeSizing((prev) => ({ ...prev, [id]: width })),
+			setWidth,
+			// The width of the start is a copy of the automatic layout, and no
+			// preference. It writes off the binding, and the consumer gets the widths
+			// that it held at the press again.
+			restore: (width) => {
+				flagged(autoSizingRef, () => setWidth(width))
+
+				preference.report(held)
+			},
 			onEnd: endDrag,
 		})
 	})
@@ -849,6 +866,8 @@ export function useGridTable<T>({
 		least,
 		manual: manualWidths,
 		bound: columnSizingConfig?.value,
+		preference: sizingPreference,
+		autoSizingRef,
 		sizer: {
 			autoSizeColumn,
 			autoSizeAll,

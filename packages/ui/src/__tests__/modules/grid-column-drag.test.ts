@@ -84,6 +84,8 @@ describe('startColumnDrag', () => {
 
 		const ends: number[] = []
 
+		const restores: number[] = []
+
 		const drag = startColumnDrag({
 			column: 'name',
 			start: 100,
@@ -91,10 +93,11 @@ describe('startColumnDrag', () => {
 			sign,
 			setResizing: (column) => drags.push(column),
 			setWidth: (width) => widths.push(width),
+			restore: (width) => restores.push(width),
 			onEnd: (travel) => ends.push(travel),
 		})
 
-		return { drag, drags, widths, ends }
+		return { drag, drags, widths, restores, ends }
 	}
 
 	it('holds the column that resizes from the press', () => {
@@ -161,8 +164,8 @@ describe('startColumnDrag', () => {
 		expect(ends).toEqual([30])
 	})
 
-	it('writes the width of the start at a cancel, drops the pending point, and gives no travel', () => {
-		const { drag, drags, widths, ends } = makeDrag(1)
+	it('restores the width of the start at a cancel, drops the pending point, and gives no travel', () => {
+		const { drag, drags, widths, restores, ends } = makeDrag(1)
 
 		drag.move(80)
 
@@ -174,7 +177,9 @@ describe('startColumnDrag', () => {
 
 		expect(frames.size).toBe(0)
 
-		expect(widths).toEqual([130, 100])
+		expect(widths).toEqual([130])
+
+		expect(restores).toEqual([100])
 
 		expect(drags.at(-1)).toBeNull()
 
@@ -182,7 +187,7 @@ describe('startColumnDrag', () => {
 	})
 
 	it('writes nothing at a cancel before a move wrote a width', () => {
-		const { drag, drags, widths, ends } = makeDrag(1)
+		const { drag, drags, widths, restores, ends } = makeDrag(1)
 
 		drag.move(90)
 
@@ -191,6 +196,8 @@ describe('startColumnDrag', () => {
 		expect(frames.size).toBe(0)
 
 		expect(widths).toEqual([])
+
+		expect(restores).toEqual([])
 
 		expect(drags.at(-1)).toBeNull()
 
