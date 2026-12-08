@@ -1,8 +1,9 @@
 /**
  * Calendar kata: the unit of the `<Calendar>` month grid and its month/year
- * picker. The `base`, `header`, `footer`, `weekday`, and `picker.grid` slots
- * take the step of the nearest density scope through stepped classes. The
- * `grid`, `days`, `outside`, `day`, and `picker.current` slots are static. The
+ * picker. The `base`, `header`, `footer`, `outside`, `weekday`, and
+ * `picker.grid` slots take the step of the nearest density scope through
+ * stepped classes. The `grid`, `days`, `day`, and `picker.current` slots are
+ * static. The
  * `day.active` slot holds the state classes of a day, and the `inner`,
  * `start`, and `end` axes of the `day.range` slot give the classes of a range
  * band. The `day.marked` and `day.mark` slots are the selected day that holds
