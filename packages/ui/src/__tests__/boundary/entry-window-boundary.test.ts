@@ -20,11 +20,13 @@ const READERS: Record<string, string> = {
 }
 
 /**
- * A write of the attribute (a JSX prop, an object key, a string name, or the
- * `dataset` key), or the read of the support of `@starting-style`.
+ * A write of the attribute (a JSX prop or an object key with a value of its
+ * own, a call by name, or the `dataset` key), or the read of the support of
+ * `@starting-style`. A group that passes on the attribute of its window, as
+ * `data-entry={entryProps['data-entry']}`, writes no copy.
  */
 const COPY =
-	/(?<![\w-])data-entry['"]?\s*[=:]|['"]data-entry['"]|dataset\.entry\b|CSSStartingStyleRule/
+	/(?<![\w-])data-entry['"]?\s*[=:](?!\s*\{?[\w.]+\[['"]data-entry['"]\])|Attribute\(\s*['"]data-entry['"]|dataset\.entry\b|CSSStartingStyleRule/
 
 /** A call of the hook. */
 const CALL = /\buseEntryWindow\(/
@@ -53,6 +55,8 @@ describe('entry-window boundary', () => {
 		expect(COPY.test(`el.dataset.entry = ''`)).toBe(true)
 
 		expect(COPY.test(`'motion-safe:in-data-entry:starting:opacity-0!'`)).toBe(false)
+
+		expect(COPY.test(`<g data-entry={entryProps['data-entry']} />`)).toBe(false)
 	})
 
 	it('keeps the window in its home', () => {
