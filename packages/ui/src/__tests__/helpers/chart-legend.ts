@@ -64,3 +64,19 @@ export function sideLegendPlaces(container: HTMLElement) {
 		switches: Object.fromEntries(legendPlaces(container)),
 	}
 }
+
+/**
+ * The height of the content fit of the plot in `container` (the box of
+ * `data-plot-step`), and the height of the side panel, which the chart body
+ * gives it. They are equal where the body takes the height of the fit.
+ */
+export function plotFitHeights(container: HTMLElement) {
+	const fit = container.querySelector<HTMLElement>('[data-plot-step]')
+
+	if (!fit) throw new Error('expected the content fit of a plot with callouts')
+
+	return {
+		fit: fit.getBoundingClientRect().height.toFixed(2),
+		panel: getSlot(container, 'chart-legend-panel').getBoundingClientRect().height.toFixed(2),
+	}
+}

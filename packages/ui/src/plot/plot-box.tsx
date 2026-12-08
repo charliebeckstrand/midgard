@@ -44,7 +44,7 @@ const WHOLE_ASPECT =
 	'supports-[width:round(1px,1px)]:h-[round(calc(round(100cqw,1px)/var(--plot-ratio)),1px)]'
 
 /** A `content` reserve. @internal */
-type ContentReserve = Extract<FrameReserve, { mode: 'content' }>
+export type ContentReserve = Extract<FrameReserve, { mode: 'content' }>
 
 /**
  * A `content` fit as a height: `max(min, width ± offset)`. The width is the
@@ -52,12 +52,16 @@ type ContentReserve = Extract<FrameReserve, { mode: 'content' }>
  * the minimum. A box narrower than the offset therefore holds `min`, instead of
  * clamping to nothing.
  *
+ * @param width - The CSS width of the box, when it is not the box itself.
  * @internal
  */
-function contentHeight({ offset, min }: { offset: number; min: number }): string {
+export function contentHeight(
+	{ offset, min }: { offset: number; min: number },
+	width = '100cqw',
+): string {
 	const shift = offset < 0 ? ` - ${-offset}px` : ` + ${offset}px`
 
-	return `max(${min}px, calc(100cqw${shift}))`
+	return `max(${min}px, calc(${width}${shift}))`
 }
 
 /**
