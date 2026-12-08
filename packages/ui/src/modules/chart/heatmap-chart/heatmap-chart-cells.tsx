@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
@@ -118,17 +119,8 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 
 	const layer = useRef<Element>(null)
 
-	const { ref: windowRef } = entryProps
-
 	// The layer holds the sweep and the entry window.
-	const ref = useCallback(
-		(node: Element | null) => {
-			layer.current = node
-
-			windowRef(node)
-		},
-		[windowRef],
-	)
+	const ref = useComposedRefs(layer, entryProps.ref)
 
 	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
 

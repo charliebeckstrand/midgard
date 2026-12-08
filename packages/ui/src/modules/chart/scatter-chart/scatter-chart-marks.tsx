@@ -278,7 +278,7 @@ const AnimatedDisc = memo(function AnimatedDisc({
 
 	const disc = useRef<SVGCircleElement>(null)
 
-	const props = discProps(paint, sized)
+	const { strokeWidth, fillOpacity, fill, className } = discProps(paint, sized)
 
 	return (
 		// Motion owns the opacity of the disc through the exit, so the recede class
@@ -290,8 +290,10 @@ const AnimatedDisc = memo(function AnimatedDisc({
 				cx={cx}
 				cy={cy}
 				r={r}
-				{...props}
-				className={cn(props.className, entry === 'css' && k.entry.disc.pop)}
+				strokeWidth={strokeWidth}
+				fillOpacity={fillOpacity}
+				fill={fill}
+				className={cn(className, entry === 'css' && k.entry.disc.pop)}
 				initial={mountsAtRest(entry, still) ? false : DISC_HIDDEN}
 				variants={{ exit: () => handOffExit(disc.current, DISC_EXIT) }}
 				exit={still ? undefined : 'exit'}
