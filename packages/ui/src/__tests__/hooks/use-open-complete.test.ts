@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 
 describe('useOpenComplete', () => {
-	// A portal panel is in the exiting subtree after a close, so Motion can call
-	// the handler of the last open render when the enter ends after the close.
+	// After a close, `AnimatePresence` holds a portal panel for its exit. Thus
+	// Motion can call the handler of the last open render when the enter ends late.
 	it('does not report an enter that lands after the close, and reports the next open', () => {
 		const onOpenComplete = vi.fn()
 

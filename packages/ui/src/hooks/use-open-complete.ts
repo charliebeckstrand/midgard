@@ -12,7 +12,7 @@ import { useStableEvent } from './use-stable-event'
  * closed rather than when the arrival is reported. A reopen therefore reports again, while
  * a second landing inside one arrival does not. And the exit animation lands on the same
  * `onAnimationComplete` the enter does. The leaving subtree keeps the props from the render
- * where the panel was still open, so an open flag in that render cannot tell the two apart.
+ * where the panel was still open. Thus an open flag in that render cannot tell the two apart.
  * What the motion library hands back can: the preset's own `animate` object on the way in,
  * its `exit` on the way out. An enter that lands after the close also hands back `animate`,
  * so the handler reads the open state of the newest render too.
@@ -49,10 +49,10 @@ export function useOpenComplete(
 		onOpenComplete?.()
 	})
 
-	// A portal panel is in the exiting subtree after a close, so Motion can call
-	// the handler of the last open render when the enter ends late. A stable
-	// event reads `open` from the newest render. Thus a late arrival does not
-	// report for a closed panel, and the next open still reports.
+	// After a close, `AnimatePresence` holds a portal panel for its exit. Thus
+	// Motion can call the handler of the last open render when the enter ends
+	// late. A stable event reads `open` from the newest render. Thus a late
+	// arrival does not report for a closed panel, and the next open still reports.
 	const onAnimationComplete = useStableEvent((definition: unknown) => {
 		if (open && definition === arrival) report()
 	})
