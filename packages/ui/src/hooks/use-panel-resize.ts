@@ -291,8 +291,8 @@ export type PanelResizeOptions = {
  * The gesture only resizes. No drag and no arrow key closes the panel. `Escape`,
  * the backdrop, and the close controls of the panel do that. While a pointer
  * drags, Escape and the context menu of a mouse cancel the drag instead
- * ({@link claimPressEnd}), and the panel goes back to its size before the
- * press. The panel stays open.
+ * ({@link claimPressEnd}). The panel then goes back to its size before the
+ * press, and stays open.
  *
  * The size goes straight to the element for the length of the gesture, rather
  * than through state. A drag moves the edge every frame. A render per frame

@@ -115,8 +115,8 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 *
 		 * The grip does not close the panel. `Escape`, the backdrop, and the close
 		 * controls of the panel do that. While a pointer drags, `Escape` and the
-		 * context menu of a mouse cancel the drag, the panel goes back to its size
-		 * before the press, and it stays open.
+		 * context menu of a mouse cancel the drag. The panel then goes back to its
+		 * size before the press, and stays open.
 		 *
 		 * A resize is the drawer's own state, and reports nowhere. Nothing outside it
 		 * needs to hold a pixel height that only means anything on the screen it was
