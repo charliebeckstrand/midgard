@@ -50,4 +50,24 @@ describe('Sparkline geometry memo', () => {
 
 		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
 	})
+
+	it('keeps one projection for each box of a shared series', () => {
+		const data = [1, 4, 2, 8]
+
+		const pair = () => (
+			<>
+				<Sparkline data={data} endPoint aria-label="Trend" />
+				<Sparkline data={data} shape="bar" aria-label="By period" />
+			</>
+		)
+
+		// The end point and the bars take two paddings, so the two boxes differ.
+		const { rerender } = renderUI(pair())
+
+		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
+
+		rerender(pair())
+
+		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
+	})
 })

@@ -4,6 +4,7 @@ import type { ScaleStep } from '../../core/density/scale'
 import { k, type scale } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
+import { getOrCompute } from '../../utilities/get-or-compute'
 import { SparklineAnimatedMarks } from './sparkline-animated-marks'
 import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
 import {
@@ -113,28 +114,24 @@ export type SparklineProps = AccessibleName &
 		max?: number
 	}
 
-/** The last projection of each series, with the key of the box that it took. @internal */
-const projections = new WeakMap<number[], { box: string; geometry: SparklineGeometry }>()
+/** The projections of each series, by the key of the box that each took. @internal */
+const projections = new WeakMap<number[], Map<string, SparklineGeometry>>()
 
 /**
  * The geometry of `data`, projected again only when the series or the box
  * changes. A Grid cell holds one sparkline per row, so a grid render would
  * otherwise pay the projection once per visible row. A static leaf calls no
  * hook, so the memo is a cache on the identity of the array, not `useMemo`.
+ * The cache holds one projection for each box, so two sparklines that draw one
+ * series in two boxes keep both.
  * @internal
  */
 function projectSparkline(data: number[], options: SparklineGeometryOptions): SparklineGeometry {
 	const box = `${options.width} ${options.height} ${options.padding} ${options.min} ${options.max}`
 
-	const last = projections.get(data)
+	const boxes = getOrCompute(projections, data, () => new Map<string, SparklineGeometry>())
 
-	if (last?.box === box) return last.geometry
-
-	const geometry = sparklineGeometry(data, options)
-
-	projections.set(data, { box, geometry })
-
-	return geometry
+	return getOrCompute(boxes, box, () => sparklineGeometry(data, options))
 }
 
 /** Shared shape for the static and animated mark renderers. @internal */
