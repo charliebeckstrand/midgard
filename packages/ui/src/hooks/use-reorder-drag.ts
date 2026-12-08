@@ -10,7 +10,7 @@ import {
 	sortablePickedUpText,
 	sortableReturnedText,
 } from '../primitives/sortable/sortable-messages'
-import { claimEscape } from '../utilities/dismiss-layers'
+import { claimEscape } from '../utilities/layer-stack'
 import { sameElements } from '../utilities/same-elements'
 import { useDragCursor } from './use-drag-cursor'
 

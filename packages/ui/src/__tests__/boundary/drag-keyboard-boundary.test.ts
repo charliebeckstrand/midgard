@@ -14,10 +14,10 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //      lift needs.
 //
 //   2. A live gesture claims Escape only through `claimEscape` in
-//      `utilities/dismiss-layers.ts`. The claim holds the top of the dismiss
-//      stack, so a dialog around the gesture stays open. A file that starts a
-//      drag adds no keydown listener of its own, and only the dismiss stack and
-//      `useEscapeLayer` put a layer on the stack.
+//      `utilities/layer-stack.ts`. The claim holds the top of the layer stack,
+//      so a dialog around the gesture stays open. A file that starts a drag adds
+//      no keydown listener of its own, and only the layer stack and `useLayer`
+//      put a layer on the stack.
 
 /** What starts a drag: a pointer capture, a pointer listener that tracks moves, a dnd-kit context or its sensors, or the drag controls of Motion. */
 const DRAG_START =
@@ -29,8 +29,8 @@ const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/
 /** A call of the sortable setup that does not pass a literal `keyboard: 'lift'`. */
 const KEYBOARD_SENSORS = /\buseSortableContext\((?![^)]*\bkeyboard:\s*'lift')/
 
-/** The files that put a layer on the dismiss stack. */
-const LAYER_HOMES = new Set(['utilities/dismiss-layers.ts', 'hooks/use-escape-layer.ts'])
+/** The files that put a layer on the layer stack. */
+const LAYER_HOMES = new Set(['utilities/layer-stack.ts', 'hooks/use-layer.ts'])
 
 /** The files that define the sensors and the sortable setup that arms them. */
 const SENSOR_HOMES = new Set([
@@ -95,18 +95,18 @@ describe('drag-keyboard boundary', () => {
 
 		expect(
 			violations,
-			`files that start a drag and listen for keys (claim Escape with \`claimEscape\` from \`utilities/dismiss-layers\`):\n  ${violations.join('\n  ')}`,
+			`files that start a drag and listen for keys (claim Escape with \`claimEscape\` from \`utilities/layer-stack\`):\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 
-	it('puts a layer on the dismiss stack only in its homes', () => {
+	it('puts a layer on the layer stack only in its homes', () => {
 		const violations = files
-			.filter(([key, code]) => !LAYER_HOMES.has(key) && /\bregisterDismissLayer\(/.test(code))
+			.filter(([key, code]) => !LAYER_HOMES.has(key) && /\bregisterLayer\(/.test(code))
 			.map(([key]) => key)
 
 		expect(
 			violations,
-			`files that call \`registerDismissLayer\` (use \`useEscapeLayer\` for a surface, or \`claimEscape\` for a gesture):\n  ${violations.join('\n  ')}`,
+			`files that call \`registerLayer\` (use \`useLayer\` for a surface, or \`claimEscape\` for a gesture):\n  ${violations.join('\n  ')}`,
 		).toEqual([])
 	})
 

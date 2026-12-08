@@ -4,7 +4,7 @@ import type { ClientRectObject, Placement } from '@floating-ui/react'
 import { useInteractions } from '@floating-ui/react'
 import type { RefObject } from 'react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import type { TooltipContextValue } from './context'
 
@@ -199,9 +199,9 @@ export function useTooltipPointer({
 
 	const open = requested && dismissed === null
 
-	// Out of the dismiss stack, as a `Tooltip`: any Escape closes the readout,
+	// A transient layer, as a `Tooltip`: any Escape closes the readout,
 	// and the layer below, such as a Dialog, still gets the press.
-	useEscapeLayer({ open, layered: false, onDismiss: () => setDismissed({ target }) })
+	useLayer({ open, transient: true, onEscape: () => setDismissed({ target }) })
 
 	const { refs, floatingStyles, update, getReference } = useFloatingPanel({
 		placement,
