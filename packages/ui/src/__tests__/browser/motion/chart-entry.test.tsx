@@ -24,6 +24,8 @@ const SERIES = [
 	{ xKey: 'quarter', yKey: 'south', yName: 'South' },
 ] as const
 
+type Rows = typeof DATA
+
 const BARS = <BarChart aria-label="Sales" data={DATA} series={[...SERIES]} width={400} animate />
 
 const LINES = [
@@ -35,11 +37,11 @@ const LINES = [
  * A heatmap of the rows, one column for each quarter. The last cell has no
  * datum, so it paints the no-data neutral.
  */
-function makeHeatmap(animate: true | 'sweep') {
+function makeHeatmap(animate: true | 'sweep', rows: Rows = DATA) {
 	return (
 		<HeatmapChart
 			aria-label="Sales by quarter"
-			data={DATA.flatMap(({ quarter, north, south }) => [
+			data={rows.flatMap(({ quarter, north, south }) => [
 				{ quarter, region: 'North', sales: north },
 				{ quarter, region: 'South', sales: quarter === 'Q3' ? null : south },
 			])}
@@ -81,8 +83,6 @@ function entries(root: Element, property: string): CSSTransition[] {
 function marks(container: HTMLElement): Element {
 	return getSlot(container, 'chart-marks')
 }
-
-type Rows = typeof DATA
 
 /** The lightness of an `oklab` or an `oklch` color. */
 function lightness(color: string): number {
@@ -365,6 +365,20 @@ describe('chart entry window (real browser)', () => {
 		expect(group).not.toHaveAttribute('data-entry')
 
 		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it('washes in the first cells of a heatmap that mounts with no data', async () => {
+		const { container, rerender } = renderUI(makeHeatmap(true, []))
+
+		await frames()
+
+		await act(async () => {
+			rerender(makeHeatmap(true))
+
+			await frames()
+		})
+
+		expect(entries(getSlot(container, 'heatmap-cells'), 'fill')).toHaveLength(DATA.length * 2 - 1)
 	})
 
 	it.each([

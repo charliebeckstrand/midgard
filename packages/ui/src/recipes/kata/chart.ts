@@ -271,8 +271,9 @@ export const k = {
 	 * class acts only in the entry window of its group (`useChartEntryWindow`),
 	 * through `in-data-entry`: the transition, and the `@starting-style` that it
 	 * leaves. Each mark takes a transition and a from state. The timing of each
-	 * part is the timing of its Motion reveal in `chart-motion.ts`, and
-	 * `chart-entry.test.ts` holds the two equal.
+	 * transition is the timing of its Motion reveal, and `chart-entry.test.ts`
+	 * holds the two equal. A heatmap cell has no Motion reveal. It keeps its own
+	 * fill transition, so its key gives only the from state.
 	 * A from state that Motion also writes inline at rest takes `!`, because an
 	 * inline style beats a `@starting-style` rule.
 	 */

@@ -34,8 +34,8 @@ const WASH_CLASS = 'transition-[fill] duration-400 ease-out motion-reduce:transi
 /**
  * Where the color wash of an animated heatmap stands. A static heatmap is
  * `'none'`: its cells take their colors at once, with no transition. An
- * animated one is `'hold'` before its first commit, so the cells paint the
- * neutral, and `'wash'` after it, so the colors crossfade in.
+ * animated one is `'hold'` while its cells paint the neutral, and `'wash'`
+ * while they take their colors, so that the colors crossfade in.
  *
  * @internal
  */
@@ -51,14 +51,19 @@ type CellWash = 'none' | 'hold' | 'wash'
  * mounts, the `@starting-style` of the entry window paints the neutral
  * (`k.entry.cell.wash`), so the wash plays from the first paint. In a chart that
  * the server painted, and for a reader who asked for reduced motion, the grid
- * plays no wash and only crossfades its later data changes.
+ * plays no wash and only crossfades its later data changes. A grid with no
+ * cells has no first cell for the CSS to enter, and its window closes, so it
+ * holds the neutral as a grid with the `motion` entry does, and its first
+ * cells wash in when they mount.
  * @internal
  */
 function useCellWash(animate: boolean, count: number, entry: ChartMarkEntry): CellWash {
 	const still = usePrefersReducedMotion()
 
 	// Read once, for the first render.
-	const [revealed, setRevealed] = useState(!animate || mountsAtRest(entry, still))
+	const [revealed, setRevealed] = useState(
+		() => !animate || mountsAtRest(entry === 'css' && count === 0 ? 'motion' : entry, still),
+	)
 
 	useEffect(() => {
 		if (animate && count > 0) setRevealed(true)
