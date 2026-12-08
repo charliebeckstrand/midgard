@@ -90,7 +90,7 @@ export function ChartGeneration({
 	if (held.dataKey !== dataKey) {
 		generation = reducedMotion ? held.generation : (dataKey ?? STATIC_GENERATION)
 
-		advanced ||= generation !== held.generation
+		advanced = held.advanced || generation !== held.generation
 
 		setHeld({ dataKey, generation, advanced })
 	}
