@@ -28,12 +28,13 @@ describe('an outside press with a submenu open (real browser)', () => {
 		fireEvent.pointerDown(element, { clientX: rect.left + 4, clientY: rect.top + 4, bubbles: true })
 	}
 
-	async function openSubmenu() {
+	/** Opens the context menu, by a right-click or by Shift+F10 on the focused surface, and then its submenu. */
+	async function openSubmenu(byKey = false) {
 		renderUI(
 			<>
 				<p data-testid="page">Page</p>
 				<Menu>
-					<div data-testid="surface" style={{ width: 300, height: 200 }}>
+					<div data-testid="surface" tabIndex={-1} style={{ width: 300, height: 200 }}>
 						Surface
 					</div>
 					<MenuContent aria-label="Actions">
@@ -49,6 +50,12 @@ describe('an outside press with a submenu open (real browser)', () => {
 		const surface = screen.getByTestId('surface')
 
 		const at = getCenter(surface)
+
+		if (byKey) {
+			surface.focus()
+
+			fireEvent.keyDown(surface, { key: 'F10', shiftKey: true })
+		}
 
 		fireEvent.contextMenu(surface, { clientX: at.x, clientY: at.y })
 
@@ -69,13 +76,19 @@ describe('an outside press with a submenu open (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 	})
 
-	it('closes the whole context menu on a press on the element that it opened from', async () => {
-		await openSubmenu()
+	it.each([
+		['a right-click', false],
+		['a key', true],
+	])(
+		'closes the whole context menu on a press on the element that it opened from, after %s',
+		async (_, byKey) => {
+			await openSubmenu(byKey)
 
-		press(screen.getByTestId('surface'))
+			press(screen.getByTestId('surface'))
 
-		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-	})
+			await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+		},
+	)
 
 	it('closes only the submenu on a press in the menu outside the submenu', async () => {
 		await openSubmenu()
