@@ -3,6 +3,7 @@ import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
 import { act, frames, getSlot, renderUI, waitFor } from '../../helpers'
+import { legendItem } from '../../helpers/chart-legend'
 import { hydrateServerRender } from '../../helpers/hydrate'
 import { budget } from '../helpers/wall-clock'
 
@@ -112,6 +113,56 @@ describe('chart entry window', () => {
 		expect(generation).not.toHaveAttribute('data-entry')
 
 		expect(entries(generation, 'scale')).toEqual([])
+	})
+
+	it('holds the window open while a series that a toggle shows again in it enters', async () => {
+		const { container } = renderUI(
+			<LineChart
+				aria-label="Sales"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				legend="bottom"
+				animate
+			/>,
+		)
+
+		const group = marks(container)
+
+		const lines = () => [...group.querySelectorAll('[data-slot="chart-line"]')]
+
+		act(() => legendItem(container, 'North').click())
+
+		// The line of North exits before the entry of South ends.
+		await waitFor(() => expect(lines()).toHaveLength(1), SETTLE)
+
+		const before = new Set(lines())
+
+		act(() => legendItem(container, 'North').click())
+
+		await waitFor(() => expect(lines()).toHaveLength(2), SETTLE)
+
+		const shown = lines().find((line) => !before.has(line)) as Element
+
+		const [draw] = entries(shown, 'stroke-dasharray')
+
+		if (!draw) throw new Error('expected the line of North to enter through CSS')
+
+		let closedEarly = false
+
+		const watch = new MutationObserver(() => {
+			if (draw.playState === 'running' && !group.hasAttribute('data-entry')) closedEarly = true
+		})
+
+		watch.observe(group, { attributes: true, attributeFilter: ['data-entry'] })
+
+		await draw.finished
+
+		watch.disconnect()
+
+		expect(closedEarly).toBe(false)
+
+		await waitFor(() => expect(group).not.toHaveAttribute('data-entry'), SETTLE)
 	})
 
 	it('enters through Motion in a browser with no @starting-style', () => {

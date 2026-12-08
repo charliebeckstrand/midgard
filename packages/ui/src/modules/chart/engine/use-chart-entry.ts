@@ -78,8 +78,9 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  *
  * A group that mounts in a chart that the client mounted ({@link ChartEntryContext})
  * opens the window. Its first marks mount in the window, so their
- * `@starting-style` applies, and they enter. When their entry transitions
- * have landed ({@link whenLanded}), the window closes. The marks then carry no
+ * `@starting-style` applies, and they enter. When no entry transition runs in
+ * the group ({@link whenLanded}), the window closes. A mark that mounts in the
+ * open window enters too, and holds the window open. The marks then carry no
  * CSS transition, so Motion alone moves them on a later change. Under reduced
  * motion, no transition runs, so the window closes at once.
  *
@@ -127,7 +128,7 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 
 		if (entry !== 'css') return
 
-		return whenLanded(group.current, ENTRY_PROPERTIES, () => setEntry('motion'))
+		return whenEntered(group.current, () => setEntry('motion'))
 	}, [entry])
 
 	if (!opens) return { entry: 'motion', props: { ref } }
@@ -135,4 +136,27 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 	if (entry === 'css') return { entry, props: { ref, 'data-entry': '' } }
 
 	return { entry, props: { ref } }
+}
+
+/**
+ * Calls `land` when no entry transition runs in `group`. A mark that mounts in
+ * the open window, such as a series that a toggle shows again after its exit,
+ * starts its entry after a read, so each landing reads the group again.
+ *
+ * @returns A function that cancels the call.
+ */
+function whenEntered(group: Element | null, land: () => void): () => void {
+	let cancel = () => {}
+
+	const read = () => {
+		let waited = false
+
+		cancel = whenLanded(group, ENTRY_PROPERTIES, () => (waited ? read() : land()))
+
+		waited = true
+	}
+
+	read()
+
+	return () => cancel()
 }
