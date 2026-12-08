@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Calendar, CalendarSkeleton } from '../../../components/calendar'
 import { scale } from '../../../recipes/kata/calendar'
 import { Box } from '../../../structure/box'
-import { getSlot, present, renderUI } from '../../helpers'
+import { attach, getSlot, present, renderUI } from '../../helpers'
+import { serverMarkup } from '../../helpers/hydrate'
 
 /**
  * The days of a calendar on a fine pointer, and in a density scope. The page has
@@ -115,5 +116,20 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 
 		// Six weeks against four weeks: the rows have one height.
 		expect(a.height * 4).toBe(b.height * 6)
+	})
+
+	it('gives the empty grid of the server markup the box of a five-week month', () => {
+		// With no seed date, the server renders no month, so the grid has no days.
+		const server = attach(serverMarkup(<Calendar locale="en-US" />))
+
+		const month = renderUI(<Calendar locale="en-US" defaultValue={FIVE_WEEK_MONTH} />).container
+
+		expect(listbox(server).children).toHaveLength(0)
+
+		const a = listbox(server).getBoundingClientRect()
+
+		const b = listbox(month).getBoundingClientRect()
+
+		expect([a.width, a.height]).toEqual([b.width, b.height])
 	})
 })
