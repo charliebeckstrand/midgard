@@ -132,7 +132,6 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		focus,
 		resolveCell,
 		prepaint,
-		painted,
 	} = useHeatmapChart(
 		data,
 		primary,
@@ -259,7 +258,6 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 					fills={fills}
 					cellBins={cellBins}
 					animate={animate}
-					painted={painted}
 				/>
 
 				<HeatmapProbedRings cells={cells} cellBins={cellBins} />

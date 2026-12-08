@@ -462,7 +462,7 @@ describe('Drawer drag handle', () => {
 
 		fireEvent.pointerMove(window, { pointerType: 'touch', clientY: 300 })
 
-		// Escape or the owner closes the panel while the finger is still down.
+		// The owner closes the panel while the finger is still down.
 		rerender(
 			<Drawer open={false} onOpenChange={() => {}}>
 				<DrawerPanel handle height="half" aria-label="Panel">

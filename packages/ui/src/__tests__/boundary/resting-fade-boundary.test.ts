@@ -35,8 +35,6 @@ const EASES: Record<string, string> = {
 		'the bar of a resize edge is hidden at rest and shows on a hover, a focus, or a drag',
 	'recipes/kata/icon-button.ts':
 		'the two icons of a state swap: one comes in as the other goes out, with a scale',
-	'recipes/kata/query-builder.ts':
-		'the AND/OR separator leaves at once on a drag and comes in again on the drop',
 	'docs/app/index-rail/rail-bubble.tsx':
 		'the rail bubble is hidden at rest and shows with a scale on a hover',
 }

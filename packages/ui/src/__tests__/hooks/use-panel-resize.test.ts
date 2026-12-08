@@ -242,6 +242,57 @@ describe('usePanelResize', () => {
 			expect(result.current.resizing).toBe(false)
 		})
 
+		it.each<[string, 'mouse' | 'touch', () => boolean]>([
+			[
+				'Escape',
+				'touch',
+				() =>
+					window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })),
+			],
+			[
+				'the context menu of a mouse',
+				'mouse',
+				() => window.dispatchEvent(new MouseEvent('contextmenu')),
+			],
+		])(
+			'puts back the state before the press on %s, and lets Escape go after the gesture ends',
+			(_name, pointerType, cancel) => {
+				const { result, panel } = renderAttached()
+
+				act(() => {
+					result.current.handleProps.onPointerDown(
+						makePointerEvent({
+							pointerType,
+							clientX: 400,
+							clientY: 400,
+							timeStamp: 0,
+						}),
+					)
+				})
+
+				act(() => {
+					window.dispatchEvent(windowPointer('pointermove', 380, 100))
+				})
+
+				expect(panel.style.height).toBe('320px')
+
+				act(() => {
+					cancel()
+				})
+
+				expect(panel.style.height).toBe('300px')
+
+				expect(result.current.size).toBeNull()
+
+				expect(result.current.resizing).toBe(false)
+
+				// The release of the gesture gave Escape back to the page.
+				expect(
+					window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })),
+				).toBe(true)
+			},
+		)
+
 		it('takes a touch that travels less than the tap threshold for a tap', () => {
 			const { result } = renderAttached()
 
