@@ -1,18 +1,15 @@
 // @vitest-environment node
 import type { ColumnSizingState } from '@tanstack/react-table'
-import { constructTable } from '@tanstack/react-table'
+import { columnSizingFeature, constructTable, tableFeatures } from '@tanstack/react-table'
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { columnSize, columnWidth, columnWidths } from '../../modules/grid/engine/grid-column/width'
-import type { GridFeatures } from '../../modules/grid/engine/grid-table/features'
-import { gridFeatures } from '../../modules/grid/engine/grid-table/features'
-import { toColumnDef } from '../../modules/grid/engine/grid-table/options'
 
 /**
- * The grid holds each width as a value, read from the sizing state it owns. The
- * engine sizes a drag and a nudge from `column.getSize()`. The two must agree
- * on every column, or a drag starts from a width the header does not show.
+ * The grid sized its columns with TanStack Table before, and the widths must
+ * keep the same rules. A reference table with the column sizing feature of
+ * TanStack, over the size and bounds of each column, is the oracle.
  */
 type Row = { name: string }
 
@@ -26,15 +23,17 @@ const columns: GridColumn<Row>[] = [
 	{ id: 'actions', actions: () => null },
 ]
 
-function makeEngine(sizing: ColumnSizingState) {
-	// Outside React, the engine takes its reactivity from TanStack Store. In the
-	// grid, `useTable` adds this feature.
-	const features = { ...gridFeatures, coreReactivityFeature: storeReactivityBindings() }
+const referenceFeatures = tableFeatures({
+	columnSizingFeature,
+	// Outside React, the reference table takes its reactivity from TanStack Store.
+	coreReactivityFeature: storeReactivityBindings(),
+})
 
+function makeReference(sizing: ColumnSizingState) {
 	return constructTable({
-		features: features as GridFeatures,
+		features: referenceFeatures,
 		data: [] as Row[],
-		columns: columns.map(toColumnDef),
+		columns: columns.map((col) => ({ id: String(col.id), ...columnSize(col) })),
 		state: { columnSizing: sizing },
 	})
 }
@@ -45,8 +44,8 @@ describe('columnWidth', () => {
 		['with a width inside the bounds', { plain: 90, sized: 300, bounded: 120 }],
 		['with a width under the floor', { floored: 10, bounded: 5, actions: 1 }],
 		['with a width over the cap', { capped: 900, bounded: 999 }],
-	])('agrees with the engine %s', (_, sizing: ColumnSizingState) => {
-		const table = makeEngine(sizing)
+	])('agrees with the reference table %s', (_, sizing: ColumnSizingState) => {
+		const table = makeReference(sizing)
 
 		for (const col of columns) {
 			const id = String(col.id)
@@ -56,7 +55,7 @@ describe('columnWidth', () => {
 	})
 
 	it('keys each width by column id', () => {
-		const table = makeEngine({ sized: 260 })
+		const table = makeReference({ sized: 260 })
 
 		const widths = columnWidths(columns, { sized: 260 })
 

@@ -1,6 +1,6 @@
 'use client'
 
-// The frozen-column view of the grid. It reads no engine table, and
+// The frozen-column view of the grid. It reads no table, and
 // `useGridTable` calls it (see `use-grid-table.ts`). It calls
 // `useGridPinnedOffsets` through the module of that hook, so a test can
 // replace the measurement.
@@ -50,7 +50,7 @@ export function useGridPinningView<T>(args: {
 	resizable: boolean
 	/**
 	 * Whether the grid renders the fit layout, where the browser sizes the columns
-	 * (see `useGridColumnSizing`). The engine widths then do not apply.
+	 * (see `useGridColumnSizing`). The sized widths then do not apply.
 	 */
 	fitting: boolean
 	columnPinning: ColumnPinningState
@@ -80,7 +80,7 @@ export function useGridPinningView<T>(args: {
 	}
 
 	// The first render has no measurement yet, so the store starts at the layout of
-	// the engine's widths, which is the layout of that render.
+	// the sized widths, which is the layout of that render.
 	const [offsets] = useState(() =>
 		createFrozenOffsetStore(hasPinned ? frozenLayout(sections, widths, null) : EMPTY_FROZEN_LAYOUT),
 	)
@@ -99,7 +99,7 @@ export function useGridPinningView<T>(args: {
 
 	const measured = useGridPinnedOffsets({
 		frozen: hasPinned,
-		engineSized: args.resizable && !args.fitting,
+		sized: args.resizable && !args.fitting,
 		pinning: args.columnPinning,
 		columns: args.visibleColumns,
 		containerRef,

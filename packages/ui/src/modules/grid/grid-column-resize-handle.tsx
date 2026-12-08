@@ -32,7 +32,7 @@ type Press = {
 	at: number
 	rtl: boolean
 	gate: AxisGate
-	/** Whether the press drags. The drag is `null` when the engine refuses it. */
+	/** Whether the press drags. The drag is `null` when the grid refuses it. */
 	drags: boolean
 	drag: GridColumnDrag | null
 }
@@ -124,7 +124,7 @@ export function GridColumnResizeHandle({
 	}
 
 	// A handle that unmounts during a drag, such as at a change of the columns,
-	// gets no release. The drag ends here, so the engine does not stay in a resize.
+	// gets no release. The drag ends here, so the grid does not stay in a resize.
 	useEffect(() => () => pressRef.current?.drag?.end(), [])
 
 	function handlePointerDown(event: PointerEvent<HTMLHRElement>) {

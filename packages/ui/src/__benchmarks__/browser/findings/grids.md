@@ -436,7 +436,7 @@ Each entry names the change and the scenarios it moved.
 
     The sort flips with no grouping stayed within noise. The ungrouped quick filter was noisy: over seven plain pairs at 100k, the change was +38%, +3%, +22%, +33%, −5%, −4%, and +41%. The compiled pairs were mixed. The ungrouped path gained only three fields on the view object.
 
-19. **No row model in the engine** ([`features.ts`](../../../modules/grid/engine/grid-table/features.ts), [`use-grid-client-view.ts`](../../../modules/grid/use-grid-client-view.ts) `useGridClientView`, 2026-09-25, this container).
+19. **No row model in the engine** (`features.ts`, which the grid column model removed in 2026-12, [`use-grid-client-view.ts`](../../../modules/grid/use-grid-client-view.ts) `useGridClientView`, 2026-09-25, this container).
     After entries 11 to 18, the grid computed each client row itself, and the row models of the engine were only a fallback.
     The engine now builds no row model.
     The row-model factories, the lean filtered model, and the engine paths of the grid are gone, so the grid module lost 701 lines and gained 160.

@@ -45,21 +45,17 @@ import {
 	naturalCollator,
 	toSortKey,
 } from '../../modules/grid/engine/grid-sort/utilities'
-import type { EngineData } from '../../modules/grid/engine/grid-table/features'
-import { gridFeatures } from '../../modules/grid/engine/grid-table/features'
-import { toColumnDef } from '../../modules/grid/engine/grid-table/options'
 import { evaluateQuery } from '../../modules/query/engine/query-evaluate'
 import { isQueryGroup } from '../../modules/query/engine/query-node'
 import { getOrCompute } from '../../utilities/get-or-compute'
 
 /**
- * The features of the reference table: the features of the grid, with the
- * sorting and grouping features and the stock row models of TanStack Table
- * added. The grid builds no row model, and it sorts and groups with its own
- * state, so the parity tests compare its rows with the rows of these models.
+ * The features of the reference table: the filtering, sorting, grouping, and
+ * page features and the stock row models of TanStack Table. The grid builds no
+ * row model, and it filters, sorts, groups, and pages with its own state, so
+ * the parity tests compare its rows with the rows of these models.
  */
 const referenceFeatures = tableFeatures({
-	...gridFeatures,
 	columnFilteringFeature,
 	globalFilteringFeature,
 	rowPaginationFeature,
@@ -79,6 +75,13 @@ const referenceFeatures = tableFeatures({
 })
 
 type ReferenceFeatures = typeof referenceFeatures
+
+/**
+ * A grid row type as TanStack Table sees it. The table limits row data to a
+ * record or an array, and the grid takes any row type, so the reference types
+ * use this intersection.
+ */
+type EngineData<T> = T & RowData
 
 /** A reference table over rows of type `T`. */
 export type ReferenceTable<T> = Table<ReferenceFeatures, EngineData<T>>
@@ -142,9 +145,8 @@ const queryFilter: FilterFn<ReferenceFeatures, RowData> = (row, columnId, filter
 queryFilter.autoRemove = (value) => !isQueryGroup(value) || value.children.length === 0
 
 /**
- * The column definition of the reference table: the definition that the grid
- * gives the engine, with the filter, sort, and group options of the column
- * added.
+ * The column definition of the reference table: the id of the column, with
+ * its filter, sort, and group options.
  */
 function referenceColumnDef<T>(column: GridColumn<T>): ColumnDef<ReferenceFeatures, EngineData<T>> {
 	const { sortFn } = column
@@ -158,7 +160,7 @@ function referenceColumnDef<T>(column: GridColumn<T>): ColumnDef<ReferenceFeatur
 	const accessorFn = isDataColumn(column) ? columnAccessor(column) : column.value
 
 	return {
-		...(toColumnDef(column) as ColumnDef<ReferenceFeatures, EngineData<T>>),
+		id: String(column.id),
 		...(accessorFn ? { accessorFn } : {}),
 		enableColumnFilter: Boolean(column.filterable && column.value),
 		enableGlobalFilter: Boolean(column.value),
@@ -193,7 +195,7 @@ export type EngineTransforms = {
 
 /**
  * A stock engine table over `rows`, with the stock row models of TanStack
- * Table and the options that the grid gives the engine. The parity tests
+ * Table and the filter, sort, and group options of each column. The parity tests
  * compare the rows that the grid computes with the rows of this table.
  *
  * @remarks

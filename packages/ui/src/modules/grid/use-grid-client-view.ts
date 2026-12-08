@@ -1,11 +1,9 @@
 'use client'
 
 // The client view, the row views that derive from it, and the facets of the
-// column filters. The grid filters, sorts, groups, and pages its rows itself,
-// so these hooks read no engine table. `useGridTable` calls them (see
-// `use-grid-table.ts`).
+// column filters. The grid filters, sorts, groups, and pages its rows itself.
+// `useGridTable` calls them (see `use-grid-table.ts`).
 
-import type { PaginationState } from '@tanstack/react-table'
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
 import type { GridSortState } from './context'
@@ -25,11 +23,11 @@ import {
 	sliceOrder,
 	sortSignature,
 } from './engine/grid-table/client-view'
-import type { GridColumn } from './types'
+import type { GridColumn, GridPaginationState } from './types'
 
 /**
  * The client view: the client filters, the sort, and the client pagination,
- * which the grid runs itself. The engine builds no row model, so a filtered,
+ * which the grid runs itself. The grid builds no row model, so a filtered,
  * sorted, or paginated grid makes no row object for each datum. `null` when
  * the view applies no transform (see `resolveClientView`).
  *
@@ -40,14 +38,14 @@ import type { GridColumn } from './types'
  * shown row at its original index through {@link materializeSort} (see
  * `useGridRowModel`), and a grouped body reads its groups, so it builds no
  * row list. The parity tests hold the result equal to the filtered and sorted
- * row models of a stock engine table.
+ * row models of a stock TanStack Table (see `helpers/grid-engine.ts`).
  *
  * The sort columns are resolved to {@link SmartSortField}s in their own memo,
  * keyed on the sort and columns. A data change therefore re-sorts without
  * rebuilding the field list. The sort itself re-runs on that or a `rows` change.
  *
  * The page is a slice of the sorted order, in its own memo, with the bounds of
- * the paginated model of the engine. A page flip therefore reads only the rows
+ * the paginated row model of TanStack Table. A page flip therefore reads only the rows
  * of the new page. `total` is the count of the rows before the slice.
  *
  * @internal
@@ -60,7 +58,7 @@ export function useGridClientView<T>(args: {
 	/** Whether the grid applies the client filters (see `resolveClientView`). */
 	filtered: boolean
 	/** The page of a client pagination, else `null`. */
-	page: PaginationState | null
+	page: GridPaginationState | null
 	/** The query of the quick search, or `''` when the search prunes no rows. */
 	query: string
 	/** The compiled column filters (see `compileColumnFilters`). */
@@ -177,7 +175,8 @@ export function useGridClientView<T>(args: {
 				? undefined
 				: shownPageIndex(pageIndex, resolvePageCount({ rows: total, pageSize }))
 
-		// The engine keeps an empty set whole, and slices any other.
+		// An empty set stays whole, and any other is sliced, as in the paginated row
+		// model of TanStack Table.
 		const bounds =
 			shownPage === undefined || pageSize === undefined || total === 0
 				? null

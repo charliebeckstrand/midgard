@@ -14,12 +14,12 @@ type GridPinnedOffsetsOptions<T> = {
 	/** Whether any column is frozen at all; nothing else has an offset to measure. */
 	frozen: boolean
 	/**
-	 * Whether the engine's size model sets the rendered column widths: a resizable
-	 * grid outside a fit pass, which lays out fixed from a `<colgroup>` of those
-	 * sizes. Its own offset sums are then already exact, so the measurement stands
+	 * Whether the sizing state sets the rendered column widths: a resizable grid
+	 * outside a fit pass, which lays out fixed from a `<colgroup>` of those
+	 * widths. Its own offset sums are then already exact, so the measurement stands
 	 * down. A fit pass lays out `auto` (see `GridColumnResize.fit`), so it measures.
 	 */
-	engineSized: boolean
+	sized: boolean
 	/** The pin state of the column layout, which names the columns frozen to each edge. */
 	pinning: ColumnPinningState
 	/** Visible columns in render order: one rendered header cell each. */
@@ -38,10 +38,10 @@ type GridPinnedOffsetsOptions<T> = {
  * stack of pinned and/or locked columns sits flush.
  *
  * A frozen column sticks at the summed width of the frozen columns ahead of it.
- * The engine can supply that sum only while it also sets the widths. It does
+ * The sizing state can supply that sum only while it also sets the widths. It does
  * that through the fixed-layout `<colgroup>` of a resizable grid, and not at all
  * under the auto layout of a non-resizable grid or of a fit pass. There each
- * column takes its content's width. Summing the engine's sizes there spreads
+ * column takes its content's width. Summing the sized widths there spreads
  * the frozen columns apart by the difference, and the scrolling columns show
  * through the gaps. This reads the rendered widths instead.
  *
@@ -51,19 +51,19 @@ type GridPinnedOffsetsOptions<T> = {
  * cells therefore covers each of them without a trigger apiece. The result holds its
  * reference while the pixels are unchanged, so a re-measure that moved nothing
  * re-renders neither the header nor a row. `null` until the first measurement
- * (and whenever disabled), which leaves the engine's sums in place.
+ * (and whenever disabled), which leaves the sums of the sized widths in place.
  *
  * @internal
  */
 export function useGridPinnedOffsets<T>({
 	frozen,
-	engineSized,
+	sized,
 	pinning,
 	columns,
 	containerRef,
 	write,
 }: GridPinnedOffsetsOptions<T>): FrozenOffsets | null {
-	const enabled = frozen && !engineSized
+	const enabled = frozen && !sized
 
 	const [offsets, setOffsets] = useState<FrozenOffsets | null>(null)
 
@@ -82,8 +82,8 @@ export function useGridPinnedOffsets<T>({
 	// Returns the measurement when it moved an offset, and `null` otherwise.
 	const publish = useCallback((scan: FrozenCell[]) => {
 		// No frozen cell resolved: the header hasn't rendered, or its row is mid column
-		// change. Hold the last measurement rather than dropping back to the engine's
-		// sums, which would jump the frozen columns for a frame.
+		// change. Hold the last measurement rather than dropping back to the sums of
+		// the sized widths, which would jump the frozen columns for a frame.
 		if (scan.length === 0) return null
 
 		const next = frozenOffsets(scan)
@@ -102,7 +102,7 @@ export function useGridPinnedOffsets<T>({
 
 		// One scan serves both the measurement and the observer: measure synchronously,
 		// before paint, so the first frame carries the rendered offsets rather than the
-		// engine's, then observe the very cells it just read.
+		// sized sums, then observe the very cells it just read.
 		const scan = cells()
 
 		publish(scan)
@@ -146,7 +146,7 @@ export function useGridPinnedOffsets<T>({
 	}, [enabled, publish, cells, write])
 
 	// Gated on the way out rather than cleared in the effect above, so a grid that
-	// releases its last frozen column (or turns resizable) falls back to the engine
-	// in the same render, not a frame later.
+	// releases its last frozen column (or turns resizable) falls back to the sized
+	// widths in the same render, not a frame later.
 	return enabled ? offsets : null
 }

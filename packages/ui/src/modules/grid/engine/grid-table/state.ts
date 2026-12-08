@@ -1,9 +1,3 @@
-import type {
-	ColumnFiltersState,
-	ColumnVisibilityState,
-	PaginationState,
-	columnResizingState,
-} from '@tanstack/react-table'
 import type { GridColumnFilterState, GridColumnSizingState, GridPaginationState } from '../../types'
 import { DEFAULT_PAGE_SIZE } from '../grid-constants'
 
@@ -16,27 +10,17 @@ export const DEFAULT_PAGINATION_STATE: GridPaginationState = {
 /** Stable empty sizing default; read-only, replaced wholesale on change. @internal */
 export const EMPTY_SIZING: GridColumnSizingState = {}
 
-/** The engine's drag state with no drag in flight; read-only, replaced wholesale on change. @internal */
-export const IDLE_SIZING_INFO: columnResizingState = {
-	startOffset: null,
-	startSize: null,
-	deltaOffset: null,
-	deltaPercentage: null,
-	isResizingColumn: false,
-	columnSizingStart: [],
-}
-
-/** Stable empty column-filters default; read-only, replaced wholesale on change. Typed as the public row, which the engine's own `ColumnFiltersState` accepts. @internal */
+/** Stable empty column-filters default; read-only, replaced wholesale on change. @internal */
 export const EMPTY_COLUMN_FILTERS: GridColumnFilterState[] = []
 
 /** Stable empty column-order default (the column layout reads definition order); read-only. @internal */
 export const EMPTY_COLUMN_ORDER: (string | number)[] = []
 
 /** Stable empty column-visibility default (all visible); read-only. @internal */
-export const EMPTY_VISIBILITY: ColumnVisibilityState = {}
+export const EMPTY_VISIBILITY: Readonly<Record<string, boolean>> = {}
 
 /**
- * Resolves the engine's sort and filter transform modes. Manual grouping forces
+ * Resolves the sort and filter transform modes of the grid. Manual grouping forces
  * both manual. The supplied rows are a positional header/children sequence, and
  * a client reorder or prune would tear children from their group headers. Kept
  * out of {@link useGridTable} for its cognitive-complexity budget.
@@ -159,15 +143,15 @@ export function appendsKeys(
 export function resolveClientView(args: {
 	paginated: boolean
 	paginationManual: boolean
-	pagination: PaginationState
+	pagination: GridPaginationState
 	/** Whether the filters are manual, so the server filters the rows. */
 	filterManual: boolean
 	/** Whether the grid has a quick search. */
 	globalFiltered: boolean
 	globalFilter: string
 	globalHighlights: boolean
-	columnFilters: ColumnFiltersState
-}): { filtered: boolean; page: PaginationState | null } {
+	columnFilters: GridColumnFilterState[]
+}): { filtered: boolean; page: GridPaginationState | null } {
 	const clientFilters = !args.filterManual
 
 	const searching =

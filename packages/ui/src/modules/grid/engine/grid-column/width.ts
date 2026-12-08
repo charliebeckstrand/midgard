@@ -125,3 +125,48 @@ export function resizeBounds(
 		max: size?.maxSize ?? Number.MAX_SAFE_INTEGER,
 	}
 }
+
+/**
+ * Raises each width that a column-sizing update changes to its measured floor,
+ * so a drag-resize can't pull a column below the width its header needs. A
+ * single-word header stays whole (it never truncates), and a multi-word one
+ * keeps its affordance icons. A drag (`startColumnDrag`) writes the dragged
+ * width clamped only at zero (the `minSize` floor is applied later, at read
+ * time). Every write (drag, keyboard, autosizer) funnels through here. This
+ * is therefore the one place a sub-floor width is caught before it reaches the
+ * controlled state.
+ *
+ * `floors` carries only the columns the autosizer has measured. A column without
+ * an entry (none recorded yet, or width-controlled) is left to its own
+ * `minSize`. A width that is the same as in `prev` stays as it is: a seeded
+ * `width` under the floor keeps its width while another column changes, and
+ * the autosizer measures the floors again at that change. Returns the input
+ * object unchanged when nothing sits below its floor. The autosizer's no-op
+ * ticks therefore don't churn a fresh object through the controlled state, and
+ * re-render the grid for nothing.
+ *
+ * @internal
+ */
+export function clampSizingToFloors(
+	sizing: GridColumnSizingState,
+	floors: ReadonlyMap<string, number>,
+	prev?: GridColumnSizingState,
+): GridColumnSizingState {
+	let result = sizing
+
+	for (const id in sizing) {
+		const floor = floors.get(id)
+
+		const width = sizing[id]
+
+		if (width === prev?.[id]) continue
+
+		if (floor != null && width != null && width < floor) {
+			if (result === sizing) result = { ...sizing }
+
+			result[id] = floor
+		}
+	}
+
+	return result
+}
