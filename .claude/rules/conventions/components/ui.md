@@ -1,0 +1,68 @@
+---
+paths:
+  - "packages/ui/src/{components,core,hooks,layouts,modules,plot,primitives,providers,recipes,server,structure,utilities}/**"
+---
+
+## 3. Components: `ui` source
+
+3.3 One directory per unit, in the layout that [`packages/ui/REFERENCE.md`](../../../../packages/ui/REFERENCE.md) §3 shows (`component-filename-boundary.test.ts`, `module-filename-boundary.test.ts`).
+The `engine/` folder of a module is a pure core, with no `'use client'` and no barrel.
+It has no runtime import of React or of the module outside `engine/` (`engine-purity-boundary.test.ts`).
+
+3.6 Composition is compound components over context.
+The root owns state and provides it through `context.ts`, and the sub-components consume it.
+An inert slot uses `createSlot`, and a panel surface uses `createPanel`.
+`children` is plain `ReactNode`; keep render functions for per-item callbacks, such as an item renderer.
+
+3.8 Components in `ui` split into static and client tiers ([`packages/ui/REFERENCE.md`](../../../../packages/ui/REFERENCE.md) §2, `static-component-boundary.test.ts`).
+Ambient styling crosses the boundary through the DOM, never through React context.
+
+3.9 Spread order decides what a consumer can override.
+Structural attributes come after `{...props}`: `role`, `tabIndex`, `type`, widget ARIA state, and the wiring of the §7.2 cascade.
+Presentational attributes stay open, and `className` merges through `cn`.
+A `data-slot` anchor that the library selects goes after the spread, and each other anchor goes before it, so a wrapper can re-anchor the leaf.
+
+A handler, a `style` object, and a `ref` merge with the consumer value: `composeEventHandlers`, a style spread, and `useComposedRefs`.
+Pass `checkForDefaultPrevented: false` only for the main activation, a roving keyboard model, or the wiring that keeps the state true.
+`spread-order-boundary.test.ts`, `no-camel-case-data-slot`, `no-key-after-spread`, and `no-hand-composed-handler` hold the rules, and their headers give the cases.
+
+3.10 A behavior that many components share has one home in `ui`.
+Before you write a helper, search `core`, `hooks`, `utilities`, and this table.
+When a second component needs a behavior that one component holds, move it to a home and add a row:
+
+| Behavior | Home | Gate |
+|---|---|---|
+| Arrow keys in reading order (RTL) | `logicalArrowKey`, through `useA11yRoving` | `logical-arrow-boundary.test.ts` |
+| The cursor of a drag | `hooks/use-drag-cursor.ts` | `drag-cursor-boundary.test.ts` |
+| A keyboard reorder (APG lift) | `useKeyboardLifted` | `drag-keyboard-boundary.test.ts` |
+| Escape that cancels a gesture | `claimEscape` in `utilities/layer-stack.ts` | `drag-keyboard-boundary.test.ts` |
+| The stacking of a `Mark` in travel | `kasane.travel` | `mark-travel-stacking-boundary.test.ts` |
+| Grab cursors | `hannou.grab` | `grab-cursor-boundary.test.ts` |
+| Stop of the scroll chain (§5.17) | `narabi.overscroll` | `overscroll-boundary.test.ts` |
+| Touch gap between hit areas | `touch-gap-*` in `core/touch/gap.ts` | `touch-gap-boundary.test.ts` |
+| A grid of hit areas at 44px pitch | `touch-pitch` in `core/touch/pitch.ts` | `touch-pitch-boundary.test.ts` |
+| A scroller with a hit area on its edge | `touch-scroll` in `core/touch/scroll.ts` | `touch-scroll-boundary.test.ts` |
+| A scroll fade | `omote.rail`, `scroll-fade-block` | `inline-scroll-boundary.test.ts` |
+| Stored settings on the root element (§3.13) | `rootMarks`, `markRoot` in `ui/server` | `inline-script-boundary.test.ts` |
+| A value that only the browser can read (§3.13) | `useHydrated`, `useToday` | `hydration-gate-boundary.test.ts` |
+| Date text in server markup (§3.13) | `formatDateText`, `DateTime` | `date-text-boundary.test.ts`, `date-time-boundary.test.ts` |
+| The entry window of a group of marks (`data-entry`, `@starting-style`) | `useEntryWindow`, `ugoki.mark.entry` | `entry-window-boundary.test.ts` |
+| The reduced-motion setting | `usePrefersReducedMotion`, `usePrefersReducedMotionReader` | `no-motion-reduced-motion-hook` |
+| A number that a shell module animates | `animateNumber` | `bundle-budget.test.ts` |
+| An element that Motion animates | `m` under a `MotionRoot` | `no-full-motion-component` |
+| A boolean ARIA or `data-*` attribute | `ariaAttr`, `dataAttr` | `no-hand-written-bool-attr` |
+| A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
+| A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |
+| Focus return from a closing panel | `useFocusPanelReturn` | `focus-panel-return-boundary.test.ts` |
+| A value inside a range | `clamp` | `no-hand-written-clamp` |
+| Text folded for search | `foldText` | `no-hand-written-fold` |
+| A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |
+| A press with Ctrl, Meta, or Alt | `hasBrowserModifier` | `browser-modifier-boundary.test.ts` |
+| Text in the language of the reader | `primitives/intl` (`defineMessages`, `useIntl`, `formatNumber`) | `no-formatjs-import-outside-intl`, `intl-*-boundary.test.ts` |
+| A primary press | `isPrimaryPress` | `primary-press-boundary.test.ts` |
+| A drag along one axis | `hannou.drag`, `useTouchAxis`, `createAxisGate` | `touch-axis-boundary.test.ts` |
+
+A focus that waits for an animation goes through `delayFocus` and the event that ends the animation, never a timer or a frame count.
+
+3.11 Each part that has an open state stamps `data-open` while it is open, and a part that can be disabled stamps `data-disabled`, through `dataAttr`.
+`disclosure-state-boundary.test.ts` and the disclosure sweep hold the rule.

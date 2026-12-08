@@ -34,23 +34,8 @@ Use the name in each component that has the idea, and do not use the alias in th
 | The grip that starts the drag of a part | `handle`, as on Drawer, Sheet, `GridReorderOptions`, and a List with `onReorder` | `sortable` beside `onReorder`. A `sortable` with no `onReorder` lets a part sort by value and keeps its name, as `GridColumn.sortable` does |
 | A feature that a consumer can switch on, switch off, or tune | One prop, `feature?: boolean \| <Owner><Feature>Options`, that the component reads through `resolveOption` | `<Options> \| false`. An options type that ends in `Config` or is a bare noun, such as `Crosshair`. A sibling prop that has an effect only while the feature is on, such as `clearLabel` beside `clearable` |
 
-A feature prop follows these rules:
+A feature prop reads through `resolveOption(value, defaults)`: `true` gives the defaults, `false` switches it off, and absent gives the default state.
+A value that acts only while the feature is on goes in the options object, not in a sibling prop.
+A tooltip is one `tooltip` prop of `TooltipProp`, read through `resolveTooltip` (`tooltip-prop-boundary.test.ts`).
 
-- `true` gives the defaults, and `false` switches the feature off.
-  An absent prop gives the default state of the feature, which the TSDoc states with `@defaultValue`.
-- A value that has an effect only while the feature is on goes into the options object.
-  It is not a sibling prop.
-  Examples are a label, a tooltip flag, a swipe flag, and a detail function.
-- One shorthand arm is permitted for the key that consumers set most, such as a legend placement (`legend="bottom"`) or the content of a `TooltipProp`.
-- A component reads the prop through `resolveOption(value, defaults)` (`utilities/resolve-option.ts`).
-  The function gives the merged options, or `null` when the feature is off.
-  A component does not write its own `typeof x === 'object'` check.
-  A prop with a shorthand arm first changes the shorthand into its options object, such as `'bottom'` into `{ placement: 'bottom' }`.
-  That check of the shorthand is the only check of the type that the component writes.
-  A `TooltipProp` reads through `resolveTooltip`, because a `ReactElement` is an object too.
-  A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp`, and no sibling prop such as `tooltipPlacement`.
-  `tooltip-prop-boundary.test.ts` holds the rule.
-- The opposite spelling `Options | false` (on by default) becomes `boolean | Options` with `@defaultValue true`.
-
-`prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, because a native `onChange` is correct on an input.
-It also holds the feature row.
+`prop-vocabulary-boundary.test.ts` holds each row that has an entry in the last column, except the `onChange` row, and the feature row.
