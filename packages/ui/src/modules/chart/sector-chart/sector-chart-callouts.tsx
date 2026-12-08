@@ -323,6 +323,7 @@ export function SectorChartCallouts({
 								// A new layout mounts the callout again, so it fades in at its new place.
 								key={layout}
 								ref={register(item.index)}
+								data-slot="chart-callout"
 								{...labelFade(entry, still, reflowed, item.mid)}
 								variants={{ exit: () => handOffExit(nodes.current.get(item.index), LABEL_EXIT) }}
 								exit="exit"

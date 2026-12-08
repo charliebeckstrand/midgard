@@ -579,6 +579,21 @@ describe('chart exit during the entry (real Motion)', () => {
 			'stroke-dasharray',
 		],
 		[
+			'a pie callout',
+			(data: Rows) => (
+				<PieChart
+					aria-label="Pie callouts"
+					data={data}
+					series={[PIE]}
+					width={640}
+					labels={{ callouts: true }}
+					animate
+				/>
+			),
+			'chart-callout',
+			'opacity',
+		],
+		[
 			'a segment label',
 			(data: Rows) => (
 				<PieChart
