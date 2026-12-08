@@ -140,11 +140,12 @@ Give it no digest, no record, and no claim or sheet from another scope.
 4.2 Run at most 20 agents at a time, and queue the rest.
 
 4.3 When an agent stops before it returns, such as at a usage limit or at the `maxTurns` of its frontmatter, resume that agent with `SendMessage`.
-Do not start a new call: a new call reads the whole scope again.
+Do not start a new call while you can resume, because a new call reads the whole scope again.
+When the session has no `SendMessage` tool, run a new sweep of the scope.
 
 4.4 Run `node .claude/skills/audit/scripts/coverage.mjs sweep "$WORK"`.
 When a check fails, do the fix that its message names.
-A file that did not open needs a new sweep of the scope; a ledger that misses a sentence needs only a resume (§4.3).
+A file that did not open needs a new sweep of the scope; a ledger that misses a sentence needs only a resume, when the session can resume (§4.3).
 
 4.5 Put each lead in the record under `Surfaced, not judged`.
 When the reader orders a second sweep of a scope, give that sweep the path of each lead in the scope, and not the defect that the lead names (`sweeper.md` §2.4).

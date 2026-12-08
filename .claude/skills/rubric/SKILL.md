@@ -1,6 +1,6 @@
 ---
 name: rubric
-description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/audit` and the rules of the `review` skill cite it.
+description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper, verifier, and reviewer agents preload it, and `/audit` and the rules of the `review` skill cite it.
 user-invocable: false
 ---
 
@@ -31,7 +31,7 @@ Each of them cites a section here, and none keeps its own copy.
 - a test;
 - a type;
 - an ARIA Authoring Practices pattern;
-- a section of [`CONVENTIONS.md`](../../../CONVENTIONS.md), which is a rule file of `.claude/rules/conventions/`, or of a document of the package, such as [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md);
+- a clause of [`CONVENTIONS.md`](../../../CONVENTIONS.md), in a rule file of `.claude/rules/conventions/`, or a section of a document of the package, such as [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md);
 - a rule of [`CLAUDE.md`](../../../CLAUDE.md), of [`STE.md`](../../../STE.md), or of the [`workflow`](../workflow/SKILL.md) skill;
 - a scale token;
 - the rule of a lens (§4);

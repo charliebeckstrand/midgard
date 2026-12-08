@@ -28,7 +28,7 @@ mkdir -p "$W"
 
 - When `$W/branch` names another branch, delete `$W`, and make it again.
 - When `$W/done` exists, the last review ended, and this run starts a new review.
-  Move the last round file to `$W/last.json`, and delete `$W/done` and the other `round-*`, `claims-*`, and `verify-*` files.
+  Move the last round file to `$W/last.json`, and delete `$W/done`, the other `round-*` and `verify-*` files, and the `sweep` and `blind` folders.
   Keep `$W/record.md`.
 - The round is the count of `round-*.json` files in `$W`, plus one.
 - Write the name of the branch to `$W/branch`.
@@ -53,21 +53,22 @@ The reviewer then reviews the new commits, and it names the earlier findings tha
 
 ## 3. Verify
 
-3.1 Strip each new Important finding to a blind claim, with code:
+3.1 Strip each new Important finding to a blind claim, with code.
+The `strip.sh` script of the `audit` skill writes `$W/blind/R<n>.json`, and it fails on each claim that holds a line reference outside its evidence:
 
 ```sh
 R="R<n>"
-jq --arg r "$R" '{scope: $r, claims: [.findings[] | select(.severity == "important" and .earlier == null) | {id: ($r + "-" + .id), file, symbol, trigger, wrongResult, contract, lens}]}' "$W/round-<n>.json" > "$W/claims-<n>.json"
-jq -r '.claims[] | tostring' "$W/claims-<n>.json" | grep -E '[A-Za-z_][A-Za-z0-9_./-]*:[0-9]|\blines? [0-9]'
+mkdir -p "$W/sweep"
+jq --arg r "$R" '{scope: $r, claims: [.findings[] | select(.severity == "important" and .earlier == null) | {id: ($r + "-" + .id), file, symbol, trigger, wrongResult, contract, lens}]}' "$W/round-<n>.json" > "$W/sweep/$R.json"
+.claude/skills/audit/scripts/strip.sh "$W" "$R"
 ```
 
-The second command must print nothing.
-When it prints a claim, move the line reference of that claim into its evidence in the round file, and strip again.
+When the script fails on a claim, move the line reference of that claim into its evidence in the round file, and strip again.
 
 3.2 When the strip holds one or more claims, run one `verifier` judge call (`verifier` §3.1).
 Give it:
 
-- the path of the stripped claims, and the scope id `R<n>`;
+- the path `$W/blind/R<n>.json`, and the scope id `R<n>`;
 - the base ref `origin/$BASE`, and `$W/description.md`;
 - the file list: `git diff --name-only origin/$BASE...HEAD`, with a line count for each file;
 - the intent sources: the rule files whose paths match a changed file, the README of each package that the diff touches, and the TSDoc, the comments, and the tests of the code;
