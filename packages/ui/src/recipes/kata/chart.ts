@@ -329,6 +329,18 @@ export const k = {
 			'motion-safe:in-data-entry:starting:opacity-0!',
 		],
 		/**
+		 * The rise of a reference rule from the baseline to its value:
+		 * `REFERENCE_RISE`. The rule gives its offset as `--chart-rise`.
+		 */
+		referenceRise: {
+			transition:
+				'motion-safe:in-data-entry:[transition:translate_500ms_cubic-bezier(0,0,0.58,1)_200ms]',
+			from: {
+				vertical: 'motion-safe:in-data-entry:starting:[translate:0_var(--chart-rise)]',
+				horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
+			},
+		},
+		/**
 		 * The sweep of the mask that uncovers a pie clockwise: `SLICE_SWEEP`. The
 		 * dash starts at zero length, so the mask hides the whole pie.
 		 */
@@ -344,18 +356,6 @@ export const k = {
 			'motion-safe:in-data-entry:[transition:opacity_300ms_cubic-bezier(0,0,0.58,1)]',
 			'motion-safe:in-data-entry:starting:opacity-0!',
 		],
-		/**
-		 * The rise of a reference rule from the baseline to its value:
-		 * `REFERENCE_RISE`. The rule gives its offset as `--chart-rise`.
-		 */
-		referenceRise: {
-			transition:
-				'motion-safe:in-data-entry:[transition:translate_500ms_cubic-bezier(0,0,0.58,1)_200ms]',
-			from: {
-				vertical: 'motion-safe:in-data-entry:starting:[translate:0_var(--chart-rise)]',
-				horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
-			},
-		},
 	},
 	skeleton: kokkaku.chart,
 } as const

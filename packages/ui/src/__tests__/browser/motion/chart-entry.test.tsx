@@ -470,7 +470,7 @@ describe('chart entry window (real browser)', () => {
 				aria-label="Pie callouts"
 				data={DATA}
 				series={[PIE]}
-				// A pie draws its callouts from a 512 px frame.
+				// A pie draws its callouts only at `CALLOUT_MIN_WIDTH` px wide and up.
 				width={640}
 				labels={{ callouts: true }}
 				animate

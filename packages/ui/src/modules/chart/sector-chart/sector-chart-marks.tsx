@@ -80,8 +80,9 @@ export const LABEL_EXIT = { opacity: 0, transition: SLICE_UNFADE }
 /**
  * The fade-in of a label of a slice. The label fades in as the sweep uncovers
  * its slice at mount, and as the morph ends after a legend toggle (`reflowed`).
- * A first label of the CSS entry window ({@link ChartMarkEntry}) fades through
- * CSS, and Motion fades each other label. With `still`, it renders at rest.
+ * A first label mounts at rest, and the CSS of its entry window fades it in.
+ * Motion fades each other label ({@link ChartMarkEntry}). With `still`, it
+ * renders at rest.
  * Its exit is {@link LABEL_EXIT}.
  *
  * @internal
@@ -237,13 +238,12 @@ export function SectorSegmentLabels({
 					y: slice.centroid.y,
 					textAnchor: 'middle' as const,
 					dominantBaseline: 'central' as const,
+					className: cn(
+						'font-semibold text-sm tabular-nums',
+						paints[slice.index]?.label,
+						k.segment,
+					),
 				}
-
-				const className = cn(
-					'font-semibold text-sm tabular-nums',
-					paints[slice.index]?.label,
-					k.segment,
-				)
 
 				const fade = labelFade(entry, still, reflowed, slice.mid)
 
@@ -256,16 +256,14 @@ export function SectorSegmentLabels({
 								ref={register(slice.index)}
 								{...shared}
 								{...fade}
-								className={cn(className, fade.className)}
+								className={cn(shared.className, fade.className)}
 								variants={{ exit: () => handOffExit(nodes.current.get(slice.index), LABEL_EXIT) }}
 								exit="exit"
 							>
 								{text}
 							</m.text>
 						) : (
-							<text {...shared} className={className}>
-								{text}
-							</text>
+							<text {...shared}>{text}</text>
 						)}
 					</g>
 				)
