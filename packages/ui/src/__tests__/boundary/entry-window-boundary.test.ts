@@ -17,6 +17,7 @@ const HOME = 'hooks/use-entry-window.ts'
 const READERS: Record<string, string> = {
 	'modules/chart/engine/use-chart-entry.ts': 'the groups of the marks of a chart',
 	'components/sparkline/sparkline-entry.tsx': 'the marks of an animated sparkline',
+	'modules/map/map-entry.tsx': 'the marks of an animated map',
 }
 
 /**

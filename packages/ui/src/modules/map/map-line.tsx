@@ -1,11 +1,9 @@
 'use client'
 
-import type { Transition } from 'motion/react'
-import type { SVGProps } from 'react'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useStrokeDraw } from '../../hooks/use-stroke-draw'
-import * as m from '../../primitives/motion/motion-elements'
+import { cn } from '../../core/cn'
+import { k } from '../../recipes/kata/map'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
+import { entryDelay } from './map-entry'
 import type { MapOverlayHit } from './use-map-overlay'
 
 /** What {@link lineHitProps} needs to build one band. @internal */
@@ -42,10 +40,10 @@ type MapLineProps = {
 	scale: number
 	/** The resolved currentColor stroke class carrying the mark's slot color. */
 	className: string
-	/** Whether the line draws itself in on mount. */
+	/** Whether the line draws itself in, in the entry window of its mark (`MapEntry`). */
 	animate: boolean
-	/** The draw-in timing, which each mark sets for itself. */
-	transition: Transition
+	/** How long the draw waits, in seconds. */
+	delay?: number
 }
 
 /**
@@ -54,26 +52,22 @@ type MapLineProps = {
  * take the same round cap and join, and the same self-drawing reveal.
  *
  * A zone states a `width` of its own, because it reads as context behind the
- * marks rather than as another route drawn around them. A marker's leg delays
- * its `transition` until its pins have popped. Nothing else varies.
+ * marks rather than as another route drawn around them. A marker's leg gives a
+ * `delay`, so it draws after its start pin pops. Nothing else varies.
  *
  * `className` rather than the kata paint object, so this file takes no
  * dependency on the series color vocabulary and stays a shape.
  *
  * @remarks The width is stated in device pixels and converted to frame units
  * here, through {@link MapLineProps.scale}: the multiply `MapDot` takes, and
- * for the reason recorded there. The reveal is why a line cares twice over. A
- * `pathLength` 0 → 1, the chart module's own line reveal, draws by dash. A dash
- * under a non-scaling stroke covers only 1/k of its path, so a zoomed route
- * would lose its far end.
+ * for the reason recorded there. The draw is why a line cares twice over. The
+ * draw moves the dash along a `pathLength` of 1 (`k.entry.line.draw`), as a
+ * line of a chart draws. A dash under a non-scaling stroke covers only 1/k of
+ * its path, so a zoomed route would lose its far end.
  *
- * The line paints nothing until its draw starts ({@link useStrokeDraw}). A
- * marker's leg holds for its start pin. A held draw at zero length would put a
- * dot at each end, and so show the destination before the line gets to it.
- *
- * The draw is no transform, so the reduced-motion config of motion does not
- * skip it. Under reduced motion the line mounts whole, and a draw in flight
- * completes at once ({@link useStrokeDraw}).
+ * The gap of the dash starts longer than the line, so a held draw paints no
+ * cap at the far end, and does not show the destination before the line gets
+ * to it. Under reduced motion the line mounts whole.
  *
  * @internal
  */
@@ -84,37 +78,23 @@ export function MapLine({
 	scale,
 	className,
 	animate,
-	transition,
+	delay,
 }: MapLineProps) {
-	const shape = {
-		'data-slot': slot,
-		d,
-		fill: 'none',
-		strokeWidth: width * scale,
-		strokeLinecap: 'round' as const,
-		strokeLinejoin: 'round' as const,
-		className,
-	}
-
-	if (!animate) return <path {...shape} />
-
-	return <MapLineDraw shape={shape} transition={transition} />
-}
-
-/** The drawing form of {@link MapLine}. A static line runs none of its hooks. @internal */
-function MapLineDraw({
-	shape,
-	transition,
-}: {
-	shape: Pick<
-		SVGProps<SVGPathElement>,
-		'd' | 'fill' | 'strokeWidth' | 'strokeLinecap' | 'strokeLinejoin' | 'className'
-	>
-	transition: Transition
-}) {
-	const style = useStrokeDraw(usePrefersReducedMotion())
-
-	return <m.path {...shape} style={style} animate={{ pathLength: 1 }} transition={transition} />
+	return (
+		<path
+			data-slot={slot}
+			d={d}
+			fill="none"
+			// The draw moves the dash along a length of 1, from none to the whole line.
+			pathLength={animate ? 1 : undefined}
+			strokeDasharray={animate ? '1 1' : undefined}
+			strokeWidth={width * scale}
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			className={cn(className, animate && k.entry.line.draw)}
+			style={entryDelay(animate, delay)}
+		/>
+	)
 }
 
 /**

@@ -87,11 +87,12 @@ export const mark = {
 		 * line has a `pathLength` of 1. The dash starts at zero length, so the
 		 * stroke paints only the cap at its start. Its gap starts at 2, longer than
 		 * the line, so no second dash paints a cap at the end. The line rests at a
-		 * whole dash (`1 1`), because no dash (`none`) does not interpolate.
+		 * whole dash (`1 1`), because no dash (`none`) does not interpolate. A line
+		 * that waits for another mark gives its delay as `--mark-delay`.
 		 */
 		line: {
 			draw: [
-				'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)]',
+				'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)_var(--mark-delay,0s)]',
 				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_2]',
 			],
 		},
@@ -100,6 +101,18 @@ export const mark = {
 			fade: [
 				'motion-safe:in-data-entry:[transition:opacity_500ms_cubic-bezier(0,0,0.58,1)_150ms]',
 				'motion-safe:in-data-entry:starting:opacity-0!',
+			],
+		},
+		/**
+		 * The pop of a disc from its center, with no line to wait for:
+		 * {@link mark.pop}. A disc in a run gives its delay in the
+		 * {@link mark.stagger} as `--mark-delay`.
+		 */
+		disc: {
+			pop: [
+				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)_var(--mark-delay,0s)]',
+				'motion-safe:in-data-entry:starting:[scale:0]',
+				'[transform-box:fill-box] origin-center',
 			],
 		},
 		/** The pop of a point marker, after its line draws: {@link mark.land}. */

@@ -1,12 +1,9 @@
 'use client'
 
-import { useMotionValue, useTransform } from 'motion/react'
-import type { CSSProperties, SVGProps } from 'react'
-import { memo, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { memo } from 'react'
 import { cn } from '../../core/cn'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/context'
-import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/map'
 import type { MapGround } from './engine/map-cluster/ground'
 import { groundPoints } from './engine/map-cluster/ground'
@@ -14,6 +11,7 @@ import { POINT_HIT_RADIUS, SHARED_RING_WIDTH } from './engine/map-constants'
 import { dotPath, ringArcs, squareDotStroke } from './engine/map-geometry/mark'
 import { transformAttribute } from './engine/map-zoom/transform'
 import type { MapPoint2D, MapPointShape } from './engine/types'
+import { entryDelay } from './map-entry'
 import type { MapOverlayHit } from './use-map-overlay'
 
 /** What {@link dotHitProps} covers: one dot, at one size, under one view. @internal */
@@ -63,15 +61,14 @@ type MapDotProps = {
 	/** The slot's stroke paint class: the cap is stroke-painted, so `stroke-*` carries the color. */
 	className: string
 	/**
-	 * Whether the dot pops in. Omitted, it paints at once: a dot that stands for a
-	 * state rather than a datum (a selection halo) has nothing to reveal. The dot
-	 * reads it when it mounts, so a reveal that ends keeps the element of each
-	 * dot that popped.
+	 * Whether the dot pops in, in the entry window of its mark (`MapEntry`).
+	 * Omitted, it paints at once: a dot that stands for a state rather than a
+	 * datum (a selection halo) has nothing to reveal.
 	 * @defaultValue false
 	 */
 	animate?: boolean
-	/** The pop-in timing; read only under {@link animate}. */
-	transition?: { duration: number; delay?: number }
+	/** How long the pop waits, in seconds; read only under {@link animate}. */
+	delay?: number
 }
 
 /**
@@ -89,13 +86,11 @@ type MapDotProps = {
  * the display's scale factor in it, and paint a non-scaling stroke at half the
  * width it asked for. Owning the multiply keeps the answer arithmetic.
  *
- * @remarks Under `animate` the pop grows the stroke width (0 → diameter),
- * rather than a transform scale. A dot revealed mid-gesture therefore still
- * lands on the size the view calls for. After the pop, a new width (a zoom, a
- * regroup) applies at once. The pop's tween and its stagger delay do not run
- * again, and the end of the pop renders nothing. The stroke width is no
- * transform, so the reduced-motion config of motion does not skip it. Under
- * reduced motion the dot mounts at its size.
+ * @remarks Under `animate` the pop scales the dot up from its center
+ * (`k.entry.disc.pop`). The scale multiplies the stroke width, so a dot that a
+ * zoom resizes during its pop lands on the size that the view calls for. After
+ * the entry window closes, a new width (a zoom, a regroup) applies at once.
+ * Under reduced motion the dot mounts at its size.
  *
  * @internal
  */
@@ -107,10 +102,8 @@ export function MapDot({
 	scale,
 	className,
 	animate = false,
-	transition,
+	delay,
 }: MapDotProps) {
-	const [pops] = useState(animate)
-
 	const width = radius * 2 * scale
 
 	// The path and the stroke width at the full width. The stroke width is a
@@ -122,68 +115,16 @@ export function MapDot({
 	// Off the pointer, as every other drawn shape in the module is (`MapDotRing`, `MapDotCount`, the
 	// halo): the hit circle is this mark's sole target. The path carries no `data-entry-id`, so
 	// where it was the topmost shape it read nothing and hid the ground under it.
-	const shared = {
-		'data-slot': slot,
-		fill: 'none',
-		strokeLinecap: shape === 'square' ? ('square' as const) : ('round' as const),
-		strokeLinejoin: 'round' as const,
-		pointerEvents: 'none' as const,
-		className,
-	}
-
-	if (!pops) return <path {...shared} {...full} />
-
 	return (
-		<MapDotPop
-			shared={shared}
-			at={at}
-			shape={shape}
-			width={width}
-			full={full}
-			transition={transition}
-		/>
-	)
-}
-
-/** The popping form of {@link MapDot}. A static dot runs none of its hooks. @internal */
-function MapDotPop({
-	shared,
-	at,
-	shape,
-	width,
-	full,
-	transition,
-}: {
-	shared: Pick<
-		SVGProps<SVGPathElement>,
-		'fill' | 'strokeLinecap' | 'strokeLinejoin' | 'pointerEvents' | 'className'
-	>
-	at: MapPoint2D
-	shape: MapPointShape
-	width: number
-	full: { d: string; strokeWidth: number }
-	transition: MapDotProps['transition']
-}) {
-	const still = usePrefersReducedMotion()
-
-	// The share of the pop that has run, which is also the dot's opacity. The
-	// drawn width follows it, so a new width lands at once after the pop and
-	// mid-pop the dot grows toward the new width. Nothing renders at the pop's end.
-	const shown = useMotionValue(still ? 1 : 0)
-
-	const drawnPath = useTransform(shown, (share) =>
-		shape === 'square' ? squareDotStroke(at, share * width).d : full.d,
-	)
-
-	const drawnStroke = useTransform(shown, (share) => share * full.strokeWidth)
-
-	return (
-		<m.path
-			{...shared}
-			d={drawnPath}
-			style={{ opacity: shown, strokeWidth: drawnStroke }}
-			animate={{ opacity: 1 }}
-			transition={still ? k.motion.instant : transition}
+		<path
+			data-slot={slot}
+			{...full}
+			fill="none"
+			strokeLinecap={shape === 'square' ? 'square' : 'round'}
+			strokeLinejoin="round"
+			pointerEvents="none"
+			className={cn(className, animate && k.entry.disc.pop)}
+			style={entryDelay(animate, delay)}
 		/>
 	)
 }
@@ -208,9 +149,10 @@ type MapDotRingProps = {
 	arcs: readonly MapDotRingArc[]
 	/** Frame units per device pixel under the plat's zoom; the ring converts through it. */
 	scale: number
+	/** Whether the ring fades in with the summary that it sits on. */
 	animate: boolean
-	/** The fade-in timing under `animate`, shared with the summary that the ring sits on. */
-	transition: { duration: number; delay?: number }
+	/** How long the fade waits, in seconds: the delay of the summary. */
+	delay?: number
 }
 
 /**
@@ -225,40 +167,27 @@ type MapDotRingProps = {
  *
  * @internal
  */
-export function MapDotRing({ at, radius, arcs, scale, animate, transition }: MapDotRingProps) {
-	const [fades] = useState(animate)
-
-	// The summary under it mounts whole under reduced motion, so the ring does too.
-	const still = usePrefersReducedMotion()
-
+export function MapDotRing({ at, radius, arcs, scale, animate, delay }: MapDotRingProps) {
 	const paths = ringArcs(
 		at,
 		(radius - SHARED_RING_WIDTH / 2) * scale,
 		arcs.map((arc) => arc.count),
 	)
 
-	return arcs.map((arc, index) => {
-		const shared = {
-			'data-slot': 'map-points-share',
-			d: paths[index],
-			fill: 'none',
-			strokeWidth: SHARED_RING_WIDTH * scale,
-			pointerEvents: 'none' as const,
-			className: arc.paint,
-		}
+	const style = entryDelay(animate, delay)
 
-		return fades ? (
-			<m.path
-				key={arc.id}
-				{...shared}
-				initial={{ opacity: 0 }}
-				animate={{ opacity: 1 }}
-				transition={still ? k.motion.instant : transition}
-			/>
-		) : (
-			<path key={arc.id} {...shared} />
-		)
-	})
+	return arcs.map((arc, index) => (
+		<path
+			key={arc.id}
+			data-slot="map-points-share"
+			d={paths[index]}
+			fill="none"
+			strokeWidth={SHARED_RING_WIDTH * scale}
+			pointerEvents="none"
+			className={cn(arc.paint, animate && k.entry.summary.fade)}
+			style={style}
+		/>
+	))
 }
 
 /** Props for {@link MapDotCount}. @internal */
@@ -274,9 +203,10 @@ type MapDotCountProps = {
 	className: string
 	/** Frame units per device pixel; the count counter-scales by it to hold its size. */
 	scale: number
+	/** Whether the count fades in with the dot that it sits in. */
 	animate: boolean
-	/** The fade-in timing under `animate`, shared with the dot the count sits in. */
-	transition: { duration: number; delay?: number }
+	/** How long the fade waits, in seconds: the delay of the dot. */
+	delay?: number
 }
 
 /**
@@ -316,46 +246,27 @@ function countPlacement(at: MapPoint2D, scale: number) {
  *
  * @internal
  */
-export function MapDotCount({
-	at,
-	count,
-	className,
-	scale,
-	animate,
-	transition,
-}: MapDotCountProps) {
+export function MapDotCount({ at, count, className, scale, animate, delay }: MapDotCountProps) {
 	const intl = useIntl()
 
-	// Read at mount, as the dot under it reads its own (see `MapDot`).
-	const [fades] = useState(animate)
-
-	// The dot under it mounts whole under reduced motion, so the count does too.
-	const still = usePrefersReducedMotion()
-
-	const text = intl.formatNumber(count)
-
-	const shared = {
-		'data-slot': 'map-points-count',
-		...countPlacement(at, scale),
-		textAnchor: 'middle' as const,
-		dominantBaseline: 'central' as const,
-		pointerEvents: 'none' as const,
-		// The count sets its own type: `CLUSTER_COUNT_CHAR_WIDTH` measures the
-		// radius of a summary in this type, for each caller.
-		className: cn('select-none text-xs font-semibold tabular-nums', className),
-	}
-
-	if (!fades) return <text {...shared}>{text}</text>
-
 	return (
-		<m.text
-			{...shared}
-			initial={{ opacity: 0 }}
-			animate={{ opacity: 1 }}
-			transition={still ? k.motion.instant : transition}
+		<text
+			data-slot="map-points-count"
+			{...countPlacement(at, scale)}
+			textAnchor="middle"
+			dominantBaseline="central"
+			pointerEvents="none"
+			// The count sets its own type: `CLUSTER_COUNT_CHAR_WIDTH` measures the
+			// radius of a summary in this type, for each caller.
+			className={cn(
+				'select-none text-xs font-semibold tabular-nums',
+				className,
+				animate && k.entry.summary.fade,
+			)}
+			style={entryDelay(animate, delay)}
 		>
-			{text}
-		</m.text>
+			{intl.formatNumber(count)}
+		</text>
 	)
 }
 

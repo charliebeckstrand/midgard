@@ -12,7 +12,6 @@ import { legendAside } from '../../plot/legend/schema'
 import type { ChartItemClick, ChartPress } from '../../plot/press'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { MotionRoot } from '../../primitives/motion'
 import { useUnderOverlay } from '../../primitives/overlay/use-under-overlay'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
@@ -350,14 +349,18 @@ type MapPlatBaseProps = AccessibleName &
 		 * then pops its end pin. The geography itself never fades, so the map is
 		 * legible immediately and only the data animates on.
 		 *
-		 * Honors `prefers-reduced-motion` through the `MotionRoot` primitive and
-		 * the color wash's `motion-reduce` fallback. Off by default: a static map
-		 * stays a plain-SVG tree with no motion runtime work.
+		 * The marks enter through CSS, and a reader who asks for reduced motion
+		 * sees them at rest. The color wash has a `motion-reduce` fallback.
 		 *
 		 * `true` washes every region in at once. `'sweep'` washes the regions in
 		 * from east to west, by where each centroid draws, so the color crosses the
 		 * map as one wave. The sweep is the reveal's alone: a later legend toggle
 		 * washes at once.
+		 *
+		 * @remarks The marks enter when they first draw, after the measure. The
+		 * points that the server painted rest, and do not enter again after
+		 * hydration. A legend toggle that shows a mark again enters it. A browser
+		 * with no `@starting-style` shows the marks at rest.
 		 * @defaultValue false
 		 */
 		animate?: boolean | 'sweep'
@@ -686,29 +689,9 @@ function overlayEntryCount(children: ReactNode, registered: number): number {
 }
 
 /**
- * The animated wrapper: `MotionRoot` around the marks; static marks render
- * bare. The reveal plays when the marks mount, at the beat the SVG first gains
- * a width, and never replays. A resize-keyed remount would unmount the overlay
- * children, whose cleanup unregisters their legend entries. The legend churn
- * that follows can feed a resize back into the plot and loop. That remount is
- * the chart module's generation key.
- *
- * @internal
- */
-function MapMarksLayer({ animate, children }: { animate: boolean; children: ReactNode }) {
-	if (!animate) return <>{children}</>
-
-	return (
-		<MotionRoot>
-			<g data-slot="map-marks">{children}</g>
-		</MotionRoot>
-	)
-}
-
-/**
  * The zoom layer: one transformed group over the whole drawing, mounted only
- * where the plat zooms. A static map keeps the plain-SVG tree it had, the way
- * it keeps one without {@link MapMarksLayer}.
+ * where the plat zooms. A map that does not zoom keeps the plain-SVG tree it
+ * had.
  *
  * Everything under it draws in frame units already. The regions, the marks, and
  * their hit shapes therefore all inherit the transform, and none of them is
@@ -1825,38 +1808,34 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			>
 				<MapPlatContext value={plat}>
 					<MapZoomLayer>
-						{/* Inside the zoom, above the marks layer. Inside, because a meridian
-					    is a position on the globe like every other. It draws in frame
-					    units, so it must travel and scale with the geography it rules
-					    rather than hang over a map moving under it. Its hairlines convert
-					    their width through the same zoom scale every other mark here
-					    does. Above the marks layer rather than within it, because chrome
-					    is frame and not data: it never animates on, and it joins no
-					    motion group. */}
+						{/* Inside the zoom, under the regions and the marks. Inside, because a
+					    meridian is a position on the globe like every other. It draws in
+					    frame units, so it must travel and scale with the geography it
+					    rules rather than hang over a map moving under it. Its hairlines
+					    convert their width through the same zoom scale every other mark
+					    here does. Chrome is frame and not data: it never animates on. */}
 						<MapChrome paths={shape.chrome} sphere={sphere} />
 
-						<MapMarksLayer animate={animate}>
-							<MapRegions
-								paths={shape.paths}
-								frame={shape.regionFrame}
-								regionCategory={regionCategory}
-								categories={categoryMetas}
-								interactive={regions.tracked}
-								hidden={hidden}
-								emphasis={emphasis}
-								recede={recede}
-								animate={animate}
-								sweep={sweep}
-								layer={regionLayer}
-								onRegionClick={regions.click}
-								disabled={regionDisabled}
-								onRegionContextMenu={regions.contextMenu}
-								selected={selected}
-								loading={loading}
-							/>
+						<MapRegions
+							paths={shape.paths}
+							frame={shape.regionFrame}
+							regionCategory={regionCategory}
+							categories={categoryMetas}
+							interactive={regions.tracked}
+							hidden={hidden}
+							emphasis={emphasis}
+							recede={recede}
+							animate={animate}
+							sweep={sweep}
+							layer={regionLayer}
+							onRegionClick={regions.click}
+							disabled={regionDisabled}
+							onRegionContextMenu={regions.contextMenu}
+							selected={selected}
+							loading={loading}
+						/>
 
-							{children}
-						</MapMarksLayer>
+						{children}
 					</MapZoomLayer>
 				</MapPlatContext>
 			</svg>

@@ -257,7 +257,7 @@ export type MapOverlay = {
 	 * until the dots of another mark move.
 	 */
 	neighbors: () => MapGroundDot[]
-	/** Whether the plat animates; the mark picks its motion renderers off it. */
+	/** Whether the plat animates; the mark enters its shapes when it does. */
 	animate: boolean
 	/**
 	 * The registration ordinal of the mark, and the number of marks on the plat,
