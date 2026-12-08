@@ -87,6 +87,33 @@ describe('chart entry window', () => {
 		expect(mid.bottom).toBeCloseTo(rest.bottom, 0)
 	})
 
+	it('closes the window on a data change during the entry, so Motion enters the new generation', async () => {
+		const { container, rerender } = renderUI(BARS)
+
+		expect(marks(container)).toHaveAttribute('data-entry')
+
+		const first = marks(container).getAttribute('data-generation')
+
+		const NEXT = DATA.map((row) => ({ ...row, north: row.north * 2 }))
+
+		rerender(<BarChart aria-label="Sales" data={NEXT} series={[...SERIES]} width={400} animate />)
+
+		// The incoming generation mounts once the outgoing one has left.
+		const generation = await waitFor(() => {
+			const groups = container.querySelectorAll('[data-slot="chart-marks"]')
+
+			expect(groups).toHaveLength(1)
+
+			expect(groups[0]?.getAttribute('data-generation')).not.toBe(first)
+
+			return groups[0] as Element
+		}, SETTLE)
+
+		expect(generation).not.toHaveAttribute('data-entry')
+
+		expect(entries(generation, 'scale')).toEqual([])
+	})
+
 	it('rests the bars of a chart that the server painted', async () => {
 		const { container } = hydrateServerRender(BARS)
 
