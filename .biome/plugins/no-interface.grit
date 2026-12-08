@@ -7,7 +7,7 @@ language js
 // inside such a block.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the apps and the
-// packages, minus the generated declaration files (`*.d.ts`).
+// packages, minus the declaration files (`*.d.ts`).
 TsInterfaceDeclaration(id = $name) as $decl where {
 	$decl <: not within or { TsGlobalDeclaration(), TsExternalModuleDeclaration() },
 	register_diagnostic(

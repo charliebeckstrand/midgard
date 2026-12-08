@@ -135,6 +135,7 @@ import type { Sen } from '../kiso/sen/types' // flag
 export { iro } from '../../kiso/iro' // flag
 export * from '../kiso/dan' // flag
 export * as ugoki from '../kiso/ugoki/motion' // flag
+import '../kiso/sen/reset' // flag
 export type * from '../kiso/iro/types' // flag
 import { kasane, omote } from '../kiso'
 import { group } from '../kumi/group'
@@ -151,6 +152,7 @@ export { Stack } from '../../structure/stack/stack' // flag
 export * from '../../modules/dialog/dialog' // flag
 export * as Tabs from '../tabs/tabs' // flag
 export type * from '../../modules/table/table' // flag
+import '../../modules/menu/menu' // flag
 import { Motion } from '../../primitives/motion/motion' // flag
 import { Button } from '../button/button' // flag
 import { Glyph } from '../../primitives/glyph/glyph'

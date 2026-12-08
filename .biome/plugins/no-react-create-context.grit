@@ -8,9 +8,10 @@ language js
 // The alternation below matches the alias form too, so `createContext as mine`
 // is a violation.
 //
-// Reach is the `includes` beside this plugin in `biome.json` — the package
-// source, minus each test and benchmark tree at any depth, minus the one
-// sanctioned file — which is the same set that `walkSource` skips.
+// Reach is the `includes` beside this plugin in `biome.json`: the package
+// source, minus each test and benchmark tree at any depth, and minus
+// `core/create-context.ts`. `walkSource` skips the same test and benchmark
+// trees.
 `import $clause from 'react'` where {
 	$clause <: contains or { `createContext`, `createContext as $_` },
 	register_diagnostic(
