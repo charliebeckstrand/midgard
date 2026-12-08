@@ -173,15 +173,15 @@ export function setLayerPhase(layer: Layer, phase: LayerPhase): void {
 
 	if (!entry || entry.phase === phase) return
 
-	const wasOpen = isOpenSurface(entry)
+	const prevOpen = isOpenSurface(entry)
 
 	entry.phase = phase
 
-	const isOpen = isOpenSurface(entry)
+	const nextOpen = isOpenSurface(entry)
 
-	if (!wasOpen && isOpen) signal(layer.owner)
+	if (!prevOpen && nextOpen) signal(layer.owner)
 
-	if (wasOpen && !isOpen) settle()
+	if (prevOpen && !nextOpen) settle()
 
 	changes.emit()
 }
@@ -417,7 +417,7 @@ function settle(): void {
  * @param owner - The surface that the listener belongs to. The signal of a
  * layer with the same `owner` does not go to the listener, so a surface does
  * not close itself.
- * @returns An unsubscribe function that removes the listener. It does not stop
+ * @returns The call that removes the listener. It does not stop
  * a function that the listener gave for an earlier signal.
  *
  * @internal
