@@ -27,16 +27,16 @@ export type Layer = {
 	transient?: boolean
 	/** Runs on an Escape press while the layer is the top layer, or on each press for a transient layer. */
 	onEscape?: (event: KeyboardEvent) => void
-	/** The boundary of an outside press, or `null` before the surface mounts. */
-	element?: () => Element | null
+	/** The node that bounds an outside press, or `null` before the surface mounts. */
+	node?: () => Element | null
 	/** The trigger of a floating surface, which is part of its boundary. */
 	reference?: () => Element | null
 	/** Runs on a press outside the boundary that the layers above let go (see {@link registerLayer}). */
 	onOutsidePress?: (event: PointerEvent) => void
 	/**
-	 * A modal layer covers the page under its element, backdrop included. It
-	 * takes each press in its element, and the layers below do not get the
-	 * press. It closes on a press on its backdrop, not through `onOutsidePress`.
+	 * A modal layer covers the page under its node, backdrop included. It takes
+	 * each press in its node, and the layers below do not get the press. It
+	 * closes on a press on its backdrop, so it takes no `onOutsidePress`.
 	 */
 	modal?: boolean
 }
@@ -70,12 +70,12 @@ export function takeLayerOrder(): number {
  * A `pointerdown` goes down the stack from the top layer, and one layer takes
  * it ({@link isPressTarget}). The layers below that layer do not get it:
  *
- * - A layer with an `onOutsidePress` takes a press outside its element. So a
+ * - A layer with an `onOutsidePress` takes a press outside its node. So a
  *   press outside a menu in a dialog closes the menu only, as Escape does.
  * - A layer that holds the press lets it go on. So a press in a popover beside
  *   a non-modal sheet still closes the sheet.
- * - A layer with no `onOutsidePress`, or with no element, lets the press go on.
- * - A modal layer takes each press in its element, backdrop included.
+ * - A layer with no `onOutsidePress`, or with no node, lets the press go on.
+ * - A modal layer takes each press in its node, backdrop included.
  *
  * Each transient layer that the press is outside of gets the press too. The
  * test of a boundary is `isOutsidePress`.
@@ -158,19 +158,19 @@ function onKeyDown(event: KeyboardEvent): void {
 	callEach(handlers, event)
 }
 
-/** Whether `event` presses outside the boundary of `layer`. A layer with no element has no boundary. */
+/** Whether `event` presses outside the node of `layer`. A layer with no node has no boundary. */
 function pressesOutside(layer: Layer, event: PointerEvent): boolean {
-	const element = layer.element?.()
+	const node = layer.node?.()
 
-	return element != null && isOutsidePress(event, element, layer.reference?.() ?? null)
+	return node != null && isOutsidePress(event, node, layer.reference?.() ?? null)
 }
 
 /** Whether `layer` takes `event` and stops it, as {@link registerLayer} gives the rules. */
 function takesPress(layer: Layer, event: PointerEvent): boolean {
 	if (layer.modal) {
-		const element = layer.element?.()
+		const node = layer.node?.()
 
-		return element != null && !isOutsidePress(event, element)
+		return node != null && !isOutsidePress(event, node)
 	}
 
 	return layer.onOutsidePress !== undefined && pressesOutside(layer, event)
@@ -196,10 +196,8 @@ export function isPressTarget(layer: Layer, event: PointerEvent): boolean {
  * transient layer that it is outside of (see {@link registerLayer}).
  */
 function onPointerDown(event: PointerEvent): void {
-	const target = pressedLayer(event)
-
 	const layers = [
-		target?.modal ? undefined : target,
+		pressedLayer(event),
 		...entries
 			.map((entry) => entry.layer)
 			.filter((layer) => layer.transient && pressesOutside(layer, event)),

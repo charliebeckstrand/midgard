@@ -270,7 +270,7 @@ describe('outside press', () => {
 
 		const unregister = registerLayer({
 			transient,
-			element: () => element,
+			node: () => element,
 			onOutsidePress: () => presses.push(name),
 		})
 
@@ -310,12 +310,12 @@ describe('outside press', () => {
 	it('goes past a layer with no outside press or no element', () => {
 		surface('sheet')
 
-		const unregisterModal = registerLayer({ element: () => attach(document.createElement('div')) })
+		const unregisterModal = registerLayer({ node: () => attach(document.createElement('div')) })
 
 		onTestFinished(unregisterModal)
 
 		const unregisterEmpty = registerLayer({
-			element: () => null,
+			node: () => null,
 			onOutsidePress: () => presses.push('empty'),
 		})
 
@@ -353,11 +353,7 @@ describe('outside press', () => {
 
 		const modalElement = attach(document.createElement('div'))
 
-		const modal = {
-			modal: true,
-			element: () => modalElement,
-			onOutsidePress: () => presses.push('modal'),
-		}
+		const modal = { modal: true, node: () => modalElement }
 
 		const unregister = registerLayer(modal)
 
@@ -377,13 +373,13 @@ describe('outside press', () => {
 	it('gives a press to a modal layer past a layer that does not close on it, and not past one that does', () => {
 		const modalElement = attach(document.createElement('div'))
 
-		const modal = { modal: true, element: () => modalElement }
+		const modal = { modal: true, node: () => modalElement }
 
 		const unregister = registerLayer(modal)
 
 		onTestFinished(unregister)
 
-		const unregisterSheet = registerLayer({ element: () => attach(document.createElement('div')) })
+		const unregisterSheet = registerLayer({ node: () => attach(document.createElement('div')) })
 
 		onTestFinished(unregisterSheet)
 

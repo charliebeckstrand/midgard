@@ -135,7 +135,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `RovingOptions` | Options for `useA11yRoving`. |
 | `VirtualItemSource` | An item source by index for `useA11yRoving`, so that the keys reach items outside a virtualized window. |
 | `DeferredToggleOptions` | Options for `useDeferredToggle`. |
-| `LayerOptions` | Options for `useLayer`: whether the surface is transient, its boundary, and what an Escape press and an outside press do. |
+| `LayerOptions` | Options for `useLayer`: whether the surface is transient or modal, its node, and what an Escape press and an outside press do. |
 | `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, the caret rule at the end of the text (`atEnd`), and the ref to compose. |
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |

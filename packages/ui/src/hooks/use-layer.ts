@@ -21,17 +21,17 @@ export type LayerOptions = {
 	 */
 	transient?: boolean
 	onEscape: (event: KeyboardEvent) => void
-	/** The boundary of an outside press, or `null` before the surface mounts. */
-	element?: () => Element | null
+	/** The node that bounds an outside press, or `null` before the surface mounts. */
+	node?: () => Element | null
 	/** The trigger of a floating surface, which is part of its boundary. */
 	reference?: () => Element | null
 	/**
-	 * Runs on a press outside `element` that the layers above let go. Omit it
+	 * Runs on a press outside `node` that the layers above let go. Omit it
 	 * for a surface that an outside press does not close.
 	 */
 	onOutsidePress?: (event: PointerEvent) => void
 	/**
-	 * A modal surface takes each press in `element`, backdrop included, so the
+	 * A modal surface takes each press in `node`, backdrop included, so the
 	 * layers below do not get it. It closes on a press on its backdrop, which
 	 * asks the returned query. Give it no `onOutsidePress`.
 	 * @defaultValue false
@@ -65,14 +65,14 @@ export function useLayer({
 	enabled = true,
 	transient = false,
 	onEscape,
-	element,
+	node,
 	reference,
 	onOutsidePress,
 	modal = false,
 }: LayerOptions): (event: PointerEvent) => boolean {
 	const dismiss = useEffectEvent(onEscape)
 
-	const readElement = useEffectEvent(() => element?.() ?? null)
+	const readNode = useEffectEvent(() => node?.() ?? null)
 
 	const readReference = useEffectEvent(() => reference?.() ?? null)
 
@@ -96,7 +96,7 @@ export function useLayer({
 		const layer: Layer = {
 			transient,
 			onEscape: (event) => dismiss(event),
-			element: () => readElement(),
+			node: () => readNode(),
 			reference: () => readReference(),
 			onOutsidePress: outside ? (event) => pressOutside(event) : undefined,
 			modal,

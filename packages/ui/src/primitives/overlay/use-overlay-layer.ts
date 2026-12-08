@@ -29,7 +29,7 @@ export function useOverlayLayer(
 	return useLayer({
 		open,
 		onEscape: close,
-		element: getNode,
+		node: getNode,
 		modal,
 		onOutsidePress: !modal && dismissOnBackdrop ? close : undefined,
 	})

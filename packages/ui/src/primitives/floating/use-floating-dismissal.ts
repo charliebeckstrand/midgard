@@ -86,7 +86,7 @@ export function useFloatingDismissal(
 		enabled: dismissable,
 		transient,
 		onEscape: (event) => context.onOpenChange(false, event, 'escape-key'),
-		element: () => refs.floating.current,
+		node: () => refs.floating.current,
 		reference: () => refs.domReference.current,
 		onOutsidePress: (event) => context.onOpenChange(false, event, 'outside-press'),
 	})

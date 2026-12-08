@@ -133,7 +133,7 @@ describe('useLayer outside press', () => {
 
 		const { rerender } = renderHook(
 			({ onOutsidePress }: { onOutsidePress: () => void }) =>
-				useLayer({ open: true, onEscape: () => {}, element: () => element, onOutsidePress }),
+				useLayer({ open: true, onEscape: () => {}, node: () => element, onOutsidePress }),
 			{ initialProps: { onOutsidePress: first } },
 		)
 
@@ -157,12 +157,12 @@ describe('useLayer outside press', () => {
 			useLayer({
 				open: true,
 				onEscape: () => {},
-				element: () => sheetElement,
+				node: () => sheetElement,
 				onOutsidePress: sheet,
 			}),
 		)
 
-		renderHook(() => useLayer({ open: true, onEscape: () => {}, element: () => modalElement }))
+		renderHook(() => useLayer({ open: true, onEscape: () => {}, node: () => modalElement }))
 
 		pointerDown()
 
@@ -173,7 +173,7 @@ describe('useLayer outside press', () => {
 		const element = attach(document.createElement('div'))
 
 		const { result: below } = renderHook(() =>
-			useLayer({ open: true, onEscape: () => {}, element: () => element, modal: true }),
+			useLayer({ open: true, onEscape: () => {}, node: () => element, modal: true }),
 		)
 
 		// A press in the element of the modal surface.
@@ -193,7 +193,7 @@ describe('useLayer outside press', () => {
 			useLayer({
 				open: true,
 				onEscape: () => {},
-				element: () => attach(document.createElement('div')),
+				node: () => attach(document.createElement('div')),
 				onOutsidePress: () => {},
 			}),
 		)

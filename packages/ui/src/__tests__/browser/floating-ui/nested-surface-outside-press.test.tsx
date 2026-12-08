@@ -66,13 +66,17 @@ async function openBoth(modal: boolean) {
 	await screen.findByTestId('popover-body')
 }
 
-/** A press and a click by a pointer on `element`, as a reader makes them. */
+/** Presses and clicks `element` near its top-left corner, as a reader does. */
 function pressAndClick(element: Element) {
-	fireEvent.pointerDown(element, { bubbles: true })
+	const rect = element.getBoundingClientRect()
 
-	fireEvent.pointerUp(element, { bubbles: true })
+	const point = { clientX: rect.left + 4, clientY: rect.top + 4, bubbles: true }
 
-	fireEvent.click(element, { detail: 1 })
+	fireEvent.pointerDown(element, point)
+
+	fireEvent.pointerUp(element, point)
+
+	fireEvent.click(element, { ...point, detail: 1 })
 }
 
 describe('outside press over nested surfaces (real browser)', () => {
