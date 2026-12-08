@@ -88,7 +88,7 @@ describe('RouterLink', () => {
 		expect(router.state.historyAction).toBe('REPLACE')
 	})
 
-	it('replaces the entry for a click on the current page while the address has a hash', () => {
+	it('replaces the entry for a click on the current page while the address holds a hash', () => {
 		const { href } = window.location
 
 		window.history.replaceState(null, '', '/button#disabled')

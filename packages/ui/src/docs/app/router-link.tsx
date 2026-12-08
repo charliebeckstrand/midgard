@@ -109,9 +109,9 @@ export function RouterLink({
 					// entry also while the address names an element of the page.
 					const { pathname, search, hash } = window.location
 
-					const current = href.startsWith('#')
-						? hash
-						: pathname + search + (url.includes('#') ? hash : '')
+					const addressHash = href.includes('#') ? hash : ''
+
+					const current = href.startsWith('#') ? hash : pathname + search + addressHash
 
 					// A page keeps `?debug` while the address holds it (`debug/debug.ts`).
 					navigate(keepDebug(href, search), {
