@@ -50,7 +50,8 @@ A diagnostic message is a plain string with no escape.
 A test that fails only on some runs has a cause.
 Fix the cause in a change of its own, and do not skip the test.
 Prove the fix with the count mode of the [`bencher`](../../agents/bencher.md) agent, in interleaved pairs under the same load.
-The count is `fixed` when the base fails 5 times or more and the fix fails 0 times, and `not fixed` when the fix still fails.
+The count is `fixed` when the base fails 5 times or more and the fix fails 0 times.
+It is `not fixed` when the base fails 5 times or more and the fix fails one time or more.
 It is `regressed` when the change fails 5 times or more and the base fails 0 times, and `none` otherwise.
 For a change that does nothing, the chance that all k failures are on the base is C(N, k) / C(2N, k) for N pairs.
 This chance is at most 1 in 2^k.
