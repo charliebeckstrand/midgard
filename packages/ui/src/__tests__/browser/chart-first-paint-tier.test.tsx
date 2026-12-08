@@ -273,8 +273,9 @@ describe('chart first paint legend cut (real browser)', () => {
 			width,
 		})),
 		...[300, 390, 640].map((width) => ({ name: 'seat', chart: SEATS, width })),
-		// Below `@sm`, where the side legend of a pie is a row.
-		...[320, 352, 383].map((width) => ({ name: 'pie side', chart: REGION_PIE, width })),
+		// Below `@sm`, where the side legend of a pie is a row. From 366 px, the
+		// row shows one more switch, so a share drawn wider than the table moves it.
+		...[320, 352, 365, 366, 383].map((width) => ({ name: 'pie side', chart: REGION_PIE, width })),
 	])(
 		'places each switch of the $name legend at $width px before and after hydration',
 		async ({ chart, width }, { signal }) => {
@@ -316,6 +317,21 @@ describe('chart first paint legend cut (real browser)', () => {
 
 		for (const span of named) {
 			expect(getComputedStyle(span).textRendering.toLowerCase(), span.textContent ?? '').toBe(
+				'geometricprecision',
+			)
+		}
+	})
+
+	it('draws each share at the precision of the font', () => {
+		const container = attach(serverMarkup(REGION_PIE))
+
+		const shares = container.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')
+
+		// A share in each switch and in the ghost.
+		expect(shares).toHaveLength(REGIONS.length * 2)
+
+		for (const share of shares) {
+			expect(getComputedStyle(share).textRendering.toLowerCase(), share.textContent ?? '').toBe(
 				'geometricprecision',
 			)
 		}

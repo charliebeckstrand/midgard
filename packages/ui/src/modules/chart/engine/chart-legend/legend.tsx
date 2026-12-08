@@ -95,9 +95,13 @@ const ENTRY_CHROME = { rect: 26, line: 28 } as const
 
 /**
  * The look of the readout of a switch, for the table of text widths: the
- * `text-sm` of {@link ChartLegendDetail}, with tabular figures. @internal
+ * `text-sm` of {@link ChartLegendDetail}, in the `font-semibold` of its
+ * button, with tabular figures. @internal
  */
-const LEGEND_DETAIL_STYLE: ChartTextStyle = { className: 'text-sm tabular-nums', face: 'sm' }
+const LEGEND_DETAIL_STYLE: ChartTextStyle = {
+	className: 'text-sm font-semibold tabular-nums',
+	face: 'sm-semibold',
+}
 
 /** The gap between the name of a switch and its readout: the gap of a `sm` button. @internal */
 const DETAIL_GAP = 4
@@ -638,7 +642,7 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	/**
 	 * The panel and the plot are one group, as the panel of a pie is
 	 * ({@link ChartLegendProps.beside}). The entry takes the panel layout only
-	 * from `@sm`. Its names take the cap of {@link PANEL_MAX}.
+	 * from `@sm`. Its names take the cap of {@link NAME_MAX_WIDTH}.
 	 */
 	beside: boolean
 	/** The `texture` prop is on, so the square swatch hatches in every mode. */
