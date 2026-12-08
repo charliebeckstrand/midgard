@@ -283,7 +283,7 @@ function legendBeforeFit({
 
 /**
  * The rules that show the first `shown` of the `count` switches of `row`, and
- * give the `+N` chip its text, or hide the chip when every switch shows.
+ * show the `+N` chip with its text, or hide the chip when every switch shows.
  *
  * @param more - The text of the chip for a count of hidden switches.
  * @internal
@@ -298,7 +298,7 @@ function cutRules(
 
 	if (shown >= count) return `${chip}{display:none}`
 
-	return `${row}>[data-slot="chart-legend-item"]:nth-child(n+${shown + 1}){display:none}${chip}{--legend-more:${JSON.stringify(more(count - shown))}}`
+	return `${row}>[data-slot="chart-legend-item"]:nth-child(n+${shown + 1}){display:none}${chip}{display:inline-flex;--legend-more:${JSON.stringify(more(count - shown))}}`
 }
 
 /**
@@ -485,29 +485,26 @@ function columnRangeRules(
 
 /**
  * The width of a switch with its whole name, also where the panel truncates
- * the name.
+ * the name, with its fraction ({@link layoutWidth}). A range reads the extent
+ * of the whole name, and the scale of an ancestor, such as of a dialog that
+ * opens, divides out.
  *
  * @internal
  */
 function fullSwitchWidth(control: HTMLElement): number {
+	const width = layoutWidth(control)
+
 	const label = control.querySelector<HTMLElement>('.truncate')
 
-	return label ? control.offsetWidth - label.clientWidth + label.scrollWidth : control.offsetWidth
-}
+	if (!label) return width
 
-/**
- * The {@link ColumnWidths} of the controls in `ghost`, from the layout.
- * @internal
- */
-function measuredColumnWidths(ghost: HTMLElement): ColumnWidths {
-	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+	const range = document.createRange()
 
-	const details = [...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')]
+	range.selectNodeContents(label)
 
-	return {
-		widest: Math.max(0, ...controls.map(fullSwitchWidth)),
-		share: Math.max(0, ...details.map((detail) => detail.offsetWidth)),
-	}
+	const scale = control.getBoundingClientRect().width / width || 1
+
+	return width - layoutWidth(label) + range.getBoundingClientRect().width / scale
 }
 
 /**
@@ -516,15 +513,16 @@ function measuredColumnWidths(ghost: HTMLElement): ColumnWidths {
  * and the gap of the ghost sets the pitch of the rows. A second column opens
  * only where two columns of the widest switch fit the panel
  * ({@link twoColumnsFrom}), so a column never truncates a name that one column
- * shows whole. The fit reads the widths of the table of text widths where the
- * table gives them, and the sizes of the layout with their fractions, as the
- * rules of the server do ({@link columnRangeRules}). The two grids thus agree.
+ * shows whole. The fit reads each size with its fraction, as the rules of the
+ * server read the table of text widths ({@link columnRangeRules}). The two
+ * grids thus agree.
  *
- * @param widths - The widths from the table, or `null` to measure them.
  * @internal
  */
-function columnFit(ghost: HTMLElement, widths: ColumnWidths | null): LegendColumns {
-	const controls = ghost.querySelectorAll<HTMLElement>('button')
+function columnFit(ghost: HTMLElement): LegendColumns {
+	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+
+	const details = [...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')]
 
 	const style = getComputedStyle(ghost)
 
@@ -536,7 +534,9 @@ function columnFit(ghost: HTMLElement, widths: ColumnWidths | null): LegendColum
 
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
-	const { widest, share } = widths ?? measuredColumnWidths(ghost)
+	const widest = Math.max(0, ...controls.map(fullSwitchWidth))
+
+	const share = Math.max(0, ...details.map(layoutWidth))
 
 	const maxColumns =
 		chart && layoutWidth(chart) >= twoColumnsFrom(widest, share, columnGap, rem)
@@ -627,7 +627,6 @@ function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
  *
  * @param list - The series switches in render order. A change of their labels
  * measures again.
- * @param detailRoom - The texts whose width each readout holds.
  * @param row - The visible row, whose focus a cut can drop.
  * @param onFocusLost - Runs after the focus moves back into the row.
  * @returns The ref of the ghost, the switches that show, the switches that
@@ -638,18 +637,10 @@ function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
 function useLegendFit(
 	list: ChartLegendItem[],
 	{ rows, column }: LegendCap,
-	detailRoom: readonly string[] | undefined,
 	row: RefObject<HTMLDivElement | null>,
 	onFocusLost: () => void,
 ) {
 	const ghostRef = useRef<HTMLDivElement>(null)
-
-	// The widths that open the second column, from the table where it gives them.
-	const table = column ? columnWidths(list, detailRoom) : null
-
-	const widest = table?.widest
-
-	const share = table?.share
 
 	const labels = list.map((item) => item.label).join('\u0000')
 
@@ -709,11 +700,7 @@ function useLegendFit(
 		}
 
 		const fit = (): LegendLayout => {
-			if (column && isColumnGrid(ghost)) {
-				const widths = widest === undefined || share === undefined ? null : { widest, share }
-
-				return { ...columnFit(ghost, widths), grid: true, fitted: true }
-			}
+			if (column && isColumnGrid(ghost)) return { ...columnFit(ghost), grid: true, fitted: true }
 
 			const shown = rows === undefined ? count : rowFit(ghost, rows)
 
@@ -747,7 +734,7 @@ function useLegendFit(
 				setVisible(next)
 			}
 		})
-	}, [labels, count, capped, rows, column, row, widest, share])
+	}, [labels, count, capped, rows, column, row])
 
 	// Never exceed the real count: a stale larger measurement (a control removed
 	// between renders) can't over-slice the list.
@@ -1263,16 +1250,18 @@ function LegendGhost({
  * of the chart ({@link legendRangeRules}). The fit then puts the real chip in
  * its place. It takes no input and no focus (`inert`).
  *
+ * @param className - Classes of the chip, such as a width from which it hides
+ *   until a rule cuts the legend.
  * @internal
  */
-function LegendMoreBeforeFit() {
+function LegendMoreBeforeFit({ className }: { className?: string }) {
 	return (
 		<Button
 			type="button"
 			size="sm"
 			variant="plain"
 			inert
-			className="pointer-coarse:min-w-11"
+			className={cn('pointer-coarse:min-w-11', className)}
 			data-slot="chart-legend-more"
 		>
 			<Text
@@ -1666,7 +1655,7 @@ export function ChartLegend({
 		setSeriesFocus,
 	)
 
-	const series = useLegendFit(pageItems, cap, detailRoom, ref, emphasis.sync)
+	const series = useLegendFit(pageItems, cap, ref, emphasis.sync)
 
 	const chips = useReferenceChips([ref], references, referenceHidden, onToggleReference)
 
@@ -1945,7 +1934,7 @@ function ChartLegendColumn({
 			>
 				{children}
 
-				{beforeFit?.cut && <LegendMoreBeforeFit />}
+				{beforeFit?.cut && <LegendMoreBeforeFit className="@sm:hidden" />}
 			</div>
 		</div>
 	)

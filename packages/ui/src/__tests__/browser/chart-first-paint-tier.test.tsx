@@ -331,7 +331,9 @@ const COUNTRIES = [
 ]
 
 /** A pie whose side legend lists each of the {@link COUNTRIES} with its share. */
-function countryPie(size: { height?: number; aspectRatio?: false } = {}) {
+function countryPie(
+	size: { height?: number; aspectRatio?: false; labels?: { callouts: true } } = {},
+) {
 	return (
 		<PieChart
 			aria-label="Countries"
@@ -349,7 +351,9 @@ function countryPie(size: { height?: number; aspectRatio?: false } = {}) {
  * container, and a container query gives the panel its grid at the size of the
  * chart: the rows that fit its height, a second column where the width of the
  * chart holds two, and the `+N` chip. Hydration then moves no switch, and the
- * panel and the plot keep their boxes. The coarse half is in
+ * panel and the plot keep their boxes. A pie with callouts sizes its body to
+ * its content, so its body is no size container: its plot keeps a height, and
+ * no rule shows the chip. The coarse half is in
  * `coarse/chart-first-paint-tier.test.tsx`.
  */
 describe('chart first paint side legend columns (real browser)', () => {
@@ -394,6 +398,33 @@ describe('chart first paint side legend columns (real browser)', () => {
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
 			expect(before).toEqual(sideLegendPlaces(container))
+		},
+	)
+
+	it.for([400, 640])(
+		'keeps the plot of a pie with callouts and a side legend at %i px',
+		async (width, { signal }) => {
+			const chart = countryPie({ labels: { callouts: true } })
+
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			signal.throwIfAborted()
+
+			const plot = () => getSlot(container, 'chart-plot').getBoundingClientRect().height
+
+			expect(plot()).toBeGreaterThan(0)
+
+			expect(legendPlaces(container).has('+N')).toBe(false)
+
+			hydrate(container, chart)
+
+			await frames()
+
+			expect(plot()).toBeGreaterThan(0)
 		},
 	)
 })
