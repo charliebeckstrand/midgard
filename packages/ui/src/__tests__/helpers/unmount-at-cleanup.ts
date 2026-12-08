@@ -38,9 +38,7 @@ export function unmountAtCleanup(root: Root): Root {
  * Each setup calls it directly after `cleanup`.
  */
 export function cleanupRoots(): void {
-	const made = [...roots]
+	for (const root of roots) act(() => root.unmount())
 
 	roots.clear()
-
-	for (const root of made) act(() => root.unmount())
 }

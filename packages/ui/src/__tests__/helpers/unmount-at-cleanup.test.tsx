@@ -5,10 +5,8 @@ import { attach } from './attach'
 import { hydrateServerRender } from './hydrate'
 import { unmountAtCleanup } from './unmount-at-cleanup'
 
-// The `afterEach` hooks after the cleanup let the event loop run outside
-// `act`. A timer of a root that is still mounted then updates it outside `act`.
 // An `onTestFinished` hook runs after each `afterEach`, so each case reads its
-// root there.
+// container there.
 
 describe('unmountAtCleanup', () => {
 	it('unmounts a root that a case makes in the cleanup, before the hooks after it', () => {

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef } from 'react'
-import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 import type { TabsOrientation } from '../../components/tabs'
@@ -73,14 +72,12 @@ function inView(tab: Element, scroller: Element) {
 function mountOnClient(orientation: TabsOrientation) {
 	const container = attach(document.createElement('div'))
 
-	let root: Root | undefined
+	const root = unmountAtCleanup(createRoot(container))
 
 	// The layout effect overwrites this. A tab list that never paints fails the check.
 	const painted = { scroll: -1, visible: true }
 
 	act(() => {
-		root = unmountAtCleanup(createRoot(container))
-
 		root.render(
 			<FirstPaint
 				onPaint={(scroller, tab) => {
@@ -138,15 +135,11 @@ function hydrateServerMarkup(orientation: TabsOrientation) {
 function selectWithoutFocus(orientation: TabsOrientation) {
 	const container = attach(document.createElement('div'))
 
-	let root: Root | undefined
+	const root = unmountAtCleanup(createRoot(container))
 
-	act(() => {
-		root = unmountAtCleanup(createRoot(container))
+	act(() => root.render(<LongTabs orientation={orientation} value="Section 0" />))
 
-		root.render(<LongTabs orientation={orientation} value="Section 0" />)
-	})
-
-	act(() => root?.render(<LongTabs orientation={orientation} value="Section 10" />))
+	act(() => root.render(<LongTabs orientation={orientation} value="Section 10" />))
 
 	const scroller = getSlot(container, 'tab-list-scroll')
 
