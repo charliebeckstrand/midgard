@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, FocusEvent } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import { ControlContext, useControl } from '../../../components/control/context'
@@ -21,6 +22,8 @@ import type { QueryBuilderStateValue } from './context'
 import { QueryBuilderProvider } from './context'
 import { QueryBuilderGroup } from './query-builder-group'
 import { createQueryMove } from './query-builder-move'
+import { useQueryBuilderDnd } from './use-query-builder-dnd'
+import { useQueryBuilderKeepFocus } from './use-query-builder-keep-focus'
 import { useQueryBuilderTree } from './use-query-builder-tree'
 
 /** The slots of the query builder. */
@@ -121,8 +124,9 @@ export type QueryBuilderProps = Omit<
 	 * leave it. In its own group a node moves between
 	 * the AND/OR separators, which stay in their positions. A node that moves
 	 * into another group takes the combinator of the place that it enters, and
-	 * each other node keeps its combinator. A pointer drag over another group
-	 * drops the node there, at the height of the pointer. With the keyboard,
+	 * each other node keeps its combinator. A pointer drag shows the node at the
+	 * place under the pointer as it moves, also in another group: the
+	 * innermost group at the height of the pointer. With the keyboard,
 	 * Space lifts the node, the up and down arrows move it among its siblings,
 	 * the arrow toward the end of the line moves it into the group next to it,
 	 * and the arrow toward the start of the line moves it out of its group. A
@@ -178,6 +182,7 @@ export function QueryBuilder({
 	className,
 	onFocus,
 	onBlur,
+	ref,
 	...props
 }: QueryBuilderProps) {
 	// The tree of a bound field with no value yet. It keeps its id across renders.
@@ -241,6 +246,14 @@ export function QueryBuilder({
 
 	const [move] = useState(() => createQueryMove(getRoot))
 
+	const dnd = useQueryBuilderDnd(reorder)
+
+	const [builder, setBuilder] = useState<HTMLFieldSetElement | null>(null)
+
+	const setRef = useComposedRefs(setBuilder, ref)
+
+	useQueryBuilderKeepFocus(reorder ? builder : null)
+
 	const getField = useCallback(
 		(name: string) => fields.find((field) => field.name === name),
 		[fields],
@@ -256,8 +269,19 @@ export function QueryBuilder({
 			orientation,
 			requireRule,
 			reorderable: reorder,
+			dnd,
 		}),
-		[fields, getField, disabled, allowGroups, hideFieldSelector, orientation, requireRule, reorder],
+		[
+			fields,
+			getField,
+			disabled,
+			allowGroups,
+			hideFieldSelector,
+			orientation,
+			requireRule,
+			reorder,
+			dnd,
+		],
 	)
 
 	return (
@@ -265,6 +289,7 @@ export function QueryBuilder({
 			<Fieldset
 				data-slot="query-builder"
 				{...props}
+				ref={setRef}
 				id={scope.id}
 				aria-labelledby={labelledBy}
 				aria-describedby={shared['aria-describedby']}
@@ -277,7 +302,7 @@ export function QueryBuilder({
 				{/* The id and the description of a wrapper are for the root alone. */}
 				<ControlContext value={undefined}>
 					<ControlScope locked={locked}>
-						<QueryBuilderGroup group={root} root />
+						{dnd ? <dnd.Board root={root} /> : <QueryBuilderGroup group={root} root />}
 					</ControlScope>
 				</ControlContext>
 			</Fieldset>

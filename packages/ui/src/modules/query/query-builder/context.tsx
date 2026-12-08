@@ -8,6 +8,7 @@ import type { Responsive } from '../../../utilities/responsive'
 import type { QueryField } from '../engine/types'
 import type { QueryValueEditor } from '../query-value-editor-provider'
 import type { QueryTreeActions } from '../use-query-tree'
+import type { QueryBuilderDndParts } from './query-builder-dnd'
 import type { QueryMove } from './query-builder-move'
 
 /** Registers (or, with `null`, unregisters) a focusable control under `key`. @internal */
@@ -28,6 +29,8 @@ export type QueryBuilderStateValue = {
 	requireRule: boolean
 	/** When true, each node that can move shows a drag grip, and a node moves among its siblings and into other groups. @defaultValue false */
 	reorderable: boolean
+	/** The parts of the pointer drag. Absent while the builder does not reorder, or until their module arrives. */
+	dnd?: QueryBuilderDndParts
 }
 
 /** Tree-edit actions provided to rule/group consumers; referentially stable across edits. Aliases the headless {@link QueryTreeActions}. @internal */
@@ -47,8 +50,8 @@ const [QueryBuilderActionsContext, useQueryBuilderActions] =
 const [QueryBuilderFocusContext, useQueryBuilderFocus] =
 	createContext<FocusRegister>('QueryBuilderFocus')
 
-// The move of a node from one group into another: the drop of a pointer drag
-// and the node that a keyboard move carries.
+// The move of a node from one group into another: the group that a pointer
+// drag moved its node into, and the node that a keyboard move carries.
 const [QueryBuilderMoveContext, useQueryBuilderMove] = createContext<QueryMove>('QueryBuilderMove')
 
 export { useQueryBuilderActions, useQueryBuilderMove, useQueryBuilderState }
@@ -74,23 +77,18 @@ export function useQueryValueEditor(field: QueryField): QueryValueEditor | undef
 }
 
 /**
- * The index that a pointer drag from another group drops a node at in the
- * group, or `null` while no drag drops into the group. Only the group that the
- * drop enters or leaves renders again.
+ * Whether the live pointer drag moved its node into the group `groupId` from
+ * another group. Only the group that the node enters or leaves renders again.
  *
  * @internal
  */
-export function useDropIndex(groupId: string): number | null {
-	const { subscribe, getDrop } = useQueryBuilderMove()
+export function useDropTarget(groupId: string): boolean {
+	const { subscribe, getOver } = useQueryBuilderMove()
 
 	return useSyncExternalStore(
 		subscribe,
-		() => {
-			const drop = getDrop()
-
-			return drop?.groupId === groupId ? drop.index : null
-		},
-		() => null,
+		() => getOver() === groupId,
+		() => false,
 	)
 }
 

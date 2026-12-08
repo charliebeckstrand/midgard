@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { walkSource } from '../../../scripts/source/walk'
 import { parseImports, resolveSource } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
@@ -14,13 +13,20 @@ const listModule = join(srcDir, 'components', 'list', 'list.tsx')
 
 const kanbanModule = join(srcDir, 'modules', 'kanban', 'kanban.tsx')
 
+const queryDir = join(srcDir, 'modules', 'query')
+
+const queryBuilderModule = join(queryDir, 'query-builder', 'query-builder.tsx')
+
+const queryDndModule = join(queryDir, 'query-builder', 'query-builder-dnd.tsx')
+
 /**
  * Each runtime import of `@dnd-kit` in the module graph of `entry`, as the chain
  * of files from `entry` to the import. The walk follows each runtime relative
  * import and re-export, barrels included, so it can report more than a bundler
- * keeps, never less.
+ * keeps, never less. With `within`, the walk follows only the files in that
+ * folder.
  */
-function dndReaches(entry: string): string[] {
+function dndReaches(entry: string, within?: string): string[] {
 	const parents = new Map<string, string | null>([[entry, null]])
 
 	const queue = [entry]
@@ -49,6 +55,8 @@ function dndReaches(entry: string): string[] {
 
 			if (next === undefined || parents.has(next)) continue
 
+			if (within !== undefined && !next.startsWith(within)) continue
+
 			parents.set(next, file)
 
 			queue.push(next)
@@ -73,24 +81,21 @@ describe('list dnd-kit boundary', () => {
 	})
 })
 
-// The query builder reorders over Motion's `Reorder` too. Its graph reaches the
-// `hooks` barrel through many components, and the walk above follows each name of
-// a barrel, so it reports the sortable hooks that a bundler drops. This test
-// holds the module itself to no runtime import of `@dnd-kit`.
+// The query builder loads its pointer drag in a chunk of its own. Its graph
+// reaches the `hooks` barrel through many components, and the walk follows each
+// name of a barrel, so it reports the sortable hooks that a bundler drops. This
+// test therefore walks only the files of `modules/query`.
 describe('query dnd-kit boundary', () => {
-	it('modules/query imports no @dnd-kit at runtime', () => {
-		const found: string[] = []
-
-		walkSource(join(srcDir, 'modules', 'query'), (file, content) => {
-			for (const { specifier, runtime } of parseImports(content)) {
-				if (runtime && specifier.startsWith('@dnd-kit/'))
-					found.push(`${srcRelative(file)} → '${specifier}'`)
-			}
-		})
+	it('QueryBuilder loads no @dnd-kit', () => {
+		const reaches = dndReaches(queryBuilderModule, queryDir)
 
 		expect(
-			found,
-			`\`modules/query\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Reorder with the \`Reorder\` of Motion:\n  ${found.join('\n  ')}`,
+			reaches,
+			`\`QueryBuilder\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Reach the pointer drag through \`useQueryBuilderDnd\`, which loads it with \`import()\`:\n  ${reaches.join('\n  ')}`,
 		).toEqual([])
+	})
+
+	it('detects the @dnd-kit import of the pointer drag', () => {
+		expect(dndReaches(queryDndModule, queryDir)).not.toEqual([])
 	})
 })
