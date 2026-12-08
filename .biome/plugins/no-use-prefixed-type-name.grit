@@ -4,17 +4,16 @@ language js
 // `TagInputOptions`, not `UseTagInputOptions`. `Use` reads like a hook name,
 // but it labels a type.
 //
-// The plugin matches the name of a `type` or an `interface` declaration, so a
-// generic or an `extends` clause does not hide it. A name must start with
+// The plugin matches the name of a `type` alias, so a generic does not hide
+// it. It does not match an `interface`, because `no-interface` stops each one.
+// That plugin keeps only an augmentation and a declaration file (`*.d.ts`),
+// which give the shape of other code. A name must start with
 // `Use` and an uppercase letter, so `User` and `Usage` pass. A mention in a
 // comment is not a violation.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the shipped
 // source directories of `ui`, minus tests and benchmarks.
-or {
-	TsTypeAliasDeclaration(binding_identifier = $name),
-	TsInterfaceDeclaration(id = $name)
-} where {
+TsTypeAliasDeclaration(binding_identifier = $name) where {
 	$name <: r"Use[A-Z][\s\S]*",
 	register_diagnostic(
 		span = $name,

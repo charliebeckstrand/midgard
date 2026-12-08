@@ -7,15 +7,15 @@ language js
 // The package is `@tanstack/react-table`, each of its subpath entries (such as
 // `static-functions`), and `@tanstack/table-core`, which it re-exports.
 //
-// An `import type`, or a named import whose every specifier is `type`, carries
-// no value, so it is exempt.
+// An `import type` carries no value, so it is exempt. Under
+// `verbatimModuleSyntax`, an inline `type` specifier still loads the module,
+// and `useImportType` rejects that form anyway.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the `ui` source,
 // minus tests and benchmarks.
 `import $clause from $source` as $import where {
 	$source <: r"['\"]@tanstack/(?:react-table|table-core)(?:/[^'\"]*)?['\"]",
 	not $import <: r"import\s+type\b[\s\S]*",
-	not $import <: r"import\s*\{\s*type\s[^,}]*(?:,\s*type\s[^,}]*)*,?\s*\}[\s\S]*",
 	register_diagnostic(
 		span = $import,
 		message = "take no value from `@tanstack/react-table` in the `ui` source: it is a dev dependency, which only the grid tests use"

@@ -21,53 +21,34 @@ language js
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the `ui` and
 // `shared` source, minus tests and benchmarks.
+
+// One pattern holds the three value shapes, and the JSX attribute and the
+// member of an object literal share it. The name of a member has quotes, and
+// the name of a JSX attribute has none, so the name patterns take either.
+pattern hand_written_bool($name) {
+	or {
+		`$_ || undefined` where {
+			$name <: r"['\"]?aria-(?:atomic|busy|disabled|expanded|hidden|invalid|modal|multiline|multiselectable|readonly|required|selected)['\"]?"
+		},
+		or { `!$_ || undefined`, `!!$_ || undefined` } where {
+			$name <: r"['\"]?(?:aria|data)-[\w-]+['\"]?"
+		},
+		or { `$_ ? $flag : undefined`, `$_ ? undefined : $flag` } where {
+			$name <: r"['\"]?(?:aria|data)-[\w-]+['\"]?",
+			$flag <: or { `true`, `''`, `""` }
+		}
+	}
+}
+
 or {
 	JsxAttribute(
 		name = $name,
 		initializer = JsxAttributeInitializerClause(
 			value = JsxExpressionAttributeValue(expression = $value)
 		)
-	) as $attribute where {
-		or {
-			and {
-				$name <: r"aria-(?:atomic|busy|disabled|expanded|hidden|invalid|modal|multiline|multiselectable|readonly|required|selected)",
-				$value <: `$_ || undefined`
-			},
-			and {
-				$name <: r"(?:aria|data)-[\w-]+",
-				$value <: or { `!$_ || undefined`, `!!$_ || undefined` }
-			},
-			and {
-				$name <: r"(?:aria|data)-[\w-]+",
-				$value <: or { `$_ ? $flag : undefined`, `$_ ? undefined : $flag` },
-				$flag <: or { `true`, `''`, `""` }
-			}
-		},
-		register_diagnostic(
-			span = $attribute,
-			message = "write a boolean attribute through `ariaAttr` or `dataAttr`, which give the one spelling the selectors expect"
-		)
-	},
+	) as $attribute where { $value <: hand_written_bool($name) },
 	JsPropertyObjectMember(name = $name, value = $value) as $attribute where {
-		or {
-			and {
-				$name <: r"['\"]aria-(?:atomic|busy|disabled|expanded|hidden|invalid|modal|multiline|multiselectable|readonly|required|selected)['\"]",
-				$value <: `$_ || undefined`
-			},
-			and {
-				$name <: r"['\"](?:aria|data)-[\w-]+['\"]",
-				$value <: or { `!$_ || undefined`, `!!$_ || undefined` }
-			},
-			and {
-				$name <: r"['\"](?:aria|data)-[\w-]+['\"]",
-				$value <: or { `$_ ? $flag : undefined`, `$_ ? undefined : $flag` },
-				$flag <: or { `true`, `''`, `""` }
-			}
-		},
-		register_diagnostic(
-			span = $attribute,
-			message = "write a boolean attribute through `ariaAttr` or `dataAttr`, which give the one spelling the selectors expect"
-		)
+		$value <: hand_written_bool($name)
 	},
 	JsxSpreadAttribute(argument = $value) as $attribute where {
 		$value <: or {
@@ -77,10 +58,11 @@ or {
 			`$_ ? {} : { $key: $flag }`
 		},
 		$key <: r"['\"](?:aria|data)-[\w-]+['\"]",
-		$flag <: or { `true`, `''`, `""` },
-		register_diagnostic(
-			span = $attribute,
-			message = "write a boolean attribute through `ariaAttr` or `dataAttr`, which give the one spelling the selectors expect"
-		)
+		$flag <: or { `true`, `''`, `""` }
 	}
+} where {
+	register_diagnostic(
+		span = $attribute,
+		message = "write a boolean attribute through `ariaAttr` or `dataAttr`, which give the one spelling the selectors expect"
+	)
 }

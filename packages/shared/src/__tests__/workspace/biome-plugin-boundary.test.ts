@@ -135,6 +135,8 @@ import type { Sen } from '../kiso/sen/types' // flag
 export { iro } from '../../kiso/iro' // flag
 export * from '../kiso/dan' // flag
 export * as ugoki from '../kiso/ugoki/motion' // flag
+import '../kiso/sen/reset' // flag
+export type * from '../kiso/iro/types' // flag
 import { kasane, omote } from '../kiso'
 import { group } from '../kumi/group'
 export { sen, kasane, omote, group, type Sen }
@@ -149,6 +151,8 @@ import type { GridProps } from '../../modules/grid/grid.tsx' // flag
 export { Stack } from '../../structure/stack/stack' // flag
 export * from '../../modules/dialog/dialog' // flag
 export * as Tabs from '../tabs/tabs' // flag
+export type * from '../../modules/table/table' // flag
+import '../../modules/menu/menu' // flag
 import { Motion } from '../../primitives/motion/motion' // flag
 import { Button } from '../button/button' // flag
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -407,6 +411,8 @@ export const labelOf = (index: number) => rows[index] // flag
 export const sectionOf = new Map<string, string>() // flag
 export const pick = (keyOf: (row: string) => string) => rows.map(keyOf) // flag
 export const { sizeOf } = { sizeOf: 1 } // flag
+export type RowOf = string // flag
+export interface ListOf { row: string }
 export function getRow(index: number) { return rows[index] }
 export const startOfDay = 0
 export const messages = { pageOf: 'Page {page} of {total}' }
@@ -557,7 +563,8 @@ void 0
 		{
 			file: 'types.ts',
 			source: `export type UseA = { a: string } // flag
-export interface UseB<T> extends Array<T> {} // flag
+export type UseB<T> = Array<T> // flag
+export interface UseC { c: string }
 export type User = { name: string }
 `,
 		},
@@ -583,8 +590,9 @@ export const e = (person: UserEvent) => person.keyboard('{Escape}')
 			file: 'kata.ts',
 			source: `import { k } from './button' // flag
 import type { K } from './menu'
+import { type L } from './menu' // flag
 import { sen } from '../kiso/sen'
-export { k, sen, type K }
+export { k, sen, type K, type L }
 `,
 		},
 	],
@@ -596,7 +604,7 @@ import { type Table, useTable } from '@tanstack/react-table' // flag
 import { table_getRowModel } from '@tanstack/react-table/static-functions' // flag
 import { constructTable } from '@tanstack/table-core' // flag
 import type { Row } from '@tanstack/react-table'
-import { type Cell, type Column } from '@tanstack/react-table'
+import { type Cell, type Column } from '@tanstack/react-table' // flag
 import type { TableState } from '@tanstack/table-core'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useState } from 'react'
