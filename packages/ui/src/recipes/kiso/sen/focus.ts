@@ -238,11 +238,8 @@ export const focus = {
 		],
 	},
 	lifted: {
-		/**
-		 * The raise itself, for whichever box is picked up. The `!` beats the inline
-		 * `z-index` that Motion's `Reorder.Item` writes on a row of a List.
-		 */
-		raise: ['z-10!', 'shadow-md', ...liftMark],
+		/** The raise itself, for whichever box is picked up. */
+		raise: ['z-10', 'shadow-md', ...liftMark],
 		/**
 		 * The forced-colors mark of a lift alone, for a lifted box that keeps a raise
 		 * of its own, such as the card of a Dashboard tile.

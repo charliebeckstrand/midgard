@@ -13,8 +13,7 @@ import { Glyph } from '../glyph/glyph'
 
 /**
  * The drag bindings that a {@link SortableGrip} carries. A dnd-kit sortable
- * gives all of them. A Motion `Reorder` item gives only its listeners and its
- * drag state.
+ * gives all of them.
  *
  * @internal
  */

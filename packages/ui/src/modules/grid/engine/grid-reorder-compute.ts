@@ -1,36 +1,8 @@
-import type { ClientRect, Modifier } from '@dnd-kit/core'
-import type { Transform } from '@dnd-kit/utilities'
+import type { Modifier } from '@dnd-kit/core'
 import type { CSSProperties } from 'react'
+import { clampToBoundingRect } from '../../../primitives/sortable/sortable-bounds'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { GridReorderOptions } from '../grid-data-types'
-
-/**
- * Clamps `transform` so `rect` stays inside `bounding` on both axes. Lifted from
- * `@dnd-kit/modifiers`' internal `restrictToBoundingRect`.
- *
- * @internal
- */
-function clampToBoundingRect(
-	transform: Transform,
-	rect: ClientRect,
-	bounding: ClientRect,
-): Transform {
-	const clamped = { ...transform }
-
-	if (rect.top + transform.y <= bounding.top) {
-		clamped.y = bounding.top - rect.top
-	} else if (rect.bottom + transform.y >= bounding.top + bounding.height) {
-		clamped.y = bounding.top + bounding.height - rect.bottom
-	}
-
-	if (rect.left + transform.x <= bounding.left) {
-		clamped.x = bounding.left - rect.left
-	} else if (rect.right + transform.x >= bounding.left + bounding.width) {
-		clamped.x = bounding.left + bounding.width - rect.right
-	}
-
-	return clamped
-}
 
 /**
  * dnd-kit modifier that keeps a column drag within its first scrollable
@@ -52,24 +24,6 @@ export const restrictToFirstScrollableAncestor: Modifier = ({
 	if (!draggingNodeRect || !containerRect) return transform
 
 	return clampToBoundingRect(transform, draggingNodeRect, containerRect)
-}
-
-/**
- * dnd-kit modifier that keeps a drag within its parent element: the dragged
- * node can't be pulled past either end of its container. Used by the row manager
- * so a group zone stays inside the list rather than dragging off infinitely.
- * Mirrors `@dnd-kit/modifiers`' `restrictToParentElement`.
- *
- * @internal
- */
-export const restrictToParentElement: Modifier = ({
-	containerNodeRect,
-	draggingNodeRect,
-	transform,
-}) => {
-	if (!draggingNodeRect || !containerNodeRect) return transform
-
-	return clampToBoundingRect(transform, draggingNodeRect, containerNodeRect)
 }
 
 /** The CSS custom-property name carrying a reordering column's live translate, keyed by its visible index. @internal */

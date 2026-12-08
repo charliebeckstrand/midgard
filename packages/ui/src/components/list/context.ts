@@ -1,13 +1,12 @@
 'use client'
 
-import type { DragControls } from 'motion/react'
-import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import type { KeyboardEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { createContext } from '../../core/create-context'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import type { ListVariant } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
 import type { KeyedStore } from '../../utilities/keyed-store'
-import type { ListReorderParts } from './list-reorder'
+import type { ListDndParts } from './list-dnd'
 
 /** List-wide state shared with items: variant, interactivity/disabled flags, the keyboard-lift store, item count, the handle flag, and item event handlers. */
 export type ListContextValue = {
@@ -46,10 +45,10 @@ export type ListContextValue = {
 	 */
 	menuMove: (id: string, move: ReorderMove, name: string) => void
 	/**
-	 * The `Reorder` parts of a reorderable list after their module arrives. Until
+	 * The dnd-kit parts of a reorderable list after their module arrives. Until
 	 * then, and in a read-only list, it is absent, and a row is a plain `<li>`.
 	 */
-	reorderParts?: ListReorderParts
+	dnd?: ListDndParts
 }
 
 /**
@@ -66,17 +65,10 @@ export type ListItemContextValue = {
 	/** Ref for the `<li>` element. */
 	setNodeRef: (node: HTMLElement | null) => void
 	/**
-	 * The Motion `Reorder.Item` bindings of a row in a reorderable list. The handle
-	 * starts the drag through `controls`. Absent in a read-only list.
+	 * Starts the pointer drag of a row in a reorderable list, with the press of
+	 * its handle. Absent until the dnd-kit parts arrive, and in a read-only list.
 	 */
-	reorder?: {
-		controls: DragControls
-		/** Whether the row moves to its new place with no animation, for reduced motion. */
-		instant: boolean
-		onDragStart: () => void
-		/** Takes the end event of Motion, because a `pointercancel` ends the drag with no drop. */
-		onDragEnd: (event: Event) => void
-	}
+	startDrag?: (event: PointerEvent) => void
 	/** Whether this item is currently being dragged. */
 	dragging: boolean
 	/** The id of the hidden reorder instructions that each row names. */

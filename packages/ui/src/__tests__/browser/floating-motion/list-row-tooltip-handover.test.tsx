@@ -6,11 +6,9 @@ import { noop, renderUI, screen } from '../../helpers'
 import { tooltipLoad } from '../../mocks/tooltip-body-loader'
 
 /**
- * The truncation reveal of a reorderable List row, with Motion real. The row
- * of a reorderable list is a Motion `Reorder.Item`, which keeps the ref of its
- * first render. The tooltip of the row mounts before the tooltip state loads,
- * and the state takes over the row with a new ref. The first hover must still
- * open the reveal.
+ * The truncation reveal of a reorderable List row, with Motion real. The
+ * tooltip of the row mounts before the tooltip state loads, and the state takes
+ * over the row with a new ref. The first hover must still open the reveal.
  */
 
 // The hold forgets the loaded module, so each case starts before the load.

@@ -38,11 +38,11 @@ export type SortableItemOptions = {
  * motion the hook gives dnd-kit `transition: null` instead.
  *
  * @returns `{ setNodeRef, setActivatorNodeRef, attributes, listeners,
- * transform, transition, style, dragging, sorting }`. These are dnd-kit's node
+ * transform, transition, style, dragging, sorting, index }`. These are dnd-kit's node
  * and activator refs, the spreadable `attributes` and `listeners`, and the raw
  * `transform` and `transition`. They also give the composed `style`,
  * `dragging` for the active item, and `sorting` while any item of the list
- * drags. `style` keeps
+ * drags, and `index`, the place of the item in its list. `style` keeps
  * its identity while its transform, transition, and drag state hold.
  *
  * @internal
@@ -63,6 +63,7 @@ export function useSortableItem({ id, disabled = false }: SortableItemOptions) {
 		transition,
 		isDragging: dragging,
 		isSorting: sorting,
+		index,
 	} = useSortable({ id, disabled, attributes: role, transition: still ? null : undefined })
 
 	// dnd-kit renders each sortable item again when the item under the pointer
@@ -85,5 +86,6 @@ export function useSortableItem({ id, disabled = false }: SortableItemOptions) {
 		style,
 		dragging,
 		sorting,
+		index,
 	}
 }

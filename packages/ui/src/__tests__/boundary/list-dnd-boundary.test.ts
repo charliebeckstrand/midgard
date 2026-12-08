@@ -4,12 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { parseImports, resolveSource } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
-// `List` reorders over Motion's `Reorder`, which each page loads. A bundler keeps
-// each static import, so one runtime import of `@dnd-kit` in the module graph of
-// `List` loads the drag library for each list, also a read-only one. This test
-// walks that graph.
+// A bundler keeps each static import, so one runtime import of `@dnd-kit` in the
+// module graph of `List` loads the drag library for each list, also a read-only
+// one. This test walks that graph.
 
 const listModule = join(srcDir, 'components', 'list', 'list.tsx')
+
+const listDndModule = join(srcDir, 'components', 'list', 'list-dnd.tsx')
 
 const kanbanModule = join(srcDir, 'modules', 'kanban', 'kanban.tsx')
 
@@ -63,14 +64,20 @@ function dndReaches(entry: string): string[] {
 	return found
 }
 
+// A reorderable `List` loads its pointer drag in a chunk of its own, through
+// `import()`, so the walk does not reach it.
 describe('list dnd-kit boundary', () => {
 	it('List loads no @dnd-kit', () => {
 		const reaches = dndReaches(listModule)
 
 		expect(
 			reaches,
-			`\`List\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Import the part that you need from its own file, and not through a barrel that reaches the sortable hooks:\n  ${reaches.join('\n  ')}`,
+			`\`List\` must not load \`@dnd-kit\` (CONVENTIONS §9.4). Reach the pointer drag through \`useListDnd\`, which loads it with \`import()\`:\n  ${reaches.join('\n  ')}`,
 		).toEqual([])
+	})
+
+	it('detects the @dnd-kit import of the pointer drag', () => {
+		expect(dndReaches(listDndModule)).not.toEqual([])
 	})
 
 	it('detects the @dnd-kit import of Kanban', () => {
