@@ -54,6 +54,15 @@ export const appConfig: NextConfig = {
 	// instant navigation to a route whose request reads sit in `<Suspense>`.
 	cacheComponents: true,
 	partialPrefetching: true,
+	experimental: {
+		// For the browser floor (`.browserslistrc`), Lightning CSS writes a list
+		// of `:lang()` selectors in place of `:dir()`. That list reads the
+		// language and not the `dir` attribute. The `rtl` and `ltr` variants of
+		// ui read only `:dir()` where the browser has it, so the build keeps
+		// `:dir()`. A browser of the floor with no `:dir()` reads the
+		// `@supports` rule beside it.
+		lightningCssFeatures: { exclude: ['dir-selector'] },
+	},
 	turbopack: {
 		// The message loader of ui precompiles each message: the descriptors of
 		// each module that defines messages, and each translation in a `lang`
