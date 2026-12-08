@@ -385,6 +385,42 @@ describe('Grid resizable columns', () => {
 		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
 	})
 
+	// Escape cancels the drag. The column keeps the width of its last move, and
+	// a later move of the held pointer resizes nothing.
+	it('ends a drag on Escape at the width of its last move', () => {
+		const onResizeEnd = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onResizeEnd }}
+			/>,
+		)
+
+		const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(name, { clientX: 200 })
+
+		held.move({ clientX: 240 })
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
+
+		expect(name).not.toHaveAttribute('data-resizing')
+
+		held.move({ clientX: 300 })
+
+		expect(name).not.toHaveAttribute('data-resizing')
+
+		held.release()
+
+		expect(onResizeEnd).toHaveBeenCalledOnce()
+	})
+
 	// While a pen or a mouse resizes, the touch of a palm on another handle is a primary
 	// press too. It starts no second drag.
 	it('keeps the drag on its column when a palm touches another handle', () => {
