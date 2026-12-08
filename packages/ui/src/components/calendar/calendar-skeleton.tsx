@@ -16,13 +16,13 @@ export type CalendarSkeletonProps = SkeletonProps<ScaleStep<typeof scale>>
  */
 const weekdays = rangeKeys(7, 'weekday')
 
-/** The day rows of a month that spans six weeks, the tallest month a calendar draws. */
-const dayRows = rangeKeys(6, 'week')
+/** The five day rows that the day grid of a calendar has for each month. */
+const dayRows = rangeKeys(5, 'week')
 
 /**
  * A placeholder for a Calendar while it loads. It is one block over empty rows
  * that have the structure of the real month grid. The header row, the square
- * weekday row, and six day rows come from the calendar recipes, so the block
+ * weekday row, and five day rows come from the calendar recipes, so the block
  * has the box of a real calendar at each step.
  *
  * @remarks Static leaf: renders in React Server Components.

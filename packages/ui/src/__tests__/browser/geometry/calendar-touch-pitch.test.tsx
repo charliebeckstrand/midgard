@@ -16,8 +16,16 @@ const FLOOR = 44
 /** A month that spans six weeks, the tallest month a calendar draws. */
 const MONTH = new Date(2026, 4, 15)
 
+/** A month that spans five weeks in `en-US`, as most months do: June 2026 starts on a Monday. */
+const FIVE_WEEK_MONTH = new Date(2026, 5, 15)
+
 /** A month that spans four weeks in `en-US`: February 2026 starts on a Sunday. */
 const SHORT_MONTH = new Date(2026, 1, 15)
+
+/** The first listbox in `root`. */
+function listbox(root: HTMLElement) {
+	return present(root.querySelector('[role="listbox"]'), 'the listbox')
+}
 
 /** Each option of the first listbox in `root`. */
 function options(root: HTMLElement) {
@@ -54,11 +62,11 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 		expect([a.width, a.height]).toEqual([b.width, b.height])
 	})
 
-	it('keeps the skeleton the box of the calendar in an xs scope', () => {
+	it('keeps the skeleton the box of a five-week month in an xs scope', () => {
 		const real = getSlot(
 			renderUI(
 				<Box density="xs">
-					<Calendar defaultValue={MONTH} />
+					<Calendar defaultValue={FIVE_WEEK_MONTH} />
 				</Box>,
 			).container,
 			'calendar',
@@ -86,7 +94,7 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 		expect(present(day, 'a day').getBoundingClientRect().width).toBeLessThan(FLOOR - 0.5)
 	})
 
-	it.each(scale)('gives a month of four weeks the box of a month of six weeks at %s', (size) => {
+	it.each(scale)('gives the day grid one row for each week of the month at %s', (size) => {
 		const tall = getSlot(
 			renderUI(<Calendar size={size} defaultValue={MONTH} />).container,
 			'calendar',
@@ -99,10 +107,13 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 
 		expect(options(short)).toHaveLength(28)
 
-		const a = tall.getBoundingClientRect()
+		const a = listbox(tall).getBoundingClientRect()
 
-		const b = short.getBoundingClientRect()
+		const b = listbox(short).getBoundingClientRect()
 
-		expect([b.width, b.height]).toEqual([a.width, a.height])
+		expect(b.width).toBe(a.width)
+
+		// Six weeks against four weeks: the rows have one height.
+		expect(a.height / 6).toBeCloseTo(b.height / 4, 1)
 	})
 })

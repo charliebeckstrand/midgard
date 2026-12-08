@@ -1,9 +1,8 @@
 /**
  * Calendar kata: the unit of the `<Calendar>` month grid and its month/year
- * picker. The `base`, `header`, `footer`, `outside`, `weekday`, and
- * `picker.grid` slots take the step of the nearest density scope through
- * stepped classes. The `grid`, `days`, `day`, and `picker.current` slots are
- * static. The
+ * picker. The `base`, `header`, `footer`, `weekday`, and `picker.grid` slots
+ * take the step of the nearest density scope through stepped classes. The
+ * `grid`, `days`, `day`, and `picker.current` slots are static. The
  * `day.active` slot holds the state classes of a day, and the `inner`,
  * `start`, and `end` axes of the `day.range` slot give the classes of a range
  * band. The `day.marked` and `day.mark` slots are the selected day that holds
@@ -55,33 +54,20 @@ const pickerGrid = [
  * to the day (`touch.flush`). On a coarse pointer, each day fills its square
  * cell, so the hit areas tile the grid.
  *
- * The grid has six rows of a fixed height, the rows of a month that spans six
- * weeks. Thus each month, and the grid with no days that the server renders
- * before the calendar reads the clock, has the same box. The days of the
- * adjacent months fill the cells before and after the month (`outside`).
+ * The grid has one row of a fixed height for each week of the month, so a
+ * month of six weeks adds a row. The grid with no days, which the server
+ * renders before the calendar reads the clock, has the five rows of most
+ * months, as the skeleton does.
  *
  * The grid is a stacking context, so a marked day can go under the other days
  * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	'group/days col-span-7 grid grid-cols-7 auto-rows-(--ui-calendar-day)',
+	'empty:h-[calc(5*var(--ui-calendar-day))]',
 	travel.group,
 	touch.flush.x,
 	touch.flush.y,
-]
-
-/**
- * A day of an adjacent month in the six weeks of the grid. It is text, not an
- * option: a reader cannot focus or select it. Its ink is muted, and under
- * forced colors it is `GrayText`.
- */
-const outside = [
-	flex.row,
-	'justify-center',
-	'w-full',
-	text.muted,
-	dan.text.chip,
-	'forced-colors:text-[GrayText]',
 ]
 
 const weekday = [
@@ -99,7 +85,6 @@ export const k = defineKata(
 		slots: {
 			grid: 'grid grid-cols-7',
 			days,
-			outside,
 			header,
 			footer,
 			picker: {

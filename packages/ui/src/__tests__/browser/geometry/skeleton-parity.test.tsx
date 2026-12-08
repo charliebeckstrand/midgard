@@ -273,10 +273,10 @@ describe('skeleton parity (real browser)', () => {
 		})
 	})
 
-	// The scale of a calendar is `sm` to `lg`. A month that spans six weeks is
-	// the tallest month a calendar draws.
+	// The scale of a calendar is `sm` to `lg`. The skeleton has the five weeks of
+	// most months, as June 2026 has.
 	it.each(calendarScale)('CalendarSkeleton has the box of a %s calendar', (size) => {
-		const { container } = renderUI(<Calendar size={size} defaultValue={new Date(2026, 4, 15)} />)
+		const { container } = renderUI(<Calendar size={size} defaultValue={new Date(2026, 5, 15)} />)
 
 		expect(placeholder(renderUI(<CalendarSkeleton size={size} />).container)).toStrictEqual(
 			box(container.querySelector('[data-slot="calendar"]'), 'calendar'),
@@ -960,7 +960,7 @@ describe('skeleton parity (real browser)', () => {
 	it('CalendarSkeleton with no size has the box of a calendar in an xs scope', () => {
 		const { container } = renderUI(
 			<Box density="xs">
-				<Calendar defaultValue={new Date(2026, 4, 15)} />
+				<Calendar defaultValue={new Date(2026, 5, 15)} />
 			</Box>,
 		)
 
