@@ -157,7 +157,7 @@ export function settleGroupedReorder(
 }
 
 /**
- * Column ids a collapsed group hides from the engine: every member that shows
+ * Column ids a collapsed group hides from the column layout: every member that shows
  * but the first, which stays as the band's visible anchor and expand
  * affordance. A member that the reader hid, or that is pinned away from the
  * band, does not show, so it is neither the anchor nor counted as hidden by the

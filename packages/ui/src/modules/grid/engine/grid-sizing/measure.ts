@@ -1,9 +1,9 @@
 import { clamp } from '../../../../utilities/clamp'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
+import { finiteOrUndefined } from '../../../../utilities/parse-numeric'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
 import { DEFAULT_MIN_COLUMN_SIZE, HEADER_TRUNCATE_ALLOWANCE } from '../grid-constants'
-import { parsePxWidth } from '../grid-table/resize-view'
 
 /**
  * The one `Range` that each intrinsic-width read selects into. A new `Range`
@@ -409,9 +409,26 @@ function resolvePendingLeaves(scans: readonly ColumnScan[]): void {
 }
 
 /**
+ * Parses a column width to px. A number passes through. A string yields a
+ * number only where it is a plain `px` or unitless value. A relative or `auto`
+ * width returns `undefined`, which leaves the column on content sizing.
+ *
+ * @internal
+ */
+export function parsePxWidth(width: number | string | undefined): number | undefined {
+	if (width == null) return undefined
+
+	if (typeof width === 'number') return finiteOrUndefined(width)
+
+	const match = /^(\d+(?:\.\d+)?)(?:px)?$/.exec(width.trim())
+
+	return match ? Number(match[1]) : undefined
+}
+
+/**
  * The lower bound (px) of the width of a data column: its `minWidth`, else
- * {@link DEFAULT_MIN_COLUMN_SIZE} or a declared px `width` below it. The engine
- * `minSize` and the measured floor (see {@link columnFloor}) both read it, so a
+ * {@link DEFAULT_MIN_COLUMN_SIZE} or a declared px `width` below it. The
+ * `minSize` of the column (see `columnSize`) and the measured floor (see {@link columnFloor}) both read it, so a
  * narrow column keeps its declared width.
  *
  * @internal

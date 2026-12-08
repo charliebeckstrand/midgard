@@ -1,14 +1,11 @@
-import type {
-	ColumnDef_ColumnSizing,
-	ColumnSizingState,
-	columnResizingState,
-} from '@tanstack/react-table'
-import { getDefaultColumnSizingColumnDef } from '@tanstack/react-table/static-functions'
+import type { columnResizingState } from '@tanstack/react-table'
 import { clamp } from '../../../../utilities/clamp'
-import { finiteOrUndefined } from '../../../../utilities/parse-numeric'
-import { DEFAULT_COLUMN_SIZE, DEFAULT_MIN_COLUMN_SIZE } from '../grid-constants'
+import type { GridColumn } from '../../types'
+import { isDataColumn } from '../grid-column/data'
+import { columnSize, resizeBounds } from '../grid-column/width'
+import { DEFAULT_COLUMN_SIZE } from '../grid-constants'
 import type { GridFitMode } from '../grid-sizing/fit-layout'
-import type { EngineColumn, EngineTable } from './features'
+import type { EngineTable } from './features'
 
 /**
  * Column-resize controls the header renders from.
@@ -96,57 +93,6 @@ export type GridColumnDrag = {
 	end: () => void
 }
 
-/** The default size and bounds of an engine column. @internal */
-const SIZING_DEFAULTS = getDefaultColumnSizingColumnDef()
-
-/**
- * Parses a column width to px. A number passes through. A string yields a
- * number only where it is a plain `px` or unitless value. A relative or `auto`
- * width returns `undefined`, which leaves the column on content sizing.
- *
- * @internal
- */
-export function parsePxWidth(width: number | string | undefined): number | undefined {
-	if (width == null) return undefined
-
-	if (typeof width === 'number') return finiteOrUndefined(width)
-
-	const match = /^(\d+(?:\.\d+)?)(?:px)?$/.exec(width.trim())
-
-	return match ? Number(match[1]) : undefined
-}
-
-/**
- * A column's width (px): its sized width, else its declared size, clamped to its
- * bounds. It is the engine's `column.getSize()`, read from the sizing state that
- * the grid owns. The grid can therefore hold each width as a value.
- *
- * @param def - The engine's column definition, which carries the declared size and bounds.
- * @param sized - The column's entry in the sizing state, or `undefined`.
- * @internal
- */
-export function columnWidth(def: ColumnDef_ColumnSizing, sized: number | undefined): number {
-	return clamp(
-		sized ?? def.size ?? SIZING_DEFAULTS.size,
-		def.minSize ?? SIZING_DEFAULTS.minSize,
-		def.maxSize ?? SIZING_DEFAULTS.maxSize,
-	)
-}
-
-/**
- * Each column's {@link columnWidth}, by id.
- *
- * @internal
- */
-export function columnWidths<T>(
-	columns: readonly EngineColumn<T>[],
-	sizing: ColumnSizingState,
-): ReadonlyMap<string, number> {
-	return new Map(
-		columns.map((column) => [column.id, columnWidth(column.columnDef, sizing[column.id])]),
-	)
-}
-
 /** The column mid drag-resize in the drag state, or `null`. @internal */
 export function resizingColumn(resizable: boolean, info: columnResizingState): string | null {
 	return resizable && info.isResizingColumn ? info.isResizingColumn : null
@@ -157,13 +103,13 @@ export function resizingColumn(resizable: boolean, info: columnResizingState): s
  * their widths. `floors` carries the autosizer's per-column hard floor, so the
  * resize `min` matches the width the header needs. A single-word header reports
  * (and can't be dragged below) its full width, and a multi-word one its icons. A
- * column the autosizer hasn't measured falls back to the engine's `minSize`.
+ * column the autosizer hasn't measured falls back to its `minSize`.
  *
  * @internal
  */
 export function buildColumnResize<T>(args: {
-	/** The visible leaf columns, in render order. */
-	columns: readonly EngineColumn<T>[]
+	/** The visible columns, in render order. */
+	columns: readonly GridColumn<T>[]
 	widths: ReadonlyMap<string, number>
 	floors: ReadonlyMap<string, number>
 	resizing: string | null
@@ -174,7 +120,7 @@ export function buildColumnResize<T>(args: {
 }): GridColumnResize {
 	const { widths, floors } = args
 
-	const defs = new Map(args.columns.map((column) => [column.id, column.columnDef]))
+	const byId = new Map(args.columns.map((col) => [String(col.id), col]))
 
 	let totalSize = 0
 
@@ -187,27 +133,20 @@ export function buildColumnResize<T>(args: {
 		least: (id) => args.least.get(String(id)),
 		held: args.fit != null && args.least.size > 0,
 		customized: args.customized,
-		// The engine's `getCanResize`: a column resizes unless its definition opts out.
+		// Only data columns resize; non-data columns (selection, actions, drag handle, expander) hold their width.
 		canResize: (id) => {
-			const def = defs.get(String(id))
+			const col = byId.get(String(id))
 
-			return def != null && def.enableResizing !== false
+			return col != null && isDataColumn(col)
 		},
 		resizing: args.resizing,
-		bounds: (id) => resizeBounds(defs.get(String(id)), floors.get(String(id))),
+		bounds: (id) => {
+			const col = byId.get(String(id))
+
+			return resizeBounds(col && columnSize(col), floors.get(String(id)))
+		},
 		...args.actions,
 		actions: args.actions,
-	}
-}
-
-/** A column's resize bounds: its measured floor, else its `minSize`, up to its `maxSize`. @internal */
-function resizeBounds(
-	def: ColumnDef_ColumnSizing | undefined,
-	floor: number | undefined,
-): { min: number; max: number } {
-	return {
-		min: floor ?? def?.minSize ?? DEFAULT_MIN_COLUMN_SIZE,
-		max: def?.maxSize ?? Number.MAX_SAFE_INTEGER,
 	}
 }
 

@@ -4,9 +4,9 @@ import type { GridColumn } from '../../modules/grid'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 
 /**
- * Column order, visibility, and pinning now resolve on the engine: `useGridTable`
+ * Column order, visibility, and pinning resolve in the column layout: `useGridTable`
  * receives the full column set plus `columnOrder` / `columnVisibility` state and
- * returns the rendered `visibleColumns` (the engine's visible leaf columns in
+ * returns the rendered `visibleColumns` (the visible columns of the layout in
  * pinned-edge order). These cover that derivation: the behavior that used to
  * live in the bespoke `buildVisibleColumns` / `partitionByPin`.
  */

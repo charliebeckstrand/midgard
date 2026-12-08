@@ -51,7 +51,7 @@ export function pinnedCellAttribute(
  * frozen group (the one at the scroll-facing boundary) carries the edge border
  * and the separating shadow. That border is at the inline end for a left
  * (start) group, and at the inline start for a right (end) group. The columns
- * behind it get just the sticky surface. The engine's left/right sections
+ * behind it get just the sticky surface. The left/right sections of the layout
  * combine pinned and locked columns, so the boundary resolves across whichever mix
  * is frozen. `header` selects the header layer (above the sticky head).
  *

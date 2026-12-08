@@ -1,10 +1,10 @@
-import type { ColumnPinningState } from '@tanstack/react-table'
+import type { ColumnPinningState } from '../grid-column/layout'
 import type { FrozenOffsets } from './measure'
 import type { PinSide } from './overrides'
 
 /**
- * A column's frozen edge in the engine's pin state, or `undefined` when it
- * scrolls. The engine names its sections `start` and `end`. The `start`
+ * A column's frozen edge in the {@link ColumnPinningState} of the grid, or `undefined`
+ * when it scrolls. The pinning names its sections `start` and `end`. The `start`
  * section comes first in the column order, which is the inline start of the
  * grid. A pin side is logical, so `'left'` names that start, and a right-to-left
  * grid shows it at the right edge (see `physicalSide`).
