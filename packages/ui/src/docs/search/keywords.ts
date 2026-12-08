@@ -1,6 +1,7 @@
 // The other words that find a page: a common name of a pattern, such as
-// "modal", or a capability that is not a prop, such as "dark mode". A prop is
-// an entry of its own, so do not add the name of a prop here. Each key is a
+// "modal", or a capability that is not a prop, such as "dark mode". A query
+// finds a component from the name of a prop (`members` in `types.ts`), so do
+// not add the name of a prop here. Each key is a
 // word or a phrase in lower case, and each value is the paths of the pages
 // that the word finds. The build stops when a path is not the path of a page.
 

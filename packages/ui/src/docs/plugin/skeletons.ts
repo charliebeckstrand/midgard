@@ -17,9 +17,6 @@ export type Skeleton = {
 // files are only in these folders (`static-component-boundary.test.ts`).
 const BARRELS = ['components/*/index.ts', 'modules/*/index.ts']
 
-// A path that one of the {@link BARRELS} matches.
-const BARREL = /^(?:components|modules)\/[^/]+\/index\.ts$/
-
 // The name of the export of a skeleton.
 const SKELETON = /^[A-Z]\w*Skeleton$/
 
@@ -27,7 +24,7 @@ const SKELETON = /^[A-Z]\w*Skeleton$/
 export function isSkeletonBarrel(ui: string, file: string): boolean {
 	const relative = normalizePath(path.relative(path.join(ui, 'src'), file))
 
-	return BARREL.test(relative)
+	return BARRELS.some((glob) => path.matchesGlob(relative, glob))
 }
 
 /** The names of the skeletons that the barrel `code` exports, as values. A type export is not a skeleton. */

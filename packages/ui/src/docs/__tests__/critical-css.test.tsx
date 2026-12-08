@@ -1,9 +1,16 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { compilePage, expandBraces, inlineClasses, scanClasses } from '../plugin/styles.ts'
+import {
+	compilePage,
+	expandBraces,
+	inlineClasses,
+	inlinePage,
+	scanClasses,
+} from '../plugin/styles.ts'
 
 describe('scanClasses', () => {
 	it.each([
@@ -55,5 +62,20 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 		expect(css).toContain('.sm\\:grid-cols-2{')
 
 		expect(css).not.toContain('.sm\\:grid-cols-3{')
+	})
+
+	// A replacement string reads `$&` as the text of the match.
+	it('writes CSS that holds a `$` pattern into the head as it is', async () => {
+		const clientDir = mkdtempSync(path.join(tmpdir(), 'docs-critical-'))
+
+		const file = path.join(clientDir, 'index.html')
+
+		writeFileSync(file, `<html><head></head><body class="content-['$&']"></body></html>`)
+
+		await inlinePage({ clientDir, stylesheet, source, fontFaces: '', inline }, ['index.html'])
+
+		const html = readFileSync(file, 'utf8')
+
+		expect(html).toContain('--tw-content:"$&"')
 	})
 })

@@ -35,7 +35,7 @@ function createProbe(): HTMLElement {
 }
 
 /** The heights of the viewport now, measured with `probe`. */
-export function readViewport(probe: HTMLElement): ViewportReading {
+function readViewport(probe: HTMLElement): ViewportReading {
 	const visual = window.visualViewport
 
 	const [svh, dvh, lvh, safe] = Array.from(probe.children, (child) => {

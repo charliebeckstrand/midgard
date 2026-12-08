@@ -39,8 +39,9 @@ function findRoutes(docs: string, found: readonly Page[]): SearchRoute[] {
 
 /**
  * The entries of the search of the docs at `docs`: each page, each tab, and
- * each component, prop, and event of the API reference of a page or a tab. Each source runs on each route, and the entries keep the
- * order of the routes and of {@link SOURCES}. `readApi` gives the API data of
+ * each component of the API reference of a page or a tab. The entry of a
+ * component holds the names of its props and events. Each source runs on each
+ * route, and the entries keep the order of the routes and of {@link SOURCES}. `readApi` gives the API data of
  * a barrel.
  */
 export async function collectEntries(
