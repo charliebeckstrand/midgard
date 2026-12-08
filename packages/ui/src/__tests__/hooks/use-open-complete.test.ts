@@ -1,0 +1,33 @@
+import { renderHook } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { useOpenComplete } from '../../hooks/use-open-complete'
+
+describe('useOpenComplete', () => {
+	// A portal panel is in the exiting subtree after a close, so Motion can call
+	// the handler of the last open render when the enter ends after the close.
+	it('does not report an enter that lands after the close, and reports the next open', () => {
+		const onOpenComplete = vi.fn()
+
+		const arrival = { opacity: 1 }
+
+		const { result, rerender } = renderHook(
+			({ open }: { open: boolean }) => useOpenComplete(open, arrival, onOpenComplete),
+			{ initialProps: { open: true } },
+		)
+
+		// The handler that the panel of the open render keeps.
+		const land = result.current.onAnimationComplete
+
+		rerender({ open: false })
+
+		land(arrival)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
+
+		rerender({ open: true })
+
+		result.current.onAnimationComplete(arrival)
+
+		expect(onOpenComplete).toHaveBeenCalledOnce()
+	})
+})

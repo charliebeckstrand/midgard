@@ -437,7 +437,7 @@ describe('Overlay', () => {
 
 describe('useOverlayLayer', () => {
 	// `AnimatePresence` holds the backdrop of a closed overlay at the props of its
-	// last open render, so Motion can call the handler of that render when the
+	// last open render. Thus Motion can call the handler of that render when the
 	// fade-in ends after the close. The mock of Motion removes a closed overlay at
 	// once, so the case drives the hook.
 	it('keeps a leaving layer from Escape when the fade-in of its backdrop ends after the close', () => {
