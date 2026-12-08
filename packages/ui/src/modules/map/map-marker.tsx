@@ -7,11 +7,12 @@ import { useMapPlat } from './context'
 import { ownGround } from './engine/map-cluster/ground'
 import { PIN_RADIUS, POINT_HIT_RADIUS, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { lineAnchor, linePath } from './engine/map-geometry/mark'
-import { MARKER_DRAW, MARKER_END_POP, POINT_POP } from './engine/map-motion'
+import { MARKER_DRAW, MARKER_END_POP } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPoint2D } from './engine/types'
 import { MapDot, MapDotClip, dotHitProps } from './map-dot'
+import { MapEntry } from './map-entry'
 import { MapDotHalo, MapHalo } from './map-halo'
 import { MapLine, lineHitProps } from './map-line'
 import type { MapOverlayProps } from './use-map-overlay'
@@ -201,7 +202,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 				</>
 			)}
 
-			<g data-slot="map-marker" className={dim} onPointerLeave={onPointerLeave}>
+			<MapEntry animate={animate} slot="map-marker" className={dim} onPointerLeave={onPointerLeave}>
 				{d !== '' && (
 					<MapLine
 						slot="map-marker-path"
@@ -209,7 +210,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 						scale={unitsPerPixel}
 						className={stroke}
 						animate={animate}
-						transition={MARKER_DRAW}
+						delay={MARKER_DRAW.delay}
 					/>
 				)}
 
@@ -221,7 +222,6 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 						scale={unitsPerPixel}
 						className={stroke}
 						animate={animate}
-						transition={POINT_POP}
 					/>
 				)}
 
@@ -233,7 +233,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 						scale={unitsPerPixel}
 						className={stroke}
 						animate={animate}
-						transition={MARKER_END_POP}
+						delay={MARKER_END_POP.delay}
 					/>
 				)}
 
@@ -272,7 +272,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 				{startClip && <MapDotClip {...startClip} />}
 
 				{endClip && <MapDotClip {...endClip} />}
-			</g>
+			</MapEntry>
 		</>
 	)
 }

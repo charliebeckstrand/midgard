@@ -11,51 +11,14 @@ import {
 	SLICE_SWEEP,
 } from '../../modules/chart/engine/chart-motion'
 import { k } from '../../recipes/kata/chart'
-
-/** The CSS curve of each named ease of Framer Motion that a mark reveal takes. */
-const CURVE: Record<string, string> = {
-	easeOut: 'cubic-bezier(0,0,0.58,1)',
-	easeInOut: 'cubic-bezier(0.42,0,0.58,1)',
-}
-
-type Timing = { duration: number; ease: string; delay?: number }
-
-/** Each `<property>_<timing>` part of the `transition` class of `classes`. */
-function transitionParts(classes: string | readonly string[]): string[][] {
-	const list =
-		typeof classes === 'string' ? classes.split(' ') : classes.flatMap((name) => name.split(' '))
-
-	const transition = list.find((name) => name.includes(':[transition:'))
-
-	const value = transition?.slice(transition.indexOf('[transition:') + 12, -1) ?? ''
-
-	// A comma between two properties comes before a name, and a comma in a curve before a number.
-	return value.split(/,(?=[a-z])/).map((part) => part.split('_'))
-}
-
-/** The property of each transition in the `transition` class of `classes`. */
-function cssProperties(classes: string | readonly string[]): string[] {
-	return transitionParts(classes).map(([property = '']) => property)
-}
-
-/** The delay of a mark in a stagger, which a bar gives as `--mark-delay`. */
-const STAGGER = 'var(--mark-delay,0s)'
-
-/** The timing of each property in the `transition` class of `classes`, with no stagger. */
-function cssTimings(classes: string | readonly string[]): string[] {
-	return transitionParts(classes).map(([, ...timing]) =>
-		timing.filter((part) => part !== STAGGER).join(' '),
-	)
-}
-
-/** The CSS timing of a Motion timing: its duration, its curve, and its delay. */
-function motionTiming({ duration, ease, delay }: Timing): string {
-	const parts = [`${duration * 1000}ms`, CURVE[ease]]
-
-	if (delay) parts.push(`${delay * 1000}ms`)
-
-	return parts.join(' ')
-}
+import type { Timing } from '../helpers/entry-transition'
+import {
+	STAGGER,
+	cssProperties,
+	cssTimings,
+	motionTiming,
+	transitionParts,
+} from '../helpers/entry-transition'
 
 describe('chart entry classes', () => {
 	it.each([

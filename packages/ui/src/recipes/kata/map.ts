@@ -471,6 +471,34 @@ export const k = {
 	 * same `mark` family, so the reveals of the two modules do not drift.
 	 */
 	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease, instant: ugoki.instant },
+	/**
+	 * The CSS entry of the marks of an animated map. Each class acts only in the
+	 * entry window of its mark (`MapEntry`), through `in-data-entry`: the
+	 * transition, and the `@starting-style` that it leaves. The entries that a
+	 * chart shares come from `ugoki.mark.entry`. The timing of each transition is
+	 * the timing in `map-motion.ts`, and `map-entry.test.ts` holds the two equal.
+	 * A mark that waits for another mark gives its delay as `--mark-delay`.
+	 */
+	entry: {
+		/** The pop of a dot from its center: `POINT_POP`. */
+		disc: ugoki.mark.entry.disc,
+		/** The draw of a route, of a leg of a marker, and of the boundary of a geofence: `ROUTE_DRAW`. */
+		line: { draw: ugoki.mark.entry.line.draw },
+		/** The fade of the ring and the count of a summary, on the beat of its dot: `POINT_POP`. */
+		summary: {
+			fade: [
+				'motion-safe:in-data-entry:[transition:opacity_250ms_cubic-bezier(0,0,0.58,1)_var(--mark-delay,0s)]',
+				'motion-safe:in-data-entry:starting:opacity-0',
+			],
+		},
+		/** The fade of the wash of a geofence, after its boundary draws: `GEOFENCE_WASH`. */
+		geofence: {
+			wash: [
+				'motion-safe:in-data-entry:[transition:opacity_400ms_cubic-bezier(0,0,0.58,1)_700ms]',
+				'motion-safe:in-data-entry:starting:opacity-0',
+			],
+		},
+	},
 	skeleton: {
 		base: kokkaku.map.base,
 		aspect: kokkaku.map.aspect,

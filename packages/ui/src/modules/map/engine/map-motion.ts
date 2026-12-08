@@ -1,9 +1,12 @@
 /**
- * Motion timings for the map module's mount reveals, composed from the ugoki
+ * The timings of the map module's mount reveals, composed from the ugoki
  * `mark` family and tempo primitives (via `kata/map`). That is the same source
  * the chart module composes its reveals from. Charts and maps animating side by
- * side therefore read as one family. Kept apart from `map-constants.ts` so the metric
- * constants stay an import-free leaf for the geometry and projection modules.
+ * side therefore read as one family. The entry class of each mark
+ * (`k.entry`) states its timing in CSS, and `map-entry.test.ts` holds the two
+ * equal. A mark reads the delays here. Kept apart from `map-constants.ts` so
+ * the metric constants stay an import-free leaf for the geometry and
+ * projection modules.
  */
 
 import { k } from '../../../recipes/kata/map'
@@ -22,25 +25,18 @@ export const REGION_FADE = { duration: duration[400], ease: ease.out } as const
  */
 export const ROUTE_DRAW = mark.draw
 
-/** A point's scale-and-fade pop-in: the chart's pop tempo, staggered instead of held. @internal */
+/** A point's pop from its center: the chart's pop tempo, staggered instead of held. @internal */
 export const POINT_POP = mark.pop
 
 /**
- * How long the points' mount reveal takes end to end: the latest delay of the
- * shared stagger, plus the pop that the dot then runs. After it, a dot that a
- * regroup adds is not a reveal (`MapPoints`). @internal
- */
-export const POINT_REVEAL_SETTLE = mark.stagger.span + POINT_POP.duration
-
-/**
- * The pop of the dot at `index` in a run of `count` dots, delayed by the shared
- * stagger of the mark family (`mark.stagger.delay`). The set reveals in sequence
- * and in one beat, the same as a run of chart bars.
+ * The delay of the pop of the dot at `index` in a run of `count` dots: the
+ * shared stagger of the mark family (`mark.stagger.delay`). The set reveals in
+ * sequence and in one beat, the same as a run of chart bars.
  *
  * @internal
  */
-export function pointPop(index: number, count: number) {
-	return { ...POINT_POP, delay: mark.stagger.delay(index, count) } as const
+export function pointDelay(index: number, count: number): number {
+	return mark.stagger.delay(index, count)
 }
 
 /**

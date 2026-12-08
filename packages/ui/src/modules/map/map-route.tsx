@@ -6,8 +6,8 @@ import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
 import { ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { lineAnchor, linePath } from './engine/map-geometry/mark'
-import { ROUTE_DRAW } from './engine/map-motion'
 import type { LngLat } from './engine/types'
+import { MapEntry } from './map-entry'
 import { MapHalo } from './map-halo'
 import { MapLine, lineHitProps } from './map-line'
 import type { MapOverlayProps } from './use-map-overlay'
@@ -47,8 +47,8 @@ const NO_STOPS: LngLat[] = []
  *
  * @remarks Renders only inside {@link MapPlat}. The line's width is stated in
  * device pixels, so a zoom widens the ground the route covers and never the
- * line. Under the plat's `animate` the route draws itself in (`pathLength`
- * 0 → 1), the same self-drawing reveal as the chart module's lines.
+ * line. Under the plat's `animate` the route draws itself in along its length,
+ * the same draw as the lines of a chart.
  */
 export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 	// The drawn geometry: a routed `path` with coordinates wins; an empty one (a
@@ -94,18 +94,17 @@ export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 				<MapHalo slot="map-route-selected" d={d} width={ROUTE_STROKE_WIDTH} scale={unitsPerPixel} />
 			)}
 
-			<g className={dim} onPointerLeave={onPointerLeave}>
+			<MapEntry animate={animate} className={dim} onPointerLeave={onPointerLeave}>
 				<MapLine
 					slot="map-route"
 					d={d}
 					scale={unitsPerPixel}
 					className={cn(...k.series[slot].stroke)}
 					animate={animate}
-					transition={ROUTE_DRAW}
 				/>
 
 				<path {...lineHitProps({ slot: 'map-route-hit', d, scale: unitsPerPixel, hit: hit() })} />
-			</g>
+			</MapEntry>
 		</>
 	)
 }

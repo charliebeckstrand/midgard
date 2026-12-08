@@ -6,11 +6,12 @@ import { k } from '../../recipes/kata/map'
 import { ownGround } from './engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, POINT_RADIUS, POINT_SWATCH } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
-import { pointPop } from './engine/map-motion'
+import { pointDelay } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPointShape } from './engine/types'
 import { MapDot, MapDotClip, dotHitProps } from './map-dot'
+import { MapEntry } from './map-entry'
 import { MapDotHalo } from './map-halo'
 import type { MapOverlayProps } from './use-map-overlay'
 import { useMapOverlay } from './use-map-overlay'
@@ -167,7 +168,7 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 				/>
 			)}
 
-			<g className={dim} onPointerLeave={onPointerLeave}>
+			<MapEntry animate={animate} className={dim} onPointerLeave={onPointerLeave}>
 				<MapDot
 					slot="map-point"
 					at={position}
@@ -176,7 +177,7 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 					scale={unitsPerPixel}
 					className={cn(...k.series[slot].stroke)}
 					animate={animate}
-					transition={pointPop(order.index, order.count)}
+					delay={pointDelay(order.index, order.count)}
 				/>
 
 				<circle
@@ -191,7 +192,7 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 				/>
 
 				{ground !== null && <MapDotClip id={clipId} ground={ground} />}
-			</g>
+			</MapEntry>
 		</>
 	)
 }

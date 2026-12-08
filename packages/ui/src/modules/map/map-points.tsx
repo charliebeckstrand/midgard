@@ -1,18 +1,9 @@
 'use client'
 
-import type { MouseEvent, ReactNode } from 'react'
-import {
-	Fragment,
-	memo,
-	startTransition,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useState,
-	useSyncExternalStore,
-} from 'react'
+import type { MouseEvent } from 'react'
+import { Fragment, memo, useCallback, useId, useMemo, useState, useSyncExternalStore } from 'react'
 import { cn } from '../../core/cn'
+import { useHydrated } from '../../hooks/use-hydrated'
 import type { ChartPress } from '../../plot/press'
 import { clickPress } from '../../plot/press'
 import { useIntl } from '../../primitives/intl/context'
@@ -47,7 +38,7 @@ import {
 import { dotReach } from './engine/map-geometry/mark'
 import type { MapHoverTarget } from './engine/map-hover/target'
 import { mapMarkDimmed } from './engine/map-hover/target'
-import { POINT_REVEAL_SETTLE, pointPop } from './engine/map-motion'
+import { pointDelay } from './engine/map-motion'
 import type { MapEntryDot, MapStopRow } from './engine/map-overlay/entry'
 import { stopName } from './engine/map-overlay/readout'
 import { pickedStops } from './engine/map-overlay/selection'
@@ -61,6 +52,7 @@ import type {
 	MapProjector,
 } from './engine/types'
 import { MapDot, MapDotClip, MapDotCount, MapDotRing, dotClip, dotHitProps } from './map-dot'
+import { MapEntry } from './map-entry'
 import { MapDotHalo } from './map-halo'
 import type { MapOverlay, MapOverlayProps } from './use-map-overlay'
 import { useMapOverlay } from './use-map-overlay'
@@ -129,8 +121,8 @@ type MapPointsDotsProps = {
 	countInk: string
 	/** The shape of each drawn group. */
 	shapes: MapPointShape[]
-	/** Whether the dots pop in: the reveal of the mark still runs (see {@link MapPointsReveal}). */
-	pops: boolean
+	/** Whether the dots pop in, in the entry window of the mark. */
+	animate: boolean
 	/** Frame units per device pixel, which the hit radii and the counts divide by. */
 	unitsPerPixel: number
 	/** The mark's hit plumbing, per drawn group. */
@@ -160,7 +152,7 @@ const MapPointsDots = memo(function MapPointsDots({
 	paints,
 	countInk,
 	shapes,
-	pops,
+	animate,
 	unitsPerPixel,
 	hit,
 }: MapPointsDotsProps) {
@@ -179,8 +171,8 @@ const MapPointsDots = memo(function MapPointsDots({
 				// same `groups` this maps.
 				const radius = radii[index] ?? POINT_RADIUS
 
-				// One timing for the pair: the count fades in with the dot it sits in.
-				const pop = pointPop(index, groups.length)
+				// One delay for the pair: the count fades in with the dot it sits in.
+				const delay = pointDelay(index, groups.length)
 
 				const ground = grounds[index] ?? null
 
@@ -202,8 +194,8 @@ const MapPointsDots = memo(function MapPointsDots({
 							// `?? ''` for the indexed read alone: `paints` is built from the same
 							// `groups` this maps, so every rendered index has one.
 							className={paints[index] ?? ''}
-							animate={pops}
-							transition={pop}
+							animate={animate}
+							delay={delay}
 						/>
 
 						{count > 1 && (
@@ -212,8 +204,8 @@ const MapPointsDots = memo(function MapPointsDots({
 								count={count}
 								className={countInk}
 								scale={unitsPerPixel}
-								animate={pops}
-								transition={pop}
+								animate={animate}
+								delay={delay}
 							/>
 						)}
 
@@ -462,7 +454,6 @@ function MapPointsPrepaint({
 								className={countInk}
 								scale={1}
 								animate={false}
-								transition={k.motion.instant}
 							/>
 						)}
 					</g>
@@ -470,46 +461,6 @@ function MapPointsPrepaint({
 			})}
 		</g>
 	)
-}
-
-/** Props for {@link MapPointsReveal}. @internal */
-type MapPointsRevealProps = {
-	animate: boolean
-	/** Whether the mark draws a dot now. */
-	drawn: boolean
-	/** Draws the layers of the mark, told whether the dots pop in. */
-	children: (pops: boolean) => ReactNode
-}
-
-/**
- * Holds the mount reveal of a {@link MapPoints}. The pop and its stagger belong
- * to the reveal alone. A zoom that splits a summary adds dots at the end of the
- * set. Under the reveal's timing, each of them waits out the stagger of its
- * index before it pops. After the reveal, a dot that a regroup adds draws at
- * once, as a dot that a regroup resizes already does (`MapDot`).
- *
- * The clock runs from the first commit that draws a dot, since a set can mount
- * empty and fill later. A one-way flag: a hidden mark unmounts this component,
- * so a toggle that shows the mark again reveals it again. A component of its own,
- * so that the dots and the shared summaries of the mark read one clock.
- *
- * @internal
- */
-function MapPointsReveal({ animate, drawn, children }: MapPointsRevealProps) {
-	const [revealing, setRevealing] = useState(animate)
-
-	useEffect(() => {
-		if (!animate || !drawn) return
-
-		const timer = setTimeout(
-			() => startTransition(() => setRevealing(false)),
-			POINT_REVEAL_SETTLE * 1000,
-		)
-
-		return () => clearTimeout(timer)
-	}, [animate, drawn])
-
-	return children(animate && revealing)
 }
 
 /** Whether every set of a shared summary reads dimmed, so the summary dims. @internal */
@@ -540,7 +491,8 @@ type MapPointsBaseProps = {
 	ground: MapGround | null
 	/** The id of the clip that bounds the target to that ground. */
 	clipId: string
-	pops: boolean
+	/** Whether the summary pops in, in the entry window of the set. */
+	animate: boolean
 	unitsPerPixel: number
 	/** The hit plumbing of the set that draws the summary. */
 	hit: MapOverlay['hit']
@@ -574,7 +526,7 @@ function MapPointsShared({
 	target,
 	ground,
 	clipId,
-	pops,
+	animate,
 	unitsPerPixel,
 	hit,
 	onPointerLeave,
@@ -614,8 +566,8 @@ function MapPointsShared({
 		onContextMenu: menus ? () => report(named, 'menu') : undefined,
 	}
 
-	// One timing for the set: the ring and the count fade in with the disc.
-	const pop = pointPop(index, count)
+	// One delay for the set: the ring and the count fade in with the disc.
+	const delay = pointDelay(index, count)
 
 	return (
 		<g
@@ -629,8 +581,8 @@ function MapPointsShared({
 				radius={radius}
 				scale={unitsPerPixel}
 				className={cn(...k.shared.disc)}
-				animate={pops}
-				transition={pop}
+				animate={animate}
+				delay={delay}
 			/>
 
 			<MapDotRing
@@ -638,8 +590,8 @@ function MapPointsShared({
 				radius={radius}
 				arcs={arcs}
 				scale={unitsPerPixel}
-				animate={pops}
-				transition={pop}
+				animate={animate}
+				delay={delay}
 			/>
 
 			<MapDotCount
@@ -647,8 +599,8 @@ function MapPointsShared({
 				count={summary.count}
 				className={cn(...k.shared.count)}
 				scale={unitsPerPixel}
-				animate={pops}
-				transition={pop}
+				animate={animate}
+				delay={delay}
 			/>
 
 			<circle
@@ -907,7 +859,8 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
  * index a click reports therefore always names the caller's own point. Under the
  * plat's `animate` the dots pop in staggered, so the set reveals in sequence.
  * After the reveal, a dot that a regroup adds, such as one that a zoom splits
- * from a summary, draws at once.
+ * from a summary, draws at once. A set that the server painted does not
+ * reveal.
  */
 export function MapPoints({
 	points,
@@ -970,6 +923,13 @@ export function MapPoints({
 			slot: overlay.color,
 		}
 	}, [unmeasured, overlay.color, overlay.group, gap, positions, project, clusters.getRadius])
+
+	// A set that the server painted (`MapPointsPrepaint`) shows its dots at rest,
+	// so they do not enter again after the measure. A client mount measures
+	// before its first paint, so its dots enter.
+	const hydrated = useHydrated()
+
+	const [prepainted] = useState(!hydrated && prepaint !== null)
 
 	const pass = useSyncExternalStore(clusters.subscribe, clusters.grouping, clusters.grouping)
 
@@ -1268,48 +1228,48 @@ export function MapPoints({
 				)
 			})}
 
-			<MapPointsReveal animate={animate} drawn={groups.length > 0}>
-				{(pops) => (
-					<>
-						<g data-slot="map-points" className={dim} onPointerLeave={onPointerLeave}>
-							<MapPointsDots
-								groups={groups}
-								keys={keys}
-								radii={radii}
-								targets={targets}
-								grounds={grounds}
-								clips={clips}
-								paints={paints}
-								countInk={countInk}
-								shapes={shapes}
-								pops={pops}
+			{/* The window opens when the set first draws a dot, since a set can mount
+			    empty and fill later. */}
+			{groups.length > 0 && (
+				<MapEntry animate={animate && !prepainted}>
+					<g data-slot="map-points" className={dim} onPointerLeave={onPointerLeave}>
+						<MapPointsDots
+							groups={groups}
+							keys={keys}
+							radii={radii}
+							targets={targets}
+							grounds={grounds}
+							clips={clips}
+							paints={paints}
+							countInk={countInk}
+							shapes={shapes}
+							animate={animate}
+							unitsPerPixel={unitsPerPixel}
+							hit={hit}
+						/>
+					</g>
+
+					{groups.map((group, index) =>
+						group.shared !== undefined && group.at !== null && leads(group.shared, id) ? (
+							<MapPointsShared
+								key={keys[index]}
+								summary={group.shared}
+								index={index}
+								count={groups.length}
+								at={group.at}
+								radius={radii[index] ?? POINT_RADIUS}
+								target={targets[index] ?? POINT_HIT_RADIUS}
+								ground={grounds[index] ?? null}
+								clipId={`${clips}-${index}`}
+								animate={animate}
 								unitsPerPixel={unitsPerPixel}
 								hit={hit}
+								onPointerLeave={onPointerLeave}
 							/>
-						</g>
-
-						{groups.map((group, index) =>
-							group.shared !== undefined && group.at !== null && leads(group.shared, id) ? (
-								<MapPointsShared
-									key={keys[index]}
-									summary={group.shared}
-									index={index}
-									count={groups.length}
-									at={group.at}
-									radius={radii[index] ?? POINT_RADIUS}
-									target={targets[index] ?? POINT_HIT_RADIUS}
-									ground={grounds[index] ?? null}
-									clipId={`${clips}-${index}`}
-									pops={pops}
-									unitsPerPixel={unitsPerPixel}
-									hit={hit}
-									onPointerLeave={onPointerLeave}
-								/>
-							) : null,
-						)}
-					</>
-				)}
-			</MapPointsReveal>
+						) : null,
+					)}
+				</MapEntry>
+			)}
 		</>
 	)
 }

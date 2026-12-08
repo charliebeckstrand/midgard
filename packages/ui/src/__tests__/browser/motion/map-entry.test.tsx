@@ -1,0 +1,182 @@
+import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { MapGeofence, MapMarker, MapPlat, MapPoints, MapRoute } from '../../../modules/map'
+import { frames, getSlot, present, renderUI, waitFor } from '../../helpers'
+import { hydrateServerRender } from '../../helpers/hydrate'
+import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
+import { budget } from '../helpers/wall-clock'
+
+/** Long enough for the entry to end. */
+const SETTLE = { timeout: budget(3000) }
+
+/** Three dots apart from one another, so each draws alone. */
+const POINTS = [
+	{ at: [5, 5] as [number, number], label: 'Depot' },
+	{ at: [15, 5] as [number, number], label: 'Yard' },
+	{ at: [25, 5] as [number, number], label: 'Site' },
+]
+
+/** The CSS transitions that run in the subtree of `root`, by property. */
+function entries(root: Element, property: string): CSSTransition[] {
+	return root
+		.getAnimations({ subtree: true })
+		.filter((animation): animation is CSSTransition => animation instanceof CSSTransition)
+		.filter((transition) => transition.transitionProperty === property)
+}
+
+/** The delay of each transition, in milliseconds. */
+function delays(transitions: CSSTransition[]): number[] {
+	return transitions.map((transition) => Number(transition.effect?.getTiming().delay ?? 0))
+}
+
+/** The group of the drawn shapes of the mark whose shape has the slot `slot`. */
+function group(container: HTMLElement, slot: string): Element {
+	return present(getSlot(container, slot).closest('g'), `the group of ${slot}`)
+}
+
+/**
+ * The CSS entry of the marks of an animated map in a real browser. The
+ * reduced-motion half is `../reduced-motion/map-entry.test.tsx`.
+ */
+describe('map entry window (real browser)', () => {
+	it('pops the dots of a set in sequence, and closes the window when they land', async () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapPoints label="Stops" points={POINTS} />
+			</MapPlat>,
+		)
+
+		const set = present(container.querySelector('[data-entry]'), 'the window of the set')
+
+		const pops = entries(set, 'scale')
+
+		expect(pops).toHaveLength(POINTS.length)
+
+		const waits = delays(pops)
+
+		expect(waits).toEqual(waits.toSorted((a, b) => a - b))
+
+		expect(Math.max(...waits)).toBeGreaterThan(0)
+
+		await waitFor(() => expect(set).not.toHaveAttribute('data-entry'), SETTLE)
+
+		expect(set.getAnimations({ subtree: true })).toEqual([])
+	})
+
+	it('draws a route from no length, with no cap at its far end', async () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapRoute label="Leg" stops={[POINTS[0]?.at ?? [0, 0], POINTS[2]?.at ?? [0, 0]]} />
+			</MapPlat>,
+		)
+
+		const route = group(container, 'map-route')
+
+		const [draw] = entries(route, 'stroke-dasharray')
+
+		const from = String(
+			draw?.effect instanceof KeyframeEffect && draw.effect.getKeyframes()[0]?.strokeDasharray,
+		)
+
+		expect(from.split(/[\s,]+/).map(Number.parseFloat)).toEqual([0, 2])
+
+		await waitFor(() => expect(route).not.toHaveAttribute('data-entry'), SETTLE)
+	})
+
+	it('draws the boundary of a geofence, then washes its fill in', async () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapGeofence label="Catchment" at={[15, 5]} radius={300_000} />
+			</MapPlat>,
+		)
+
+		const zone = group(container, 'map-geofence')
+
+		expect(entries(zone, 'stroke-dasharray')).toHaveLength(1)
+
+		const [wash] = entries(zone, 'opacity')
+
+		// The wash waits for the boundary to draw.
+		expect(delays(wash ? [wash] : [])).toEqual([700])
+
+		await waitFor(() => expect(zone).not.toHaveAttribute('data-entry'), SETTLE)
+	})
+
+	it('plays a marker in travel order: the start pin, the leg, then the end pin', () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapMarker label="Haul" start={[2, 2]} end={[28, 8]} />
+			</MapPlat>,
+		)
+
+		const marker = getSlot(container, 'map-marker')
+
+		const [start, end] = entries(marker, 'scale')
+
+		const [leg] = entries(marker, 'stroke-dasharray')
+
+		expect(delays([start, leg, end].filter((entry) => entry !== undefined))).toEqual([0, 250, 950])
+	})
+
+	it('draws a dot that a zoom splits from a summary at once after the window closes', async () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} zoom animate>
+				<MapPoints
+					label="Stops"
+					points={[
+						{ at: [5, 5], label: 'Depot' },
+						{ at: [5.3, 5], label: 'Annex' },
+					]}
+				/>
+			</MapPlat>,
+		)
+
+		const set = present(container.querySelector('[data-entry]'), 'the window of the set')
+
+		await waitFor(() => expect(set).not.toHaveAttribute('data-entry'), SETTLE)
+
+		const plot = getSlot(container, 'map-plot')
+
+		plot.focus()
+
+		for (let step = 0; step < 4; step++) await userEvent.keyboard('+')
+
+		await waitFor(() =>
+			expect(container.querySelectorAll('[data-slot="map-points-dot"]')).toHaveLength(2),
+		)
+
+		expect(entries(set, 'scale')).toEqual([])
+	})
+
+	it('shows the marks at rest in a browser with no @starting-style', () => {
+		vi.stubGlobal('CSSStartingStyleRule', undefined)
+
+		const { container } = renderUI(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapPoints label="Stops" points={POINTS} />
+			</MapPlat>,
+		)
+
+		expect(container.querySelector('[data-entry]')).toBeNull()
+
+		expect(container.getAnimations({ subtree: true })).toEqual([])
+	})
+
+	it('runs no entry on the dots that the server painted', async () => {
+		const { container } = hydrateServerRender(
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} animate>
+				<MapPoints label="Stops" color="blue" points={POINTS} />
+			</MapPlat>,
+		)
+
+		await frames()
+
+		await waitFor(() =>
+			expect(container.querySelectorAll('[data-slot="map-points-dot"]')).toHaveLength(3),
+		)
+
+		expect(container.querySelector('[data-entry]')).toBeNull()
+
+		expect(entries(container, 'scale')).toEqual([])
+	})
+})

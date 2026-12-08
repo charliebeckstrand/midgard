@@ -3,14 +3,13 @@
 import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { AREA_FILL_OPACITY } from '../../plot/constants'
-import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
 import { GEOFENCE_STROKE_WIDTH } from './engine/map-constants'
 import { circleRing, zoneSpare } from './engine/map-geofence'
 import { areaAnchor, projectArea, ringsPath } from './engine/map-geometry/mark'
-import { GEOFENCE_WASH, ROUTE_DRAW } from './engine/map-motion'
 import type { LngLat, MapPolygons } from './engine/types'
+import { MapEntry } from './map-entry'
 import { MapHalo } from './map-halo'
 import { MapLine, lineHitProps } from './map-line'
 import type { MapOverlayProps } from './use-map-overlay'
@@ -129,8 +128,8 @@ export type MapGeofenceProps = MapOverlayProps &
  *
  * The boundary is stated in device pixels, so a zoom widens the ground the zone
  * covers and never the outline. Under the plat's `animate` the outline draws
- * itself in (`pathLength` 0 → 1), and the wash then settles inside it. The
- * shape therefore reads before the color does.
+ * itself in along its length, and the wash then settles inside it. The shape
+ * therefore reads before the color does.
  */
 export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofenceProps) {
 	// Held on the center's own numbers rather than on its identity: an inline
@@ -221,7 +220,7 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 		// (`MapDotCount`, the halo, the lit region copies): the hit shape below is
 		// this mark's sole target, so the hover resolve can never read one zone twice.
 		pointerEvents: 'none' as const,
-		className: cn(...paint.fill),
+		className: cn(...paint.fill, animate && k.entry.geofence.wash),
 	}
 
 	return (
@@ -235,17 +234,8 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 				/>
 			)}
 
-			<g className={dim} onPointerLeave={onPointerLeave}>
-				{animate ? (
-					<m.path
-						{...wash}
-						initial={{ opacity: 0 }}
-						animate={{ opacity: 1 }}
-						transition={GEOFENCE_WASH}
-					/>
-				) : (
-					<path {...wash} />
-				)}
+			<MapEntry animate={animate} className={dim} onPointerLeave={onPointerLeave}>
+				<path {...wash} />
 
 				{/* The boundary is a stroked line like a route's, drawn at the zone's own
 				    width. It takes the same conversion to frame units, the same round
@@ -259,7 +249,6 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 					scale={unitsPerPixel}
 					className={cn(...paint.stroke)}
 					animate={animate}
-					transition={ROUTE_DRAW}
 				/>
 
 				{/* The whole zone answers the pointer: its face, and the shared band
@@ -275,7 +264,7 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 						face: true,
 					})}
 				/>
-			</g>
+			</MapEntry>
 		</>
 	)
 }

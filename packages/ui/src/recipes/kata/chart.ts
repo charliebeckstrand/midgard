@@ -270,7 +270,7 @@ export const k = {
 	 * The CSS entry of the first marks of a chart that the client mounts. Each
 	 * class acts only in the entry window of its group (`useChartEntryWindow`),
 	 * through `in-data-entry`: the transition, and the `@starting-style` that it
-	 * leaves. The entries that a sparkline shares come from `ugoki.mark.entry`.
+	 * leaves. The entries that a sparkline or a map shares come from `ugoki.mark.entry`.
 	 * The timing of each transition is the timing of its Motion reveal, and
 	 * `chart-entry.test.ts` holds the two equal. A heatmap cell has no Motion
 	 * reveal. It keeps its own fill transition, so its key gives only the from
@@ -316,14 +316,8 @@ export const k = {
 		},
 		area: ugoki.mark.entry.area,
 		point: ugoki.mark.entry.point,
-		disc: {
-			/** The pop of a scatter disc from its center, with no line to wait for: `DISC_POP`. */
-			pop: [
-				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)]',
-				'motion-safe:in-data-entry:starting:[scale:0]',
-				'[transform-box:fill-box] origin-center',
-			],
-		},
+		/** The pop of a scatter disc from its center: `DISC_POP`. */
+		disc: ugoki.mark.entry.disc,
 		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
 		label: {
 			fade: [
