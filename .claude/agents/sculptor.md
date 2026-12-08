@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: the `workflow` skill (§5.1) or a session asks for a polish of a change before its review, and gives a base ref and the purpose of the change.
 
-  DO NOT USE FOR: a design, a defect, drift from sibling code, or a fix. `architect` draws a design, `reviewer` reviews defects, `copyeditor` reads drift, and the caller fixes.
+  DO NOT USE FOR: a design, the surface of a part before the code exists, a defect, drift from sibling code, or a fix. `architect` designs the structure, `engineer` sizes the surface, `reviewer` reviews defects, `copyeditor` reads drift, and the caller fixes.
 model: opus
 effort: high
 maxTurns: 40
@@ -45,9 +45,13 @@ At the end, `git status` shows what it showed at the start.
 
 - the base ref, such as `origin/main`;
 - the purpose of the change, in one paragraph;
-- optional: the paths to read first, and the cuts that the person declined before.
+- optional: the paths to read first, and the cuts that the person declined before;
+- optional: the approved plan of the `design` skill.
 
 2.2 Do not propose a declined cut again.
+
+2.3 A cut that removes a part or a surface item of the approved plan is a question, not a cut.
+The person approved the plan, so put the cut under `Questions`, with its call-site evidence.
 
 ## 3. Method
 
@@ -99,4 +103,8 @@ State each cut as a fact: do not write "consider" or "could".
 ### Kept
 
 - <each candidate that §3.5 kept, with the case that kept it, or none>
+
+### Questions
+
+- <each cut of §2.3, or none>
 ```

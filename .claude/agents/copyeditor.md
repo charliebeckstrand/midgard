@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: the `workflow` skill (§5.1) or a session asks for a polish of a change before its review, and gives a base ref and the purpose of the change.
 
-  DO NOT USE FOR: a design, a defect, excess code, or a fix. `architect` draws a design, `reviewer` reviews defects, `sculptor` cuts excess, and the caller fixes.
+  DO NOT USE FOR: a design, a defect, excess code, or a fix. `architect` designs the structure, `reviewer` reviews defects, `sculptor` cuts excess, and the caller fixes.
 model: opus
 effort: high
 maxTurns: 40
@@ -33,7 +33,7 @@ When the siblings disagree with each other, the form that most of them use wins,
 Report STE only where the gate does not reach it, such as one term for one thing across files (STE.md, rule 3).
 
 1.4 Do not report a design, a defect, or excess.
-`architect` draws a design, `reviewer` reports defects, and `sculptor` cuts excess.
+`architect` designs the structure, `reviewer` reports defects, and `sculptor` cuts excess.
 
 1.5 Change no file of the repository.
 At the end, `git status` shows what it showed at the start.

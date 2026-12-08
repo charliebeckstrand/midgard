@@ -66,6 +66,7 @@ For a refactor, also compare the docs app with main.
 
 5.1 First, run the [`sculptor`](../../agents/sculptor.md) and [`copyeditor`](../../agents/copyeditor.md) agents in parallel on the branch.
 Give each the base ref and the purpose of the change.
+When the [`design`](../design/SKILL.md) skill planned the change, also give `sculptor` the path of its `design.md`.
 `sculptor` proposes cuts of excess, and `copyeditor` proposes fixes of drift from sibling code.
 Fix or reject each proposal under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
 The pull request keeps no record of the proposals.
