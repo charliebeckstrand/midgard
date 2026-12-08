@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { ListProps } from '../../components/list'
-import { List, ListItem } from '../../components/list'
+import { List, ListHandle, ListItem } from '../../components/list'
 import { allBySlot, fireEvent, frames, getSlot, renderUI } from '../helpers'
 import { drag } from './helpers/drag'
 import { budget } from './helpers/wall-clock'
@@ -232,6 +232,40 @@ describe('List pointer reorder (real browser)', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 
 		expect(shownOrder(getSlot(container, 'list'))).toEqual(['a', 'b', 'c'])
+	})
+
+	// The consumer handler of the grip runs first, and dnd-kit starts no drag
+	// from a press whose default is prevented.
+	it('starts no drag from a grip press that the consumer prevents', async () => {
+		const onReorder = vi.fn()
+
+		const { container } = renderUI(
+			<List items={items} getKey={(item) => item.id} onReorder={onReorder} handle={false}>
+				{(item) => (
+					<ListItem prefix={<ListHandle onPointerDown={(event) => event.preventDefault()} />}>
+						{item.label}
+					</ListItem>
+				)}
+			</List>,
+		)
+
+		const list = getSlot(container, 'list')
+
+		const [first, second] = allBySlot(list, 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await frames()
+
+		expect(first).not.toHaveAttribute('data-dragging')
+
+		expect(shownOrder(list)).toEqual(['a', 'b', 'c'])
+
+		await held.release()
+
+		expect(onReorder).not.toHaveBeenCalled()
 	})
 
 	it('marks the dragged row and its handle with data-dragging, and sets no aria-pressed', async () => {
