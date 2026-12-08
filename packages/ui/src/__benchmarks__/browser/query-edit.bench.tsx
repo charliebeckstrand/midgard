@@ -8,7 +8,7 @@
  * builder. Paint is outside the sample.
  *
  * The `plain` rows render the children in place. The `reorder` rows render them
- * through Motion's `Reorder`. An edit renders the group of the edited rule, so
+ * as the items of the dnd-kit board of the pointer drag. An edit renders the group of the edited rule, so
  * the work that grows with the size of the group is the work that each child
  * does again when the group renders.
  */

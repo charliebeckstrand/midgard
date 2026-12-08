@@ -7,7 +7,8 @@ This file says what the edit still costs.
 ## Methodology
 
 [`query-edit.bench.tsx`](../query-edit.bench.tsx) mounts one group of 32 or 128 number rules, controlled, and each sample gives it a new value for the first rule.
-The `plain` rows render the children in place, and the `reorder` rows render them through Motion's `Reorder`.
+The `plain` rows render the children in place, and the `reorder` rows render them as the items of the dnd-kit board of the pointer drag.
+The Findings of 2026-10-13 come from the `Reorder` of Motion, which the builder used then.
 The edit renders the group of the edited rule, so the work that grows with the size of the group is the work that each child does again in that render.
 
 ## Findings (2026-10-13, this container)
