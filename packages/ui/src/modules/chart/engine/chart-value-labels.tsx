@@ -174,7 +174,7 @@ export function ChartLabelText({ animate, still, className, ...props }: ChartLab
 
 	return (
 		<m.text
-			className={cn(className, entry === 'enter' && k.entry.label)}
+			className={cn(className, entry === 'css' && k.entry.labelFade)}
 			{...props}
 			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
 		/>

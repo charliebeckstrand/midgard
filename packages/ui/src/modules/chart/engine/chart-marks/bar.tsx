@@ -247,7 +247,7 @@ function barEntry(
 	const style = { transitionDelay: `${delay}s` }
 
 	if (cells !== undefined) {
-		const { transition, from } = k.entry.cells
+		const { transition, from } = k.entry.cellGrow
 
 		const vertical = positive ? from.up : from.down
 
@@ -259,7 +259,7 @@ function barEntry(
 		}
 	}
 
-	const { transition, from } = k.entry.grow
+	const { transition, from } = k.entry.barGrow
 
 	return { className: cn(transition, from[orientation], barOrigin(orientation, positive)), style }
 }
@@ -305,7 +305,7 @@ const AnimatedBar = memo(function AnimatedBar({
 
 		const steps = cells === undefined ? undefined : { ease: cellSteps(cells) }
 
-		const cssEntry = entry === 'enter' ? barEntry(orientation, positive, cells, delay) : null
+		const cssEntry = entry === 'css' ? barEntry(orientation, positive, cells, delay) : null
 
 		return (
 			<m.path

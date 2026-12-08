@@ -53,28 +53,28 @@ function motionTiming({ duration, ease, delay }: Timing): string {
 
 describe('chart entry classes', () => {
 	it.each([
-		['grow', k.entry.grow.transition, BAR_GROW],
-		['cells', k.entry.cells.transition, BAR_GROW],
-		['draw', k.entry.draw, LINE_DRAW],
-		['wipe', k.entry.wipe, LINE_DRAW],
-		['fade', k.entry.fade, AREA_FADE],
-		['pop', k.entry.pop, POINT_POP],
-		['label', k.entry.label, LABEL_FADE.transition],
-		['rise', k.entry.rise.transition, REFERENCE_RISE],
+		['barGrow', k.entry.barGrow.transition, BAR_GROW],
+		['cellGrow', k.entry.cellGrow.transition, BAR_GROW],
+		['lineDraw', k.entry.lineDraw, LINE_DRAW],
+		['lineWipe', k.entry.lineWipe, LINE_DRAW],
+		['areaFade', k.entry.areaFade, AREA_FADE],
+		['pointPop', k.entry.pointPop, POINT_POP],
+		['labelFade', k.entry.labelFade, LABEL_FADE.transition],
+		['referenceRise', k.entry.referenceRise.transition, REFERENCE_RISE],
 	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
 		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
 	})
 
 	it('lists each property that an entry moves in ENTRY_PROPERTIES', () => {
 		const transitions = [
-			k.entry.grow.transition,
-			k.entry.cells.transition,
-			k.entry.draw,
-			k.entry.wipe,
-			k.entry.fade,
-			k.entry.pop,
-			k.entry.label,
-			k.entry.rise.transition,
+			k.entry.barGrow.transition,
+			k.entry.cellGrow.transition,
+			k.entry.lineDraw,
+			k.entry.lineWipe,
+			k.entry.areaFade,
+			k.entry.pointPop,
+			k.entry.labelFade,
+			k.entry.referenceRise.transition,
 		]
 
 		expect(new Set(transitions.flatMap(cssProperties))).toEqual(new Set(ENTRY_PROPERTIES))

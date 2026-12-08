@@ -139,7 +139,7 @@ function CalloutFade({ className, still, ...props }: CalloutFadeProps) {
 	return (
 		<m.div
 			{...props}
-			className={cn(className, entry === 'enter' && k.entry.label)}
+			className={cn(className, entry === 'css' && k.entry.labelFade)}
 			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
 		/>
 	)

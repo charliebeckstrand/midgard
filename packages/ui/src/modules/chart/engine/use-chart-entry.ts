@@ -20,7 +20,7 @@ export const [ChartEntryContext] = createContext<boolean>('ChartEntry', {
 /**
  * How a mark mounts:
  *
- * - `enter`: a first mark of a chart that the client mounted. It mounts at
+ * - `css`: a first mark of a chart that the client mounted. It mounts at
  *   rest, and the CSS of its entry window plays its entry.
  * - `rest`: a first mark of a chart that the server painted. It mounts at
  *   rest and plays no entry.
@@ -30,7 +30,7 @@ export const [ChartEntryContext] = createContext<boolean>('ChartEntry', {
  *
  * @internal
  */
-export type ChartMarkEntry = 'enter' | 'rest' | 'motion'
+export type ChartMarkEntry = 'css' | 'rest' | 'motion'
 
 /**
  * The entry of the marks in a group with an entry window
@@ -43,9 +43,6 @@ export const [ChartMarkEntryContext, useChartMarkEntry] = createContext<ChartMar
 	'ChartMarkEntry',
 	{ default: 'motion' },
 )
-
-/** The state of an entry window: `open` is the window, and `rest` and `done` are not. @internal */
-type WindowState = 'open' | 'rest' | 'done'
 
 /**
  * The CSS properties that the entry of a mark moves (`k.entry`).
@@ -111,30 +108,31 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		group.current = node
 	}, [])
 
-	const [state, setState] = useState<WindowState>(() => {
-		if (!opens) return 'done'
+	// The window is open while the entry is `css`.
+	const [entry, setEntry] = useState<ChartMarkEntry>(() => {
+		if (!opens) return 'motion'
 
 		if (!enters) return 'rest'
 
 		// A browser with no `@starting-style` runs no CSS entry, so Motion enters
 		// the marks. The client alone mounts such a group, so the hydration does
 		// not read it.
-		return typeof window.CSSStartingStyleRule === 'function' ? 'open' : 'done'
+		return typeof window.CSSStartingStyleRule === 'function' ? 'css' : 'motion'
 	})
 
 	// The first marks mounted at rest, or their entry has landed. A mark that
 	// mounts after them enters through Motion.
 	useEffect(() => {
-		if (state === 'rest') setState('done')
+		if (entry === 'rest') setEntry('motion')
 
-		if (state !== 'open') return
+		if (entry !== 'css') return
 
-		return whenLanded(group.current, ENTRY_PROPERTIES, () => setState('done'))
-	}, [state])
+		return whenLanded(group.current, ENTRY_PROPERTIES, () => setEntry('motion'))
+	}, [entry])
 
-	if (!opens || state === 'done') return { entry: 'motion', props: { ref } }
+	if (!opens) return { entry: 'motion', props: { ref } }
 
-	if (state === 'rest') return { entry: 'rest', props: { ref } }
+	if (entry === 'css') return { entry, props: { ref, 'data-entry': '' } }
 
-	return { entry: 'enter', props: { ref, 'data-entry': '' } }
+	return { entry, props: { ref } }
 }

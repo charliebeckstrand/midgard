@@ -546,7 +546,7 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
 	return rise ? (
 		<m.g
 			{...rise}
-			{...(entry === 'enter' ? riseEntry(rise) : null)}
+			{...(entry === 'css' ? ruleEntry(rise) : null)}
 			// A first rule mounts at its value, and the CSS of its entry window rises it.
 			initial={mountsAtRest(entry, still) ? false : rise.initial}
 			// `MotionConfig reducedMotion` does not skip opacity, so a reduced-motion
@@ -565,8 +565,8 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
  * The CSS entry of a first rule: the rise from its offset to its value, which
  * the rule gives as `--chart-rise`. @internal
  */
-function riseEntry(rise: NonNullable<ReferenceRuleProps['rise']>) {
-	const { transition, from } = k.entry.rise
+function ruleEntry(rise: NonNullable<ReferenceRuleProps['rise']>) {
+	const { transition, from } = k.entry.referenceRise
 
 	const vertical = 'y' in rise.initial
 
