@@ -26,6 +26,8 @@ import { seriesGroupClass } from '../engine/chart-series'
 import type { ChartTooltipTrigger } from '../engine/chart-tooltip'
 import { useChartActions, useChartHoverStore, useChartSeriesEmphasis } from '../engine/context'
 import type { ChartPress } from '../engine/types'
+import type { ChartMarkEntry } from '../engine/use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../engine/use-chart-entry'
 import { toFrame } from '../engine/use-chart-pointer'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
@@ -72,22 +74,33 @@ export function sliceLayout(slices: PieSlice[]): string {
 	return slices.map((slice) => `${slice.index}:${slice.share}`).join(' ')
 }
 
+/** The fade-out of a label of a slice. @internal */
+export const LABEL_EXIT = { opacity: 0, transition: SLICE_UNFADE }
+
 /**
- * The fade of a label of a slice, as motion props. The label fades in as the
- * sweep uncovers its slice at mount, and as the morph ends after a legend
- * toggle (`reflowed`). It fades out when its layout changes. With `still`, it
- * renders at rest.
+ * The fade-in of a label of a slice. The label fades in as the sweep uncovers
+ * its slice at mount, and as the morph ends after a legend toggle (`reflowed`).
+ * A first label of the CSS entry window ({@link ChartMarkEntry}) fades through
+ * CSS, and Motion fades each other label. With `still`, it renders at rest.
+ * Its exit is {@link LABEL_EXIT}.
  *
  * @internal
  */
-export function labelFade(still: boolean, reflowed: boolean, mid: number) {
+export function labelFade(entry: ChartMarkEntry, still: boolean, reflowed: boolean, mid: number) {
+	// A label that mounts again after a toggle waits for the morph.
+	const mounts = reflowed ? 'motion' : entry
+
 	return {
-		initial: still ? false : { opacity: 0 },
+		className: cn(mounts === 'css' && k.entry.sliceFade),
+		style: mounts === 'css' ? { transitionDelay: `${sweepDelay(mid)}s` } : undefined,
+		initial: mountsAtRest(mounts, still) ? false : { opacity: 0 },
 		animate: { opacity: 1 },
-		exit: { opacity: 0, transition: SLICE_UNFADE },
 		transition: { ...SLICE_FADE, delay: reflowed ? SLICE_MORPH.duration : sweepDelay(mid) },
 	} as const
 }
+
+/** The un-sweep of the mask of a pie on a data change. @internal */
+const SWEEP_EXIT = { pathLength: 0, transition: SLICE_UNSWEEP }
 
 /** One morph in flight: the drawn slices it leaves, its target, and its progress. @internal */
 type SliceMorph = {
@@ -203,7 +216,17 @@ export function SectorSegmentLabels({
 	// The server cannot read the preference, so it renders the labels at rest.
 	const still = usePrefersReducedMotion()
 
+	const entry = useChartMarkEntry()
+
 	const reflowed = useSliceReflowed(layout)
+
+	// The element of each label, which its exit reads (`handOffExit`).
+	const nodes = useRef(new Map<number, SVGTextElement>())
+
+	const register = (index: number) => (element: SVGTextElement | null) => {
+		if (element) nodes.current.set(index, element)
+		else nodes.current.delete(index)
+	}
 
 	return (
 		<g data-slot="chart-segment-labels" pointerEvents="none">
@@ -214,12 +237,15 @@ export function SectorSegmentLabels({
 					y: slice.centroid.y,
 					textAnchor: 'middle' as const,
 					dominantBaseline: 'central' as const,
-					className: cn(
-						'font-semibold text-sm tabular-nums',
-						paints[slice.index]?.label,
-						k.segment,
-					),
 				}
+
+				const className = cn(
+					'font-semibold text-sm tabular-nums',
+					paints[slice.index]?.label,
+					k.segment,
+				)
+
+				const fade = labelFade(entry, still, reflowed, slice.mid)
 
 				return (
 					<g key={slice.index} className={sliceGroupClass(emphasis, slice.index, selected)}>
@@ -227,13 +253,19 @@ export function SectorSegmentLabels({
 							<m.text
 								// A new layout mounts the label again, so it fades in at its new place.
 								key={layout}
+								ref={register(slice.index)}
 								{...shared}
-								{...labelFade(still, reflowed, slice.mid)}
+								{...fade}
+								className={cn(className, fade.className)}
+								variants={{ exit: () => handOffExit(nodes.current.get(slice.index), LABEL_EXIT) }}
+								exit="exit"
 							>
 								{text}
 							</m.text>
 						) : (
-							<text {...shared}>{text}</text>
+							<text {...shared} className={className}>
+								{text}
+							</text>
 						)}
 					</g>
 				)
@@ -399,6 +431,11 @@ export function SectorChartMarks({
 	// motion does not skip it. Under reduced motion the mask mounts whole.
 	const still = usePrefersReducedMotion()
 
+	// A first pie mounts its mask whole, and the CSS of its entry window sweeps it.
+	const entry = useChartMarkEntry()
+
+	const sweep = useRef<SVGCircleElement>(null)
+
 	const click = trigger === 'click'
 
 	const clickable = click || onIndexClick !== undefined
@@ -469,17 +506,21 @@ export function SectorChartMarks({
 					{/* The circle's stroke starts at 3 o'clock; the group turns it to 12. */}
 					<g transform={`rotate(-90 ${center.x} ${center.y})`}>
 						<m.circle
+							ref={sweep}
+							data-slot="chart-slice-sweep"
 							cx={center.x}
 							cy={center.y}
 							r={radius / 2}
 							fill="none"
 							stroke="#fff"
 							strokeWidth={radius + 4}
-							initial={still ? false : { pathLength: 0 }}
+							className={cn(entry === 'css' && k.entry.sliceSweep)}
+							initial={mountsAtRest(entry, still) ? false : { pathLength: 0 }}
 							animate={{ pathLength: 1 }}
 							// The sweep runs backwards on a data change: the disc un-wipes to
 							// nothing before the new pie sweeps in.
-							exit={{ pathLength: 0, transition: SLICE_UNSWEEP }}
+							variants={{ exit: () => handOffExit(sweep.current, SWEEP_EXIT) }}
+							exit="exit"
 							transition={SLICE_SWEEP}
 						/>
 					</g>
