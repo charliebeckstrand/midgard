@@ -46,11 +46,11 @@ export type FloatingDisclosureOptions = Omit<FloatingPanelOptions, 'open' | 'onO
 	gate?: FloatingDisclosureGate
 	/**
 	 * Whether the surface answers the shared dismiss affordances: Escape through
-	 * the dismiss-layer stack, and an outside pointer press.
+	 * the layer stack, and an outside pointer press.
 	 *
 	 * Pass `false` for a surface that is not really a disclosure. An inline
 	 * static menu renders open in the document flow and has no dismissed state.
-	 * Registered, it would claim a slot on the dismiss stack and report a close
+	 * Registered, it would claim a slot on the layer stack and report a close
 	 * it never performs. It would also swallow the Escape press meant for a
 	 * Dialog above it.
 	 *

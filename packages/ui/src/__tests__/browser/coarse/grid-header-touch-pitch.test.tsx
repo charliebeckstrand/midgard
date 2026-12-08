@@ -53,4 +53,50 @@ describe('grid header hit areas on a touch screen (real browser)', () => {
 			}
 		})
 	}
+
+	it('keeps the unpin button of a pinned column out of reach of the select all checkbox', async () => {
+		const pinned: GridColumn<Item>[] = [
+			{ id: 'select', selectable: true },
+			{ id: 'id', title: 'ID', sortable: true, pinned: 'left', cell: (row) => row.id },
+			{ id: 'qty', title: 'Qty', sortable: true, cell: (row) => row.qty },
+		]
+
+		const { container } = renderUI(
+			<Grid
+				columns={pinned}
+				rows={rows}
+				getKey={(row) => row.id}
+				rowLabel={(row) => String(row.id)}
+			/>,
+		)
+
+		await frames()
+
+		const cell = container.querySelector('th[data-grid-col="id"]')
+
+		const unpin = cell?.querySelector('button:not([data-grid-sort])')
+
+		const area = unpin?.querySelector('[data-slot=touch-target]')
+
+		const sort = cell?.querySelector('[data-grid-sort]')
+
+		const checkbox = container.querySelector('thead input[type=checkbox]')
+
+		if (!cell || !unpin || !area || !sort || !checkbox)
+			throw new Error('the pinned header is not whole')
+
+		const box = area.getBoundingClientRect()
+
+		const check = checkbox.getBoundingClientRect()
+
+		// The button comes after the title.
+		expect(unpin.getBoundingClientRect().left).toBeGreaterThan(sort.getBoundingClientRect().right)
+
+		expect(box.height).toBeGreaterThanOrEqual(43.5)
+
+		expect(box.right).toBeLessThanOrEqual(cell.getBoundingClientRect().right + 0.5)
+
+		// A finger of 44 px at the center of the checkbox does not reach the button.
+		expect(box.left - (check.left + check.width / 2)).toBeGreaterThanOrEqual(21.5)
+	})
 })

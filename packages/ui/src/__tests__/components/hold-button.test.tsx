@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, vi } from 'vitest'
 import type { HoldButtonProps } from '../../components/hold-button'
 import { HoldButton } from '../../components/hold-button'
 import { holdButtonHint } from '../../components/hold-button/hold-button-hint-loader'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 import { ControlScope } from '../../primitives/control/context'
 import {
 	act,
@@ -927,7 +927,7 @@ describe('HoldButton', () => {
 			const onDismiss = vi.fn()
 
 			function Surface() {
-				useEscapeLayer({ open: true, onDismiss })
+				useLayer({ open: true, onEscape: onDismiss })
 
 				return <HoldButton>Hold</HoldButton>
 			}

@@ -99,14 +99,15 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `cursorForCount` | Inverse of `countMeaningful`: string offset past the target-th meaningful char, clamped to bounds. |
 | `isDecimalDigit` | A `keep` predicate for a mask that keeps only digits: a decimal digit in the Basic Multilingual Plane. Import it from `utilities/caret`. |
 
-## Dismiss layers
+## Layer stack
+
+Import these from `utilities/layer-stack`.
 
 | Export | Summary |
 |---|---|
-| `registerDismissLayer` | Puts a layer on the Escape-dismiss stack at its open order; returns its unregister fn. |
-| `takeDismissOrder` | Gives the next open order for `registerDismissLayer`. Call it in the render that opens a layer. |
-| `isTopDismissLayer` | True when `layer` is the topmost layer on the dismiss stack. |
-| `claimEscape` | Claims Escape for a live gesture: holds the top of the dismiss stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
+| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer and to each transient layer. |
+| `takeLayerOrder` | Gives the next open order for `registerLayer`. Call it in the render that opens a layer. |
+| `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 
 ## Floating portals
 

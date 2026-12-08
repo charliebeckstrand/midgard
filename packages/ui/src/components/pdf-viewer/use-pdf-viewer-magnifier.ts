@@ -3,7 +3,7 @@
 import { useClientPoint, useHover, useInteractions } from '@floating-ui/react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
 import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
@@ -515,15 +515,15 @@ export function usePdfViewerMagnifier(
 
 	/*
 	 * Escape closes the lens wherever the focus is (WCAG 1.4.13), as it closes a `TooltipPointer`.
-	 * Out of the dismiss stack, so the layer below, such as a Dialog, still gets the press. A hold
+	 * A transient layer, so the layer below, such as a Dialog, still gets the press. A hold
 	 * ends as a lift ends it, and the lift that follows presses nothing. A mouse lens closes
 	 * through floating-ui, so its next move starts a new dwell, and the lens comes back the way it
 	 * first arrived.
 	 */
-	useEscapeLayer({
+	useLayer({
 		open: enabled && open,
-		layered: false,
-		onDismiss: (event) => {
+		transient: true,
+		onEscape: (event) => {
 			if (holdingRef.current) endHold(true)
 			else context.onOpenChange(false, event, 'escape-key')
 		},

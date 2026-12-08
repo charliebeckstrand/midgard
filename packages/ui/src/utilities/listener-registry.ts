@@ -44,8 +44,7 @@ export type ListenerRegistry<S, E> = {
  * Handlers run in subscription order, and each handler gets each event. The
  * dispatch runs over a copy of the handler set, so an unsubscribe during a
  * dispatch skips no other handler. A handler that throws does not stop the
- * others: a microtask throws the error again, so that the global error handler
- * gets it, as with a native listener.
+ * others ({@link callEach}).
  *
  * Each `handler` must be a different function reference. The set keeps one
  * copy of a reference that subscribes twice, so its first unsubscribe removes
@@ -71,17 +70,7 @@ export function createListenerRegistry<S, E>({
 			entry.handlers.add(handler)
 
 			if (entry.detach === null) {
-				entry.detach = attach(entry.source, key, (event) => {
-					for (const h of [...entry.handlers]) {
-						try {
-							h(event)
-						} catch (error) {
-							queueMicrotask(() => {
-								throw error
-							})
-						}
-					}
-				})
+				entry.detach = attach(entry.source, key, (event) => callEach([...entry.handlers], event))
 			}
 
 			return () => {
@@ -97,5 +86,24 @@ export function createListenerRegistry<S, E>({
 			}
 		},
 		source: (key) => entries.get(key)?.source,
+	}
+}
+
+/**
+ * Calls each handler with `event`, in order. A handler that throws does not
+ * stop the others: a microtask throws the error again, so that the global
+ * error handler gets it, as with a native listener.
+ *
+ * @internal
+ */
+export function callEach<E>(handlers: readonly ((event: E) => void)[], event: E): void {
+	for (const handler of handlers) {
+		try {
+			handler(event)
+		} catch (error) {
+			queueMicrotask(() => {
+				throw error
+			})
+		}
 	}
 }
