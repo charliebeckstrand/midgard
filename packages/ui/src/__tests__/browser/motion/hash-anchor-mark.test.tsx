@@ -53,6 +53,7 @@ async function renderAnchor({ reveal = false, reduced = false } = {}) {
  * alpha at rest. Keyboard focus and hover change it to the full color. The
  * opacity does not change (CONVENTIONS §5.14). A focus that does not match
  * `:focus-visible`, such as the focus of a click, does not change the color.
+ * The forced-colors half is `../forced/hash-anchor-mark.test.tsx`.
  */
 describe('HashAnchor', () => {
 	it('shows the mark at rest, and keeps it out of the name and the text', async () => {
