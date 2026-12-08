@@ -24,7 +24,10 @@
  * the Next config of the apps tells Turbopack to keep it.
  */
 
-import type { CssInJs, PluginCreator } from 'tailwindcss/plugin'
+import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
+
+/** A rule of CSS in the object form of a Tailwind plugin. */
+type CssInJs = Parameters<PluginAPI['addBase']>[0]
 
 /** A reading direction. */
 type Direction = 'ltr' | 'rtl'
