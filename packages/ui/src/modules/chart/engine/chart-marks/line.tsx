@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useId } from 'react'
+import { memo, useId, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
@@ -31,7 +31,7 @@ import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartMarkEntry } from '../use-chart-entry'
-import { mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */
@@ -201,17 +201,21 @@ function LineDraw({
 	// A first stroke mounts whole, and the CSS of its entry window draws it.
 	const style = useStrokeDraw(mountsAtRest(entry, still))
 
+	const stroke = useRef<SVGPathElement>(null)
+
 	const segment = segmentProps(paint, false)
 
 	return (
 		<m.path
+			ref={stroke}
 			data-slot="chart-line"
 			d={d}
 			{...segment}
 			className={cn(segment.className, entry === 'css' && k.entry.lineDraw)}
 			style={style}
 			animate={LINE_SHOWN}
-			exit={still ? undefined : LINE_EXIT}
+			variants={{ exit: () => handOffExit(stroke.current, LINE_EXIT) }}
+			exit={still ? undefined : 'exit'}
 			transition={LINE_DRAW}
 		/>
 	)
@@ -254,6 +258,14 @@ const LineSeriesBody = memo(function LineSeriesBody({
 
 	const css = entry === 'css'
 
+	// The element of each wash and marker, which its exit reads (`handOffExit`).
+	const nodes = useRef(new Map<string, SVGElement>())
+
+	const node = (key: string) => (element: SVGElement | null) => {
+		if (element) nodes.current.set(key, element)
+		else nodes.current.delete(key)
+	}
+
 	const points = markers ? geometry.points : geometry.isolated
 
 	const color = rawColor(paint)
@@ -269,13 +281,15 @@ const LineSeriesBody = memo(function LineSeriesBody({
 					animated ? (
 						<m.path
 							key={key}
+							ref={node(key)}
 							data-slot="chart-area"
 							d={geometry.areas[index]}
 							{...area}
 							className={cn(area.className, css && k.entry.areaFade)}
 							initial={atRest ? false : AREA_HIDDEN}
 							animate={AREA_SHOWN}
-							exit={still ? undefined : AREA_EXIT}
+							variants={{ exit: () => handOffExit(nodes.current.get(key), AREA_EXIT) }}
+							exit={still ? undefined : 'exit'}
 							transition={AREA_FADE}
 						/>
 					) : (
@@ -300,6 +314,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 				animated ? (
 					<m.circle
 						key={key}
+						ref={node(key)}
 						data-slot="chart-point"
 						cx={points[index]?.x}
 						cy={points[index]?.y}
@@ -311,7 +326,8 @@ const LineSeriesBody = memo(function LineSeriesBody({
 						className={cn(dotClass, css && k.entry.pointPop)}
 						initial={atRest ? false : POINT_HIDDEN}
 						animate={POINT_SHOWN}
-						exit={still ? undefined : POINT_EXIT}
+						variants={{ exit: () => handOffExit(nodes.current.get(key), POINT_EXIT) }}
+						exit={still ? undefined : 'exit'}
 						transition={POINT_POP}
 					/>
 				) : (

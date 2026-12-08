@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useId, useMemo } from 'react'
+import { memo, useId, useMemo, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../../primitives/motion/motion-elements'
@@ -17,7 +17,7 @@ import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import type { ChartMarkEntry } from '../use-chart-entry'
-import { mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
@@ -288,6 +288,8 @@ const AnimatedBar = memo(function AnimatedBar({
 }: AnimatedBarProps) {
 	const dim = !useChartMarkLit(series, datum)
 
+	const bar = useRef<SVGPathElement>(null)
+
 	return useMemo(() => {
 		// A scale would squash each cell, so a cell bar opens a clip in whole cells.
 		const grow =
@@ -301,6 +303,7 @@ const AnimatedBar = memo(function AnimatedBar({
 
 		return (
 			<m.path
+				ref={bar}
 				data-slot="chart-bar"
 				d={d}
 				fill={paint && rawColor(paint)}
@@ -313,7 +316,14 @@ const AnimatedBar = memo(function AnimatedBar({
 				// The bar shrinks back to the same baseline end it grew from (the
 				// reveal in reverse) when a data change swaps the marks generation, or a
 				// toggle hides its series.
-				exit={still ? undefined : { ...grow.initial, transition: { ...BAR_SHRINK, ...steps } }}
+				variants={{
+					exit: () =>
+						handOffExit(bar.current, {
+							...grow.initial,
+							transition: { ...BAR_SHRINK, ...steps },
+						}),
+				}}
+				exit={still ? undefined : 'exit'}
 				style={{ ...grow.style, ...textureStyle(tile), ...cssEntry?.style }}
 				transition={{ ...BAR_GROW, ...steps, delay }}
 			/>

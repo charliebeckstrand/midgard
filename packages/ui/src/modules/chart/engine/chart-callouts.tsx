@@ -1,6 +1,7 @@
 'use client'
 
 import type { CSSProperties, ReactNode } from 'react'
+import { useRef } from 'react'
 import { Badge } from '../../../components/badge'
 import { Icon } from '../../../components/icon'
 import { cn } from '../../../core/cn'
@@ -13,7 +14,7 @@ import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { ChartReferenceCallout, ChartReferenceLine } from './chart-reference'
 import { isCallout } from './chart-reference'
 import { seriesGroupClass } from './chart-series'
-import { mountsAtRest, useChartMarkEntry } from './use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 
 /** Props for {@link ChartCallouts}. @internal */
 export type ChartCalloutsProps = {
@@ -133,14 +134,22 @@ type CalloutFadeProps = {
  *
  * @internal
  */
-function CalloutFade({ className, still, ...props }: CalloutFadeProps) {
+function CalloutFade({ 'data-slot': slot, className, style, still, children }: CalloutFadeProps) {
 	const entry = useChartMarkEntry()
+
+	const anchor = useRef<HTMLDivElement>(null)
 
 	return (
 		<m.div
-			{...props}
+			ref={anchor}
+			data-slot={slot}
+			style={style}
 			className={cn(className, entry === 'css' && k.entry.labelFade)}
 			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
-		/>
+			variants={{ exit: () => handOffExit(anchor.current, LABEL_FADE.exit) }}
+			exit="exit"
+		>
+			{children}
+		</m.div>
 	)
 }

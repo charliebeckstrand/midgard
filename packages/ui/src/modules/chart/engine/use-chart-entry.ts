@@ -1,5 +1,7 @@
 'use client'
 
+import type { TargetAndTransition } from 'motion/react'
+import { visualElementStore } from 'motion/react'
 import type { RefCallback } from 'react'
 import { use, useCallback, useEffect, useRef, useState } from 'react'
 import { createContext } from '../../../core/create-context'
@@ -52,6 +54,94 @@ export const [ChartMarkEntryContext, useChartMarkEntry] = createContext<ChartMar
  * @internal
  */
 export const ENTRY_PROPERTIES = ['scale', 'clip-path', 'stroke-dasharray', 'opacity', 'translate']
+
+/**
+ * Hands one CSS entry value of a mark to Motion. It writes the value where
+ * Motion writes the property, so the mark shows it until the next frame of
+ * Motion, and gives the value of each motion value that starts there.
+ */
+function handOffValue(node: HTMLElement | SVGElement, property: string, value: string) {
+	const numbers = value.split(/[\s,]+/).map(Number.parseFloat)
+
+	if (property === 'opacity' || property === 'clip-path') {
+		node.style.setProperty(property, value)
+
+		return property === 'opacity' ? { opacity: numbers[0] } : { clipPath: value }
+	}
+
+	// The stroke has a `pathLength` of 1, so the dash is the drawn share.
+	if (property === 'stroke-dasharray') {
+		const share = numbers[0] ?? 0
+
+		node.setAttribute('stroke-dasharray', `${share} 1`)
+
+		return { pathLength: share }
+	}
+
+	if (property === 'scale') {
+		const [x = 1, y = x] = value === 'none' ? [] : numbers
+
+		node.style.setProperty('transform', `scaleX(${x}) scaleY(${y})`)
+
+		return { scaleX: x, scaleY: y }
+	}
+
+	return {}
+}
+
+/**
+ * The exit of a mark, which starts where the CSS entry of the mark is. The
+ * `exit` variant of the mark calls it, because Motion resolves a variant
+ * function when the exit starts. When an entry transition of the mark runs
+ * then, it stops the CSS transitions of the mark, and the motion values of the
+ * mark jump to the values that the entry shows. Thus each exit target starts
+ * there, each other entry value holds, and Motion alone moves the mark. When
+ * no entry runs, the exit is as given.
+ *
+ * Motion resolves the exit more than once. The first call stops the entry, so
+ * a later call finds none. The entry of a reference rule (`translate`) and of
+ * the dashed-line wipe (`scale`) composes with their Motion exit (`transform`),
+ * so they do not hand off.
+ *
+ * @param node - The element of the mark.
+ * @param exit - The Motion exit of the mark.
+ * @internal
+ */
+export function handOffExit(
+	node: HTMLElement | SVGElement | null | undefined,
+	exit: TargetAndTransition,
+) {
+	const running =
+		node
+			?.getAnimations()
+			.filter(
+				(animation): animation is CSSTransition =>
+					animation instanceof CSSTransition &&
+					ENTRY_PROPERTIES.includes(animation.transitionProperty),
+			) ?? []
+
+	if (!node || running.length === 0) return exit
+
+	// Read before the transitions stop, which drops the mark to its rest value.
+	const style = getComputedStyle(node)
+
+	const values = running.map(({ transitionProperty: property }) => ({
+		property,
+		value: style.getPropertyValue(property),
+	}))
+
+	node.style.transition = 'none'
+
+	const motion = visualElementStore.get(node)
+
+	for (const { property, value } of values) {
+		for (const [key, start] of Object.entries(handOffValue(node, property, value))) {
+			motion?.getValue(key, start)?.jump(start)
+		}
+	}
+
+	return exit
+}
 
 /** What {@link useChartEntryWindow} gives its group. @internal */
 export type ChartEntryWindow = {

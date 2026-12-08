@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../primitives/motion/motion-elements'
@@ -15,7 +16,7 @@ import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
 import { useChartTier } from './context'
-import { mountsAtRest, useChartMarkEntry } from './use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 
 /**
  * Selective value labels for a line-bearing chart: direct labels at the points
@@ -154,6 +155,7 @@ type ChartLabelTextProps = Pick<
 	ComponentProps<'text'>,
 	'x' | 'y' | 'textAnchor' | 'dominantBaseline' | 'fill' | 'className' | 'children'
 > & {
+	'data-slot': string
 	/** Whether the label fades in and out with {@link LABEL_FADE}. */
 	animate: boolean
 	/** Whether a reduced-motion preference draws the label at rest. */
@@ -167,16 +169,35 @@ type ChartLabelTextProps = Pick<
  *
  * @internal
  */
-export function ChartLabelText({ animate, still, className, ...props }: ChartLabelTextProps) {
+export function ChartLabelText({
+	'data-slot': slot,
+	animate,
+	still,
+	className,
+	x,
+	y,
+	textAnchor,
+	dominantBaseline,
+	fill,
+	children,
+}: ChartLabelTextProps) {
+	// Named, not spread, so the label carries no consumer ref past the exit ref.
+	const text = { 'data-slot': slot, x, y, textAnchor, dominantBaseline, fill, children }
+
 	const entry = useChartMarkEntry()
 
-	if (!animate) return <text className={className} {...props} />
+	const label = useRef<SVGTextElement>(null)
+
+	if (!animate) return <text className={className} {...text} />
 
 	return (
 		<m.text
+			ref={label}
 			className={cn(className, entry === 'css' && k.entry.labelFade)}
-			{...props}
+			{...text}
 			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
+			variants={{ exit: () => handOffExit(label.current, LABEL_FADE.exit) }}
+			exit="exit"
 		/>
 	)
 }

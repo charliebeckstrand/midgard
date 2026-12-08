@@ -41,6 +41,22 @@ function marks(container: HTMLElement): Element {
 	return getSlot(container, 'chart-marks')
 }
 
+type Rows = typeof DATA
+
+/** What an exit moves of a mark: its opacity, its drawn share, its shown share, or its height. */
+function measure(node: Element, property: string): number {
+	const style = getComputedStyle(node)
+
+	if (property === 'opacity') return Number(style.opacity)
+
+	if (property === 'stroke-dasharray') return Number.parseFloat(style.strokeDasharray)
+
+	// A positive vertical cell bar opens from its bottom, so the top inset hides it.
+	if (property === 'clip-path') return 100 - Number.parseFloat(style.clipPath.replace('inset(', ''))
+
+	return node.getBoundingClientRect().height
+}
+
 describe('chart entry window', () => {
 	it('enters the first bars of a chart that the client mounts, with the stagger', async () => {
 		const { container } = renderUI(BARS)
@@ -404,5 +420,121 @@ describe('chart entry window', () => {
 		})
 
 		expect(nodes.flatMap((node) => entries(node, property)).length).toBeGreaterThan(0)
+	})
+})
+
+describe('chart exit during the entry', () => {
+	it.each([
+		[
+			'a bar',
+			(data: Rows) => (
+				<BarChart aria-label="Bars" data={data} series={[SERIES[0]]} width={400} animate />
+			),
+			'chart-bar',
+			'scale',
+		],
+		[
+			'a cell bar',
+			(data: Rows) => (
+				<BarChart aria-label="Cells" data={data} series={[SERIES[0]]} width={400} cells animate />
+			),
+			'chart-bar',
+			'clip-path',
+		],
+		[
+			'a line',
+			(data: Rows) => (
+				<LineChart aria-label="Line" data={data} series={[SERIES[0]]} width={400} animate />
+			),
+			'chart-line',
+			'stroke-dasharray',
+		],
+		[
+			'a point',
+			(data: Rows) => (
+				<LineChart
+					aria-label="Points"
+					data={data}
+					series={[SERIES[0]]}
+					width={400}
+					points
+					animate
+				/>
+			),
+			'chart-point',
+			'opacity',
+		],
+		[
+			'a wash',
+			(data: Rows) => (
+				<AreaChart aria-label="Area" data={data} series={[SERIES[0]]} width={400} animate />
+			),
+			'chart-area',
+			'opacity',
+		],
+		[
+			'a value label',
+			(data: Rows) => (
+				<LineChart
+					aria-label="Labels"
+					data={data}
+					series={[SERIES[0]]}
+					width={400}
+					labels={{ endpoints: true }}
+					animate
+				/>
+			),
+			'chart-value-label',
+			'opacity',
+		],
+		[
+			'a callout',
+			(data: Rows) => (
+				<LineChart
+					aria-label="Callout"
+					data={data}
+					series={[SERIES[0]]}
+					width={400}
+					reference={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
+					animate
+				/>
+			),
+			'chart-callout',
+			'opacity',
+		],
+	] as const)('starts the exit of %s where its entry is', async (_, chart, slot, property) => {
+		const { container, rerender } = renderUI(chart(DATA))
+
+		const node = getSlot(container, slot)
+
+		const [entry] = entries(node, property)
+
+		if (!entry) throw new Error(`expected the ${slot} to enter through CSS`)
+
+		// Hold the entry halfway.
+		const { delay = 0, duration } = entry.effect?.getTiming() ?? {}
+
+		entry.pause()
+
+		entry.currentTime = delay + Number(duration) / 2
+
+		const halfway = measure(node, property)
+
+		await act(async () => {
+			rerender(chart(DATA.map((row) => ({ ...row, north: row.north + 1 }))))
+
+			await frames()
+		})
+
+		expect(node.isConnected).toBe(true)
+
+		// The exit moves from the halfway value toward its end. Without the
+		// handoff, the mark jumps to its rest value first, twice the halfway value.
+		expect(measure(node, property)).toBeLessThanOrEqual(halfway * 1.2)
+
+		expect(measure(node, property)).toBeGreaterThan(halfway * 0.5)
+
+		// Motion alone moves the mark: no CSS transition lags its exit.
+		expect(entries(node, property)).toEqual([])
 	})
 })
