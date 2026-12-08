@@ -1,4 +1,5 @@
-import { Markdown, type MarkdownProps } from 'ui/markdown'
+import type { MarkdownProps } from 'ui/markdown'
+import { Markdown } from 'ui/markdown'
 
 export default function MarkdownPlayground(props: MarkdownProps) {
 	return (

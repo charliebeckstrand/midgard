@@ -1,7 +1,8 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type Seed, seededQuery } from 'shared/queries'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
 import { deletePicks, listPicks, savePicks } from '../api/predictions-api'
 import { fetchWeekGames } from '../api/scoreboard-api'
 import type { SeasonPicks, TeamPicks } from '../types'

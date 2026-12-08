@@ -1,7 +1,8 @@
 'use client'
 
 import { Trash } from 'lucide-react'
-import { type KeyboardEvent, memo, useCallback, useMemo } from 'react'
+import type { KeyboardEvent } from 'react'
+import { memo, useCallback, useMemo } from 'react'
 import { IconButton } from '../../../components/icon-button'
 import type { JsonValue } from '../../../components/json-tree/types'
 import { ListboxOption } from '../../../components/listbox'

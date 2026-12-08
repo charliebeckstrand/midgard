@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { loadGridReorderKit } from '../../../modules/grid/grid-region'
 import { attach, present, waitFor } from '../../helpers'
 import { HALF_PIXEL, PIXEL } from '../../helpers/geometry/tolerance'

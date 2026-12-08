@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { frames, getSlot, present, renderUI, sampleDrift, waitFor, windowBody } from '../helpers'
 
 /**

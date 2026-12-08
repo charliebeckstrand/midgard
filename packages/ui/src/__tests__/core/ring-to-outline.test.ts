@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { type RingStyle, ringToOutline } from '../../core/rasterize-element'
+import type { RingStyle } from '../../core/rasterize-element'
+import { ringToOutline } from '../../core/rasterize-element'
 
 /** The computed shadow layers of a Tailwind `ring-1 ring-inset`: four clear layers and the ring. */
 const INSET_RING =

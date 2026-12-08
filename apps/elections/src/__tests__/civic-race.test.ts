@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
 	CivicShapeError,
-	foldName,
 	NO_PARTY,
+	foldName,
 	partySlot,
 	readNationalRace,
 	readRace,

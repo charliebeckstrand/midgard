@@ -3,11 +3,12 @@ import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Kbd } from 'ui/kbd'
-import { Grid, type GridHandle, type GridHistoryState } from 'ui/modules/grid'
+import type { GridHandle, GridHistoryState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { ShortcutHint } from '../../../../kit/shortcut-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, personColumns } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 export default function UndoAndRedo() {
 	const [people, setPeople] = useState(initialPeople)

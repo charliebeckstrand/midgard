@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { type AnimationFrame, useAnimationFrame } from './use-animation-frame'
+import type { AnimationFrame } from './use-animation-frame'
+import { useAnimationFrame } from './use-animation-frame'
 
 /**
  * Polls the visual viewport until its height stabilizes after the keyboard

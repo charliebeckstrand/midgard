@@ -20,12 +20,8 @@ import { Radio, RadioField, RadioGroup } from '../radio'
 import { Switch, SwitchField } from '../switch'
 import { usePdfViewerContext } from './context'
 import { pdfViewerMessages } from './pdf-viewer-messages'
-import {
-	delayOptions,
-	type MagnifierOption,
-	sizeOptions,
-	zoomOptions,
-} from './use-pdf-viewer-magnifier'
+import type { MagnifierOption } from './use-pdf-viewer-magnifier'
+import { delayOptions, sizeOptions, zoomOptions } from './use-pdf-viewer-magnifier'
 
 /** Props for {@link PdfViewerMagnifierSettings}. @internal */
 type PdfViewerMagnifierSettingsProps = {

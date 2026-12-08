@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { matchTypeahead, type TypeaheadState } from '../../hooks/a11y/use-typeahead'
+import type { TypeaheadState } from '../../hooks/a11y/use-typeahead'
+import { matchTypeahead } from '../../hooks/a11y/use-typeahead'
 
 describe('matchTypeahead', () => {
 	// The idle reset never fires in these tests, so the timer does nothing.

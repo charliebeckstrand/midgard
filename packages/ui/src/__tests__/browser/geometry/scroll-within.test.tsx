@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { type ScrollWithinOptions, scrollWithin } from '../../../utilities/scroll-within'
+import type { ScrollWithinOptions } from '../../../utilities/scroll-within'
+import { scrollWithin } from '../../../utilities/scroll-within'
 import { present, renderUI, screen, waitFor } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'

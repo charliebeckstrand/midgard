@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type {
+	DashboardLayoutItem,
+	DashboardSpecTile,
+	DashboardWidget,
+} from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardSpecTile,
 	DashboardTile,
 	DashboardTiles,
-	type DashboardWidget,
 	DashboardWidgetProvider,
 } from '../../modules/dashboard'
 import { getSlot, renderUI, screen } from '../helpers'

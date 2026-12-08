@@ -1,9 +1,11 @@
 import { Maximize2 } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from 'ui/icon-button'
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
+import type { Person } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 // The button opens its row in a form, with one field for each column. On a
 // wide screen the form is a sheet from the side, and on a phone it is a

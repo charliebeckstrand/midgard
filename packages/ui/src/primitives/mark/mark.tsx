@@ -1,12 +1,14 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/mark'
 import type { Orientation } from '../../types/orientation'
 import { MarkScopeContext, useMarkMotionReader, useMarkScope, useMarkSpeed } from './context'
-import { arriveMark, leaveMark, type MarkAxis, type MarkScopeState } from './mark-travel'
+import type { MarkAxis, MarkScopeState } from './mark-travel'
+import { arriveMark, leaveMark } from './mark-travel'
 
 /** Props for {@link MarkScope}: the group whose marks travel to each other. */
 export type MarkScopeProps = {

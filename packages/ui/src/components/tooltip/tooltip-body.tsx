@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, useLayoutEffect, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'

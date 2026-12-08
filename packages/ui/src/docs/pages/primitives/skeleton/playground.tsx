@@ -1,5 +1,6 @@
 import { Heading, HeadingSkeleton } from 'ui/heading'
-import { Reveal, type RevealProps } from 'ui/primitives/reveal'
+import type { RevealProps } from 'ui/primitives/reveal'
+import { Reveal } from 'ui/primitives/reveal'
 
 export default function SkeletonPlayground(props: RevealProps) {
 	return (

@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, type RefObject, useCallback } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { getTabbableElements } from '../../utilities/tabbable'
 

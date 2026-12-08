@@ -7,11 +7,11 @@ export {
 } from './dashboard-widget-provider'
 export type { DashboardLayoutItem, DashboardTileSize } from './engine/dashboard-layout'
 export { type DashboardPreset, startFromPreset } from './engine/dashboard-preset'
-export type { DashboardSelection, DashboardSelectOptions } from './engine/dashboard-scope'
+export type { DashboardSelectOptions, DashboardSelection } from './engine/dashboard-scope'
 export {
-	addSpecTile,
 	type DashboardSpec,
 	type DashboardSpecTile,
+	addSpecTile,
 	duplicateSpecTile,
 	nextSpecTileId,
 	removeSpecTile,

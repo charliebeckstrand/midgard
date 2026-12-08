@@ -6,7 +6,8 @@
  * `orientation` axis. The `more` slot anchors the More button of a toolbar
  * that fits its row with More.
  */
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, kasane, narabi, omote, sen } from '../kiso'
 
 const { rounded } = kasane

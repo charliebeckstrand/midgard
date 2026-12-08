@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-	fetchOsrmRoute,
-	type LngLat,
-	type MapRouteAnswer,
-	type MapRouteResult,
-} from 'ui/modules/map'
+import type { LngLat, MapRouteAnswer, MapRouteResult } from 'ui/modules/map'
+import { fetchOsrmRoute } from 'ui/modules/map'
 import { getOrCompute } from '../../../../utilities/get-or-compute.ts'
 
 // The answer for each pair of places, so a second mount of a map, such as on

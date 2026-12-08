@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type PointerEvent, useLayoutEffect, useRef } from 'react'
+import type { PointerEvent } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'

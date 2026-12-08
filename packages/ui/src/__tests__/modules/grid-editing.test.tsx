@@ -1,14 +1,10 @@
 import '../setup/grid-modules'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Input } from '../../components/input'
-import {
-	Grid,
-	type GridCellRef,
-	type GridColumn,
-	type GridEditableConfig,
-	type GridProps,
-} from '../../modules/grid'
+import type { GridCellRef, GridColumn, GridEditableConfig, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
 	act,
 	allBySlot,
@@ -23,13 +19,8 @@ import {
 	renderUI,
 	setupUser,
 } from '../helpers'
-import {
-	editorsIn,
-	renderSessionGrid,
-	type SessionRow,
-	sessionColumns,
-	sessionRows,
-} from '../helpers/grid-session'
+import type { SessionRow } from '../helpers/grid-session'
+import { editorsIn, renderSessionGrid, sessionColumns, sessionRows } from '../helpers/grid-session'
 
 /**
  * Checks the display calls of a session move from the name cell to the count

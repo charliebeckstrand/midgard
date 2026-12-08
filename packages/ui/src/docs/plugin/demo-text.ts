@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
-import { type ESTree, Visitor } from 'vite'
+import type { ESTree } from 'vite'
+import { Visitor } from 'vite'
+import type { CatalogEntry, MessagePart } from '../../../scripts/intl/catalog.ts'
 import {
-	type CatalogEntry,
 	formatPlainMessage,
 	formatValueMessage,
 	isTextName,
-	type MessagePart,
 	parsePlainMessage,
 	parseValueMessage,
 } from '../../../scripts/intl/catalog.ts'

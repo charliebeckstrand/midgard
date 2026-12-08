@@ -1,5 +1,6 @@
 import { Button } from 'ui/button'
-import { Group, type GroupProps } from 'ui/group'
+import type { GroupProps } from 'ui/group'
+import { Group } from 'ui/group'
 
 export default function GroupPlayground(props: GroupProps) {
 	return (

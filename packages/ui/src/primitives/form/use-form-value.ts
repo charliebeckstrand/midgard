@@ -1,7 +1,9 @@
 'use client'
 
-import { type RefCallback, useCallback, useLayoutEffect, useRef } from 'react'
-import { type SetValue, useControllable } from '../../hooks/use-controllable'
+import type { RefCallback } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
+import type { SetValue } from '../../hooks/use-controllable'
+import { useControllable } from '../../hooks/use-controllable'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFormField, useFormResets } from './context'

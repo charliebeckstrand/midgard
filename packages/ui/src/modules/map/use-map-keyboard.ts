@@ -1,19 +1,11 @@
 'use client'
 
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type MouseEvent,
-	type RefObject,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { announce } from '../../core/announcer'
 import { usePlotPickSpeech } from '../../hooks/use-plot-pick-speech'
-import { type PlotTabStopProps, usePlotTabStop } from '../../hooks/use-plot-tab-stop'
+import type { PlotTabStopProps } from '../../hooks/use-plot-tab-stop'
+import { usePlotTabStop } from '../../hooks/use-plot-tab-stop'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
@@ -23,14 +15,18 @@ import { KEY_PRESS } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
 import { useMapHoverActions } from './context'
 import { MAP_CURSOR_INSET } from './engine/map-constants'
-import { type MapHoverTarget, sameTarget } from './engine/map-hover/target'
+import type { MapHoverTarget } from './engine/map-hover/target'
+import { sameTarget } from './engine/map-hover/target'
 import { moveCursor } from './engine/map-keyboard/cursor'
 import type { MapStop, MapStopMoves } from './engine/map-keyboard/stops'
 import { frameToClient } from './engine/map-projection/frame'
-import { type MapZoomKey, mapZoomKey } from './engine/map-zoom/gesture'
-import { applyTransform, MAP_FIT_TRANSFORM, type MapTransform } from './engine/map-zoom/transform'
+import type { MapZoomKey } from './engine/map-zoom/gesture'
+import { mapZoomKey } from './engine/map-zoom/gesture'
+import type { MapTransform } from './engine/map-zoom/transform'
+import { MAP_FIT_TRANSFORM, applyTransform } from './engine/map-zoom/transform'
 import type { MapPoint2D } from './engine/types'
-import { type MapZoomCursor, zoomByKey } from './use-map-zoom'
+import type { MapZoomCursor } from './use-map-zoom'
+import { zoomByKey } from './use-map-zoom'
 
 /**
  * A stop as one string, so the cursor's position resolves through a map rather

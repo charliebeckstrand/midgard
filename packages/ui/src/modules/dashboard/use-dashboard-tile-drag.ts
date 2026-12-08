@@ -1,19 +1,9 @@
 'use client'
 
-import {
-	type DraggableAttributes,
-	type DraggableSyntheticListeners,
-	useDraggable,
-} from '@dnd-kit/core'
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useState,
-} from 'react'
+import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
+import { useDraggable } from '@dnd-kit/core'
+import type { FocusEvent, KeyboardEvent, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -23,11 +13,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useDashboardActions, useDashboardStoreContext } from './context'
-import {
-	type DashboardDragTravel,
-	type DashboardOffset,
-	travelOffset,
-} from './engine/dashboard-drag'
+import type { DashboardDragTravel, DashboardOffset } from './engine/dashboard-drag'
+import { travelOffset } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import type { DashboardTileStep } from './use-dashboard-steps'

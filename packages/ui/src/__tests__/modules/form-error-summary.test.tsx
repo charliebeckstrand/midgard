@@ -16,12 +16,12 @@ import { SignaturePad } from '../../components/signature-pad'
 import { RangeSlider, Slider } from '../../components/slider'
 import { Switch } from '../../components/switch'
 import { TagInput } from '../../components/tag-input'
+import type { FormProps } from '../../modules/form'
 import {
 	Form,
 	FormErrorSummary,
 	FormFilters,
 	FormFiltersField,
-	type FormProps,
 	useFormValue,
 } from '../../modules/form'
 import { bySlot, fireEvent, getSlot, renderUI, within } from '../helpers'

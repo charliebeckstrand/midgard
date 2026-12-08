@@ -1,7 +1,8 @@
 import { beforeEach, onTestFinished } from 'vitest'
 
 import { describeNode } from './describe-node'
-import { type GlobalListener, liveGlobalListeners, watchGlobalListeners } from './global-listeners'
+import type { GlobalListener } from './global-listeners'
+import { liveGlobalListeners, watchGlobalListeners } from './global-listeners'
 
 /**
  * Fails a test that leaves page state behind.

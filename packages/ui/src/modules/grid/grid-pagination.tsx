@@ -1,6 +1,7 @@
 'use client'
 
-import { type SetStateAction, useId, useLayoutEffect, useRef } from 'react'
+import type { SetStateAction } from 'react'
+import { useId, useLayoutEffect, useRef } from 'react'
 import {
 	Pagination,
 	PaginationList,

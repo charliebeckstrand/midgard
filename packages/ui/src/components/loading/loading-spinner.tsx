@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { k, type LoadingSpinnerVariants } from '../../recipes/kata/loading'
+import type { LoadingSpinnerVariants } from '../../recipes/kata/loading'
+import { k } from '../../recipes/kata/loading'
 
 /** Props for {@link LoadingSpinner}: the `size` step and the recipe `color`, plus an `sr-only` label and native `<output>` attributes. */
 export type LoadingSpinnerProps = LoadingSpinnerVariants & {

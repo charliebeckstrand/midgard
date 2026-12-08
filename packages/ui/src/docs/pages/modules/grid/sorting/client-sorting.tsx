@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridSortState } from 'ui/modules/grid'
+import type { GridSortState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { people, searchableColumns } from '../data.tsx'
 
 export default function ClientSorting() {

@@ -1,4 +1,5 @@
-import { type ComponentType, type ReactNode, useState } from 'react'
+import type { ComponentType, ReactNode } from 'react'
+import { useState } from 'react'
 import { Badge } from 'ui/badge'
 import { cn } from 'ui/core'
 import { useScrollRegion } from 'ui/hooks'
@@ -6,30 +7,21 @@ import { Input } from 'ui/input'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { NumberInput } from 'ui/number-input'
 import { useDensityStep } from 'ui/primitives/density'
-import {
-	defineMessage,
-	defineMessages,
-	type IntlShape,
-	type MessageDescriptor,
-	useIntl,
-} from 'ui/primitives/intl'
+import type { IntlShape, MessageDescriptor } from 'ui/primitives/intl'
+import { defineMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
-import { type DensityStep, stepDown } from '../../../core/density/steps.ts'
+import type { DensityStep } from '../../../core/density/steps.ts'
+import { stepDown } from '../../../core/density/steps.ts'
 import { omote } from '../../../recipes/kiso/index.ts'
 import { SIZE_CLASSES } from '../../../utilities/responsive.ts'
 import type { BarrelApi, Literal, Media } from '../../plugin/api.ts'
 import type { ExampleCode } from '../../plugin/examples.ts'
 import { isWord } from '../humanize.ts'
 import { formatLiteral, propLabel, valueLabel } from '../names.ts'
-import { ExampleFrame, type FrameOptions, getMeta } from './example.tsx'
-import {
-	buildFields,
-	type ChoiceField,
-	type Field,
-	type FreeField,
-	readPlaygroundProps,
-	type Value,
-} from './example-playground-fields.ts'
+import type { FrameOptions } from './example.tsx'
+import { ExampleFrame, getMeta } from './example.tsx'
+import type { ChoiceField, Field, FreeField, Value } from './example-playground-fields.ts'
+import { buildFields, readPlaygroundProps } from './example-playground-fields.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
 
 type Values = { readonly [prop: string]: Value | undefined }

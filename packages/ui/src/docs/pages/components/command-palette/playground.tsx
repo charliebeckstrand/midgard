@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
+import type { CommandPaletteProps } from 'ui/command-palette'
 import {
 	CommandPalette,
 	CommandPaletteGroup,
 	CommandPaletteHeading,
 	CommandPaletteItem,
 	CommandPaletteLabel,
-	type CommandPaletteProps,
 	CommandPaletteShortcut,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'

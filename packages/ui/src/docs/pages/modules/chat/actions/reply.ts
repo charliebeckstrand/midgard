@@ -1,13 +1,12 @@
-import {
-	type ChatActionPart,
-	type ChatActionResult,
-	type ChatAgUiEvent,
-	type ChatAgUiToolMessage,
-	type ChatMessageData,
-	type ChatTransport,
-	fromAgUiEvents,
-	toAgUiToolMessage,
+import type {
+	ChatActionPart,
+	ChatActionResult,
+	ChatAgUiEvent,
+	ChatAgUiToolMessage,
+	ChatMessageData,
+	ChatTransport,
 } from 'ui/modules/chat'
+import { fromAgUiEvents, toAgUiToolMessage } from 'ui/modules/chat'
 
 /** The name of the tool that asks the reader, as the agent declares it. */
 const TOOL = 'ask_reader'

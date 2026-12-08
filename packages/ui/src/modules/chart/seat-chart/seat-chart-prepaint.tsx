@@ -1,7 +1,8 @@
 'use client'
 
 import { MARK_GAP } from '../engine/chart-constants'
-import { type MajorityMark, type SeatLayout, seatExtent } from '../engine/chart-geometry/seat'
+import type { MajorityMark, SeatLayout } from '../engine/chart-geometry/seat'
+import { seatExtent } from '../engine/chart-geometry/seat'
 import type { SeatChartGroup } from './seat-chart'
 import { SeatChartMajority } from './seat-chart-majority'
 import { SeatChartMarks } from './seat-chart-marks'

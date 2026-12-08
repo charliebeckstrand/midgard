@@ -1,9 +1,11 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useId } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useId } from 'react'
 import { Swatch } from '../../../components/swatch'
 import { cn } from '../../../core/cn'
-import { type ChartColorSlot, k } from '../../../recipes/kata/chart'
+import type { ChartColorSlot } from '../../../recipes/kata/chart'
+import { k } from '../../../recipes/kata/chart'
 import type { Orientation } from '../../../types/orientation'
 
 /** The pattern tile edge, in `viewBox` units: the hatch repeats every `TILE`. @internal */

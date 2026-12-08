@@ -1,4 +1,5 @@
-import { Input, type InputProps } from 'ui/input'
+import type { InputProps } from 'ui/input'
+import { Input } from 'ui/input'
 
 export default function InputPlayground(props: InputProps) {
 	return (

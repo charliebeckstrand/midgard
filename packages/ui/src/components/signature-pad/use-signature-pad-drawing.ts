@@ -1,13 +1,7 @@
 'use client'
 
-import {
-	type Dispatch,
-	type PointerEvent as ReactPointerEvent,
-	type RefObject,
-	type SetStateAction,
-	useRef,
-	useState,
-} from 'react'
+import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from 'react'
+import { useRef, useState } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { createPressOwner } from '../../utilities/primary-press'

@@ -4,7 +4,8 @@ import { isDataColumn } from '../grid-column/data'
 import { DEFAULT_CONTENT_MAX } from '../grid-constants'
 import { sameNumberMap } from '../grid-table/equality'
 import { parsePxWidth } from '../grid-table/resize-view'
-import { type ColumnMeasurement, columnMinWidth, isContentSized } from './measure'
+import type { ColumnMeasurement } from './measure'
+import { columnMinWidth, isContentSized } from './measure'
 
 /**
  * Who owns the column widths.

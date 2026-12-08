@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
-import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
-import { type BadgeVariants, k } from '../../recipes/kata/badge'
+import type { PolymorphicStaticProps } from '../../primitives/polymorphic'
+import { PolymorphicStatic } from '../../primitives/polymorphic'
+import type { BadgeVariants } from '../../recipes/kata/badge'
+import { k } from '../../recipes/kata/badge'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 

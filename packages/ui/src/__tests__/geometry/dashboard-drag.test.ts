@@ -8,11 +8,8 @@ import {
 	stepPreview,
 	travelOffset,
 } from '../../modules/dashboard/engine/dashboard-drag'
-import {
-	type DashboardCell,
-	fits,
-	ROW_SUBDIVISION,
-} from '../../modules/dashboard/engine/dashboard-layout'
+import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
+import { ROW_SUBDIVISION, fits } from '../../modules/dashboard/engine/dashboard-layout'
 import { cell, origins } from '../helpers/dashboard-cells'
 
 describe('stackPreview', () => {

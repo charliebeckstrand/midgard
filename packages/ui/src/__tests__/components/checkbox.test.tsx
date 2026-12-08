@@ -1,4 +1,5 @@
-import { createRef, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Checkbox, CheckboxField, CheckboxGroup } from '../../components/checkbox'
 import { Control } from '../../components/control'

@@ -2,8 +2,8 @@
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { GridGroupHeaderRow } from '../../modules/grid'
+import type { GridManualGroupSegment } from '../../modules/grid/engine/grid-group/segments'
 import {
-	type GridManualGroupSegment,
 	orderManualGroupSegments,
 	segmentManualGroupRows,
 } from '../../modules/grid/engine/grid-group/segments'

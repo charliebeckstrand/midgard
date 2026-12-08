@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { subscribeDocumentEvent } from '../utilities/document-listener'
 import { isOutsidePress } from '../utilities/floating-portal-registry'
 import { useLayer } from './use-layer'

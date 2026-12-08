@@ -6,11 +6,8 @@
  */
 
 import type { DashboardSpec } from './dashboard-spec'
-import {
-	type DashboardSpecParse,
-	type DashboardSpecParseOptions,
-	parseDashboardSpec,
-} from './dashboard-spec-parse'
+import type { DashboardSpecParse, DashboardSpecParseOptions } from './dashboard-spec-parse'
+import { parseDashboardSpec } from './dashboard-spec-parse'
 
 /** A named spec that an app offers as a start point for a board. */
 export type DashboardPreset = {

@@ -1,4 +1,5 @@
-import { Flex, type FlexProps } from '../flex'
+import type { FlexProps } from '../flex'
+import { Flex } from '../flex'
 import type { ResponsiveAlign } from '../flex/variants'
 
 /** Props for {@link Stack}: {@link FlexProps} without `direction`, which Stack fixes to `col`. */

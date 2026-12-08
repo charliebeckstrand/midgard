@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { ariaTarget, renderUI, screen, setupUser, stubMatchMedia, within } from '../helpers'
 

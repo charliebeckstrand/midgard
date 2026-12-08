@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { ControlScope } from '../../primitives/control/context'
 import { expectAnnouncement, fireEvent, renderUI, screen, within } from '../helpers'
 import { lastEntry, stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'

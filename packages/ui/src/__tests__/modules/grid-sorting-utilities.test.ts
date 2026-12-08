@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
+import type { SmartSortField } from '../../modules/grid/engine/grid-sort/utilities'
 import {
 	cachedSortOrder,
 	compareSmart,
 	computeSortOrder,
 	materializeSort,
 	naturalCollator,
-	type SmartSortField,
 	sortRowsSmart,
 } from '../../modules/grid/engine/grid-sort/utilities'
 import { mirrorSignature, sortSignature } from '../../modules/grid/engine/grid-table/client-view'

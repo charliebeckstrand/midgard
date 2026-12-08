@@ -1,17 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type KeyboardEvent,
-	type Ref,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useReducer,
-	useRef,
-	useState,
-} from 'react'
+import type { KeyboardEvent, Ref, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
@@ -19,7 +10,7 @@ import { resolveFormat } from '../../utilities/format'
 import { calendarMessages } from './calendar-messages'
 import type { CalendarPickerGridProps } from './calendar-picker-grid'
 import { calendarPickerReducer, initialCalendarPickerState } from './calendar-picker-reducer'
-import { isYearInRange, MAX_YEAR, MIN_YEAR } from './calendar-utilities'
+import { MAX_YEAR, MIN_YEAR, isYearInRange } from './calendar-utilities'
 import { useCalendarFocus } from './use-calendar-focus'
 
 /** The selected cell of the picker grid: its Tab stop, and the cell that an open focuses. @internal */

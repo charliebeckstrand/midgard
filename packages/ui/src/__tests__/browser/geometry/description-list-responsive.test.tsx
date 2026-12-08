@@ -5,7 +5,8 @@ import {
 	DescriptionList,
 	DescriptionTerm,
 } from '../../../components/description-list'
-import { type DensityLevel, DensityProvider, densityLevels } from '../../../providers/density'
+import type { DensityLevel } from '../../../providers/density'
+import { DensityProvider, densityLevels } from '../../../providers/density'
 import type { Orientation } from '../../../types/orientation'
 import { getSlot, renderUI } from '../../helpers'
 

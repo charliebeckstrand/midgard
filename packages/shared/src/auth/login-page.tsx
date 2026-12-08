@@ -1,27 +1,22 @@
 'use client'
 
-import {
-	type PublicKeyCredentialRequestOptionsJSON,
-	startAuthentication,
-} from '@simplewebauthn/browser'
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
+import { startAuthentication } from '@simplewebauthn/browser'
 import type { SignInProvider } from 'auth'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { type ReactNode, Suspense } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
-import {
-	Form,
-	FormError,
-	FormSubmit,
-	type FormSubmitHandler,
-	useFormActions,
-} from 'ui/modules/form'
+import type { FormSubmitHandler } from 'ui/modules/form'
+import { Form, FormError, FormSubmit, useFormActions } from 'ui/modules/form'
 import { PasswordInput } from 'ui/password-input'
-import { type MessageDescriptor, useIntl } from 'ui/primitives/intl'
+import type { MessageDescriptor } from 'ui/primitives/intl'
+import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
 import { oauthStartPath, signInProviderNames, signOut } from './account'
 import { AuthCard } from './auth-card'

@@ -1,5 +1,6 @@
 import { File, Folder, Image } from 'lucide-react'
-import { Tree, TreeItem, type TreeProps } from 'ui/tree'
+import type { TreeProps } from 'ui/tree'
+import { Tree, TreeItem } from 'ui/tree'
 
 export default function TreePlayground(props: TreeProps) {
 	return (

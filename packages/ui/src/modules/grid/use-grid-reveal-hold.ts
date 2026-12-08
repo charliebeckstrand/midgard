@@ -1,6 +1,7 @@
 'use client'
 
-import { type Ref, type RefCallback, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { Ref, RefCallback } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import type { MountHoldState } from '../../primitives/mount/use-mount'
 import { useMountTransitionHold } from '../../primitives/mount/use-mount-transition-hold'

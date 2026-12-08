@@ -1,15 +1,8 @@
 'use client'
 
 import { useClientPoint, useHover, useInteractions } from '@floating-ui/react'
-import {
-	type MouseEvent as ReactMouseEvent,
-	type PointerEvent as ReactPointerEvent,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLayer } from '../../hooks/use-layer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'

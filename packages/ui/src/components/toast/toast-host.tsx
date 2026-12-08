@@ -6,7 +6,8 @@ import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
 import { useToastViewport } from './context'
 import type { ToastProps } from './toast'
-import { ToastProvider, type ToastProviderProps } from './toast-provider'
+import type { ToastProviderProps } from './toast-provider'
+import { ToastProvider } from './toast-provider'
 
 /**
  * The module of the viewport. The host loads it in idle time after the

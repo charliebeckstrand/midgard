@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useEffect, useEffectEvent, useId, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useState } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { Message } from '../fieldset'
 import { useControl } from './context'

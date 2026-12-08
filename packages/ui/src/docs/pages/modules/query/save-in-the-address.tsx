@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Code } from 'ui/code'
-import { QueryBuilder, type QueryGroup, serializeQuery } from 'ui/modules/query'
+import type { QueryGroup } from 'ui/modules/query'
+import { QueryBuilder, serializeQuery } from 'ui/modules/query'
 import { Stack } from 'ui/structure/stack'
 import { fields, seed } from './data.ts'
 

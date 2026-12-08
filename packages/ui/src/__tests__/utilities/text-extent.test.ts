@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
-import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, shape, Variation } from 'harfbuzzjs'
+import { Blob, Face, Feature, Font, Buffer as GlyphBuffer, Variation, shape } from 'harfbuzzjs'
 import { describe, expect, it } from 'vitest'
 import { subsetBytes, textSubset } from '../../../scripts/fonts/build'
-import { faceFeatures, TEXT_FACES } from '../../../scripts/fonts/text-metrics'
-import { type TextFace, textExtent } from '../../utilities/text-extent'
+import { TEXT_FACES, faceFeatures } from '../../../scripts/fonts/text-metrics'
+import type { TextFace } from '../../utilities/text-extent'
+import { textExtent } from '../../utilities/text-extent'
 
 // `textExtent` reads a table of the substitutions, advances, ink, and pair
 // kerning of the glyphs of the font. HarfBuzz shapes the text in the browser,

@@ -1,4 +1,5 @@
-import { type ComponentType, useState } from 'react'
+import type { ComponentType } from 'react'
+import { useState } from 'react'
 import { Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Switch, SwitchField } from 'ui/switch'

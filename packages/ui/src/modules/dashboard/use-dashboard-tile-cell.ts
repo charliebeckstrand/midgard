@@ -2,12 +2,8 @@
 
 import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { useDashboardStoreContext, useDashboardTileRank } from './context'
-import {
-	type DashboardCell,
-	type DashboardTileDemands,
-	resolveCell,
-	spanLimit,
-} from './engine/dashboard-layout'
+import type { DashboardCell, DashboardTileDemands } from './engine/dashboard-layout'
+import { resolveCell, spanLimit } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import { useDashboardStore } from './use-dashboard-store'
 

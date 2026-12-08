@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-import { AllSelection, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import type { Transaction } from 'prosemirror-state'
+import { AllSelection, EditorState, TextSelection } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
 import {
 	exitCodeOnEmptyLine,

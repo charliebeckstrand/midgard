@@ -1,6 +1,7 @@
 'use client'
 
-import { type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { DEFAULT_HSVA } from './color-constants'
 import { clampHsva, pinAlpha, sameColorValue, serializeColor, toHsva } from './color-utilities'

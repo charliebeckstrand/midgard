@@ -1,13 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ChangeEvent, type Ref, useEffect, useState } from 'react'
+import type { ChangeEvent, Ref } from 'react'
+import { useEffect, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useFormField } from '../../primitives/form/context'
 import type { PasswordInputProps } from '../password-input'
 import { usePasswordConfirm } from './context'
-import { type PasswordConfirmRole, toFieldText } from './password-confirm-utilities'
+import type { PasswordConfirmRole } from './password-confirm-utilities'
+import { toFieldText } from './password-confirm-utilities'
 
 type PasswordConfirmFieldOptions = Pick<PasswordInputProps, 'name' | 'value' | 'defaultValue'> & {
 	onChange?: (event: ChangeEvent<HTMLInputElement>) => void

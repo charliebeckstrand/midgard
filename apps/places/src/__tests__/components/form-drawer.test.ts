@@ -2,7 +2,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { FormDrawer, type FormDrawerProps } from '../../components/place-form-drawer/form-drawer'
+import type { FormDrawerProps } from '../../components/place-form-drawer/form-drawer'
+import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
 
 type Values = { name: string }
 

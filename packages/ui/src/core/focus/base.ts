@@ -22,13 +22,8 @@
 
 import type { PluginCreator } from 'tailwindcss/plugin'
 import { ROOT_REDUCED_MOTION_CLASS } from '../motion/root.ts'
-import {
-	FOCUS_DEFAULT,
-	FOCUS_PRESETS,
-	type FocusColors,
-	focusToneClass,
-	ROOT_FOCUS_AURORA_CLASS,
-} from './root.ts'
+import type { FocusColors } from './root.ts'
+import { FOCUS_DEFAULT, FOCUS_PRESETS, ROOT_FOCUS_AURORA_CLASS, focusToneClass } from './root.ts'
 
 /** The selector of the `focus-aurora` variant. */
 const AURORA = `&:where(.${ROOT_FOCUS_AURORA_CLASS} *)`

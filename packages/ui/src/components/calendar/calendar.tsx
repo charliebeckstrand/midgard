@@ -1,16 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type KeyboardEvent,
-	type Ref,
-	type RefObject,
-	useCallback,
-	useImperativeHandle,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, KeyboardEvent, Ref, RefObject } from 'react'
+import { useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'

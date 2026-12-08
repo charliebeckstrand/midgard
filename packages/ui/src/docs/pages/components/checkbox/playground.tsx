@@ -1,4 +1,5 @@
-import { Checkbox, CheckboxField, type CheckboxProps } from 'ui/checkbox'
+import type { CheckboxProps } from 'ui/checkbox'
+import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { Label } from 'ui/fieldset'
 
 export default function CheckboxPlayground(props: CheckboxProps) {

@@ -17,8 +17,10 @@
  * give the same output.
  */
 
-import { type MessageFormatElement, parse } from '@formatjs/icu-messageformat-parser'
-import { type ESTree, parseAst, Visitor } from 'vite'
+import type { MessageFormatElement } from '@formatjs/icu-messageformat-parser'
+import { parse } from '@formatjs/icu-messageformat-parser'
+import type { ESTree } from 'vite'
+import { Visitor, parseAst } from 'vite'
 
 /** The part of the loader context of Turbopack that the loader reads. */
 type LoaderContext = { readonly resourcePath: string }

@@ -1,14 +1,9 @@
 import '../setup/grid-modules'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
-import {
-	createGroup,
-	createRule,
-	parseQuery,
-	type QueryField,
-	type QueryGroup,
-	serializeQuery,
-} from '../../modules/query'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import type { QueryField, QueryGroup } from '../../modules/query'
+import { createGroup, createRule, parseQuery, serializeQuery } from '../../modules/query'
 import { PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
 import { Box } from '../../structure/box'

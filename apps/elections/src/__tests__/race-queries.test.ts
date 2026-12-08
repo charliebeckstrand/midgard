@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
-import { createElement as h, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement as h } from 'react'
 import type { Seed } from 'shared/queries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRace } from '../api/race-api'

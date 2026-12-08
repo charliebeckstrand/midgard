@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { ChatTranscript, type ChatTransport, useChatSend } from '../../modules/chat'
+import type { ChatTransport } from '../../modules/chat'
+import { ChatTranscript, useChatSend } from '../../modules/chat'
 import { act, renderUI, screen, within } from '../helpers'
 
 /** A transport that numbers each reply, so each branch reads apart from the others. */

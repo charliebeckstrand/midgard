@@ -1,7 +1,8 @@
 'use client'
 
 import { isSameMonth } from '@internationalized/date'
-import { type KeyboardEvent, type RefObject, useCallback, useRef } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
 import { queryItems, rovedStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'

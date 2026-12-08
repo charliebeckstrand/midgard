@@ -6,7 +6,8 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
-import { type GlyphIcons, UIProvider } from 'ui/providers/ui'
+import type { GlyphIcons } from 'ui/providers/ui'
+import { UIProvider } from 'ui/providers/ui'
 
 // An app keeps its map in a module constant, so that the map does not change
 // at each render. Each value is an element of the icon library of the app.

@@ -1,18 +1,15 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
+import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import {
 	clampSpan,
-	type DashboardCell,
 	deriveHeight,
 	fits,
 	heightAt,
 } from '../../modules/dashboard/engine/dashboard-layout'
-import {
-	type DashboardResizeLimits,
-	resizePreview,
-	resizeRange,
-} from '../../modules/dashboard/engine/dashboard-resize'
+import type { DashboardResizeLimits } from '../../modules/dashboard/engine/dashboard-resize'
+import { resizePreview, resizeRange } from '../../modules/dashboard/engine/dashboard-resize'
 import { cell } from '../helpers/dashboard-cells'
 
 // The tables of `dashboard-resize.test.ts` hold the documented examples. The

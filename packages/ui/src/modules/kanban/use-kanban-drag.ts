@@ -1,17 +1,14 @@
 'use client'
 
 import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core'
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { kanbanAnnouncements } from './engine/kanban-announcements'
-import {
-	indexBoard,
-	type KanbanColumnBase,
-	reuseColumnIds,
-	targetColumnIndex,
-} from './engine/kanban-board'
+import type { KanbanColumnBase } from './engine/kanban-board'
+import { indexBoard, reuseColumnIds, targetColumnIndex } from './engine/kanban-board'
 import { dragOverMove, dropMove } from './engine/kanban-move'
 import { kanbanNames } from './kanban-names'
 import type { KanbanOverlayEntry } from './types'

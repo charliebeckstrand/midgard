@@ -6,7 +6,8 @@ import dynamic from 'next/dynamic'
 import { Activity, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
-import { type ConfirmOptions, useConfirm } from 'ui/confirm'
+import type { ConfirmOptions } from 'ui/confirm'
+import { useConfirm } from 'ui/confirm'
 import { useIdleLoad } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
 import { useIntl } from 'ui/primitives/intl'
@@ -34,18 +35,18 @@ import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-fil
 import { groupByRegion, regionName } from '../../utilities/places-geography'
 import type { PaletteSource } from '../../utilities/places-palette'
 import { placesByTrip } from '../../utilities/places-trips'
-import { NOTHING_SELECTED, type PlaceSelection, selectedIds } from '../../utilities/places-url'
+import type { PlaceSelection } from '../../utilities/places-url'
+import { NOTHING_SELECTED, selectedIds } from '../../utilities/places-url'
+import type { PlaceAtlas, PlaceView } from '../../utilities/places-view'
 import {
-	buildRegions,
 	COUNTRY_SNAP_KM,
+	buildRegions,
 	drillInto,
 	getCountry,
 	getState,
 	groupTrail,
 	initialView,
 	knownCountry,
-	type PlaceAtlas,
-	type PlaceView,
 	pickerRegions,
 	regionsHolding,
 	viewAtlas,
@@ -60,16 +61,11 @@ import { DayText } from '../day-text'
 import { PlaceFilters } from '../place-filters'
 import type { PlaceFormTarget, TripFormTarget } from '../place-form-drawer'
 import type { PlaceActions, TripActions, VisitActions } from '../place-menu'
-import {
-	type ActionSourceInput,
-	actionSource,
-	PlacePalette,
-	placeSource,
-	regionSource,
-	tripSource,
-} from '../place-palette'
+import type { ActionSourceInput } from '../place-palette'
+import { PlacePalette, actionSource, placeSource, regionSource, tripSource } from '../place-palette'
 import type { TripLink } from '../place-summary'
-import { PlaceTrail, type PlaceTrailStep } from '../place-trail'
+import type { PlaceTrailStep } from '../place-trail'
+import { PlaceTrail } from '../place-trail'
 import { PlacesMap } from '../places-map'
 import { UserMenu } from '../user-menu'
 import { LazyPanel } from './lazy-panel'

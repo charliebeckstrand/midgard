@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { Swatch, type SwatchProps } from '../../../components/swatch'
+import type { SwatchProps } from '../../../components/swatch'
+import { Swatch } from '../../../components/swatch'
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
 import type { Orientation } from '../../../types/orientation'

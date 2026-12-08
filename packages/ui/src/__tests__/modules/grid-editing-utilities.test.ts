@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { GridKeyPress } from '../../modules/grid/engine/grid-edit/utilities'
 import {
-	type GridKeyPress,
 	readKeyPress,
 	seedFromKey,
 	stepEditableColumn,

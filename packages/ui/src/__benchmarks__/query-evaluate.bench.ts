@@ -5,7 +5,8 @@ import { compileQuery, evaluateQuery, matchQueryRule } from '../modules/query/en
 import { formatQuerySummary, summarizeQuery } from '../modules/query/engine/query-summary'
 import type { QueryGroup, QueryNode } from '../modules/query/engine/types'
 import { compareBenches } from './compare'
-import { QUERY_FIELDS, QUERY_TREES, type Shipment, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { QUERY_FIELDS, QUERY_TREES, shipments } from './fixtures'
 
 /**
  * What a built query costs to *use*, where `query-builder.bench.ts` measures

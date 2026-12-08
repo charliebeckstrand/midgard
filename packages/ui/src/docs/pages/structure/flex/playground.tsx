@@ -1,4 +1,5 @@
-import { Flex, type FlexProps } from 'ui/structure/flex'
+import type { FlexProps } from 'ui/structure/flex'
+import { Flex } from 'ui/structure/flex'
 import { items } from '../items.ts'
 
 export default function FlexPlayground(props: FlexProps) {

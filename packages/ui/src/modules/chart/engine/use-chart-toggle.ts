@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { type ControllableBinding, useControllableBinding } from '../../../hooks/use-controllable'
+import type { ControllableBinding } from '../../../hooks/use-controllable'
+import { useControllableBinding } from '../../../hooks/use-controllable'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { keyByOccurrence } from '../../../utilities/key-by-occurrence'
 import { sameElements, sameOptionalMembers } from '../../../utilities/same-elements'

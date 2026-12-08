@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { MarkdownRangeTextContext, type MarkdownRangeTexts } from './context'
+import type { MarkdownRangeTexts } from './context'
+import { MarkdownRangeTextContext } from './context'
 
 /**
  * Gives the pieces of a render the text of each range. The renderer draws it

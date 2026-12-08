@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { DatePickerRangeState } from '../../components/date-picker/date-picker-range-reducer'
 import {
-	type DatePickerRangeState,
 	datePickerRangeReducer,
 	initialDatePickerRangeState,
 } from '../../components/date-picker/date-picker-range-reducer'

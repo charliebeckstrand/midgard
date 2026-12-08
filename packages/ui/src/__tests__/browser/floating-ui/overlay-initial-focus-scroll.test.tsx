@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
-import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../../components/sheet'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { act, renderUI, screen, waitFor, within } from '../../helpers'
 
 /**

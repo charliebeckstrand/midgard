@@ -1,4 +1,5 @@
-import { AddressInput, type AddressInputProps } from 'ui/address-input'
+import type { AddressInputProps } from 'ui/address-input'
+import { AddressInput } from 'ui/address-input'
 import { madrid, searchPlaces } from './places.ts'
 
 export default function AddressInputPlayground(props: AddressInputProps) {

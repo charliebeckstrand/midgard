@@ -1,6 +1,8 @@
-import { hydrateRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { act, attach, frames, getSlot } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 

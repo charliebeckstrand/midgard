@@ -4,7 +4,8 @@ import type { ReactNode } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { PanelClose } from '../../primitives/panel/panel-close'
-import { Button, type ButtonProps } from '../button'
+import type { ButtonProps } from '../button'
+import { Button } from '../button'
 
 /** Props for {@link CommandPaletteClose}: the non-anchor {@link ButtonProps} branch minus `href`. */
 export type CommandPaletteCloseProps = {

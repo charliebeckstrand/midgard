@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ChartContextMenuOptions, ChartHeaderActionsProps } from '../../modules/chart'
 import {
 	AreaChart,
 	BarChart,
 	BubbleChart,
-	type ChartContextMenuOptions,
 	ChartHeaderActions,
-	type ChartHeaderActionsProps,
 	ChoroplethChart,
 	ComboChart,
 	DonutChart,

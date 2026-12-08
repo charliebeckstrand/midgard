@@ -1,7 +1,8 @@
 'use client'
 
 import { Calendar as CalendarIcon } from 'lucide-react'
-import { type ReactNode, type Ref, useRef } from 'react'
+import type { ReactNode, Ref } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useTruncation } from '../../hooks/use-truncation'
@@ -10,10 +11,8 @@ import { useIntl } from '../../primitives/intl/context'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { resolveOption } from '../../utilities/resolve-option'
-import {
-	ControlPickerTrigger,
-	type ControlPickerTriggerState,
-} from '../control/control-picker-trigger'
+import type { ControlPickerTriggerState } from '../control/control-picker-trigger'
+import { ControlPickerTrigger } from '../control/control-picker-trigger'
 import { useControlSurface } from '../control/use-control-surface'
 import { dateInputMessages } from '../date-input/date-input-messages'
 import { DateTimePending } from '../date-time/date-time-pending'

@@ -1,9 +1,11 @@
 // @vitest-environment node
-import { Agent, get, type IncomingMessage, type ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Agent, get } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { format } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { type AppServerOptions, createAppServer } from '../server/serve-next'
+import type { AppServerOptions } from '../server/serve-next'
+import { createAppServer } from '../server/serve-next'
 
 let cleanup: (() => void) | undefined
 

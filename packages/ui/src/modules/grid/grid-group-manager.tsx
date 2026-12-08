@@ -1,15 +1,17 @@
 'use client'
 
+import type {
+	Announcements,
+	CollisionDetection,
+	DroppableContainer,
+	KeyboardCoordinateGetter,
+	UniqueIdentifier,
+} from '@dnd-kit/core'
 import {
-	type Announcements,
-	type CollisionDetection,
+	DndContext,
+	MeasuringStrategy,
 	closestCenter,
 	closestCorners,
-	DndContext,
-	type DroppableContainer,
-	type KeyboardCoordinateGetter,
-	MeasuringStrategy,
-	type UniqueIdentifier,
 	useDroppable,
 } from '@dnd-kit/core'
 import {
@@ -18,15 +20,8 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { ArrowUpDown, EllipsisVertical, Plus, Trash } from 'lucide-react'
-import {
-	memo,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { Button } from '../../components/button'
 import { Card, CardBody, CardHeader } from '../../components/card'
 import { Icon } from '../../components/icon'
@@ -53,14 +48,13 @@ import { sameElements } from '../../utilities/same-elements'
 import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import type { GridItemMoves } from './engine/grid-reorder-move'
+import type { GridGroupManagerZone, ZoneMap } from './engine/grid-zone/map'
 import {
-	findZoneId,
 	GROUP_PREFIX,
-	type GridGroupManagerZone,
+	UNGROUPED,
+	findZoneId,
 	groupIdFromDragId,
 	isGroupDragId,
-	UNGROUPED,
-	type ZoneMap,
 	zoneDropId,
 } from './engine/grid-zone/map'
 import type { GridColumnGroup } from './grid-group-types'

@@ -1,5 +1,7 @@
-import { type BadgeVariants, k } from '../../recipes/kata/badge'
-import { createSkeleton, type SkeletonProps } from '../placeholder/placeholder-skeleton'
+import type { BadgeVariants } from '../../recipes/kata/badge'
+import { k } from '../../recipes/kata/badge'
+import type { SkeletonProps } from '../placeholder/placeholder-skeleton'
+import { createSkeleton } from '../placeholder/placeholder-skeleton'
 
 /** Props for {@link BadgeSkeleton}; `size` matches the badge it stands in for. */
 export type BadgeSkeletonProps = SkeletonProps<NonNullable<BadgeVariants['size']>>

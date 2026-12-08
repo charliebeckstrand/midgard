@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefCallback, useCallback, useState } from 'react'
+import type { RefCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
 
 /**

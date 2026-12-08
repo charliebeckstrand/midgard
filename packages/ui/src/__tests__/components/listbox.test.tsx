@@ -1,4 +1,5 @@
-import { createRef, type KeyboardEvent, type ReactElement } from 'react'
+import type { KeyboardEvent, ReactElement } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label } from '../../components/fieldset'

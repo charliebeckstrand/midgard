@@ -1,4 +1,5 @@
-import { MutationObserver, type MutationOptions } from '@tanstack/react-query'
+import type { MutationOptions } from '@tanstack/react-query'
+import { MutationObserver } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { RequestError } from '../auth/bifrost'
 import { createAppQueryClient, latestError } from '../providers/query-client'

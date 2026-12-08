@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { createPhotonProvider } from '../../components/address-input/address-input-photon'
-import { makeFeature, SHERWOOD, stubFeatures } from '../helpers/photon'
+import { SHERWOOD, makeFeature, stubFeatures } from '../helpers/photon'
 
 describe('createPhotonProvider address parts', () => {
 	it('fills the street of a road match from its name, and keeps the name', async () => {

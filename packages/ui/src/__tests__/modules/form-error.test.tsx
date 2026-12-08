@@ -2,12 +2,11 @@ import { act } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
+import type { FormProps, FormSchema } from '../../modules/form'
 import {
 	Form,
 	FormError,
 	FormErrorSummary,
-	type FormProps,
-	type FormSchema,
 	schemaResolver,
 	useFormActions,
 } from '../../modules/form'

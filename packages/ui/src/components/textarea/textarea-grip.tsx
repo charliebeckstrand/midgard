@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { HeadlessShell } from '../../primitives/headless/headless-shell'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'

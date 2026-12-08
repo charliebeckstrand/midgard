@@ -1,13 +1,7 @@
 'use client'
 
-import {
-	type CSSProperties,
-	type RefObject,
-	startTransition,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react'
+import type { CSSProperties, RefObject } from 'react'
+import { startTransition, useEffect, useMemo, useState } from 'react'
 import { whenLanded } from '../../../utilities/transition-landed'
 
 /**

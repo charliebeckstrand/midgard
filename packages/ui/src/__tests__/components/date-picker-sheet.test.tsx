@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-
-import { DatePicker, type DatePickerProps } from '../../components/date-picker'
+import type { DatePickerProps } from '../../components/date-picker'
+import { DatePicker } from '../../components/date-picker'
 import { GlassProvider } from '../../providers/glass'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {

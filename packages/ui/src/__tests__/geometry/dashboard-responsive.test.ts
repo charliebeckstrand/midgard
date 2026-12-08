@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resolveLayout } from '../../modules/dashboard/engine/dashboard-layout'
-import { projectionSteps, projectLayout } from '../../modules/dashboard/engine/dashboard-responsive'
+import { projectLayout, projectionSteps } from '../../modules/dashboard/engine/dashboard-responsive'
 import { createDashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import { cell } from '../helpers/dashboard-cells'
 

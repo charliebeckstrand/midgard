@@ -1,21 +1,9 @@
 import { exitCode, setBlockType, toggleMark } from 'prosemirror-commands'
-import {
-	type Mark,
-	type MarkType,
-	type Node,
-	NodeRange,
-	type NodeType,
-	type ResolvedPos,
-} from 'prosemirror-model'
+import type { Mark, MarkType, Node, NodeType, ResolvedPos } from 'prosemirror-model'
+import { NodeRange } from 'prosemirror-model'
 import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list'
-import {
-	AllSelection,
-	type Command,
-	type EditorState,
-	Selection,
-	TextSelection,
-	type Transaction,
-} from 'prosemirror-state'
+import type { Command, EditorState, Transaction } from 'prosemirror-state'
+import { AllSelection, Selection, TextSelection } from 'prosemirror-state'
 import { findWrapping, liftTarget } from 'prosemirror-transform'
 import type { WysiwygHeadingLevel, WysiwygToggleAction } from '../types'
 import { schema } from './wysiwyg-schema'

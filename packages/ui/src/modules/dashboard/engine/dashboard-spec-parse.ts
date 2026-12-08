@@ -9,7 +9,7 @@
  */
 
 import { isRecord } from '../../../utilities/is-record'
-import { isQueryGroup, MAX_DEPTH } from '../../query/engine/query-node'
+import { MAX_DEPTH, isQueryGroup } from '../../query/engine/query-node'
 import type { DashboardLayoutItem } from './dashboard-layout'
 import type { DashboardSelection } from './dashboard-scope'
 import type { DashboardSpec, DashboardSpecTile } from './dashboard-spec'

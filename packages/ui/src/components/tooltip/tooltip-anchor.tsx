@@ -5,7 +5,8 @@ import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/tooltip'
 import { TooltipContext } from './context'
 import { TooltipBody } from './tooltip-body'
-import { type TooltipAnchorOptions, useTooltipAnchor } from './use-tooltip-anchor'
+import type { TooltipAnchorOptions } from './use-tooltip-anchor'
+import { useTooltipAnchor } from './use-tooltip-anchor'
 
 /** Props for {@link TooltipAnchor}. @internal */
 export type TooltipAnchorProps = TooltipAnchorOptions & {

@@ -15,9 +15,11 @@ import { createRoot } from 'react-dom/client'
 import { Grid } from '../../modules/grid'
 import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { SHIPMENT_FIELDS, shipmentKey, shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH } from './grids'
-import { benches, frame, host, type Prepared, WINDOW } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, frame, host } from './harness'
 
 /** The rows that the grid loads before the first sample. */
 const LOADED = 10_000

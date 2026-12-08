@@ -5,15 +5,8 @@
  */
 
 import { clamp } from '../../../utilities/clamp'
-import {
-	clampSpan,
-	type DashboardCell,
-	type DashboardTileDemands,
-	fits,
-	heightAt,
-	minColumns,
-	sameGeometry,
-} from './dashboard-layout'
+import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
+import { clampSpan, fits, heightAt, minColumns, sameGeometry } from './dashboard-layout'
 
 /** The edge that a resize handle drives. The corner drives both axes. */
 export type DashboardResizeEdge = 'e' | 's' | 'se'

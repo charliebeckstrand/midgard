@@ -1,19 +1,11 @@
 'use client'
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
-import {
-	type BreakpointFrameContextValue,
-	useBreakpointFrame,
-} from '../primitives/breakpoint/context'
+import type { BreakpointFrameContextValue } from '../primitives/breakpoint/context'
+import { useBreakpointFrame } from '../primitives/breakpoint/context'
 import { matchesMediaQuery, subscribeMediaQuery } from '../utilities/media-query'
-import {
-	BREAKPOINT_WIDTHS,
-	BREAKPOINTS,
-	type Breakpoint,
-	type MinBreakpoint,
-	type Responsive,
-	valueAt,
-} from '../utilities/responsive'
+import type { Breakpoint, MinBreakpoint, Responsive } from '../utilities/responsive'
+import { BREAKPOINTS, BREAKPOINT_WIDTHS, valueAt } from '../utilities/responsive'
 
 const query = (bp: MinBreakpoint) => `(min-width: ${BREAKPOINT_WIDTHS[bp]})`
 

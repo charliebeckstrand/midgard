@@ -1,5 +1,6 @@
 import path from 'node:path'
-import { type ESTree, Visitor } from 'vite'
+import type { ESTree } from 'vite'
+import { Visitor } from 'vite'
 
 /** A prop that holds a callback: `on`, then a capital letter. */
 const CALLBACK = /^on[A-Z]/

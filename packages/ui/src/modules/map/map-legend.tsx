@@ -8,10 +8,8 @@ import { k as chart } from '../../recipes/kata/chart'
 import { k } from '../../recipes/kata/map'
 import type { Orientation } from '../../types/orientation'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../chart/engine/chart-legend/legend-switch'
-import {
-	type LegendEmphasis,
-	useLegendEmphasis,
-} from '../chart/engine/chart-legend/use-legend-emphasis'
+import type { LegendEmphasis } from '../chart/engine/chart-legend/use-legend-emphasis'
+import { useLegendEmphasis } from '../chart/engine/chart-legend/use-legend-emphasis'
 import { useLegendToolbar } from '../chart/engine/chart-legend/use-legend-toolbar'
 import { chartMessages } from '../chart/engine/chart-messages'
 import type { MapLegendItem } from './engine/map-legend/items'

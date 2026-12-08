@@ -10,7 +10,8 @@
 
 import { useIsPresent } from 'motion/react'
 import { div as MotionDiv, li as MotionLi, span as MotionSpan } from 'motion/react-m'
-import { type ComponentProps, createElement, type ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
+import { createElement } from 'react'
 
 export { circle, create, g, path, rect, text } from 'motion/react-m'
 

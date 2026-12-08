@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ELECTIONS, findContest, findElection } from '../elections/registry'
-import { stateOfKey, stateOfSlug, stateSlug, US_STATES } from '../elections/us-states'
+import { US_STATES, stateOfKey, stateOfSlug, stateSlug } from '../elections/us-states'
 import {
 	districtName,
 	districtOfKey,

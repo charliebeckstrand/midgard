@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { type KbdVariants, k } from '../../recipes/kata/kbd'
+import type { KbdVariants } from '../../recipes/kata/kbd'
+import { k } from '../../recipes/kata/kbd'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 

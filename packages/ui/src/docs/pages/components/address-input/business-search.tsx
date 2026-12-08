@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AddressInput, type AddressSuggestion, createPhotonProvider } from 'ui/address-input'
+import type { AddressSuggestion } from 'ui/address-input'
+import { AddressInput, createPhotonProvider } from 'ui/address-input'
 import { Field, Label } from 'ui/fieldset'
 import { Text } from 'ui/text'
 

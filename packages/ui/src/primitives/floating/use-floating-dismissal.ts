@@ -1,13 +1,12 @@
 'use client'
 
-import {
-	type ElementProps,
-	type ExtendedRefs,
-	type FloatingRootContext,
-	type ReferenceType,
-	useDismiss,
-	useRole,
+import type {
+	ElementProps,
+	ExtendedRefs,
+	FloatingRootContext,
+	ReferenceType,
 } from '@floating-ui/react'
+import { useDismiss, useRole } from '@floating-ui/react'
 import { useEffect } from 'react'
 import { useLayer } from '../../hooks/use-layer'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'

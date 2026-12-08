@@ -1,4 +1,5 @@
-import { type ComponentType, use, useDeferredValue } from 'react'
+import type { ComponentType } from 'react'
+import { use, useDeferredValue } from 'react'
 import { preloadModule } from 'react-dom'
 import { useIntl } from 'ui/primitives/intl'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'

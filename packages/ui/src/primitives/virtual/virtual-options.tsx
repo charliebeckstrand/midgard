@@ -1,11 +1,9 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
+import type { ComponentProps, ReactNode, RefObject } from 'react'
 import {
-	type ComponentProps,
 	Fragment,
-	type ReactNode,
-	type RefObject,
 	use,
 	useCallback,
 	useEffect,

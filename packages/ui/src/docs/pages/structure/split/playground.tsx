@@ -1,5 +1,6 @@
 import { Card } from 'ui/card'
-import { Split, type SplitProps } from 'ui/structure/split'
+import type { SplitProps } from 'ui/structure/split'
+import { Split } from 'ui/structure/split'
 
 export default function SplitPlayground(props: SplitProps) {
 	return (

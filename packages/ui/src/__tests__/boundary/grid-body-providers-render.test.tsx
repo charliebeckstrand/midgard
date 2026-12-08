@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 // The repository double of `@floating-ui/react` gives the providers of the

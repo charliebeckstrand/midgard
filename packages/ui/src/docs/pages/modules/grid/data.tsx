@@ -2,10 +2,10 @@ import { Badge } from 'ui/badge'
 import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
+import type { Person as Profile } from '../../../data/people.ts'
 import {
 	departments,
 	people as listPeople,
-	type Person as Profile,
 	person,
 	personStatuses,
 	roles,

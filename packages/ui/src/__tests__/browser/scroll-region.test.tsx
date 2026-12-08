@@ -1,20 +1,16 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { CodeBlock, type CodeBlockProps, primeCodeBlock } from '../../components/code'
+import type { CodeBlockProps } from '../../components/code'
+import { CodeBlock, primeCodeBlock } from '../../components/code'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel } from '../../components/drawer'
 import { PdfViewer } from '../../components/pdf-viewer'
 import { Sheet, SheetBody, SheetPanel } from '../../components/sheet'
-import {
-	Table,
-	TableBody,
-	TableCaption,
-	TableCell,
-	type TableProps,
-	TableRow,
-} from '../../components/table'
+import type { TableProps } from '../../components/table'
+import { Table, TableBody, TableCaption, TableCell, TableRow } from '../../components/table'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /**

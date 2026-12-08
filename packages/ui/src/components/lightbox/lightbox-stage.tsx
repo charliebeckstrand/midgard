@@ -2,17 +2,8 @@
 
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
-import {
-	type CSSProperties,
-	type KeyboardEvent,
-	type Ref,
-	type SyntheticEvent,
-	use,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, KeyboardEvent, Ref, SyntheticEvent } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
@@ -27,13 +18,8 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { IconButton } from '../icon-button'
 import { useLightboxContext } from './context'
-import {
-	getThumbnail,
-	type LightboxLink,
-	PAN_KEY_STEP,
-	placeBeside,
-	ZOOM_KEY_STEP,
-} from './lightbox-utilities'
+import type { LightboxLink } from './lightbox-utilities'
+import { PAN_KEY_STEP, ZOOM_KEY_STEP, getThumbnail, placeBeside } from './lightbox-utilities'
 import type { LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
 import { useLightboxFlight } from './use-lightbox-flight'
 import { useLightboxScrub } from './use-lightbox-scrub'

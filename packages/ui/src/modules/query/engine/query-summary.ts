@@ -1,11 +1,11 @@
 import { intlEn } from '../../../primitives/intl/intl-catalog'
 import type { IntlShape } from '../../../primitives/intl/types'
 import {
-	imposesConstraint,
-	isBlank,
 	RANGE_OPERATORS,
 	SET_OPERATORS,
 	VALUELESS_OPERATORS,
+	imposesConstraint,
+	isBlank,
 } from './query-evaluate'
 import { combinatorLabel, queryMessages } from './query-messages'
 import {

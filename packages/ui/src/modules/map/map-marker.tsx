@@ -11,10 +11,11 @@ import { MARKER_DRAW, MARKER_END_POP, POINT_POP } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPoint2D } from './engine/types'
-import { dotHitProps, MapDot, MapDotClip } from './map-dot'
+import { MapDot, MapDotClip, dotHitProps } from './map-dot'
 import { MapDotHalo, MapHalo } from './map-halo'
-import { lineHitProps, MapLine } from './map-line'
-import { type MapOverlayProps, useMapOverlay } from './use-map-overlay'
+import { MapLine, lineHitProps } from './map-line'
+import type { MapOverlayProps } from './use-map-overlay'
+import { useMapOverlay } from './use-map-overlay'
 
 /** Props for {@link MapMarker}. */
 export type MapMarkerProps = MapOverlayProps & {

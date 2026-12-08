@@ -6,7 +6,8 @@
  */
 
 import { compareBenches } from '../compare'
-import { benches, host, type Prepared, settle, WINDOW } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, host, settle } from './harness'
 import { countiesAtlas, makeZones } from './map-fixtures'
 import { zoneMaps } from './maps'
 

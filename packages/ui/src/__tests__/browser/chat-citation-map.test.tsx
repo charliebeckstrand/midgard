@@ -1,12 +1,8 @@
 import { useMemo, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import {
-	type ChatCitation,
-	ChatCitationProvider,
-	ChatMessage,
-	toStopSelection,
-} from '../../modules/chat'
+import type { ChatCitation } from '../../modules/chat'
+import { ChatCitationProvider, ChatMessage, toStopSelection } from '../../modules/chat'
 import { MapPoints } from '../../modules/map'
 import { allBySlot, renderUI, tableRows } from '../helpers'
 import { overlayPlat } from '../helpers/map-plat'

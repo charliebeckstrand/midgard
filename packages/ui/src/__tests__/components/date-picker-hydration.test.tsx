@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DatePicker } from '../../components/date-picker'
 import { LocaleProvider } from '../../providers/locale'
 import { attach } from '../helpers'
-import { hydrate, OTHER_DATE_MARK, serverMarkup, writeOtherDateText } from '../helpers/hydrate'
+import { OTHER_DATE_MARK, hydrate, serverMarkup, writeOtherDateText } from '../helpers/hydrate'
 
 const START = new Date(2025, 5, 15)
 

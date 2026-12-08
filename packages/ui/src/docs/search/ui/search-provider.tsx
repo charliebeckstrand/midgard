@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useIdleLoad, useIntentLoad } from 'ui/hooks'
 import { useFail } from '../../../hooks/use-fail.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'

@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
 import { Sparkline, SparklineSkeleton } from '../../components/sparkline'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { bySlot, getSlot, readDensityStep, renderUI } from '../helpers'
 import { expectInlineSkeleton } from '../helpers/inline-skeleton'
 

@@ -4,10 +4,10 @@ import type { LightboxProps } from '../../components/lightbox'
 import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 import {
+	Gallery,
 	centerAlt,
 	fieldPhoto,
 	fieldPhotos,
-	Gallery,
 	liveCount,
 	rowThumbnail,
 	thumbnailRow,

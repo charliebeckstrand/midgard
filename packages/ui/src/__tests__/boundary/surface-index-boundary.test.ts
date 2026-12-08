@@ -1,17 +1,18 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Statement } from 'typescript/unstable/ast'
 import {
+	SyntaxKind,
 	isClassDeclaration,
 	isExportDeclaration,
 	isFunctionDeclaration,
 	isNamedExports,
 	isVariableStatement,
-	type Statement,
-	SyntaxKind,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { srcDir, uiRoot } from '../helpers/walk-source'
 

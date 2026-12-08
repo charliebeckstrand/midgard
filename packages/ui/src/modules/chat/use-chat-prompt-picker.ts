@@ -1,11 +1,12 @@
 'use client'
 
-import { type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
+import type { RovingKeyEvent } from '../../hooks/a11y/use-a11y-roving'
 import {
 	clearVirtualActive,
-	type RovingKeyEvent,
 	seedVirtualTopMatch,
 	useA11yRoving,
 } from '../../hooks/a11y/use-a11y-roving'
@@ -18,13 +19,8 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noop } from '../../utilities/noop'
 import { randomId } from '../../utilities/random-id'
 import type { ChatCitation } from './engine/chat-content/types'
-import {
-	activeTrigger,
-	chooseInTrigger,
-	type TriggerAnchor,
-	type TriggerChoice,
-	type TriggerMatch,
-} from './engine/chat-draft/trigger'
+import type { TriggerAnchor, TriggerChoice, TriggerMatch } from './engine/chat-draft/trigger'
+import { activeTrigger, chooseInTrigger } from './engine/chat-draft/trigger'
 import type { ChatPromptItem, ChatPromptSource } from './types'
 
 const messages = defineMessages<{

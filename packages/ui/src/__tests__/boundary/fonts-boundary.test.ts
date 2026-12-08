@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fromFile } from '@capsizecss/unpack/fs'
 import { assert, describe, expect, it } from 'vitest'
@@ -8,12 +8,12 @@ import {
 	EMBEDDED_SUBSET,
 	FAMILIES,
 	FONTS_CSS,
+	SANS,
+	TEXT_METRICS_TS,
 	fontSubsets,
 	fontsCss,
-	SANS,
 	sourceCodePoints,
 	subsetBytes,
-	TEXT_METRICS_TS,
 	textMetricsSource,
 } from '../../../scripts/fonts/build'
 

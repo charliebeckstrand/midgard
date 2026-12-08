@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { FrozenCell } from '../../modules/grid/engine/grid-pin/measure'
 import {
-	type FrozenCell,
 	frozenHeaderCells,
 	frozenOffsets,
 	sameFrozenOffsets,

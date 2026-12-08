@@ -8,16 +8,18 @@
 
 import type { Announcements, UniqueIdentifier } from '@dnd-kit/core'
 import type { IntlShape } from '../../../primitives/intl/types'
+import type { SortableSlot } from '../../../primitives/sortable/sortable-messages'
 import {
-	type SortableSlot,
 	sortableDroppedText,
 	sortableMovedText,
 	sortablePickedUpText,
 	sortableReturnedText,
 	sortableSubject,
 } from '../../../primitives/sortable/sortable-messages'
-import { indexBoard, type KanbanColumnBase } from './kanban-board'
-import { currentSlot, type KanbanSlot, overSlot } from './kanban-slot'
+import type { KanbanColumnBase } from './kanban-board'
+import { indexBoard } from './kanban-board'
+import type { KanbanSlot } from './kanban-slot'
+import { currentSlot, overSlot } from './kanban-slot'
 
 /** The names that the announcements of a board read. */
 export type KanbanNames = {

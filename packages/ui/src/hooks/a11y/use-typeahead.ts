@@ -4,7 +4,8 @@ import { useMemo, useRef } from 'react'
 import { foldText } from '../../core/fold-text'
 import { accessibleName } from '../../utilities/accessible-name'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { type Timeout, useTimeout } from '../use-timeout'
+import type { Timeout } from '../use-timeout'
+import { useTimeout } from '../use-timeout'
 
 /** Idle window after which the type-ahead buffer resets. @internal */
 export const TYPEAHEAD_TIMEOUT_MS = 500

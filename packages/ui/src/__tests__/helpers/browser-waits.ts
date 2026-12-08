@@ -1,10 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type {
+	ArrowFunction,
+	CallExpression,
+	Expression,
+	FunctionExpression,
+	Node,
+	SourceFile,
+} from 'typescript/unstable/ast'
 import {
-	type ArrowFunction,
-	type CallExpression,
-	type Expression,
-	type FunctionExpression,
+	SyntaxKind,
 	isArrayLiteralExpression,
 	isArrowFunction,
 	isBinaryExpression,
@@ -21,9 +26,6 @@ import {
 	isPropertyAssignment,
 	isVariableDeclaration,
 	isVariableStatement,
-	type Node,
-	type SourceFile,
-	SyntaxKind,
 } from 'typescript/unstable/ast'
 import { uiRoot } from './walk-source'
 

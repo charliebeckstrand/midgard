@@ -43,7 +43,7 @@
  */
 
 import { compareBenches } from '../compare'
-import { reactHost, settle, WINDOW } from './harness'
+import { WINDOW, reactHost, settle } from './harness'
 import { Dropdown } from './menu-probe'
 
 /** Rows the open ladder walks. The empty panel is the shell every later rung contains. */

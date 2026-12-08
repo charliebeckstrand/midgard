@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { createMemoryRouter, RouterProvider, useLocation } from 'react-router'
+import { RouterProvider, createMemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useNavigationScroll } from '../app/use-navigation-scroll.ts'
 

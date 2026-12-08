@@ -1,7 +1,7 @@
+import type { CommentKind, Expression, Node, SourceFile } from 'typescript/unstable/ast'
 import {
-	type CommentKind,
+	SyntaxKind,
 	createScanner,
-	type Expression,
 	getLeadingCommentRanges,
 	getTrailingCommentRanges,
 	isBinaryExpression,
@@ -13,9 +13,6 @@ import {
 	isStringLiteral,
 	isTemplateExpression,
 	isToken,
-	type Node,
-	type SourceFile,
-	SyntaxKind,
 } from 'typescript/unstable/ast'
 
 /**

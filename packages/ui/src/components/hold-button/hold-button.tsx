@@ -1,15 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type KeyboardEvent,
-	type MouseEvent,
-	type PointerEvent,
-	type Ref,
-	useId,
-	useRef,
-	useState,
-} from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent, Ref } from 'react'
+import { useId, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -23,7 +16,8 @@ import { k } from '../../recipes/kata/hold-button'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { isPrimaryPress } from '../../utilities/primary-press'
-import { Button, type ButtonProps } from '../button'
+import type { ButtonProps } from '../button'
+import { Button } from '../button'
 import { holdButtonHint } from './hold-button-hint-loader'
 import { useHoldButtonGesture } from './use-hold-button-gesture'
 

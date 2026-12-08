@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { createValueStore } from '../../utilities/emitter'
 import { HeaderActionsContext } from './context'
 

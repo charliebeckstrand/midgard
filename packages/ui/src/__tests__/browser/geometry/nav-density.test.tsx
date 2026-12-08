@@ -2,7 +2,8 @@ import { House, Plus } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { Icon } from '../../../components/icon'
 import { Nav, NavItem, NavList } from '../../../components/nav'
-import { type DensityLevel, DensityProvider, densityLevels } from '../../../providers/density'
+import type { DensityLevel } from '../../../providers/density'
+import { DensityProvider, densityLevels } from '../../../providers/density'
 import { getSlot, renderUI } from '../../helpers'
 
 /**

@@ -7,7 +7,8 @@ import { RaceSummary } from '../components/race-summary'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
 import type { Candidate } from '../types'
-import { type RaceEntry, readEntries } from '../utilities/results'
+import type { RaceEntry } from '../utilities/results'
+import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({

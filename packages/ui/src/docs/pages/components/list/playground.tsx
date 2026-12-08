@@ -1,5 +1,7 @@
-import { List, ListItem, ListLabel, type ListProps } from 'ui/list'
-import { type Stage, stages } from './stages.ts'
+import type { ListProps } from 'ui/list'
+import { List, ListItem, ListLabel } from 'ui/list'
+import type { Stage } from './stages.ts'
+import { stages } from './stages.ts'
 
 export default function ListPlayground(props: ListProps<Stage>) {
 	return (

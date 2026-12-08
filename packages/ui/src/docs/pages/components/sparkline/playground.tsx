@@ -1,4 +1,5 @@
-import { Sparkline, type SparklineProps } from 'ui/sparkline'
+import type { SparklineProps } from 'ui/sparkline'
+import { Sparkline } from 'ui/sparkline'
 import { series } from './series.ts'
 
 export default function SparklinePlayground(props: SparklineProps) {

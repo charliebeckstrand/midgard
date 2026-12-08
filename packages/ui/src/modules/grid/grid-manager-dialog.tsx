@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { useRef } from 'react'
 import { Button } from '../../components/button'
 import {
 	Dialog,

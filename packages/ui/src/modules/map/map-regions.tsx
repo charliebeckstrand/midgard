@@ -1,24 +1,13 @@
 'use client'
 
-import {
-	type CSSProperties,
-	Fragment,
-	type MouseEvent,
-	memo,
-	type PointerEvent,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useState,
-} from 'react'
+import type { CSSProperties, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
+import { Fragment, memo, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
 import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
-import { useChartSweep, type WashDelay } from '../chart/engine/use-chart-sweep'
+import type { WashDelay } from '../chart/engine/use-chart-sweep'
+import { useChartSweep } from '../chart/engine/use-chart-sweep'
 import {
 	MapZoomScaleContext,
 	useMapHoverActions,
@@ -36,13 +25,10 @@ import {
 import { regionIndexAt } from './engine/map-hover/anchor'
 import { pixelScale } from './engine/map-projection/frame'
 import type { MapCategoryMeta } from './engine/map-region/category'
-import {
-	type MapRegionLayer,
-	regionPaint,
-	resolveRegionPaints,
-	stripePatternId,
-} from './engine/map-region/paint'
-import { type MapTransform, transformAttribute } from './engine/map-zoom/transform'
+import type { MapRegionLayer } from './engine/map-region/paint'
+import { regionPaint, resolveRegionPaints, stripePatternId } from './engine/map-region/paint'
+import type { MapTransform } from './engine/map-zoom/transform'
+import { transformAttribute } from './engine/map-zoom/transform'
 import { MapRegionsLit } from './map-regions-lit'
 
 /**

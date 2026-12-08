@@ -1,7 +1,8 @@
 'use client'
 
 import { getOrCompute } from '../utilities/get-or-compute'
-import { createLazyModule, type LazyModule } from '../utilities/lazy-module'
+import type { LazyModule } from '../utilities/lazy-module'
+import { createLazyModule } from '../utilities/lazy-module'
 import { noop } from '../utilities/noop'
 import { useIdlePreload } from './use-idle-preload'
 import { useLazyModule } from './use-lazy-module'

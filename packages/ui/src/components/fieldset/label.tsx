@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type MouseEvent, type Ref, useEffect, useRef, useState } from 'react'
+import type { ComponentProps, MouseEvent, Ref } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { k } from '../../recipes/kata/fieldset'

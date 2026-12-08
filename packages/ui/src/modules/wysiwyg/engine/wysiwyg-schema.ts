@@ -1,10 +1,5 @@
-import {
-	type DOMOutputSpec,
-	type MarkSpec,
-	type NodeSpec,
-	type Node as ProseMirrorNode,
-	Schema,
-} from 'prosemirror-model'
+import type { DOMOutputSpec, MarkSpec, NodeSpec, Node as ProseMirrorNode } from 'prosemirror-model'
+import { Schema } from 'prosemirror-model'
 import { markDOM, nodeDOM } from './wysiwyg-dom'
 
 /** The attributes of a `raw` or a `raw_inline` atom from its element: its text is the source. */

@@ -3,7 +3,7 @@ import { describe, expect, vi } from 'vitest'
 import { useLayer } from '../../hooks/use-layer'
 import { renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
-import { lift, SortableHarness } from '../helpers/sortable-harness'
+import { SortableHarness, lift } from '../helpers/sortable-harness'
 
 /**
  * A drag inside a dismissable surface, such as a dialog. Each sensor of dnd-kit

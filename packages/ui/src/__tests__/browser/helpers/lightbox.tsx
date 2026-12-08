@@ -1,9 +1,5 @@
-import {
-	Lightbox,
-	type LightboxPhoto,
-	type LightboxProps,
-	LightboxTrigger,
-} from '../../../components/lightbox'
+import type { LightboxPhoto, LightboxProps } from '../../../components/lightbox'
+import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { present } from '../../helpers'

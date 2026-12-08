@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, type RefCallback, useRef } from 'react'
+import type { Ref, RefCallback } from 'react'
+import { useRef } from 'react'
 import { useControlFallbackLabel } from './use-control-fallback-label'
 
 /**

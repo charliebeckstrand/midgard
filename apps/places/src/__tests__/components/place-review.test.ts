@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import {
-	type ReviewEdit,
-	type ReviewList,
-	type ReviewMarker,
-	toggleList,
-	toggleMarker,
+import type {
+	ReviewEdit,
+	ReviewList,
+	ReviewMarker,
 } from '../../components/place-form-drawer/place-review'
+import { toggleList, toggleMarker } from '../../components/place-form-drawer/place-review'
 
 /** An edit from text with `[` and `]` around the selection, or one `|` for a caret. */
 function edit(marked: string): ReviewEdit {

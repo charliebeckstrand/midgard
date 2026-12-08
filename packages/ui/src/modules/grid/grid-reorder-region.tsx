@@ -3,22 +3,22 @@
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { type ComponentProps, type ReactNode, useId } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useId } from 'react'
 import { createContext } from '../../core/create-context'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
+import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import {
 	restrictToHorizontalAxis,
 	restrictToVerticalAxis,
-	type SortableListOptions,
 	useSortableList,
 } from '../../primitives/sortable/use-sortable-list'
 import { GridReorderContext, GridReorderKitContext } from './context'
 import { restrictToFirstScrollableAncestor } from './engine/grid-reorder-compute'
-import {
-	type GridReorderableColumnHeaderProps,
-	GridReorderableColumnHeaderView,
-} from './grid-column-header'
-import { GridRowImpl, type GridRowProps } from './grid-row'
+import type { GridReorderableColumnHeaderProps } from './grid-column-header'
+import { GridReorderableColumnHeaderView } from './grid-column-header'
+import type { GridRowProps } from './grid-row'
+import { GridRowImpl } from './grid-row'
 import type { GridRowSortable } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 import type { GridRowItem } from './use-grid-row-reorder'

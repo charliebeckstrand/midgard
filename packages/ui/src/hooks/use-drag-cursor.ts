@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { matchesMediaQuery, NO_CURSOR_QUERY } from '../utilities/media-query'
+import { NO_CURSOR_QUERY, matchesMediaQuery } from '../utilities/media-query'
 import { noop } from '../utilities/noop'
 
 /**

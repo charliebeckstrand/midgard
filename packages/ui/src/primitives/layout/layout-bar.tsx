@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, use } from 'react'
+import type { ComponentProps } from 'react'
+import { use } from 'react'
 import { LayoutBarsContext } from './context'
 
 /** Props for {@link LayoutBar}: the attributes of the `<header>`. `ref` reaches the element. @internal */

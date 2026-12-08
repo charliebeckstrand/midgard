@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useCallback, useId, useMemo, useReducer, useRef } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useCallback, useId, useMemo, useReducer, useRef } from 'react'
 
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -16,7 +17,8 @@ import { datePickerMessages } from './date-picker-messages'
 import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
 import { formatRange, resolveFooter, standRange } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
-import { type FooterButton, handleClosedKey } from './use-date-picker-keyboard'
+import type { FooterButton } from './use-date-picker-keyboard'
+import { handleClosedKey } from './use-date-picker-keyboard'
 
 /**
  * The trigger label of a range: empty with no range, and else the range in the

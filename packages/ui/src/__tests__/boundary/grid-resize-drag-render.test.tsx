@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import type { GridColumnResizeHandle } from '../../modules/grid/grid-column-resize-handle'
 import { useGridPinnedOffsets } from '../../modules/grid/use-grid-pinned-offsets'
 import { useGridTruncation } from '../../modules/grid/use-grid-truncation'
-import { act, fireEvent, frames, type HeldPointer, holdPointer, renderUI, screen } from '../helpers'
+import type { HeldPointer } from '../helpers'
+import { act, fireEvent, frames, holdPointer, renderUI, screen } from '../helpers'
 
 vi.mock('../../modules/grid/use-grid-truncation', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../../modules/grid/use-grid-truncation')>()

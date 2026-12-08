@@ -1,4 +1,5 @@
-import { ShinyText, type ShinyTextProps } from 'ui/shiny-text'
+import type { ShinyTextProps } from 'ui/shiny-text'
+import { ShinyText } from 'ui/shiny-text'
 
 export default function ShinyTextPlayground(props: ShinyTextProps) {
 	return (

@@ -1,13 +1,11 @@
-import { type ComponentProps, memo } from 'react'
+import type { ComponentProps } from 'react'
+import { memo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/markdown'
 import { lex } from './markdown-lex'
 import type { MarkdownRange } from './markdown-ranges'
-import {
-	type MarkdownHeadingOffset,
-	type MarkdownRangeRenderer,
-	MarkdownRenderer,
-} from './markdown-renderer'
+import type { MarkdownHeadingOffset, MarkdownRangeRenderer } from './markdown-renderer'
+import { MarkdownRenderer } from './markdown-renderer'
 
 /**
  * Props for {@link Markdown}: the Markdown source string to render as prose, and the heading offset.

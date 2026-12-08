@@ -1,6 +1,7 @@
 'use client'
 
 import type { MouseEventHandler, ReactElement, ReactNode } from 'react'
+import type { DialogPanelProps } from '../../components/dialog'
 import {
 	Dialog,
 	DialogBody,
@@ -8,7 +9,6 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogPanel,
-	type DialogPanelProps,
 	DialogTitle,
 } from '../../components/dialog'
 import {

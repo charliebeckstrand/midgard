@@ -1,6 +1,7 @@
 'use client'
 
-import { type CSSProperties, type SyntheticEvent, useCallback } from 'react'
+import type { CSSProperties, SyntheticEvent } from 'react'
+import { useCallback } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import type { PdfViewerSlot } from './types'
 

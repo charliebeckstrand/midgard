@@ -1,7 +1,8 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
-import { type KeyboardEvent, useId } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useId } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'

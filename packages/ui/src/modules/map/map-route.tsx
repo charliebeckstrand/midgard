@@ -9,8 +9,9 @@ import { lineAnchor, linePath } from './engine/map-geometry/mark'
 import { ROUTE_DRAW } from './engine/map-motion'
 import type { LngLat } from './engine/types'
 import { MapHalo } from './map-halo'
-import { lineHitProps, MapLine } from './map-line'
-import { type MapOverlayProps, useMapOverlay } from './use-map-overlay'
+import { MapLine, lineHitProps } from './map-line'
+import type { MapOverlayProps } from './use-map-overlay'
+import { useMapOverlay } from './use-map-overlay'
 
 /** Props for {@link MapRoute}. */
 export type MapRouteProps = MapOverlayProps & {

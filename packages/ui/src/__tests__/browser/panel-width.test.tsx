@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../components/collapse'
 import { Nav, NavContent, NavContents, NavItem, NavList } from '../../components/nav'
@@ -9,14 +10,8 @@ import {
 	StepperStep,
 	StepperTitle,
 } from '../../components/stepper'
-import {
-	Tab,
-	TabContent,
-	TabContents,
-	TabList,
-	Tabs,
-	type TabsOrientation,
-} from '../../components/tabs'
+import type { TabsOrientation } from '../../components/tabs'
+import { Tab, TabContent, TabContents, TabList, Tabs } from '../../components/tabs'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 const SHORT = 'Short text.'

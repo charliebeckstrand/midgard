@@ -1,14 +1,8 @@
 'use client'
 
 import { Star } from 'lucide-react'
-import {
-	type ComponentProps,
-	type MouseEvent,
-	type PointerEvent,
-	type ReactNode,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -21,8 +15,8 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
 import { TouchTarget } from '../../primitives/touch'
-import type { scale } from '../../recipes/kata/rating'
-import { k, type RatingVariants } from '../../recipes/kata/rating'
+import type { RatingVariants, scale } from '../../recipes/kata/rating'
+import { k } from '../../recipes/kata/rating'
 import { clamp } from '../../utilities/clamp'
 import { rangeKeys } from '../../utilities/range-keys'
 import { useControlProps } from '../control/use-control-props'

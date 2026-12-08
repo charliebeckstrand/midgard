@@ -2,7 +2,8 @@
 
 import type { User } from 'auth'
 import { CircleUserRound } from 'lucide-react'
-import { type MouseEvent, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useState } from 'react'
 import { Button } from 'ui/button'
 import { isVirtualClick } from 'ui/core'
 import { useIntentLoad } from 'ui/hooks'

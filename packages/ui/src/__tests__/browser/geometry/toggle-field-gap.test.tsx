@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { Checkbox, CheckboxField } from '../../../components/checkbox'
 import { Label } from '../../../components/fieldset'
 import { Radio, RadioField, RadioGroup } from '../../../components/radio'
-import { type DensityStep, densitySteps } from '../../../core/density'
+import type { DensityStep } from '../../../core/density'
+import { densitySteps } from '../../../core/density'
 import { renderUI } from '../../helpers'
 
 type Size = DensityStep

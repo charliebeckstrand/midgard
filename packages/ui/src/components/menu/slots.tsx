@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/menu'
 import { createSlot } from '../../utilities/create-slot'
-import { Kbd, type KbdProps } from '../kbd'
+import type { KbdProps } from '../kbd'
+import { Kbd } from '../kbd'
 
 /** The slots of a row of the menu. */
 const row = k.item()

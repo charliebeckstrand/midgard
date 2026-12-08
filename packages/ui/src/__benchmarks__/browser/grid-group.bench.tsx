@@ -11,10 +11,11 @@
 
 import type { Bench } from 'vitest'
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { prepareGrids } from './grid-harness'
 import { GRID_HEIGHT, GRID_WIDTH, grids, painted } from './grids'
-import { benches, host, WINDOW } from './harness'
+import { WINDOW, benches, host } from './harness'
 
 const GROUPED = { grouped: true }
 

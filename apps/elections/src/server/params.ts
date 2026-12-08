@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
-import { type Contest, type Election, findContest, findElection } from '../elections/registry'
-import { stateOfSlug, type UsState } from '../elections/us-states'
+import type { Contest, Election } from '../elections/registry'
+import { findContest, findElection } from '../elections/registry'
+import type { UsState } from '../elections/us-states'
+import { stateOfSlug } from '../elections/us-states'
 
 /** The params of a route of an election. */
 export type ElectionParams = { year: string; country: string; election: string }

@@ -1,15 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type ReactNode,
-	type RefCallback,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, ReactNode, RefCallback, RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Text } from '../../../components/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { cn } from '../../../core/cn'

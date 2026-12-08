@@ -1,14 +1,7 @@
 import type { GridEditableConfig } from '../grid-editing-types'
 import type { GridNewRowPosition } from './grid-cursor/position'
-import {
-	type EditableColumn,
-	type GridDraft,
-	type GridDraftStore,
-	isBlankDraft,
-	isColumnEditable,
-	NEW_ROW_KEY,
-	type NewRowEntry,
-} from './grid-edit/utilities'
+import type { EditableColumn, GridDraft, GridDraftStore, NewRowEntry } from './grid-edit/utilities'
+import { NEW_ROW_KEY, isBlankDraft, isColumnEditable } from './grid-edit/utilities'
 
 /**
  * Where the new-row slot shows, or `null` when the config cannot show it. The

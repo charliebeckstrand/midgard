@@ -8,7 +8,8 @@ import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { districtName } from '../../utilities/elections-url'
 import { surname } from '../../utilities/race-math'
-import { entryKey, entryStep, type RaceCall, type RaceEntry } from '../../utilities/results'
+import type { RaceCall, RaceEntry } from '../../utilities/results'
+import { entryKey, entryStep } from '../../utilities/results'
 
 /**
  * The race of a call with its office, under the winner: `Virginia Senate`, or

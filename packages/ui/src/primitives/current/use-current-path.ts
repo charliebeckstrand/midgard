@@ -2,7 +2,8 @@
 
 import { use } from 'react'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { CurrentPathContext, type CurrentPathMatch } from './context'
+import type { CurrentPathMatch } from './context'
+import { CurrentPathContext } from './context'
 
 /**
  * Reads whether `href` matches the current path of the nearest `UIProvider`.

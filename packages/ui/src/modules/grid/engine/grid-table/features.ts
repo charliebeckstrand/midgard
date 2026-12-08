@@ -1,14 +1,10 @@
+import type { Column, ColumnDef, RowData, Table, TableOptions } from '@tanstack/react-table'
 import {
-	type Column,
-	type ColumnDef,
 	columnOrderingFeature,
 	columnPinningFeature,
 	columnResizingFeature,
 	columnSizingFeature,
 	columnVisibilityFeature,
-	type RowData,
-	type Table,
-	type TableOptions,
 	tableFeatures,
 } from '@tanstack/react-table'
 

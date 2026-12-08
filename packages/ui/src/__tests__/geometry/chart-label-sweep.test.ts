@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ChartAxisTick } from '../../modules/chart/engine/chart-axes/axis'
-import {
-	type CartesianDrawing,
-	type CartesianSource,
-	tableDrawing,
+import type {
+	CartesianDrawing,
+	CartesianSource,
 } from '../../modules/chart/engine/chart-cartesian/drawing'
+import { tableDrawing } from '../../modules/chart/engine/chart-cartesian/drawing'
 import {
 	BAND_LABEL_HEIGHT,
 	FLOOR_LABEL_PAD,
@@ -14,15 +14,12 @@ import {
 	LEGIBLE_CHARS,
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
-import {
-	type HeatmapGrid,
-	type HeatmapText,
-	heatmapPlane,
-} from '../../modules/chart/engine/chart-geometry/heatmap'
+import type { HeatmapGrid, HeatmapText } from '../../modules/chart/engine/chart-geometry/heatmap'
+import { heatmapPlane } from '../../modules/chart/engine/chart-geometry/heatmap'
 import type { ChartLabelAxes, ChartLabelKind } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
-import { chartPolicy, ladderFloor, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import { SPARK_WIDTH, chartPolicy, ladderFloor } from '../../modules/chart/engine/chart-tier'
 import {
 	scatterDrawing,
 	scatterMetas,

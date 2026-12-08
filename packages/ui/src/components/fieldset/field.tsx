@@ -5,7 +5,8 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIdScope } from '../../hooks/use-id-scope'
 import { k } from '../../recipes/kata/fieldset'
-import { ControlContext, type ControlSeverity } from '../control/context'
+import type { ControlSeverity } from '../control/context'
+import { ControlContext } from '../control/context'
 import { useControlFieldContext } from '../control/use-control-field-context'
 
 /**

@@ -1,6 +1,7 @@
-import { createIntl, type IntlConfig, IntlErrorCode, type IntlShape } from '@formatjs/intl'
+import type { IntlConfig, IntlShape } from '@formatjs/intl'
+import { IntlErrorCode, createIntl } from '@formatjs/intl'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { getIntlLanguage, SOURCE_LANGUAGE } from './intl-language'
+import { SOURCE_LANGUAGE, getIntlLanguage } from './intl-language'
 import { translations } from './lang'
 import type { IntlCatalogLoader, IntlCatalogs, IntlMessages } from './types'
 

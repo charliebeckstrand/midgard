@@ -9,7 +9,8 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { MessageSet } from '../../primitives/intl/types'
-import { type KanbanCardMoves, useKanbanCardContext, useKanbanContext } from './context'
+import type { KanbanCardMoves } from './context'
+import { useKanbanCardContext, useKanbanContext } from './context'
 
 /** The values that each message of the menu takes. */
 type KanbanMenuValues = {

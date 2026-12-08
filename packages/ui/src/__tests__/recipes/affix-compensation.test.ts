@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { type DensityStep, stepDown } from '../../core/density'
+import type { DensityStep } from '../../core/density'
+import { stepDown } from '../../core/density'
 import { k as badge } from '../../recipes/kata/badge'
 import { k as button } from '../../recipes/kata/button'
 import { affix } from '../../recipes/kumi/control/affix'

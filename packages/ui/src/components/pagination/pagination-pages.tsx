@@ -1,4 +1,5 @@
-import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { Fragment, cloneElement, isValidElement } from 'react'
 import { PaginationGap } from './pagination-gap'
 import { pageSlots } from './pagination-slots'
 

@@ -1,17 +1,20 @@
 import type { StoredChoice } from '../../utilities/stored-choice.ts'
-import { type DensityLevel, densityLevels } from '../density/context.ts'
+import type { DensityLevel } from '../density/context.ts'
+import { densityLevels } from '../density/context.ts'
+import type {
+	FocusMode,
+	MarkMotionMode,
+	MotionMode,
+	SidebarMode,
+	SurfaceMode,
+	ThemeMode,
+} from './modes.ts'
 import {
-	type FocusMode,
 	focusModes,
-	type MarkMotionMode,
-	type MotionMode,
 	markMotionModes,
 	motionModes,
-	type SidebarMode,
-	type SurfaceMode,
 	sidebarModes,
 	surfaceModes,
-	type ThemeMode,
 	themeModes,
 } from './modes.ts'
 

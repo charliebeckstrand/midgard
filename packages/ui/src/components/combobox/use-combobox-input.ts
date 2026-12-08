@@ -1,17 +1,17 @@
 'use client'
 
-import {
-	type ChangeEvent,
-	type ClipboardEvent,
-	type ClipboardEventHandler,
-	type FocusEvent,
-	type KeyboardEvent,
-	type KeyboardEventHandler,
-	type MouseEvent,
-	type RefObject,
-	type UIEvent,
-	useCallback,
+import type {
+	ChangeEvent,
+	ClipboardEvent,
+	ClipboardEventHandler,
+	FocusEvent,
+	KeyboardEvent,
+	KeyboardEventHandler,
+	MouseEvent,
+	RefObject,
+	UIEvent,
 } from 'react'
+import { useCallback } from 'react'
 import { isComposing } from '../../utilities/is-composing'
 import { enterKeepsSelection, selectSoleOption } from './combobox-utilities'
 

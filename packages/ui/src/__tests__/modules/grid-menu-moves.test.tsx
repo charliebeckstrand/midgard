@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { GridColumnManager } from '../../modules/grid/grid-column-manager'
 import { columnMenuItems } from '../../modules/grid/grid-context-menu-utilities'
 import { GridGroupManager } from '../../modules/grid/grid-group-manager'

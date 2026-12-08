@@ -1,5 +1,6 @@
 import counties from 'us-atlas/counties-albers-10m.json'
-import { type CountyNames, foldName } from './civic-race'
+import type { CountyNames } from './civic-race'
+import { foldName } from './civic-race'
 
 /** One county of the atlas topology: its FIPS code and its name. */
 type AtlasCounty = { id?: string; properties?: { name?: string } }

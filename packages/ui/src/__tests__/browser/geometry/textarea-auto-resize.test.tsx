@@ -1,4 +1,5 @@
-import { type ComponentProps, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Textarea } from '../../../components/textarea'
 import { getSlot, renderUI, setupUser } from '../../helpers'

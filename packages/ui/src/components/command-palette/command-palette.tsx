@@ -1,12 +1,10 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useMemo } from 'react'
-import {
-	defaultKeybindingsHandlerIgnore,
-	type KeybindingFilter,
-	type KeybindingsMap,
-} from 'tinykeys'
+import type { ComponentProps, ReactNode } from 'react'
+import { useMemo } from 'react'
+import type { KeybindingFilter, KeybindingsMap } from 'tinykeys'
+import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
@@ -22,14 +20,8 @@ import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { adaptive } from '../../utilities/responsive'
 import { ButtonCloseX } from '../button/button-close-x'
-import {
-	Dialog,
-	DialogBody,
-	DialogFooter,
-	DialogPanel,
-	type DialogPanelProps,
-	type DialogProps,
-} from '../dialog'
+import type { DialogPanelProps, DialogProps } from '../dialog'
+import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
 import type { CommandPaletteClose } from './command-palette-close'

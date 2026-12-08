@@ -1,15 +1,8 @@
 'use client'
 
 import { resize } from 'motion'
-import {
-	type RefCallback,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { RefCallback, RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from './use-stable-event'
 

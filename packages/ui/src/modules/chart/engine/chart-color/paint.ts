@@ -19,7 +19,8 @@
  */
 
 import { cn } from '../../../../core/cn'
-import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
+import type { ChartColorSlot } from '../../../../recipes/kata/chart'
+import { k } from '../../../../recipes/kata/chart'
 import { readableInk } from '../../../../utilities/contrast'
 
 /** The mark classes for one palette slot: `stroke` / `fill` / `text` / `label` / `ink`. @internal */

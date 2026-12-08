@@ -11,7 +11,8 @@
  * that changed since keeps its value.
  */
 
-import { type GridKeyPress, shortcutLetter } from './utilities'
+import type { GridKeyPress } from './utilities'
+import { shortcutLetter } from './utilities'
 
 /** One saved cell: its address, and its value before and after the save. @internal */
 export type GridHistoryCell = {

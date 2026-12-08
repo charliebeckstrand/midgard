@@ -1,5 +1,6 @@
 import type { Page } from 'playwright'
-import { describe, inject, it, type TestContext } from 'vitest'
+import type { TestContext } from 'vitest'
+import { describe, inject, it } from 'vitest'
 import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 

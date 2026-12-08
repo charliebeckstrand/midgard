@@ -1,11 +1,14 @@
 'use client'
 
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/timeline'
-import { TimelineContext, type TimelineVariant, useTimeline } from './context'
-import { TimelineMarker, type TimelineMarkerConfig } from './timeline-marker'
+import type { TimelineVariant } from './context'
+import { TimelineContext, useTimeline } from './context'
+import type { TimelineMarkerConfig } from './timeline-marker'
+import { TimelineMarker } from './timeline-marker'
 
 /**
  * Props for {@link TimelineItem}. The marker keys ({@link TimelineMarkerConfig})

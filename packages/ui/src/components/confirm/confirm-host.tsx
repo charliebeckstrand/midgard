@@ -1,10 +1,12 @@
 'use client'
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useIdlePreload } from '../../hooks/use-idle-preload'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
-import { ConfirmContext, type ConfirmFunction, type ConfirmOptions } from './context'
+import type { ConfirmFunction, ConfirmOptions } from './context'
+import { ConfirmContext } from './context'
 
 /**
  * The module of the dialog. The host loads it in idle time after the

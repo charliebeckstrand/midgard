@@ -1,6 +1,7 @@
 'use client'
 
-import { Button, type ButtonProps } from '../../components/button'
+import type { ButtonProps } from '../../components/button'
+import { Button } from '../../components/button'
 import { useFormStatus } from '../../primitives/form/context'
 
 /** Props for {@link FormSubmit}: the props of a `Button`, with no `href` and no `type`. */

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Heading } from 'ui/heading'
-import { defineMessages, IntlMessage } from 'ui/primitives/intl'
+import { IntlMessage, defineMessages } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'

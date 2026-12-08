@@ -11,9 +11,9 @@ vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
 	getDocument: (...args: unknown[]) => getDocumentMock(...args),
 }))
 
+import type { PdfLoadReport } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import {
 	ensureDocumentLoad,
-	type PdfLoadReport,
 	resetDocumentCache,
 	subscribeDocument,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'

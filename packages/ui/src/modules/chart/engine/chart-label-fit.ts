@@ -23,7 +23,8 @@ import {
 	GUTTER_SHARE,
 	LEGIBLE_CHARS,
 } from './chart-constants'
-import { type ChartTextCut, ELLIPSIS, graphemeEnds } from './chart-text-width'
+import type { ChartTextCut } from './chart-text-width'
+import { ELLIPSIS, graphemeEnds } from './chart-text-width'
 
 /**
  * The kind of the labels of an axis. `'ordered'` labels (numbers, dates,

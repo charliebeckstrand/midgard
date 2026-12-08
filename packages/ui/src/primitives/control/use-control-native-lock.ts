@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect } from 'react'
 
 /** A native field: an `<input>` that writes a value, a `<select>`, or a `<textarea>`. */
 type NativeField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement

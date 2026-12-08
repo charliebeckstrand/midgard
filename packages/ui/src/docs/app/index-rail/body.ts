@@ -1,4 +1,5 @@
-import { type RailEntry, toKey } from './model.ts'
+import type { RailEntry } from './model.ts'
+import { toKey } from './model.ts'
 
 // The link between the index rail and the body of the sidebar: the element
 // that a jump brings to the top.

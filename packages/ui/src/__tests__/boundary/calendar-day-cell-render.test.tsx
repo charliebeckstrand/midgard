@@ -1,6 +1,7 @@
 import { createRef, memo } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Calendar, type CalendarHandle, CalendarRange } from '../../components/calendar'
+import type { CalendarHandle } from '../../components/calendar'
+import { Calendar, CalendarRange } from '../../components/calendar'
 import { CalendarDayCell } from '../../components/calendar/calendar-day-cell'
 import { sameDay } from '../../components/calendar/calendar-utilities'
 import { DatePicker } from '../../components/date-picker'

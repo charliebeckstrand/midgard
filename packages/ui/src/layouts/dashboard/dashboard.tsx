@@ -17,8 +17,10 @@ import { Box } from '../../structure/box'
 import { Flex } from '../../structure/flex'
 import { Stack } from '../../structure/stack'
 import { hasContent } from '../../utilities/children'
-import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
-import { mapResponsive, type Responsive, withInitial } from '../../utilities/responsive'
+import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
+import { OFFCANVAS_LAYOUT } from '../../utilities/offcanvas-layout'
+import type { Responsive } from '../../utilities/responsive'
+import { mapResponsive, withInitial } from '../../utilities/responsive'
 
 /** The filters and the content stack in the drawer layout, and sit side by side inline. */
 const toDirection = (layout: OffcanvasLayout) => (layout === 'inline' ? 'row' : 'col')

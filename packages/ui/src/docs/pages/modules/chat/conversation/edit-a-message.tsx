@@ -3,10 +3,9 @@ import { useRef, useState } from 'react'
 import { useConfirm } from 'ui/confirm'
 import type { ContextMenuOptions } from 'ui/context-menu'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import type { ChatCitation, ChatMessageData } from 'ui/modules/chat'
 import {
-	type ChatCitation,
 	ChatCitationProvider,
-	type ChatMessageData,
 	ChatPrompt,
 	ChatTranscript,
 	useChatDraft,

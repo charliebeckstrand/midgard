@@ -11,10 +11,11 @@
  */
 
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { prepareGrids, viewportMarkers } from './grid-harness'
 import { painted } from './grids'
-import { benches, WINDOW } from './harness'
+import { WINDOW, benches } from './harness'
 
 /** Carriers the fixture assigns, cycled so no iteration repeats the last term. */
 const TERMS = ['Globex', 'Initech', 'Umbrella'] as const

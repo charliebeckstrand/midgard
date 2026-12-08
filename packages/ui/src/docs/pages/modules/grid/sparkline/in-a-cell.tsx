@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Grid, type GridColumn, type GridSortState } from 'ui/modules/grid'
-import { type IntlShape, useIntl } from 'ui/primitives/intl'
+import type { GridColumn, GridSortState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { IntlShape } from 'ui/primitives/intl'
+import { useIntl } from 'ui/primitives/intl'
 import { Sparkline } from 'ui/sparkline'
 
 type NumberFormat = Parameters<IntlShape['formatNumber']>[1]

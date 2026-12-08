@@ -1,11 +1,13 @@
 'use client'
 
-import { type Dispatch, type SetStateAction, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+import { useState } from 'react'
 import { useControllable, useControllableBinding } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { toggleItem } from '../../utilities/toggle-item'
 import { EMPTY_SET } from './engine/grid-constants'
-import { ALL_GROUPS_CLOSED, ALL_GROUPS_OPEN, type GroupExpansion } from './engine/grid-group/tree'
+import type { GroupExpansion } from './engine/grid-group/tree'
+import { ALL_GROUPS_CLOSED, ALL_GROUPS_OPEN } from './engine/grid-group/tree'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 
 /** Resolved row-grouping state for {@link useGridTable} and the grouped body. @internal */

@@ -9,10 +9,11 @@
  */
 
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { prepareGrids } from './grid-harness'
 import { painted } from './grids'
-import { benches, frame, WINDOW } from './harness'
+import { WINDOW, benches, frame } from './harness'
 
 /** Mounts the grid on dataset `a` and closes it over an a/b swap. */
 function refresh(a: Shipment[], b: Shipment[]) {

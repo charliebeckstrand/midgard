@@ -13,7 +13,8 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { localeFile } from '../../src/docs/app/language.ts'
-import { markRoot, type RootMarks, rootMarks } from '../../src/server/root-marks.ts'
+import type { RootMarks } from '../../src/server/root-marks.ts'
+import { markRoot, rootMarks } from '../../src/server/root-marks.ts'
 import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
 
 const brotli = promisify(brotliCompress)

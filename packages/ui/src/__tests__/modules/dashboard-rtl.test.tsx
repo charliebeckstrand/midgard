@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { inlineSign } from '../../modules/dashboard/engine/dashboard-layout'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 import {

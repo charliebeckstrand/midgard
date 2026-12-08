@@ -4,15 +4,8 @@ import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import {
-	countPlaced,
-	DIFFICULTY_LABELS,
-	type Difficulty,
-	type Game,
-	getStatus,
-	type Outcome,
-	SLOTS,
-} from '../../utilities/game'
+import type { Difficulty, Game, Outcome } from '../../utilities/game'
+import { DIFFICULTY_LABELS, SLOTS, countPlaced, getStatus } from '../../utilities/game'
 import { SETTINGS } from '../../utilities/settings'
 import { GameBoardShare } from './game-board-share'
 

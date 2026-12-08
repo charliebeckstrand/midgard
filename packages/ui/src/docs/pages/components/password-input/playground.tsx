@@ -1,4 +1,5 @@
-import { PasswordInput, type PasswordInputProps } from 'ui/password-input'
+import type { PasswordInputProps } from 'ui/password-input'
+import { PasswordInput } from 'ui/password-input'
 
 export default function PasswordInputPlayground(props: PasswordInputProps) {
 	return (

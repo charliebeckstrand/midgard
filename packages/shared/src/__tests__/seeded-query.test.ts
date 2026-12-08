@@ -1,6 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import { type Seed, seededQuery } from '../queries'
+import type { Seed } from '../queries'
+import { seededQuery } from '../queries'
 
 const key = ['list'] as const
 

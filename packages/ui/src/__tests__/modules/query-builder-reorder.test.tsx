@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { createGroup, QueryBuilder, type QueryField, type QueryGroup } from '../../modules/query'
+import type { QueryField, QueryGroup } from '../../modules/query'
+import { QueryBuilder, createGroup } from '../../modules/query'
 import { ControlScope } from '../../primitives/control/context'
 import { allBySlot, expectAnnouncement, renderUI, screen, setupUser } from '../helpers'
 

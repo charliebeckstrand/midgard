@@ -1,9 +1,11 @@
 'use client'
 
 import { cn } from '../../core/cn'
-import { type LinkProps as PrimitiveLinkProps, useLink } from '../../primitives/link/context'
+import type { LinkProps as PrimitiveLinkProps } from '../../primitives/link/context'
+import { useLink } from '../../primitives/link/context'
 import { resolveLinkRel } from '../../primitives/link/link-rel'
-import { k, type LinkVariants } from '../../recipes/kata/link'
+import type { LinkVariants } from '../../recipes/kata/link'
+import { k } from '../../recipes/kata/link'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 

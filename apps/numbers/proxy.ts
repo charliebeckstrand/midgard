@@ -1,6 +1,7 @@
 import { forwardClientIp } from 'auth/proxy'
-import { type NextRequest, NextResponse } from 'next/server'
-import { createSeed, runPath, VS_SEGMENT } from '@/utilities/seed'
+import type { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
+import { VS_SEGMENT, createSeed, runPath } from '@/utilities/seed'
 
 /**
  * Starts a new run, and sends the address of the browser to the gateway.

@@ -1,7 +1,8 @@
 'use client'
 
 import type { HTMLMotionProps } from 'motion/react'
-import { type ReactNode, useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { MotionRoot } from '../motion'
 import { useMotionHeightHost } from '../motion/context'
 import { MountHold } from './mount-hold'

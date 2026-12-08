@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useId, useLayoutEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -11,7 +12,7 @@ import { hasContent } from '../../utilities/children'
 import { MenuGlassContext, useMenuActions, useMenuState } from './context'
 import { MenuSheet } from './menu-sheet'
 import { MenuViewport } from './menu-viewport'
-import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
+import { MENUITEM_SELECTOR, firstMenuRow } from './use-menu-root'
 
 /** The slots of a menu panel. */
 const panel = k()

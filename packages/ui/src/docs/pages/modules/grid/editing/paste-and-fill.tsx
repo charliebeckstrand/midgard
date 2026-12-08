@@ -3,7 +3,7 @@ import { Kbd } from 'ui/kbd'
 import { Grid } from 'ui/modules/grid'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { ShortcutHint } from '../../../../kit/shortcut-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, personColumns } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 export default function PasteAndFill() {
 	const [people, setPeople] = useState(initialPeople)

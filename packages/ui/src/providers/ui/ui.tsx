@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, use, useEffect, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { use, useEffect, useMemo } from 'react'
 import { ConfirmHost } from '../../components/confirm/confirm-host'
 import type { ToastProps, ToastProviderProps } from '../../components/toast'
 import { ToastHost } from '../../components/toast/toast-host'
@@ -15,18 +16,11 @@ import { useCurrentPathStore } from '../../primitives/current/use-current-path-s
 import { useFocusHue } from '../../primitives/focus/use-focus-hue'
 import { GlyphIconsContext } from '../../primitives/glyph/context'
 import type { GlyphIcons } from '../../primitives/glyph/types'
-import {
-	type LinkComponent,
-	LinkContext,
-	type LinkContextValue,
-	useLink,
-} from '../../primitives/link/context'
+import type { LinkComponent, LinkContextValue } from '../../primitives/link/context'
+import { LinkContext, useLink } from '../../primitives/link/context'
 import { prefetchMotionFeatures } from '../../primitives/motion/motion-features'
-import {
-	type PortalContainer,
-	PortalContext,
-	usePortalContext,
-} from '../../primitives/portal/context'
+import type { PortalContainer } from '../../primitives/portal/context'
+import { PortalContext, usePortalContext } from '../../primitives/portal/context'
 import { createFixedStore } from '../../utilities/emitter'
 
 /** Props for {@link UIProvider}: the optional framework `link` component, default `portalContainer`, current `pathname`, `toast` setup, and replacement `icons`, plus `children`. */

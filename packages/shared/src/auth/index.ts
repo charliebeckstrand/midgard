@@ -11,16 +11,16 @@ export {
 	resetPasswordMetadata,
 	verifyEmailMetadata,
 } from './auth-metadata'
-export { bifrost, RequestError, unwrap } from './bifrost'
+export { RequestError, bifrost, unwrap } from './bifrost'
 export { ForgotPasswordPage } from './forgot-password-page'
 export { LoginPage } from './login-page'
 export { RegisterPage } from './register-page'
 export { ResetPasswordPage } from './reset-password-page'
 export { SecondStepDialog } from './second-step-dialog'
 export {
-	ensureSecondStep,
 	type SecondFactorMethod,
 	type SecondFactors,
+	ensureSecondStep,
 	secondFactorMethods,
 } from './second-step-request'
 export { SignOutMenuItem, VerifyEmailMenuItem } from './user-menu-items'

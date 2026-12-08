@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { type A11yRelation, useA11yScope } from './use-a11y-scope'
+import type { A11yRelation } from './use-a11y-scope'
+import { useA11yScope } from './use-a11y-scope'
 
 const CONTROL_SLOTS = {
 	label: 'labelledby',

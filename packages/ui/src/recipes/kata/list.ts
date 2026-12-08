@@ -6,7 +6,8 @@
  * `description` are the parts of a row. `skeleton` is the form of the `ListSkeleton` rows, and
  * `instant` is the move of a row under reduced motion.
  */
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, kokkaku, narabi, omote, sen, ugoki } from '../kiso'
 
 const { cursor, disabled, grab, tint } = hannou

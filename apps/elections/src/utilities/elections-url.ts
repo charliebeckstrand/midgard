@@ -1,5 +1,7 @@
-import { type Contest, type Election, electionPath, findContest } from '../elections/registry'
-import { stateOfKey, stateSlug, type UsState } from '../elections/us-states'
+import type { Contest, Election } from '../elections/registry'
+import { electionPath, findContest } from '../elections/registry'
+import type { UsState } from '../elections/us-states'
+import { stateOfKey, stateSlug } from '../elections/us-states'
 
 /** The view of a race: its overview, or its counties on a map. */
 export type RaceView = 'overview' | 'counties'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, useId } from 'react'
+import type { ComponentProps } from 'react'
+import { useId } from 'react'
 import { cn } from '../../core/cn'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
@@ -8,21 +9,13 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { MotionRoot } from '../../primitives/motion'
 import * as m from '../../primitives/motion/motion-elements'
-import {
-	k,
-	type ProgressBarFillVariants,
-	type ProgressTrackVariants,
-} from '../../recipes/kata/progress'
+import type { ProgressBarFillVariants, ProgressTrackVariants } from '../../recipes/kata/progress'
+import { k } from '../../recipes/kata/progress'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { pct } from '../../utilities/pct'
-import {
-	type ProgressStepConfig,
-	resolveSteps,
-	stepLevel,
-	stepShare,
-	stepTransition,
-} from './progress-steps'
+import type { ProgressStepConfig } from './progress-steps'
+import { resolveSteps, stepLevel, stepShare, stepTransition } from './progress-steps'
 import { useProgressStepStart } from './use-progress-step-start'
 
 /** The palette color of a fill or a segment. */

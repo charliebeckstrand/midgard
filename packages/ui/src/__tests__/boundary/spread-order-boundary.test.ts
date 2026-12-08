@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type {
+	Expression,
+	Node,
+	ObjectBindingPattern,
+	ParameterDeclaration,
+	SourceFile,
+	TypeNode,
+} from 'typescript/unstable/ast'
 import {
-	type Expression,
 	isAsExpression,
 	isIdentifier,
 	isJsxOpeningElement,
@@ -15,14 +22,10 @@ import {
 	isTypeAliasDeclaration,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-	type Node,
-	type ObjectBindingPattern,
-	type ParameterDeclaration,
-	type SourceFile,
-	type TypeNode,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { isFunctionLike } from '../helpers/ts-ast'
 import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'

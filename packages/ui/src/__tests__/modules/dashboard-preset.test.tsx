@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import type {
+	DashboardPreset,
+	DashboardSelection,
+	DashboardSpec,
+	DashboardWidget,
+} from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardPreset,
-	type DashboardSelection,
-	type DashboardSpec,
 	DashboardTiles,
-	type DashboardWidget,
 	DashboardWidgetProvider,
 	startFromPreset,
 	useDashboardScope,

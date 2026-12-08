@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import { moveCursor, stepNearest } from '../../modules/map/engine/map-keyboard/cursor'
-import { type MapStop, mapStops } from '../../modules/map/engine/map-keyboard/stops'
+import type { MapStop } from '../../modules/map/engine/map-keyboard/stops'
+import { mapStops } from '../../modules/map/engine/map-keyboard/stops'
 import type { LngLat } from '../../modules/map/engine/types'
 
 /** A region stop at a frame position, the shape the plat assembles. */

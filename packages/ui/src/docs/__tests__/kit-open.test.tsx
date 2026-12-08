@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentType, ReactNode } from 'react'
-import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation } from 'react-router'
+import { MemoryRouter, RouterProvider, createMemoryRouter, useLocation } from 'react-router'
 import { describe, expect, onTestFinished, vi } from 'vitest'
 import { deferred } from '../../__tests__/helpers/deferred.ts'
 import { FailBoundary } from '../../__tests__/helpers/fail-boundary.tsx'

@@ -1,13 +1,10 @@
 'use client'
 
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { createValueStore, type ValueStore } from '../../utilities/emitter'
-import {
-	buildSearchIndexReader,
-	packNodeSearch,
-	readEntriesSearch,
-	type SearchIndex,
-} from './json-tree-utilities'
+import type { ValueStore } from '../../utilities/emitter'
+import { createValueStore } from '../../utilities/emitter'
+import type { SearchIndex } from './json-tree-utilities'
+import { buildSearchIndexReader, packNodeSearch, readEntriesSearch } from './json-tree-utilities'
 import type { JsonValue } from './types'
 
 /** The search term and the filter flag of a {@link JsonTree}. @internal */

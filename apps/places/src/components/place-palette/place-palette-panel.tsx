@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, useId, useRef } from 'react'
+import type { PointerEvent } from 'react'
+import { useId, useRef } from 'react'
 import {
 	CommandPalette,
 	CommandPaletteDescription,
@@ -13,11 +14,8 @@ import {
 } from 'ui/command-palette'
 import type { ContextMenuEntry } from 'ui/context-menu'
 import { useTimeout } from 'ui/hooks'
-import {
-	matchCommands,
-	type PaletteCommand,
-	type PaletteSource,
-} from '../../utilities/places-palette'
+import type { PaletteCommand, PaletteSource } from '../../utilities/places-palette'
+import { matchCommands } from '../../utilities/places-palette'
 import { PlaceMenu } from '../place-menu'
 
 /**

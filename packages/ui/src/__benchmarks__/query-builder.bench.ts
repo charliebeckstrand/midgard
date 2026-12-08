@@ -4,7 +4,7 @@ import { createRule } from '../modules/query/engine/query-node'
 import { addChild, mapNode, removeChild } from '../modules/query/engine/query-tree'
 import type { QueryGroup } from '../modules/query/engine/types'
 import { compareBenches } from './compare'
-import { collectRuleIds, QUERY_FIELDS, QUERY_TREES } from './fixtures'
+import { QUERY_FIELDS, QUERY_TREES, collectRuleIds } from './fixtures'
 
 // The three trees `query-evaluate.bench.ts` reads against, declared once in
 // `fixtures.ts` so the two benches cannot drift apart on size.

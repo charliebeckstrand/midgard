@@ -2,13 +2,8 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
-import {
-	FACTORS,
-	type Finding,
-	findingsIn,
-	TEST_TIMEOUT,
-	WALL_CLOCK,
-} from '../helpers/browser-waits'
+import type { Finding } from '../helpers/browser-waits'
+import { FACTORS, TEST_TIMEOUT, WALL_CLOCK, findingsIn } from '../helpers/browser-waits'
 import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // Browser wait boundary. The browser suite waits for a signal with a deadline,

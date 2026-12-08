@@ -1,11 +1,11 @@
 import { Field, Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
-import { PdfViewer, type PdfViewerPage } from '../../../components/pdf-viewer'
+import type { PdfViewerPage } from '../../../components/pdf-viewer'
+import { PdfViewer } from '../../../components/pdf-viewer'
+import type { ChatCitation, ChatMessageData } from '../../../modules/chat'
 import {
-	type ChatCitation,
 	ChatCitationProvider,
 	ChatMessage,
-	type ChatMessageData,
 	ChatPrompt,
 	ChatTranscript,
 	ChatTranscriptSkeleton,

@@ -1,5 +1,6 @@
 import { createValueStore } from '../../../utilities/emitter'
-import { type ChartHoverState, type ChartHoverStore, samePoint } from './context'
+import type { ChartHoverState, ChartHoverStore } from './context'
+import { samePoint } from './context'
 
 /**
  * A new {@link ChartHoverStore}, at rest.

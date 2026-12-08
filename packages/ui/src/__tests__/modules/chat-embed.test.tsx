@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-	ChatEmbedProvider,
-	type ChatEmbedRenderer,
-	ChatMessage,
-	ChatTranscript,
-} from '../../modules/chat'
+import type { ChatEmbedRenderer } from '../../modules/chat'
+import { ChatEmbedProvider, ChatMessage, ChatTranscript } from '../../modules/chat'
 import type { ChatEmbedPart, ChatPart } from '../../modules/chat/engine/chat-content/types'
 import { allBySlot, bySlot, getSlot, renderUI, screen } from '../helpers'
 

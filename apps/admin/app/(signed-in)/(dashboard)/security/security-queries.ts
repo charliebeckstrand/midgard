@@ -1,15 +1,10 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { type Seed, seededQuery } from 'shared/queries'
-import {
-	type Ban,
-	fetchBans,
-	fetchThreats,
-	removeBan,
-	resolveThreat,
-	type Threat,
-} from './security-api'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
+import type { Ban, Threat } from './security-api'
+import { fetchBans, fetchThreats, removeBan, resolveThreat } from './security-api'
 
 // Each mutation sets `inlineError`, because the page shows its error in place.
 

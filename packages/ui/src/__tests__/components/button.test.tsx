@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import { createRef } from 'react'
-import { describe, expect, it, type Mock, vi } from 'vitest'
+import type { Mock } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Button, ButtonSkeleton } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { Input } from '../../components/input'

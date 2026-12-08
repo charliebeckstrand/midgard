@@ -5,15 +5,10 @@ import { isActivationKey } from '../../../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
 import type { GridColumn } from '../../types'
 import { isNewRowAddColumn } from '../grid-new-row-column'
-import { type GridClickHandlers, keyboardActivation } from './bridges'
-import {
-	cellContext,
-	fromInteractiveContent,
-	type GridCellClick,
-	type GridCellRovingActivate,
-	type GridRowClick,
-	resolveCellContext,
-} from './cell'
+import type { GridClickHandlers } from './bridges'
+import { keyboardActivation } from './bridges'
+import type { GridCellClick, GridCellRovingActivate, GridRowClick } from './cell'
+import { cellContext, fromInteractiveContent, resolveCellContext } from './cell'
 
 /**
  * Runs `activate` when Enter or Space lands on the element itself, and

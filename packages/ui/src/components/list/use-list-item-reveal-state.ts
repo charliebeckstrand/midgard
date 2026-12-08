@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ListItemRevealValue, ListRevealLine } from './context'
 
 /** The content of each line of a row that truncates. A line that fits is absent. @internal */

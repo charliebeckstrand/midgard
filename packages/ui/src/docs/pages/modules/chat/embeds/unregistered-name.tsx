@@ -1,4 +1,5 @@
-import { ChatEmbedProvider, type ChatMessageData, ChatTranscript } from 'ui/modules/chat'
+import type { ChatMessageData } from 'ui/modules/chat'
+import { ChatEmbedProvider, ChatTranscript } from 'ui/modules/chat'
 import { renderers } from './renderers.tsx'
 
 const messages: ChatMessageData[] = [

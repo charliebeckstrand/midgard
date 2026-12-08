@@ -1,10 +1,13 @@
-import { Children, type ComponentProps, type ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Children } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/table'
+import type { scale } from '../../recipes/kata/table'
+import { k } from '../../recipes/kata/table'
 import type { BoxOutline } from '../../structure/box/variants'
 import { isElementOfType } from '../../utilities/children'
-import { TableCaption, type TableCaptionProps } from './table-caption'
+import type { TableCaptionProps } from './table-caption'
+import { TableCaption } from './table-caption'
 import { TableScroll } from './table-scroll'
 
 /** Visual modifiers for {@link Table}: the `size` step, full-`bleed`, `outline` borders, zebra `striped` rows, and a `hover` row wash. */

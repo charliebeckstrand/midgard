@@ -1,6 +1,7 @@
 'use client'
 
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Children, cloneElement, isValidElement } from 'react'
 import { cn } from '../../core/cn'
 import { foldText } from '../../core/fold-text'
 import { k } from '../../recipes/kata/grid'

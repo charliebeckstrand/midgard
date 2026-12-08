@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { loadGridReorderKit } from '../../modules/grid/grid-region'
 import { ControlScope } from '../../primitives/control/context'
 import { act, renderUI, screen } from '../helpers'

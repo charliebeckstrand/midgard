@@ -1,13 +1,22 @@
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, sep } from 'node:path'
+import type {
+	BindingName,
+	DoStatement,
+	Expression,
+	ForInStatement,
+	ForOfStatement,
+	ForStatement,
+	FunctionDeclaration,
+	Node,
+	SourceFile,
+	Statement,
+	VariableStatement,
+	WhileStatement,
+} from 'typescript/unstable/ast'
 import {
-	type BindingName,
-	type DoStatement,
-	type Expression,
-	type ForInStatement,
-	type ForOfStatement,
-	type ForStatement,
-	type FunctionDeclaration,
+	NodeFlags,
+	SyntaxKind,
 	isArrowFunction,
 	isAsExpression,
 	isAwaitExpression,
@@ -46,16 +55,10 @@ import {
 	isVariableDeclarationList,
 	isVariableStatement,
 	isWhileStatement,
-	type Node,
-	NodeFlags,
-	type SourceFile,
-	type Statement,
-	SyntaxKind,
-	type VariableStatement,
-	type WhileStatement,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { isFunctionLike } from '../helpers/ts-ast'
 import {

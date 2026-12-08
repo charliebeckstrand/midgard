@@ -9,26 +9,15 @@
  * region paths, because the pass re-runs per fit.
  */
 
-import {
-	type GeoGeometryObjects,
-	type GeoPath,
-	type GeoProjection,
-	type GeoStreamWrapper,
-	geoGraticule,
-	geoPath,
-	geoTransform,
-} from 'd3-geo'
+import type { GeoGeometryObjects, GeoPath, GeoProjection, GeoStreamWrapper } from 'd3-geo'
+import { geoGraticule, geoPath, geoTransform } from 'd3-geo'
 import {
 	GRATICULE_MIN_STEP_DEGREES,
 	GRATICULE_STEP_DEGREES,
 	REGION_PATH_DIGITS,
 } from '../map-constants'
-import {
-	invertTransform,
-	MAP_FIT_TRANSFORM,
-	type MapTransform,
-	type MapViewFrame,
-} from '../map-zoom/transform'
+import type { MapTransform, MapViewFrame } from '../map-zoom/transform'
+import { MAP_FIT_TRANSFORM, invertTransform } from '../map-zoom/transform'
 import type { LngLat, MapPoint2D } from '../types'
 import { projectPoint, unprojectPoint } from './mark'
 

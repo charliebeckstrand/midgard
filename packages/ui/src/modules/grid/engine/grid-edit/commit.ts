@@ -15,15 +15,13 @@ import { coercePaste } from '../grid-range/paste'
 import { unguardField } from '../grid-range/tsv'
 import { rowName } from '../grid-row/cell'
 import type { GridHistoryCell, GridHistoryStep } from './history'
+import type { GridActiveEdit, GridDraft, GridDraftStore } from './utilities'
 import {
+	NEW_ROW_KEY,
 	fieldValue,
 	findColumn,
-	type GridActiveEdit,
-	type GridDraft,
-	type GridDraftStore,
 	isCellEditing,
 	isColumnEditable,
-	NEW_ROW_KEY,
 	newDraft,
 } from './utilities'
 

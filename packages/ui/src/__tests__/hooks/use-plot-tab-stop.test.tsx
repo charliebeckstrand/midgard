@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type PlotTabStopProps, usePlotTabStop } from '../../hooks/use-plot-tab-stop'
+import type { PlotTabStopProps } from '../../hooks/use-plot-tab-stop'
+import { usePlotTabStop } from '../../hooks/use-plot-tab-stop'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 /** A region with a live cursor, so Escape leaves it. */

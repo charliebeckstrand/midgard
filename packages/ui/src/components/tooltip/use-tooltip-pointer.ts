@@ -1,7 +1,9 @@
 'use client'
 
-import { type ClientRectObject, type Placement, useInteractions } from '@floating-ui/react'
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { ClientRectObject, Placement } from '@floating-ui/react'
+import { useInteractions } from '@floating-ui/react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLayer } from '../../hooks/use-layer'
 import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import type { TooltipContextValue } from './context'

@@ -1,18 +1,15 @@
 'use client'
 
-import { type ComponentProps, useId, useMemo, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { CurrentRoot } from '../../primitives/current/current-root'
-import { k, type scale } from '../../recipes/kata/tabs'
+import type { scale } from '../../recipes/kata/tabs'
+import { k } from '../../recipes/kata/tabs'
 import { Box } from '../../structure/box'
-import {
-	TabsActivationContext,
-	TabsContext,
-	type TabsOrientation,
-	type TabsVariant,
-	useTabsActivation,
-} from './context'
+import type { TabsOrientation, TabsVariant } from './context'
+import { TabsActivationContext, TabsContext, useTabsActivation } from './context'
 import { createTabsPanels } from './use-tabs-panels'
 
 /** Props for {@link Tabs}: selection state, the `variant`/`orientation` context broadcast to its list and panels, and the `size` scope, plus native `<div>` attributes (less `defaultValue`). */

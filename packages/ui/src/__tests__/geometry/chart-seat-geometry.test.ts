@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { discsPath } from '../../modules/chart/engine/chart-coords'
 import { CALLOUT_LINE } from '../../modules/chart/engine/chart-geometry/pie'
+import type { Seat } from '../../modules/chart/engine/chart-geometry/seat'
 import {
+	SEAT_INNER_RATIO,
 	majorityLabel,
 	majorityMark,
 	nearestSeat,
-	SEAT_INNER_RATIO,
-	type Seat,
 	seatExtent,
 	seatFit,
 	seatGroups,

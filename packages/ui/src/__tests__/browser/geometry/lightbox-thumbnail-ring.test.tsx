@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { getSlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
-import { fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
+import { Gallery, fieldPhotos, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 
 /** Opens the viewer of the first photo, with its row of thumbnails. */
 async function open() {

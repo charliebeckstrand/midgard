@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useCallback, useLayoutEffect, useMemo } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'

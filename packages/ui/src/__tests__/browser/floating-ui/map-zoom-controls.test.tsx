@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { MapPlat, type MapZoomControlsPlacement } from '../../../modules/map'
+import type { MapZoomControlsPlacement } from '../../../modules/map'
+import { MapPlat } from '../../../modules/map'
 import { bySlot, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
 

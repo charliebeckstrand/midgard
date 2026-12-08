@@ -20,12 +20,8 @@ import {
 import { Button, ButtonSkeleton } from '../../../components/button'
 import { Calendar, CalendarSkeleton } from '../../../components/calendar'
 import { Checkbox, CheckboxSkeleton } from '../../../components/checkbox'
-import {
-	ColorPanel,
-	type ColorPanelProps,
-	ColorPanelSkeleton,
-	ColorPicker,
-} from '../../../components/color'
+import type { ColorPanelProps } from '../../../components/color'
+import { ColorPanel, ColorPanelSkeleton, ColorPicker } from '../../../components/color'
 import { DEFAULT_SWATCHES } from '../../../components/color/color-constants'
 import { ControlSkeleton } from '../../../components/control'
 import { DatePicker } from '../../../components/date-picker'
@@ -92,9 +88,11 @@ import {
 	TimelineTitle,
 } from '../../../components/timeline'
 import { Tree, TreeItem, TreeSkeleton } from '../../../components/tree'
-import { type DensityStep, densitySteps } from '../../../core/density'
+import type { DensityStep } from '../../../core/density'
+import { densitySteps } from '../../../core/density'
 import { BarChart, ChartSkeleton, PieChart } from '../../../modules/chart'
-import { type ChatMessageData, ChatTranscript, ChatTranscriptSkeleton } from '../../../modules/chat'
+import type { ChatMessageData } from '../../../modules/chat'
+import { ChatTranscript, ChatTranscriptSkeleton } from '../../../modules/chat'
 import {
 	FormFilters,
 	FormFiltersBar,

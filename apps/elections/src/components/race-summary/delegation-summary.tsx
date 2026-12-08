@@ -5,7 +5,8 @@ import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
-import { barColor, type Delegation } from '../../utilities/race-math'
+import type { Delegation } from '../../utilities/race-math'
+import { barColor } from '../../utilities/race-math'
 
 /**
  * The seats of a state. It shows in the House card of the overview of a state,

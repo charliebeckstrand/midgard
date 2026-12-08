@@ -9,7 +9,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import type { Candidate } from '../../types'
-import { barColor, initials, percentText, SHARE_DIGITS } from '../../utilities/race-math'
+import { SHARE_DIGITS, barColor, initials, percentText } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
 import { IncumbentMark, ReportingRow, WinnerMark } from './reporting-row'
 

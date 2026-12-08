@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useIntl } from '../../primitives/intl/context'
 import type { GridSortState } from './context'
@@ -11,10 +12,12 @@ import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table
 import { resolveActionable } from './grid-data-resolvers'
 import type { GridDataProps } from './grid-data-types'
 import type { GridColumn } from './types'
-import { type GridIndexRefs, useGridIndexSync } from './use-grid-index'
+import type { GridIndexRefs } from './use-grid-index'
+import { useGridIndexSync } from './use-grid-index'
 import type { GridReconcile } from './use-grid-navigation'
 import { useGridRoving } from './use-grid-roving'
-import { type GridSelectionState, useGridSelectionActions } from './use-grid-selection'
+import type { GridSelectionState } from './use-grid-selection'
+import { useGridSelectionActions } from './use-grid-selection'
 
 /**
  * The view phase of {@link GridData}. It reads what the engine resolved. It

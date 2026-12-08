@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import { createFixedStore } from '../../utilities/emitter'
 import { fireEvent, renderUI, screen } from '../helpers'

@@ -4,7 +4,8 @@
 
 import { isRecord } from '../../../../utilities/is-record'
 import type { LngLat } from '../types'
-import { httpFailure, type MapRouteFailure, noRouteFailure, routeFailure } from './failure'
+import type { MapRouteFailure } from './failure'
+import { httpFailure, noRouteFailure, routeFailure } from './failure'
 
 /**
  * A routed leg: the street-following geometry to draw (a {@link MapRoute}

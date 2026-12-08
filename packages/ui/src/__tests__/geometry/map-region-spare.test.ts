@@ -10,10 +10,8 @@ import {
 	POINT_HIT_RADIUS,
 	POINT_RADIUS,
 } from '../../modules/map/engine/map-constants'
-import {
-	computeStaticMapGeometry,
-	type StaticMapGeometry,
-} from '../../modules/map/engine/map-geometry/cache'
+import type { StaticMapGeometry } from '../../modules/map/engine/map-geometry/cache'
+import { computeStaticMapGeometry } from '../../modules/map/engine/map-geometry/cache'
 import { projectPoint } from '../../modules/map/engine/map-geometry/mark'
 import { dotTarget } from '../../modules/map/engine/map-overlay/spare'
 import { measuredMapFit } from '../../modules/map/engine/map-projection/fit'

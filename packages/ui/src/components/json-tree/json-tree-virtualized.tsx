@@ -1,27 +1,18 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	Fragment,
-	type KeyboardEvent,
-	type KeyboardEventHandler,
-	type RefCallback,
-	type RefObject,
-	useCallback,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
+import type {
+	ComponentProps,
+	KeyboardEvent,
+	KeyboardEventHandler,
+	RefCallback,
+	RefObject,
 } from 'react'
+import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import {
-	focusVirtualIndexed,
-	useA11yRoving,
-	type VirtualItemSource,
-} from '../../hooks/a11y/use-a11y-roving'
+import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
+import { focusVirtualIndexed, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
@@ -35,13 +26,8 @@ import {
 	windowTabStop,
 } from './json-tree-keyboard'
 import { JsonTreeNodeRow } from './json-tree-node-row'
-import {
-	type FlatNode,
-	flattenTree,
-	isCollapsibleDepth,
-	type JsonTreeCollapsible,
-	type SearchIndex,
-} from './json-tree-utilities'
+import type { FlatNode, JsonTreeCollapsible, SearchIndex } from './json-tree-utilities'
+import { flattenTree, isCollapsibleDepth } from './json-tree-utilities'
 import type { JsonValue } from './types'
 import { useJsonTreeExpansion } from './use-json-tree-expansion'
 

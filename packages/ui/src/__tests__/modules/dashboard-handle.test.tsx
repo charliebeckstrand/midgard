@@ -1,12 +1,10 @@
 import { act } from '@testing-library/react'
-import { createRef, type ReactElement, type RefObject } from 'react'
-import { describe, expect, it, type Mock, vi } from 'vitest'
-import {
-	Dashboard,
-	type DashboardHandle,
-	type DashboardLayoutItem,
-	DashboardTile,
-} from '../../modules/dashboard'
+import type { ReactElement, RefObject } from 'react'
+import { createRef } from 'react'
+import type { Mock } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { DashboardHandle, DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { expectAnnouncement, fireEvent, renderUI, screen } from '../helpers'
 import { carryTile, settlePointerDrags, stubCanvasWidth } from '../helpers/dashboard-board'
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { type FormSchema, schemaResolver } from '../../modules/form/engine/form-schema-resolver'
+import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
+import { schemaResolver } from '../../modules/form/engine/form-schema-resolver'
 import { runFormRule, runValidators } from '../../modules/form/engine/form-validate'
 
 type Values = { name: string; age: number; passwordConfirm: string }

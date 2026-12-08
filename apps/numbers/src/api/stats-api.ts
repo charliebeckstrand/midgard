@@ -1,5 +1,6 @@
 import { unwrap } from 'shared/auth'
-import { type components, createMimirClient } from 'shared/mimir'
+import type { components } from 'shared/mimir'
+import { createMimirClient } from 'shared/mimir'
 
 /**
  * The calls of the browser to the stats of the reader. Mimir, in asgard, keeps

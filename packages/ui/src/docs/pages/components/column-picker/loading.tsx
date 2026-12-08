@@ -1,5 +1,6 @@
 import { ColumnPicker } from 'ui/column-picker'
-import { getKey, getLabel, levels, type Place } from './depots.ts'
+import type { Place } from './depots.ts'
+import { getKey, getLabel, levels } from './depots.ts'
 
 export default function Loading() {
 	return (

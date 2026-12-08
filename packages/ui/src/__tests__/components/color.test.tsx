@@ -1,6 +1,6 @@
 import { fc, test } from '@fast-check/vitest'
 import { act, within as inside, renderHook } from '@testing-library/react'
-import { createRef, Profiler, useState } from 'react'
+import { Profiler, createRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ColorPanel, ColorPicker } from '../../components/color'
@@ -21,7 +21,7 @@ import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Form, useFormActions } from '../../modules/form'
 import { GlassProvider } from '../../providers/glass'
-import { contrastRatio, WCAG_NON_TEXT } from '../../utilities/contrast'
+import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import {
 	allBySlot,
 	attach,

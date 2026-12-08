@@ -1,10 +1,13 @@
 import type { DatePickerRelativeValue } from 'ui/date-picker'
 import { flags } from '../flags'
 import { isCategory, isDay } from '../schemas/place'
-import { RECORD_KINDS, type RecordKind } from '../types'
+import type { RecordKind } from '../types'
+import { RECORD_KINDS } from '../types'
 import { atlasNames } from './places-atlas'
-import { fromDay, type PlaceFilterValue, toDay } from './places-filter'
-import { type PlaceView, UNITED_STATES } from './places-view'
+import type { PlaceFilterValue } from './places-filter'
+import { fromDay, toDay } from './places-filter'
+import type { PlaceView } from './places-view'
+import { UNITED_STATES } from './places-view'
 
 /**
  * The reader's place in the app, as the address bar carries it.

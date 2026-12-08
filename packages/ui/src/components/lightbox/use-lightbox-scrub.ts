@@ -1,8 +1,10 @@
 'use client'
 
-import { type PointerEvent, type RefObject, useCallback, useRef } from 'react'
+import type { PointerEvent, RefObject } from 'react'
+import { useCallback, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
-import { type AxisGate, createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import type { AxisGate } from '../../primitives/touch/touch-axis-intent'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'

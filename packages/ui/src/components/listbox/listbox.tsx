@@ -3,17 +3,8 @@
 import type { OpenChangeReason } from '@floating-ui/react'
 import { ChevronsUpDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type ReactNode,
-	type Ref,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useRef,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, ReactNode, Ref } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import { isTypeaheadKey } from '../../hooks/a11y/use-typeahead'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
@@ -30,7 +21,8 @@ import {
 	useOptionSelection,
 } from '../../primitives/option/use-option-selection'
 import { SelectTrigger } from '../../primitives/select/select-trigger'
-import { k, type scale } from '../../recipes/kata/listbox'
+import type { scale } from '../../recipes/kata/listbox'
+import { k } from '../../recipes/kata/listbox'
 import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { useControl } from '../control/context'

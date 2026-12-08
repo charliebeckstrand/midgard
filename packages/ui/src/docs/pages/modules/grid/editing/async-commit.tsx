@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Grid, type GridCellChange, type GridCellRefusal } from 'ui/modules/grid'
-import { applyChanges, EditHelp, initialPeople, personColumns } from './people.tsx'
+import type { GridCellChange, GridCellRefusal } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 // The check of the mock server: it refuses an empty name and the name "Error".
 function refuseNames(changes: GridCellChange[]): GridCellRefusal[] {

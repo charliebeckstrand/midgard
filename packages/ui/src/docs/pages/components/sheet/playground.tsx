@@ -1,11 +1,11 @@
 import { Button } from 'ui/button'
+import type { SheetPanelProps } from 'ui/sheet'
 import {
 	Sheet,
 	SheetBody,
 	SheetDescription,
 	SheetHeader,
 	SheetPanel,
-	type SheetPanelProps,
 	SheetTitle,
 	SheetTrigger,
 } from 'ui/sheet'

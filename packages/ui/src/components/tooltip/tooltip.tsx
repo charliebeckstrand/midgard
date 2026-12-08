@@ -1,8 +1,10 @@
-import { isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { isValidElement } from 'react'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import { TooltipContent } from './tooltip-content'
 import { TooltipName } from './tooltip-name'
-import { resolveTooltip, type TooltipValue } from './tooltip-prop'
+import type { TooltipValue } from './tooltip-prop'
+import { resolveTooltip } from './tooltip-prop'
 import { TooltipRoot } from './tooltip-root'
 import { TooltipTrigger } from './tooltip-trigger'
 

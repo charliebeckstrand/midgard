@@ -1,25 +1,23 @@
 // @vitest-environment node
-import { type GeoProjection, geoAlbersUsa, geoMercator } from 'd3-geo'
+import type { GeoProjection } from 'd3-geo'
+import { geoAlbersUsa, geoMercator } from 'd3-geo'
 import states from 'us-atlas/states-10m.json'
 import { describe, expect, it } from 'vitest'
 import type { MapFeature, MapTopology } from '../../modules/map'
 import { ALBERS_USA_ASPECT, MAP_CANONICAL_WIDTH } from '../../modules/map/engine/map-constants'
+import type { MapProjectedAtlas } from '../../modules/map/engine/map-geometry/projected'
 import {
 	affineBasis,
 	areaOnly,
 	emitRegionPaths,
-	type MapProjectedAtlas,
 	probeCanonicalFit,
 	projectAtlas,
 } from '../../modules/map/engine/map-geometry/projected'
 import { regionPaths } from '../../modules/map/engine/map-geometry/region'
 import { geographyFeatures } from '../../modules/map/engine/map-geometry/topology'
 import { rewindFeatures } from '../../modules/map/engine/map-geometry/winding'
-import {
-	canonicalFit,
-	type MapCanonicalFit,
-	measuredMapFit,
-} from '../../modules/map/engine/map-projection/fit'
+import type { MapCanonicalFit } from '../../modules/map/engine/map-projection/fit'
+import { canonicalFit, measuredMapFit } from '../../modules/map/engine/map-projection/fit'
 import { fitProjection } from '../helpers/map-fit'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 

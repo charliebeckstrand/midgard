@@ -1,19 +1,17 @@
 'use client'
 
-import { type RefObject, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
 import { resolveOption } from '../../../utilities/resolve-option'
-import {
-	bandCoord,
-	type ChartOrientation,
-	project,
-	type Vec,
-	valueCoord,
-} from './chart-orientation'
+import type { ChartOrientation, Vec } from './chart-orientation'
+import { bandCoord, project, valueCoord } from './chart-orientation'
 import { ChartReadoutCard, ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
 import { seriesGroupClass } from './chart-series'
-import { type ChartSnap, nearestValue } from './chart-snap'
-import { type ChartMarkRef, useChartHover } from './context'
+import type { ChartSnap } from './chart-snap'
+import { nearestValue } from './chart-snap'
+import type { ChartMarkRef } from './context'
+import { useChartHover } from './context'
 import type { ChartReadout, ChartReadoutNote, ChartReadoutSource } from './types'
 
 /**

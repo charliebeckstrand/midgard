@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import { defineScale, type RampSteps, type ScaleStep } from '../../core/density/scale'
+import type { RampSteps, ScaleStep } from '../../core/density/scale'
+import { defineScale } from '../../core/density/scale'
 
 describe('defineScale', () => {
 	it('types a scale of three-value ramps as the inner steps', () => {

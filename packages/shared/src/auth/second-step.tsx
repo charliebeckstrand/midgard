@@ -1,16 +1,15 @@
 'use client'
 
-import {
-	type PublicKeyCredentialRequestOptionsJSON,
-	startAuthentication,
-} from '@simplewebauthn/browser'
+import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
+import { startAuthentication } from '@simplewebauthn/browser'
 import type { Schema } from 'auth'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { Field, Fieldset, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { Form, FormSubmit, type FormSubmitHandler } from 'ui/modules/form'
+import type { FormSubmitHandler } from 'ui/modules/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { authMessages } from './auth-messages'

@@ -1,21 +1,13 @@
 'use client'
 
 import type { FloatingRootContext } from '@floating-ui/react'
-import {
-	type CSSProperties,
-	type KeyboardEvent,
-	type MouseEvent,
-	type ReactNode,
-	type RefObject,
-	useRef,
-} from 'react'
+import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import {
-	FloatingSurface,
-	type FloatingSurfaceProps,
-} from '../../primitives/floating/floating-surface'
+import type { FloatingSurfaceProps } from '../../primitives/floating/floating-surface'
+import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'

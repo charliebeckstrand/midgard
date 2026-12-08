@@ -1,9 +1,11 @@
 'use client'
 
-import { type RefObject, useLayoutEffect } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect } from 'react'
 import { whenLanded } from '../../utilities/transition-landed'
 import type { Mount } from './mount'
-import { type MountHoldState, useMountHold } from './use-mount'
+import type { MountHoldState } from './use-mount'
+import { useMountHold } from './use-mount'
 
 /**
  * Holds a panel whose close is a CSS transition until that transition lands.

@@ -1,5 +1,6 @@
 import { Button } from 'ui/button'
-import { Card, CardBody, CardDescription, CardHeader, type CardProps, CardTitle } from 'ui/card'
+import type { CardProps } from 'ui/card'
+import { Card, CardBody, CardDescription, CardHeader, CardTitle } from 'ui/card'
 
 export default function CardPlayground(props: CardProps) {
 	return (

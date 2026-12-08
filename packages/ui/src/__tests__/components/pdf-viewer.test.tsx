@@ -1,12 +1,8 @@
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
-import {
-	PdfViewer,
-	type PdfViewerHighlight,
-	type PdfViewerPage,
-	type PdfViewerProps,
-} from '../../components/pdf-viewer'
+import type { PdfViewerHighlight, PdfViewerPage, PdfViewerProps } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { usePdfViewerHighlightsContext } from '../../components/pdf-viewer/context'
 import {
 	ensureDocumentLoad,

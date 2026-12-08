@@ -1,18 +1,10 @@
 'use client'
 
-import { type FloatingRootContext, useFloatingRootContext } from '@floating-ui/react'
+import type { FloatingRootContext } from '@floating-ui/react'
+import { useFloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs, useIsPresent } from 'motion/react'
-import {
-	type ComponentProps,
-	type ReactElement,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useDismissable } from '../../hooks/use-dismissable'

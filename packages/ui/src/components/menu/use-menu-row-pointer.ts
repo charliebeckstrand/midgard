@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, useCallback } from 'react'
+import type { PointerEvent } from 'react'
+import { useCallback } from 'react'
 import { useMenuPointer } from './context'
 
 /**

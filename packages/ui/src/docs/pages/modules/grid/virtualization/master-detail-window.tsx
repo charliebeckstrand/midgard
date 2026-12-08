@@ -1,7 +1,9 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { personStatuses, roles } from '../../../../data/people.ts'
-import { columns, manyPeople, type Person } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, manyPeople } from '../data.tsx'
 
 const expandColumns: GridColumn<Person>[] = [{ id: 'expand', expander: true }, ...columns]
 

@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type MouseEvent,
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useId,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useEffect, useId } from 'react'
 import type { MarkdownRangePiece } from '../../components/markdown/markdown-ranges'
 import { useMarkdownRangeText } from '../../components/markdown/use-markdown-range-text'
 import { dataAttr } from '../../core/data-attr'

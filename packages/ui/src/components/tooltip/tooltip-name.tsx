@@ -5,7 +5,8 @@ import { useIdlePreload } from '../../hooks/use-idle-preload'
 import { noop } from '../../utilities/noop'
 import { useTooltipContext } from './context'
 import { tooltipBody } from './tooltip-body-loader'
-import { TooltipContent, type TooltipContentProps } from './tooltip-content'
+import type { TooltipContentProps } from './tooltip-content'
+import { TooltipContent } from './tooltip-content'
 
 /**
  * The text of a node for its accessible name: the `aria-label` of an element,

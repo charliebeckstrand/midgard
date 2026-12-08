@@ -1,9 +1,5 @@
-import {
-	type AnimationPlaybackControls,
-	animateValue,
-	MotionGlobalConfig,
-	type ValueAnimationTransition,
-} from 'motion'
+import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
+import { MotionGlobalConfig, animateValue } from 'motion'
 
 /** A time of a transition in seconds, as a time of `animateValue` in milliseconds. */
 function toMilliseconds(seconds: number | undefined): number | undefined {

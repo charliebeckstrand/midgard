@@ -3,7 +3,7 @@ export {
 	type MaskInputFormat,
 	type MaskInputPreset,
 	type PhoneMaskCountry,
-	phoneMask,
 	type ZipcodeMaskCountry,
+	phoneMask,
 	zipcodeMask,
 } from './mask-input-utilities'

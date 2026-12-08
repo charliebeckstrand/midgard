@@ -1,4 +1,5 @@
-import { createRef, Fragment, type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Kanban,

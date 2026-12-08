@@ -1,6 +1,7 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate } from 'motion'
+import type { AnimationPlaybackControls } from 'motion'
+import { animate } from 'motion'
 import type { RefObject } from 'react'
 import { useLayoutEffect } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'

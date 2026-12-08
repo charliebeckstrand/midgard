@@ -56,7 +56,7 @@ import type { GeoContext, GeoProjection } from 'd3-geo'
 import { geoPath } from 'd3-geo'
 import { MAP_CANONICAL_WIDTH, REGION_PATH_DIGITS, REGION_PATH_ROUNDING } from '../map-constants'
 import type { MapCanonicalFit } from '../map-projection/fit'
-import { fitWidthFromProbeBounds, PROBE_SCALE, resolveProjection } from '../map-projection/resolve'
+import { PROBE_SCALE, fitWidthFromProbeBounds, resolveProjection } from '../map-projection/resolve'
 import type { LngLat, MapFeature, MapProjection } from '../types'
 import { drawsArea, featureRings } from './mark'
 

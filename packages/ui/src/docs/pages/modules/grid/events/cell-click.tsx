@@ -1,8 +1,10 @@
 import { JsonTree } from 'ui/json-tree'
-import { Grid, type GridCellClickContext } from 'ui/modules/grid'
+import type { GridCellClickContext } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 import { useClickInspector } from './use-click-inspector.ts'
 
 type PickedCell = Omit<GridCellClickContext<Person>, 'value'> & { value: string }

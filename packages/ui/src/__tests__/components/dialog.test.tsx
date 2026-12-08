@@ -1,16 +1,17 @@
-import { createRef, type ReactElement, type RefObject } from 'react'
+import type { ReactElement, RefObject } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { AddressInput } from '../../components/address-input'
 import { Card } from '../../components/card'
 import { ColorPicker } from '../../components/color'
 import { Combobox } from '../../components/combobox'
 import { DatePicker } from '../../components/date-picker'
+import type { DialogPanelProps } from '../../components/dialog'
 import {
 	Dialog,
 	DialogClose,
 	DialogHeader,
 	DialogPanel,
-	type DialogPanelProps,
 	DialogTitle,
 } from '../../components/dialog'
 import { Listbox, ListboxOption } from '../../components/listbox'

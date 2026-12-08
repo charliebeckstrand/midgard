@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { readingOrder } from '../../../modules/dashboard/engine/dashboard-layout'
 import { expectAnnouncement, renderUI, screen } from '../../helpers'
 import { drag } from '../helpers/drag'

@@ -3,7 +3,8 @@
 import { joinAriaIds, useAriaIds } from '../../hooks/use-aria-ids'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useControlDisabled, useControlLock } from '../../primitives/control/context'
-import { type ValidationAttrs, validationAttrs } from '../../utilities/validation-attrs'
+import type { ValidationAttrs } from '../../utilities/validation-attrs'
+import { validationAttrs } from '../../utilities/validation-attrs'
 import { useControl } from './context'
 import { useControlTarget } from './use-control-target'
 

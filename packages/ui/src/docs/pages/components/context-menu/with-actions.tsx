@@ -1,5 +1,6 @@
 import { Copy, Pencil, Trash } from 'lucide-react'
-import { ContextMenu, type ContextMenuItem } from 'ui/context-menu'
+import type { ContextMenuItem } from 'ui/context-menu'
+import { ContextMenu } from 'ui/context-menu'
 import { Text } from 'ui/text'
 
 const items: ContextMenuItem[] = [

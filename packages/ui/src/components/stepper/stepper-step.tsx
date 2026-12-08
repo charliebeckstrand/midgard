@@ -1,13 +1,15 @@
 'use client'
 
-import { Children, type ComponentProps, type ReactNode, useMemo } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Children, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useIntl } from '../../primitives/intl/context'
 import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { hasChildOfType, partitionByType } from '../../utilities/children'
-import { StepperStepContext, type StepState, useStepper } from './context'
+import type { StepState } from './context'
+import { StepperStepContext, useStepper } from './context'
 import { StepperIndicator } from './stepper-indicator'
 import { stepperMessages } from './stepper-messages'
 

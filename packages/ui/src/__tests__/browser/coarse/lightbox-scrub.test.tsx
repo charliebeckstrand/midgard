@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { frames, renderUI, screen } from '../../helpers'
-import { centerAlt, fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
+import { Gallery, centerAlt, fieldPhotos, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 
 /**
  * A scrub of the row of thumbnails of a `Lightbox` with a finger. The row keeps

@@ -1,6 +1,7 @@
 import { stateOfKey } from '../../elections/us-states'
 import type { Delegation } from '../../utilities/race-math'
-import { delegationWinner, type RaceEntry, raceWinner } from '../../utilities/results'
+import type { RaceEntry } from '../../utilities/results'
+import { delegationWinner, raceWinner } from '../../utilities/results'
 
 /** One state of the national map: its Winner category, or `null` for a state with a race and no category yet. */
 export type StateRow = { fips: string; winner: string | null }

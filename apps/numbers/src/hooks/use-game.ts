@@ -1,15 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import {
-	createGame,
-	drawNumber,
-	type Game,
-	getStatus,
-	isEnded,
-	placeNumber,
-	type Status,
-} from '../utilities/game'
+import type { Game, Status } from '../utilities/game'
+import { createGame, drawNumber, getStatus, isEnded, placeNumber } from '../utilities/game'
 
 /** What {@link useGame} gives. */
 export type GameControls = {

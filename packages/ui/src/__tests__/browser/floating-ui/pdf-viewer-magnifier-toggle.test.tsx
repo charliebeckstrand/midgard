@@ -1,10 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import {
-	type ResolvedMagnifier,
-	usePdfViewerMagnifier,
-} from '../../../components/pdf-viewer/use-pdf-viewer-magnifier'
+import type { ResolvedMagnifier } from '../../../components/pdf-viewer/use-pdf-viewer-magnifier'
+import { usePdfViewerMagnifier } from '../../../components/pdf-viewer/use-pdf-viewer-magnifier'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { settledRect } from '../helpers/sample'
 import { pause } from '../helpers/wall-clock'

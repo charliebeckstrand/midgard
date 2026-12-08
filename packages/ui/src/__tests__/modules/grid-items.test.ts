@@ -2,11 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { resolveGroupingGates } from '../../modules/grid/engine/grid-group/resolve'
 import type { GridGroup } from '../../modules/grid/engine/grid-group/tree'
+import type { GridRowMotion } from '../../modules/grid/engine/grid-items/items'
 import {
 	bodyRowCount,
 	detailWindowItems,
 	detailWindowRowCount,
-	type GridRowMotion,
 	groupedWindowItems,
 	groupedWindowRowCount,
 } from '../../modules/grid/engine/grid-items/items'

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PdfViewer, type PdfViewerPage, type PdfViewerTextItem } from '../../components/pdf-viewer'
+import type { PdfViewerPage, PdfViewerTextItem } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
+import type { PdfLoadReport } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import {
 	ensureDocumentLoad,
-	type PdfLoadReport,
 	readPageText,
 	resetDocumentCache,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'

@@ -15,7 +15,8 @@ import { act } from '@testing-library/react'
 import { Grid } from '../modules/grid'
 import type { GridColumn } from '../modules/grid/types'
 import { compareBenches } from './compare'
-import { type Shipment, shipmentColumns, shipmentKey, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { shipmentColumns, shipmentKey, shipments } from './fixtures'
 import { modelLayout, mountBenches, persistentTree } from './harness'
 
 /** The modeled viewport of the grid scroller, in pixels. */

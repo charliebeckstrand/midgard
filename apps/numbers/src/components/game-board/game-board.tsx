@@ -2,7 +2,8 @@
 
 import type { User } from 'auth'
 import { usePathname } from 'next/navigation'
-import { type MouseEvent, useEffect, useEffectEvent, useRef } from 'react'
+import type { MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useConfirm } from 'ui/confirm'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -12,13 +13,13 @@ import { useGame } from '../../hooks/use-game'
 import { useGameSetting, useGameSettingChange } from '../../hooks/use-game-setting'
 import { useRunRecorder } from '../../hooks/use-run-recorder'
 import {
+	SLOTS,
 	countPlaced,
 	getOutcome,
 	getStatus,
 	isEnded,
 	isUnfinished,
 	playCpu,
-	SLOTS,
 } from '../../utilities/game'
 import { createSeed, isSeed, runPath } from '../../utilities/seed'
 import { describeStatus } from './describe-status'

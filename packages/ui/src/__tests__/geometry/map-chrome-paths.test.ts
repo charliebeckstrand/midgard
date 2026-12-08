@@ -1,6 +1,6 @@
 // @vitest-environment node
+import type { GeoProjection } from 'd3-geo'
 import {
-	type GeoProjection,
 	geoAlbersUsa,
 	geoAzimuthalEqualArea,
 	geoEqualEarth,
@@ -16,8 +16,8 @@ import {
 } from '../../modules/map/engine/map-constants'
 import { cachedChromePaths } from '../../modules/map/engine/map-geometry/cache'
 import {
-	chromePaths,
 	EMPTY_CHROME,
+	chromePaths,
 	graticuleStep,
 } from '../../modules/map/engine/map-geometry/chrome'
 import { geographyFeatures } from '../../modules/map/engine/map-geometry/topology'

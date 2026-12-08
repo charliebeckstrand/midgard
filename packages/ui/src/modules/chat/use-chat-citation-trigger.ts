@@ -1,6 +1,7 @@
 'use client'
 
-import { type FocusEvent, type MouseEvent, useMemo, useRef } from 'react'
+import type { FocusEvent, MouseEvent } from 'react'
+import { useMemo, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { lastInput } from '../../utilities/last-input'
 import type { ChatCitation } from './engine/chat-content/types'

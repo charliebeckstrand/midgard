@@ -1,12 +1,8 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo } from 'react'
-import {
-	defaultKeybindingsHandlerIgnore,
-	type KeybindingFilter,
-	type KeybindingsMap,
-	tinykeys,
-} from 'tinykeys'
+import type { KeybindingFilter, KeybindingsMap } from 'tinykeys'
+import { defaultKeybindingsHandlerIgnore, tinykeys } from 'tinykeys'
 
 /** Options for {@link useKeybindings}: the enable gate, the target, the capture phase, and the skip predicate. */
 export type KeybindingsOptions = {

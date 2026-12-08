@@ -9,26 +9,14 @@
  * two spellings of one word.
  */
 
-import {
-	type CSSProperties,
-	type DOMAttributes,
-	type KeyboardEvent,
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, DOMAttributes, KeyboardEvent, PointerEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text } from '../../../../components/text'
 import { cn } from '../../../../core/cn'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { useIntl } from '../../../../primitives/intl/context'
-import {
-	type AxisGate,
-	type AxisIntent,
-	createAxisGate,
-	holdTouchScroll,
-} from '../../../../primitives/touch/touch-axis-intent'
+import type { AxisGate, AxisIntent } from '../../../../primitives/touch/touch-axis-intent'
+import { createAxisGate, holdTouchScroll } from '../../../../primitives/touch/touch-axis-intent'
 import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { clamp } from '../../../../utilities/clamp'

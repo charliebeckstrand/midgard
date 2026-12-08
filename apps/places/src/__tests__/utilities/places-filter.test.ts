@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Place, Trip } from '../../types'
+import type { PlaceFilterValue } from '../../utilities/places-filter'
 import {
 	filterPlaces,
 	filterTrips,
 	fromDay,
 	hasActiveFilter,
-	type PlaceFilterValue,
 	showsKind,
 	toDay,
 } from '../../utilities/places-filter'

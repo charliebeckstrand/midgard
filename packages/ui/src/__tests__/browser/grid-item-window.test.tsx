@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { describe, expect, it } from 'vitest'
-import { GridNavContext, type GridNavStore } from '../../modules/grid/context'
+import type { GridNavStore } from '../../modules/grid/context'
+import { GridNavContext } from '../../modules/grid/context'
 import { NO_WINDOW_RECORD, useGridItemWindow } from '../../modules/grid/use-grid-item-window'
 import type { GridScrollRowIntoView } from '../../modules/grid/use-grid-navigation'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'

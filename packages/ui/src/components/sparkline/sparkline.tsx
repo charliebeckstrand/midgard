@@ -1,17 +1,15 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/sparkline'
+import type { scale } from '../../recipes/kata/sparkline'
+import { k } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { SparklineAnimatedMarks } from './sparkline-animated-marks'
 import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
-import {
-	type SparklineGeometry,
-	type SparklineGeometryOptions,
-	sparklineGeometry,
-} from './sparkline-geometry'
+import type { SparklineGeometry, SparklineGeometryOptions } from './sparkline-geometry'
+import { sparklineGeometry } from './sparkline-geometry'
 import type { SparklineMarksProps } from './types'
 
 /**

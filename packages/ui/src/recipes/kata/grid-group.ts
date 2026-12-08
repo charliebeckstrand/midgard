@@ -6,7 +6,8 @@
  * (the `color` axis of `rule`). It also carries the column-manager group
  * editor (`manager`) and its Card outline colors (the `color` axis of `outline`).
  */
-import { defineKata, mode, type PaletteColor } from '../../core/recipe'
+import type { PaletteColor } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kasane, narabi, omote, sen } from '../kiso'
 
 const { grab } = hannou

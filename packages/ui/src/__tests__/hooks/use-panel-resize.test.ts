@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { type PanelSide, panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
+import type { PanelSide } from '../../hooks/use-panel-resize'
+import { panelAxis, usePanelResize } from '../../hooks/use-panel-resize'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { makePointerEvent } from '../helpers'
 

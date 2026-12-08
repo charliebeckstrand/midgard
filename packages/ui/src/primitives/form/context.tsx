@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
 import { sameElements, sameFields, sameShallow } from '../../utilities/same-elements'

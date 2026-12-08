@@ -1,11 +1,12 @@
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarItem } from '../../components/sidebar'
 import { Tab, TabList, Tabs } from '../../components/tabs'
 import { SidebarLayout } from '../../layouts/sidebar/sidebar'
 import { SIDEBAR } from '../../providers/appearance/appearance-storage'
 import { dan } from '../../recipes/kiso/dan'
-import { adaptive, BREAKPOINT_WIDTHS } from '../../utilities/responsive'
+import { BREAKPOINT_WIDTHS, adaptive } from '../../utilities/responsive'
 import { readChoice, writeChoice } from '../../utilities/stored-choice'
 import {
 	act,

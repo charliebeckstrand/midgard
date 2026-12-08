@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useState, useSyncExternalStore } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
 import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
 
 /**

@@ -1,5 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest'
-import { defineGroup, defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineGroup, defineKata } from '../../core/recipe'
 
 // The type cases of `define-recipe.test.ts`. Each fixture is the same as the
 // fixture of its block there.

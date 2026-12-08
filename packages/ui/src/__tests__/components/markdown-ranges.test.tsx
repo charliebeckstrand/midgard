@@ -1,12 +1,8 @@
 import { fc, test } from '@fast-check/vitest'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-	Markdown,
-	type MarkdownRange,
-	type MarkdownRangePiece,
-	useMarkdownRangeText,
-} from '../../components/markdown'
+import type { MarkdownRange, MarkdownRangePiece } from '../../components/markdown'
+import { Markdown, useMarkdownRangeText } from '../../components/markdown'
 import { renderUI, waitFor } from '../helpers'
 
 /** A range over the first occurrence of `quote` in `source`. */

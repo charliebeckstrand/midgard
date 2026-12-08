@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { LegendEntryRect } from '../../modules/chart/engine/chart-legend/fit'
 import {
-	type LegendEntryRect,
+	OVERFLOW_CHIP_RESERVE,
 	legendColumns,
 	legendRanges,
-	OVERFLOW_CHIP_RESERVE,
 	packLegendRow,
 	visibleLegendCount,
 } from '../../modules/chart/engine/chart-legend/fit'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useId, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useId, useMemo } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { PanelStateContext } from './context'
 

@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'
-import { ComboboxOption, type ComboboxOptionProps } from './combobox-option'
+import type { ComboboxOptionProps } from './combobox-option'
+import { ComboboxOption } from './combobox-option'
 import { useComboboxQuery } from './use-combobox-query'
 
 /** The default label of the row, such as "Create “Design”". */

@@ -1,14 +1,14 @@
 import '../setup/grid-modules'
 import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridCellRefusal,
-	type GridColumn,
-	type GridEditableConfig,
-	type GridNewRowAddContext,
-	type GridProps,
+import type {
+	GridCellRefusal,
+	GridColumn,
+	GridEditableConfig,
+	GridNewRowAddContext,
+	GridProps,
 } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
 	NEW_ROW_ADD_COLUMN_ID as ADD_COLUMN,
 	NEW_ROW_ADD_COLUMN_SIZE,
@@ -26,7 +26,8 @@ import {
 	renderUI,
 	setupUser,
 } from '../helpers'
-import { editorsIn, type SessionRow, sessionColumns, sessionRows } from '../helpers/grid-session'
+import type { SessionRow } from '../helpers/grid-session'
+import { editorsIn, sessionColumns, sessionRows } from '../helpers/grid-session'
 
 /**
  * The new-row slot (`editable.newRow`): one blank editor row pinned at the top

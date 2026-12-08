@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-	Card,
-	CardBody,
-	CardHeader,
-	CardTitle,
-	type CardTitleProps,
-} from '../../../components/card'
+import type { CardTitleProps } from '../../../components/card'
+import { Card, CardBody, CardHeader, CardTitle } from '../../../components/card'
 import { HeadingSkeleton } from '../../../components/heading'
 import { renderUI } from '../../helpers'
 

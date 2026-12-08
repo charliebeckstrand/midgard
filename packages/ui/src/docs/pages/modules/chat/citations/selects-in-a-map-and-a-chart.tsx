@@ -1,10 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useMediaQuery } from 'ui/hooks'
 import { BarChart } from 'ui/modules/chart'
+import type { ChatCitation, ChatMessageData } from 'ui/modules/chat'
 import {
-	type ChatCitation,
 	ChatCitationProvider,
-	type ChatMessageData,
 	ChatTranscript,
 	toCategorySelection,
 	toStopSelection,

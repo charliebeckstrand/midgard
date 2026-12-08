@@ -1,14 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import {
-	createGroup,
-	QueryBuilder,
-	type QueryField,
-	type QueryGroup,
-	type QueryNode,
-	type QueryRule,
-} from '../../../modules/query'
+import type { QueryField, QueryGroup, QueryNode, QueryRule } from '../../../modules/query'
+import { QueryBuilder, createGroup } from '../../../modules/query'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { allBySlot, fireEvent, frames, getSlot, present, renderUI, screen } from '../../helpers'

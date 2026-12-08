@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { PdfViewer } from '../../components/pdf-viewer'
+import type { PdfLoadReport } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import {
 	ensureDocumentLoad,
-	type PdfLoadReport,
 	resetDocumentCache,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { act, bySlot, deferred, renderUI } from '../helpers'

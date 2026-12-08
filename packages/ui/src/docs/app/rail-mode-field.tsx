@@ -2,7 +2,8 @@ import { Field, Label } from 'ui/fieldset'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { useStoredChoice } from '../../hooks/use-stored-choice.ts'
 import { ChoiceListbox } from '../../providers/appearance/choice-listbox.tsx'
-import { RAIL_CHOICE, type RailMode } from './index-rail/mode.ts'
+import type { RailMode } from './index-rail/mode.ts'
+import { RAIL_CHOICE } from './index-rail/mode.ts'
 
 const messages = defineMessages({
 	label: {

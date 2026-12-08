@@ -4,16 +4,8 @@ import type { User } from 'auth'
 import type { Mode } from '../api/stats-api'
 import { useRecordResult } from '../queries/stats-queries'
 import { dayKey } from '../utilities/day'
-import {
-	countPlaced,
-	type Difficulty,
-	type Game,
-	getOutcome,
-	getStatus,
-	isEnded,
-	playCpu,
-	SLOTS,
-} from '../utilities/game'
+import type { Difficulty, Game } from '../utilities/game'
+import { SLOTS, countPlaced, getOutcome, getStatus, isEnded, playCpu } from '../utilities/game'
 
 /**
  * Gives the function that counts a finished run toward the stats of `user`.

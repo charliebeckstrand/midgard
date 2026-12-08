@@ -7,6 +7,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { gridMessages } from './engine/grid-messages'
 import { applyColumnReorder } from './engine/grid-reorder-compute'
+import type { ZoneMap } from './engine/grid-zone/map'
 import {
 	addGroupTo,
 	assignColumn,
@@ -18,7 +19,6 @@ import {
 	removeGroupFrom,
 	reorderGroups,
 	settleDragEnd,
-	type ZoneMap,
 	zoneMapToStores,
 } from './engine/grid-zone/map'
 import type { GridGroupManagerProps } from './grid-group-manager'

@@ -2,7 +2,8 @@ import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
 import { Badge } from '../../components/badge'
 import { Button } from '../../components/button'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, readDensityStep, renderUI, screen } from '../helpers'
 
 describe('Grid condensed', () => {
