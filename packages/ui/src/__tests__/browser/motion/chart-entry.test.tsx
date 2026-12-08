@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
@@ -114,14 +114,8 @@ describe('chart entry window', () => {
 		expect(entries(generation, 'scale')).toEqual([])
 	})
 
-	it('enters through Motion in a browser with no @starting-style', ({ onTestFinished }) => {
-		const rule = Object.getOwnPropertyDescriptor(window, 'CSSStartingStyleRule')
-
-		Reflect.deleteProperty(window, 'CSSStartingStyleRule')
-
-		onTestFinished(() => {
-			if (rule) Object.defineProperty(window, 'CSSStartingStyleRule', rule)
-		})
+	it('enters through Motion in a browser with no @starting-style', () => {
+		vi.stubGlobal('CSSStartingStyleRule', undefined)
 
 		const { container } = renderUI(BARS)
 

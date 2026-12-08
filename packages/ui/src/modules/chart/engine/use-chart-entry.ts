@@ -104,7 +104,7 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		// A browser with no `@starting-style` runs no CSS entry, so Motion enters
 		// the marks. The client alone mounts such a group, so the hydration does
 		// not read it.
-		return 'CSSStartingStyleRule' in window ? 'open' : 'done'
+		return typeof window.CSSStartingStyleRule === 'function' ? 'open' : 'done'
 	})
 
 	const reducedMotion = usePrefersReducedMotionReader()
