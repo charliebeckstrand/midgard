@@ -8,8 +8,8 @@ paths:
 
 ## 5. Styling
 
-The clauses for the source of `ui` only are in [`05-styling-ui.md`](05-styling-ui.md).
-The clauses for the apps, `shared`, and the docs app only are in [`05-styling-apps.md`](05-styling-apps.md).
+The clauses for the source of `ui` only are in [`ui.md`](ui.md).
+The clauses for the apps, `shared`, and the docs app only are in [`apps.md`](apps.md).
 
 5.1 Tailwind v4 utilities, composed with `cn()` from `ui/core`.
 Do not write `@apply` or `@utility`; a custom utility comes from a Tailwind plugin in `core/`.

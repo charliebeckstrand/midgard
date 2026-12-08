@@ -5,7 +5,7 @@ paths:
 
 ## 13. Docs site
 
-13.1 The docs site of `ui` (`packages/ui/src/docs`) follows [STE.md](../../../STE.md) where a rule fits a label.
+13.1 The docs site of `ui` (`packages/ui/src/docs`) follows [STE.md](../../../../STE.md) where a rule fits a label.
 
 13.2 Write each title, label, heading, tab, button, column header, and badge in sentence case: "Column manager", not "Column Manager".
 

@@ -9,8 +9,8 @@ paths:
 
 ## 10. Testing
 
-The clauses for the browser suite only are in [`10-testing-browser.md`](10-testing-browser.md).
-The compiler clauses, which load for the source of `ui` and their gates, are in [`10-testing-compiler.md`](10-testing-compiler.md).
+The clauses for the browser suite only are in [`browser.md`](browser.md).
+The compiler clauses, which load for the source of `ui` and their gates, are in [`compiler.md`](compiler.md).
 
 10.1 Test locations:
 
@@ -50,13 +50,13 @@ A diagnostic message is a plain string with no escape.
 A test that fails only on some runs has a cause.
 Report it, and fix the cause in a change of its own.
 Do not skip the test.
-Prove the fix with the count mode of the [`bencher`](../../agents/bencher.md) agent, in interleaved pairs under the same load.
+Prove the fix with the count mode of the [`bencher`](../../../agents/bencher.md) agent, in interleaved pairs under the same load.
 The count is `fixed` when the base fails 5 times or more and the fix fails 0 times.
 It is `not fixed` when the base fails 5 times or more and the fix fails one time or more.
 It is `regressed` when the change fails 5 times or more and the base fails 0 times, and `none` otherwise.
 For a change that does nothing, the chance that all k failures are on the base is C(N, k) / C(2N, k) for N pairs.
 This chance is at most 1 in 2^k.
-Re-run a failed job only as [`ci.md`](../../skills/workflow/ci.md) §1 of the `workflow` skill says.
+Re-run a failed job only as [`ci.md`](../../../skills/workflow/ci.md) §1 of the `workflow` skill says.
 
 10.12 Each case in `ui` makes at least one assertion at run time (`requireAssertions`); a type case goes in a `*.test-d.ts` file.
 The root `vitest.shared.mts` restores spies and stubs and shuffles files and cases, so a test file restores nothing itself.

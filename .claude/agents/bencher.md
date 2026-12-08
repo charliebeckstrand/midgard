@@ -32,7 +32,7 @@ A delta that is not zero moves the size.
 
 1.3 A count is the failures of one test over the runs of each side.
 Each run passes, fails, or has an error.
-Apply the count rule of CONVENTIONS §10.11: read it with `sed -n '/^10\.11 /,/^10\.12 /p' .claude/rules/conventions/10-testing.md`.
+Apply the count rule of CONVENTIONS §10.11: read it with `sed -n '/^10\.11 /,/^10\.12 /p' .claude/rules/conventions/testing/shared.md`.
 
 1.4 The verdict is `moved` (better, past the noise), `regressed` (worse, past the noise), `within noise`, or `none`.
 A count gives `fixed`, `not fixed`, `regressed`, or `none`.

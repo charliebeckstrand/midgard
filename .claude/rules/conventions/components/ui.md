@@ -5,7 +5,7 @@ paths:
 
 ## 3. Components: `ui` source
 
-3.3 One directory per unit, in the layout that [`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §3 shows (`component-filename-boundary.test.ts`, `module-filename-boundary.test.ts`).
+3.3 One directory per unit, in the layout that [`packages/ui/REFERENCE.md`](../../../../packages/ui/REFERENCE.md) §3 shows (`component-filename-boundary.test.ts`, `module-filename-boundary.test.ts`).
 The `engine/` folder of a module is a pure core, with no `'use client'` and no barrel.
 It has no runtime import of React or of the module outside `engine/` (`engine-purity-boundary.test.ts`).
 
@@ -14,7 +14,7 @@ The root owns state and provides it through `context.ts`, and the sub-components
 An inert slot uses `createSlot`, and a panel surface uses `createPanel`.
 `children` is plain `ReactNode`; keep render functions for per-item callbacks, such as an item renderer.
 
-3.8 Components in `ui` split into static and client tiers ([`packages/ui/REFERENCE.md`](../../../packages/ui/REFERENCE.md) §2, `static-component-boundary.test.ts`).
+3.8 Components in `ui` split into static and client tiers ([`packages/ui/REFERENCE.md`](../../../../packages/ui/REFERENCE.md) §2, `static-component-boundary.test.ts`).
 Ambient styling crosses the boundary through the DOM, never through React context.
 
 3.9 Spread order decides what a consumer can override.

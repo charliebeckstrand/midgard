@@ -16,7 +16,7 @@ A callback that reads members of the `useFloating` `context` lists those members
 `ui` keeps its manual `useMemo` and `useCallback`, because some consumers run it with the compiler off.
 
 10.8 The `skips` project of `test:compiler` fails on each function that the compiler skips.
-Fix a new skip, or add a function-level `'use no memo'` with its reason and list it in [`compiler-opt-out-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/compiler-opt-out-boundary.test.ts).
+Fix a new skip, or add a function-level `'use no memo'` with its reason and list it in [`compiler-opt-out-boundary.test.ts`](../../../../packages/ui/src/__tests__/boundary/compiler-opt-out-boundary.test.ts).
 When a hook gives an object that holds a ref, destructure the ref at the call.
 When a memo calls an effect event, use `useStableEvent`.
 A handler that keeps one identity for the mount and calls the newest props uses `useStableEvent`, not a ref that an effect writes.

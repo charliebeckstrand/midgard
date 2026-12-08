@@ -67,7 +67,7 @@ At the end, `git status` shows what it showed at the start.
 Issue these calls in one parallel batch.
 
 3.2 Read the rule files of `.claude/rules/conventions/` whose paths match a changed file, from the table in `CONVENTIONS.md` "Sections".
-Always read `08-naming.md`.
+Always read `naming/code.md`.
 A rule that requires a part, such as a seam of §3.10 or a recipe slot, is a case for that part.
 
 3.3 List each unit that the change adds or changes: a function, a hook, a component, a prop, a parameter, a type, a constant, and a file.

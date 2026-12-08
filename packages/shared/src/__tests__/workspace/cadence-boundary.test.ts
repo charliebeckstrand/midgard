@@ -13,12 +13,15 @@ import { CONSUMER_ROOTS, RULE_DOCUMENTS, workspaceKey, workspaceRoot } from './r
 // files of the apps, of `auth`, and of `shared`. A break fails the run.
 //
 // A section of CONVENTIONS can span more than one rule file, such as
-// `03-components.md` and `03-components-ui.md`. Each such file runs its clauses
-// in order, and the files of a section together run N.1, N.2, N.3 with no gap.
+// `components/shared.md` and `components/ui.md`. Each such file runs its
+// clauses in order, and the files of a section together run N.1, N.2, N.3 with
+// no gap. The heading of each file gives its section.
 
 const TEST_FILE = /\.test(?:-d)?\.tsx?$/
 
-const CONVENTIONS_FILE = /^\.claude\/rules\/conventions\/(\d+)-[^/]+\.md$/
+const CONVENTIONS_FILE = /^\.claude\/rules\/conventions\/.+\.md$/
+
+const SECTION = /^## (\d+)\. /m
 
 const CLAUSE = /^(\d+)\.(\d+) /gm
 
@@ -29,15 +32,17 @@ function readSectionClauses(): Map<number, number[]> {
 	const sections = new Map<number, number[]>()
 
 	for (const file of RULE_DOCUMENTS) {
-		const prefix = CONVENTIONS_FILE.exec(file)?.[1]
-
-		if (prefix === undefined) continue
-
-		const section = Number(prefix)
-
-		const clauses = sections.get(section) ?? []
+		if (!CONVENTIONS_FILE.test(file)) continue
 
 		const prose = readFileSync(join(workspaceRoot, file), 'utf8').replace(FENCED, '')
+
+		const heading = SECTION.exec(prose)?.[1]
+
+		if (heading === undefined) continue
+
+		const section = Number(heading)
+
+		const clauses = sections.get(section) ?? []
 
 		for (const match of prose.matchAll(CLAUSE)) {
 			if (Number(match[1]) === section) clauses.push(Number(match[2]))

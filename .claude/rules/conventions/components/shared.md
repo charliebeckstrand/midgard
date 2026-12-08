@@ -7,7 +7,7 @@ paths:
 
 ## 3. Components
 
-The clauses for the source of `ui` only are in [`03-components-ui.md`](03-components-ui.md).
+The clauses for the source of `ui` only are in [`ui.md`](ui.md).
 
 3.1 Compose from the design system (`ui`).
 
