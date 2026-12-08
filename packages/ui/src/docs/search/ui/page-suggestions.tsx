@@ -48,9 +48,9 @@ const PLACES = entries.filter((entry) => entry.kind === 'page' || entry.kind ===
  * path starts `path`, as Grid for `/modules/grid/nope`. Next is the best match
  * of each part of the path in turn, as Button for `/components/button`, and
  * Dialog and Input for `/dialug/input`. Last are the pages of a section for the
- * path of the section, as `/modules`. Each part searches alone, so a wrong part does not
- * hide the page that another part names. A part after the path of a page
- * names a tab of that page, so it searches only the tabs of the page:
+ * path of the section, as `/modules`. Each part searches alone, so a wrong part
+ * does not hide the page that another part names. A part after the path of a
+ * page names a tab of that page, so it searches only the tabs of the page:
  * `/modules/grid/sortng` gives Grid › Sorting, and `/button/foo` gives no tab
  * of another page.
  */

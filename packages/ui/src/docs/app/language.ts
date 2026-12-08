@@ -20,8 +20,8 @@ import { languages } from '../lang/index.ts'
  * language. The names from the code and the TSDoc stay English. To add a
  * language, add `lang/<language>.json` and run `pnpm intl`. ui must have a
  * catalog for the language too ({@link CATALOG_LOCALES}), and the catalog test
- * checks this. With more than
- * one locale, the reader can choose the locale in the settings (`root.tsx`).
+ * checks this. With more than one locale, the reader can choose the locale in
+ * the settings (`root.tsx`).
  */
 export const LOCALES: readonly [string, ...string[]] = [CATALOG_LOCALES[0], ...languages]
 

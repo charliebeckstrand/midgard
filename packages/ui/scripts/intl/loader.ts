@@ -1,9 +1,10 @@
 /**
- * The message loader of a consumer build and of the docs build. A build, such as
- * the docs plugin `precompileMessages` (`src/docs/plugin/messages.ts`), runs it
+ * The message loader of a consumer build and of the docs build. A build runs it
  * on each module that defines messages and on each translation in a `lang`
- * folder. It precompiles each message to the syntax tree of FormatJS, so that
- * the bundle can replace the message parser with its `no-parser` entry.
+ * folder, as the docs plugin `precompileMessages`
+ * (`src/docs/plugin/messages.ts`) does. It precompiles each message to the
+ * syntax tree of FormatJS, so that the bundle can replace the message parser
+ * with its `no-parser` entry.
  *
  * In a module, the loader changes each descriptor of a `defineMessage` or a
  * `defineMessages` call: the `defaultMessage` becomes its syntax tree, and the

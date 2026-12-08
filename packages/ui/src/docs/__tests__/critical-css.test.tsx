@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	compilePage,
 	expandBraces,
@@ -67,6 +67,8 @@ describe('the critical CSS of a page', { timeout: 30_000 }, () => {
 	// A replacement string reads `$&` as the text of the match.
 	it('writes CSS that holds a `$` pattern into the head as it is', async () => {
 		const clientDir = mkdtempSync(path.join(tmpdir(), 'docs-critical-'))
+
+		onTestFinished(() => rmSync(clientDir, { recursive: true, force: true }))
 
 		const file = path.join(clientDir, 'index.html')
 
