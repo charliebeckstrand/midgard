@@ -138,6 +138,3 @@ export function rawColor(paint: PlotPaint): string | undefined {
 export function paintSlot(paint: PlotPaint): ChartColorSlot | null {
 	return paint.kind === 'slot' ? paint.slot : null
 }
-
-/** The area wash's opacity, sitting the fill under its line without muddying it. @internal */
-export const AREA_FILL_OPACITY = 0.16

@@ -6,7 +6,7 @@
 
 import type { PlotPaint } from '../../../plot/color/paint'
 import { rawColor, textClass } from '../../../plot/color/paint'
-import { READOUT_GAP } from '../../../plot/readout-card'
+import { READOUT_GAP } from '../../../plot/constants'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { ChartValueAxisId } from './chart-axes/schema'

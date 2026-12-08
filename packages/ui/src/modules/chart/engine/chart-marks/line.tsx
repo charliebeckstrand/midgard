@@ -6,13 +6,8 @@ import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
 import type { PlotPaint } from '../../../../plot/color/paint'
-import {
-	AREA_FILL_OPACITY,
-	fillClass,
-	paintSlot,
-	rawColor,
-	strokeClass,
-} from '../../../../plot/color/paint'
+import { fillClass, paintSlot, rawColor, strokeClass } from '../../../../plot/color/paint'
+import { AREA_FILL_OPACITY } from '../../../../plot/constants'
 import { textureClass, textureStyle } from '../../../../plot/pattern-defs'
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'

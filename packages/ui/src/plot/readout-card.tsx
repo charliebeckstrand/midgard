@@ -137,6 +137,3 @@ export function ReadoutRow({ swatch, value, label, className, ...props }: Readou
 		</div>
 	)
 }
-
-/** The em-dash a readout shows where a datum is non-finite. @internal */
-export const READOUT_GAP = '—'

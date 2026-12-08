@@ -133,7 +133,7 @@
 											"**/recipes",
 											"**/recipes/**"
 										],
-										"message": "core, utilities, and types are the bottom of the layers of ui (REFERENCE.md §1). They read each other and nothing above them: no hook, primitive, component, structure, layout, provider, module, or recipe."
+										"message": "core, utilities, and types are the bottom of the layers of ui (REFERENCE.md §1). They read each other and nothing above them: no hook, primitive, component, structure, layout, provider, module, plot, or recipe."
 									}
 								]
 							}
@@ -315,6 +315,10 @@
 											"**/recipes/kiso/**"
 										],
 										"message": "Every consuming layer reaches the recipe layer through its owning kata. An import from recipes/kumi or recipes/kiso bypasses the kata curation. It pulls group or substrate fragments into the consuming layer."
+									},
+									{
+										"group": ["**/plot", "**/plot/**"],
+										"message": "plot holds the parts that the chart and the map share (REFERENCE.md §1). Only a module reads it, so a component, a structure unit, or a layout never imports it."
 									},
 									{
 										"group": ["**/recipes", "**/recipes/**"],

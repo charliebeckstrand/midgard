@@ -11,9 +11,9 @@
  */
 
 import type { PlotPaint } from '../../../../plot/color/paint'
+import { READOUT_GAP } from '../../../../plot/constants'
 import type { Vec } from '../../../../plot/coords'
 import { discsPath } from '../../../../plot/coords'
-import { READOUT_GAP } from '../../../../plot/readout-card'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { ChartAxisTick } from '../chart-axes/axis'
 import {

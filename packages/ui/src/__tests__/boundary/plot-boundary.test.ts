@@ -56,7 +56,10 @@ describe('plot boundary', () => {
 		).toEqual([])
 	})
 
-	it('reads the imports of each file, a type import too', () => {
-		expect(crossings([{ from: 'modules/map/', to: 'plot/', except: [] }])).not.toEqual([])
+	it('counts a type import', () => {
+		// The one import of `plot` in the map context is a type import.
+		expect(crossings([{ from: 'modules/map/context.ts', to: 'plot/', except: [] }])).toEqual([
+			'modules/map/context.ts → plot/press.ts',
+		])
 	})
 })

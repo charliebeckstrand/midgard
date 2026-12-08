@@ -24,3 +24,4 @@ A public type that lives here, such as `ChartPress` or `ChartLegendPlacement`, k
 | Frame | `plot-box.tsx`, `use-plot-sweep.ts`, and `context.ts`: the plot box, the wash sweep, and the menu of the frame. |
 | Legend | `legend/`: the legend schema, the range legend, the legend switch, and its emphasis and toolbar. |
 | Messages | `messages.ts`: the name of the legend and of the color scale bar. |
+| Constants | `constants.ts`: the gap of a readout and the opacity of an area wash. |

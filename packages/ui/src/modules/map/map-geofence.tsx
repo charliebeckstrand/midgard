@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
-import { AREA_FILL_OPACITY } from '../../plot/color/paint'
+import { AREA_FILL_OPACITY } from '../../plot/constants'
 import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'

@@ -121,21 +121,19 @@ function engineFiles(dir: string): EngineFile[] {
 }
 
 /**
- * Each file under `dir` that a file of a pure engine imports at runtime. The
- * pure engine reads these files, so they join the pure cores.
+ * Each file under `dir` that a pure file of `readers` imports at runtime. The
+ * pure file reads these files, so they join the pure cores.
  */
-function pureEngineReach(dir: string): Set<string> {
+function pureReach(dir: string, readers: readonly EngineFile[]): Set<string> {
 	const reached = new Set<string>()
 
-	for (const module of PURE_ENGINES) {
-		for (const { file, content } of engineFiles(enginePath(module))) {
-			for (const { specifier, runtime } of parseImports(content)) {
-				if (!runtime || !specifier.startsWith('.')) continue
+	for (const { file, content } of readers) {
+		for (const { specifier, runtime } of parseImports(content)) {
+			if (!runtime || !specifier.startsWith('.')) continue
 
-				const target = resolveSource(file, specifier)
+			const target = resolveSource(file, specifier)
 
-				if (target !== undefined && isUnder(dir, target)) reached.add(target)
-			}
+			if (target !== undefined && isUnder(dir, target)) reached.add(target)
 		}
 	}
 
@@ -143,14 +141,18 @@ function pureEngineReach(dir: string): Set<string> {
 }
 
 /**
- * Each file of the pure `cores` of `dir`, each file of `dir` that a pure engine
- * imports at runtime, and each file of `dir` that a runtime import from them
+ * Each file of the pure `cores` of `dir`, each file of `dir` that a pure file of
+ * `readers` imports at runtime, and each file of `dir` that a runtime import from them
  * reaches. A pure core that imports a shell file at runtime thus
  * brings that file under the rules, and the rules then fail on it. The walk
  * stays in `dir`, as the rules for the other engines do.
  */
-function pureFiles(dir: string, pureCores: readonly string[]): EngineFile[] {
-	const cores: string[] = [...pureEngineReach(dir)]
+function pureFiles(
+	dir: string,
+	pureCores: readonly string[],
+	readers: readonly EngineFile[],
+): EngineFile[] {
+	const cores: string[] = [...pureReach(dir, readers)]
 
 	for (const core of pureCores) {
 		const path = join(dir, core)
@@ -177,11 +179,28 @@ const moduleEngine = (module: string, files: EngineFile[]): Engine => ({
 	files,
 })
 
-/** The files that the rules hold for each engine. `plot` is its own root, so it has no shell. */
+const pureEngines = PURE_ENGINES.map((module) =>
+	moduleEngine(module, engineFiles(enginePath(module))),
+)
+
+const pureEngineFiles = pureEngines.flatMap(({ files }) => files)
+
+const chartPure = pureFiles(enginePath('chart'), CHART_PURE_CORES, pureEngineFiles)
+
+/**
+ * The files that the rules hold for each engine. The pure part of the chart
+ * reads `plot` too, so what it reads there joins the pure part of `plot`.
+ * `plot` is its own root, so it has no shell.
+ */
 const ENGINES: Engine[] = [
-	...PURE_ENGINES.map((module) => moduleEngine(module, engineFiles(enginePath(module)))),
-	moduleEngine('chart', pureFiles(enginePath('chart'), CHART_PURE_CORES)),
-	{ name: 'plot', root: plotPath, engine: plotPath, files: pureFiles(plotPath, PLOT_PURE_CORES) },
+	...pureEngines,
+	moduleEngine('chart', chartPure),
+	{
+		name: 'plot',
+		root: plotPath,
+		engine: plotPath,
+		files: pureFiles(plotPath, PLOT_PURE_CORES, [...pureEngineFiles, ...chartPure]),
+	},
 ]
 
 describe('engine purity boundary', () => {

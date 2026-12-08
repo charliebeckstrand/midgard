@@ -23,6 +23,8 @@ const componentsDir = join(srcDir, 'components')
 
 const modulesDir = join(srcDir, 'modules')
 
+const plotDir = join(srcDir, 'plot')
+
 const providersDir = join(srcDir, 'providers')
 
 const structureDir = join(srcDir, 'structure')
@@ -85,7 +87,7 @@ describe('component internals boundary', () => {
 
 		const PROVIDER_JSX = /<[A-Z][A-Za-z]*Context[\s>]/
 
-		for (const dir of [componentsDir, modulesDir, providersDir, structureDir])
+		for (const dir of [componentsDir, modulesDir, plotDir, providersDir, structureDir])
 			walkSource(dir, (file, content) => {
 				if (!file.endsWith('.tsx')) return
 
@@ -112,7 +114,7 @@ describe('component internals boundary', () => {
 
 		const HOOK_CALL = /\buse[A-Z]\w*\(/
 
-		for (const dir of [componentsDir, modulesDir, primitivesDir, layoutsDir, structureDir])
+		for (const dir of [componentsDir, modulesDir, plotDir, primitivesDir, layoutsDir, structureDir])
 			walkSource(dir, (file, content) => {
 				if (!file.endsWith('.tsx') || file.endsWith('.test.tsx')) return
 
