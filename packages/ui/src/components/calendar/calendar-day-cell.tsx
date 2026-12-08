@@ -35,7 +35,6 @@ type DayCellProps = {
 	className?: string
 	/** The id of the day, so a parent's `aria-activedescendant` can reference it. */
 	id?: string
-	gridColumnStart?: number
 	/** Resolved BCP 47 tag; the day number and the accessible name of the day use the same locale as the visible grid. */
 	localeTag: string
 	/** Whether the cell has the accessible name of its day. The name waits for hydration, as the labels of `Calendar` do. */
@@ -83,7 +82,6 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 	color,
 	className,
 	id,
-	gridColumnStart,
 	localeTag,
 	named,
 	onSelect,
@@ -127,7 +125,6 @@ export const CalendarDayCell = memo(function CalendarDayCell({
 			onMouseEnter={onMouseEnter}
 			onMouseLeave={onMouseLeave}
 			onFocus={onFocus}
-			style={gridColumnStart ? { gridColumnStart } : undefined}
 			className={cn(slots.base, className, marked && slots.marked, isActive && slots.active)}
 		>
 			{marked && <Mark className={slots.mark} />}

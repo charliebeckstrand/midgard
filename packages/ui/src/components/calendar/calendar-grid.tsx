@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEventHandler, RefObject } from 'react'
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'
@@ -10,7 +10,8 @@ import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { DateTimePending } from '../date-time/date-time-pending'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 import { CalendarDayCell } from './calendar-day-cell'
-import { dayOptionId, getDayState, getOutsideDays } from './calendar-utilities'
+import type { OutsideDays } from './calendar-utilities'
+import { dayOptionId, getDayState } from './calendar-utilities'
 
 type CalendarGridProps = {
 	gridRef: RefObject<HTMLDivElement | null>
@@ -23,7 +24,8 @@ type CalendarGridProps = {
 	 */
 	pending: boolean
 	days: Date[]
-	firstDayColumn: number
+	/** The days of the adjacent months that fill the six weeks. They place the 1st in its column. */
+	outsideDays: OutsideDays
 	today: Date | null
 	value: Date | null | undefined
 	activeGridDate: Date | null
@@ -70,8 +72,9 @@ function hasOwnLook(dayProps: CalendarDayProps | undefined): boolean {
 
 /**
  * Weekday header row plus the `role="listbox"` day grid. Resolves per-cell
- * today/selected/active flags, lets `getDayProps` override styling, and offsets
- * the 1st into its locale-aware column via `gridColumnStart`. Memoized: the
+ * today/selected/active flags, and lets `getDayProps` override styling. The
+ * days of the adjacent months fill the weeks before and after the month, so
+ * the 1st takes its locale-aware column. Memoized: the
  * month/year picker and the roved header control do not render the grid again.
  *
  * @internal
@@ -82,7 +85,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	weekdays,
 	pending,
 	days,
-	firstDayColumn,
+	outsideDays,
 	today,
 	value,
 	activeGridDate,
@@ -103,20 +106,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 }: CalendarGridProps) {
 	const dayInput = { today, value, activeGridDate, isDisabled, isDayDisabled, getDayProps }
 
-	const shownMonth = days[0]
-
-	// The grid with no days, which the server renders before the calendar reads
-	// the clock, has no month, so it has no days of the adjacent months either.
-	const outside = useMemo(
-		() =>
-			shownMonth
-				? getOutsideDays(shownMonth.getFullYear(), shownMonth.getMonth(), firstDayColumn)
-				: { before: [], after: [] },
-		[shownMonth, firstDayColumn],
-	)
-
-	const outsideDay = (day: number, side: 'before' | 'after') => (
-		<span key={`${side}-${day}`} aria-hidden="true" className={k().outside}>
+	const outsideDay = (day: number) => (
+		<span key={day} aria-hidden="true" className={k().outside}>
 			{formatInteger(day, localeTag)}
 		</span>
 	)
@@ -143,13 +134,11 @@ export const CalendarGrid = memo(function CalendarGrid({
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
-				{outside.before.map((day) => outsideDay(day, 'before'))}
+				{outsideDays.before.map(outsideDay)}
 
 				<MarkScope animate={animate}>
 					{days.map((date) => {
 						const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
-
-						const gridColumnStart = date.getDate() === 1 ? firstDayColumn : undefined
 
 						return (
 							<CalendarDayCell
@@ -166,7 +155,6 @@ export const CalendarGrid = memo(function CalendarGrid({
 								color={dayProps?.color}
 								className={dayProps?.className}
 								id={listboxId ? dayOptionId(listboxId, date) : undefined}
-								gridColumnStart={gridColumnStart}
 								localeTag={localeTag}
 								named={!pending}
 								onSelect={onSelect}
@@ -178,7 +166,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 					})}
 				</MarkScope>
 
-				{outside.after.map((day) => outsideDay(day, 'after'))}
+				{outsideDays.after.map(outsideDay)}
 			</div>
 		</div>
 	)

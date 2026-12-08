@@ -226,7 +226,10 @@ export function getCalendarDays(year: number, month: number): Date[] {
 }
 
 /** The weeks of the day grid: six, the most weeks that a month spans. */
-const CALENDAR_WEEKS = 6
+const GRID_WEEKS = 6
+
+/** The day numbers of the adjacent months in the day grid: before the 1st, and after the last day. @internal */
+export type OutsideDays = { before: number[]; after: number[] }
 
 /**
  * The day numbers of the adjacent months that fill the six weeks of the day
@@ -246,7 +249,7 @@ export function getOutsideDays(
 
 	const beforeCount = firstDayColumn - 1
 
-	const afterCount = CALENDAR_WEEKS * 7 - beforeCount - endOfMonth(first).day
+	const afterCount = GRID_WEEKS * 7 - beforeCount - endOfMonth(first).day
 
 	return {
 		before: Array.from(

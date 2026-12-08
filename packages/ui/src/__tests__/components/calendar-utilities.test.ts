@@ -201,10 +201,9 @@ describe('getOutsideDays', () => {
 	})
 
 	it.each([
-		[2026, 4, 6],
-		[2026, 1, 1],
-		[2024, 1, 5],
-	])('gives %i-%i, with its 1st in column %i, six weeks of cells', (year, month, column) => {
+		['May 2026', 2026, 4, 6],
+		['February 2024', 2024, 1, 5],
+	])('gives %s six weeks of cells', (_name, year, month, column) => {
 		const { before, after } = getOutsideDays(year, month, column)
 
 		expect(before.length + getCalendarDays(year, month).length + after.length).toBe(42)

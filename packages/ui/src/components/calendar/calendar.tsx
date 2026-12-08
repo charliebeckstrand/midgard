@@ -19,6 +19,7 @@ import { resolveLocale } from '../../utilities/resolve-locale'
 import { useControlProps } from '../control/use-control-props'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
+import type { OutsideDays } from './calendar-utilities'
 import {
 	formatMonthName,
 	getCalendarDays,
@@ -26,6 +27,7 @@ import {
 	getFirstDayColumn,
 	getMonthLabels,
 	getMonthStand,
+	getOutsideDays,
 	getWeekdayLabels,
 	getWeekdayStands,
 	isDayInRange,
@@ -37,6 +39,8 @@ import { useCalendarMonth } from './use-calendar-month'
 
 /** The day cells of a calendar that shows no month yet. @internal */
 const NO_DAYS: Date[] = []
+
+const NO_OUTSIDE_DAYS: OutsideDays = { before: [], after: [] }
 
 /** Identifies the currently active (roving-focus) cell across the calendar's header, grid, or footer zones. */
 export type CalendarActive =
@@ -520,6 +524,11 @@ export function Calendar({
 		[year, month, localeTag],
 	)
 
+	const outsideDays = useMemo(
+		() => getOutsideDays(year, month, firstDayColumn),
+		[year, month, firstDayColumn],
+	)
+
 	const monthLabel = useMemo(() => formatMonthName(viewDate, localeTag), [viewDate, localeTag])
 
 	// Month navigation (header chevrons, picker, arrowing across a boundary)
@@ -539,6 +548,8 @@ export function Calendar({
 	const gridLabel = hydrated ? shownLabel : ''
 
 	const shownDays = shown ? days : NO_DAYS
+
+	const shownOutsideDays = shown ? outsideDays : NO_OUTSIDE_DAYS
 
 	const headerActiveIndex = active?.zone === 'header' ? active.index : null
 
@@ -576,7 +587,7 @@ export function Calendar({
 				onGridKeyDown={handleGridKeyDown}
 				weekdays={weekdays}
 				days={shownDays}
-				firstDayColumn={firstDayColumn}
+				outsideDays={shownOutsideDays}
 				today={today}
 				value={value}
 				activeGridDate={activeGridDate}
