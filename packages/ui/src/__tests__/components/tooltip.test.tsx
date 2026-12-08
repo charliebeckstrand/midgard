@@ -17,6 +17,7 @@ import type { TooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipState } from '../../components/tooltip/use-tooltip-state'
 import { useTooltipTriggerValue } from '../../components/tooltip/use-tooltip-trigger-value'
+import { Overlay } from '../../primitives/overlay/overlay'
 import { registerLayer } from '../../utilities/layer-stack'
 import {
 	act,
@@ -100,6 +101,30 @@ describe('Tooltip', () => {
 		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
 
 		act(() => close())
+	})
+
+	it('closes when an overlay opens on the layer stack', async () => {
+		const user = setupUser()
+
+		// A non-modal overlay takes no focus, so only the signal closes the tooltip.
+		const dialog = (open: boolean) => (
+			<>
+				{tip()}
+				<Overlay open={open} onOpenChange={noop} modal={false}>
+					Body
+				</Overlay>
+			</>
+		)
+
+		const { rerender } = renderUI(dialog(false))
+
+		await user.tab()
+
+		expect(screen.getByText('Tooltip text')).toBeInTheDocument()
+
+		rerender(dialog(true))
+
+		await waitFor(() => expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument())
 	})
 
 	it('reports both ends of the open state, whatever drove them', async () => {

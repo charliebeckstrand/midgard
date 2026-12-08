@@ -34,7 +34,7 @@ import { callEach } from './listener-registry'
  */
 export type LayerPhase = 'entering' | 'open' | 'leaving'
 
-/** An open layer on the stack. @internal */
+/** A layer on the stack: an open surface, a live gesture, or an overlay that plays its exit. @internal */
 export type Layer = {
 	/**
 	 * A transient layer, such as a tooltip, is never the top layer. It closes on
@@ -70,7 +70,7 @@ export type Layer = {
 
 type LayerEntry = { layer: Layer; order: number | undefined; phase: LayerPhase }
 
-/** The open layers, from the lowest to the highest. */
+/** The layers on the stack, from the lowest to the highest. */
 const entries: LayerEntry[] = []
 
 let lastOrder = 0
