@@ -528,13 +528,13 @@ describe('chart exit during the entry', () => {
 
 		expect(node.isConnected).toBe(true)
 
-		// The exit moves from the halfway value toward its end. Without the
-		// handoff, the entry transition holds the mark, and Motion does not move it.
+		// The exit moves from the halfway value toward its end.
 		expect(measure(node, property)).toBeLessThanOrEqual(halfway * 1.2)
 
 		expect(measure(node, property)).toBeGreaterThan(halfway * 0.5)
 
-		// Motion alone moves the mark: no CSS transition lags its exit.
+		// Motion alone moves the mark. Without the handoff, the entry transition
+		// still runs under the exit.
 		expect(entries(node, property)).toEqual([])
 	})
 
