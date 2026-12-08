@@ -16,7 +16,7 @@ A concern that two kata share moves to kiso or to a kumi group by the rule in [`
 `recipe-boundary.test.ts` pins the `exports` omission and the types-only barrel.
 The types-only barrel keeps values out of it, and the `no-value-import-from-sibling-kata` Biome plugin pins the ban on value imports between kata.
 A type-only import between kata carries no value, so it is allowed; `status.ts` takes its dot variants from `swatch.ts` that way.
-`chart.ts` and `map.ts` share their palette, inks, readout `touch` posture, and motion through the kiso [`zu`](../kiso/README.md#3-families) family.
+`chart.ts` and `map.ts` share their palette, inks, readout `touch` posture, legend off look, and motion through the kiso [`zu`](../kiso/README.md#3-families) family.
 The full list of boundary tests and lint rules lives in [`../README.md`](../README.md#3-boundary).
 
 The three forms of a kata (a unit that extends a [`kumi`](../kumi/README.md) group, a unit with no group, or a sheet) are in [`../README.md`](../README.md#2-direction).
