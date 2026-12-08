@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
 import type { AxisGate } from '../primitives/touch/touch-axis-intent'
-import { createAxisGate } from '../primitives/touch/touch-axis-intent'
+import { claimPressEnd, createAxisGate } from '../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
@@ -289,7 +289,10 @@ export type PanelResizeOptions = {
  * ({@link SIDES}), and so is which arrow grows it.
  *
  * The gesture only resizes. No drag and no arrow key closes the panel. `Escape`,
- * the backdrop, and the close controls of the panel do that.
+ * the backdrop, and the close controls of the panel do that. While a pointer
+ * drags, Escape and the context menu of a mouse cancel the drag instead
+ * ({@link claimPressEnd}). The panel then goes back to its size before the
+ * press, and stays open.
  *
  * The size goes straight to the element for the length of the gesture, rather
  * than through state. A drag moves the edge every frame. A render per frame
@@ -351,18 +354,23 @@ export function usePanelResize({
 	// on this screen, which only the layout knows.
 	const [share, setShare] = useState<Share>({ value: 0, min: 0, max: 100 })
 
-	// The panel goes back to the size that its variant states, and a gesture in
-	// flight ends. Otherwise the late release settles a size on the panel again.
-	function reset() {
+	/** Ends the gesture in flight, and releases its listeners and its claim. */
+	function end() {
+		grabRef.current = null
+
 		stop.current?.abort()
 
 		stop.current = null
 
-		grabRef.current = null
-
 		setGesture(null)
 
 		setMoved(false)
+	}
+
+	// The panel goes back to the size that its variant states, and a gesture in
+	// flight ends. Otherwise the late release settles a size on the panel again.
+	function reset() {
+		end()
 
 		setSize(null)
 
@@ -373,8 +381,8 @@ export function usePanelResize({
 	// which is what the consumer asked for and what a reader coming back expects.
 	// The reset rides the close, so the panel slides out at the size it was left at.
 	//
-	// A close can come while a pointer still holds the bar: Escape, or the owner
-	// closing the panel. The close ends that gesture too.
+	// A close can come while a pointer still holds the bar, when the owner closes
+	// the panel. The close ends that gesture too.
 	const resetOnClose = useEffectEvent(reset)
 
 	useEffect(() => {
@@ -492,17 +500,7 @@ export function usePanelResize({
 	function finish(event: globalThis.PointerEvent): Grab | null {
 		const grab = held(event)
 
-		if (grab === null) return null
-
-		grabRef.current = null
-
-		stop.current?.abort()
-
-		stop.current = null
-
-		setGesture(null)
-
-		setMoved(false)
+		if (grab !== null) end()
 
 		return grab
 	}
@@ -587,7 +585,7 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		grabRef.current = {
+		const grab: Grab = {
 			pointer: event.pointerId,
 			slop: event.pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : 0,
 			at: getCoordinate(event),
@@ -598,6 +596,8 @@ export function usePanelResize({
 			viewport,
 			gate: pans ? createAxisGate(event, axis === 'width' ? 'horizontal' : 'vertical') : undefined,
 		}
+
+		grabRef.current = grab
 
 		// The size the panel already has, taken before the press changes anything.
 		//
@@ -637,6 +637,23 @@ export function usePanelResize({
 		// it takes the touch for a scroll, which a bar with `touch-action: pan-y`
 		// lets it do. An OS gesture or a pen that leaves its range also cancels it.
 		window.addEventListener('pointercancel', cancel, { signal })
+
+		// Escape and the context menu of a mouse cancel the drag, and the panel goes
+		// back to the state that it had before the press. The claim keeps the Escape
+		// press from the panel, which stays open, and the end of the gesture
+		// releases the claim.
+		signal.addEventListener(
+			'abort',
+			claimPressEnd({
+				element: panel,
+				mouse: event.pointerType === 'mouse',
+				onEnd: () => {
+					end()
+
+					restore(grab)
+				},
+			}),
+		)
 
 		stop.current = controller
 	}
