@@ -1,4 +1,4 @@
-import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal.ts'
+import { subscribeOverlaySignal } from '../../utilities/layer-stack.ts'
 
 // The readings of the viewport: the heights that place a surface fixed to an
 // edge. On a phone they change as the toolbars of the browser collapse, and a

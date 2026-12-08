@@ -2,6 +2,7 @@ import { act, render, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useLayer } from '../../hooks/use-layer'
+import { subscribeOverlaySignal } from '../../utilities/layer-stack'
 import { attach } from '../helpers'
 
 function Layer({
@@ -205,5 +206,29 @@ describe('useLayer outside press', () => {
 		unmount()
 
 		expect(below.current(press())).toBe(true)
+	})
+})
+
+describe('useLayer overlay signal', () => {
+	it('sends the signal for a surface with a node, and not for a layer with none', () => {
+		const listener = vi.fn(() => undefined)
+
+		const unsubscribe = subscribeOverlaySignal(listener)
+
+		const bare = renderHook(() => useLayer({ open: true, onEscape: () => {} }))
+
+		expect(listener).not.toHaveBeenCalled()
+
+		const surface = renderHook(() =>
+			useLayer({ open: true, onEscape: () => {}, node: () => document.body }),
+		)
+
+		expect(listener).toHaveBeenCalledOnce()
+
+		surface.unmount()
+
+		bare.unmount()
+
+		unsubscribe()
 	})
 })

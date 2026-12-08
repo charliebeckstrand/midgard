@@ -1,14 +1,17 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { publishPortalReference } from '../../utilities/floating-portal-registry'
+import type { Layer, LayerPhase } from '../../utilities/layer-stack'
 import {
 	isCoveredByOverlay,
 	isUnderEnteringOverlay,
-	registerEnteringOverlay,
-	registerOverlayLayer,
-	subscribeOverlayLayers,
-} from '../../utilities/overlay-layers'
+	registerLayer,
+	setLayerPhase,
+	subscribeLayers,
+	subscribeOverlaySignal,
+	takeLayerOrder,
+} from '../../utilities/layer-stack'
 
-// The stacks are module-level state, and the unit project runs with
+// The stack is module-level state, and the unit project runs with
 // `isolate: false`. So each registration ends when its case finishes, and a
 // leaked layer cannot change a later shuffled case.
 
@@ -29,14 +32,16 @@ function box(parent: Element = document.body, attributes: Record<string, string>
 const portal = () => box(document.body, { 'data-floating-ui-portal': '' })
 
 /** Opens an overlay over `scope`, or over the viewport. It closes when the case finishes. */
-function open(scope: Element | null = null) {
+function open(scope: Element | null = null, order?: number) {
 	const node = box()
 
-	const close = registerOverlayLayer({ node, scope })
+	const layer: Layer = { node: () => node, cover: { scope } }
+
+	const close = registerLayer(layer, order)
 
 	onTestFinished(close)
 
-	return { node, close }
+	return { node, layer, close }
 }
 
 /** Publishes `reference` for the surface in `node`, until the case finishes. */
@@ -89,7 +94,7 @@ describe('isCoveredByOverlay', () => {
 		const inner = box(outer.node)
 
 		// The inner overlay renders in the node of the outer one, and opens later.
-		const close = registerOverlayLayer({ node: inner, scope: null })
+		const close = registerLayer({ node: () => inner, cover: { scope: null } })
 
 		onTestFinished(close)
 
@@ -117,11 +122,44 @@ describe('isCoveredByOverlay', () => {
 
 		const listener = vi.fn()
 
-		onTestFinished(subscribeOverlayLayers(listener))
+		onTestFinished(subscribeLayers(listener))
 
 		close()
 
 		expect(listener).not.toHaveBeenCalled()
+	})
+
+	it('stacks the overlays in open order, not in the order that they register', () => {
+		const parentOrder = takeLayerOrder()
+
+		const childOrder = takeLayerOrder()
+
+		// React runs the effect of the child first.
+		const child = open(null, childOrder)
+
+		const parent = open(null, parentOrder)
+
+		expect(isCoveredByOverlay(box(parent.node))).toBe(true)
+
+		expect(isCoveredByOverlay(box(child.node))).toBe(false)
+	})
+
+	it('still covers while the overlay leaves', () => {
+		const anchor = box()
+
+		const { layer } = open()
+
+		setLayerPhase(layer, 'leaving')
+
+		expect(isCoveredByOverlay(anchor)).toBe(true)
+	})
+
+	it('covers nothing with a layer that has no cover', () => {
+		const anchor = box()
+
+		onTestFinished(registerLayer({ node: () => box() }))
+
+		expect(isCoveredByOverlay(anchor)).toBe(false)
 	})
 
 	describe('an anchor in a floating surface', () => {
@@ -188,11 +226,11 @@ describe('isCoveredByOverlay', () => {
 	})
 })
 
-describe('subscribeOverlayLayers', () => {
+describe('subscribeLayers', () => {
 	it('tells a listener of each open and close, until it unsubscribes', () => {
 		const listener = vi.fn()
 
-		const unsubscribe = subscribeOverlayLayers(listener)
+		const unsubscribe = subscribeLayers(listener)
 
 		onTestFinished(unsubscribe)
 
@@ -209,32 +247,36 @@ describe('subscribeOverlayLayers', () => {
 		expect(listener).toHaveBeenCalledTimes(2)
 	})
 
-	it('tells a listener of the start and the end of a fade', () => {
+	it('tells a listener of each change of phase', () => {
 		const listener = vi.fn()
 
-		onTestFinished(subscribeOverlayLayers(listener))
+		onTestFinished(subscribeLayers(listener))
 
-		const end = registerEnteringOverlay({ node: () => null, scope: null })
+		const layer: Layer = { node: () => null, cover: { scope: null } }
 
-		end()
+		onTestFinished(registerLayer(layer, undefined, 'entering'))
 
-		end()
+		setLayerPhase(layer, 'open')
+
+		setLayerPhase(layer, 'open')
 
 		expect(listener).toHaveBeenCalledTimes(2)
 	})
 })
 
 describe('isUnderEnteringOverlay', () => {
-	/** Records a fade over `scope`, until the case finishes. */
+	/** Opens an overlay over `scope` whose backdrop fades in. Returns the call that ends the fade. */
 	function fade(node: () => Element | null, scope: Element | null = null) {
-		const end = registerEnteringOverlay({ node, scope })
+		const layer: Layer = { node, cover: { scope } }
 
-		onTestFinished(end)
+		onTestFinished(registerLayer(layer, undefined, 'entering'))
 
-		return end
+		return () => setLayerPhase(layer, 'open')
 	}
 
 	it('reports no fade with no entering overlay', () => {
+		open()
+
 		expect(isUnderEnteringOverlay(box())).toBe(false)
 	})
 
@@ -266,5 +308,135 @@ describe('isUnderEnteringOverlay', () => {
 		end()
 
 		expect(isUnderEnteringOverlay(element)).toBe(false)
+	})
+})
+
+describe('a leaving layer', () => {
+	it('lets the Escape press go to the layer below', () => {
+		const below = vi.fn()
+
+		const above = vi.fn()
+
+		onTestFinished(registerLayer({ onEscape: below }))
+
+		const layer: Layer = { onEscape: above, node: () => null }
+
+		onTestFinished(registerLayer(layer))
+
+		setLayerPhase(layer, 'leaving')
+
+		document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+
+		expect(above).not.toHaveBeenCalled()
+
+		expect(below).toHaveBeenCalledOnce()
+	})
+
+	it('takes no press in its node', () => {
+		const outside = vi.fn()
+
+		const node = box()
+
+		onTestFinished(registerLayer({ node: () => box(), onOutsidePress: outside }))
+
+		const layer: Layer = { node: () => node, modal: true }
+
+		onTestFinished(registerLayer(layer))
+
+		setLayerPhase(layer, 'leaving')
+
+		node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+
+		expect(outside).toHaveBeenCalledOnce()
+	})
+})
+
+describe('subscribeOverlaySignal', () => {
+	/** Subscribes a listener that gives `restore`, until the case finishes. */
+	function listen(restore?: () => void, owner?: object) {
+		const listener = vi.fn(() => restore)
+
+		onTestFinished(subscribeOverlaySignal(listener, owner))
+
+		return listener
+	}
+
+	/** Opens a surface: a layer with a node. */
+	function surface(layer: Layer = { node: () => null }, phase?: LayerPhase) {
+		const close = registerLayer(layer, undefined, phase)
+
+		onTestFinished(close)
+
+		return close
+	}
+
+	it('sends the signal when a surface opens', () => {
+		const listener = listen()
+
+		surface()
+
+		expect(listener).toHaveBeenCalledOnce()
+	})
+
+	it('sends no signal for a transient layer, a claim of Escape, or a leaving layer', () => {
+		const listener = listen()
+
+		surface({ node: () => null, transient: true })
+
+		onTestFinished(registerLayer({}))
+
+		surface({ node: () => null }, 'leaving')
+
+		expect(listener).not.toHaveBeenCalled()
+	})
+
+	it('does not send the signal of a surface to a listener with the same owner', () => {
+		const owner = {}
+
+		const own = listen(undefined, owner)
+
+		const other = listen()
+
+		surface({ node: () => null, owner })
+
+		expect(own).not.toHaveBeenCalled()
+
+		expect(other).toHaveBeenCalledOnce()
+	})
+
+	it('runs the restore only when the last open surface closes', () => {
+		const restore = vi.fn()
+
+		listen(restore)
+
+		const closeOuter = surface()
+
+		const closeInner = surface()
+
+		closeInner()
+
+		expect(restore).not.toHaveBeenCalled()
+
+		closeOuter()
+
+		expect(restore).toHaveBeenCalledOnce()
+	})
+
+	it('counts a leaving surface as closed, and sends the signal again when it opens again', () => {
+		const restore = vi.fn()
+
+		const listener = listen(restore)
+
+		const layer: Layer = { node: () => null }
+
+		surface(layer)
+
+		setLayerPhase(layer, 'leaving')
+
+		expect(restore).toHaveBeenCalledOnce()
+
+		setLayerPhase(layer, 'open')
+
+		expect(listener).toHaveBeenCalledTimes(2)
 	})
 })
