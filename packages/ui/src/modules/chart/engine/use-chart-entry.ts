@@ -12,7 +12,7 @@ import { usePrefersReducedMotionReader } from '../../../hooks/use-prefers-reduce
  *
  * @internal
  */
-export const [ChartEntersContext] = createContext<boolean>('ChartEnters', {
+export const [ChartEntryContext] = createContext<boolean>('ChartEntry', {
 	default: false,
 })
 
@@ -70,7 +70,7 @@ function hasTransition(group: Element): boolean {
  * The entry window of a group of marks: the `data-entry` attribute that the
  * CSS entry of each first mark reads (`k.entry`).
  *
- * A group that mounts in a chart that the client mounted ({@link ChartEntersContext})
+ * A group that mounts in a chart that the client mounted ({@link ChartEntryContext})
  * opens the window: `data-entry="open"`. Its first marks mount in the window,
  * so their `@starting-style` applies, and they enter. The first
  * `transitionrun` moves the window to `run`, which keeps the transitions and
@@ -94,7 +94,7 @@ function hasTransition(group: Element): boolean {
  * @internal
  */
 export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
-	const enters = use(ChartEntersContext)
+	const enters = use(ChartEntryContext)
 
 	const [state, setState] = useState<WindowState>(() => {
 		if (!opens) return 'done'

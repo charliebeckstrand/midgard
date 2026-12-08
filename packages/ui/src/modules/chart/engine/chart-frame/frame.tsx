@@ -56,7 +56,7 @@ import {
 	sameTarget,
 } from '../context'
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
-import { ChartEntersContext } from '../use-chart-entry'
+import { ChartEntryContext } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import {
 	type ChartCursorPoint,
@@ -1107,7 +1107,7 @@ export function ChartFrame({
 		>
 			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
 
-			<ChartEntersContext value={enters}>
+			<ChartEntryContext value={enters}>
 				<ChartTierContext value={tier ?? 'standard'}>
 					<ChartLegendWidthContext value={chrome.legendWidth}>
 						<ChartEmphasisContext value={emphasis}>
@@ -1139,7 +1139,7 @@ export function ChartFrame({
 						</ChartEmphasisContext>
 					</ChartLegendWidthContext>
 				</ChartTierContext>
-			</ChartEntersContext>
+			</ChartEntryContext>
 
 			{readout && (
 				<ChartTable
