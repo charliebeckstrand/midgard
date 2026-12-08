@@ -216,4 +216,30 @@ describe('map entry window (real browser)', () => {
 
 		await waitFor(() => expect(entries(container, 'scale')).toHaveLength(POINTS.length))
 	})
+
+	it('draws the dots of a set that empties and fills again after the window closes at once', async () => {
+		const plat = (points: typeof POINTS) => (
+			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
+				<MapPoints label="Stops" points={points} />
+			</MapPlat>
+		)
+
+		const { container, rerender } = renderUI(plat(POINTS))
+
+		const set = present(container.querySelector('[data-entry]'), 'the window of the set')
+
+		await waitFor(() => expect(set).not.toHaveAttribute('data-entry'), SETTLE)
+
+		rerender(plat([]))
+
+		rerender(plat(POINTS))
+
+		await frames()
+
+		expect(container.querySelectorAll('[data-slot="map-points-dot"]')).toHaveLength(POINTS.length)
+
+		expect(container.querySelector('[data-entry]')).toBeNull()
+
+		expect(entries(container, 'scale')).toEqual([])
+	})
 })

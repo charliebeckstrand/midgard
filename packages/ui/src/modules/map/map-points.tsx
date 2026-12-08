@@ -952,6 +952,13 @@ export function MapPoints({
 
 	const groups = grouping.sets.get(id)?.groups ?? NO_GROUPS
 
+	// Whether the set has drawn a dot. A one-way flag, so the entry window opens
+	// when the set first draws, and a set that empties and fills again later
+	// draws at once in the same group.
+	const [drew, setDrew] = useState(groups.length > 0)
+
+	if (!drew && groups.length > 0) setDrew(true)
+
 	// Each drawn group's radius, read by the dots, their targets, and the halo: a
 	// shared summary's is the radius of every dot that it holds.
 	const { marks } = grouping
@@ -1236,7 +1243,7 @@ export function MapPoints({
 
 			{/* The window opens when the set first draws a dot, since a set can mount
 			    empty and fill later. */}
-			{groups.length > 0 && (
+			{drew && (
 				<MapEntry animate={animate && !prepainted}>
 					<g data-slot="map-points" className={dim} onPointerLeave={onPointerLeave}>
 						<MapPointsDots
