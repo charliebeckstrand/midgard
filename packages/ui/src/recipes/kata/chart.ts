@@ -90,10 +90,11 @@ export const k = {
 		 */
 		text: ['flex min-w-0 grow items-baseline', dan.gap.button],
 		/**
-		 * The rendering of the name of a legend entry. The server cuts a capped
-		 * row from the table of text widths, so each name draws at the fractions
-		 * of a pixel that the font gives, as each chart text does. A button resets
-		 * the rendering of its text, so the name takes the class, not the row.
+		 * The rendering of the name and the readout of a legend entry. The server
+		 * cuts a capped row from the table of text widths, so each text draws at
+		 * the fractions of a pixel that the font gives, as each chart text does. A
+		 * button resets the rendering of its text, so each text takes the class,
+		 * not the row.
 		 */
 		exact: exactText,
 		/** The list of the entries that do not fit, in the popover of the overflow button. */
