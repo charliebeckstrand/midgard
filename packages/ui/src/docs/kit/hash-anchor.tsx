@@ -4,7 +4,7 @@ import { cn } from 'ui/core'
 import { MotionRoot } from 'ui/primitives/motion'
 import { useLink } from 'ui/providers/ui'
 import * as m from '../../primitives/motion/motion-elements.ts'
-import { ugoki } from '../../recipes/kiso/index.ts'
+import { sen, ugoki } from '../../recipes/kiso/index.ts'
 
 /** Props for {@link HashAnchor}. */
 type HashAnchorProps = {
@@ -36,11 +36,14 @@ const MARK = "inline-block text-blue-600 dark:text-blue-500 before:me-1.5 before
  * on hover, the mark changes to the full blue. The color changes, not the
  * opacity, because the mark rests in view (CONVENTIONS §5.14). The mark shows the focus, in place
  * of the focus ring of the library. A click focus does not change the mark.
+ * Forced colors give the mark the color of a link in each state, so there a
+ * `Highlight` outline around the link shows the keyboard focus.
  *
  * With `reveal`, the mark shows only on keyboard focus and on hover. The mark
  * fades in, and its slot opens, so the text moves to the inline end. The mark
  * and the move show the focus. A touch has no hover, so a tap does not show
- * the mark. Under reduced motion, the `MotionRoot` makes the slot open
+ * the mark. Forced colors keep the fade and the move, so the mark needs no
+ * outline there. Under reduced motion, the `MotionRoot` makes the slot open
  * at once, because Motion skips a tween of the width, and only the fade plays.
  */
 export function HashAnchor({ to, reveal = false, children }: HashAnchorProps) {
@@ -49,7 +52,7 @@ export function HashAnchor({ to, reveal = false, children }: HashAnchorProps) {
 	if (reveal) return <RevealAnchor to={to}>{children}</RevealAnchor>
 
 	return (
-		<LinkComponent href={`#${to}`} className="group outline-none">
+		<LinkComponent href={`#${to}`} className={cn('group outline-none', sen.forced.ring.outset)}>
 			<span
 				aria-hidden
 				className={cn(
