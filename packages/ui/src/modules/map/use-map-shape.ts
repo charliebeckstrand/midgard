@@ -2,8 +2,8 @@
 
 import type { RefObject } from 'react'
 import { useMemo } from 'react'
-import type { FrameReserve } from '../../hooks/use-plot-frame'
-import { usePlotFrame } from '../../hooks/use-plot-frame'
+import type { FrameReserve } from '../../plot/use-plot-frame'
+import { usePlotFrame } from '../../plot/use-plot-frame'
 import { DEFAULT_MAP_ASPECT, MAP_CANONICAL_WIDTH } from './engine/map-constants'
 import {
 	cachedCanonicalPaths,

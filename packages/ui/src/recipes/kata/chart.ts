@@ -16,7 +16,7 @@ const { text } = iro
 
 const { overscroll } = narabi
 
-const { palette, ink, touch } = zu
+const { palette, ink, touch, legend } = zu
 
 /**
  * The rendering of each chart text: the glyphs at the fractions of a pixel
@@ -101,18 +101,8 @@ export const k = {
 			'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto',
 			overscroll.contain,
 		],
-		/**
-		 * The look of a legend entry that is toggled off. Each part is inside the
-		 * switch of its entry, and the switch has `aria-pressed="false"` while the
-		 * entry is off. Thus each part reads the state of its switch, and the look
-		 * cannot disagree with the state. The label strikes through and dims, a
-		 * readout or a description dims, and a key dims more.
-		 */
-		off: {
-			label: ['in-[[aria-pressed=false]]:line-through', 'in-[[aria-pressed=false]]:opacity-60'],
-			detail: 'in-[[aria-pressed=false]]:opacity-60',
-			key: 'in-[[aria-pressed=false]]:opacity-40',
-		},
+		/** The look of a legend entry that is toggled off, from `zu`. */
+		off: legend.off,
 		/**
 		 * The ink of a key whose mark keeps its hue under forced colors. Forced
 		 * colors do not change the stroke of a line or the fill of a disc, so the

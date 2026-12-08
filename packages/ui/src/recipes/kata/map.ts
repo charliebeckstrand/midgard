@@ -15,7 +15,7 @@ import { mode } from '../../core/recipe'
 import type { SeriesSlot } from '../kiso'
 import { dan, hannou, kokkaku, narabi, omote, sen, ugoki, zu } from '../kiso'
 
-const { palette, ink, touch } = zu
+const { palette, ink, touch, legend } = zu
 
 /** A named map mark color: the eight categorical data-viz slots plus `zinc`. */
 export type MapSeriesColor = SeriesSlot
@@ -338,6 +338,8 @@ export const k = {
 		 * the loss, and the legend went past the bottom of the frame.
 		 */
 		row: 'min-h-8 shrink-0',
+		/** The look of a legend entry that is toggled off, from `zu`. */
+		off: legend.off,
 		/**
 		 * The band of the plot and a side legend. Below the map's `@lg`, it is a
 		 * flex column, with the legend under the plot. From there it is a grid of

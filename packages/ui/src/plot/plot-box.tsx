@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { AspectRatio } from '../components/aspect-ratio'
 import { cn } from '../core/cn'
-import type { FrameReserve } from '../hooks/use-plot-frame'
+import type { FrameReserve } from './use-plot-frame'
 
 /** Props for {@link PlotBox}. @internal */
 type PlotBoxProps = {

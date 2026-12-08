@@ -2,9 +2,9 @@
 
 import { useRef } from 'react'
 import { cn } from '../../../core/cn'
-import type { FrameStep } from '../../../hooks/use-plot-frame'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import { isSparkBox } from '../../../plot/tier'
+import type { FrameStep } from '../../../plot/use-plot-frame'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import { sameElements } from '../../../utilities/same-elements'

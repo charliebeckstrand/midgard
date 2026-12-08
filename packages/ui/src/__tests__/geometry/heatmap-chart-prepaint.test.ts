@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { resolveFrameSizing } from '../../hooks/use-plot-frame'
 import type { HeatmapGrid, HeatmapText } from '../../modules/chart/engine/chart-geometry/heatmap'
 import { heatmapCells, heatmapPlane } from '../../modules/chart/engine/chart-geometry/heatmap'
 import type { PrepaintStep } from '../../modules/chart/engine/chart-prepaint/engine'
@@ -9,6 +8,7 @@ import { heatmapScenes } from '../../modules/chart/engine/chart-prepaint/heatmap
 import type { ScenePart } from '../../modules/chart/engine/chart-prepaint/prepaint'
 import { estimateTextFit } from '../../modules/chart/engine/chart-text-width'
 import { chartPolicy, findStepWidth } from '../../modules/chart/engine/chart-tier'
+import { resolveFrameSizing } from '../../plot/use-plot-frame'
 
 /**
  * The error of a fitted coordinate. The fit reads three sizes one px apart, so

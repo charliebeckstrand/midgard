@@ -107,7 +107,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 | Hook | Summary |
 |---|---|
 | `useInitialTarget` | Whether an item is the initial scroll target of its scroller (`scroll-initial-target`): true while the item stays current from its mount. |
-| `usePlotFrame` | Resolves the drawing box of a chart or map frame from a `FrameSizing` policy, and measures only the axes that the policy uses. |
 | `useTruncation` | Callback ref plus a flag that is true while the single-line element clips its content. The first hover or focus starts the measure. |
 
 ### Drag & drop
@@ -141,16 +140,6 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |
 | `DragCursor` | The cursors that `useDragCursor` can hold. |
-
-`hooks/use-plot-frame` also declares the types that the signature of `usePlotFrame` names.
-The chart and map modules share them.
-
-| Type | Summary |
-|---|---|
-| `FrameSizing` | The height policy of a frame: `fixed`, `aspect`, `aspect-fill`, `fill`, or `content`. |
-| `FrameReserve` | How a width-derived frame reserves its height through CSS. |
-| `FrameStep` | The margins of a `content` frame from a pixel width and up. |
-| `PlotFrameRef` | The measuring handle of the hook: a callback ref that is also readable through `.current`. |
 
 ---
 
