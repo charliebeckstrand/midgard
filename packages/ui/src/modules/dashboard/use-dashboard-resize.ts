@@ -41,10 +41,10 @@ export type DashboardResizeHandlers = {
 		/** Starts the resize of the tile `id` from `edge` at a point. Returns `false` when the tile cannot resize, or while another resize runs. */
 		start: (id: string, edge: DashboardResizeEdge, point: AxisPoint) => boolean
 		move: (point: AxisPoint) => void
-		/** Ends the resize and commits its preview. */
-		end: () => void
-		/** Ends the resize as canceled, so the tile goes back to its start. */
-		cancel: () => void
+		/** Ends the resize of the tile `id` from `edge`, and commits its preview. Another splitter ends nothing. */
+		end: (id: string, edge: DashboardResizeEdge) => void
+		/** Ends the resize of the tile `id` from `edge` as canceled, so the tile goes back to its start. */
+		cancel: (id: string, edge: DashboardResizeEdge) => void
 	}
 	/**
 	 * Resizes the span that `edge` drives toward `span`, in columns or rows, and
@@ -104,9 +104,12 @@ export function useDashboardResize({
 
 	// The end of the live pointer resize. One resize runs at a time, so a palm that
 	// lands on a second splitter mid-resize starts nothing.
-	const live = useRef<{ move: (point: AxisPoint) => void; finish: (keep: boolean) => void } | null>(
-		null,
-	)
+	const live = useRef<{
+		id: string
+		edge: DashboardResizeEdge
+		move: (point: AxisPoint) => void
+		finish: (keep: boolean) => void
+	} | null>(null)
 
 	const start = useStableEvent((id: string, edge: DashboardResizeEdge, point: AxisPoint) => {
 		const canvas = canvasRef.current
@@ -197,7 +200,7 @@ export function useDashboardResize({
 			update()
 		}
 
-		live.current = { move, finish }
+		live.current = { id, edge, move, finish }
 
 		holdHeight()
 
@@ -206,15 +209,22 @@ export function useDashboardResize({
 		return true
 	})
 
-	const resize = useMemo(
-		() => ({
+	// The end and the cancel of a press on another splitter, such as a palm that the
+	// board refused, do not end the resize that runs.
+	const resize = useMemo(() => {
+		const finish = (id: string, edge: DashboardResizeEdge, keep: boolean) => {
+			const resizing = live.current
+
+			if (resizing?.id === id && resizing.edge === edge) resizing.finish(keep)
+		}
+
+		return {
 			start,
 			move: (point: AxisPoint) => live.current?.move(point),
-			end: () => live.current?.finish(true),
-			cancel: () => live.current?.finish(false),
-		}),
-		[start],
-	)
+			end: (id: string, edge: DashboardResizeEdge) => finish(id, edge, true),
+			cancel: (id: string, edge: DashboardResizeEdge) => finish(id, edge, false),
+		}
+	}, [start])
 
 	const resizeTo = useCallback(
 		(id: string, edge: DashboardResizeEdge, span: number) => {

@@ -112,8 +112,8 @@ export function DashboardResizeHandle({
 		cursor: edgeCursor(edge, rtl),
 		onStart: (point, start) => start !== 'tap' && resize.start(id, edge, point),
 		onMove: resize.move,
-		onCancel: resize.cancel,
-		onEnd: resize.end,
+		onCancel: () => resize.cancel(id, edge),
+		onEnd: () => resize.end(id, edge),
 	})
 
 	// A finger that drags the edge holds the page still.

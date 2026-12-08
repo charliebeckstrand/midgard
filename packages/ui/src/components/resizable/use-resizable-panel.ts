@@ -4,6 +4,7 @@ import { type RefObject, useEffectEvent, useLayoutEffect, useMemo, useRef, useSt
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
+import type { TouchAxisStart } from '../../primitives/touch/use-touch-axis'
 import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { clamp } from '../../utilities/clamp'
@@ -367,19 +368,20 @@ export function useResizablePanel({
 	const dragRef = useRef<DragState | null>(null)
 
 	/**
-	 * Starts the drag of the handle `handleIndex` at `point`. It refuses a drag
-	 * while another one runs, and in a group with no room to drag.
+	 * Starts the drag of the handle `handleIndex` at `point`. It refuses a tap,
+	 * a drag while another one runs, and a drag in a group with no room.
 	 */
-	const start = useStableEvent((handleIndex: number, point: AxisPoint) => {
+	const start = useStableEvent((handleIndex: number, point: AxisPoint, kind: TouchAxisStart) => {
 		const group = groupRef.current
 
 		if (group === null || dragRef.current !== null) return false
 
-		const availableSize = measureDragRoom(group, orientation)
+		// Each press of the handle that runs, a tap too, starts with no travel.
+		draggedRef.current = false
+
+		const availableSize = kind === 'tap' ? 0 : measureDragRoom(group, orientation)
 
 		if (availableSize <= 0) return false
-
-		draggedRef.current = false
 
 		dragRef.current = {
 			handleIndex,
@@ -414,10 +416,12 @@ export function useResizablePanel({
 		commit(clampPair(dragSizes(drag, pos), drag.handleIndex, panelConfigs))
 	})
 
-	const end = useStableEvent(() => {
+	// The end and the cancel of a press on another handle, such as a palm that the
+	// group refused, do not end the drag that runs.
+	const end = useStableEvent((handleIndex: number) => {
 		const drag = dragRef.current
 
-		if (drag === null) return
+		if (drag?.handleIndex !== handleIndex) return
 
 		dragRef.current = null
 
@@ -428,10 +432,10 @@ export function useResizablePanel({
 
 	// A cancel puts back the sizes of the start. A new panel set has its own sizes,
 	// so the sizes of the old set do not come back.
-	const cancel = useStableEvent(() => {
+	const cancel = useStableEvent((handleIndex: number) => {
 		const drag = dragRef.current
 
-		if (drag !== null && drag.panelSet === panelSet) commit(drag.startSizes)
+		if (drag?.handleIndex === handleIndex && drag.panelSet === panelSet) commit(drag.startSizes)
 	})
 
 	const drag = useMemo(() => ({ start, move, end, cancel }), [start, move, end, cancel])

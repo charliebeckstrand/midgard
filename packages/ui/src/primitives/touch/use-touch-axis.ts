@@ -12,8 +12,10 @@ import { type AxisGate, type AxisPoint, createAxisGate, holdTouchScroll } from '
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for
  * the tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
+ *
+ * @internal
  */
-type TouchAxisStart = 'press' | 'tap' | 'drag'
+export type TouchAxisStart = 'press' | 'tap' | 'drag'
 
 /** What a surface does with a press. Each call gets a point in client px. */
 type TouchAxisActions = {

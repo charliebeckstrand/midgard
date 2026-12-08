@@ -52,7 +52,8 @@ const PAGE_STEP = 10
  * grows the panel before the handle, and PageDown shrinks it. Home/End reach
  * the extremes. A key
  * with Ctrl, Meta, or Alt is for the browser, so it keeps its default.
- * Escape during a drag ends it, and puts back the sizes of its start.
+ * Escape during a drag cancels it, and puts back the sizes of its start, as a
+ * canceled pointer does.
  * A double-click moves the handle back to where the default sizes of its two
  * panels put it, so two panels of `defaultSize={50}` go back to half each. A
  * double-click whose second press dragged keeps the drag. In a
@@ -93,16 +94,17 @@ export function ResizableHandle({
 	const isDragging = dragging === handleIndex
 
 	// A mouse drags from its press, and a finger or a pen from its first move along
-	// the axis of the group. A tap moves nothing. Escape puts back the sizes of the start.
+	// the axis of the group. A tap moves nothing. A cancel, such as Escape, puts
+	// back the sizes of the start.
 	const { ref: holdRef, ...press } = useTouchAxis({
 		orientation,
 		disabled: false,
 		cursor: isHorizontal ? 'col-resize' : 'row-resize',
 		coalesce: true,
-		onStart: (point, start) => start !== 'tap' && drag.start(handleIndex, point),
+		onStart: (point, start) => drag.start(handleIndex, point, start),
 		onMove: drag.move,
-		onCancel: drag.cancel,
-		onEnd: drag.end,
+		onCancel: () => drag.cancel(handleIndex),
+		onEnd: () => drag.end(handleIndex),
 	})
 
 	// A finger that drags the handle holds the page still.

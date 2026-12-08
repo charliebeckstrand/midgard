@@ -300,7 +300,7 @@ describe('useResizablePanel', () => {
 			let taken = false
 
 			act(() => {
-				taken = result.current.drag.start(0, { x, y })
+				taken = result.current.drag.start(0, { x, y }, 'press')
 			})
 
 			return taken
@@ -337,7 +337,7 @@ describe('useResizablePanel', () => {
 
 			expect(result.current.dragging).toBe(0)
 
-			act(() => result.current.drag.end())
+			act(() => result.current.drag.end(0))
 
 			expect(result.current.dragging).toBeNull()
 		})
@@ -431,9 +431,9 @@ describe('useResizablePanel', () => {
 			move(result, 700)
 
 			act(() => {
-				result.current.drag.cancel()
+				result.current.drag.cancel(0)
 
-				result.current.drag.end()
+				result.current.drag.end(0)
 			})
 
 			expect(result.current.sizes).toEqual([50, 50])
@@ -459,7 +459,7 @@ describe('useResizablePanel', () => {
 				],
 			})
 
-			act(() => result.current.drag.cancel())
+			act(() => result.current.drag.cancel(0))
 
 			expect(result.current.sizes).toEqual([25, 75])
 		})
@@ -492,12 +492,47 @@ describe('useResizablePanel', () => {
 			let taken = true
 
 			act(() => {
-				taken = result.current.drag.start(1, { x: 100, y: 0 })
+				taken = result.current.drag.start(1, { x: 100, y: 0 }, 'press')
 			})
 
 			expect(taken).toBe(false)
 
 			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
+
+			// The refused press ends, and its end does not end the drag that runs.
+			act(() => {
+				result.current.drag.cancel(1)
+
+				result.current.drag.end(1)
+			})
+
+			expect(result.current.dragging).toBe(0)
+
+			move(result, 600)
+
+			expect(result.current.sizes).toEqual([60, 40])
+		})
+
+		it('resets on a double tap after a drag, because a tap has no travel', () => {
+			const { result } = renderPanel({ groupRef: wideGroup() })
+
+			start(result)
+
+			move(result, 700)
+
+			act(() => result.current.drag.end(0))
+
+			let taken = true
+
+			act(() => {
+				taken = result.current.drag.start(0, { x: 700, y: 0 }, 'tap')
+			})
+
+			expect(taken).toBe(false)
+
+			act(() => result.current.reset(0))
+
+			expect(result.current.sizes).toEqual([50, 50])
 		})
 
 		it('brackets a drag, reporting the handle index once at each end', () => {
@@ -509,9 +544,9 @@ describe('useResizablePanel', () => {
 			start(result)
 
 			act(() => {
-				result.current.drag.end()
+				result.current.drag.end(0)
 
-				result.current.drag.end()
+				result.current.drag.end(0)
 			})
 
 			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
@@ -540,7 +575,7 @@ describe('useResizablePanel', () => {
 			move(result, 700)
 
 			act(() => {
-				result.current.drag.end()
+				result.current.drag.end(0)
 
 				result.current.reset(0)
 			})

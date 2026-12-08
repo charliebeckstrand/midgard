@@ -457,6 +457,38 @@ describe('Dashboard pointer resize', () => {
 		expect(spies.onResizeEnd).toHaveBeenCalledTimes(1)
 	})
 
+	it('keeps the resize when a palm presses another splitter, and that press ends', () => {
+		const spies = makeSpies()
+
+		const { container } = renderUI(<Board spies={spies} />)
+
+		const east = eastSplitter()
+
+		const corner = container.querySelector<HTMLElement>('[data-edge="se"]')
+
+		if (corner === null) throw new Error('The tile has no corner splitter.')
+
+		pressAndMove(east)
+
+		const palm = { pointerId: 2, isPrimary: true, button: 0, clientX: 0, clientY: 0 }
+
+		fireEvent.pointerDown(corner, palm)
+
+		fireEvent.pointerUp(corner, palm)
+
+		expect(spies.onResizeEnd).not.toHaveBeenCalled()
+
+		expect(spies.onLayout).not.toHaveBeenCalled()
+
+		expect(area(container)).toBe('1 / 1 / span 10 / span 10')
+
+		fireEvent.pointerUp(east, { pointerId: 1 })
+
+		expect(spies.onLayout).toHaveBeenCalledExactlyOnceWith([{ id: 'a', x: 0, y: 0, w: 10, h: 10 }])
+
+		expect(spies.onResizeEnd).toHaveBeenCalledTimes(1)
+	})
+
 	it('ends a live resize as canceled when a lock arrives, so the release commits nothing', () => {
 		const spies = makeSpies()
 
