@@ -20,7 +20,7 @@ A public type that lives here, such as `ChartPress` or `ChartLegendPlacement`, k
 | Points | `coords.ts`: a point, the rounding of a coordinate, and the compare of two points. |
 | Size | `tier.ts`: the spark and compact lines that a plot reads before its frame sizes it. |
 | Color | `color/paint.ts` and `color/palette.ts`: the categorical paint and the palette order. |
-| Swatches | `pattern-defs.tsx` and `readout-card.tsx`: the texture tiles, the swatch, and the readout card. |
+| Readout | `readout-card.tsx`: the readout swatch, the ink of a key that keeps its hue under forced colors, and the readout card. |
 | Frame | `plot-box.tsx`, `use-plot-frame.ts`, `use-plot-sweep.ts`, and `context.ts`: the plot box, the size of the drawing, the wash sweep, and the menu of the frame. |
 | Keyboard | `use-plot-tab-stop.ts` and `use-plot-pick-speech.ts`: how Escape leaves the plot, and what the cursor speaks when a pick selects a stop or clears it. |
 | Legend | `legend/`: the legend schema, the range legend, the legend switch, and its emphasis and toolbar. |

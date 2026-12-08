@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { textureClass, textureStyle } from '../../modules/chart/engine/chart-texture-defs'
 import { PieChart } from '../../modules/chart/pie-chart'
-import { textureClass, textureStyle } from '../../plot/pattern-defs'
 import { allBySlot, bySlot, renderUI } from '../helpers'
 
 const DATA = [

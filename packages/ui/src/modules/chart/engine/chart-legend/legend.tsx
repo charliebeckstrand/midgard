@@ -18,8 +18,6 @@ import type { LegendEmphasis } from '../../../../plot/legend/use-legend-emphasis
 import { useLegendEmphasis } from '../../../../plot/legend/use-legend-emphasis'
 import { useLegendToolbar } from '../../../../plot/legend/use-legend-toolbar'
 import { plotMessages } from '../../../../plot/messages'
-import type { PlotSwatchKey } from '../../../../plot/pattern-defs'
-import { PlotSwatch } from '../../../../plot/pattern-defs'
 import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
@@ -41,6 +39,8 @@ import {
 	packLegendRow,
 	visibleLegendCount,
 } from './fit'
+import type { ChartLegendSwatchKey } from './legend-swatch'
+import { ChartLegendSwatch } from './legend-swatch'
 
 /** Entries per page once a side panel's switches would clip vertically. @internal */
 const PAGE_SIZE = 5
@@ -619,7 +619,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// readouts one end edge. A long name truncates, and the readout stays.
 			labelClassName={cn(k.legend.exact, panel && 'flex-1', beside && NAME_MAX_WIDTH)}
 			revealPlacement={revealPlacement}
-			keys={<PlotSwatch {...item} active={texture} />}
+			keys={<ChartLegendSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
 			emphasis={emphasis.bind(item.index)}
@@ -703,7 +703,7 @@ function ChartLegendOverflowSwitch({
 			onClick={() => onToggle(item.index)}
 			{...emphasis.bind(item.index)}
 		>
-			<PlotSwatch {...item} active={texture} />
+			<ChartLegendSwatch {...item} active={texture} />
 
 			<Text
 				as="span"
@@ -798,7 +798,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 }
 
 /**
- * The key of a reference entry: a line {@link PlotSwatch} that runs in the
+ * The key of a reference entry: a line {@link ChartLegendSwatch} that runs in the
  * direction of its rule, dashed unless the rule is solid. A vertical line takes
  * the width of a horizontal one, so the labels of a column of entries start at
  * one edge.
@@ -807,7 +807,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
  */
 function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendReference }) {
 	return (
-		<PlotSwatch
+		<ChartLegendSwatch
 			swatch="line"
 			dashed={reference.dashed !== false}
 			swatchClass={reference.swatchClass}
@@ -819,7 +819,7 @@ function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendRefer
 }
 
 /** One legend entry: the series name keyed by its mark-mirroring swatch. @internal */
-export type ChartLegendItem = PlotSwatchKey & {
+export type ChartLegendItem = ChartLegendSwatchKey & {
 	/**
 	 * The series' own index. The toggle, emphasis, and `hidden` set key off it, not
 	 * the entry's position. The legend can therefore list its switches in a
