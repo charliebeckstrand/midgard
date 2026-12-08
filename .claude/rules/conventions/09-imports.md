@@ -39,6 +39,8 @@ Examples are the `@dnd-kit` layer, the dialogs, and the editing layer of `Grid`,
 `grid-editing-load.test.tsx` counts the loads of the editing layer.
 
 9.5 Import a type in an `import type` statement of its own, apart from the values of the same module.
-In each list of names of an import or an export, a name that starts with a capital letter comes before a camelCase name.
+A re-export keeps the inline `type` modifier of §4.6.
+Each list of names of an import or an export sorts by character code.
+Thus a name that starts with a capital letter comes before a camelCase name.
 Biome holds the two rules: `useImportType` with `separatedType`, and `organizeImports` with `lexicographic`.
 `biome check --write` and the pre-commit hook fix each statement.
