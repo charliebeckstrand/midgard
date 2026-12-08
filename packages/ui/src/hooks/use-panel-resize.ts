@@ -488,16 +488,6 @@ export function usePanelResize({
 		return grab !== null && grab.pointer === event.pointerId ? grab : null
 	}
 
-	/**
-	 * Ends the gesture in flight, and gives what it grabbed. Gives `null` when no
-	 * gesture is in flight, or when the event comes from another pointer.
-	 */
-	function finish(event: globalThis.PointerEvent): Grab | null {
-		const grab = held(event)
-
-		return grab === null ? null : end(grab)
-	}
-
 	/** Ends the gesture of `grab`, and gives it. */
 	function end(grab: Grab): Grab {
 		grabRef.current = null
@@ -511,6 +501,16 @@ export function usePanelResize({
 		setMoved(false)
 
 		return grab
+	}
+
+	/**
+	 * Ends the gesture in flight, and gives what it grabbed. Gives `null` when no
+	 * gesture is in flight, or when the event comes from another pointer.
+	 */
+	function finish(event: globalThis.PointerEvent): Grab | null {
+		const grab = held(event)
+
+		return grab === null ? null : end(grab)
 	}
 
 	/**
