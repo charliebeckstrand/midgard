@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import type { DragCursor } from '../../hooks/use-drag-cursor'
@@ -102,7 +102,11 @@ export function DashboardResizeHandle({
 
 	const ref = useRef<HTMLHRElement>(null)
 
-	const rtl = useIsRtl()
+	// The node of the splitter, as state, so the direction of the corner reads the
+	// `dir` that its own CSS reads, inside a scope or not.
+	const [node, setNode] = useState<HTMLElement | null>(null)
+
+	const rtl = useIsRtl(node)
 
 	// The steps of the resize of this splitter, from its start to its end.
 	const resize = useRef<DashboardResize | null>(null)
@@ -129,7 +133,7 @@ export function DashboardResizeHandle({
 	})
 
 	// A finger that drags the edge holds the page still.
-	const setRef = useComposedRefs(ref, holdRef)
+	const setRef = useComposedRefs(ref, holdRef, setNode)
 
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)

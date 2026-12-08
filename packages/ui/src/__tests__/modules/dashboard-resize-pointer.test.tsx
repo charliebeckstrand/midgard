@@ -489,6 +489,26 @@ describe('Dashboard pointer resize', () => {
 		expect(spies.onResizeEnd).toHaveBeenCalledTimes(1)
 	})
 
+	it('holds the cursor of the corner at rest while it drags in a right-to-left markup', () => {
+		const spies = makeSpies()
+
+		const { container } = renderUI(
+			<div dir="rtl">
+				<Board spies={spies} />
+			</div>,
+		)
+
+		const corner = container.querySelector<HTMLElement>('[data-edge="se"]')
+
+		if (corner === null) throw new Error('The tile has no corner splitter.')
+
+		fireEvent.pointerDown(corner, { pointerId: 1, isPrimary: true, button: 0, clientX: 0 })
+
+		expect(document.head.querySelector('style[data-drag-cursor]')).toHaveTextContent('nesw-resize')
+
+		fireEvent.pointerUp(corner, { pointerId: 1 })
+	})
+
 	it('ends a live resize as canceled when a lock arrives, so the release commits nothing', () => {
 		const spies = makeSpies()
 
