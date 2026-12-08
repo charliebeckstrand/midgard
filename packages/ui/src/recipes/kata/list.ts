@@ -58,8 +58,8 @@ export const k = defineKata(
 		},
 		slots: {
 			// The scroll container of a horizontal list. While the row overflows, the
-			// edge with more rows behind it fades. Motion's `Reorder` scrolls this box
-			// when a dragged row comes near its edge.
+			// edge with more rows behind it fades. dnd-kit scrolls this box when a
+			// dragged row comes near its edge.
 			rail: [...rail],
 			item: {
 				// `list-none` is stated, not inherited from the flex display: a row only avoids

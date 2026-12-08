@@ -124,7 +124,7 @@ afterEach((ctx) => {
 	cleanupRoots()
 })
 
-// A reorderable `List` loads its `Reorder` parts after it mounts, and the rows
+// A reorderable `List` loads its dnd-kit parts after it mounts, and the rows
 // mount again when they arrive. A case that drags a row at once would then
 // depend on the order of the cases. The load before each file gives each case
 // the state of a page that already loaded the parts.

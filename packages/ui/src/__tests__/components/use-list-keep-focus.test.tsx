@@ -5,7 +5,7 @@ import { renderUI, screen } from '../helpers'
 
 /**
  * A list whose root changes from `<ul>` to `<ol>` with `swap`, as a reorderable
- * List changes its `<ul>` to the `Reorder` group. Each row then mounts again.
+ * List moves its `<ul>` into the dnd-kit parts. Each row then mounts again.
  */
 function Rows({ swap }: { swap: boolean }) {
 	const [root, setRoot] = useState<HTMLElement | null>(null)

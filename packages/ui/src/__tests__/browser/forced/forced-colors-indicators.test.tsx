@@ -451,7 +451,7 @@ describe('controls show their state under forced colors (real browser)', () => {
 						{(item) => <ListItem>{item.label}</ListItem>}
 					</List>,
 				)
-				// The rows mount again when the `Reorder` group arrives, so each read
+				// The rows mount again when the dnd-kit parts arrive, so each read
 				// finds the row again.
 				const row = () =>
 					present(container.querySelector<HTMLElement>('[data-slot=list-item]'), 'row')
@@ -472,7 +472,7 @@ describe('controls show their state under forced colors (real browser)', () => {
 						{(item) => <ListItem onClick={() => {}}>{item.label}</ListItem>}
 					</List>,
 				)
-				// The rows mount again when the `Reorder` group arrives, so each read
+				// The rows mount again when the dnd-kit parts arrive, so each read
 				// finds the row again.
 				const row = () =>
 					present(container.querySelector<HTMLElement>('[data-slot=list-item]'), 'row')

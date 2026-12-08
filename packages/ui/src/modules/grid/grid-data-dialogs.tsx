@@ -10,8 +10,8 @@ import type { GridDataDialogsProps } from './grid-data-dialogs-body'
  * The module of the dialogs. It carries the managers, their drag and drop, and
  * the dialog surface, so a grid that opens no dialog does not load it.
  *
- * The load also gets the reorder parts of `List`, in parallel. The lists
- * of the managers then render the `Reorder` group in their first render. Without
+ * The load also gets the dnd-kit parts of `List`, in parallel. The lists
+ * of the managers then render the parts in their first render. Without
  * this, each list gets the parts after it mounts, in a second round trip, and
  * React then mounts its rows again.
  *

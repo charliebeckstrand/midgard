@@ -19,9 +19,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //      no keydown listener of its own. Only the layer stack, `useLayer`, and
 //      the layer of an `Overlay` put a layer on the stack.
 
-/** What starts a drag: a pointer capture, a pointer listener that tracks moves, a dnd-kit context or its sensors, or the drag controls of Motion. */
+/** What starts a drag: a pointer capture, a pointer listener that tracks moves, or a dnd-kit context or its sensors. */
 const DRAG_START =
-	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortable(?:Context|Sensors)\(|\bDragControls\b/
+	/\.setPointerCapture\??\.?\(|addEventListener\(\s*['"]pointermove['"]|<DndContext\b|\buseSortable(?:Context|Sensors)\(/
 
 /** A keydown listener that script adds. */
 const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/

@@ -103,7 +103,7 @@ export type ListProps<T> = BaseListProps<T> &
 /**
  * A list of `items`, each drawn by a `children` render function. It renders a
  * `<ul>`. It takes one of five `variant`s and either orientation. With
- * `onReorder` it becomes reorderable over Motion's `Reorder`, by pointer drag
+ * `onReorder` it becomes reorderable, by pointer drag
  * on the handle, by keyboard lift (Space then arrows, and Escape puts the item
  * back where the lift started), or from the move menu of the row, which is the
  * path with one pointer and no drag (WCAG 2.2 SC 2.5.7). It auto-inserts a
@@ -122,10 +122,9 @@ export type ListProps<T> = BaseListProps<T> &
  * pointer drag. The rows move as the pointer passes them, and the list calls
  * `onReorder` once, on the drop. The box of the list holds the dragged row, so
  * the row does not go over the content around the list. Escape and a
- * `pointercancel` cancel the drag. The list loads no drag library of its own:
- * Motion's `Reorder` runs the drag. `Reorder` loads in
- * a chunk of its own after a reorderable list mounts, so a page with only
- * read-only lists does not load it. Until the chunk arrives, the keyboard
+ * `pointercancel` cancel the drag. dnd-kit runs the drag. It loads in a chunk of
+ * its own after a reorderable list mounts, so a page with only read-only lists
+ * does not load it. Until the chunk arrives, the keyboard
  * reorder works, and a pointer drag does not start. When the chunk arrives, the
  * rows mount again, and the focus stays on the same control of its row.
  *
