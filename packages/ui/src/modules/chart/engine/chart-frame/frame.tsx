@@ -5,7 +5,6 @@ import type { CSSProperties, ReactElement, ReactNode, Ref, RefObject } from 'rea
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
-import { useHydrated } from '../../../../hooks/use-hydrated'
 import type { FrameReserve } from '../../../../hooks/use-plot-frame'
 import { selectedText, usePlotPickSpeech } from '../../../../hooks/use-plot-pick-speech'
 import type { PlotTabStopProps } from '../../../../hooks/use-plot-tab-stop'
@@ -43,7 +42,7 @@ import {
 	sameTarget,
 } from '../context'
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
-import { ChartEntryContext } from '../use-chart-entry'
+import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
@@ -938,11 +937,7 @@ export function ChartFrame({
 	// the commit, and each reader that flips renders again before the paint.
 	const [markStore] = useState(() => createValueStore(markEmphasis))
 
-	// A chart that the client mounts enters its first marks. The first render
-	// decides, so the hydration of a chart that the server painted never does.
-	const hydrated = useHydrated()
-
-	const [enters] = useState(hydrated)
+	const entry = useChartEntry(width > 0)
 
 	useLayoutEffect(() => markStore.set(markEmphasis), [markStore, markEmphasis])
 
@@ -1091,7 +1086,7 @@ export function ChartFrame({
 		>
 			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
 
-			<ChartEntryContext value={enters}>
+			<ChartEntryContext value={entry}>
 				<ChartTierContext value={tier ?? 'standard'}>
 					<ChartLegendWidthContext value={chrome.legendWidth}>
 						<ChartEmphasisContext value={emphasis}>

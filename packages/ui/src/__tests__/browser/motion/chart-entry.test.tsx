@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
-import { act, allBySlot, frames, getSlot, renderUI, waitFor } from '../../helpers'
+import { act, allBySlot, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { legendItem } from '../../helpers/chart-legend'
 import { hydrateServerRender } from '../../helpers/hydrate'
+import { sampleMotionFrames } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
 /** Long enough for the entry to end. */
@@ -97,9 +98,7 @@ describe('chart entry window (real browser)', () => {
 			/>,
 		)
 
-		const bar = container.querySelector('[data-slot="chart-bar"]')
-
-		if (!bar) throw new Error('expected a bar')
+		const bar = getSlot(container, 'chart-bar')
 
 		const [grow] = entries(bar, 'scale')
 
@@ -262,6 +261,38 @@ describe('chart entry window (real browser)', () => {
 		expect(group).not.toHaveAttribute('data-entry')
 
 		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it('fades in through Motion the labels that a chart that the server painted turns on later', async () => {
+		const chart = (labels: boolean) => (
+			<LineChart
+				aria-label="Sales"
+				data={DATA}
+				series={[SERIES[0]]}
+				width={400}
+				labels={labels ? { endpoints: true, extremes: true } : undefined}
+				animate
+			/>
+		)
+
+		const { container, root } = hydrateServerRender(chart(false))
+
+		await frames()
+
+		const label = () => container.querySelector('[data-slot="chart-value-label"]')
+
+		const opacity = (node: Element | null) => (node ? Number(getComputedStyle(node).opacity) : 0)
+
+		// A frame of the fade: the label shows in part, and runs no CSS entry.
+		const fading = await sampleMotionFrames(
+			label,
+			(node) => opacity(node) > 0 && opacity(node) < 1,
+			{
+				during: async () => root.render(chart(true)),
+			},
+		)
+
+		expect(entries(present(fading, 'a label'), 'opacity')).toEqual([])
 	})
 
 	it('closes the window when the chart hides, so the bars do not enter again', async () => {

@@ -6,19 +6,42 @@ import type { RefCallback } from 'react'
 import { use, useCallback, useEffect, useRef, useState } from 'react'
 import { createContext } from '../../../core/create-context'
 import { dataAttr } from '../../../core/data-attr'
+import { useHydrated } from '../../../hooks/use-hydrated'
 import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
- * Whether the chart mounted after hydration. The frame reads it one time, at
- * its mount. Thus the first marks of a chart that the client mounts enter, and
- * the first marks of a chart that the server painted rest. Outside a frame, the
- * marks rest.
+ * The entry of a group of marks that mounts now ({@link ChartMarkEntry}). The
+ * frame reads the hydration one time, at its mount. Thus the first marks of a
+ * chart that the client mounts enter through CSS, and the first marks of a
+ * chart that the server painted rest. After the first drawing, each group
+ * enters through Motion. Outside a frame, the marks rest.
  *
  * @internal
  */
-export const [ChartEntryContext] = createContext<boolean>('ChartEntry', {
-	default: false,
+export const [ChartEntryContext] = createContext<ChartMarkEntry>('ChartEntry', {
+	default: 'rest',
 })
+
+/**
+ * The value of {@link ChartEntryContext} for a frame. The first render decides,
+ * so the hydration of a chart that the server painted never enters its first
+ * marks.
+ *
+ * @param drawn - Whether the frame shows its drawing. Each group that mounts
+ * after the first drawing enters through Motion.
+ * @internal
+ */
+export function useChartEntry(drawn: boolean): ChartMarkEntry {
+	const hydrated = useHydrated()
+
+	const [entry, setEntry] = useState<ChartMarkEntry>(hydrated ? 'css' : 'rest')
+
+	useEffect(() => {
+		if (drawn) setEntry('motion')
+	}, [drawn])
+
+	return entry
+}
 
 /**
  * How a mark mounts:
@@ -94,10 +117,10 @@ function handOffValue(node: HTMLElement | SVGElement, property: string, value: s
  * The exit of a mark, which starts where the CSS entry of the mark is. The
  * `exit` variant of the mark calls it, because Motion resolves a variant
  * function when the exit starts. When an entry transition of the mark runs
- * then, it stops the CSS transitions of the mark, and the motion values of the
- * mark jump to the values that the entry shows. Thus each exit target starts
- * there, each other entry value holds, and Motion alone moves the mark. When
- * no entry runs, the exit is as given.
+ * then, the function stops the CSS transitions of the mark. The motion values
+ * of the mark jump to the values that the entry shows. Thus each exit target
+ * starts there, each other entry value holds, and Motion alone moves the mark.
+ * When no entry runs, the exit is as given.
  *
  * Motion resolves the exit more than once. The first call stops the entry, so
  * a later call finds none. The entry of a reference rule (`translate`) and of
@@ -168,8 +191,8 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  * The entry window of a group of marks: the `data-entry` attribute that the
  * CSS entry of each first mark reads (`k.entry`).
  *
- * A group that mounts in a chart that the client mounted ({@link ChartEntryContext})
- * opens the window. Its first marks mount in the window, so their
+ * A group of the first drawing of a chart that the client mounted
+ * ({@link ChartEntryContext}) opens the window. Its first marks mount in the window, so their
  * `@starting-style` applies, and they enter. When no entry transition runs in
  * the group ({@link whenLanded}), the window closes. A mark that mounts in the
  * open window enters too, and holds the window open. The marks then carry no
@@ -178,6 +201,9 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  *
  * A browser with no `@starting-style`, which the supported floor allows,
  * opens no window, so Motion enters the marks.
+ *
+ * A group that mounts after the first drawing, such as value labels that a
+ * later prop turns on, opens no window, and Motion enters its marks.
  *
  * A server mark is in the page before its stylesheet, so a `@starting-style`
  * does not apply to it. A window that the server markup opened would still
@@ -192,7 +218,7 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  * @internal
  */
 export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
-	const enters = use(ChartEntryContext)
+	const mount = use(ChartEntryContext)
 
 	const group = useRef<Element>(null)
 
@@ -205,7 +231,7 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 	const [entry, setEntry] = useState<ChartMarkEntry>(() => {
 		if (!opens) return 'motion'
 
-		if (!enters) return 'rest'
+		if (mount !== 'css') return mount
 
 		// A browser with no `@starting-style` runs no CSS entry, so Motion enters
 		// the marks. The client alone mounts such a group, so the hydration does
@@ -231,7 +257,8 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 /**
  * Calls `land` when no entry transition runs in `group`. A mark that mounts in
  * the open window, such as a series that a toggle shows again after its exit,
- * starts its entry after a read, so each landing reads the group again.
+ * starts its entry after a read, so the function reads the group again each
+ * time that the transitions land.
  *
  * @returns A function that cancels the call.
  */
