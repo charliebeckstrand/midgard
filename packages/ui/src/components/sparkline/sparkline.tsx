@@ -114,7 +114,7 @@ export type SparklineProps = AccessibleName &
 	}
 
 /** The last projection of each series, with the key of the box that it took. @internal */
-const PROJECTIONS = new WeakMap<number[], { box: string; geometry: SparklineGeometry }>()
+const projections = new WeakMap<number[], { box: string; geometry: SparklineGeometry }>()
 
 /**
  * The geometry of `data`, projected again only when the series or the box
@@ -126,13 +126,13 @@ const PROJECTIONS = new WeakMap<number[], { box: string; geometry: SparklineGeom
 function projectSparkline(data: number[], options: SparklineGeometryOptions): SparklineGeometry {
 	const box = `${options.width} ${options.height} ${options.padding} ${options.min} ${options.max}`
 
-	const last = PROJECTIONS.get(data)
+	const last = projections.get(data)
 
 	if (last?.box === box) return last.geometry
 
 	const geometry = sparklineGeometry(data, options)
 
-	PROJECTIONS.set(data, { box, geometry })
+	projections.set(data, { box, geometry })
 
 	return geometry
 }
