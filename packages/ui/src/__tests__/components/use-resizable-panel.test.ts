@@ -1,22 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import type { RefObject } from 'react'
 import { createRef } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PanelConfig } from '../../components/resizable/types'
+import { describe, expect, it, vi } from 'vitest'
+import type { PanelConfig, ResizableDrag } from '../../components/resizable/types'
 import { useResizablePanel } from '../../components/resizable/use-resizable-panel'
-import { makePointerEvent } from '../helpers'
-
-// The drag path coalesces pointermove commits into one animation frame, so tests
-// drive a controllable rAF queue and flush it to observe the committed sizes.
-let frameQueue: FrameRequestCallback[] = []
-
-function flushFrames(): void {
-	const pending = frameQueue
-
-	frameQueue = []
-
-	for (const callback of pending) callback(0)
-}
 
 function makeGroup(
 	rect: { width: number; height: number },
@@ -52,18 +39,6 @@ function makeRef(el: HTMLDivElement | null): RefObject<HTMLDivElement | null> {
 	return ref
 }
 
-/**
- * A pointerdown on a handle node. `startDrag` captures the pointer on
- * `currentTarget`, so each event carries a node with a capture spy.
- */
-function handleDown(overrides: Parameters<typeof makePointerEvent>[0] = {}) {
-	const handle = document.createElement('div')
-
-	vi.spyOn(handle, 'setPointerCapture')
-
-	return makePointerEvent({ currentTarget: handle, ...overrides })
-}
-
 /** Panels with the given default sizes and no bounds, keyed by position. */
 function panels(...defaultSizes: number[]): PanelConfig[] {
 	return defaultSizes.map((defaultSize, index) => ({
@@ -94,18 +69,6 @@ function renderPanel(overrides: Partial<PanelOptions> = {}) {
 const wideGroup = () => makeRef(makeGroup({ width: 1000, height: 100 }))
 
 describe('useResizablePanel', () => {
-	beforeEach(() => {
-		frameQueue = []
-
-		vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-			frameQueue.push(callback)
-
-			return frameQueue.length
-		})
-
-		vi.stubGlobal('cancelAnimationFrame', () => {})
-	})
-
 	describe('initial sizes', () => {
 		it.each<[string, PanelConfig[], number[]]>([
 			['normalizes defaultSizes to sum to 100', equalPanels, [50, 50]],
@@ -332,88 +295,75 @@ describe('useResizablePanel', () => {
 		})
 	})
 
-	describe('dragging state', () => {
+	describe('drag', () => {
+		type Panel = { current: ReturnType<typeof useResizablePanel> }
+
+		/** Starts a press of a handle at `x`, `y`, and returns the steps of its drag, or `null`. */
+		function start(
+			result: Panel,
+			x = 500,
+			y = 0,
+			kind: 'press' | 'tap' = 'press',
+			handleIndex = 0,
+		) {
+			let drag: ResizableDrag | null = null
+
+			act(() => {
+				drag = result.current.startDrag(handleIndex, { x, y }, kind)
+			})
+
+			return drag as ResizableDrag | null
+		}
+
+		/** Runs a step of a drag that started, in `act`. */
+		function step(drag: ResizableDrag | null, run: (drag: ResizableDrag) => void) {
+			if (drag === null) throw new Error('The drag did not start.')
+
+			act(() => run(drag))
+		}
+
+		function move(drag: ResizableDrag | null, x: number, y = 0) {
+			step(drag, (live) => live.move({ x, y }))
+		}
+
 		it('exposes dragging=null initially', () => {
 			const { result } = renderPanel()
 
 			expect(result.current.dragging).toBeNull()
 		})
 
-		it.each<[string, () => RefObject<HTMLDivElement | null>, number]>([
-			['when groupRef is null', () => makeRef(null), 0],
-			['for a non-primary button', wideGroup, 2],
+		it.each<[string, () => RefObject<HTMLDivElement | null>]>([
+			['when groupRef is null', () => makeRef(null)],
 			[
 				'when the available size collapses to zero',
 				() => makeRef(makeGroup({ width: 0, height: 0 })),
-				0,
 			],
-		])('ignores startDrag %s', (_name, groupRef, button) => {
+		])('refuses a drag %s', (_name, groupRef) => {
 			const { result } = renderPanel({ groupRef: groupRef() })
 
-			const event = handleDown({ button, clientX: 0, clientY: 0 })
-
-			act(() => {
-				result.current.startDrag(0, event)
-			})
+			expect(start(result)).toBeNull()
 
 			expect(result.current.dragging).toBeNull()
-
-			expect(event.currentTarget.setPointerCapture).not.toHaveBeenCalled()
 		})
 
-		it('sets dragging=handleIndex on a valid startDrag and clears on pointerup', () => {
+		it('sets dragging=handleIndex at the start and clears it at the end', () => {
 			const { result } = renderPanel({ groupRef: wideGroup() })
 
-			const preventDefault = vi.fn()
-
-			act(() => {
-				result.current.startDrag(
-					0,
-					handleDown({ button: 0, clientX: 100, clientY: 0, preventDefault }),
-				)
-			})
-
-			expect(preventDefault).toHaveBeenCalled()
+			const drag = start(result)
 
 			expect(result.current.dragging).toBe(0)
 
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
+			step(drag, (live) => live.end())
 
 			expect(result.current.dragging).toBeNull()
 		})
 
-		it('captures the pointer on the handle when a drag starts', () => {
-			const { result } = renderPanel({ groupRef: wideGroup() })
-
-			const event = handleDown({ button: 0, clientX: 100, clientY: 0 })
-
-			act(() => {
-				result.current.startDrag(0, event)
-			})
-
-			expect(event.currentTarget.setPointerCapture).toHaveBeenCalledWith(1)
-		})
-	})
-
-	describe('drag commits sizes via pointermove', () => {
-		it('updates sizes proportionally to pointer delta along the active axis', () => {
+		it('updates sizes proportionally to the travel along the active axis', () => {
 			const onSizesChange = vi.fn()
 
 			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange })
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 600, clientY: 0 }),
-				)
-
-				flushFrames()
-			})
+			move(start(result), 600)
 
 			// 100px delta / 1000px available = 10% shift.
 			expect(result.current.sizes).toEqual([60, 40])
@@ -421,23 +371,13 @@ describe('useResizablePanel', () => {
 			expect(onSizesChange).toHaveBeenLastCalledWith([60, 40])
 		})
 
-		it('uses clientY when orientation is vertical', () => {
+		it('uses y when orientation is vertical', () => {
 			const { result } = renderPanel({
 				groupRef: makeRef(makeGroup({ width: 100, height: 1000 })),
 				orientation: 'vertical',
 			})
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 0, clientY: 500 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 0, clientY: 700 }),
-				)
-
-				flushFrames()
-			})
+			move(start(result, 0, 500), 900, 700)
 
 			expect(result.current.sizes).toEqual([70, 30])
 		})
@@ -447,52 +387,29 @@ describe('useResizablePanel', () => {
 
 			const { result } = renderPanel({ groupRef: makeRef(group), orientation: 'vertical' })
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 0, clientY: 500 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 0, clientY: 580 }),
-				)
-
-				flushFrames()
-			})
+			move(start(result, 0, 500), 0, 580)
 
 			// 80px delta / (1000px - 200px of handle) = 10% shift.
 			expect(result.current.sizes).toEqual([60, 40])
 		})
 
-		it('commits a burst of moves once per frame, at the last position', () => {
-			const onSizesChange = vi.fn()
+		it('mirrors the travel in a right-to-left group', () => {
+			const group = makeGroup({ width: 1000, height: 100 })
 
-			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange })
+			group.style.direction = 'rtl'
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
+			document.body.append(group)
 
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 600, clientY: 0 }),
-				)
+			const { result } = renderPanel({ groupRef: makeRef(group) })
 
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 700, clientY: 0 }),
-				)
-			})
+			move(start(result), 600)
 
-			// The second move reuses the frame that the first move requested.
-			expect(frameQueue).toHaveLength(1)
+			expect(result.current.sizes).toEqual([40, 60])
 
-			act(() => flushFrames())
-
-			expect(result.current.sizes).toEqual([70, 30])
-
-			expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([70, 30])
+			group.remove()
 		})
 
-		it('reports nothing for a frame or a lift that changes no size', () => {
+		it('reports nothing for a move that changes no size', () => {
 			const onSizesChange = vi.fn()
 
 			const { result } = renderPanel({
@@ -504,217 +421,180 @@ describe('useResizablePanel', () => {
 				onSizesChange,
 			})
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
+			const drag = start(result)
 
-			// Past the maxSize of the first panel, each frame clamps to the same pair.
-			for (const clientX of [700, 800, 900]) {
-				act(() => {
-					document.dispatchEvent(
-						new PointerEvent('pointermove', { pointerId: 1, clientX, clientY: 0 }),
-					)
-
-					flushFrames()
-				})
-			}
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointerup', { pointerId: 1, clientX: 900, clientY: 0 }),
-				)
-			})
+			// Past the maxSize of the first panel, each move clamps to the same pair.
+			for (const x of [700, 800, 900]) move(drag, x)
 
 			expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([60, 40])
-
-			// A press and a lift with no move change nothing.
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 500, clientY: 40 }),
-				)
-
-				flushFrames()
-
-				document.dispatchEvent(
-					new PointerEvent('pointerup', { pointerId: 1, clientX: 500, clientY: 40 }),
-				)
-			})
-
-			expect(onSizesChange).toHaveBeenCalledOnce()
 		})
 
-		it('commits the last move at once when the pointer lifts before the frame', () => {
-			const cancelAnimationFrame = vi.fn()
-
-			vi.stubGlobal('cancelAnimationFrame', cancelAnimationFrame)
-
+		it('puts back the sizes of the start at a cancel', () => {
 			const onSizesChange = vi.fn()
-			const onResizeEnd = vi.fn()
 
-			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange, onResizeEnd })
+			const { result } = renderPanel({ groupRef: wideGroup(), onSizesChange })
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
+			const drag = start(result)
 
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 600, clientY: 0 }),
-				)
+			move(drag, 700)
 
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
+			step(drag, (live) => {
+				live.cancel()
 
-			expect(cancelAnimationFrame).toHaveBeenCalledWith(1)
-
-			expect(result.current.sizes).toEqual([60, 40])
-
-			// The sizes settle before the end of the bracket.
-			expect(onSizesChange).toHaveBeenCalledExactlyOnceWith([60, 40])
-
-			expect(onSizesChange.mock.invocationCallOrder[0]).toBeLessThan(
-				onResizeEnd.mock.invocationCallOrder[0] ?? 0,
-			)
-		})
-
-		it.each(['pointerup', 'pointercancel'])('stops updating after %s', (type) => {
-			const { result } = renderPanel({ groupRef: wideGroup() })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent(type, { pointerId: 1 }))
-			})
-
-			expect(result.current.dragging).toBeNull()
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 900, clientY: 0 }),
-				)
+				live.end()
 			})
 
 			expect(result.current.sizes).toEqual([50, 50])
-		})
-	})
 
-	describe('drag ownership', () => {
-		// A second finger on the panel content sends its own events to the document
-		// (B01-C02).
-		it('ignores the move, the up, and the cancel of another pointer', () => {
-			const onResizeEnd = vi.fn()
-
-			const { result } = renderPanel({ groupRef: wideGroup(), onResizeEnd })
-
-			act(() => {
-				result.current.startDrag(
-					0,
-					handleDown({ button: 0, clientX: 500, clientY: 0, pointerId: 1 }),
-				)
-			})
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 600 }))
-
-				flushFrames()
-			})
-
-			expect(result.current.sizes).toEqual([60, 40])
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 900 }))
-
-				flushFrames()
-
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }))
-
-				document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 2 }))
-			})
-
-			expect(result.current.sizes).toEqual([60, 40])
-
-			expect(result.current.dragging).toBe(0)
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-
-			// The pointer that started the drag still steers it and ends it.
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 700 }))
-
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
-
-			expect(result.current.sizes).toEqual([70, 30])
-
-			expect(result.current.dragging).toBeNull()
-
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
+			expect(onSizesChange).toHaveBeenLastCalledWith([50, 50])
 		})
 
-		// The orientation of the group flips while a pointer holds a handle
-		// (B01-C03, B01-Q1).
-		it('ends the drag once when the orientation changes mid-drag', () => {
-			const onResizeEnd = vi.fn()
-			const onSizesChange = vi.fn()
-
-			const groupRef = wideGroup()
-
+		it('keeps the sizes of a new panel set at a cancel', () => {
 			const { result, rerender } = renderHook(
-				({ orientation }: Pick<PanelOptions, 'orientation'>) =>
-					useResizablePanel({
-						groupRef,
-						orientation,
-						panelConfigs: equalPanels,
-						onResizeEnd,
-						onSizesChange,
-					}),
-				{ initialProps: { orientation: 'horizontal' } },
+				({ panelConfigs }: { panelConfigs: PanelConfig[] }) =>
+					useResizablePanel({ groupRef: wideGroup(), orientation: 'horizontal', panelConfigs }),
+				{ initialProps: { panelConfigs: equalPanels } },
 			)
 
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
+			const drag = start(result)
+
+			move(drag, 700)
+
+			rerender({
+				panelConfigs: [
+					{ key: '.0', defaultSize: 1, minSize: 0, maxSize: 100 },
+					{ key: '.$other', defaultSize: 3, minSize: 0, maxSize: 100 },
+				],
 			})
 
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 600 }))
+			step(drag, (live) => live.cancel())
 
-				flushFrames()
-			})
+			expect(result.current.sizes).toEqual([25, 75])
+		})
 
-			expect(result.current.sizes).toEqual([60, 40])
+		it('keeps the last sizes when the orientation changes mid-drag', () => {
+			const { result, rerender } = renderHook(
+				({ orientation }: { orientation: 'horizontal' | 'vertical' }) =>
+					useResizablePanel({ groupRef: wideGroup(), orientation, panelConfigs: equalPanels }),
+				{ initialProps: { orientation: 'horizontal' as 'horizontal' | 'vertical' } },
+			)
+
+			const drag = start(result)
+
+			move(drag, 600)
 
 			rerender({ orientation: 'vertical' })
 
-			onSizesChange.mockClear()
+			move(drag, 900, 900)
 
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 600, clientY: 90 }),
-				)
+			expect(result.current.sizes).toEqual([60, 40])
+		})
 
-				flushFrames()
-			})
+		it('refuses a second drag while one runs, as a palm on another handle does', () => {
+			const onResizeStart = vi.fn()
 
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
+			const { result } = renderPanel({ groupRef: wideGroup(), onResizeStart })
+
+			const drag = start(result)
+
+			expect(start(result, 100, 0, 'press', 1)).toBeNull()
+
+			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
+
+			expect(result.current.dragging).toBe(0)
+
+			move(drag, 600)
+
+			expect(result.current.sizes).toEqual([60, 40])
+		})
+
+		it('ends a drag through its own steps after a change of the panel set moves its handle', () => {
+			const onResizeEnd = vi.fn()
+
+			const { result, rerender } = renderHook(
+				({ panelConfigs }: { panelConfigs: PanelConfig[] }) =>
+					useResizablePanel({
+						groupRef: wideGroup(),
+						orientation: 'horizontal',
+						panelConfigs,
+						onResizeEnd,
+					}),
+				{ initialProps: { panelConfigs: panels(1, 1, 1) } },
+			)
+
+			const drag = start(result, 500, 0, 'press', 1)
+
+			rerender({ panelConfigs: panels(1, 1) })
+
+			step(drag, (live) => live.end())
+
+			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(1)
 
 			expect(result.current.dragging).toBeNull()
 
-			expect(result.current.sizes).toEqual([60, 40])
+			expect(start(result)).not.toBeNull()
+		})
 
-			expect(onSizesChange).not.toHaveBeenCalled()
+		it('resets on a double tap after a drag, because a tap has no travel', () => {
+			const { result } = renderPanel({ groupRef: wideGroup() })
 
-			// The drag is over, so a later lift reports no second end.
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
+			const drag = start(result)
+
+			move(drag, 700)
+
+			step(drag, (live) => live.end())
+
+			expect(start(result, 700, 0, 'tap')).toBeNull()
+
+			act(() => result.current.reset(0))
+
+			expect(result.current.sizes).toEqual([50, 50])
+		})
+
+		it('brackets a drag, reporting the handle index once at each end', () => {
+			const onResizeStart = vi.fn()
+			const onResizeEnd = vi.fn()
+
+			const { result } = renderPanel({ groupRef: wideGroup(), onResizeStart, onResizeEnd })
+
+			const drag = start(result)
+
+			step(drag, (live) => {
+				live.end()
+
+				live.end()
 			})
 
-			expect(onResizeEnd).toHaveBeenCalledOnce()
+			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
+
+			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
+		})
+
+		it('stays silent for a keyboard nudge, which has no drag lifecycle', () => {
+			const onResizeStart = vi.fn()
+			const onResizeEnd = vi.fn()
+
+			const { result } = renderPanel({ onResizeStart, onResizeEnd })
+
+			act(() => result.current.resize(0, 10))
+
+			expect(onResizeStart).not.toHaveBeenCalled()
+
+			expect(onResizeEnd).not.toHaveBeenCalled()
+		})
+
+		it('resets nothing on a double-click whose second press dragged', () => {
+			const { result } = renderPanel({ groupRef: wideGroup() })
+
+			const drag = start(result)
+
+			move(drag, 700)
+
+			step(drag, (live) => live.end())
+
+			act(() => result.current.reset(0))
+
+			expect(result.current.sizes).toEqual([70, 30])
 		})
 	})
 
@@ -724,204 +604,6 @@ describe('useResizablePanel', () => {
 
 			// total=0 → the normalization branch returns `raw` untouched.
 			expect(result.current.sizes).toEqual([0, 0])
-		})
-
-		// The DOM reports a listener error and does not throw it from `dispatchEvent`.
-		// So the case reads the state, which a stray drag cleanup changes.
-		it('skips contextmenu cleanup gracefully when no drag is active', () => {
-			const onResizeEnd = vi.fn()
-
-			const { result } = renderPanel({ onResizeEnd })
-
-			act(() => {
-				document.dispatchEvent(new Event('contextmenu'))
-			})
-
-			expect(result.current.dragging).toBeNull()
-
-			expect(result.current.sizes).toEqual([50, 50])
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-		})
-
-		it('clears the drag on contextmenu while a drag is in progress', () => {
-			const { result } = renderPanel({ groupRef: wideGroup() })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			expect(result.current.dragging).toBe(0)
-
-			act(() => {
-				document.dispatchEvent(new Event('contextmenu'))
-			})
-
-			expect(result.current.dragging).toBeNull()
-		})
-	})
-
-	describe('drag bracket', () => {
-		it('brackets a pointer drag, reporting the handle index on each end', () => {
-			const onResizeStart = vi.fn()
-			const onResizeEnd = vi.fn()
-
-			const { result } = renderPanel({ groupRef: wideGroup(), onResizeStart, onResizeEnd })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
-
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
-		})
-
-		it('reports the end once when a canceled pointer also fires pointerup', () => {
-			const onResizeEnd = vi.fn()
-
-			const { result } = renderPanel({ groupRef: wideGroup(), onResizeEnd })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }))
-
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
-
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
-		})
-
-		// Each pointer type has its own primary pointer, so a palm is primary while a
-		// pen drags. It takes no drag on any handle, and the first drag runs on.
-		it('keeps the drag when a palm presses another handle', () => {
-			const onResizeStart = vi.fn()
-			const onResizeEnd = vi.fn()
-
-			const { result } = renderPanel({
-				groupRef: wideGroup(),
-				panelConfigs: panels(1, 1, 1),
-				onResizeStart,
-				onResizeEnd,
-			})
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 300, clientY: 0 }))
-			})
-
-			act(() => {
-				result.current.startDrag(
-					1,
-					handleDown({ button: 0, clientX: 600, clientY: 0, pointerId: 2, isPrimary: true }),
-				)
-			})
-
-			expect(onResizeStart.mock.calls).toEqual([[0]])
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2 }))
-			})
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))
-			})
-
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
-		})
-
-		it('closes the bracket when the group unmounts mid-drag', () => {
-			const onResizeEnd = vi.fn()
-
-			const { result, unmount } = renderPanel({ groupRef: wideGroup(), onResizeEnd })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			unmount()
-
-			expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(0)
-		})
-
-		it('stays silent for a keyboard nudge, which has no drag lifecycle', () => {
-			const onResizeStart = vi.fn()
-			const onResizeEnd = vi.fn()
-			const onSizesChange = vi.fn()
-
-			const { result } = renderPanel({
-				groupRef: wideGroup(),
-				onSizesChange,
-				onResizeStart,
-				onResizeEnd,
-			})
-
-			act(() => {
-				result.current.resize(0, 10)
-			})
-
-			expect(onSizesChange).toHaveBeenCalledOnce()
-
-			expect(onResizeStart).not.toHaveBeenCalled()
-
-			expect(onResizeEnd).not.toHaveBeenCalled()
-		})
-	})
-
-	describe('unmount cleanup', () => {
-		it('removes document listeners on unmount mid-drag', () => {
-			const onSizesChange = vi.fn()
-
-			const { result, unmount } = renderPanel({ groupRef: wideGroup(), onSizesChange })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			onSizesChange.mockClear()
-
-			unmount()
-
-			act(() => {
-				document.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 900 }))
-			})
-
-			expect(onSizesChange).not.toHaveBeenCalled()
-		})
-
-		it('cancels the pending frame on unmount mid-drag', () => {
-			const cancelAnimationFrame = vi.fn()
-
-			vi.stubGlobal('cancelAnimationFrame', cancelAnimationFrame)
-
-			const { result, unmount } = renderPanel({ groupRef: wideGroup() })
-
-			act(() => {
-				result.current.startDrag(0, handleDown({ button: 0, clientX: 500, clientY: 0 }))
-			})
-
-			act(() => {
-				document.dispatchEvent(
-					new PointerEvent('pointermove', { pointerId: 1, clientX: 600, clientY: 0 }),
-				)
-			})
-
-			unmount()
-
-			// Without the cancel, the frame commits sizes to an unmounted hook.
-			expect(cancelAnimationFrame).toHaveBeenCalledExactlyOnceWith(1)
 		})
 	})
 })

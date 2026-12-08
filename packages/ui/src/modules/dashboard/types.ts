@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Mount } from '../../primitives/mount'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import type { QueryGroup } from '../query/engine/types'
 import type { DashboardTileProps } from './dashboard-tile'
 import type { DashboardLayoutItem } from './engine/dashboard-layout'
@@ -170,4 +171,13 @@ export type DashboardWidgetRegistry = {
 	 * @defaultValue 'always'
 	 */
 	mount?: Mount
+}
+
+/** The steps of one pointer resize, which the press of its splitter calls. @internal */
+export type DashboardResize = {
+	move: (point: AxisPoint) => void
+	/** Ends the resize, and commits its preview. */
+	end: () => void
+	/** Ends the resize as canceled, so the tile goes back to its start. */
+	cancel: () => void
 }

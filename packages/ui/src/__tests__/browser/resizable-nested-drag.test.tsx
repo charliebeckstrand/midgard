@@ -54,9 +54,9 @@ describe('Resizable nested group drag (real browser)', () => {
 			clientY: 100,
 		})
 
-		fireEvent.pointerMove(document, { pointerId: 1, clientX: x + travel, clientY: 100 })
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: x + travel, clientY: 100 })
 
-		fireEvent.pointerUp(document, { pointerId: 1 })
+		fireEvent.pointerUp(handle, { pointerId: 1 })
 
 		const sizes = onSizesChange.mock.calls.at(-1)?.[0] as number[] | undefined
 
