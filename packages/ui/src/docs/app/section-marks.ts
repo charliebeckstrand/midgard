@@ -32,7 +32,7 @@ const FOLDER = /^[a-z][a-z0-9-]*$/
  * `:dir()` and drops that rule. There the `@supports` rule reads a `dir="rtl"`
  * attribute on the element or on an ancestor.
  */
-function rtl(selector: string, declarations: string): string {
+function rtlRules(selector: string, declarations: string): string {
 	return `${selector}:dir(rtl){${declarations}}@supports not selector(:dir(rtl)){${selector}:where([dir="rtl"],[dir="rtl"] *){${declarations}}}`
 }
 
@@ -93,7 +93,7 @@ export function sectionRules(sections: readonly string[]): string {
 			return [
 				`${root} ${hidden} [data-slot="collapse-panel"]{display:none}`,
 				`${root} ${hidden} [data-docs-chevron]{rotate:-90deg}`,
-				rtl(`${root} ${hidden} [data-docs-chevron]`, 'rotate:90deg'),
+				rtlRules(`${root} ${hidden} [data-docs-chevron]`, 'rotate:90deg'),
 				`${root} [data-slot="sidebar"]:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
 			].join('')
 		})
