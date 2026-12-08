@@ -16,7 +16,7 @@ const DOT = 1.6
  *
  * @internal
  */
-type Texture = { transform?: string; d: string; dash?: boolean } | { dot: true }
+type Texture = { transform?: string; d: string; dash?: boolean } | { transform?: never; dot: true }
 
 /** The diagonal hatch: the first slot's tile, the fallback of an off-order slot, and the track. @internal */
 const DIAGONAL = { transform: 'rotate(45)', d: `M0,0 V${TILE}` } satisfies Texture
@@ -98,15 +98,13 @@ type ChartTextureTileProps = {
 export function ChartTextureTile({ id, slot, shift }: ChartTextureTileProps) {
 	const texture = textureFor(slot)
 
-	const transform = 'transform' in texture ? texture.transform : undefined
-
 	return (
 		<pattern
 			id={id}
 			patternUnits="userSpaceOnUse"
 			width={TILE}
 			height={TILE}
-			patternTransform={transform ?? (shift ? `translate(${shift} ${shift})` : undefined)}
+			patternTransform={texture.transform ?? (shift ? `translate(${shift} ${shift})` : undefined)}
 		>
 			{/* The hue wash reads as the series color normally, dropping to the
 			    system background under forced colors so the mark stays legible. */}
