@@ -102,8 +102,8 @@ function nearest(centers: readonly number[], x: number): number {
  * Once the scrub starts, the row captures its pointer, so the scrub follows
  * the pointer off the row, and the lift is not the click of a thumbnail. A
  * press ends at its lift, at a cancel, at a loss of the capture, and at a move
- * with no button down. Escape and a context menu end a scrub at the photo that
- * it showed last, and the claim of Escape keeps the lightbox open
+ * with no button down. Escape, and the context menu of a mouse, end a scrub at
+ * the photo that it showed last, and the claim of Escape keeps the lightbox open
  * ({@link claimEscape}). The page holds the cursor of a thumbnail while the
  * scrub runs.
  *
@@ -133,6 +133,23 @@ export function useLightboxScrub(
 		cursor.end()
 
 		if (current.layout) onEnd()
+	}
+
+	// Escape and the context menu of a mouse end the scrub at the photo that it
+	// showed last, as they end a press of `useTouchAxis`. The claim keeps the
+	// Escape press from the dialog of the lightbox.
+	const claimEnds = (current: ScrubPress, view: Window) => {
+		const cancel = () => end(current.id)
+
+		if (current.gate === null) view.addEventListener('contextmenu', cancel, true)
+
+		const releaseEscape = claimEscape({ view, onEscape: cancel })
+
+		current.release = () => {
+			view.removeEventListener('contextmenu', cancel, true)
+
+			releaseEscape()
+		}
 	}
 
 	// Reads the layout and captures the pointer once the press drags along the
@@ -170,21 +187,7 @@ export function useLightboxScrub(
 
 		cursor.start()
 
-		// Escape and a context menu end the scrub at the photo that it showed last.
-		// The claim keeps the Escape press from the dialog of the lightbox.
-		const view = row.ownerDocument.defaultView ?? window
-
-		const cancel = () => end(current.id)
-
-		view.addEventListener('contextmenu', cancel, true)
-
-		const releaseEscape = claimEscape({ view, onEscape: cancel })
-
-		current.release = () => {
-			view.removeEventListener('contextmenu', cancel, true)
-
-			releaseEscape()
-		}
+		claimEnds(current, row.ownerDocument.defaultView ?? window)
 
 		return true
 	}

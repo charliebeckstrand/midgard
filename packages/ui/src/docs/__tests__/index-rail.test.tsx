@@ -145,7 +145,7 @@ const sidebar = (pages: readonly PageLink[], pathname?: string) => (
 )
 
 function renderSidebar(pages = PAGES, pathname?: string) {
-	const { container } = render(sidebar(pages, pathname))
+	const { container, unmount } = render(sidebar(pages, pathname))
 
 	const body = container.querySelector<HTMLElement>('[data-slot="sidebar-body"]')
 
@@ -204,7 +204,7 @@ function renderSidebar(pages = PAGES, pathname?: string) {
 			.querySelector(`[data-docs-rail]:has(> [data-mark="${key}"])`)
 			?.className.includes('before:w-px') ?? false
 
-	return { container, body, rail, track, selected, bubble, marks, label, lined }
+	return { container, unmount, body, rail, track, selected, bubble, marks, label, lined }
 }
 
 /** The key of a mark: its letter or its section. */
@@ -661,6 +661,33 @@ describe('IndexRail', () => {
 		expect(selected()).toBe('components/A')
 
 		release(track)
+	})
+
+	// A touch that holds still sends a context menu on Android, and the hold
+	// shows the bubble.
+	it('keeps the gesture of a touch through a context menu', () => {
+		const { track, selected } = renderSidebar()
+
+		press(track, inBand(1))
+
+		fireEvent.contextMenu(window)
+
+		fireEvent.pointerMove(track, { clientY: inBand(4), pointerId: 1, pointerType: 'touch' })
+
+		expect(selected()).toBe('components/E')
+
+		release(track)
+	})
+
+	// A rail that leaves the page during a gesture gives Escape back to the page.
+	it('releases its claim of Escape when it unmounts during a gesture', () => {
+		const { track, unmount } = renderSidebar()
+
+		press(track, inBand(1), 'mouse')
+
+		unmount()
+
+		expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(true)
 	})
 
 	/** The marks of the open components and of the open modules. */

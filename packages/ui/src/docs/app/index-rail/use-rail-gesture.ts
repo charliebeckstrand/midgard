@@ -92,8 +92,8 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * the press keeps the entry that it selected. A finger that moves more across
  * the rail is a pan of the browser, so the gesture ends. A pen that moves
  * across the rail keeps its wait. A mouse does not pan, so it slides from its
- * first move. Escape and a context menu end the gesture at the entry that it
- * selected last, and the claim of Escape keeps a dialog around the rail open
+ * first move. Escape and the context menu of a mouse end the gesture at the
+ * entry that it selected last, and the claim of Escape keeps a dialog around the rail open
  * ({@link claimEscape}).
  *
  * The rail measures each mark at the press, and at each move of a mouse, so
@@ -280,11 +280,13 @@ export function useRailGesture(
 
 			const mouse = event.pointerType === 'mouse'
 
-			// Escape and a context menu end the gesture at the entry that it selected
-			// last. The claim keeps the Escape press from a dialog around the rail.
+			// Escape and the context menu of a mouse end the gesture at the entry that
+			// it selected last, as they end a press of `useTouchAxis`. A touch that
+			// holds still sends a context menu on Android, and the hold shows the
+			// bubble. The claim keeps the Escape press from a dialog around the rail.
 			const view = track.ownerDocument.defaultView ?? window
 
-			view.addEventListener('contextmenu', finish, true)
+			if (mouse) view.addEventListener('contextmenu', finish, true)
 
 			const releaseEscape = claimEscape({ view, onEscape: finish })
 

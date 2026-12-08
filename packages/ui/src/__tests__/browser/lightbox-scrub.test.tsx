@@ -42,7 +42,7 @@ const open = vi.defineHelper(
 	async (colors: readonly string[], thumbnails: LightboxProps['thumbnails'] = true) => {
 		const photos = fieldPhotos(colors)
 
-		renderUI(<Gallery photos={photos} thumbnails={thumbnails} />)
+		const view = renderUI(<Gallery photos={photos} thumbnails={thumbnails} />)
 
 		await userEvent.click(screen.getByRole('button', { name: `${colors[0]} field` }))
 
@@ -51,6 +51,8 @@ const open = vi.defineHelper(
 		await waitForNoTween(tweens)
 
 		await frames()
+
+		return view
 	},
 )
 
@@ -151,6 +153,23 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 			await commands.releasePointer()
 		},
 	)
+
+	// A row that leaves the page during a scrub gives Escape back to the page.
+	it('releases its claim of Escape when it unmounts during a scrub', async () => {
+		const { unmount } = await open(['teal', 'tomato', 'gold'])
+
+		await press(SELECTOR)
+
+		await hoverThumbnail(2)
+
+		unmount()
+
+		const keydown = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+
+		expect(window.dispatchEvent(keydown)).toBe(true)
+
+		await commands.releasePointer()
+	})
 
 	it('holds the scroll of the row during the scrub, and centers the current thumbnail at the lift', async () => {
 		await open(Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`))
