@@ -54,6 +54,7 @@ export type TextFaceSpec = { size: number; weight: number; proportional?: boolea
 export const TEXT_FACES = {
 	sm: { size: 14, weight: 400 },
 	'sm-medium': { size: 14, weight: 500 },
+	'sm-semibold': { size: 14, weight: 600 },
 	'sm-semibold-proportional': { size: 14, weight: 600, proportional: true },
 	'xs-medium': { size: 12, weight: 500 },
 	'xs-semibold': { size: 12, weight: 600 },

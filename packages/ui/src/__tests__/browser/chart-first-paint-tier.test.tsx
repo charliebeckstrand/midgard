@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
+import { PieChart } from '../../modules/chart/pie-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
@@ -40,6 +41,23 @@ const SEATS = (
 			{ seats: 18, color: 'zinc', label: 'Not called', hollow: true },
 			{ seats: 203, color: 'red', label: 'Republicans' },
 		]}
+	/>
+)
+
+/**
+ * A pie whose side legend lists each of the {@link REGIONS} with its share.
+ * Below `@sm`, the legend is a row under the pie, and one name is longer than
+ * the cap of a name there.
+ */
+const REGION_PIE = (
+	<PieChart
+		aria-label="Regions"
+		data={REGIONS.map((name, index) => ({
+			region: index === 0 ? 'North America and the Caribbean' : name,
+			share: 40 - index,
+		}))}
+		series={[{ xKey: 'region', yKey: 'share' }]}
+		legend="right"
 	/>
 )
 
@@ -239,7 +257,8 @@ function legendPlaces(container: HTMLElement): Map<string, string> {
  * The server paint cuts a stacked legend where the fit cuts it. The table of
  * text widths gives the width of each switch, and a container query shows
  * the switches that fit the rows at the width of the chart, and the `+N` chip.
- * Hydration then moves no switch.
+ * The row of the side legend of a pie below `@sm` is cut alike, with the
+ * width of each share. Hydration then moves no switch.
  */
 describe('chart first paint legend cut (real browser)', () => {
 	it.for([
@@ -254,6 +273,9 @@ describe('chart first paint legend cut (real browser)', () => {
 			width,
 		})),
 		...[300, 390, 640].map((width) => ({ name: 'seat', chart: SEATS, width })),
+		// Below `@sm`, where the side legend of a pie is a row. From 366 px, the
+		// row shows one more switch, so a share drawn wider than the table moves it.
+		...[320, 352, 365, 366, 383].map((width) => ({ name: 'pie side', chart: REGION_PIE, width })),
 	])(
 		'places each switch of the $name legend at $width px before and after hydration',
 		async ({ chart, width }, { signal }) => {
@@ -295,6 +317,21 @@ describe('chart first paint legend cut (real browser)', () => {
 
 		for (const span of named) {
 			expect(getComputedStyle(span).textRendering.toLowerCase(), span.textContent ?? '').toBe(
+				'geometricprecision',
+			)
+		}
+	})
+
+	it('draws each share at the precision of the font', () => {
+		const container = attach(serverMarkup(REGION_PIE))
+
+		const shares = container.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')
+
+		// A share in each switch and in the ghost.
+		expect(shares).toHaveLength(REGIONS.length * 2)
+
+		for (const share of shares) {
+			expect(getComputedStyle(share).textRendering.toLowerCase(), share.textContent ?? '').toBe(
 				'geometricprecision',
 			)
 		}
