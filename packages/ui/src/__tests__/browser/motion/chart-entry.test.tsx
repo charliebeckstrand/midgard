@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
+import { PieChart } from '../../../modules/chart/pie-chart'
 import { act, allBySlot, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { legendItem } from '../../helpers/chart-legend'
 import { hydrateServerRender } from '../../helpers/hydrate'
@@ -21,6 +22,9 @@ const SERIES = [
 	{ xKey: 'quarter', yKey: 'north', yName: 'North' },
 	{ xKey: 'quarter', yKey: 'south', yName: 'South' },
 ] as const
+
+/** One pie of the North values, a slice for each quarter. */
+const PIE = { xKey: 'quarter', yKey: 'north' } as const
 
 const BARS = <BarChart aria-label="Sales" data={DATA} series={[...SERIES]} width={400} animate />
 
@@ -263,6 +267,20 @@ describe('chart entry window (real browser)', () => {
 		expect(entries(group, 'scale')).toEqual([])
 	})
 
+	it('sweeps in a pie that the server rendered with no prepaint', async () => {
+		// A fluid pie with callouts paints no marks on the server: the callouts
+		// need the measure.
+		const { container } = hydrateServerRender(
+			<div style={{ width: 640 }}>
+				<PieChart aria-label="Pie" data={DATA} series={[PIE]} labels={{ callouts: true }} animate />
+			</div>,
+		)
+
+		const sweep = await waitFor(() => getSlot(container, 'chart-slice-sweep'))
+
+		expect(entries(sweep, 'stroke-dasharray')).toHaveLength(1)
+	})
+
 	it('fades in through Motion the labels that a chart that the server painted turns on later', async () => {
 		const chart = (labels: boolean) => (
 			<LineChart
@@ -439,6 +457,41 @@ describe('chart entry window (real browser)', () => {
 			'chart-callout',
 			'opacity',
 		],
+		[
+			'a pie sweeps',
+			<PieChart key="pie" aria-label="Pie" data={DATA} series={[PIE]} width={320} animate />,
+			'chart-slice-sweep',
+			'stroke-dasharray',
+		],
+		[
+			'a segment label fades',
+			<PieChart
+				key="segment labels"
+				aria-label="Segment labels"
+				data={DATA}
+				series={[PIE]}
+				width={320}
+				labels={{ segment: true }}
+				animate
+			/>,
+			'chart-segment-label',
+			'opacity',
+		],
+		[
+			'a pie callout fades',
+			<PieChart
+				key="pie callouts"
+				aria-label="Pie callouts"
+				data={DATA}
+				series={[PIE]}
+				// A pie draws its callouts only at `CALLOUT_MIN_WIDTH` px wide and up.
+				width={640}
+				labels={{ callouts: true }}
+				animate
+			/>,
+			'chart-callouts',
+			'opacity',
+		],
 	])('enters as %s', async (_, element, slot, property) => {
 		const { container } = renderUI(element)
 
@@ -531,6 +584,42 @@ describe('chart exit during the entry (real Motion)', () => {
 				/>
 			),
 			'chart-callout',
+			'opacity',
+		],
+		[
+			'a pie sweep',
+			(data: Rows) => <PieChart aria-label="Pie" data={data} series={[PIE]} width={320} animate />,
+			'chart-slice-sweep',
+			'stroke-dasharray',
+		],
+		[
+			'a pie callout',
+			(data: Rows) => (
+				<PieChart
+					aria-label="Pie callouts"
+					data={data}
+					series={[PIE]}
+					width={640}
+					labels={{ callouts: true }}
+					animate
+				/>
+			),
+			'chart-callout',
+			'opacity',
+		],
+		[
+			'a segment label',
+			(data: Rows) => (
+				<PieChart
+					aria-label="Segment labels"
+					data={data}
+					series={[PIE]}
+					width={320}
+					labels={{ segment: true }}
+					animate
+				/>
+			),
+			'chart-segment-label',
 			'opacity',
 		],
 	] as const)('starts the exit of %s where its entry is', async (_, chart, slot, property) => {
