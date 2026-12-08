@@ -193,7 +193,7 @@ export function ChartLabelText({
 	return (
 		<m.text
 			ref={label}
-			className={cn(className, entry === 'css' && k.entry.labelFade)}
+			className={cn(className, entry === 'css' && k.entry.label.fade)}
 			{...text}
 			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
 			variants={{ exit: () => handOffExit(label.current, LABEL_FADE.exit) }}

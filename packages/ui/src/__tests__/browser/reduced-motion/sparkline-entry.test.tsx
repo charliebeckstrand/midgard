@@ -1,18 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { Sparkline } from '../../../components/sparkline'
-import { present, renderUI } from '../../helpers'
+import { present, renderUI, waitFor } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
+import { budget } from '../helpers/wall-clock'
 
 /**
- * Real-Motion check of the animated Sparkline bars for a reader who asks for
- * reduced motion. `motion/sparkline-bar-grow.test.tsx` holds the grow for full
- * motion.
- *
- * A bar grows by its `height`, and `height` is no transform. The
- * reduced-motion config of Motion does not skip it, so the bar must skip its
- * `initial` state itself.
+ * The CSS entry of an animated Sparkline, for a reader who asks for reduced
+ * motion: no entry runs, so each mark lands at once, and the window closes.
+ * The motion half is `../motion/sparkline-entry.test.tsx`.
  */
-describe('animated Sparkline bars under reduced motion (real Motion)', () => {
+describe('Sparkline entry under reduced motion (real browser)', () => {
 	it('paints each bar at its full height on the first frame', async () => {
 		const { container } = renderUI(
 			<Sparkline
@@ -41,5 +38,21 @@ describe('animated Sparkline bars under reduced motion (real Motion)', () => {
 		expect(tallest.height).toBeCloseTo(28.5, 0)
 
 		expect(tallest.bottom - box.top).toBeCloseTo(30.25, 0)
+	})
+
+	it('runs no CSS entry, and closes the window at once', async () => {
+		const { container } = renderUI(
+			<Sparkline data={[1, 4, 2, 8, 5]} fill endPoint aria-label="Trend" animate />,
+		)
+
+		const transitions = container
+			.getAnimations({ subtree: true })
+			.filter((animation) => animation instanceof CSSTransition)
+
+		expect(transitions).toEqual([])
+
+		await waitFor(() => expect(container.querySelector('[data-entry]')).toBeNull(), {
+			timeout: budget(1000),
+		})
 	})
 })

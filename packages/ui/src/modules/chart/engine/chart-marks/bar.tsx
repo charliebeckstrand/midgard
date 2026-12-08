@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
+import type { CSSProperties } from 'react'
 import { memo, useId, useMemo, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
@@ -242,10 +243,10 @@ function barEntry(
 	cells: number | undefined,
 	delay: number,
 ) {
-	const style = { transitionDelay: `${delay}s` }
+	const style = { '--mark-delay': `${delay}s` } as CSSProperties
 
 	if (cells !== undefined) {
-		const { transition, from } = k.entry.cellReveal
+		const { transition, from } = k.entry.cell.reveal
 
 		const vertical = positive ? from.up : from.down
 
@@ -257,7 +258,7 @@ function barEntry(
 		}
 	}
 
-	const { transition, from } = k.entry.barGrow
+	const { transition, from } = k.entry.bar.grow
 
 	return { className: cn(transition, from[orientation]), style }
 }

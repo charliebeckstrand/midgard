@@ -56,4 +56,58 @@ export const mark = {
 		span: STAGGER_SPAN,
 		delay: staggerDelay,
 	},
+	/**
+	 * The CSS entry of each reveal above, for a mark that mounts in an entry
+	 * window (`useEntryWindow`). Each class acts only through `in-data-entry`:
+	 * the transition, and the `@starting-style` that it leaves. The timing of
+	 * each class is the timing of its reveal, and `chart-entry.test.ts` holds
+	 * the two equal. A from state that Motion also writes inline at rest takes
+	 * `!`, because an inline style beats a `@starting-style` rule.
+	 */
+	entry: {
+		/**
+		 * The grow of a bar from its baseline end: {@link mark.grow}. The bar gives
+		 * its origin, and its delay in the {@link mark.stagger} as `--mark-delay`.
+		 * The delay acts only in the window, so a later change of the bar does not
+		 * wait for it.
+		 */
+		bar: {
+			grow: {
+				transition:
+					'motion-safe:in-data-entry:[transition:scale_400ms_cubic-bezier(0,0,0.58,1)_var(--mark-delay,0s)]',
+				from: {
+					vertical: 'motion-safe:in-data-entry:starting:[scale:1_0]',
+					horizontal: 'motion-safe:in-data-entry:starting:[scale:0_1]',
+				},
+			},
+		},
+		/**
+		 * The draw of a solid line along its own length: {@link mark.draw}. The
+		 * line has a `pathLength` of 1. The dash starts at zero length, so the
+		 * stroke paints only the cap at its start. The line rests at a whole dash
+		 * (`1 1`), because no dash (`none`) does not interpolate.
+		 */
+		line: {
+			draw: [
+				'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
+			],
+		},
+		/** The fade of an area wash: {@link mark.fade}. */
+		area: {
+			fade: [
+				'motion-safe:in-data-entry:[transition:opacity_500ms_cubic-bezier(0,0,0.58,1)_150ms]',
+				'motion-safe:in-data-entry:starting:opacity-0!',
+			],
+		},
+		/** The pop of a point marker, after its line draws: {@link mark.land}. */
+		point: {
+			pop: [
+				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)_700ms,opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
+				'motion-safe:in-data-entry:starting:[scale:0]',
+				'motion-safe:in-data-entry:starting:opacity-0!',
+				'[transform-box:fill-box] origin-center',
+			],
+		},
+	},
 } as const

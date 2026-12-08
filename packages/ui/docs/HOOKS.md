@@ -72,6 +72,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `useDeferredToggle` | Listbox/Combobox toggle logic; freezes the rendered selection through the panel's close animation. |
 | `useSelectableValueChange` | Wraps `onValueChange` to drop the cleared (`null`) event in multi-select mode. |
 | `useOffcanvas` | Open state of an offcanvas panel, which closes when its `layout` turns `inline`. It also gives the layout at the viewport. |
+| `useEntryWindow` | The entry window of a group of marks: the `data-entry` attribute in which the CSS entry of each mark acts, until the entry lands. A chart and a sparkline use it (CONVENTIONS §3.10). |
 
 ### Floating & overlays
 

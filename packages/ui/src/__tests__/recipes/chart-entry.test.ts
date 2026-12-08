@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { ENTRY_PROPERTIES } from '../../hooks/use-entry-window'
 import {
 	AREA_FADE,
 	BAR_GROW,
@@ -8,7 +9,6 @@ import {
 	POINT_POP,
 	REFERENCE_RISE,
 } from '../../modules/chart/engine/chart-motion'
-import { ENTRY_PROPERTIES } from '../../modules/chart/engine/use-chart-entry'
 import { k } from '../../recipes/kata/chart'
 
 /** The CSS curve of each named ease of Framer Motion that a mark reveal takes. */
@@ -37,9 +37,14 @@ function cssProperties(classes: string | readonly string[]): string[] {
 	return transitionParts(classes).map(([property = '']) => property)
 }
 
-/** The timing of each property in the `transition` class of `classes`. */
+/** The delay of a mark in a stagger, which a bar gives as `--mark-delay`. */
+const STAGGER = 'var(--mark-delay,0s)'
+
+/** The timing of each property in the `transition` class of `classes`, with no stagger. */
 function cssTimings(classes: string | readonly string[]): string[] {
-	return transitionParts(classes).map(([, ...timing]) => timing.join(' '))
+	return transitionParts(classes).map(([, ...timing]) =>
+		timing.filter((part) => part !== STAGGER).join(' '),
+	)
 }
 
 /** The CSS timing of a Motion timing: its duration, its curve, and its delay. */
@@ -53,28 +58,35 @@ function motionTiming({ duration, ease, delay }: Timing): string {
 
 describe('chart entry classes', () => {
 	it.each([
-		['barGrow', k.entry.barGrow.transition, BAR_GROW],
-		['cellReveal', k.entry.cellReveal.transition, BAR_GROW],
-		['lineDraw', k.entry.lineDraw, LINE_DRAW],
-		['lineWipe', k.entry.lineWipe, LINE_DRAW],
-		['areaFade', k.entry.areaFade, AREA_FADE],
-		['pointPop', k.entry.pointPop, POINT_POP],
-		['labelFade', k.entry.labelFade, LABEL_FADE.transition],
-		['referenceRise', k.entry.referenceRise.transition, REFERENCE_RISE],
+		['bar.grow', k.entry.bar.grow.transition, BAR_GROW],
+		['cell.reveal', k.entry.cell.reveal.transition, BAR_GROW],
+		['line.draw', k.entry.line.draw, LINE_DRAW],
+		['line.wipe', k.entry.line.wipe, LINE_DRAW],
+		['area.fade', k.entry.area.fade, AREA_FADE],
+		['point.pop', k.entry.point.pop, POINT_POP],
+		['label.fade', k.entry.label.fade, LABEL_FADE.transition],
+		['reference.rise', k.entry.reference.rise.transition, REFERENCE_RISE],
 	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
 		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
 	})
 
+	it.each([
+		['bar.grow', k.entry.bar.grow.transition],
+		['cell.reveal', k.entry.cell.reveal.transition],
+	] as const)('delays the %s entry by the stagger of the bar', (_, classes) => {
+		for (const [, ...timing] of transitionParts(classes)) expect(timing.at(-1)).toBe(STAGGER)
+	})
+
 	it('lists each property that an entry moves in ENTRY_PROPERTIES', () => {
 		const transitions = [
-			k.entry.barGrow.transition,
-			k.entry.cellReveal.transition,
-			k.entry.lineDraw,
-			k.entry.lineWipe,
-			k.entry.areaFade,
-			k.entry.pointPop,
-			k.entry.labelFade,
-			k.entry.referenceRise.transition,
+			k.entry.bar.grow.transition,
+			k.entry.cell.reveal.transition,
+			k.entry.line.draw,
+			k.entry.line.wipe,
+			k.entry.area.fade,
+			k.entry.point.pop,
+			k.entry.label.fade,
+			k.entry.reference.rise.transition,
 		]
 
 		expect(new Set(transitions.flatMap(cssProperties))).toEqual(new Set(ENTRY_PROPERTIES))

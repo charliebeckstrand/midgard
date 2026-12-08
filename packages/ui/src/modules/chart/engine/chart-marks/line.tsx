@@ -211,7 +211,7 @@ function LineDraw({ d, paint, still }: Pick<LineSegmentProps, 'd' | 'paint' | 's
 			data-slot="chart-line"
 			d={d}
 			{...segment}
-			className={cn(segment.className, entry === 'css' && k.entry.lineDraw)}
+			className={cn(segment.className, entry === 'css' && k.entry.line.draw)}
 			style={style}
 			animate={LINE_SHOWN}
 			variants={{ exit: () => handOffExit(stroke.current, LINE_EXIT) }}
@@ -286,7 +286,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 							data-slot="chart-area"
 							d={geometry.areas[index]}
 							{...area}
-							className={cn(area.className, css && k.entry.areaFade)}
+							className={cn(area.className, css && k.entry.area.fade)}
 							initial={atRest ? false : AREA_HIDDEN}
 							animate={AREA_SHOWN}
 							variants={{ exit: () => handOffExit(nodes.current.get(key), AREA_EXIT) }}
@@ -323,7 +323,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 						r={MARKER_RADIUS}
 						fill={color}
 						strokeWidth={MARKER_RING_WIDTH}
-						className={cn(dotClass, css && k.entry.pointPop)}
+						className={cn(dotClass, css && k.entry.point.pop)}
 						initial={atRest ? false : POINT_HIDDEN}
 						animate={POINT_SHOWN}
 						variants={{ exit: () => handOffExit(nodes.current.get(key), POINT_EXIT) }}
@@ -437,7 +437,7 @@ export function ChartLineMarks({
 							width={plot.width + 2 * WIPE_REACH}
 							height={plot.height + 2 * WIPE_REACH}
 							style={{ originX: 0 }}
-							className={cn(entry === 'css' && k.entry.lineWipe)}
+							className={cn(entry === 'css' && k.entry.line.wipe)}
 							// The server renders the wipe open, or the dashed line is clipped away
 							// until the motion features load. The CSS of the entry window opens a
 							// first wipe.
