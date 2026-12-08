@@ -33,7 +33,10 @@ export const RULE_DOCUMENTS: readonly string[] = [
 	'CONVENTIONS.md',
 	'STE.md',
 	'.claude/review.md',
-	...readdirSync(join(workspaceRoot, '.claude', 'rules', 'conventions'), { recursive: true })
+	...readdirSync(join(workspaceRoot, '.claude', 'rules', 'conventions'), {
+		encoding: 'utf8',
+		recursive: true,
+	})
 		.filter((name) => name.endsWith('.md'))
 		.map((name) => `.claude/rules/conventions/${name.split(sep).join('/')}`)
 		.sort(),
