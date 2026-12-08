@@ -3,8 +3,10 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
-// Each Dockerfile at the repository root installs pnpm at a pinned version, and
-// runs `turbo prune` through `pnpm dlx` at a pinned version. Renovate updates
+// Each Dockerfile at the repository root starts from the Node image of a
+// pinned version (`ARG NODE_VERSION`), installs pnpm at a pinned version, and
+// runs `turbo prune` through `pnpm dlx` at a pinned version. `.node-version`
+// gives the Node version of the repository. Renovate updates
 // pnpm in the `packageManager` field and turbo in the lockfile. A regex manager
 // in `renovate.json` updates the Dockerfile pins in the same branch. The root
 // `package.json` pins turbo exactly, so lock file maintenance cannot move it
@@ -42,6 +44,17 @@ function lockedTurbo(): string {
 	return version
 }
 
+/** The Node version in `.node-version`, without a leading `v`. */
+function pinnedNode(): string {
+	const version = readFileSync(join(workspaceRoot, '.node-version'), 'utf8')
+		.trim()
+		.replace(/^v/, '')
+
+	if (!version) throw new Error('.node-version gives no Node version')
+
+	return version
+}
+
 const dockerfiles = readdirSync(workspaceRoot).filter((name) => /^Dockerfile(\.|$)/.test(name))
 
 const tools = [
@@ -56,6 +69,17 @@ describe('tool pins in the Dockerfiles', () => {
 
 	describe.each(dockerfiles)('%s', (name) => {
 		const source = readFileSync(join(workspaceRoot, name), 'utf8')
+
+		it('pins Node at the version of the repository', () => {
+			const pins = [...source.matchAll(/^ARG NODE_VERSION=(\S+)$/gm)].map((match) => match[1])
+			const version = pinnedNode()
+
+			expect(pins, `${name} pins no Node version`).not.toHaveLength(0)
+
+			for (const pin of pins) {
+				expect(pin, `${name}: set ARG NODE_VERSION=${pin} to ${version}`).toBe(version)
+			}
+		})
 
 		it.each(tools)('pins %s at the version of the repository', (tool, version) => {
 			const pins = [...source.matchAll(new RegExp(`\\b${tool}@(\\S+)`, 'g'))].map(
