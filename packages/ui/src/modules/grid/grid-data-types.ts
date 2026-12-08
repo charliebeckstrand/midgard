@@ -1020,12 +1020,12 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Enables drag- and keyboard-resizing of data columns, over the automatic
-	 * content sizing. Each data column's
-	 * header gains a resize handle on its trailing edge, carrying an always-visible
-	 * grip. The grip is a short centered bar that tints on hover, and turns accent
-	 * on keyboard focus or active drag. Columns auto-size to their content by default (a `px`
-	 * {@link GridColumn.width} seeds one's initial width instead), and the table fills its
-	 * container.
+	 * content sizing. Each data column's header gains a resize handle on its
+	 * trailing edge, carrying an always-visible grip. The grip is a short
+	 * centered bar that tints on hover, and turns accent on keyboard focus or
+	 * active drag. Columns auto-size to their content by default (a `px`
+	 * {@link GridColumn.width} seeds one's initial width instead), and the table
+	 * fills its container.
 	 *
 	 * The first user width change takes width control. That is a drag, a keyboard nudge,
 	 * or an action in the header menu's Auto-size or Width submenu. Every column then holds where it

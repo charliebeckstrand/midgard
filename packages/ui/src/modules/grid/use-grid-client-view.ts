@@ -2,8 +2,7 @@
 
 // The client view, the row views that derive from it, and the facets of the
 // column filters. The grid filters, sorts, groups, and pages its rows itself.
-// `useGridTable` calls them (see
-// `use-grid-table.ts`).
+// `useGridTable` calls them (see `use-grid-table.ts`).
 
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'

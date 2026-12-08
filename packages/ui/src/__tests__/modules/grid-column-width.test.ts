@@ -25,7 +25,7 @@ const columns: GridColumn<Row>[] = [
 
 const referenceFeatures = tableFeatures({
 	columnSizingFeature,
-	// Outside React, the engine takes its reactivity from TanStack Store.
+	// Outside React, the reference table takes its reactivity from TanStack Store.
 	coreReactivityFeature: storeReactivityBindings(),
 })
 

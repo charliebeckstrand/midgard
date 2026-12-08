@@ -195,7 +195,7 @@ export type EngineTransforms = {
 
 /**
  * A stock engine table over `rows`, with the stock row models of TanStack
- * Table and the options that the grid gives the engine. The parity tests
+ * Table and the filter, sort, and group options of each column. The parity tests
  * compare the rows that the grid computes with the rows of this table.
  *
  * @remarks

@@ -436,8 +436,8 @@ export type GridColumnSizingState = Record<string, number>
 
 /**
  * Controlled/uncontrolled column-width binding for {@link GridProps.columnSizing}.
- * Pairs with
- * {@link GridProps.resizable} to persist and restore drag-resized widths.
+ * Pairs with {@link GridProps.resizable} to persist and restore drag-resized
+ * widths.
  *
  * @remarks `onValueChange` reports *user/consumer* width changes: a drag, a
  * keyboard nudge, an Auto-size action, a controlled write. It settles once the

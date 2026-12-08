@@ -17,7 +17,7 @@ const column = (id: string, over: Partial<GridColumn<Row>> = {}): GridColumn<Row
 })
 
 /**
- * A fake grid: the facts its DOM would report, and an engine sizing state that
+ * A fake grid: the facts its DOM would report, and a sizing state that
  * each write updates as the table hook does. `reads` counts the measurements.
  */
 function makeGrid(args: {

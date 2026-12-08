@@ -81,7 +81,8 @@ export type GridColumnResizeActions = Pick<
 
 /**
  * A drag-resize of one column in flight. The handle drives it with the moves of
- * its pointer, and the grid holds its {@link ColumnDragState} until it ends.
+ * its pointer, and the grid holds its column as the column that resizes until
+ * it ends.
  *
  * @internal
  */
@@ -90,17 +91,6 @@ export type GridColumnDrag = {
 	move: (clientX: number) => void
 	/** Writes the width of the last move, and ends the drag. */
 	end: () => void
-}
-
-/**
- * The state of a drag-resize in flight: the column, and the travel (px) of the
- * pointer since the press, along the inline axis of the header.
- *
- * @internal
- */
-export type ColumnDragState = {
-	column: string
-	travel: number
 }
 
 /**
@@ -197,8 +187,8 @@ export function draggedWidth(start: number, travel: number): number {
  * `at` (client px). A move sets the width of the start plus the travel of the
  * pointer, which `sign` turns over for a right-to-left header: its trailing
  * edge is on the left, so a drag to the left widens it. The grid holds the drag
- * in its {@link ColumnDragState}, so each reader sees the column that resizes,
- * and the end of the drag gives its travel to `onEnd`.
+ * as the column that resizes, so each reader sees it, and the end of the drag
+ * gives its travel to `onEnd`.
  *
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
@@ -211,16 +201,16 @@ export function startColumnDrag(args: {
 	start: number
 	at: number
 	sign: 1 | -1
-	/** Writes the drag state, or `null` when the drag ends. */
-	setDrag: (next: ColumnDragState | null) => void
+	/** Writes the column that resizes, or `null` when the drag ends. */
+	setResizing: (column: string | null) => void
 	/** Writes the width of the column. */
 	setWidth: (width: number) => void
 	/** Called with the travel of the last move when the drag ends, in the event that ends it. */
 	onEnd: (travel: number) => void
 }): GridColumnDrag {
-	const { column, start, at, sign, setDrag, setWidth, onEnd } = args
+	const { column, start, at, sign, setResizing, setWidth, onEnd } = args
 
-	setDrag({ column, travel: 0 })
+	setResizing(column)
 
 	let frame: number | null = null
 
@@ -237,8 +227,6 @@ export function startColumnDrag(args: {
 
 		pending = null
 
-		setDrag({ column, travel })
-
 		setWidth(draggedWidth(start, travel))
 	}
 
@@ -253,7 +241,7 @@ export function startColumnDrag(args: {
 
 			write()
 
-			setDrag(null)
+			setResizing(null)
 
 			onEnd(travel)
 		},

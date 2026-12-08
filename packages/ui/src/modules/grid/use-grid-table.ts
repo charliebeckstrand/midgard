@@ -37,11 +37,7 @@ import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import { buildPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { toColumnPinningState } from './engine/grid-table/pinning-view'
-import type {
-	ColumnDragState,
-	GridColumnResize,
-	GridColumnResizeActions,
-} from './engine/grid-table/resize-view'
+import type { GridColumnResize, GridColumnResizeActions } from './engine/grid-table/resize-view'
 import { buildColumnResize, nudgedWidth, startColumnDrag } from './engine/grid-table/resize-view'
 import {
 	DEFAULT_PAGINATION_STATE,
@@ -212,31 +208,27 @@ type GridTableResult<T> = {
 }
 
 /**
- * The drag state of a resize, held by the grid. A write applies at once to the
- * live state, so a press in the same frame as the start of a drag sees it and
- * starts no second drag. The render reads the state of the last commit.
+ * The column that a drag resizes, held by the grid. A write applies at once to
+ * the live state, so a press in the same frame as the start of a drag sees it
+ * and starts no second drag. The render reads the state of the last commit.
  *
- * @returns The drag state, its writer, and a reader of the live state.
+ * @returns The column, or `null` with no drag, its writer, and a reader of the live state.
  * @internal
  */
-function useColumnDrag(): [
-	ColumnDragState | null,
-	(next: ColumnDragState | null) => void,
-	() => boolean,
-] {
-	const [drag, setDrag] = useState<ColumnDragState | null>(null)
+function useColumnDrag(): [string | null, (column: string | null) => void, () => boolean] {
+	const [resizing, setResizing] = useState<string | null>(null)
 
-	const dragRef = useRef(drag)
+	const resizingRef = useRef(resizing)
 
-	const write = useCallback((next: ColumnDragState | null) => {
-		dragRef.current = next
+	const write = useCallback((column: string | null) => {
+		resizingRef.current = column
 
-		setDrag(next)
+		setResizing(column)
 	}, [])
 
-	const hasDrag = useCallback(() => dragRef.current !== null, [])
+	const hasDrag = useCallback(() => resizingRef.current !== null, [])
 
-	return [drag, write, hasDrag]
+	return [resizing, write, hasDrag]
 }
 
 /**
@@ -254,8 +246,8 @@ function useResizeView<T>(args: {
 	/** The live floors, for a nudge. */
 	columnFloors: ReadonlyMap<string, number>
 	resizing: string | null
-	/** Writes the drag state (see `useColumnDrag`). */
-	setDrag: (next: ColumnDragState | null) => void
+	/** Writes the column that a drag resizes (see `useColumnDrag`). */
+	setResizing: (column: string | null) => void
 	/** Whether a drag is in flight now. */
 	hasDrag: () => boolean
 	/** Writes the sizing state, clamped to the floors. */
@@ -276,7 +268,7 @@ function useResizeView<T>(args: {
 }): { resize: GridColumnResize | null; settle: GridSettleStore } {
 	const { resizable, visibleColumns, widths, floors, columnFloors, resizing } = args
 
-	const { setDrag, hasDrag, writeSizing } = args
+	const { setResizing, hasDrag, writeSizing } = args
 
 	const { fit, least } = args
 
@@ -288,7 +280,7 @@ function useResizeView<T>(args: {
 
 	// Starts a drag from the widths of the newest commit. A stable event reads the
 	// props of that commit, so it reads the widths that `syncWidths` copies.
-	const beginDrag = useStableEvent((id: string, at: number, rtl: boolean) => {
+	const startDrag = useStableEvent((id: string, at: number, rtl: boolean) => {
 		// One drag at a time. While a pen or a mouse drags, the press of a palm is
 		// also a primary press. It starts no drag and does not take the drag that runs.
 		if (hasDrag()) return null
@@ -305,14 +297,14 @@ function useResizeView<T>(args: {
 			start,
 			at,
 			sign: rtl ? -1 : 1,
-			setDrag,
+			setResizing,
 			setWidth: (width) => writeSizing((prev) => ({ ...prev, [id]: width })),
 			onEnd: endDrag,
 		})
 	})
 
 	// The size of a visible column, for a nudge.
-	const sizeById = useStableEvent((id: string) => {
+	const visibleColumnSize = useStableEvent((id: string) => {
 		const col = visibleColumns.find((visible) => String(visible.id) === id)
 
 		return col && columnSize(col)
@@ -324,7 +316,7 @@ function useResizeView<T>(args: {
 			startResize: (id, at, rtl) => {
 				syncWidths()
 
-				return beginDrag(String(id), at, rtl)
+				return startDrag(String(id), at, rtl)
 			},
 			// A keyboard nudge takes manual control just like a drag: hold every column
 			// so the nudge stays confined to its own column and survives the autosizer's
@@ -336,7 +328,7 @@ function useResizeView<T>(args: {
 
 				const key = String(id)
 
-				const size = sizeById(key)
+				const size = visibleColumnSize(key)
 
 				if (!size) return
 
@@ -352,8 +344,8 @@ function useResizeView<T>(args: {
 			resetWidths,
 		}),
 		[
-			beginDrag,
-			sizeById,
+			startDrag,
+			visibleColumnSize,
 			writeSizing,
 			columnFloors,
 			takeControl,
@@ -489,17 +481,16 @@ function useSizingPreference(config: GridColumnSizing | undefined) {
  * @remarks The column layout resolves the visible columns from the order,
  * visibility, and pinning state (see `columnLayout`). The grid holds the sizing
  * and the drag of a resize, and it runs the pointer gesture of a resize (see
- * `startColumnDrag`). The grid holds the
- * state of the row transforms (the search, the column filters, and the page),
- * and it filters, sorts, groups, and pages its rows itself (see
+ * `startColumnDrag`). The grid holds the state of the row transforms (the
+ * search, the column filters, and the page), and it filters, sorts, groups, and
+ * pages its rows itself (see
  * {@link useGridClientView} and `orderGroups`). Each transform is opt-in, and
  * pagination and filtering each run server-side (`manual`, the consumer
  * transforms `rows`) or client-side. A plain grid renders straight from `rows`.
  *
  * The grid owns every piece of table state. The result is values and actions
  * only (see the note at the top of this module). Each value is a `useMemo` over
- * state the grid owns. A dependency list therefore
- * names what the value reads.
+ * state the grid owns. A dependency list therefore names what the value reads.
  *
  * @typeParam T - Shape of a single row.
  * @internal
@@ -612,11 +603,10 @@ export function useGridTable<T>({
 	// width, a multi-word one's icons). The autosizer writes each measurement into
 	// this one map, and the sizing clamp and a keyboard nudge read it when they
 	// run. Holding it here lets `writeSizing` catch a drag below the floor before
-	// it lands. The resize bounds read the copy that
-	// the autosizer publishes.
+	// it lands. The resize bounds read the copy that the autosizer publishes.
 	const [columnFloors] = useState(() => new Map<string, number>())
 
-	const [drag, setDrag, hasDrag] = useColumnDrag()
+	const [resizing, setResizing, hasDrag] = useColumnDrag()
 
 	// Each write of the sizing state: a drag, a nudge, and the autosizer.
 	const writeSizing = useCallback(
@@ -739,13 +729,12 @@ export function useGridTable<T>({
 		[visibleColumns, resizable, resolvedSizing],
 	)
 
-	const resizing = drag?.column ?? null
-
 	// A search that only marks its matches prunes no row.
 	const searchQuery = globalConfigured && !globalHighlights ? resolvedGlobalFilter : ''
 
-	// The grid filters, sorts, and pages its rows itself. The row views that the body reads (the groups, the manual
-	// display list, and `renderRows`/`rowKeys`) derive from this view.
+	// The grid filters, sorts, and pages its rows itself. The row views that the
+	// body reads (the groups, the manual display list, and `renderRows`/`rowKeys`)
+	// derive from this view.
 	const clientView = useGridClientView({
 		rows,
 		sort,
@@ -849,7 +838,7 @@ export function useGridTable<T>({
 		floors,
 		columnFloors,
 		resizing,
-		setDrag,
+		setResizing,
 		hasDrag,
 		writeSizing,
 		fit,

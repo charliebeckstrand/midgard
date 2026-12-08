@@ -238,8 +238,9 @@ export function useGridDataRender<T>(
 	)
 
 	// Phase 3: the column layout, the column sizing, and the state of the row
-	// transforms. The grid filters, sorts, groups, and pages its rows itself. The result also carries the pagination view that the
-	// footer renders from. Without a client transform, `renderRows` is `rows`.
+	// transforms. The grid filters, sorts, groups, and pages its rows itself.
+	// The result also carries the pagination view that the footer renders from.
+	// Without a client transform, `renderRows` is `rows`.
 	const {
 		visibleColumns,
 		renderRows,

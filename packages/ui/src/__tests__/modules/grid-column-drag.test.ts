@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ColumnDragState } from '../../modules/grid/engine/grid-table/resize-view'
 import {
 	draggedWidth,
 	nudgedWidth,
@@ -78,8 +77,8 @@ describe('startColumnDrag', () => {
 		for (const callback of pending) callback(0)
 	}
 
-	const start = (sign: 1 | -1) => {
-		const drags: (ColumnDragState | null)[] = []
+	const makeDrag = (sign: 1 | -1) => {
+		const drags: (string | null)[] = []
 
 		const widths: number[] = []
 
@@ -90,7 +89,7 @@ describe('startColumnDrag', () => {
 			start: 100,
 			at: 50,
 			sign,
-			setDrag: (state) => drags.push(state),
+			setResizing: (column) => drags.push(column),
 			setWidth: (width) => widths.push(width),
 			onEnd: (travel) => ends.push(travel),
 		})
@@ -98,16 +97,16 @@ describe('startColumnDrag', () => {
 		return { drag, drags, widths, ends }
 	}
 
-	it('holds the column in the drag state from the press', () => {
-		const { drags, widths } = start(1)
+	it('holds the column that resizes from the press', () => {
+		const { drags, widths } = makeDrag(1)
 
-		expect(drags).toEqual([{ column: 'name', travel: 0 }])
+		expect(drags).toEqual(['name'])
 
 		expect(widths).toEqual([])
 	})
 
 	it('writes the newest point of the pointer once in each frame', () => {
-		const { drag, drags, widths } = start(1)
+		const { drag, widths } = makeDrag(1)
 
 		drag.move(60)
 
@@ -120,12 +119,10 @@ describe('startColumnDrag', () => {
 		flush()
 
 		expect(widths).toEqual([125])
-
-		expect(drags.at(-1)).toEqual({ column: 'name', travel: 25 })
 	})
 
 	it('turns the travel over for a right-to-left header', () => {
-		const { drag, widths } = start(-1)
+		const { drag, widths } = makeDrag(-1)
 
 		drag.move(30)
 
@@ -135,7 +132,7 @@ describe('startColumnDrag', () => {
 	})
 
 	it('writes the newest point at the end, and gives its travel', () => {
-		const { drag, drags, widths, ends } = start(1)
+		const { drag, drags, widths, ends } = makeDrag(1)
 
 		drag.move(70)
 
@@ -151,7 +148,7 @@ describe('startColumnDrag', () => {
 	})
 
 	it('gives the travel of the last frame when no move is pending at the end', () => {
-		const { drag, widths, ends } = start(1)
+		const { drag, widths, ends } = makeDrag(1)
 
 		drag.move(80)
 
