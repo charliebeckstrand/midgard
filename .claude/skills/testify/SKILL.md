@@ -1,10 +1,10 @@
 ---
-name: corroborate
-description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Use for the proof of `workflow` §1.1, for a test-gap claim, or for a "without the fix" run. The `prover` agent preloads it.
+name: testify
+description: Find the tests that fail without each source hunk of a change, with one script that undoes one hunk at a time, runs the tests of the file, and restores the tree. Use for the proof of `workflow` §1.1, for a test-gap claim, or for a "without the fix" run. The `witness` agent preloads it.
 argument-hint: [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
 ---
 
-# Corroborate
+# Testify
 
 A change that alters behavior needs a test that fails without it (`workflow` §1.1).
 This skill gives the facts for that rule.
@@ -16,7 +16,7 @@ A refactor hunk, a dead branch, or a type can survive by right.
 1.1 Run the script from the root of the repository, with a Bash timeout of 600000 ms:
 
 ```sh
-node .claude/skills/corroborate/scripts/prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
+node .claude/skills/testify/scripts/prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
 ```
 
 | Option | Meaning | Default |
@@ -46,7 +46,7 @@ Run the command again with `--cleanup` to remove the worktree and to check the t
 1.5 Do not edit a file of the checkout while the script runs.
 A file that you do not commit is outside the diff when it is new and untracked.
 
-1.6 `corroborate-script-boundary.test.ts` in `shared` holds the line ranges and the sort of each failure, because a wrong range undoes the wrong code, and a crash sorted as an assertion gives a false proof.
+1.6 `testify-script-boundary.test.ts` in `shared` holds the line ranges and the sort of each failure, because a wrong range undoes the wrong code, and a crash sorted as an assertion gives a false proof.
 
 ## 2. Method
 

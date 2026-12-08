@@ -4,9 +4,9 @@
  *
  * Usage, from the root of the repository:
  *
- *   node .claude/skills/corroborate/scripts/prove.mjs --out <dir> [--base <ref>]
+ *   node .claude/skills/testify/scripts/prove.mjs --out <dir> [--base <ref>]
  *     [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <seconds>]
- *   node .claude/skills/corroborate/scripts/prove.mjs --out <dir> --cleanup
+ *   node .claude/skills/testify/scripts/prove.mjs --out <dir> --cleanup
  *
  * The first call writes the plan to `<out>/state.json`, and ends. A later call
  * with the same `--out` continues the plan, and the other options have no
@@ -673,7 +673,7 @@ function table(state) {
 	const shownRows = rows.slice(0, 28)
 
 	return [
-		`## Prover: ${short(state.base)} vs ${short(state.change)}, ${state.hunks.length} hunks`,
+		`## Witness: ${short(state.base)} vs ${short(state.change)}, ${state.hunks.length} hunks`,
 		'',
 		'| Hunk | Kind | Result | Tests |',
 		'| --- | --- | --- | --- |',

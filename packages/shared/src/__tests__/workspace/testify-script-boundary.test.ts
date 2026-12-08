@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
 
-// The `corroborate` skill undoes one hunk at a time and sorts each failure.
+// The `testify` skill undoes one hunk at a time and sorts each failure.
 // A wrong line range undoes the wrong code, and a crash sorted as an assertion
 // gives a false proof. These cases hold the pure parts of the script, and one
 // case runs the script on a repository with a stub of vitest.
@@ -34,7 +34,7 @@ type Script = {
 	) => { key: string; cls: string | null }[]
 }
 
-const PROVE = join(workspaceRoot, '.claude', 'skills', 'corroborate', 'scripts', 'prove.mjs')
+const PROVE = join(workspaceRoot, '.claude', 'skills', 'testify', 'scripts', 'prove.mjs')
 
 const script: Script = await import(pathToFileURL(PROVE).href)
 
@@ -71,7 +71,7 @@ function makeRepo(): string {
 
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
-describe('corroborate prove.mjs', () => {
+describe('testify prove.mjs', () => {
 	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other variables that point git at the
 	// repository of the hook. With them, git in the temporary folder works on that repository:
 	// `git commit` there writes to it. `git rev-parse --local-env-vars` gives these variables, and

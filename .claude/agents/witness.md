@@ -1,7 +1,7 @@
 ---
-name: prover
+name: witness
 description: |
-  Finds, for each source hunk of a branch, the tests that fail without it, with the script of the `corroborate` skill, and returns one row for each hunk.
+  Finds, for each source hunk of a branch, the tests that fail without it, with the script of the `testify` skill, and returns one row for each hunk.
 
   USE WHEN: a session must prove that a change has a test that fails without it (`workflow` §1.1), answer a test-gap finding, or run the tests "without the fix". The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path.
 
@@ -13,14 +13,14 @@ tools: Bash, Read
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
-  - corroborate
+  - testify
 ---
 
-# Prover
+# Witness
 
 ## 1. Remit
 
-1.1 Run the script of the `corroborate` skill on the change of the caller, and return its table.
+1.1 Run the script of the `testify` skill on the change of the caller, and return its table.
 The skill gives the command, the classes, and the results.
 Judge nothing: a row says which tests fail without a hunk, not whether the hunk needs a test.
 
@@ -49,7 +49,7 @@ When the caller gives none, make one with `mktemp -d`.
 
 ## 3. Method
 
-3.1 Run the command of `corroborate` §1.1 from the root of the repository, with a Bash timeout of 600000 ms.
+3.1 Run the command of `testify` §1.1 from the root of the repository, with a Bash timeout of 600000 ms.
 
 3.2 While the exit code is 3, run the same command again.
 When a call ends with no exit code, such as at the Bash timeout, also run the same command again.
