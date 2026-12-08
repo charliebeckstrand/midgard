@@ -180,7 +180,7 @@ function SparklineMarks({
 				)}
 				style={
 					entry
-						? ({ '--mark-delay': `${k.stagger.delay(bar.index, slots)}s` } as CSSProperties)
+						? ({ '--mark-delay': `${k.motion.stagger.delay(bar.index, slots)}s` } as CSSProperties)
 						: undefined
 				}
 			/>

@@ -25,8 +25,8 @@ export const k = defineKata(
 		 * that enter side by side read as one.
 		 */
 		entry: ugoki.mark.entry,
-		/** The stagger of the bars, so they grow in sequence. */
-		stagger: ugoki.mark.stagger,
+		/** The data-viz mark family, whose stagger paces the grow of the bars. */
+		motion: ugoki.mark,
 		/**
 		 * The origin of the grow of a bar: the zero line, at the bottom of a bar
 		 * above it (`up`) or at the top of a bar below it (`down`).

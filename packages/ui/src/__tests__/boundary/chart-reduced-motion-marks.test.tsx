@@ -13,9 +13,9 @@ import { renderUI, stubMatchMedia } from '../helpers'
  * mount.
  *
  * The reduced-motion config of motion skips a transform, but the line draw
- * (`pathLength`) and the point pop (`r`) are no transform. The marks therefore must skip their `initial`
- * state themselves. A stroke that draws itself starts its drawn share at rest
- * instead (`useStrokeDraw`). Motion writes the SVG values after the render, so
+ * (`pathLength`) and the point pop (`r`) are no transform. The marks therefore
+ * must skip their `initial` state themselves. A stroke that draws itself starts
+ * its drawn share at rest instead (`useStrokeDraw`). Motion writes the SVG values after the render, so
  * jsdom cannot read them. The suite reads the `initial` prop and the drawn
  * share that each `motion` element takes instead, keyed by its slot. It needs a
  * module mock, so it sits in `boundary/`.
@@ -165,9 +165,9 @@ describe('other animated marks under reduced motion', () => {
 })
 
 /**
- * The chart line and the map line share one stroke draw. A
- * switch to reduced motion mid-draw changes no animation target, so the stroke
- * itself must stop the tween in flight.
+ * The chart line and the map line share one stroke draw. A switch to reduced
+ * motion mid-draw changes no animation target, so the stroke itself must stop
+ * the tween in flight.
  */
 describe('a stroke that draws itself, when reduced motion turns on mid-draw', () => {
 	it('stops the draw in flight and puts the stroke at its drawn end', () => {

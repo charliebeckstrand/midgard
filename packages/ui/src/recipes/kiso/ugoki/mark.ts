@@ -2,7 +2,8 @@
  * Ugoki mark: the shared data-viz mark-reveal family, the timings charts,
  * sparklines, and maps draw their marks in with. The three animating side
  * by side therefore read as one motion family. Only timings at least two
- * data-viz surfaces share live here. Each module composes its own reveals in
+ * data-viz surfaces share live here, with the CSS entry of each shared reveal
+ * (`entry`). Each module composes its own reveals in
  * its timing spec: slice sweep, marker sequence, the reverse exit timings. They
  * come from the tempo primitives its kata's `motion` re-exposes.
  *
