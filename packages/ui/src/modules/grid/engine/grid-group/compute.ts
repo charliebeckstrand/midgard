@@ -166,26 +166,26 @@ export function settleGroupedReorder(
  *
  * @param order - The full grouped column order.
  * @param groups - The current groups.
- * @param moved - The dragged ids in their order after the drag.
+ * @param reorderedIds - The dragged ids in their order after the drag.
  * @param isOrderable - Marks a manager-controlled column (see {@link groupedColumnOrder}).
  * @returns The next order, and the next groups (the same array when no group changes).
  * @internal
  */
-export function moveColumns(
+export function settleColumnReorder(
 	order: (string | number)[],
 	groups: GridColumnGroup[],
-	moved: (string | number)[],
+	reorderedIds: (string | number)[],
 	isOrderable: (id: string | number) => boolean,
 ): { groups: GridColumnGroup[]; order: (string | number)[] } {
-	const slots = new Set(moved)
+	const slots = new Set(reorderedIds)
 
 	if (groups.length === 0) {
-		return { groups, order: applyColumnReorder(order, moved, (id) => slots.has(id)) }
+		return { groups, order: applyColumnReorder(order, reorderedIds, (id) => slots.has(id)) }
 	}
 
 	const prev = order.filter((id) => slots.has(id))
 
-	const settled = settleGroupedReorder(order, groups, prev, moved)
+	const settled = settleGroupedReorder(order, groups, prev, reorderedIds)
 
 	return {
 		groups: settled.groups,

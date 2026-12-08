@@ -6,7 +6,7 @@ import {
 	collapsedHiddenIds,
 	groupByColumn,
 	groupedColumnOrder,
-	moveColumns,
+	settleColumnReorder,
 	settleGroupedReorder,
 } from '../../modules/grid/engine/grid-group/compute'
 import type { GridColumnGroup } from '../../modules/grid/grid-group-types'
@@ -175,13 +175,18 @@ describe('settleGroupedReorder', () => {
 	})
 })
 
-describe('moveColumns', () => {
+describe('settleColumnReorder', () => {
 	const all = () => true
 
 	it('splices the moved ids into their slots and holds every other id', () => {
 		const groups: GridColumnGroup[] = []
 
-		const next = moveColumns(['sel', 'a', 'b', 'c'], groups, ['c', 'a'], (id) => id !== 'sel')
+		const next = settleColumnReorder(
+			['sel', 'a', 'b', 'c'],
+			groups,
+			['c', 'a'],
+			(id) => id !== 'sel',
+		)
 
 		expect(next.order).toEqual(['sel', 'c', 'b', 'a'])
 
@@ -191,7 +196,7 @@ describe('moveColumns', () => {
 	it('writes a drag inside a group into the group, and keeps the grouped order', () => {
 		const groups: GridColumnGroup[] = [{ id: 'g', columns: ['a', 'b'] }]
 
-		const next = moveColumns(['a', 'b', 'u'], groups, ['b', 'a', 'u'], all)
+		const next = settleColumnReorder(['a', 'b', 'u'], groups, ['b', 'a', 'u'], all)
 
 		expect(next.groups[0]?.columns).toEqual(['b', 'a'])
 
@@ -201,7 +206,7 @@ describe('moveColumns', () => {
 	it('gives the same groups when the drag changes no group', () => {
 		const groups: GridColumnGroup[] = [{ id: 'g', columns: ['a'] }]
 
-		const next = moveColumns(['a', 'u1', 'u2'], groups, ['a', 'u2', 'u1'], all)
+		const next = settleColumnReorder(['a', 'u1', 'u2'], groups, ['a', 'u2', 'u1'], all)
 
 		expect(next.groups).toBe(groups)
 

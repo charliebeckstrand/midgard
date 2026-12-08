@@ -11,7 +11,11 @@ import { describeColumnVisibility, describePin } from './engine/grid-announcemen
 import { isDataColumn } from './engine/grid-column/data'
 import { findColumnLabel } from './engine/grid-column/label'
 import { EMPTY_SET } from './engine/grid-constants'
-import { collapsedHiddenIds, groupedColumnOrder, moveColumns } from './engine/grid-group/compute'
+import {
+	collapsedHiddenIds,
+	groupedColumnOrder,
+	settleColumnReorder,
+} from './engine/grid-group/compute'
 import type { PinSide } from './engine/grid-pin/overrides'
 import {
 	applyPinOverrides,
@@ -41,7 +45,7 @@ type GridColumnViewOptions<T> = {
 	pinningConfig?: GridPinning
 	/** Column groups, if any; keep their members contiguous in the effective order. */
 	groups?: GridColumnGroup[]
-	/** Commits the groups that a header drag writes (see {@link moveColumns}). */
+	/** Commits the groups that a header drag writes (see {@link settleColumnReorder}). */
 	setGroups?: (next: GridColumnGroup[]) => void
 	/** The ids of the collapsed groups, whose members beyond the anchor hide from the column layout. */
 	collapsed?: ReadonlySet<string | number>
@@ -50,7 +54,7 @@ type GridColumnViewOptions<T> = {
 }
 
 /** Column view returned by {@link useGridColumnView}. @internal */
-type GridColumnView<T> = {
+type GridColumnViewResult<T> = {
 	/** The columns with the runtime pins over their `pinned` flags. */
 	pinnedColumns: GridColumn<T>[]
 	/** The runtime pins, for the snapshot of a saved preset. */
@@ -102,7 +106,7 @@ export function useGridColumnView<T>({
 	setGroups,
 	collapsed,
 	wrapperRef,
-}: GridColumnViewOptions<T>): GridColumnView<T> {
+}: GridColumnViewOptions<T>): GridColumnViewResult<T> {
 	const intl = useIntl()
 
 	// Menu-applied pin changes, layered over the static `pinned` flags. Folding
@@ -157,7 +161,7 @@ export function useGridColumnView<T>({
 
 	const reorderColumns = useCallback(
 		(reorderedIds: (string | number)[]) => {
-			const next = moveColumns(columnOrder, groups ?? [], reorderedIds, isOrderable)
+			const next = settleColumnReorder(columnOrder, groups ?? [], reorderedIds, isOrderable)
 
 			if (next.groups !== groups) setGroups?.(next.groups)
 
