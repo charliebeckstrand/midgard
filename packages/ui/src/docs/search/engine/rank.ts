@@ -19,8 +19,9 @@ function getNames(entry: Matchable): string[] {
 
 /**
  * The fewest edits that turn `word` into the start of `term`: 1 for `filtre`
- * and `filters`, as `filter` is one edit from `filtre`. MiniSearch matches a
- * term in this way in a search with a correction and a prefix.
+ * and `filters`, as `filte` is one edit from `filtre`. MiniSearch matches a
+ * term that starts with the word, or a whole term within the edits of the
+ * word. Each such term is within the same edits of this distance.
  */
 function distanceToStart(word: string, term: string): number {
 	let row = Array.from({ length: term.length + 1 }, (_, index) => index)
@@ -42,8 +43,8 @@ function distanceToStart(word: string, term: string): number {
 
 /**
  * Whether the term of an entry matched the word of the query: the term starts
- * with the word, or, in a search with a correction, the word is near the start
- * of the term (`TYPO` in `config.ts`).
+ * with the word, or, in a search with a correction, the start of the term is
+ * within the edits of the word (`TYPO` in `config.ts`).
  */
 function matchesWord(term: string, word: string, corrected: boolean): boolean {
 	if (term.startsWith(word)) return true
@@ -86,9 +87,9 @@ function getTier<T extends Matchable>(
 
 /**
  * The results in tiers ({@link getTier}). `button` puts the Button page and
- * `<Button />` before CopyButton, `modal` puts each page with the keyword
- * before each component with a `modal` prop, and `grid sort` puts the Sorting
- * tab of Grid before `<Grid />`, which matches `sort` only by its props. In
+ * `<Button />` before CopyButton. `modal` puts each page with the keyword
+ * before each component with a `modal` prop. `grid sort` puts the Sorting tab
+ * of Grid before `<Grid />`, which matches `sort` only by its props. In
  * tier 0, the weights of the kinds give the order. In each other tier, the
  * results keep the order of their score.
  */

@@ -39,7 +39,7 @@ export const KIND_BOOST: Readonly<Record<SearchKind, number>> = {
  * other words. The search corrects only a query with no match, so a correct
  * word does not also find similar words.
  */
-export const TYPO: readonly { minLength: number; edits: number }[] = [
+const TYPO: readonly { minLength: number; edits: number }[] = [
 	{ minLength: 6, edits: 2 },
 	{ minLength: 4, edits: 1 },
 ]

@@ -30,13 +30,13 @@ export function SearchButton() {
 	// under the 4.5:1 of small text. The key is in `aria-keyshortcuts`, so the
 	// glyph of the hint is not part of the name.
 	//
-	// The hint shows only on a wide screen. The key sets its own display where
-	// the browser trims text (`text-trim:inline-block` in the Kbd recipe), and
-	// that variant comes after the responsive variants in the sheet, so each
+	// The hint shows only on a wide screen. The Kbd recipe sets the display of
+	// the key where the browser trims text (`text-trim:inline-block`). That
+	// variant comes after the responsive variants in the sheet. Thus each
 	// display class here is important, and the wide screen gives the two
 	// displays of the recipe again. A wrapper would hide the key with no
-	// important class, but the key then is not a child of the button and loses
-	// the padding that it has in a button.
+	// important class. But then the key is not a child of the button, and it
+	// loses the padding that it has in a button.
 	return (
 		<Button
 			variant="outline"
