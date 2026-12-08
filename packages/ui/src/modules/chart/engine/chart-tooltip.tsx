@@ -4,7 +4,7 @@ import type { RefObject } from 'react'
 import { useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
 import type { Vec } from '../../../plot/coords'
-import { PlotReadoutCard, PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
+import { ReadoutCard, ReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { ChartOrientation } from './chart-orientation'
 import { bandCoord, project, valueCoord } from './chart-orientation'
@@ -144,7 +144,7 @@ function ChartTooltipNote({
 	receded: boolean
 }) {
 	return (
-		<PlotReadoutRow
+		<ReadoutRow
 			data-slot={slot}
 			className={seriesGroupClass(receded)}
 			swatch={
@@ -297,10 +297,10 @@ export function ChartTooltip({
 		() =>
 			index !== null &&
 			readout !== null && (
-				<PlotReadoutCard title={readout.categories[index]}>
+				<ReadoutCard title={readout.categories[index]}>
 					<div className="space-y-0.5">
 						{rows.map((row, position) => (
-							<PlotReadoutRow
+							<ReadoutRow
 								// Two series can share a name, so a row keys on its series.
 								key={row.index ?? position}
 								data-slot="chart-tooltip-row"
@@ -343,7 +343,7 @@ export function ChartTooltip({
 							/>
 						))}
 					</div>
-				</PlotReadoutCard>
+				</ReadoutCard>
 			),
 		[index, readout, rows, notes, emphasis, ruleEmphasis, rules],
 	)

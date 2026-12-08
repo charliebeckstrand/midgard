@@ -10,7 +10,7 @@ import type { PlotPaint } from '../../../plot/color/paint'
 import { inkClass, rawColor, resolvePaint, strokeClass, textClass } from '../../../plot/color/paint'
 import type { Vec } from '../../../plot/coords'
 import { round } from '../../../plot/coords'
-import { PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
+import { ReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { MotionRoot } from '../../../primitives/motion'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
@@ -710,7 +710,7 @@ type RuleReadout = Pick<ReferenceRuleProps, 'line' | 'paint' | 'format' | 'orien
 type RuleReadouts = ReadonlyMap<number, RuleReadout>
 
 /**
- * The readout of a rule in its tooltip, in the {@link PlotReadoutRow} that the
+ * The readout of a rule in its tooltip, in the {@link ReadoutRow} that the
  * category readout gives a rule too: the key of the rule, then the value of a
  * value rule and its label, or the label of a category rule. The description
  * follows. The text wraps inside the width cap of the tooltip. The key runs in
@@ -736,7 +736,7 @@ function ReferenceReadout({
 	const rest = [category ? undefined : line.label, line.description].filter(Boolean).join(' ')
 
 	return (
-		<PlotReadoutRow
+		<ReadoutRow
 			aria-hidden="true"
 			swatch={
 				// The same key as the legend chip of the rule, which keeps the hue of the

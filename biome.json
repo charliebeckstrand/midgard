@@ -128,6 +128,8 @@
 											"**/providers/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/recipes",
 											"**/recipes/**"
 										],
@@ -161,12 +163,14 @@
 											"**/providers/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/recipes/kata",
 											"**/recipes/kata/**",
 											"**/recipes/kumi",
 											"**/recipes/kumi/**"
 										],
-										"message": "Top-level hooks are reusable building blocks consumed by components, primitives, and other hooks. They must not import from components, structure, layouts, providers, modules, or recipe-layer internals (kata / kumi). Importing from primitives is allowed; hooks may read context from primitive providers."
+										"message": "Top-level hooks are reusable building blocks consumed by components, primitives, and other hooks. They must not import from components, structure, layouts, providers, modules, plot, or recipe-layer internals (kata / kumi). Importing from primitives is allowed; hooks may read context from primitive providers."
 									}
 								]
 							}
@@ -203,10 +207,12 @@
 											"**/layouts/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/providers",
 											"**/providers/**"
 										],
-										"message": "Primitives are foundational React/HTML abstractions consumed by components. They must not import from components, structure, layouts, modules, or providers. Imports from recipes/kata/ (the recipe funnel) are permitted; kata is the curated recipe surface for both components and primitives."
+										"message": "Primitives are foundational React/HTML abstractions consumed by components. They must not import from components, structure, layouts, modules, plot, or providers. Imports from recipes/kata/ (the recipe funnel) are permitted; kata is the curated recipe surface for both components and primitives."
 									}
 								]
 							}
@@ -560,6 +566,7 @@
 				"packages/ui/src/hooks/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/providers/**",
 				"!**/__tests__/**",
@@ -579,6 +586,7 @@
 				"packages/ui/src/hooks/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/providers/**",
 				"packages/ui/src/utilities/**",
@@ -593,6 +601,7 @@
 				"packages/ui/src/components/**",
 				"packages/ui/src/structure/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/hooks/**",
@@ -608,6 +617,7 @@
 				"packages/ui/src/components/**",
 				"packages/ui/src/structure/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/layouts/**",
 				"!**/__tests__/**",

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
-import { PlotReadoutCard, PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
+import { ReadoutCard, ReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { bySlot, present, renderUI, waitFor } from '../../helpers'
 import { settledRect } from '../helpers/sample'
 
@@ -24,13 +24,13 @@ describe('a chart readout with long text (real browser)', () => {
 	it('keeps the title and the row inside the panel', async () => {
 		renderUI(
 			<TooltipPointer open point={{ x: 640, y: 400 }} track="point">
-				<PlotReadoutCard title={<span data-testid="title">{LONG}</span>}>
-					<PlotReadoutRow
+				<ReadoutCard title={<span data-testid="title">{LONG}</span>}>
+					<ReadoutRow
 						data-testid="row"
 						swatch={<ReadoutSwatch shape="dot" />}
 						value={<span data-testid="value">{LONG}</span>}
 					/>
-				</PlotReadoutCard>
+				</ReadoutCard>
 			</TooltipPointer>,
 		)
 
@@ -50,18 +50,18 @@ describe('a chart readout with long text (real browser)', () => {
 	it('keeps a short name on the line of its value, and starts a long name under it', async () => {
 		renderUI(
 			<TooltipPointer open point={{ x: 640, y: 400 }} track="point">
-				<PlotReadoutCard title="Oct 19">
-					<PlotReadoutRow
+				<ReadoutCard title="Oct 19">
+					<ReadoutRow
 						swatch={<ReadoutSwatch shape="line" />}
 						value={<span data-testid="short-value">76%</span>}
 						label={<span data-testid="short-label">OCR Success</span>}
 					/>
-					<PlotReadoutRow
+					<ReadoutRow
 						swatch={<ReadoutSwatch shape="line" />}
 						value={<span data-testid="long-value">Hold for review</span>}
 						label={<span data-testid="long-label">{LONG}</span>}
 					/>
-				</PlotReadoutCard>
+				</ReadoutCard>
 			</TooltipPointer>,
 		)
 

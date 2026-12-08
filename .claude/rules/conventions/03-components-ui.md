@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
+  - "packages/ui/src/{components,core,hooks,layouts,modules,plot,primitives,providers,recipes,server,structure,utilities}/**"
 ---
 
 ## 3. Components: `ui` source

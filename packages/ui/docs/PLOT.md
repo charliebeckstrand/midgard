@@ -5,11 +5,13 @@
 > The folder has no barrel and no package export, so a caller imports each part from the file that declares it (CONVENTIONS §9.3).
 
 A part that the chart and the map both read lives here, so neither module reads the other.
+
 The map never imports the chart, and the chart imports the map only in the choropleth, which is a chart that draws a map.
 [`plot-boundary.test.ts`](../src/__tests__/boundary/plot-boundary.test.ts) holds the rule, and a type import counts.
 
 `plot` reads `core`, `utilities`, `types`, `hooks`, `primitives`, the `kata` of `recipes`, and `components`.
 Only `modules` reads `plot`.
+
 A public type that lives here, such as `ChartPress` or `ChartLegendPlacement`, keeps its name, and the barrel of `ui/modules/chart` exports it.
 
 | Part | Files |

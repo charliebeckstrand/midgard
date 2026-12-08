@@ -1,7 +1,7 @@
 /**
  * Pure series plumbing shared by the chart kinds: numeric coercion and the
- * readout the tooltip and hidden table render. Color resolution lives in the
- * `chart-color` namespace.
+ * readout the tooltip and hidden table render. Color resolution lives in
+ * `plot/color`.
  */
 
 import type { PlotPaint } from '../../../plot/color/paint'

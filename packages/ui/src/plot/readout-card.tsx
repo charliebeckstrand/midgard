@@ -72,8 +72,8 @@ export function ReadoutSwatch({
 	)
 }
 
-/** Props for {@link PlotReadoutCard}. @internal */
-type ChartReadoutCardProps = {
+/** Props for {@link ReadoutCard}. @internal */
+type ReadoutCardProps = {
 	/** The heading: the category, column, or place under the pointer. */
 	title: ReactNode
 	/** The rows under the heading, if any. */
@@ -89,7 +89,7 @@ type ChartReadoutCardProps = {
  * table, so the readout is never the only channel.
  * @internal
  */
-export function PlotReadoutCard({ title, children }: ChartReadoutCardProps) {
+export function ReadoutCard({ title, children }: ReadoutCardProps) {
 	return (
 		<div aria-hidden="true">
 			<div className={cn(k.label, hasContent(children) && 'mb-1')}>{title}</div>
@@ -99,8 +99,8 @@ export function PlotReadoutCard({ title, children }: ChartReadoutCardProps) {
 	)
 }
 
-/** Props for {@link PlotReadoutRow}. @internal */
-type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
+/** Props for {@link ReadoutRow}. @internal */
+type ReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/** The key of the row, such as a {@link ReadoutSwatch}. */
 	swatch: ReactNode
 	/** The value. It leads the row. */
@@ -110,7 +110,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * One row of a {@link PlotReadoutCard}: the key, the value, and the name.
+ * One row of a {@link ReadoutCard}: the key, the value, and the name.
  *
  * @remarks
  * The text wraps inside the width cap of the tooltip, and the key stays
@@ -121,13 +121,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
  * so the two never wrap as two narrow columns.
  * @internal
  */
-export function PlotReadoutRow({
-	swatch,
-	value,
-	label,
-	className,
-	...props
-}: ChartReadoutRowProps) {
+export function ReadoutRow({ swatch, value, label, className, ...props }: ReadoutRowProps) {
 	return (
 		<div {...props} className={cn('flex items-start gap-1.5', className)}>
 			{/* The value's type sets the line box, so `h-lh` matches its first line. */}

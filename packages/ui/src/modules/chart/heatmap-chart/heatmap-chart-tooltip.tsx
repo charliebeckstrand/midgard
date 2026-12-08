@@ -3,7 +3,7 @@
 import type { RefObject } from 'react'
 import { useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
-import { PlotReadoutCard, PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
+import { ReadoutCard, ReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { readoutCell } from '../engine/chart-series'
 import { useChartHover } from '../engine/context'
 import { NO_DATA_TEXT } from './heatmap-chart-cells'
@@ -58,8 +58,8 @@ export function HeatmapChartTooltip({
 		const fill = fills[cell] ?? null
 
 		return (
-			<PlotReadoutCard title={columns[col]}>
-				<PlotReadoutRow
+			<ReadoutCard title={columns[col]}>
+				<ReadoutRow
 					swatch={
 						<ReadoutSwatch
 							shape="rect"
@@ -70,7 +70,7 @@ export function HeatmapChartTooltip({
 					value={readoutCell(values[row]?.[col], format)}
 					label={rows[row]}
 				/>
-			</PlotReadoutCard>
+			</ReadoutCard>
 		)
 	}, [cell, cols, columns, rows, values, format, fills])
 

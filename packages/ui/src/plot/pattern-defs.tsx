@@ -139,7 +139,7 @@ export function TrackTile({ id }: { id: string }) {
 }
 
 /** One tile to define: the slot and the scoped `id` the marks reference. @internal */
-type ChartPatternEntry = { color: ChartColorSlot; id: string }
+type PatternEntry = { color: ChartColorSlot; id: string }
 
 /**
  * The `<defs>` block of texture tiles: one per distinct slot in use, a hue
@@ -148,7 +148,7 @@ type ChartPatternEntry = { color: ChartColorSlot; id: string }
  *
  * @internal
  */
-export function PlotPatternDefs({ entries }: { entries: ChartPatternEntry[] }) {
+export function PatternDefs({ entries }: { entries: PatternEntry[] }) {
 	if (entries.length === 0) return null
 
 	return (

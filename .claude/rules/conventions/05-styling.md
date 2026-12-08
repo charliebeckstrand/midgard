@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
+  - "packages/ui/src/{components,core,hooks,layouts,modules,plot,primitives,providers,recipes,server,structure,utilities}/**"
   - "apps/*/{app,src}/**"
   - "packages/shared/src/**"
   - "**/*.css"

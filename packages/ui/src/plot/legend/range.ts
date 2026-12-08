@@ -1,6 +1,6 @@
 /**
  * Placement and orientation resolution for a color-scaled chart's range
- * legend, kept React-free beside `chart-tier.ts` so the breakpoint math is
+ * legend, kept React-free beside `tier.ts` so the breakpoint math is
  * unit-testable in isolation. The heatmap keys its continuous scale bar off its
  * `legend` prop. The choropleth keys it off `'range'` or the object form. The
  * bar sheds at the spark tier. A `'left'` / `'right'` placement stands the bar

@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/ui/src/{components,core,hooks,layouts,modules,primitives,providers,recipes,server,structure,utilities}/**"
+  - "packages/ui/src/{components,core,hooks,layouts,modules,plot,primitives,providers,recipes,server,structure,utilities}/**"
   - "packages/ui/src/__tests__/boundary/compiler-opt-out-boundary.test.ts"
   - ".biome/plugins/{no-unused-layout-read,no-value-import-from-tanstack-table,no-whole-floating-context-dep}.grit"
   - "packages/ui/vitest*compiler*.{ts,mts}"

@@ -1,7 +1,7 @@
 /**
- * Coordinate formatting for the charts' SVG path strings. Kept beside the
- * geometry cores so every `d`-builder rounds the same way, independent of
- * React and styling.
+ * The points and the coordinate formatting of the SVG paths of the chart and
+ * the map, so every `d`-builder rounds the same way, independent of React and
+ * styling.
  */
 
 /** A point in `viewBox` user units, structurally shared with the frame's anchors. @internal */

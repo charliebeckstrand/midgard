@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useId, useMemo } from 'react'
-import { PlotPatternDefs } from '../../../plot/pattern-defs'
+import { PatternDefs } from '../../../plot/pattern-defs'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 
 /** Everything a chart needs to paint its marks with textures. @internal */
@@ -49,7 +49,7 @@ export function useChartTexture(active: boolean, slots: (ChartColorSlot | null)[
 		const entries = [...distinct].map((slot) => ({ color: slot, id: idFor(slot) }))
 
 		return {
-			defs: <PlotPatternDefs entries={entries} />,
+			defs: <PatternDefs entries={entries} />,
 			fillFor: (slot: ChartColorSlot | null) =>
 				slot === null ? undefined : `url(#${idFor(slot)})`,
 			active,
