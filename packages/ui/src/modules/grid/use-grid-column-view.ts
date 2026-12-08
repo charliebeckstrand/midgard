@@ -1,38 +1,66 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useCallback, useMemo } from 'react'
+import { announce } from '../../core/announcer'
+import { isRtl } from '../../hooks/a11y/logical-arrow'
+import { useControllableBinding } from '../../hooks/use-controllable'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { useIntl } from '../../primitives/intl/context'
+import { describeColumnVisibility, describePin } from './engine/grid-announcements'
 import { isDataColumn } from './engine/grid-column/data'
+import { findColumnLabel } from './engine/grid-column/label'
 import { EMPTY_SET } from './engine/grid-constants'
+import { collapsedHiddenIds, groupedColumnOrder, moveColumns } from './engine/grid-group/compute'
+import type { PinSide } from './engine/grid-pin/overrides'
 import {
-	collapsedHiddenIds,
-	groupedColumnOrder,
-	settleGroupedReorder,
-} from './engine/grid-group/compute'
-import { isFrozen, normalizeFreeze } from './engine/grid-pin/overrides'
-import { applyColumnReorder } from './engine/grid-reorder-compute'
-import type { GridColumnManagerOptions, GridColumnOrder } from './grid-data-types'
+	applyPinOverrides,
+	isFrozen,
+	normalizeFreeze,
+	toPinOverrides,
+} from './engine/grid-pin/overrides'
+import type {
+	GridColumnManagerOptions,
+	GridColumnOrder,
+	GridPinning,
+	GridPinningState,
+} from './grid-data-types'
 import type { GridColumnGroup } from './grid-group-types'
 import type { GridColumn, GridColumnManagerItem } from './types'
 import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibility'
 
-/** Options for {@link useGridColumns}. @internal */
-type GridColumnsOptions<T> = {
+/** No runtime pin: the pinning state of a grid with no `pinning` binding. @internal */
+const NO_PINS: GridPinningState = {}
+
+/** Options for {@link useGridColumnView}. @internal */
+type GridColumnViewOptions<T> = {
+	/** The columns as the consumer defines them, before the runtime pins. */
 	columns: GridColumn<T>[]
 	columnOrderConfig?: GridColumnOrder
 	columnManagerConfig: GridColumnManagerOptions | undefined
+	pinningConfig?: GridPinning
 	/** Column groups, if any; keep their members contiguous in the effective order. */
 	groups?: GridColumnGroup[]
-	/** Commits the groups that a header drag writes (see {@link settleGroupedReorder}). */
+	/** Commits the groups that a header drag writes (see {@link moveColumns}). */
 	setGroups?: (next: GridColumnGroup[]) => void
 	/** The ids of the collapsed groups, whose members beyond the anchor hide from the column layout. */
 	collapsed?: ReadonlySet<string | number>
+	/** The grid's root, read for its direction when a pin change is narrated. */
+	wrapperRef: RefObject<HTMLDivElement | null>
 }
 
-/** Column slice returned by {@link useGridColumns}. @internal */
-type GridColumnsResult = {
+/** Column view returned by {@link useGridColumnView}. @internal */
+type GridColumnView<T> = {
+	/** The columns with the runtime pins over their `pinned` flags. */
+	pinnedColumns: GridColumn<T>[]
+	/** The runtime pins, for the snapshot of a saved preset. */
+	pinningState: GridPinningState
+	/** Pins a column to a side, or unpins it with `false`, and narrates the change. A locked column ignores it. */
+	pinColumn: (id: string | number, side: PinSide | false) => void
 	columnOrder: (string | number)[]
 	setColumnOrder: (next: (string | number)[]) => void
 	hiddenColumns: Set<string | number>
+	/** Writes the hidden set, and narrates each column that it shows or hides. */
 	setHiddenColumns: (next: Set<string | number>) => void
 	/** The ids that collapsed groups hide, kept apart from the user-hidden set. */
 	collapsedHidden: ReadonlySet<string | number>
@@ -52,30 +80,48 @@ type GridColumnsResult = {
 }
 
 /**
- * Owns the data table's column slice: the controllable `columnOrder` (bound to
- * the top-level `columnOrder` prop) and `hiddenColumns`. The slice also holds
- * the `columnVisibility` map that feeds the column layout, the `reorderColumns`
- * header-drag committer, and the `managerItems` shape consumed by the
- * column-manager dialog. The column layout (see `columnLayout`) owns the
- * actual resolution (order + visibility + pinning) and produces the rendered
- * visible-column list; this hook only supplies its state. The column-manager's
- * enablement and toolbar-button gates live with the menu actions, not here.
+ * Owns the column view of the data table: the three controllable bindings
+ * (the runtime pins, the `columnOrder`, and the hidden set) and each write of
+ * them. A pin, a header drag, and a change of the hidden set go through the
+ * view, which narrates a pin or a visibility change (WCAG 4.1.3). The view also
+ * holds the `columnVisibility` map that feeds the column layout and the
+ * `managerItems` shape consumed by the column-manager dialog. The column
+ * layout (see `columnLayout`) owns the actual resolution (order + visibility +
+ * pinning) and produces the rendered visible-column list; this hook only
+ * supplies its state. The column-manager's enablement and toolbar-button gates
+ * live with the menu actions, not here.
  *
  * @internal
  */
-export function useGridColumns<T>({
-	columns,
+export function useGridColumnView<T>({
+	columns: definedColumns,
 	columnOrderConfig,
 	columnManagerConfig,
+	pinningConfig,
 	groups,
 	setGroups,
 	collapsed,
-}: GridColumnsOptions<T>): GridColumnsResult {
+	wrapperRef,
+}: GridColumnViewOptions<T>): GridColumnView<T> {
+	const intl = useIntl()
+
+	// Menu-applied pin changes, layered over the static `pinned` flags. Folding
+	// them into the columns here lets every later reader see one `pinned` flag,
+	// whether it came from the definition or the menu.
+	const [pinningState, setPinningState] = useControllableBinding(pinningConfig, NO_PINS)
+
+	const pinOverrides = useMemo(() => toPinOverrides(pinningState), [pinningState])
+
+	const columns = useMemo(
+		() => applyPinOverrides(definedColumns, pinOverrides),
+		[definedColumns, pinOverrides],
+	)
+
 	const {
 		order: rawOrder,
 		setOrder: setColumnOrder,
 		hidden: hiddenColumns,
-		setHidden: setHiddenColumns,
+		setHidden,
 		byId: columnById,
 	} = useGridColumnVisibility({
 		columns,
@@ -109,32 +155,57 @@ export function useGridColumns<T>({
 		[rawOrder, groups, isOrderable],
 	)
 
-	// A header drag only permutes the columns shown with a handle, so the splice
-	// predicate is the set that the drag moved. Every other id holds its slot:
-	// the selection, actions, pinned, locked, and hidden columns, and the members
-	// that a collapsed group hides. The grouped order puts each group back in
-	// its block, so under groups the drag goes into the groups first. Otherwise
-	// the drop reverts on the next render.
 	const reorderColumns = useCallback(
 		(reorderedIds: (string | number)[]) => {
-			const moved = new Set(reorderedIds)
+			const next = moveColumns(columnOrder, groups ?? [], reorderedIds, isOrderable)
 
-			if (!groups || groups.length === 0) {
-				setColumnOrder(applyColumnReorder(columnOrder, reorderedIds, (id) => moved.has(id)))
+			if (next.groups !== groups) setGroups?.(next.groups)
 
-				return
-			}
-
-			const prev = columnOrder.filter((id) => moved.has(id))
-
-			const settled = settleGroupedReorder(columnOrder, groups, prev, reorderedIds)
-
-			if (settled.groups !== groups) setGroups?.(settled.groups)
-
-			setColumnOrder(groupedColumnOrder(settled.order, settled.groups, isOrderable))
+			setColumnOrder(next.order)
 		},
 		[setColumnOrder, columnOrder, groups, setGroups, isOrderable],
 	)
+
+	// Resolves a column's display label at call time, so the narration does not
+	// close over (and re-create on) the columns.
+	const labelOfColumn = useStableEvent((id: string | number) => findColumnLabel(columns, id))
+
+	// Whether a column is locked to its edge, read at call time as the label is.
+	const isLockedColumn = useStableEvent((id: string | number) =>
+		columns.some((candidate) => candidate.id === id && Boolean(candidate.locked)),
+	)
+
+	const pinColumn = useCallback(
+		(id: string | number, side: PinSide | false) => {
+			// A locked column ignores the pin state, so a pin of it would persist and
+			// announce a change that moves nothing.
+			if (isLockedColumn(id)) return
+
+			const key = String(id)
+
+			setPinningState((prev) => ({ ...prev, [key]: side === false ? 'none' : side }))
+
+			// Narrate the pin change; the header gives no visible text cue (WCAG 4.1.3).
+			// The words name the physical edge, so they read the grid's direction.
+			announce(describePin(intl, labelOfColumn(id), side, isRtl(wrapperRef.current)))
+		},
+		[setPinningState, labelOfColumn, wrapperRef, isLockedColumn, intl],
+	)
+
+	// The incoming hidden set is concrete (the visibility hook resolves the
+	// manager's updater first), so diff it against the current one to name the
+	// column that the toggle moved.
+	const setHiddenColumns = useStableEvent((next: Set<string | number>) => {
+		for (const id of next) {
+			if (!hiddenColumns.has(id)) announce(describeColumnVisibility(intl, labelOfColumn(id), true))
+		}
+
+		for (const id of hiddenColumns) {
+			if (!next.has(id)) announce(describeColumnVisibility(intl, labelOfColumn(id), false))
+		}
+
+		setHidden(next)
+	})
 
 	// The visibility map of the column layout: only orderable ids are marked hidden,
 	// so non-data and frozen columns always show, and an id absent from the map
@@ -188,6 +259,9 @@ export function useGridColumns<T>({
 	)
 
 	return {
+		pinnedColumns: columns,
+		pinningState,
+		pinColumn,
 		columnOrder,
 		setColumnOrder,
 		hiddenColumns,

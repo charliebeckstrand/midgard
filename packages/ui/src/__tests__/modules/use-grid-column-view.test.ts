@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
-import { useGridColumns } from '../../modules/grid/use-grid-columns'
+import { useGridColumnView } from '../../modules/grid/use-grid-column-view'
 
 type Row = { name: string; age: number; status: string }
 
@@ -11,10 +11,13 @@ const columns: GridColumn<Row>[] = [
 	{ id: 'status', title: 'Status', cell: (row) => row.status },
 ]
 
-describe('useGridColumns', () => {
+// The grid's root, read for the direction of a pin narration: no root reads as LTR.
+const wrapperRef = { current: null }
+
+describe('useGridColumnView', () => {
 	it('defaults columnOrder to the column ids in declaration order', () => {
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({ columns, columnManagerConfig: undefined }),
+			useGridColumnView<Row>({ wrapperRef, columns, columnManagerConfig: undefined }),
 		)
 
 		expect(result.current.columnOrder).toEqual(['name', 'age', 'status'])
@@ -22,7 +25,7 @@ describe('useGridColumns', () => {
 
 	it('exposes empty hidden set by default', () => {
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({ columns, columnManagerConfig: undefined }),
+			useGridColumnView<Row>({ wrapperRef, columns, columnManagerConfig: undefined }),
 		)
 
 		expect(result.current.hiddenColumns.size).toBe(0)
@@ -30,7 +33,8 @@ describe('useGridColumns', () => {
 
 	it('honors a controlled order from columnOrderConfig.value', () => {
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnOrderConfig: { value: ['age', 'name', 'status'] },
 				columnManagerConfig: undefined,
@@ -42,7 +46,8 @@ describe('useGridColumns', () => {
 
 	it('uses columnOrderConfig.defaultValue when no controlled order is supplied', () => {
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnOrderConfig: { defaultValue: ['status', 'name', 'age'] },
 				columnManagerConfig: undefined,
@@ -54,7 +59,8 @@ describe('useGridColumns', () => {
 
 	it('marks a hidden column false in the columnVisibility map', () => {
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnManagerConfig: { defaultHidden: new Set(['age']) },
 			}),
@@ -68,7 +74,8 @@ describe('useGridColumns', () => {
 		const onHiddenChange = vi.fn()
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnManagerConfig: { onHiddenChange, defaultHidden: new Set() },
 			}),
@@ -85,7 +92,8 @@ describe('useGridColumns', () => {
 		const onValueChange = vi.fn()
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnOrderConfig: { onValueChange },
 				columnManagerConfig: undefined,
@@ -110,7 +118,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnOrderConfig: { onValueChange },
 				columnManagerConfig: undefined,
@@ -138,7 +147,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnOrderConfig: { onValueChange },
 				columnManagerConfig: undefined,
@@ -177,7 +187,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnOrderConfig: { onValueChange },
 				columnManagerConfig: undefined,
@@ -212,7 +223,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnManagerConfig: {
 					defaultHidden: new Set(['select', 'name', 'pinned-status', 'actions']),
@@ -232,7 +244,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnManagerConfig: { defaultHidden: new Set(['name', 'age']) },
 			}),
@@ -250,7 +263,8 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnManagerConfig: { defaultHidden: new Set(['a']) },
 				groups: [{ id: 'g', columns: ['a', 'b', 'c'], collapsible: true }],
@@ -274,7 +288,7 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({ columns: cols, columnManagerConfig: {} }),
+			useGridColumnView<Row>({ wrapperRef, columns: cols, columnManagerConfig: {} }),
 		)
 
 		const ids = result.current.managerItems.map((m) => m.id)
@@ -286,7 +300,7 @@ describe('useGridColumns', () => {
 		const cols: GridColumn<Row>[] = [{ id: 'name', cell: (row) => row.name }]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({ columns: cols, columnManagerConfig: {} }),
+			useGridColumnView<Row>({ wrapperRef, columns: cols, columnManagerConfig: {} }),
 		)
 
 		expect(result.current.managerItems[0]?.title).toBe('name')
@@ -300,7 +314,7 @@ describe('useGridColumns', () => {
 		]
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({ columns: cols, columnManagerConfig: {} }),
+			useGridColumnView<Row>({ wrapperRef, columns: cols, columnManagerConfig: {} }),
 		)
 
 		const items = result.current.managerItems
@@ -332,7 +346,8 @@ describe('useGridColumns', () => {
 		const onValueChange = vi.fn()
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns: cols,
 				columnOrderConfig: { onValueChange },
 				// The locked column is listed as hidden but always shows: it's excluded
@@ -355,7 +370,8 @@ describe('useGridColumns', () => {
 		const hidden = new Set<string | number>(['name'])
 
 		const { result } = renderHook(() =>
-			useGridColumns<Row>({
+			useGridColumnView<Row>({
+				wrapperRef,
 				columns,
 				columnManagerConfig: { hidden, defaultHidden: new Set(['age']) },
 			}),
