@@ -12,9 +12,10 @@ import { getCenter } from '../../helpers/geometry/box'
  * box and confirming the control is still the element under the pointer there.
  * The probe reads the top, the bottom, and the side that faces no other target
  * in the case.
- * The left edge of the grip sits flush to the table's scroll boundary, so the
- * grip reads its right side. The unpin button comes after the title, and the
- * resize handle of the column can follow it, so it reads its left side. The
+ * The grip leads its header, and the resize handle of the column before it is
+ * on its left, so the grip reads its right side. The unpin button comes after
+ * the title, and the resize handle of its column can follow it, so it reads its
+ * left side. The
  * `TouchTarget` of the unpin button reaches 2 px past the glyph, and a point on
  * the far edge of a box is outside it, so the probe is 1 px out.
  */
