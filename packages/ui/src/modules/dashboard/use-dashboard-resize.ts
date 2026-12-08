@@ -18,7 +18,7 @@ import {
 	samePreview,
 } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
-import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
+import type { DashboardGestureEndEvent, DashboardGestureStartEvent, DashboardResize } from './types'
 
 /** Options for {@link useDashboardResize}. @internal */
 export type DashboardResizeOptions = {
@@ -32,15 +32,6 @@ export type DashboardResizeOptions = {
 	onResizeStart?: (event: DashboardGestureStartEvent) => void
 	/** Receives the end of each pointer resize. */
 	onResizeEnd?: (event: DashboardGestureEndEvent) => void
-}
-
-/** The steps of one pointer resize, which the press of its splitter calls. @internal */
-export type DashboardResize = {
-	move: (point: AxisPoint) => void
-	/** Ends the resize, and commits its preview. */
-	end: () => void
-	/** Ends the resize as canceled, so the tile goes back to its start. */
-	cancel: () => void
 }
 
 /** What {@link useDashboardResize} returns. @internal */

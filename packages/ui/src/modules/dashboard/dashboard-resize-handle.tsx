@@ -16,7 +16,7 @@ import { useDashboardActions } from './context'
 import { dashboardMessages } from './dashboard-messages'
 import type { DashboardCell } from './engine/dashboard-layout'
 import type { DashboardResizeEdge, DashboardResizeRange } from './engine/dashboard-resize'
-import type { DashboardResize } from './use-dashboard-resize'
+import type { DashboardResize } from './types'
 
 /** Props for {@link DashboardResizeHandle}. @internal */
 export type DashboardResizeHandleProps = {

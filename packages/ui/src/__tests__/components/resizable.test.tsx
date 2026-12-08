@@ -475,6 +475,53 @@ describe('Resizable: drag', () => {
 		expect(handle).not.toHaveAttribute('data-dragging')
 	})
 
+	it('ends a drag at its release after a panel before its handle leaves the group', () => {
+		const onResizeStart = vi.fn()
+
+		const onResizeEnd = vi.fn()
+
+		function Group({ withFirst }: { withFirst: boolean }) {
+			return (
+				<ResizableGroup onResizeStart={onResizeStart} onResizeEnd={onResizeEnd}>
+					{withFirst && <ResizablePanel key="a">A</ResizablePanel>}
+					{withFirst && <ResizableHandle />}
+					<ResizablePanel key="b">B</ResizablePanel>
+					<ResizableHandle aria-label="Resize C" />
+					<ResizablePanel key="c">C</ResizablePanel>
+				</ResizableGroup>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Group withFirst />)
+
+		const group = getSlot(container, 'resizable-group')
+
+		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 300, height: 20 })
+
+		const handle = screen.getByRole('separator', { name: 'Resize C' })
+
+		const press = { pointerId: 1, isPrimary: true, button: 0, clientY: 0 }
+
+		fireEvent.pointerDown(handle, { ...press, clientX: 200 })
+
+		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(1)
+
+		rerender(<Group withFirst={false} />)
+
+		fireEvent.pointerUp(handle, { ...press, clientX: 200 })
+
+		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(1)
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		// The group takes the next press.
+		fireEvent.pointerDown(handle, { ...press, clientX: 150 })
+
+		expect(onResizeStart).toHaveBeenCalledTimes(2)
+
+		expect(handle).toHaveAttribute('data-dragging')
+	})
+
 	it('puts back the sizes of the start when Escape cancels a drag', async () => {
 		const onSizesChange = vi.fn()
 
