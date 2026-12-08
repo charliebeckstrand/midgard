@@ -180,4 +180,20 @@ describe('startColumnDrag', () => {
 
 		expect(ends).toEqual([0])
 	})
+
+	it('writes nothing at a cancel before a move wrote a width', () => {
+		const { drag, drags, widths, ends } = makeDrag(1)
+
+		drag.move(90)
+
+		drag.cancel()
+
+		expect(frames.size).toBe(0)
+
+		expect(widths).toEqual([])
+
+		expect(drags.at(-1)).toBeNull()
+
+		expect(ends).toEqual([0])
+	})
 })

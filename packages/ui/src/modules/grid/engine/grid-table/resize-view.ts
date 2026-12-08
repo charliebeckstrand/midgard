@@ -195,8 +195,10 @@ export function draggedWidth(start: number, travel: number): number {
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
  * each frame. The end writes the newest point at once. A cancel drops the
- * point that waits, writes the width of the start again, and gives a travel of
- * 0 to `onEnd`, as a press that did not move does.
+ * point that waits, writes the width of the start again when a move wrote a
+ * width, and gives a travel of 0 to `onEnd`, as a press that did not move does.
+ * A cancel before a write thus writes nothing, so a persisting reader of the
+ * widths gets no automatic width.
  *
  * @internal
  */
@@ -222,10 +224,15 @@ export function startColumnDrag(args: {
 
 	let travel = 0
 
+	// Whether a move wrote a width, which a cancel then writes back.
+	let wrote = false
+
 	const write = () => {
 		frame = null
 
 		if (pending === null) return
+
+		wrote = true
 
 		travel = (pending - at) * sign
 
@@ -256,7 +263,7 @@ export function startColumnDrag(args: {
 
 			pending = null
 
-			setWidth(start)
+			if (wrote) setWidth(start)
 
 			setResizing(null)
 

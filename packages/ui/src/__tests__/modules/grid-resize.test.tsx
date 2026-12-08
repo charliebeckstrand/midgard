@@ -438,6 +438,32 @@ describe('Grid resizable columns', () => {
 		expect(onResizeEnd).toHaveBeenCalledOnce()
 	})
 
+	// A press that Escape cancels before a move writes no width, so a persisting
+	// reader of the widths saves no automatic width.
+	it('reports no width when Escape cancels a press before a move', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid
+				resizable
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnSizing={{ onValueChange }}
+			/>,
+		)
+
+		const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(name, { clientX: 200 })
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		held.release()
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
 	// While a pen or a mouse resizes, the touch of a palm on another handle is a primary
 	// press too. It starts no second drag.
 	it('keeps the drag on its column when a palm touches another handle', () => {
