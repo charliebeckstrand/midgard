@@ -6,7 +6,7 @@ paths:
 ## 9. Imports
 
 9.1 In apps, use the `@/*` alias in place of three or more `../` segments.
-From `packages/ui`, import per-component entries (`ui/button`) and the nested paths of `ui/core`, `ui/hooks`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`.
+From `packages/ui`, import per-component entries (`ui/button`) and the nested paths of `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`.
 No root barrel, and `src/types`, `src/recipes`, `src/utilities`, and `src/plot` stay package-internal (`internal-barrel-boundary.test.ts`).
 
 9.2 A file holds what its name says: a `types.ts` file exports types only (`types-file-boundary.test.ts`).

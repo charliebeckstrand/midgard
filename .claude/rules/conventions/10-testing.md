@@ -48,7 +48,8 @@ A diagnostic message is a plain string with no escape.
 
 10.11 A browser test waits with a deadline through `budget()`, and holds through `pause()`, never for a fixed time (`browser-wait-boundary.test.ts`).
 A test that fails only on some runs has a cause.
-Fix the cause in a change of its own, and do not skip the test.
+Report it, and fix the cause in a change of its own.
+Do not skip the test.
 Prove the fix with the count mode of the [`bencher`](../../agents/bencher.md) agent, in interleaved pairs under the same load.
 The count is `fixed` when the base fails 5 times or more and the fix fails 0 times.
 It is `not fixed` when the base fails 5 times or more and the fix fails one time or more.
