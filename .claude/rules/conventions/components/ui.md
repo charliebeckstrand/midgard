@@ -43,7 +43,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A grid of hit areas at 44px pitch | `touch-pitch` in `core/touch/pitch.ts` | `touch-pitch-boundary.test.ts` |
 | A scroller with a hit area on its edge | `touch-scroll` in `core/touch/scroll.ts` | `touch-scroll-boundary.test.ts` |
 | A scroll fade | `omote.rail`, `scroll-fade-block` | `inline-scroll-boundary.test.ts` |
-| A rule for one direction of the text (RTL) | the `rtl:` and `ltr:` variants, `directionRules` in `core/direction/variants.ts` | `direction-variants.test.tsx` |
+| A rule for one direction of the text (RTL) | the `rtl:` and `ltr:` variants, `directionRules` in `core/direction/variants.ts` | `direction-variant-boundary.test.ts` |
 | Stored settings on the root element (§3.13) | `rootMarks`, `markRoot` in `ui/server` | `inline-script-boundary.test.ts` |
 | A value that only the browser can read (§3.13) | `useHydrated`, `useToday` | `hydration-gate-boundary.test.ts` |
 | Date text in server markup (§3.13) | `formatDateText`, `DateTime` | `date-text-boundary.test.ts`, `date-time-boundary.test.ts` |
