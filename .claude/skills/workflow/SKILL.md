@@ -71,7 +71,6 @@ Fix or reject each proposal under CLAUDE.md §1.5, and commit the fixes before t
 The pull request keeps no record of the proposals.
 Name a proposal in the description only when it needs the assent of the person.
 An example is a change of a kind that CLAUDE.md §3.2 lists.
-When the change has only Markdown, ask `sculptor` for drift only.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
