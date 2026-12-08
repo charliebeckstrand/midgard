@@ -135,6 +135,7 @@ import type { Sen } from '../kiso/sen/types' // flag
 export { iro } from '../../kiso/iro' // flag
 export * from '../kiso/dan' // flag
 export * as ugoki from '../kiso/ugoki/motion' // flag
+export type * from '../kiso/iro/types' // flag
 import { kasane, omote } from '../kiso'
 import { group } from '../kumi/group'
 export { sen, kasane, omote, group, type Sen }
@@ -407,6 +408,7 @@ export const labelOf = (index: number) => rows[index] // flag
 export const sectionOf = new Map<string, string>() // flag
 export const pick = (keyOf: (row: string) => string) => rows.map(keyOf) // flag
 export const { sizeOf } = { sizeOf: 1 } // flag
+export type RowOf = string // flag
 export function getRow(index: number) { return rows[index] }
 export const startOfDay = 0
 export const messages = { pageOf: 'Page {page} of {total}' }
@@ -557,7 +559,7 @@ void 0
 		{
 			file: 'types.ts',
 			source: `export type UseA = { a: string } // flag
-export interface UseB<T> extends Array<T> {} // flag
+export type UseB<T> = Array<T> // flag
 export type User = { name: string }
 `,
 		},
@@ -596,7 +598,7 @@ import { type Table, useTable } from '@tanstack/react-table' // flag
 import { table_getRowModel } from '@tanstack/react-table/static-functions' // flag
 import { constructTable } from '@tanstack/table-core' // flag
 import type { Row } from '@tanstack/react-table'
-import { type Cell, type Column } from '@tanstack/react-table'
+import { type Cell, type Column } from '@tanstack/react-table' // flag
 import type { TableState } from '@tanstack/table-core'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useState } from 'react'

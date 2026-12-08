@@ -5,7 +5,8 @@ language js
 // `use-*` file or `context.ts`, and never the main `<name>` file. The barrel is
 // the public surface, so a deep import of the main file goes around it.
 //
-// The pattern flags two forms of the path:
+// The plugin matches the module path, so it reads each import and each
+// re-export (`export ... from`). It flags two forms of the path:
 //
 //   - `(../)+<tree>/<name>/<name>`, at any depth, from a file outside that
 //     unit. Each unit of `components`, `layouts`, `modules`, `providers`, and
@@ -21,13 +22,7 @@ language js
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the source of
 // `ui`, minus tests and benchmarks.
-or {
-	`import $clause from $source`,
-	`export { $names } from $source`,
-	`export type { $names } from $source`,
-	`export * from $source`,
-	`export * as $namespace from $source`
-} as $import where {
+JsModuleSource() as $source where {
 	or {
 		and {
 			or {
@@ -43,7 +38,7 @@ or {
 	},
 	$file <: $unit,
 	register_diagnostic(
-		span = $import,
+		span = $source,
 		message = "import the barrel of a unit, or a leaf file of it, and not its main file: the main file is the private layout of the unit (CONVENTIONS §3.5, §9.3)"
 	)
 }

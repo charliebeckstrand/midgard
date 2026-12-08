@@ -12,9 +12,11 @@ language js
 // its name (`expectTypeOf`). An object key is not a binding, so an intl message
 // id such as `pageOf` passes.
 //
-// The plugin also matches the name of a `type` or an `interface` declaration.
-// A type takes the shortest noun for the type that it gives, as `Root`
-// does, not `RootOf`.
+// The plugin also matches the name of a `type` alias. A type takes the
+// shortest noun for the type that it gives, as `Root` does, not `RootOf`. It
+// does not match an `interface`: `no-interface` stops each one outside an
+// augmentation and a generated declaration file, and the name in those comes
+// from another package or a generator.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the apps and the
 // packages, with their tests.
@@ -27,10 +29,7 @@ or {
 			message = "start the name with a verb that says what the function does (`get`, `read`, `find`, `build`, `format`, `parse`, `to`, …), not an `Of` suffix; a lookup table takes a `<value>By<key>` name (CONVENTIONS §8.5)"
 		)
 	},
-	or {
-		TsTypeAliasDeclaration(binding_identifier = $name),
-		TsInterfaceDeclaration(id = $name)
-	} where {
+	TsTypeAliasDeclaration(binding_identifier = $name) where {
 		$name <: r"[A-Z][A-Za-z0-9]*Of",
 		register_diagnostic(
 			span = $name,

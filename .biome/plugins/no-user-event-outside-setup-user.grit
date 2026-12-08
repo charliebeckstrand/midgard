@@ -16,7 +16,7 @@ language js
 or {
 	`import $clause from $source` as $import where {
 		$source <: r"['\"]@testing-library/user-event['\"]",
-		$import <: not r"^import type[\s\S]*",
+		not $import <: r"import\s+type\b[\s\S]*",
 		register_diagnostic(
 			span = $import,
 			message = "drive a user with setupUser from helpers/setup-user, or the user of the clock fixture: user-event pauses after each event by default, and its static API starts a new user at each call"
