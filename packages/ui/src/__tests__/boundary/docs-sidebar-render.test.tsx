@@ -9,12 +9,12 @@ import { useRailMode } from '../../docs/app/index-rail/use-rail-mode.ts'
 import { DocsSidebar } from '../../docs/app/sidebar.tsx'
 import type { PageLink } from '../../docs/plugin/pages.ts'
 import { DocsSearch } from '../../docs/search/ui/search-provider.tsx'
-import { OffcanvasContext } from '../../primitives/offcanvas'
 import { UIProvider } from '../../providers/ui'
 
 /**
  * A move to a hash of the same page does not render the docs sidebar again.
- * Only the part that closes the drawer reads the location.
+ * Only the part that closes the drawer reads the location. The drawer test
+ * (`sidebar-offcanvas.test.tsx`) holds that the move still closes the drawer.
  *
  * The suite counts the calls of `useRailMode`, which the sidebar calls one
  * time in each render. The count needs a module mock, so this suite sits in
@@ -33,20 +33,16 @@ const PAGES: PageLink[] = [
 
 describe('docs sidebar renders', () => {
 	it('renders no sidebar for a move to a hash of the same page', async () => {
-		const close = vi.fn()
-
 		const router = createMemoryRouter(
 			[
 				{
 					path: '*',
 					element: (
-						<OffcanvasContext value={{ close }}>
-							<UIProvider pathname="/button">
-								<DocsSearch>
-									<DocsSidebar pages={PAGES} />
-								</DocsSearch>
-							</UIProvider>
-						</OffcanvasContext>
+						<UIProvider pathname="/button">
+							<DocsSearch>
+								<DocsSidebar pages={PAGES} />
+							</DocsSearch>
+						</UIProvider>
 					),
 				},
 			],
@@ -62,8 +58,5 @@ describe('docs sidebar renders', () => {
 		await act(() => router.navigate('/button#api'))
 
 		expect(vi.mocked(useRailMode)).not.toHaveBeenCalled()
-
-		// The drawer still closes on the move.
-		expect(close).toHaveBeenCalledTimes(1)
 	})
 })
