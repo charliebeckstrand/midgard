@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { ENTRY_PROPERTIES } from '../../hooks/use-entry-window'
 import { GEOFENCE_WASH, POINT_POP, ROUTE_DRAW } from '../../modules/map/engine/map-motion'
