@@ -7,6 +7,8 @@ import {
 	LINE_DRAW,
 	POINT_POP,
 	REFERENCE_RISE,
+	SLICE_FADE,
+	SLICE_SWEEP,
 } from '../../modules/chart/engine/chart-motion'
 import { ENTRY_PROPERTIES } from '../../modules/chart/engine/use-chart-entry'
 import { k } from '../../recipes/kata/chart'
@@ -62,6 +64,8 @@ describe('chart entry classes', () => {
 		['disc.pop', k.entry.disc.pop, { ...POINT_POP, delay: 0 }],
 		['labelFade', k.entry.labelFade, LABEL_FADE.transition],
 		['referenceRise', k.entry.referenceRise.transition, REFERENCE_RISE],
+		['slice.sweep', k.entry.slice.sweep, SLICE_SWEEP],
+		['slice.fade', k.entry.slice.fade, SLICE_FADE],
 	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
 		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
 	})
@@ -77,6 +81,8 @@ describe('chart entry classes', () => {
 			k.entry.disc.pop,
 			k.entry.labelFade,
 			k.entry.referenceRise.transition,
+			k.entry.slice.sweep,
+			k.entry.slice.fade,
 		]
 
 		expect(new Set(transitions.flatMap(cssProperties))).toEqual(new Set(ENTRY_PROPERTIES))

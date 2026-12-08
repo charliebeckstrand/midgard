@@ -80,8 +80,10 @@ export type LightboxThumbnailsOptions = {
 	 * the scrub ends. A wheel still scrolls the row during a scrub. A
 	 * press that does not travel stays a press of its thumbnail. The row then
 	 * keeps only the pans across the line, so a finger scrubs it and does not
-	 * scroll it, and a finger that swipes across the row scrubs nothing. Set it to `false` to
-	 * let a finger scroll the row.
+	 * scroll it, and a finger that swipes across the row scrubs nothing.
+	 * Escape and the context menu of a mouse end a scrub at the photo that it
+	 * showed last, and the viewer stays open. Set it to `false` to let a finger
+	 * scroll the row.
 	 * @defaultValue true
 	 */
 	scrub?: boolean

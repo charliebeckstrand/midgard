@@ -7,6 +7,7 @@ import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreTestState } from '../helpers/restore-test-state'
+import { cleanupRoots } from '../helpers/unmount-at-cleanup'
 
 import './aria'
 import './geometry'
@@ -92,12 +93,15 @@ afterEach(async () => {
 
 	cleanup()
 
+	cleanupRoots()
+
 	// A case can start a load and not wait for it. An example is the idle
 	// preload of the toast viewport, which starts when the clock moves 1 s past
 	// a mount of `UIProvider`. The first load of a module transforms it, so the
 	// load can end in a later case. Its readers then render outside `act` there.
-	// This wait keeps each load in the case that started it. A root of
-	// `hydrate()` unmounts after this hook, so the wait is in `act`.
+	// This wait keeps each load in the case that started it. The wait is in
+	// `act`, because a root that a case makes and unmounts itself can still be
+	// mounted when its case failed.
 	await act(() => vi.dynamicImportSettled())
 
 	// `userEvent.setup()` puts a clipboard stub on the navigator. user-event

@@ -360,6 +360,25 @@ export const k = {
 				horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
 			},
 		},
+		/** The entry of a pie. */
+		slice: {
+			/**
+			 * The sweep of the mask that uncovers a pie clockwise: `SLICE_SWEEP`.
+			 * The dash starts at zero length, so the mask hides the whole pie.
+			 */
+			sweep: [
+				'motion-safe:in-data-entry:[transition:stroke-dasharray_800ms_cubic-bezier(0.42,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
+			],
+			/**
+			 * The fade of a segment label or a callout of a pie as the sweep
+			 * uncovers its slice: `SLICE_FADE`. The label gives its delay.
+			 */
+			fade: [
+				'motion-safe:in-data-entry:[transition:opacity_300ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:opacity-0!',
+			],
+		},
 	},
 	skeleton: kokkaku.chart,
 } as const

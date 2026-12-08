@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { Profiler, act, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { CodeBlockVariants } from '../../components/code'
 import {
 	CodeBlock,
@@ -22,6 +22,7 @@ import {
 	screen,
 	stubClipboard,
 	tick,
+	unmountAtCleanup,
 	waitFor,
 } from '../helpers'
 import { DEFAULT_CANVAS, highlight } from '../mocks/shiki'
@@ -509,9 +510,7 @@ describe('CodeBlock hydration', () => {
 
 		// A block can suspend on the worker, so the case awaits `act` until the
 		// reply hydrates the boundary.
-		const root = await act(async () => hydrateRoot(container, element, { onRecoverableError }))
-
-		onTestFinished(() => act(() => root.unmount()))
+		await act(async () => unmountAtCleanup(hydrateRoot(container, element, { onRecoverableError })))
 
 		return { container, onRecoverableError }
 	}

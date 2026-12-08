@@ -1,10 +1,11 @@
 import { act } from '@testing-library/react'
 import { Activity, Suspense, use } from 'react'
 import { hydrateRoot } from 'react-dom/client'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { CONTENT_HYDRATED } from '../../../scripts/docs/probes'
 import { attach } from '../helpers/attach'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
+import { unmountAtCleanup } from '../helpers/unmount-at-cleanup'
 
 /** A promise that never settles, so a boundary that reads it on the client stays dehydrated. */
 const NEVER = new Promise<never>(() => {})
@@ -51,9 +52,7 @@ describe('CONTENT_HYDRATED', () => {
 		const container = attach(serverMarkup(<Content client={false} />))
 
 		// The held part suspends, so the hydration runs in an `act` that the case awaits.
-		const root = await act(async () => hydrateRoot(container, <Content client />))
-
-		onTestFinished(() => act(() => root.unmount()))
+		await act(async () => unmountAtCleanup(hydrateRoot(container, <Content client />)))
 
 		expect(contentHydrated()).toBe(false)
 	})
@@ -71,9 +70,7 @@ describe('CONTENT_HYDRATED', () => {
 		const container = attach(serverMarkup(content(false)))
 
 		// The heading gets its fiber when the hydration renders it, before the held part stops the boundary.
-		const root = await act(async () => hydrateRoot(container, content(true)))
-
-		onTestFinished(() => act(() => root.unmount()))
+		await act(async () => unmountAtCleanup(hydrateRoot(container, content(true))))
 
 		expect(contentHydrated()).toBe(false)
 	})

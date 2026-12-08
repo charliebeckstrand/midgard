@@ -24,6 +24,11 @@ import { renderUI, stubMatchMedia } from '../helpers'
  */
 const initials = vi.hoisted(() => new Map<string, unknown[]>())
 
+/** Whether the frame mounts after the hydration, as `useHydrated` reports. */
+const hydration = vi.hoisted(() => ({ client: true }))
+
+vi.mock('../../hooks/use-hydrated', () => ({ useHydrated: () => hydration.client }))
+
 /** The drawn share that each stroke mounts at, keyed by its slot. */
 const drawn = vi.hoisted(() => new Map<string, unknown[]>())
 
@@ -168,6 +173,42 @@ describe('other animated marks under reduced motion', () => {
 		expect(revealKeys()).toEqual([])
 
 		expect([...drawn.values()].flat().filter((share) => share !== 1)).toEqual([])
+	})
+})
+
+/**
+ * A first pie leaves its reveal to the CSS of its entry window, and a pie that
+ * the server painted rests. Either way Motion mounts the sweep and the labels
+ * at rest, for a reader who does not ask for reduced motion.
+ */
+describe('first pie marks', () => {
+	it.each([
+		['the client mounts', true],
+		['the server painted', false],
+	])('mounts the sweep and the labels at rest in a pie that %s', (_name, client) => {
+		initials.clear()
+
+		hydration.client = client
+
+		stubMatchMedia(() => false)
+
+		renderUI(
+			<PieChart
+				aria-label="Pie"
+				data={SLICES}
+				series={[{ xKey: 'source', yKey: 'visits' }]}
+				width={300}
+				height={200}
+				labels={{ segment: true }}
+				animate
+			/>,
+		)
+
+		hydration.client = true
+
+		expect(initials.get('chart-slice-sweep')?.at(0)).toBe(false)
+
+		expect(initials.get('chart-segment-label')?.at(0)).toBe(false)
 	})
 })
 

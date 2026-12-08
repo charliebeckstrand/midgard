@@ -12,8 +12,7 @@ const SOURCE = /\.tsx?$/
 const TRANSLATION = /\/lang\/[a-z]{2,3}\.json$/
 
 /**
- * Precompiles each message of the docs build, as the `turbopack` config of
- * `appConfig` in `auth` does for each app. The message loader of ui
+ * Precompiles each message of the docs build. The message loader of ui
  * (`scripts/intl/loader.ts`) changes each descriptor of a `defineMessage` or a
  * `defineMessages` call and each translation. Then the build gives the
  * `no-parser` entry of ui in place of the message parser, so that the shell

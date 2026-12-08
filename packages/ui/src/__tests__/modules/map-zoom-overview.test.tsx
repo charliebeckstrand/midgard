@@ -227,7 +227,7 @@ describe('MapZoomOverview', () => {
 
 	it.each([
 		['Escape', (plot: HTMLElement) => fireEvent.keyDown(plot, { key: 'Escape' })],
-		['a context menu', () => fireEvent.contextMenu(window)],
+		['the context menu of a mouse', () => fireEvent.contextMenu(window)],
 	])('cancels the press on %s, and keeps the view where it aimed', (_name, cancel) => {
 		const { inset, zoomIn, transform, measure, box, plot } = renderOverview()
 
@@ -240,6 +240,7 @@ describe('MapZoomOverview', () => {
 		fireEvent.pointerDown(node, {
 			pointerId: 1,
 			button: 0,
+			pointerType: 'mouse',
 			isPrimary: true,
 			clientX: box.left + box.width / 4,
 			clientY: box.top + box.height / 4,

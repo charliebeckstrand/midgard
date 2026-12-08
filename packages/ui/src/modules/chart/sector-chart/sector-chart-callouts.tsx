@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { cn } from '../../../core/cn'
 import type { FrameStep } from '../../../hooks/use-plot-frame'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
@@ -21,9 +22,10 @@ import {
 import type { ChartTextStyle, TextWidth } from '../engine/chart-text-width'
 import { isSparkBox } from '../engine/chart-tier'
 import { useChartSeriesEmphasis } from '../engine/context'
+import { handOffExit, useChartMarkEntry } from '../engine/use-chart-entry'
 import type { ChartTextWidth } from '../engine/use-chart-text-width'
 import { sliceShares } from './sector-chart-frame'
-import { labelFade, sliceGroupClass } from './sector-chart-marks'
+import { LABEL_EXIT, labelFade, sliceGroupClass } from './sector-chart-marks'
 import { useSliceReflowed } from './use-sector-chart-slice-reflowed'
 
 /** A placed callout with its resolved label text. @internal */
@@ -276,7 +278,17 @@ export function SectorChartCallouts({
 	// The server cannot read the preference, so it renders the callouts at rest.
 	const still = usePrefersReducedMotion()
 
+	const entry = useChartMarkEntry()
+
 	const reflowed = useSliceReflowed(layout)
+
+	// The element of each callout, which its exit reads (`handOffExit`).
+	const nodes = useRef(new Map<number, SVGGElement>())
+
+	const register = (index: number) => (element: SVGGElement | null) => {
+		if (element) nodes.current.set(index, element)
+		else nodes.current.delete(index)
+	}
 
 	return (
 		<g data-slot="chart-callouts" pointerEvents="none">
@@ -310,7 +322,11 @@ export function SectorChartCallouts({
 							<m.g
 								// A new layout mounts the callout again, so it fades in at its new place.
 								key={layout}
-								{...labelFade(still, reflowed, item.mid)}
+								ref={register(item.index)}
+								data-slot="chart-callout"
+								{...labelFade(entry, still, reflowed, item.mid)}
+								variants={{ exit: () => handOffExit(nodes.current.get(item.index), LABEL_EXIT) }}
+								exit="exit"
 							>
 								{callout}
 							</m.g>

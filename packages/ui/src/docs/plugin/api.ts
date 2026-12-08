@@ -18,8 +18,8 @@ import { BREAKPOINTS } from '../../utilities/responsive.ts'
 
 // The API data of the docs comes from the TypeScript 7 API, which is
 // `typescript/unstable/sync`. Its name says that a minor release can change
-// it, so the version of `typescript` is exact, and this file is the one
-// file that uses the API.
+// it, so the version of `typescript` is exact. In the docs, this file is the
+// one file that uses the API.
 
 /** A value of a prop whose type is a union of literals. */
 export type Literal = string | number | boolean

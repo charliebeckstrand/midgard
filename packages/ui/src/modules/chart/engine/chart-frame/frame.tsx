@@ -937,7 +937,7 @@ export function ChartFrame({
 	// the commit, and each reader that flips renders again before the paint.
 	const [markStore] = useState(() => createValueStore(markEmphasis))
 
-	const entry = useChartEntry(width > 0)
+	const entry = useChartEntry(width > 0, Boolean(prepaint))
 
 	useLayoutEffect(() => markStore.set(markEmphasis), [markStore, markEmphasis])
 

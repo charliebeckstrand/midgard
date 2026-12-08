@@ -1,11 +1,18 @@
 import { createRef, useEffect } from 'react'
-import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DashboardLayout } from '../../layouts/dashboard'
 import { adaptive } from '../../utilities/responsive'
-import { act, bySlot, fireEvent, renderUI, screen, stubMatchMedia } from '../helpers'
+import {
+	act,
+	bySlot,
+	fireEvent,
+	renderUI,
+	screen,
+	stubMatchMedia,
+	unmountAtCleanup,
+} from '../helpers'
 
 /** A filter that counts the copies of it whose effects are live. */
 function liveFilters() {
@@ -151,13 +158,9 @@ describe('DashboardLayout', () => {
 
 		const onRecoverableError = vi.fn()
 
-		let root: Root | undefined
-
 		await act(async () => {
-			root = hydrateRoot(container, tree, { onRecoverableError })
+			unmountAtCleanup(hydrateRoot(container, tree, { onRecoverableError }))
 		})
-
-		onTestFinished(() => act(() => root?.unmount()))
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 

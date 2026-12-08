@@ -31,9 +31,7 @@ import { useCurrentPage } from './use-current-page.ts'
 import { useSectionsOpen } from './use-sections-open.ts'
 
 /** The pages of each section, in the order of `pages`, which the plugin gives by section and then by name. */
-export function groupSections(
-	pages: readonly PageLink[],
-): { section: string; links: PageLink[] }[] {
+function groupSections(pages: readonly PageLink[]): { section: string; links: PageLink[] }[] {
 	return [...new Set(pages.map((page) => page.category))].map((section) => ({
 		section,
 		links: pages.filter((page) => page.category === section),

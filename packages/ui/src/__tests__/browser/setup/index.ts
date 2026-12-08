@@ -8,6 +8,7 @@ import { loadGridDataDialogs } from '../../../modules/grid/grid-data-dialogs'
 import { installSingletonResets } from '../../helpers/reset-singletons'
 import { installResidueGuard } from '../../helpers/residue'
 import { restoreTestState } from '../../helpers/restore-test-state'
+import { cleanupRoots } from '../../helpers/unmount-at-cleanup'
 import '../../setup/aria'
 import '../../setup/geometry'
 import { pageState } from './forensics'
@@ -118,6 +119,8 @@ afterEach((ctx) => {
 	restoreTestState()
 
 	cleanup()
+
+	cleanupRoots()
 })
 
 // A reorderable `List` loads its `Reorder` parts after it mounts, and the rows

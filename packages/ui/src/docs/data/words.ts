@@ -16,7 +16,7 @@
  * "Active". The domain and the words are literals, because the extraction
  * reads the source.
  *
- * @param domain - The domain of the words, such as `order-status`.
+ * @param _domain - The domain of the words, such as `order-status`.
  * @param words - The English word of each key.
  */
 export function words<const Key extends string>(

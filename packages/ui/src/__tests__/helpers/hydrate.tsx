@@ -4,8 +4,9 @@ import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import type { Mock, MockInstance } from 'vitest'
-import { expect, onTestFinished, vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { attach } from './attach'
+import { unmountAtCleanup } from './unmount-at-cleanup'
 
 /** The spies and the root of a hydration, for the assertions of a case. */
 type Hydration = {
@@ -19,7 +20,7 @@ type Hydration = {
 
 /**
  * Hydrates `element` over the server markup in `container`, in `act`, and
- * unmounts the root when the case finishes.
+ * unmounts the root in the cleanup after the case ({@link unmountAtCleanup}).
  *
  * @param container - The node that holds the server markup.
  * @param element - The element that the client renders.
@@ -32,10 +33,8 @@ export function hydrate(container: Element, element: ReactNode): Hydration {
 	let root: Root | undefined
 
 	act(() => {
-		root = hydrateRoot(container, element, { onRecoverableError })
+		root = unmountAtCleanup(hydrateRoot(container, element, { onRecoverableError }))
 	})
-
-	onTestFinished(() => act(() => root?.unmount()))
 
 	if (!root) throw new Error('expected a root')
 

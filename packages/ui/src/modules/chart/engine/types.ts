@@ -389,10 +389,10 @@ export type ChartBaseProps<T> = AccessibleName & {
 	tooltip?: boolean | ChartTooltipOptions
 	/**
 	 * Animates the marks in on mount, honoring `prefers-reduced-motion`. In a
-	 * chart that the client mounts, the first marks of a bar, line, area, or
-	 * combo chart enter through CSS `@starting-style`. Such a chart that the
-	 * server painted keeps its first marks at rest. Motion plays each later reveal,
-	 * through the `MotionRoot` primitive. Where present, the reference rules
+	 * chart that the client mounts, the first marks of a bar, line, area, combo,
+	 * pie, or donut chart enter through CSS `@starting-style`. Such a chart that
+	 * the server painted keeps its first marks at rest. Motion plays each later
+	 * reveal, through the `MotionRoot` primitive. Where present, the reference rules
 	 * rise along the value axis to their values. Off by default: a static
 	 * dashboard of charts stays a plain-SVG tree with no motion runtime work.
 	 *
