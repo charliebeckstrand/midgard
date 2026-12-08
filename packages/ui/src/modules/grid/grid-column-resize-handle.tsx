@@ -8,6 +8,7 @@ import { dataAttr } from '../../core/data-attr'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
@@ -98,8 +99,9 @@ export function GridColumnResizeHandle({
 	// The drag of the press, once it starts. It is `null` when the grid refuses it.
 	const dragRef = useRef<GridColumnDrag | null>(null)
 
-	// Whether the trailing edge of the column is on the left, read at the press.
-	const rtlRef = useRef(false)
+	// The handle of the press, which the press focuses, and whose direction says
+	// on which side the trailing edge of the column is.
+	const handleRef = useRef<HTMLElement | null>(null)
 
 	// The resize cursor stays on the page for the whole drag, over a cell or a
 	// control with a cursor of its own. A handle that unmounts during a drag, such
@@ -110,9 +112,15 @@ export function GridColumnResizeHandle({
 		disabled: false,
 		cursor: 'col-resize',
 		onStart: (point, start) => {
+			// The press calls `preventDefault`, so the browser does not focus the
+			// handle. The press focuses it, so the arrow keys resize next.
+			focusFromInput(handleRef.current, { preventScroll: true })
+
 			if (start === 'tap') return false
 
-			dragRef.current = resize.startResize(id, point.x, rtlRef.current)
+			const handle = handleRef.current
+
+			dragRef.current = handle && resize.startResize(id, point.x, isRtl(handle))
 
 			return dragRef.current !== null
 		},
@@ -159,7 +167,7 @@ export function GridColumnResizeHandle({
 
 				touch.onPointerDown(event)
 
-				rtlRef.current = isRtl(event.currentTarget)
+				handleRef.current = event.currentTarget
 
 				press.onPointerDown(event)
 			}}

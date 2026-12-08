@@ -385,6 +385,19 @@ describe('Grid resizable columns', () => {
 		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith('name')
 	})
 
+	// The press calls `preventDefault`, so the browser does not focus the handle.
+	it('focuses the handle on a press, so the arrow keys resize next', () => {
+		renderUI(<Grid resizable columns={columns} rows={rows} getKey={getKey} />)
+
+		const name = screen.getByRole('separator', { name: 'Resize Name' })
+
+		const held = holdPointer(name, { clientX: 200 })
+
+		expect(name).toHaveFocus()
+
+		held.release()
+	})
+
 	// Escape cancels the drag. The column keeps the width of its last move, and
 	// a later move of the held pointer resizes nothing.
 	it('ends a drag on Escape at the width of its last move', () => {
