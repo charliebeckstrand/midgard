@@ -1,39 +1,20 @@
 'use client'
 
 import { ArrowUpDown } from 'lucide-react'
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { Button } from '../../../components/button'
 import { Icon } from '../../../components/icon'
 import type { MenuMoveItem } from '../../../components/menu/menu-move'
 import { MenuMove } from '../../../components/menu/menu-move'
 import { dataAttr } from '../../../core/data-attr'
 import { useIntl } from '../../../primitives/intl/context'
-import type { SortableGripBindings } from '../../../primitives/sortable/sortable-grip'
 import { SortableGrip } from '../../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../../primitives/sortable/sortable-messages'
+import type { useSortableItem } from '../../../primitives/sortable/use-sortable-item'
 import { k } from '../../../recipes/kata/query-builder'
 
 /** The slots of the query builder. */
 const slots = k()
-
-/**
- * The pointer drag of a node, from the dnd-kit layer of the builder. A node has
- * none until the layer loads.
- *
- * @internal
- */
-export type QueryNodeDrag = {
-	/** The ref of the node, which the drag measures. */
-	setNodeRef: (element: HTMLElement | null) => void
-	/** The activator ref of the grip. */
-	setActivatorNodeRef: (element: HTMLElement | null) => void
-	/** The pointer listeners of the grip. */
-	listeners: SortableGripBindings['listeners']
-	/** The shift of the node while the nodes around it make room. */
-	style: CSSProperties
-	/** Whether a pointer drags the node now. */
-	dragging: boolean
-}
 
 /** Props for {@link QueryBuilderSortableItem}. @internal */
 export type QueryBuilderSortableItemProps = {
@@ -55,7 +36,7 @@ export type QueryBuilderSortableItemProps = {
 	/** Drops a keyboard lift when the grip loses focus. */
 	onBlur: () => void
 	/** The pointer drag of the node, or `undefined` until the dnd-kit layer loads. */
-	drag?: QueryNodeDrag
+	drag?: ReturnType<typeof useSortableItem>
 	children: ReactNode
 }
 
@@ -88,8 +69,8 @@ export function QueryBuilderSortableItem({
 }: QueryBuilderSortableItemProps) {
 	const intl = useIntl()
 
-	// A keyboard lift holds the node. A pointer drag shows the node as a gap,
-	// and its copy in the overlay is the held node.
+	// A pointer drag shows the node as a gap, and its copy in the overlay has
+	// the look of a held node.
 	const dragging = drag?.dragging ?? false
 
 	return (
@@ -98,8 +79,8 @@ export function QueryBuilderSortableItem({
 			style={drag?.style}
 			data-slot="query-sortable"
 			data-node-id={id}
-			data-dragging={dataAttr(lifted)}
-			data-placeholder={dataAttr(dragging)}
+			data-dragging={dataAttr(dragging)}
+			data-lifted={dataAttr(lifted)}
 			className={slots.sortable.base}
 		>
 			{handle && (

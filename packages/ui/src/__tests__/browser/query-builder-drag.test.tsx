@@ -107,14 +107,14 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		const held = await dragTo(grip('Name contains a'), bottom(container, 'b') - 2)
 
-		await expect.poll(() => sortable(container, 'a').hasAttribute('data-placeholder')).toBe(true)
+		await expect.poll(() => sortable(container, 'a').hasAttribute('data-dragging')).toBe(true)
 
 		const copy = getSlot(document, 'query-drag-copy')
 
-		// The copy is a held node with no ids, out of the accessibility tree.
+		// The copy has no ids, and it is out of the accessibility tree.
 		expect(copy).toHaveAttribute('inert')
 
-		expect(copy.firstElementChild).toHaveAttribute('data-dragging')
+		expect(copy.firstElementChild).not.toHaveAttribute('data-dragging')
 
 		expect(copy.querySelector('[id]')).toBeNull()
 
@@ -133,7 +133,7 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		await expect.poll(() => document.querySelector('[data-slot="query-drag-copy"]')).toBeNull()
 
-		expect(sortable(container, 'a')).not.toHaveAttribute('data-placeholder')
+		expect(sortable(container, 'a')).not.toHaveAttribute('data-dragging')
 
 		await expect
 			.poll(() => screen.queryByText(/^Dropped Name contains a, position 2 of 3/))
@@ -152,7 +152,7 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		await frames()
 
-		expect(sortable(container, 'a')).not.toHaveAttribute('data-placeholder')
+		expect(sortable(container, 'a')).not.toHaveAttribute('data-dragging')
 
 		await held.release()
 
@@ -166,13 +166,13 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		const held = await dragTo(grip('Name contains a'), bottom(container, 'b') - 2)
 
-		await expect.poll(() => sortable(container, 'a').hasAttribute('data-placeholder')).toBe(true)
+		await expect.poll(() => sortable(container, 'a').hasAttribute('data-dragging')).toBe(true)
 
 		document.dispatchEvent(
 			new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
 		)
 
-		await expect.poll(() => sortable(container, 'a').hasAttribute('data-placeholder')).toBe(false)
+		await expect.poll(() => sortable(container, 'a').hasAttribute('data-dragging')).toBe(false)
 
 		await held.release()
 
@@ -192,11 +192,11 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		const held = await dragTo(grip('Name contains a'), bottom(container, 'b') - 2)
 
-		await expect.poll(() => sortable(container, 'a').hasAttribute('data-placeholder')).toBe(true)
+		await expect.poll(() => sortable(container, 'a').hasAttribute('data-dragging')).toBe(true)
 
 		fireEvent.pointerCancel(document, { isPrimary: true })
 
-		await expect.poll(() => sortable(container, 'a').hasAttribute('data-placeholder')).toBe(false)
+		await expect.poll(() => sortable(container, 'a').hasAttribute('data-dragging')).toBe(false)
 
 		await held.release()
 

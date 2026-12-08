@@ -83,11 +83,11 @@ export function useQueryValueEditor(field: QueryField): QueryValueEditor | undef
  * @internal
  */
 export function useDropTarget(groupId: string): boolean {
-	const { subscribe, getOver } = useQueryBuilderMove()
+	const { subscribe, getDropGroupId } = useQueryBuilderMove()
 
 	return useSyncExternalStore(
 		subscribe,
-		() => getOver() === groupId,
+		() => getDropGroupId() === groupId,
 		() => false,
 	)
 }

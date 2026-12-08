@@ -106,7 +106,8 @@ export const k = defineKata({
 		/**
 		 * A node of a builder that reorders. A held node sits over its neighbors on
 		 * an opaque surface, so the nodes it passes do not show through it. The
-		 * copy of a node under the pointer is a held node too. Forced colors
+		 * copy of a node under the pointer (`sortable.copy`) has the same look.
+		 * Forced colors
 		 * remove the shadow and repaint the surface, so an outline shows the held
 		 * node.
 		 */
@@ -114,11 +115,11 @@ export const k = defineKata({
 			base: [
 				'flex items-start',
 				nest.gap,
-				'data-dragging:relative data-dragging:z-10',
-				'data-dragging:rounded-lg data-dragging:shadow-lg',
-				...mode('data-dragging:bg-white', 'dark:data-dragging:bg-zinc-900'),
-				'forced-colors:data-dragging:outline-solid forced-colors:data-dragging:outline-2',
-				'forced-colors:data-dragging:outline-offset-2 forced-colors:data-dragging:outline-[Highlight]',
+				'data-lifted:relative data-lifted:z-10',
+				'data-lifted:rounded-lg data-lifted:shadow-lg',
+				...mode('data-lifted:bg-white', 'dark:data-lifted:bg-zinc-900'),
+				'forced-colors:data-lifted:outline-solid forced-colors:data-lifted:outline-2',
+				'forced-colors:data-lifted:outline-offset-2 forced-colors:data-lifted:outline-[Highlight]',
 			],
 			slots: {
 				/** The children of a group that reorders: a column with the gap of the group. */
@@ -156,10 +157,16 @@ export const k = defineKata({
 				separator: nest.indent,
 				/**
 				 * The host of the copy of a node that the overlay draws under the
-				 * pointer. The overlay is outside the root, so the host sets the inputs
-				 * of `narabi.nest` again.
+				 * pointer, with the look of a held node. The overlay is outside the
+				 * root, so the host sets the inputs of `narabi.nest` again.
 				 */
-				copy: nestInputs,
+				copy: [
+					nestInputs,
+					'rounded-lg shadow-lg',
+					...mode('bg-white', 'dark:bg-zinc-900'),
+					'forced-colors:outline-solid forced-colors:outline-2',
+					'forced-colors:outline-offset-2 forced-colors:outline-[Highlight]',
+				],
 			},
 		},
 	},

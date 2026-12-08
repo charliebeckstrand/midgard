@@ -5,7 +5,6 @@ import type {
 	DroppableContainer,
 } from '@dnd-kit/core'
 import type { SortableContainer } from '../../../primitives/sortable/sortable-board'
-import { findParent } from '../engine/query-tree'
 import type { QueryGroup, QueryNode } from '../engine/types'
 import type { QueryPlace } from './query-builder-move'
 
@@ -45,22 +44,13 @@ export function queryLists(root: QueryGroup): QueryList[] {
 	return lists
 }
 
-/** The place of the node `id` in `root`, or `null` for the root or a node that is not in the tree. @internal */
-export function findPlace(root: QueryGroup, id: string): QueryPlace | null {
-	const parent = findParent(root, id)
-
-	if (parent === undefined) return null
-
-	return { groupId: parent.id, index: parent.children.findIndex((child) => child.id === id) }
-}
-
 /**
  * The place of the node `id` on the board `lists`, or `null` when no list holds
  * it.
  *
  * @internal
  */
-export function boardPlace(lists: readonly QueryList[], id: string): QueryPlace | null {
+export function findListPlace(lists: readonly QueryList[], id: string): QueryPlace | null {
 	for (const list of lists) {
 		const index = list.items.findIndex((item) => item.id === id)
 

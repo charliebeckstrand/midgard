@@ -18,8 +18,7 @@ import { findNode, moveChildInto } from '../engine/query-tree'
 import type { QueryGroup, QueryNode } from '../engine/types'
 import { useQueryBuilderActions, useQueryBuilderMove, useQueryBuilderState } from './context'
 import {
-	boardPlace,
-	findPlace,
+	findListPlace,
 	listGroupId,
 	listId,
 	queryCollision,
@@ -35,24 +34,21 @@ import { QueryBuilderSortableItem } from './query-builder-sortable-item'
 const slots = k()
 
 /** The state of the board that each list reads. */
-type QueryBoardValue = {
+type QueryBuilderBoardValue = {
 	/** The item ids of each list, by the id of the list. */
 	containerItemIds: Record<string, string[]>
 	/** Whether a pointer drag can start. */
 	interactive: boolean
 }
 
-const [QueryBoardContext, useQueryBoard] = createContext<QueryBoardValue>('QueryBuilderBoard')
+const [QueryBuilderBoardContext, useQueryBuilderBoard] =
+	createContext<QueryBuilderBoardValue>('QueryBuilderBoard')
 
 /** The node of a pointer drag and the place that the preview shows it at. */
 type QueryPreview = { id: string; place: QueryPlace }
 
 /** The key of a node on the board. */
 const getKey = (node: QueryNode) => node.id
-
-/** The place of a node is the same in both. */
-const samePlace = (a: QueryPlace | null, b: QueryPlace | null) =>
-	a?.groupId === b?.groupId && a?.index === b?.index
 
 /** Props for {@link QueryBuilderBoard}. @internal */
 type QueryBuilderBoardProps = {
@@ -72,7 +68,7 @@ type QueryBuilderBoardProps = {
  * from another group sets `data-over`.
  *
  * The dragged node shows as a gap, and the overlay draws a copy of it under
- * the pointer (see {@link QueryDragCopy}).
+ * the pointer (see {@link QueryBuilderDragOverlay}).
  *
  * @internal
  */
@@ -122,7 +118,7 @@ function QueryBuilderBoard({ root }: QueryBuilderBoardProps) {
 		onReorder: (next) => {
 			const id = live.current?.id
 
-			const place = id === undefined ? null : boardPlace(next, id)
+			const place = id === undefined ? null : findListPlace(next, id)
 
 			if (id !== undefined && place) show({ id, place })
 		},
@@ -130,7 +126,7 @@ function QueryBuilderBoard({ root }: QueryBuilderBoardProps) {
 		names,
 		collisionDetection: queryCollision,
 		onDragStart: (node) => {
-			const place = findPlace(root, node.id)
+			const place = findListPlace(lists, node.id)
 
 			if (place) show({ id: node.id, place })
 		},
@@ -139,15 +135,14 @@ function QueryBuilderBoard({ root }: QueryBuilderBoardProps) {
 
 			show(null)
 
-			if (end && !samePlace(end.place, findPlace(root, node.id))) {
-				moveInto(node.id, end.place.groupId, end.place.index)
-			}
+			// A drop at the start place changes no value.
+			if (end) moveInto(node.id, end.place.groupId, end.place.index)
 		},
 	})
 
-	const over = dropContainerId === null ? null : listGroupId(dropContainerId)
+	const dropGroupId = dropContainerId === null ? null : listGroupId(dropContainerId)
 
-	useEffect(() => shared.setOver(over), [shared, over])
+	useEffect(() => shared.setDropGroupId(dropGroupId), [shared, dropGroupId])
 
 	const board = useMemo(
 		() => ({ containerItemIds, interactive: commits }),
@@ -156,10 +151,10 @@ function QueryBuilderBoard({ root }: QueryBuilderBoardProps) {
 
 	return (
 		<DndContext {...dndContextProps}>
-			<QueryBoardContext value={board}>
+			<QueryBuilderBoardContext value={board}>
 				<QueryBuilderGroup group={tree} root />
-			</QueryBoardContext>
-			<QueryDragCopy />
+			</QueryBuilderBoardContext>
+			<QueryBuilderDragOverlay />
 		</DndContext>
 	)
 }
@@ -182,7 +177,7 @@ type QueryBuilderListProps = ComponentProps<'div'> & {
  * @internal
  */
 function QueryBuilderList({ groupId, ref, ...props }: QueryBuilderListProps) {
-	const { containerItemIds, interactive } = useQueryBoard()
+	const { containerItemIds, interactive } = useQueryBuilderBoard()
 
 	const id = listId(groupId)
 
@@ -216,21 +211,13 @@ function QueryBuilderList({ groupId, ref, ...props }: QueryBuilderListProps) {
 function QueryBuilderDragItem(props: QueryBuilderSortableItemProps) {
 	const { id, disabled, lifted, onBlur } = props
 
-	const { setNodeRef, setActivatorNodeRef, listeners, style, dragging } = useSortableItem({
-		id,
-		disabled,
-	})
+	const drag = useSortableItem({ id, disabled })
 
 	const pointerDrag = useDndContext().active !== null
 
 	useEffect(() => {
 		if (pointerDrag && lifted) onBlur()
 	}, [pointerDrag, lifted, onBlur])
-
-	const drag = useMemo(
-		() => ({ setNodeRef, setActivatorNodeRef, listeners, style, dragging }),
-		[setNodeRef, setActivatorNodeRef, listeners, style, dragging],
-	)
 
 	return <QueryBuilderSortableItem {...props} drag={drag} />
 }
@@ -248,7 +235,7 @@ function QueryBuilderDragItem(props: QueryBuilderSortableItemProps) {
  *
  * @internal
  */
-function QueryDragCopy() {
+function QueryBuilderDragOverlay() {
 	const { activeNode, activeNodeRect } = useDndContext()
 
 	const copy = useCallback(
@@ -257,13 +244,10 @@ function QueryDragCopy() {
 
 			const node = activeNode.cloneNode(true) as HTMLElement
 
-			// The gap of the dragged node is not part of its copy, and the copy is a
-			// held node.
+			// The gap of the dragged node is not part of its copy.
 			node.removeAttribute('style')
 
-			node.removeAttribute('data-placeholder')
-
-			node.setAttribute('data-dragging', '')
+			node.removeAttribute('data-dragging')
 
 			for (const element of [node, ...node.querySelectorAll('[id]')]) element.removeAttribute('id')
 

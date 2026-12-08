@@ -18,10 +18,10 @@ export type QueryMove = {
 	 * The group that the live pointer drag moved its node into, or `null` while
 	 * the node is in the group of the drag start.
 	 */
-	getOver: () => string | null
-	/** Sets the group of {@link getOver}, and tells each listener when it changes. */
-	setOver: (groupId: string | null) => void
-	/** Adds a listener for the group of {@link getOver}, and returns the function that removes it. */
+	getDropGroupId: () => string | null
+	/** Sets the group of {@link getDropGroupId}, and tells each listener when it changes. */
+	setDropGroupId: (groupId: string | null) => void
+	/** Adds a listener for the group of {@link getDropGroupId}, and returns the function that removes it. */
 	subscribe: (listener: () => void) => () => void
 	/**
 	 * Marks the node that a keyboard move carries into the group. The group that
@@ -51,7 +51,7 @@ export type QueryMove = {
  * @internal
  */
 export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
-	let over: string | null = null
+	let dropGroupId: string | null = null
 
 	let carried: { id: string; groupId: string; lift: boolean } | null = null
 
@@ -61,11 +61,11 @@ export function createQueryMove(getRoot: () => QueryGroup): QueryMove {
 
 	return {
 		getRoot,
-		getOver: () => over,
-		setOver: (next) => {
-			if (next === over) return
+		getDropGroupId: () => dropGroupId,
+		setDropGroupId: (next) => {
+			if (next === dropGroupId) return
 
-			over = next
+			dropGroupId = next
 
 			changes.emit()
 		},
