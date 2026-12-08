@@ -309,10 +309,25 @@ describe('testify.mjs', () => {
 			'h2\tsrc/a.js\t3\tcode\tassertion\tsrc/a.test.js > a two\t',
 		])
 
+		expect(last.stdout).toMatch(/^## Witness: /m)
+
 		expect(last.stdout).toContain('Tree: same as at the start.')
 
 		expect(status()).toBe(before)
 
 		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('return 2')
+	})
+
+	it('names itself in an error, and ends a cleanup that has no plan', () => {
+		const dir = makeRepo()
+
+		const run = spawnSync('node', [TESTIFY, '--out', join(dir, '..', 'none'), '--cleanup'], {
+			cwd: dir,
+			encoding: 'utf8',
+		})
+
+		expect(run.status).toBe(1)
+
+		expect(run.stderr).toMatch(/^testify: .*does not exist/)
 	})
 })
