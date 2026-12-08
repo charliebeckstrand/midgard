@@ -9,7 +9,7 @@ import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
  * The hash anchor of a docs heading under forced colors. Out of forced colors,
  * the `#` mark shows the keyboard focus with its color. Forced colors give the
  * mark the color of a link in each state, so a `Highlight` outline shows the
- * focus there (WCAG 2.4.7). The fine half is `../motion/hash-anchor-mark.test.tsx`.
+ * focus there (WCAG 2.4.7), as one rectangle. The fine half is `../motion/hash-anchor-mark.test.tsx`.
  */
 describe('HashAnchor under forced colors (real browser)', () => {
 	eachAuthorScheme(() => {
@@ -40,6 +40,14 @@ describe('HashAnchor under forced colors (real browser)', () => {
 			expect(style.outlineWidth).toBe('2px')
 
 			expect(style.outlineColor).toBe(systemColor('Highlight'))
+
+			// The outline goes around the union of the boxes of the link. A mark
+			// box that is taller or shorter than the text puts a step in it.
+			const mark = (link.firstElementChild as HTMLElement).getBoundingClientRect()
+
+			const text = link.getBoundingClientRect()
+
+			expect([mark.top, mark.bottom]).toEqual([text.top, text.bottom])
 		})
 	})
 })

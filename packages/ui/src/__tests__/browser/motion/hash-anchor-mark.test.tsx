@@ -15,10 +15,13 @@ function readAlpha(color: string): number {
 
 /** The `#` mark of the link: its width, its opacity, and the alpha of its color. */
 function readMark(link: HTMLElement) {
-	const style = getComputedStyle(link.firstElementChild as HTMLElement)
+	const mark = link.firstElementChild as HTMLElement
 
+	const style = getComputedStyle(mark)
+
+	// The plain mark is inline, so its computed width is `auto`: read its box.
 	return {
-		width: Number.parseFloat(style.width),
+		width: mark.getBoundingClientRect().width,
 		opacity: Number(style.opacity),
 		alpha: readAlpha(style.color),
 	}

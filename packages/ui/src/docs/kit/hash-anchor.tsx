@@ -25,8 +25,10 @@ type HashAnchorProps = {
  * it is not in the text of the heading. A copy of the heading, a search of the
  * page, and the name of the link do not hold it. The mark shows the focus, so
  * it takes the focus blue of each mode: blue-600 on light and blue-500 on dark.
+ * The mark is inline, so its box has the height of the text, and the outline of
+ * the link under forced colors is one rectangle.
  */
-const MARK = "inline-block text-blue-600 dark:text-blue-500 before:me-1.5 before:content-['#']"
+const MARK = "text-blue-600 dark:text-blue-500 before:me-1.5 before:content-['#']"
 
 /**
  * The link from a heading or a name of a page to its own element, such as the
@@ -90,7 +92,8 @@ function RevealAnchor({ to, children }: Omit<HashAnchorProps, 'reveal'>) {
 			<MotionRoot>
 				<m.span
 					aria-hidden
-					className={MARK}
+					// The slot tweens its width, and an inline box has none.
+					className={cn('inline-block', MARK)}
 					initial={false}
 					animate={shown ? { width: 'auto', opacity: 1 } : { width: 0, opacity: 0 }}
 					transition={ugoki.glide}
