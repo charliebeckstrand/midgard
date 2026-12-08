@@ -60,8 +60,7 @@ Do not read a section file that the task does not reach.
 - A visible change to the design.
 
 A draft pull request is not a proposal.
-Plan a new feature, or a change of design, with the [`design`](.claude/skills/design/SKILL.md) skill.
-Give the [`architect`](.claude/agents/architect.md) agent each other proposal or explanation of a feature, a data model, or a change of architecture.
+Give each proposal or explanation of a feature, a data model, or a change of architecture to the [`architect`](.claude/agents/architect.md) agent.
 Show the person its diagrams and each flaw that it finds.
 When a picture explains a flow, a structure, or a comparison better than text, use the [`diagram`](.claude/skills/diagram/SKILL.md) skill.
 

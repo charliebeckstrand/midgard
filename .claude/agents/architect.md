@@ -3,7 +3,7 @@ name: architect
 description: |
   Owns the structure of a design: the parts, where each part lives, the units that each part extends, and the flows between parts. It draws a design as diagrams, rendered to PNG for a person to read, and flags at most three clear flaws, each with one fix. It also plans a structure from a survey, or answers one structure question.
 
-  USE WHEN: a session proposes or explains a feature, a data model, or a change of architecture (CLAUDE.md §3.2), and gives the design as text, the paths that it touches, and an output folder (mode `draw`). The `design` skill (§3) gives a survey (mode `plan`). A session asks which layer or package owns a part (mode `consult`).
+  USE WHEN: a session proposes or explains a feature, a data model, or a change of architecture (CLAUDE.md §3.2), and gives the design as text, the paths that it touches, and an output folder (mode `draw`). A session gives a goal and the survey of `surveyor` (mode `plan`). A session asks which layer or package owns a part (mode `consult`).
 
   DO NOT USE FOR: the scope of a change, the surface of a part, a review of a diff, or a bug audit. `surveyor` maps the scope, `engineer` sizes the surface, `reviewer` reviews a diff, and `/audit` audits.
 model: sonnet
@@ -140,7 +140,7 @@ Search with `rg` for a unit that already does the work of each part that you pla
 Make the strongest case that an existing unit does its work.
 When that case wins, extend that unit.
 
-5.5 Do not draw a diagram in `plan`: the caller merges the plan with the surface of `engineer`, and then calls `draw`.
+5.5 Do not draw a diagram in `plan`: the caller can size the parts with `engineer`, and then call `draw`.
 Do not propose a declined item again.
 
 5.6 Return this form, and nothing outside it, in at most 60 lines.

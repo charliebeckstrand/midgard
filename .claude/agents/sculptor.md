@@ -46,7 +46,7 @@ At the end, `git status` shows what it showed at the start.
 - the base ref, such as `origin/main`;
 - the purpose of the change, in one paragraph;
 - optional: the paths to read first, and the cuts that the person declined before;
-- optional: the approved design (`design.md`) of the `design` skill.
+- optional: the design that the person approved for the change.
 
 2.2 Do not propose a declined cut again.
 
