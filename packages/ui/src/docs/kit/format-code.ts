@@ -50,7 +50,7 @@ function parse(tokens: string[], start: number): Parsed {
 
 	if (token === undefined) return undefined
 
-	if (CLOSE[token]) return parseList(tokens, start)
+	if (Object.hasOwn(CLOSE, token)) return parseList(tokens, start)
 
 	if (PUNCTUATION.has(token)) return undefined
 

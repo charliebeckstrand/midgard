@@ -69,7 +69,13 @@ export function humanize(identifier: string): string {
 
 	const [first = '', ...rest] = words
 
-	const kept = WORDS[first]
+	return [
+		keptForm(first) ?? capitalizeFirst(first),
+		...rest.map((word) => keptForm(word) ?? word),
+	].join(' ')
+}
 
-	return [kept ?? capitalizeFirst(first), ...rest.map((word) => WORDS[word] ?? word)].join(' ')
+/** The form of `word` in {@link WORDS}, or `undefined` for a word that is not an own key, such as `constructor`. */
+function keptForm(word: string): string | undefined {
+	return Object.hasOwn(WORDS, word) ? WORDS[word] : undefined
 }

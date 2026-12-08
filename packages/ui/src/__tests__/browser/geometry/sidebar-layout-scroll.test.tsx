@@ -68,6 +68,13 @@ function clippingAncestors(node: HTMLElement): string[] {
 	return clipping
 }
 
+/** The height that a sticky header covers: its border box and its bottom margin. */
+function headerCover(header: HTMLElement): number {
+	return (
+		header.getBoundingClientRect().height + Number.parseFloat(getComputedStyle(header).marginBottom)
+	)
+}
+
 /** Whether the document scrolls. The layout scrolls in its content column, so it must not. */
 function documentScrolls(): boolean {
 	const root = document.documentElement
@@ -310,7 +317,7 @@ describe('sidebar layout from lg up (real browser)', () => {
 describe('sidebar layout scroll padding from lg up (real browser)', () => {
 	beforeAll(() => page.viewport(1100, 800))
 
-	it('names the height of the sticky header on the scroller, and clears it on unmount', async () => {
+	it('names the height of the sticky header and its bottom margin on the scroller, and clears it on unmount', async () => {
 		const { header, scroller, unmount } = renderTallLayout()
 
 		await frames()
@@ -318,7 +325,7 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 		expect(document.documentElement.style.scrollPaddingTop).toBe('')
 
 		expect(Number.parseFloat(scroller.style.scrollPaddingTop)).toBeNear(
-			header.getBoundingClientRect().height,
+			headerCover(header),
 			HALF_PIXEL,
 		)
 
@@ -370,10 +377,7 @@ describe('sidebar layout scroll padding from lg up (real browser)', () => {
 
 		const header = getSlot(document.body, 'header')
 
-		expect(Number.parseFloat(root.style.scrollPaddingTop)).toBeNear(
-			header.getBoundingClientRect().height,
-			HALF_PIXEL,
-		)
+		expect(Number.parseFloat(root.style.scrollPaddingTop)).toBeNear(headerCover(header), HALF_PIXEL)
 
 		rerender(<Layout stickyHeader={false} />)
 
@@ -422,7 +426,7 @@ describe('sidebar layout in a size container (real browser)', () => {
 		expect(box.style.scrollPaddingTop).toBe('')
 
 		expect(Number.parseFloat(scroller.style.scrollPaddingTop)).toBeNear(
-			header.getBoundingClientRect().height,
+			headerCover(header),
 			HALF_PIXEL,
 		)
 	})

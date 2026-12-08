@@ -73,9 +73,10 @@ export function formatViewport({
 
 /**
  * Writes a reading at the start, for each resize of the window or of the
- * visual viewport, one time for each frame, and when an overlay opens or
- * closes. It returns the function that stops. The probe stays in the page
- * while it runs, so a reading lays out only what a resize changed.
+ * visual viewport, one time for each frame, when an overlay opens, and when
+ * the last open overlay closes. It returns the function that stops. The probe
+ * stays in the page while it runs, so a reading lays out only what a resize
+ * changed.
  */
 export function watchViewport(): () => void {
 	const probe = document.body.appendChild(createProbe())
@@ -99,10 +100,15 @@ export function watchViewport(): () => void {
 
 	window.visualViewport?.addEventListener('resize', resize)
 
+	// The same function for each signal. The signal keeps these functions in a
+	// set, so the last close writes one line, not one line for each overlay
+	// that opened.
+	const close = () => log('overlay closes')
+
 	const unsubscribe = subscribeOverlaySignal(() => {
 		log('overlay opens')
 
-		return () => log('overlay closes')
+		return close
 	})
 
 	return () => {

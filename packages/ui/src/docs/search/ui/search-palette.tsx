@@ -3,9 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { PrefetchPageLinks } from 'react-router'
 import { CommandPalette, useCommandPaletteDeferredQuery } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
+import type { IntlShape } from 'ui/primitives/intl'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { VirtualOptions } from 'ui/primitives/virtual'
+import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
+import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
 import { localizeEntry } from './localize.ts'
 import type { SearchOption } from './search-result.tsx'
@@ -81,6 +84,12 @@ function toMemberLink(option: SearchOption, query: string): SearchOption {
 	return { ...option, href: `${path}#${toApiId(component, member)}` }
 }
 
+/**
+ * The index of each language. The dialog removes the results on a close, so
+ * without this map each open makes the index again.
+ */
+const indexByIntl = new WeakMap<IntlShape, SearchIndex<SearchOption>>()
+
 function Results() {
 	const query = useCommandPaletteDeferredQuery()
 
@@ -90,9 +99,8 @@ function Results() {
 	// reader, and the query matches that text (`localize.ts`). A page keeps its
 	// name from the code, and the query also matches its common name, such as
 	// "Botón" for Button.
-	const index = useMemo(
-		() => createSearchIndex(options.map((option) => localizeEntry(intl, option))),
-		[intl],
+	const index = getOrCompute(indexByIntl, intl, () =>
+		createSearchIndex(options.map((option) => localizeEntry(intl, option))),
 	)
 
 	const matches = useMemo(
