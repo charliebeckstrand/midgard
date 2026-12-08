@@ -99,7 +99,7 @@ export function useGridPinningView<T>(args: {
 
 	const measured = useGridPinnedOffsets({
 		frozen: hasPinned,
-		engineSized: args.resizable && !args.fitting,
+		sized: args.resizable && !args.fitting,
 		pinning: args.columnPinning,
 		columns: args.visibleColumns,
 		containerRef,

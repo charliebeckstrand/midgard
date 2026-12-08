@@ -28,7 +28,7 @@ import type { GridColumn, GridPaginationState } from './types'
 
 /**
  * The client view: the client filters, the sort, and the client pagination,
- * which the grid runs itself. The engine builds no row model, so a filtered,
+ * which the grid runs itself. The grid builds no row model, so a filtered,
  * sorted, or paginated grid makes no row object for each datum. `null` when
  * the view applies no transform (see `resolveClientView`).
  *
@@ -46,7 +46,7 @@ import type { GridColumn, GridPaginationState } from './types'
  * rebuilding the field list. The sort itself re-runs on that or a `rows` change.
  *
  * The page is a slice of the sorted order, in its own memo, with the bounds of
- * the paginated model of the engine. A page flip therefore reads only the rows
+ * the paginated row model of TanStack Table. A page flip therefore reads only the rows
  * of the new page. `total` is the count of the rows before the slice.
  *
  * @internal
@@ -176,7 +176,8 @@ export function useGridClientView<T>(args: {
 				? undefined
 				: shownPageIndex(pageIndex, resolvePageCount({ rows: total, pageSize }))
 
-		// The engine keeps an empty set whole, and slices any other.
+		// An empty set stays whole, and any other is sliced, as in the paginated row
+		// model of TanStack Table.
 		const bounds =
 			shownPage === undefined || pageSize === undefined || total === 0
 				? null
