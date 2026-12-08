@@ -1,5 +1,6 @@
 'use client'
 
+import type { CSSProperties, ReactNode } from 'react'
 import { Badge } from '../../../components/badge'
 import { Icon } from '../../../components/icon'
 import { cn } from '../../../core/cn'
@@ -11,6 +12,7 @@ import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import { type ChartReferenceCallout, type ChartReferenceLine, isCallout } from './chart-reference'
 import { seriesGroupClass } from './chart-series'
+import { useChartMarkEntry } from './use-chart-entry'
 
 /** Props for {@link ChartCallouts}. @internal */
 export type ChartCalloutsProps = {
@@ -100,9 +102,9 @@ export function ChartCallouts({
 				}
 
 				return animate ? (
-					<m.div key={callout.index} {...shared} {...(still ? LABEL_FADE_STILL : LABEL_FADE)}>
+					<CalloutFade key={callout.index} {...shared} still={still}>
 						<CalloutBadge line={line} text={callout.text} />
-					</m.div>
+					</CalloutFade>
 				) : (
 					<div key={callout.index} {...shared}>
 						<CalloutBadge line={line} text={callout.text} />
@@ -110,5 +112,34 @@ export function ChartCallouts({
 				)
 			})}
 		</ChartGeneration>
+	)
+}
+
+/** Props for {@link CalloutFade}. @internal */
+type CalloutFadeProps = {
+	'data-slot': string
+	className: string
+	style: CSSProperties
+	/** Whether a reduced-motion preference draws the callout at rest. */
+	still: boolean
+	children: ReactNode
+}
+
+/**
+ * The anchor of an animated callout, which fades on the beat of the point
+ * markers. It reads the entry of its generation, so a first callout mounts at
+ * rest, and the CSS of its entry window fades it in.
+ *
+ * @internal
+ */
+function CalloutFade({ className, still, ...props }: CalloutFadeProps) {
+	const entry = useChartMarkEntry()
+
+	return (
+		<m.div
+			{...props}
+			className={cn(className, entry === 'enter' && k.entry.label)}
+			{...(still || entry !== 'motion' ? LABEL_FADE_STILL : LABEL_FADE)}
+		/>
 	)
 }

@@ -29,6 +29,7 @@ import type { PlotRect } from '../chart-orientation'
 import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
+import { type ChartMarkEntry, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */
@@ -144,10 +145,12 @@ type LineBodyOptions = {
 	 * so the reduced-motion config of motion does not skip them.
 	 */
 	still: boolean
+	/** How the marks enter when they mount. */
+	entry: ChartMarkEntry
 }
 
 /** Props for {@link LineSegment}. @internal */
-type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still'> & {
+type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still' | 'entry'> & {
 	d: string | undefined
 	paint: ChartPaint
 	dashed: boolean | undefined
@@ -162,8 +165,8 @@ type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still'> & {
  *
  * @internal
  */
-function LineSegment({ d, paint, dashed, clip, animated, still }: LineSegmentProps) {
-	if (animated && !dashed) return <LineDraw d={d} paint={paint} still={still} />
+function LineSegment({ d, paint, dashed, clip, animated, still, entry }: LineSegmentProps) {
+	if (animated && !dashed) return <LineDraw d={d} paint={paint} still={still} entry={entry} />
 
 	if (animated) {
 		return (
@@ -187,14 +190,23 @@ function LineSegment({ d, paint, dashed, clip, animated, still }: LineSegmentPro
  *
  * @internal
  */
-function LineDraw({ d, paint, still }: Pick<LineSegmentProps, 'd' | 'paint' | 'still'>) {
-	const style = useStrokeDraw(still)
+function LineDraw({
+	d,
+	paint,
+	still,
+	entry,
+}: Pick<LineSegmentProps, 'd' | 'paint' | 'still' | 'entry'>) {
+	// A first stroke mounts whole, and the CSS of its entry window draws it.
+	const style = useStrokeDraw(still || entry !== 'motion')
+
+	const segment = segmentProps(paint, false)
 
 	return (
 		<m.path
 			data-slot="chart-line"
 			d={d}
-			{...segmentProps(paint, false)}
+			{...segment}
+			className={cn(segment.className, entry === 'enter' && k.entry.draw)}
 			style={style}
 			animate={LINE_SHOWN}
 			exit={still ? undefined : LINE_EXIT}
@@ -233,7 +245,13 @@ const LineSeriesBody = memo(function LineSeriesBody({
 	textureActive,
 	animated,
 	still,
+	entry,
 }: LineSeriesBodyProps) {
+	// A first mark mounts at rest, and the CSS of its entry window enters it.
+	const rest = still || entry !== 'motion'
+
+	const enter = entry === 'enter'
+
 	const points = markers ? geometry.points : geometry.isolated
 
 	const color = rawColor(paint)
@@ -252,7 +270,8 @@ const LineSeriesBody = memo(function LineSeriesBody({
 							data-slot="chart-area"
 							d={geometry.areas[index]}
 							{...area}
-							initial={still ? false : AREA_HIDDEN}
+							className={cn(area.className, enter && k.entry.fade)}
+							initial={rest ? false : AREA_HIDDEN}
 							animate={AREA_SHOWN}
 							exit={still ? undefined : AREA_EXIT}
 							transition={AREA_FADE}
@@ -271,6 +290,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 					clip={clip}
 					animated={animated}
 					still={still}
+					entry={entry}
 				/>
 			))}
 
@@ -286,8 +306,8 @@ const LineSeriesBody = memo(function LineSeriesBody({
 						r={MARKER_RADIUS}
 						fill={color}
 						strokeWidth={MARKER_RING_WIDTH}
-						className={dotClass}
-						initial={still ? false : POINT_HIDDEN}
+						className={cn(dotClass, enter && k.entry.pop)}
+						initial={rest ? false : POINT_HIDDEN}
 						animate={POINT_SHOWN}
 						exit={still ? undefined : POINT_EXIT}
 						transition={POINT_POP}
@@ -364,6 +384,8 @@ export function ChartLineMarks({
 
 	const still = usePrefersReducedMotion()
 
+	const entry = useChartMarkEntry()
+
 	// A dashed line can't ride the `pathLength` draw: motion reveals a stroke by
 	// driving its `strokeDasharray`, which would overwrite the dash and settle
 	// solid. So a dashed series holds its dash static and reveals under a clip
@@ -377,6 +399,7 @@ export function ChartLineMarks({
 		textureActive: texture?.active ?? false,
 		animated: animate,
 		still: animate && still,
+		entry,
 	}
 
 	if (!animate) return lineSeriesGroups(list, lit, texture, options)
@@ -397,9 +420,11 @@ export function ChartLineMarks({
 							width={plot.width + 2 * WIPE_REACH}
 							height={plot.height + 2 * WIPE_REACH}
 							style={{ originX: 0 }}
+							className={cn(entry === 'enter' && k.entry.wipe)}
 							// The server renders the wipe open, or the dashed line is clipped away
-							// until the motion features load.
-							initial={still ? false : { scaleX: 0 }}
+							// until the motion features load. The CSS of the entry window opens a
+							// first wipe.
+							initial={still || entry !== 'motion' ? false : { scaleX: 0 }}
 							animate={{ scaleX: 1 }}
 							exit={{ scaleX: 0, transition: LINE_UNDRAW }}
 							transition={LINE_DRAW}

@@ -22,6 +22,7 @@ import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
+import { type ChartMarkEntry, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
@@ -231,6 +232,49 @@ type AnimatedBarProps = {
 	 * reduced motion, or the render is on the server or is the hydration render.
 	 */
 	still: boolean
+	/** How the bar enters when it mounts. */
+	entry: ChartMarkEntry
+}
+
+/**
+ * The CSS entry of a first bar ({@link ChartMarkEntry}): the grow of a plain bar,
+ * or the clip of a cell bar, from its baseline end, with the stagger of its
+ * series. A cell bar opens in whole cells.
+ *
+ * @internal
+ */
+function barEntry(
+	orientation: ChartOrientation,
+	positive: boolean,
+	cells: number | undefined,
+	delay: number,
+) {
+	const style = { transitionDelay: `${delay}s` }
+
+	if (cells !== undefined) {
+		const { transition, from } = k.entry.cells
+
+		const vertical = positive ? from.up : from.down
+
+		const horizontal = positive ? from.right : from.left
+
+		return {
+			className: cn(transition, orientation === 'vertical' ? vertical : horizontal),
+			style: { ...style, transitionTimingFunction: `steps(${Math.max(1, cells)}, jump-start)` },
+		}
+	}
+
+	const { transition, from } = k.entry.grow
+
+	return { className: cn(transition, from[orientation], barOrigin(orientation, positive)), style }
+}
+
+/** The baseline end of a bar, which its grow scales from. @internal */
+function barOrigin(orientation: ChartOrientation, positive: boolean): string {
+	if (orientation === 'vertical') return positive ? 'origin-bottom' : 'origin-top'
+
+	// biome-ignore lint/plugin/no-physical-side: the drawing keeps its physical axis, so a bar grows from its physical baseline end
+	return positive ? 'origin-left' : 'origin-right'
 }
 
 /**
@@ -253,6 +297,7 @@ const AnimatedBar = memo(function AnimatedBar({
 	delay,
 	tile,
 	still,
+	entry,
 }: AnimatedBarProps) {
 	const dim = !useChartMarkLit(series, datum)
 
@@ -265,25 +310,28 @@ const AnimatedBar = memo(function AnimatedBar({
 
 		const steps = cells === undefined ? undefined : { ease: cellSteps(cells) }
 
+		const css = entry === 'enter' ? barEntry(orientation, positive, cells, delay) : null
+
 		return (
 			<m.path
 				data-slot="chart-bar"
 				d={d}
 				fill={paint && rawColor(paint)}
-				className={barClass(paint, dim, textureActive, tile)}
-				// The server cannot read the preference, so it renders the bar at rest.
-				// A bar at its zero scale is invisible until the motion features load.
-				initial={still ? false : grow.initial}
+				className={cn(barClass(paint, dim, textureActive, tile), css?.className)}
+				// A first bar mounts at rest: the server cannot read the preference, and
+				// a bar at its zero scale is invisible until the motion features load.
+				// The CSS of its entry window grows it.
+				initial={still || entry !== 'motion' ? false : grow.initial}
 				animate={grow.animate}
 				// The bar shrinks back to the same baseline end it grew from (the
 				// reveal in reverse) when a data change swaps the marks generation, or a
 				// toggle hides its series.
 				exit={still ? undefined : { ...grow.initial, transition: { ...BAR_SHRINK, ...steps } }}
-				style={{ ...grow.style, ...textureStyle(tile) }}
+				style={{ ...grow.style, ...textureStyle(tile), ...css?.style }}
 				transition={{ ...BAR_GROW, ...steps, delay }}
 			/>
 		)
-	}, [d, paint, dim, textureActive, tile, still, orientation, positive, cells, delay])
+	}, [d, paint, dim, textureActive, tile, still, entry, orientation, positive, cells, delay])
 })
 
 /**
@@ -309,6 +357,8 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 	onExitComplete,
 }: ChartBarMarksProps) {
 	const still = usePrefersReducedMotion()
+
+	const entry = useChartMarkEntry()
 
 	// Each series is its own presence, so a hidden series plays its exit while
 	// the rest stay, and a toggle renders the presence of that series only.
@@ -340,6 +390,7 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 						textureActive={texture?.active ?? false}
 						orientation={orientation}
 						still={still}
+						entry={entry}
 					/>
 				)
 			})}
@@ -359,6 +410,7 @@ type AnimatedBarSeriesProps = {
 	textureActive: boolean
 	orientation: ChartOrientation
 	still: boolean
+	entry: ChartMarkEntry
 }
 
 /**
@@ -377,6 +429,7 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 	textureActive,
 	orientation,
 	still,
+	entry,
 }: AnimatedBarSeriesProps) {
 	return (
 		<AnimatePresence propagate presenceAffectsLayout={false}>
@@ -399,6 +452,7 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 						delay={barGrowDelay(index, row.length)}
 						tile={tile}
 						still={still}
+						entry={entry}
 					/>
 				)
 			})}

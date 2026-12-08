@@ -13,6 +13,7 @@ import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
 import { useChartTier } from './context'
+import { useChartMarkEntry } from './use-chart-entry'
 
 /**
  * Selective value labels for a line-bearing chart: direct labels at the points
@@ -159,14 +160,23 @@ type ChartLabelTextProps = Pick<
 
 /**
  * The text of a value label: an `m.text` that fades under `animate`, else a
- * plain `text`. The point labels and the bar labels draw with it.
+ * plain `text`. The point labels and the bar labels draw with it. A first
+ * label mounts at rest, and the CSS of its entry window fades it in.
  *
  * @internal
  */
-export function ChartLabelText({ animate, still, ...props }: ChartLabelTextProps) {
-	if (!animate) return <text {...props} />
+export function ChartLabelText({ animate, still, className, ...props }: ChartLabelTextProps) {
+	const entry = useChartMarkEntry()
 
-	return <m.text {...props} {...(still ? LABEL_FADE_STILL : LABEL_FADE)} />
+	if (!animate) return <text className={className} {...props} />
+
+	return (
+		<m.text
+			className={cn(className, entry === 'enter' && k.entry.label)}
+			{...props}
+			{...(still || entry !== 'motion' ? LABEL_FADE_STILL : LABEL_FADE)}
+		/>
+	)
 }
 
 /**

@@ -1,0 +1,259 @@
+import { describe, expect, it } from 'vitest'
+import { AreaChart } from '../../../modules/chart/area-chart'
+import { BarChart } from '../../../modules/chart/bar-chart'
+import { LineChart } from '../../../modules/chart/line-chart'
+import { act, frames, getSlot, renderUI, waitFor } from '../../helpers'
+import { hydrateServerRender } from '../../helpers/hydrate'
+import { budget } from '../helpers/wall-clock'
+
+/** Long enough for the entry to end. */
+const SETTLE = { timeout: budget(3000) }
+
+const DATA = [
+	{ quarter: 'Q1', north: 32, south: 24 },
+	{ quarter: 'Q2', north: 40, south: 28 },
+	{ quarter: 'Q3', north: 38, south: 35 },
+]
+
+const SERIES = [
+	{ xKey: 'quarter', yKey: 'north', yName: 'North' },
+	{ xKey: 'quarter', yKey: 'south', yName: 'South' },
+] as const
+
+const BARS = <BarChart aria-label="Sales" data={DATA} series={[...SERIES]} width={400} animate />
+
+const LINES = [
+	{ xKey: 'quarter', yKey: 'north', yName: 'North' },
+	{ xKey: 'quarter', yKey: 'south', yName: 'South', dashed: true },
+] as const
+
+/** The CSS transitions that run in the subtree of `root`, by property. */
+function entries(root: Element, property: string): CSSTransition[] {
+	return root
+		.getAnimations({ subtree: true })
+		.filter((animation): animation is CSSTransition => animation instanceof CSSTransition)
+		.filter((transition) => transition.transitionProperty === property)
+}
+
+/** The marks group of the chart in `container`. */
+function marks(container: HTMLElement): Element {
+	return getSlot(container, 'chart-marks')
+}
+
+describe('chart entry window', () => {
+	it('enters the first bars of a chart that the client mounts, with the stagger', async () => {
+		const { container } = renderUI(BARS)
+
+		const group = marks(container)
+
+		expect(group).toHaveAttribute('data-entry')
+
+		const grows = entries(group, 'scale')
+
+		expect(grows).toHaveLength(6)
+
+		const delays = grows.map((transition) => transition.effect?.getTiming().delay ?? 0)
+
+		expect(Math.max(...delays)).toBeGreaterThan(0)
+
+		await waitFor(() => expect(group).not.toHaveAttribute('data-entry'), SETTLE)
+
+		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it('grows each bar from its baseline end', () => {
+		const { container } = renderUI(BARS)
+
+		const bar = container.querySelector('[data-slot="chart-bar"]')
+
+		if (!bar) throw new Error('expected a bar')
+
+		const [grow] = entries(bar, 'scale')
+
+		grow?.pause()
+
+		if (grow) grow.currentTime = 200
+
+		const mid = bar.getBoundingClientRect()
+
+		grow?.finish()
+
+		const rest = bar.getBoundingClientRect()
+
+		expect(mid.height).toBeGreaterThan(0)
+
+		expect(mid.height).toBeLessThan(rest.height)
+
+		expect(mid.bottom).toBeCloseTo(rest.bottom, 0)
+	})
+
+	it('rests the bars of a chart that the server painted', async () => {
+		const { container } = hydrateServerRender(BARS)
+
+		await frames()
+
+		const group = marks(container)
+
+		expect(group).not.toHaveAttribute('data-entry')
+
+		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it('closes the window when the chart hides, so the bars do not enter again', async () => {
+		const { container } = renderUI(BARS)
+
+		const group = marks(container)
+
+		expect(entries(group, 'scale')).toHaveLength(6)
+
+		await act(async () => {
+			container.style.display = 'none'
+
+			await frames()
+		})
+
+		expect(group).not.toHaveAttribute('data-entry')
+
+		container.style.display = ''
+
+		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it.each([
+		[
+			'a solid line draws',
+			<LineChart
+				key="line"
+				aria-label="Line"
+				data={DATA}
+				series={[...LINES]}
+				width={400}
+				animate
+			/>,
+			'chart-line',
+			'stroke-dasharray',
+		],
+		[
+			'a dashed line wipes',
+			<LineChart
+				key="line"
+				aria-label="Line"
+				data={DATA}
+				series={[...LINES]}
+				width={400}
+				animate
+			/>,
+			'chart-line-wipe',
+			'scale',
+		],
+		[
+			'a point pops',
+			<LineChart
+				key="points"
+				aria-label="Points"
+				data={DATA}
+				series={[...LINES]}
+				width={400}
+				points
+				animate
+			/>,
+			'chart-point',
+			'scale',
+		],
+		[
+			'a wash fades',
+			<AreaChart
+				key="area"
+				aria-label="Area"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				animate
+			/>,
+			'chart-area',
+			'opacity',
+		],
+		[
+			'a value label fades',
+			<LineChart
+				key="labels"
+				aria-label="Labels"
+				data={DATA}
+				series={[SERIES[0]]}
+				width={400}
+				labels={{ endpoints: true, extremes: true }}
+				animate
+			/>,
+			'chart-value-label',
+			'opacity',
+		],
+		[
+			'a bar label fades',
+			<BarChart
+				key="bar labels"
+				aria-label="Bar labels"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				labels={{ values: true }}
+				animate
+			/>,
+			'chart-bar-label',
+			'opacity',
+		],
+		[
+			'a cell bar opens',
+			<BarChart
+				key="cells"
+				aria-label="Cells"
+				data={DATA}
+				series={[SERIES[0]]}
+				width={400}
+				cells
+				animate
+			/>,
+			'chart-bar',
+			'clip-path',
+		],
+		[
+			'a reference rule rises',
+			<LineChart
+				key="rule"
+				aria-label="Rule"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				reference={[{ value: 30, label: 'Goal' }]}
+				animate
+			/>,
+			'chart-reference-lines',
+			'translate',
+		],
+		[
+			'a callout fades',
+			<LineChart
+				key="callout"
+				aria-label="Callout"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				reference={[{ category: 'Q2', mark: 'callout', label: 'Peak' }]}
+				animate
+			/>,
+			'chart-callout',
+			'opacity',
+		],
+	])('enters as %s', async (_, element, slot, property) => {
+		const { container } = renderUI(element)
+
+		const nodes = await waitFor(() => {
+			const found = [...container.querySelectorAll(`[data-slot="${slot}"]`)]
+
+			expect(found.length).toBeGreaterThan(0)
+
+			return found
+		})
+
+		expect(nodes.flatMap((node) => entries(node, property)).length).toBeGreaterThan(0)
+	})
+})

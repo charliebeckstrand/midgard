@@ -1,0 +1,56 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import {
+	AREA_FADE,
+	BAR_GROW,
+	LABEL_FADE,
+	LINE_DRAW,
+	POINT_POP,
+	REFERENCE_RISE,
+} from '../../modules/chart/engine/chart-motion'
+import { k } from '../../recipes/kata/chart'
+
+/** The CSS curve of each named ease of Framer Motion that a mark reveal takes. */
+const CURVE: Record<string, string> = {
+	easeOut: 'cubic-bezier(0,0,0.58,1)',
+	easeInOut: 'cubic-bezier(0.42,0,0.58,1)',
+}
+
+type Timing = { duration: number; ease: string; delay?: number }
+
+/** The timing of each property in the `transition` class of `classes`. */
+function cssTimings(classes: string | readonly string[]): string[] {
+	const list =
+		typeof classes === 'string' ? classes.split(' ') : classes.flatMap((name) => name.split(' '))
+
+	const transition = list.find((name) => name.includes(':[transition:'))
+
+	const value = transition?.slice(transition.indexOf('[transition:') + 12, -1) ?? ''
+
+	// A comma between two properties comes before a name, and a comma in a curve before a number.
+	return value.split(/,(?=[a-z])/).map((part) => part.split('_').slice(1).join(' '))
+}
+
+/** The CSS timing of a Motion timing: its duration, its curve, and its delay. */
+function motionTiming({ duration, ease, delay }: Timing): string {
+	const parts = [`${duration * 1000}ms`, CURVE[ease]]
+
+	if (delay) parts.push(`${delay * 1000}ms`)
+
+	return parts.join(' ')
+}
+
+describe('chart entry classes', () => {
+	it.each([
+		['grow', k.entry.grow.transition, BAR_GROW],
+		['cells', k.entry.cells.transition, BAR_GROW],
+		['draw', k.entry.draw, LINE_DRAW],
+		['wipe', k.entry.wipe, LINE_DRAW],
+		['fade', k.entry.fade, AREA_FADE],
+		['pop', k.entry.pop, POINT_POP],
+		['label', k.entry.label, LABEL_FADE.transition],
+		['rise', k.entry.rise.transition, REFERENCE_RISE],
+	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
+		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
+	})
+})
