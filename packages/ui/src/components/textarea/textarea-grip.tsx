@@ -17,7 +17,12 @@ type TextareaGripProps = {
 
 /** Sets the inline height or width of the field, in px, not below 0. */
 function resizeField(textarea: HTMLTextAreaElement, vertical: boolean, size: number) {
-	textarea.style[vertical ? 'height' : 'width'] = `${Math.max(0, size)}px`
+	setInlineSize(textarea, vertical, `${Math.max(0, size)}px`)
+}
+
+/** Sets the inline height or width of the field to a CSS value, or removes it for `''`. */
+function setInlineSize(textarea: HTMLTextAreaElement, vertical: boolean, value: string) {
+	textarea.style[vertical ? 'height' : 'width'] = value
 }
 
 /**
@@ -87,7 +92,7 @@ export function TextareaGrip({ field, axis, className }: TextareaGripProps) {
 		onCancel: () => {
 			const textarea = field.current
 
-			if (textarea) textarea.style[vertical ? 'height' : 'width'] = grab.current.inline
+			if (textarea) setInlineSize(textarea, vertical, grab.current.inline)
 		},
 	})
 
