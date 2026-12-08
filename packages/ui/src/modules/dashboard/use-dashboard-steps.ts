@@ -21,23 +21,8 @@ import type { DashboardCell } from './engine/dashboard-layout'
 import { readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
+import type { DashboardStepHandlers, DashboardTileStep } from './types'
 import { resizeContext } from './use-dashboard-resize'
-
-/**
- * One item of the menu of a tile. The four moves name the side of the screen,
- * and the four size steps name the span that changes.
- *
- * @internal
- */
-export type DashboardTileStep =
-	| 'left'
-	| 'right'
-	| 'up'
-	| 'down'
-	| 'wider'
-	| 'narrower'
-	| 'taller'
-	| 'shorter'
 
 /** The items of the menu of a tile, in menu order. @internal */
 export const TILE_STEPS: readonly DashboardTileStep[] = [
@@ -70,23 +55,6 @@ export type DashboardStepsOptions = {
 	canvasRef: RefObject<HTMLElement | null>
 	/** Commits the cells of a step, and returns what the commit leaves. */
 	commit: (cells: readonly DashboardCell[]) => DashboardCommit
-}
-
-/** What {@link useDashboardSteps} returns. @internal */
-export type DashboardStepHandlers = {
-	/** The steps that change the board for the tile `id` now, in menu order. */
-	tileSteps: (id: string) => DashboardTileStep[]
-	/**
-	 * Runs one step of the tile `id`, commits it at once, and tells the live
-	 * region. It returns whether the board kept the step.
-	 */
-	stepTile: (id: string, step: DashboardTileStep) => boolean
-	/**
-	 * Commits `origin`, the saved cells from the start of a keyboard lift of the
-	 * tile `id`, and tells the live region where the tile returned. It does
-	 * nothing while a gesture owns the board.
-	 */
-	returnTile: (id: string, origin: readonly DashboardCell[]) => void
 }
 
 /** The move of one step in grid units. The left and right moves follow the screen. */

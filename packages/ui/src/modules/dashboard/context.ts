@@ -6,9 +6,11 @@ import type { QueryGroup } from '../query/engine/types'
 import type { DashboardTileRank } from './engine/dashboard-layout'
 import type { DashboardSelection } from './engine/dashboard-scope'
 import type { DashboardStore } from './engine/dashboard-store'
-import type { DashboardWidgetRegistry } from './types'
-import type { DashboardResizeHandlers } from './use-dashboard-resize'
-import type { DashboardStepHandlers } from './use-dashboard-steps'
+import type {
+	DashboardResizeHandlers,
+	DashboardStepHandlers,
+	DashboardWidgetRegistry,
+} from './types'
 
 /**
  * The store of the nearest `Dashboard`. A tile reads it through a selector, so a

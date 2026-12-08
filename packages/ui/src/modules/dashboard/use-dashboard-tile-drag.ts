@@ -1,8 +1,7 @@
 'use client'
 
-import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { useDraggable } from '@dnd-kit/core'
-import type { FocusEvent, KeyboardEvent, RefObject } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
@@ -17,33 +16,8 @@ import type { DashboardDragTravel, DashboardOffset } from './engine/dashboard-dr
 import { travelOffset } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
-import type { DashboardTileStep } from './use-dashboard-steps'
+import type { DashboardTileDrag, DashboardTileStep } from './types'
 import { useDashboardStore } from './use-dashboard-store'
-
-/** What {@link useDashboardTileDrag} returns. @internal */
-export type DashboardTileDrag = {
-	/** Whether the store gesture drags this tile, or the keyboard lifts it. */
-	dragging: boolean
-	/**
-	 * Whether the keyboard lifts this tile. Each step of a lift snaps the tile to
-	 * its new cell, so the step can scroll the grip into view at once.
-	 */
-	lifted: boolean
-	/** The clamped pointer offset while the tile is dragged, else `null`. */
-	carried: DashboardOffset | null
-	/** The ref for the tile shell. */
-	setNodeRef: (element: HTMLElement | null) => void
-	/** The tile shell, which `setNodeRef` holds. */
-	node: RefObject<HTMLElement | null>
-	/** The props for the drag grip: the pointer activator of dnd-kit, and the keyboard lift. */
-	grip: {
-		attributes: DraggableAttributes
-		listeners: DraggableSyntheticListeners
-		setActivatorNodeRef: (element: HTMLElement | null) => void
-		onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-		onBlur: (event: FocusEvent<HTMLElement>) => void
-	}
-}
 
 /** The grip of a tile. */
 const GRIP_SELECTOR = '[data-slot="dashboard-handle"]'
