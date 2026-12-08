@@ -59,6 +59,7 @@ describe('chart entry classes', () => {
 		['lineWipe', k.entry.lineWipe, LINE_DRAW],
 		['areaFade', k.entry.areaFade, AREA_FADE],
 		['pointPop', k.entry.pointPop, POINT_POP],
+		['disc.pop', k.entry.disc.pop, { ...POINT_POP, delay: 0 }],
 		['labelFade', k.entry.labelFade, LABEL_FADE.transition],
 		['referenceRise', k.entry.referenceRise.transition, REFERENCE_RISE],
 	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
@@ -73,6 +74,7 @@ describe('chart entry classes', () => {
 			k.entry.lineWipe,
 			k.entry.areaFade,
 			k.entry.pointPop,
+			k.entry.disc.pop,
 			k.entry.labelFade,
 			k.entry.referenceRise.transition,
 		]

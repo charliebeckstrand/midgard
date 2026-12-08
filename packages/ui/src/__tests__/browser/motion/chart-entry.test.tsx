@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
+import { HeatmapChart } from '../../../modules/chart/heatmap-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
+import { ScatterChart } from '../../../modules/chart/scatter-chart'
 import { act, allBySlot, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { legendItem } from '../../helpers/chart-legend'
 import { hydrateServerRender } from '../../helpers/hydrate'
@@ -29,6 +31,30 @@ const LINES = [
 	{ xKey: 'quarter', yKey: 'south', yName: 'South', dashed: true },
 ] as const
 
+/**
+ * A heatmap of the rows, one column for each quarter. The last cell has no
+ * datum, so it paints the no-data neutral.
+ */
+const HEATMAP = (animate: true | 'sweep') => (
+	<HeatmapChart
+		aria-label="Sales by quarter"
+		data={DATA.flatMap(({ quarter, north, south }) => [
+			{ quarter, region: 'North', sales: north },
+			{ quarter, region: 'South', sales: quarter === 'Q3' ? null : south },
+		])}
+		series={[
+			{
+				xKey: 'quarter',
+				yKey: 'region',
+				colorKey: 'sales',
+				colorRange: ['oklch(0.962 0.044 156.743)', 'oklch(0.527 0.154 150.069)'],
+			},
+		]}
+		width={400}
+		animate={animate}
+	/>
+)
+
 /** The CSS transitions that run in the subtree of `root`, by property. */
 function entries(root: Element, property: string): CSSTransition[] {
 	return root
@@ -43,6 +69,23 @@ function marks(container: HTMLElement): Element {
 }
 
 type Rows = typeof DATA
+
+/** A scatter chart of the rows: one disc for each quarter, and a legend that toggles the series. */
+const SCATTER = (
+	<ScatterChart
+		aria-label="North against south"
+		data={DATA}
+		series={[{ xKey: 'south', yKey: 'north', yName: 'North' }]}
+		width={400}
+		legend="bottom"
+		animate
+	/>
+)
+
+/** The lightness of an `oklab` or an `oklch` color. */
+function lightness(color: string): number {
+	return Number.parseFloat(color.slice(color.indexOf('(') + 1))
+}
 
 /** What an exit moves of a mark: its opacity, its drawn share, its shown share, or its height. */
 function measure(node: Element, property: string): number {
@@ -251,6 +294,65 @@ describe('chart entry window (real browser)', () => {
 		},
 	)
 
+	it('pops the first discs of a scatter chart that the client mounts, all at once', async () => {
+		const { container } = renderUI(SCATTER)
+
+		const group = marks(container)
+
+		expect(group).toHaveAttribute('data-entry')
+
+		const pops = entries(group, 'scale')
+
+		expect(pops).toHaveLength(DATA.length)
+
+		expect(pops.map((pop) => pop.effect?.getTiming().delay ?? 0)).toEqual([0, 0, 0])
+
+		await waitFor(() => expect(group).not.toHaveAttribute('data-entry'), SETTLE)
+	})
+
+	it.each([
+		['washes', true, false],
+		['sweeps', 'sweep', true],
+	] as const)(
+		'%s the first cells of a heatmap from the no-data neutral',
+		async (_, animate, swept) => {
+			const { container } = renderUI(HEATMAP(animate))
+
+			const cells = getSlot(container, 'heatmap-cells')
+
+			const washes = entries(cells, 'fill')
+
+			// The no-data cell starts at its own fill, so it does not wash.
+			expect(washes).toHaveLength(DATA.length * 2 - 1)
+
+			const delays = washes.map((wash) => wash.effect?.getTiming().delay ?? 0)
+
+			expect(Math.max(...delays) > 0).toBe(swept)
+
+			const [wash] = washes
+
+			const cell = wash?.effect instanceof KeyframeEffect ? wash.effect.target : null
+
+			if (!wash || !cell) throw new Error('expected a cell to wash in through CSS')
+
+			wash.pause()
+
+			wash.currentTime = 0
+
+			const start = getComputedStyle(cell).fill
+
+			wash.finish()
+
+			expect(start).not.toBe(getComputedStyle(cell).fill)
+
+			const empty = present(cells.querySelector('rect:not([fill])'), 'the no-data cell')
+
+			// The transition computes in `oklab`, and the cell gives `oklch`: the two
+			// share the lightness.
+			expect(lightness(start)).toBeCloseTo(lightness(getComputedStyle(empty).fill), 3)
+		},
+	)
+
 	it('rests the bars of a chart that the server painted', async () => {
 		const { container } = hydrateServerRender(BARS)
 
@@ -261,6 +363,21 @@ describe('chart entry window (real browser)', () => {
 		expect(group).not.toHaveAttribute('data-entry')
 
 		expect(entries(group, 'scale')).toEqual([])
+	})
+
+	it.each([
+		['discs of a scatter chart', SCATTER, 'chart-marks', 'scale'],
+		['cells of a heatmap', HEATMAP(true), 'heatmap-cells', 'fill'],
+	] as const)('rests the %s that the server painted', async (_, chart, slot, property) => {
+		const { container } = hydrateServerRender(chart)
+
+		await frames()
+
+		const group = getSlot(container, slot)
+
+		expect(group).not.toHaveAttribute('data-entry')
+
+		expect(entries(group, property)).toEqual([])
 	})
 
 	it('fades in through Motion the labels that a chart that the server painted turns on later', async () => {
@@ -567,6 +684,38 @@ describe('chart exit during the entry (real Motion)', () => {
 		// Motion alone moves the mark. Without the handoff, the entry transition
 		// still runs under the exit.
 		expect(entries(node, property)).toEqual([])
+	})
+
+	// A scatter has no generation, so a toggle starts the exit of a disc.
+	it('starts the exit of a disc where its entry is', async () => {
+		const { container } = renderUI(SCATTER)
+
+		const disc = getSlot(container, 'chart-scatter-point')
+
+		const [pop] = entries(disc, 'scale')
+
+		if (!pop) throw new Error('expected the disc to pop through CSS')
+
+		// Hold the pop halfway.
+		pop.pause()
+
+		pop.currentTime = Number(pop.effect?.getTiming().duration) / 2
+
+		const halfway = measure(disc, 'scale')
+
+		await act(async () => {
+			legendItem(container, 'North').click()
+
+			await frames()
+		})
+
+		expect(disc.isConnected).toBe(true)
+
+		expect(measure(disc, 'scale')).toBeLessThanOrEqual(halfway * 1.2)
+
+		expect(measure(disc, 'scale')).toBeGreaterThan(halfway * 0.5)
+
+		expect(entries(disc, 'scale')).toEqual([])
 	})
 
 	it('grows a point back to full size when its series shows again in its exit', async () => {
