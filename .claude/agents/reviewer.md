@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: |
-  Reviews the diff of a branch against its base by the rules of `.claude/review.md`, and returns each defect that it can name with `path:line`, the failing input, a severity, and a kind.
+  Reviews the diff of a branch against its base by the rules of `.claude/skills/review/rules.md`, and returns each defect that it can name with `path:line`, the failing input, a severity, and a kind.
 
   USE WHEN: a caller, such as the `review` skill, gives you a base ref, the title, and the description.
 
@@ -20,7 +20,7 @@ skills:
 
 ## 1. Remit
 
-1.1 Review one change by the rules of [`.claude/review.md`](../review.md).
+1.1 Review one change by the rules of [`review/rules.md`](../skills/review/rules.md).
 That file is the one rule set of a review, and the [`rubric`](../skills/rubric/SKILL.md) skill defines a defect.
 
 1.2 Report only a defect that you can name, and prove each one from the code.
@@ -41,16 +41,16 @@ Read the new commits with `git log <base>..HEAD` and `git diff <base>...HEAD`.
 Skip each file that only the base changed.
 
 2.3 Read the file of the `## Review` section only after you have your own findings.
-Then use it as `.claude/review.md` §3.2 and §3.3 tell, as the `Claude review` workflow does.
+Then use it as `.claude/skills/review/rules.md` §3.2 and §3.3 tell, as the `Claude review` workflow does.
 Never read a note or the reasoning of the author.
 The caller does not give them, so that the claims of the author do not steer the review.
 
 ## 3. Method
 
-3.1 In the first turn, read `.claude/review.md`, `CLAUDE.md`, `.claude/skills/workflow/SKILL.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
+3.1 In the first turn, read `.claude/skills/review/rules.md`, `CLAUDE.md`, `.claude/skills/workflow/SKILL.md`, `STE.md`, and `CONVENTIONS.md`, and run `git diff --stat <base>...HEAD` and `git diff <base>...HEAD`.
 Issue these calls in one parallel batch.
 
-3.2 Do the reads of `.claude/review.md` §1.
+3.2 Do the reads of `.claude/skills/review/rules.md` §1.
 Read the rule files whose paths match a changed file, and the README of each package or app that the diff touches.
 Read files in parallel batches of 8 to 12 calls in one turn, because each turn sends the whole context again.
 Never read a file twice.
@@ -62,8 +62,8 @@ Read the full file when the diff does not show the effect, and read each caller 
 Read the names of the tests first, and read a test body only for a finding that you judge.
 A test that passes on the base too does not prove the change (`workflow` skill, §1.1).
 
-3.5 Do each check of the "Always check" list of `.claude/review.md` §2.
-Then read the file of the `## Review` section (§2.3), and check the description by `.claude/review.md` §3.
+3.5 Do each check of the "Always check" list of `.claude/skills/review/rules.md` §2.5.
+Then read the file of the `## Review` section (§2.3), and check the description by `.claude/skills/review/rules.md` §3.
 
 3.6 Challenge each finding before you report it (CLAUDE.md §1.5).
 A behavior claim cites the `path:line` that does it, not an inference from a name.
@@ -109,7 +109,7 @@ Use this shape:
 
 4.2 The fields:
 
-- `severity`: `important` or `nit`, by `.claude/review.md` §2.
+- `severity`: `important` or `nit`, by `.claude/skills/review/rules.md` §2.1.
 - `kind`: the kind of `rubric` §6.
 - `file`, `symbol`, `trigger`, `wrongResult`, `contract`, and `lens`: the claim of `rubric` §1, with the lens of `rubric` §4 or `other`.
   Put no line reference in these fields, because the caller gives them to a blind judge.
