@@ -12,6 +12,7 @@ import {
 	type SparklineGeometryOptions,
 	sparklineGeometry,
 } from './sparkline-geometry'
+import type { SparklineMarksProps } from './types'
 
 /**
  * The range of `strokeWidth`. The `@minimum` and `@maximum` tags of the prop
@@ -132,19 +133,6 @@ function projectSparkline(data: number[], options: SparklineGeometryOptions): Sp
 	const boxes = getOrCompute(projections, data, () => new Map<string, SparklineGeometry>())
 
 	return getOrCompute(boxes, box, () => sparklineGeometry(data, options))
-}
-
-/** Shared shape for the static and animated mark renderers. @internal */
-export type SparklineMarksProps = {
-	shape: 'line' | 'bar'
-	geometry: SparklineGeometry
-	strokeWidth: number
-	fill: boolean
-	endPoint: boolean
-	barRadius: number
-	pointRadius: number
-	strokeClass: string
-	fillClass: string
 }
 
 /**

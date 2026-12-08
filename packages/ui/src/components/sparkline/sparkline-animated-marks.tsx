@@ -5,8 +5,8 @@ import { useStrokeDraw } from '../../hooks/use-stroke-draw'
 import { MotionRoot } from '../../primitives/motion'
 import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/sparkline'
-import type { SparklineMarksProps } from './sparkline'
 import { AREA_FILL_OPACITY } from './sparkline-constants'
+import type { SparklineMarksProps } from './types'
 
 /**
  * The Framer Motion marks: the same shapes as the static marks, revealed on
