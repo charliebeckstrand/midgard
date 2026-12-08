@@ -92,6 +92,7 @@ const STATIC_COMPONENT_FILES = [
 	'sidebar/sidebar-divider.tsx',
 	'sidebar/sidebar-label.tsx',
 	'sidebar/sidebar-section.tsx',
+	'sparkline/sparkline.tsx',
 	'stat/stat-delta.tsx',
 	'stat/stat-description.tsx',
 	'stat/stat-label.tsx',

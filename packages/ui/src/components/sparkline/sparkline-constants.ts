@@ -17,3 +17,6 @@ export const SPARKLINE_METRICS = {
 	barRadius: 1,
 	pointRadius: 2,
 } as const
+
+/** The opacity of the area fill, so the wash sits under the line and does not muddy it. @internal */
+export const AREA_FILL_OPACITY = 0.16
