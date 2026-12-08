@@ -32,14 +32,15 @@ type SignatureDrawingOptions = {
  * @returns The press of the `<canvas>` ({@link useTouchAxis}).
  * @remarks
  * The press of the pad is {@link useTouchAxis} along both axes, so a press
- * draws at once, and only a primary press draws: a secondary button, a macOS
- * Ctrl-click, and a second finger or a resting palm draw nothing, and do not
- * end the stroke. The capture of the pointer continues a stroke past the
- * canvas edge.
+ * draws at once. Only a primary press draws. A secondary button, a macOS
+ * Ctrl-click, a second finger, and a resting palm draw nothing, and do not end
+ * the stroke. The capture of the pointer continues a stroke past the canvas
+ * edge.
  *
  * Each end of a stroke commits it: a release, and also a cancel, such as
- * Escape or a pad that turns disabled, because the ink is already on the
- * canvas. The commit gives the snapshot to `setCurrent`, which the state hook
+ * Escape or a context menu. The ink of a canceled stroke is already on the
+ * canvas. A pad that turns disabled or leaves the page also ends its stroke.
+ * The commit gives the snapshot to `setCurrent`, which the state hook
  * records as shown, so its value-sync effect skips a repaint of a value it
  * just drew. The end of a press that drew no stroke commits nothing.
  */
@@ -62,9 +63,9 @@ export function useSignaturePadDrawing({
 		const at = getCanvasPoint(canvasRef.current, point)
 
 		// Acquire the context before the stroke starts: on a context-less pad the
-		// press must be a clean no-op, or the commit would toDataURL an unpainted
-		// canvas and emit a value while `empty` stays true (placeholder over a
-		// "signed" pad, clear button hidden).
+		// press must draw nothing and start no stroke, or the commit would
+		// toDataURL an unpainted canvas and emit a value while `empty` stays true
+		// (placeholder over a "signed" pad, clear button hidden).
 		const context = canvasRef.current?.getContext('2d')
 
 		if (!at || !context) return false
