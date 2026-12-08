@@ -225,6 +225,38 @@ describe('MapZoomOverview', () => {
 		fireEvent.pointerUp(node, { pointerId: 1 })
 	})
 
+	it('ends the press on Escape, and keeps the view where it aimed', () => {
+		const { inset, zoomIn, transform, measure, box, plot } = renderOverview()
+
+		zoomIn()
+
+		measure()
+
+		const node = inset() as HTMLElement
+
+		fireEvent.pointerDown(node, {
+			pointerId: 1,
+			button: 0,
+			isPrimary: true,
+			clientX: box.left + box.width / 4,
+			clientY: box.top + box.height / 4,
+		})
+
+		const aimed = transform()
+
+		fireEvent.keyDown(plot, { key: 'Escape' })
+
+		expect(transform()).toBe(aimed)
+
+		fireEvent.pointerMove(node, {
+			pointerId: 1,
+			clientX: box.left + box.width / 2,
+			clientY: box.top + box.height / 2,
+		})
+
+		expect(transform()).toBe(aimed)
+	})
+
 	it('keeps the press from the pan surface under it', () => {
 		const { inset, zoomIn, transform, measure, box } = renderOverview()
 

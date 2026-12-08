@@ -1,13 +1,12 @@
 'use client'
 
 import type { PointerEvent } from 'react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
-import { useDragCursorHold } from '../../hooks/use-drag-cursor'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { k } from '../../recipes/kata/map'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
 import { useMapZoomView } from './context'
 import { MAP_ZOOM_FIT } from './engine/map-constants'
 import type { MapClientBox } from './engine/map-projection/frame'
@@ -78,10 +77,6 @@ function MapZoomOverviewInset({
 }: Pick<MapZoomOverviewProps, 'shape'> & { side: 'left' | 'right'; zoom: MapZoom }) {
 	const view = { width: viewWidth, height: viewHeight }
 
-	// The one pointer that holds the thumbnail. Only it aims the view and ends
-	// the press, so a second finger or a resting palm on the inset does neither.
-	const [press] = useState(createPressOwner)
-
 	// The box of the thumbnail while a press holds it. It is read once when the
 	// press lands: the press moves the view and not the inset, so the box holds
 	// for the whole drag, and a move does not force a layout after the transform
@@ -91,10 +86,6 @@ function MapZoomOverviewInset({
 	const box = useRef<MapClientBox | null>(null)
 
 	const svg = useRef<SVGSVGElement>(null)
-
-	// A press drags the view, so it holds the closed hand on the page, as a pan
-	// on the plot does.
-	const cursorHold = useDragCursorHold()
 
 	const { transform, cover } = zoom
 
@@ -112,53 +103,43 @@ function MapZoomOverviewInset({
 		height: Math.min(end.y, view.height) - Math.max(start.y, 0),
 	}
 
-	function aim(event: PointerEvent<HTMLElement>) {
-		if (!press.owns(event) || box.current === null) return
+	function aim(point: AxisPoint) {
+		if (box.current === null) return
 
-		const at = clientToFrame(
-			{ x: event.clientX, y: event.clientY },
-			box.current,
-			view.width,
-			view.height,
-		)
+		const at = clientToFrame(point, box.current, view.width, view.height)
 
 		if (at) zoom.cursor.center(at)
 	}
 
+	// The one press rule: only the pointer that holds the thumbnail aims the
+	// view and ends the press, so a second finger or a resting palm on the inset
+	// does neither. A press drags the view, so it holds the closed hand on the
+	// page, as a pan on the plot does. A canceled press keeps the view where it
+	// aimed last.
+	const press = useTouchAxis({
+		disabled: false,
+		cursor: 'grabbing',
+		onStart: (point) => {
+			box.current = svg.current?.getBoundingClientRect() ?? null
+
+			aim(point)
+
+			return true
+		},
+		onMove: aim,
+		onEnd: () => {
+			box.current = null
+		},
+	})
+
 	// Each handler stops the event at the inset. The plot under it is the pan
 	// surface and the touch tap, and neither must see a press that aims the view.
-	function onPointerDown(event: PointerEvent<HTMLElement>) {
-		event.stopPropagation()
+	function stopped(handler: (event: PointerEvent<HTMLElement>) => void) {
+		return (event: PointerEvent<HTMLElement>) => {
+			event.stopPropagation()
 
-		if (!press.claim(event)) return
-
-		holdTextSelection(event)
-
-		event.currentTarget.setPointerCapture(event.pointerId)
-
-		box.current = svg.current?.getBoundingClientRect() ?? null
-
-		cursorHold.start()
-
-		aim(event)
-	}
-
-	function onPointerMove(event: PointerEvent<HTMLElement>) {
-		event.stopPropagation()
-
-		aim(event)
-	}
-
-	function onPointerEnd(event: PointerEvent<HTMLElement>) {
-		event.stopPropagation()
-
-		if (!press.owns(event)) return
-
-		press.release()
-
-		box.current = null
-
-		cursorHold.end()
+			handler(event)
+		}
 	}
 
 	return (
@@ -167,11 +148,11 @@ function MapZoomOverviewInset({
 			data-slot="map-zoom-overview"
 			aria-hidden="true"
 			className={cn(k.overview.base, k.overview[side])}
-			onPointerDown={onPointerDown}
-			onPointerMove={onPointerMove}
-			onPointerUp={onPointerEnd}
-			onPointerCancel={onPointerEnd}
-			onLostPointerCapture={onPointerEnd}
+			onPointerDown={stopped(press.onPointerDown)}
+			onPointerMove={stopped(press.onPointerMove)}
+			onPointerUp={stopped(press.onPointerUp)}
+			onPointerCancel={stopped(press.onPointerCancel)}
+			onLostPointerCapture={stopped(press.onLostPointerCapture)}
 			onClick={(event) => event.stopPropagation()}
 		>
 			<svg

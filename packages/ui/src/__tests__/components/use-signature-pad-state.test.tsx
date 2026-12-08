@@ -283,7 +283,7 @@ describe('useSignaturePadState', () => {
 		target.setPointerCapture = vi.fn()
 
 		act(() => {
-			captured.state?.handlePointerDown(
+			captured.state?.press.onPointerDown(
 				makePointerEvent({
 					clientX: 10,
 					clientY: 10,
@@ -298,7 +298,7 @@ describe('useSignaturePadState', () => {
 		expect(captured.state?.empty).toBe(false)
 
 		act(() => {
-			captured.state?.commit()
+			captured.state?.press.onPointerUp(makePointerEvent({ pointerId: 1, pointerType: 'mouse' }))
 		})
 
 		expect(onValueChange).toHaveBeenCalledWith('data:,refused')
@@ -338,7 +338,7 @@ describe('useSignaturePadState', () => {
 		target.setPointerCapture = vi.fn()
 
 		act(() => {
-			ownerState.current?.handlePointerDown(
+			ownerState.current?.press.onPointerDown(
 				makePointerEvent({
 					clientX: 10,
 					clientY: 10,
@@ -353,7 +353,9 @@ describe('useSignaturePadState', () => {
 		const clearCallsBefore = vi.mocked(ownerContext.clearRect).mock.calls.length
 
 		act(() => {
-			ownerState.current?.commit()
+			ownerState.current?.press.onPointerUp(
+				makePointerEvent({ pointerId: 1, pointerType: 'mouse' }),
+			)
 		})
 
 		expect(ownerState.current?.empty).toBe(false)

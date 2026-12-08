@@ -38,23 +38,26 @@ function setup({
 
 	const onDrawStart = vi.fn()
 
-	const { result } = renderHook(() => {
-		const canvasRef = useRef<HTMLCanvasElement | null>(canvas)
+	const { result, rerender } = renderHook(
+		(props: { readOnly: boolean }) => {
+			const canvasRef = useRef<HTMLCanvasElement | null>(canvas)
 
-		return useSignaturePadDrawing({
-			canvasRef,
-			disabled,
-			readOnly,
-			strokeColor: '#000',
-			strokeWidth: 2,
-			empty,
-			setEmpty,
-			setCurrent,
-			onDrawStart,
-		})
-	})
+			return useSignaturePadDrawing({
+				canvasRef,
+				disabled,
+				readOnly: props.readOnly,
+				strokeColor: '#000',
+				strokeWidth: 2,
+				empty,
+				setEmpty,
+				setCurrent,
+				onDrawStart,
+			})
+		},
+		{ initialProps: { readOnly } },
+	)
 
-	return { result, context, canvas, setEmpty, setCurrent, onDrawStart }
+	return { result, rerender, context, canvas, setEmpty, setCurrent, onDrawStart }
 }
 
 function pointerEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerEvent {
@@ -74,7 +77,7 @@ function pointerEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerE
 }
 
 describe('useSignaturePadDrawing', () => {
-	// Each guard in `handlePointerDown` returns before the stroke starts, so
+	// Each guard in `onPointerDown` returns before the stroke starts, so
 	// none of them owes a report. A pad that draws nothing says nothing.
 	it.each<[string, Setup, Partial<ReactPointerEvent>]>([
 		['when disabled', { disabled: true }, {}],
@@ -88,7 +91,7 @@ describe('useSignaturePadDrawing', () => {
 		const { result, context, onDrawStart } = setup(options)
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent(overrides))
+			result.current.onPointerDown(pointerEvent(overrides))
 		})
 
 		expect(context.beginPath).not.toHaveBeenCalled()
@@ -100,7 +103,7 @@ describe('useSignaturePadDrawing', () => {
 		const { result, context } = setup()
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 5, clientY: 5 }))
+			result.current.onPointerDown(pointerEvent({ clientX: 5, clientY: 5 }))
 		})
 
 		expect(context.beginPath).toHaveBeenCalled()
@@ -117,7 +120,7 @@ describe('useSignaturePadDrawing', () => {
 		const { result, setEmpty } = setup({ empty: true })
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent())
+			result.current.onPointerDown(pointerEvent())
 		})
 
 		expect(setEmpty).toHaveBeenCalledWith(false)
@@ -127,7 +130,7 @@ describe('useSignaturePadDrawing', () => {
 		const { result, setEmpty } = setup({ empty: false })
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent())
+			result.current.onPointerDown(pointerEvent())
 		})
 
 		expect(setEmpty).not.toHaveBeenCalled()
@@ -139,7 +142,7 @@ describe('useSignaturePadDrawing', () => {
 		const event = pointerEvent()
 
 		act(() => {
-			result.current.handlePointerDown(event)
+			result.current.onPointerDown(event)
 		})
 
 		expect(event.currentTarget.setPointerCapture).toHaveBeenCalledWith(1)
@@ -149,7 +152,7 @@ describe('useSignaturePadDrawing', () => {
 		const { result, context } = setup()
 
 		act(() => {
-			result.current.handlePointerMove(pointerEvent())
+			result.current.onPointerMove(pointerEvent())
 		})
 
 		expect(context.lineTo).not.toHaveBeenCalled()
@@ -159,11 +162,11 @@ describe('useSignaturePadDrawing', () => {
 		const { result, context, setEmpty } = setup({ empty: true })
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+			result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
 		})
 
 		act(() => {
-			result.current.handlePointerMove(pointerEvent({ clientX: 20, clientY: 30 }))
+			result.current.onPointerMove(pointerEvent({ clientX: 20, clientY: 30 }))
 		})
 
 		expect(context.lineTo).toHaveBeenCalledWith(20, 30)
@@ -177,80 +180,86 @@ describe('useSignaturePadDrawing', () => {
 		const { result, setEmpty } = setup({ empty: false })
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+			result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
 		})
 
 		act(() => {
-			result.current.handlePointerMove(pointerEvent({ clientX: 10, clientY: 10 }))
+			result.current.onPointerMove(pointerEvent({ clientX: 10, clientY: 10 }))
 		})
 
 		expect(setEmpty).not.toHaveBeenCalled()
 	})
 
-	it('commits the canvas snapshot via setCurrent on commit()', () => {
+	it('commits the canvas snapshot via setCurrent at the release', () => {
 		const { result, setCurrent } = setup()
 
 		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+			result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
 		})
 
 		act(() => {
-			result.current.commit()
+			result.current.onPointerUp(pointerEvent())
 		})
 
-		expect(setCurrent).toHaveBeenCalledWith('data:,strokes')
+		expect(setCurrent).toHaveBeenCalledExactlyOnceWith('data:,strokes')
 	})
 
-	it('is a no-op when commit() is called without an active stroke', () => {
+	it('commits nothing at a release with no stroke', () => {
 		const { result, setCurrent } = setup()
 
 		act(() => {
-			result.current.commit()
+			result.current.onPointerUp(pointerEvent())
 		})
 
 		expect(setCurrent).not.toHaveBeenCalled()
 	})
 
-	it('reports whether commit() committed a stroke', () => {
-		const { result } = setup()
-
-		let committed: boolean | undefined
+	it('commits nothing for a press that the pad refuses', () => {
+		const { result, setCurrent } = setup({ contextNull: true })
 
 		act(() => {
-			committed = result.current.commit()
-		})
-
-		expect(committed).toBe(false)
-
-		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+			result.current.onPointerDown(pointerEvent())
 		})
 
 		act(() => {
-			committed = result.current.commit()
-		})
-
-		expect(committed).toBe(true)
-	})
-
-	it('ignores a second commit with no further drawing', () => {
-		const { result, setCurrent } = setup()
-
-		act(() => {
-			result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
-		})
-
-		act(() => {
-			result.current.commit()
-		})
-
-		setCurrent.mockClear()
-
-		act(() => {
-			result.current.commit()
+			result.current.onPointerUp(pointerEvent())
 		})
 
 		expect(setCurrent).not.toHaveBeenCalled()
+	})
+
+	// The ink of a canceled stroke is already on the canvas, so the cancel
+	// commits it, and the value holds what the pad shows.
+	it('commits the stroke when Escape cancels it', () => {
+		const { result, setCurrent } = setup()
+
+		act(() => {
+			result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+		})
+
+		act(() => {
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+		})
+
+		expect(setCurrent).toHaveBeenCalledExactlyOnceWith('data:,strokes')
+
+		act(() => {
+			result.current.onPointerMove(pointerEvent({ clientX: 20, clientY: 30 }))
+		})
+
+		expect(setCurrent).toHaveBeenCalledOnce()
+	})
+
+	it('commits the stroke when the pad turns read-only during it', () => {
+		const { result, rerender, setCurrent } = setup()
+
+		act(() => {
+			result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+		})
+
+		rerender({ readOnly: true })
+
+		expect(setCurrent).toHaveBeenCalledExactlyOnceWith('data:,strokes')
 	})
 
 	// A second finger or a resting palm moves over the pad while the first
@@ -262,17 +271,17 @@ describe('useSignaturePadDrawing', () => {
 			const { result, context } = setup()
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+				result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
 			})
 
 			act(() => {
-				result.current.handlePointerMove(pointerEvent({ ...second, clientX: 80, clientY: 80 }))
+				result.current.onPointerMove(pointerEvent({ ...second, clientX: 80, clientY: 80 }))
 			})
 
 			expect(context.lineTo).not.toHaveBeenCalled()
 
 			act(() => {
-				result.current.handlePointerMove(pointerEvent({ clientX: 20, clientY: 30 }))
+				result.current.onPointerMove(pointerEvent({ clientX: 20, clientY: 30 }))
 			})
 
 			expect(context.moveTo).toHaveBeenLastCalledWith(0, 0)
@@ -281,18 +290,16 @@ describe('useSignaturePadDrawing', () => {
 		})
 
 		it('keeps the stroke when a primary pointer of another type presses', () => {
-			const { result, context, onDrawStart } = setup()
+			const { result, context, setCurrent, onDrawStart } = setup()
 
 			const palm = { pointerId: 3, pointerType: 'touch', isPrimary: true } as const
 
 			act(() => {
-				result.current.handlePointerDown(
-					pointerEvent({ pointerType: 'pen', clientX: 0, clientY: 0 }),
-				)
+				result.current.onPointerDown(pointerEvent({ pointerType: 'pen', clientX: 0, clientY: 0 }))
 			})
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent({ ...palm, clientX: 80, clientY: 80 }))
+				result.current.onPointerDown(pointerEvent({ ...palm, clientX: 80, clientY: 80 }))
 			})
 
 			expect(context.arc).toHaveBeenCalledTimes(1)
@@ -300,52 +307,42 @@ describe('useSignaturePadDrawing', () => {
 			expect(onDrawStart).toHaveBeenCalledTimes(1)
 
 			act(() => {
-				result.current.handlePointerMove(
-					pointerEvent({ pointerType: 'pen', clientX: 20, clientY: 30 }),
-				)
+				result.current.onPointerMove(pointerEvent({ pointerType: 'pen', clientX: 20, clientY: 30 }))
 			})
 
 			expect(context.moveTo).toHaveBeenLastCalledWith(0, 0)
 
 			expect(context.lineTo).toHaveBeenCalledWith(20, 30)
 
-			let committed: boolean | undefined
-
 			act(() => {
-				committed = result.current.commit(pointerEvent(palm))
+				result.current.onPointerUp(pointerEvent(palm))
 			})
 
-			expect(committed).toBe(false)
+			expect(setCurrent).not.toHaveBeenCalled()
 
 			act(() => {
-				committed = result.current.commit(pointerEvent({ pointerType: 'pen' }))
+				result.current.onPointerUp(pointerEvent({ pointerType: 'pen' }))
 			})
 
-			expect(committed).toBe(true)
+			expect(setCurrent).toHaveBeenCalledOnce()
 		})
 
 		it('does not end the stroke when the second pointer lifts', () => {
 			const { result, setCurrent } = setup()
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
+				result.current.onPointerDown(pointerEvent({ clientX: 0, clientY: 0 }))
 			})
-
-			let committed: boolean | undefined
 
 			act(() => {
-				committed = result.current.commit(pointerEvent(second))
+				result.current.onPointerUp(pointerEvent(second))
 			})
-
-			expect(committed).toBe(false)
 
 			expect(setCurrent).not.toHaveBeenCalled()
 
 			act(() => {
-				committed = result.current.commit(pointerEvent())
+				result.current.onPointerUp(pointerEvent())
 			})
-
-			expect(committed).toBe(true)
 
 			expect(setCurrent).toHaveBeenCalledWith('data:,strokes')
 		})
@@ -356,7 +353,7 @@ describe('useSignaturePadDrawing', () => {
 			const { result, onDrawStart } = setup()
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent())
+				result.current.onPointerDown(pointerEvent())
 			})
 
 			expect(onDrawStart).toHaveBeenCalledOnce()
@@ -366,25 +363,25 @@ describe('useSignaturePadDrawing', () => {
 			const { result, onDrawStart } = setup()
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent())
+				result.current.onPointerDown(pointerEvent())
 			})
 
 			act(() => {
-				result.current.handlePointerMove(pointerEvent({ clientX: 20 }))
+				result.current.onPointerMove(pointerEvent({ clientX: 20 }))
 			})
 
 			act(() => {
-				result.current.handlePointerMove(pointerEvent({ clientX: 30 }))
+				result.current.onPointerMove(pointerEvent({ clientX: 30 }))
 			})
 
 			expect(onDrawStart).toHaveBeenCalledOnce()
 
 			act(() => {
-				result.current.commit()
+				result.current.onPointerUp(pointerEvent())
 			})
 
 			act(() => {
-				result.current.handlePointerDown(pointerEvent())
+				result.current.onPointerDown(pointerEvent())
 			})
 
 			expect(onDrawStart).toHaveBeenCalledTimes(2)

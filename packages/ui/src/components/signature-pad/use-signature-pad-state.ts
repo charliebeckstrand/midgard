@@ -1,6 +1,6 @@
 'use client'
 
-import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+import type { Ref } from 'react'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useControlProps } from '../control/use-control-props'
@@ -51,11 +51,10 @@ export type SignaturePadStateOptions = {
  * `ref`.
  * @returns The `containerRef`/`canvasRef`, the `empty` flag, the resolved
  * Control cascade (`disabled`, `readOnly`, `describedBy`, `validation`), and the
- * `handlePointerDown`/`handlePointerMove`/`commit`/`clear` handlers.
+ * `press` of the canvas, and the `clear` handler.
  * @remarks
- * `commit` (stroke end) and `clear` both mark the bound field touched: the
- * pad's analogue of blur. `commit` marks it only when a stroke ends, not on a
- * pointer release or leave with no stroke. A controlled `current` change that
+ * A stroke end and `clear` both mark the bound field touched: the pad's
+ * analogue of blur. A press that draws no stroke does not mark it. A controlled `current` change that
  * differs from the shown value repaints from the snapshot via an effect.
  * External resets therefore stay in sync without re-emitting. A stroke that a
  * controlled owner does not take is wiped, so the pad shows the owner's value.
@@ -175,11 +174,19 @@ export function useSignaturePadState({
 		[setCurrent],
 	)
 
-	const {
-		handlePointerDown,
-		handlePointerMove,
-		commit: commitStroke,
-	} = useSignaturePadDrawing({
+	// A stroke end is the field's "blur": the user has acted on the pad, so mark
+	// the bound Form field touched (no-op outside a Form). A press that draws no
+	// stroke is not a stroke end.
+	const commitStroke = useCallback(
+		(next: string) => {
+			emit(next)
+
+			setTouched()
+		},
+		[emit, setTouched],
+	)
+
+	const press = useSignaturePadDrawing({
 		canvasRef,
 		disabled: control.disabled,
 		readOnly: control.readOnly,
@@ -187,20 +194,10 @@ export function useSignaturePadState({
 		strokeWidth,
 		empty,
 		setEmpty,
-		setCurrent: emit,
+		setCurrent: commitStroke,
 		onDrawStart,
 		onInk: forgetDrawing,
 	})
-
-	// A stroke ending or a clear is the field's "blur": the user has acted on
-	// the pad, so mark the bound Form field touched (no-op outside a Form). A
-	// pointer release or leave with no stroke is not a stroke end.
-	const commit = useCallback(
-		(event?: ReactPointerEvent) => {
-			if (commitStroke(event)) setTouched()
-		},
-		[commitStroke, setTouched],
-	)
 
 	const clear = useCallback(() => {
 		cancelPendingDraw()
@@ -241,9 +238,7 @@ export function useSignaturePadState({
 		readOnly: control.readOnly === true,
 		describedBy: control['aria-describedby'],
 		validation: control.validation,
-		handlePointerDown,
-		handlePointerMove,
-		commit,
+		press,
 		clear,
 	}
 }

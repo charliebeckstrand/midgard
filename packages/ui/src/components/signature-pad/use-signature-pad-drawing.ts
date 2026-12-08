@@ -1,10 +1,9 @@
 'use client'
 
-import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from 'react'
-import { useRef, useState } from 'react'
-import { useDragCursorHold } from '../../hooks/use-drag-cursor'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner } from '../../utilities/primary-press'
+import type { Dispatch, RefObject, SetStateAction } from 'react'
+import { useRef } from 'react'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
+import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { getCanvasPoint, resolveStrokeColor } from './signature-pad-utilities'
 
 type SignatureDrawingOptions = {
@@ -15,8 +14,8 @@ type SignatureDrawingOptions = {
 	strokeWidth: number
 	empty: boolean
 	setEmpty: Dispatch<SetStateAction<boolean>>
-	/** Emits a committed snapshot. The state hook records it as shown first. */
-	setCurrent: (value: string | null) => void
+	/** Emits the snapshot of a stroke that ends. The state hook records it as shown first. */
+	setCurrent: (value: string) => void
 	onDrawStart?: () => void
 	/** Runs after each mark that a stroke paints. */
 	onInk?: () => void
@@ -30,19 +29,19 @@ type SignatureDrawingOptions = {
  * @param options - The `canvasRef`, stroke styling, the `disabled`/`readOnly`
  * flags, the `empty`/`setEmpty`/`setCurrent` state hooks, the
  * `onDrawStart` report, and the `onInk` report of each mark.
- * @returns The `handlePointerDown`, `handlePointerMove`, and `commit` handlers
- * to wire onto the `<canvas>`.
+ * @returns The press of the `<canvas>` ({@link useTouchAxis}).
  * @remarks
- * `handlePointerDown` starts a stroke only on a primary press (`isPrimaryPress`), so a
- * secondary button, a macOS Ctrl-click, and a second finger draw nothing. It captures the pointer
- * so a stroke continues past the canvas edge. `commit` gives the snapshot to
- * `setCurrent`, which the state hook records as shown, so its value-sync effect
- * skips a repaint of a value it just drew. `commit` returns `true` only
- * when it committed a stroke, and `false` when no stroke was in progress.
+ * The press of the pad is {@link useTouchAxis} along both axes, so a press
+ * draws at once, and only a primary press draws: a secondary button, a macOS
+ * Ctrl-click, and a second finger or a resting palm draw nothing, and do not
+ * end the stroke. The capture of the pointer continues a stroke past the
+ * canvas edge.
  *
- * Only the pointer that started the stroke extends it, and only its release
- * ends it. A second finger or a resting palm draws no line and does not end
- * the stroke. `commit` with no event ends the stroke of any pointer.
+ * Each end of a stroke commits it: a release, and also a cancel, such as
+ * Escape or a pad that turns disabled, because the ink is already on the
+ * canvas. The commit gives the snapshot to `setCurrent`, which the state hook
+ * records as shown, so its value-sync effect skips a repaint of a value it
+ * just drew. The end of a press that drew no stroke commits nothing.
  */
 export function useSignaturePadDrawing({
 	canvasRef,
@@ -56,41 +55,23 @@ export function useSignaturePadDrawing({
 	onDrawStart,
 	onInk,
 }: SignatureDrawingOptions) {
-	// The pointer that draws the stroke. A second finger or a resting palm fires
-	// its own events on the canvas, and only this pointer extends or ends the stroke.
-	const [press] = useState(createPressOwner)
-
-	// The pen keeps the crosshair on the page while a stroke runs off the pad.
-	const cursorHold = useDragCursorHold('crosshair')
-
+	// The last point of the stroke that runs, or `null` when no stroke runs.
 	const lastPointRef = useRef<{ x: number; y: number } | null>(null)
 
-	const handlePointerDown = (event: ReactPointerEvent) => {
-		if (disabled || readOnly) return
+	const startStroke = (at: AxisPoint) => {
+		const point = getCanvasPoint(canvasRef.current, at)
 
-		const point = getCanvasPoint(canvasRef.current, event)
-
-		if (!point) return
-
-		// Acquire the context before capturing the pointer or marking a stroke
-		// active: on a context-less pad the pointerdown must be a clean no-op, or
-		// `commit` would later toDataURL an unpainted canvas and emit a value while
-		// `empty` stays true (placeholder over a "signed" pad, clear button hidden).
+		// Acquire the context before the stroke starts: on a context-less pad the
+		// press must be a clean no-op, or the commit would toDataURL an unpainted
+		// canvas and emit a value while `empty` stays true (placeholder over a
+		// "signed" pad, clear button hidden).
 		const context = canvasRef.current?.getContext('2d')
 
-		if (!context || !press.claim(event)) return
+		if (!point || !context) return false
 
-		holdTextSelection(event)
-
-		event.preventDefault()
-
-		event.currentTarget.setPointerCapture?.(event.pointerId)
-
-		cursorHold.start()
-
-		// The stroke is now established: every guard above passed, and `commit`
-		// owes a value. The report rides this line, so a pad that draws nothing
-		// stays silent.
+		// The stroke is now established: every guard above passed, and the end of
+		// the press owes a value. The report rides this line, so a pad that draws
+		// nothing stays silent.
 		onDrawStart?.()
 
 		lastPointRef.current = point
@@ -112,20 +93,18 @@ export function useSignaturePadDrawing({
 		// here (not only in the move handler) keeps the placeholder hidden and
 		// the dot preserved on resize.
 		if (empty) setEmpty(false)
+
+		return true
 	}
 
-	const handlePointerMove = (event: ReactPointerEvent) => {
-		if (!press.owns(event)) return
-
-		const point = getCanvasPoint(canvasRef.current, event)
-
-		if (!point) return
+	const extendStroke = (at: AxisPoint) => {
+		const point = getCanvasPoint(canvasRef.current, at)
 
 		const context = canvasRef.current?.getContext('2d')
 
 		const last = lastPointRef.current
 
-		if (!context || !last) return
+		if (!point || !context || !last) return
 
 		context.beginPath()
 
@@ -141,30 +120,21 @@ export function useSignaturePadDrawing({
 		if (empty) setEmpty(false)
 	}
 
-	const commit = (event?: ReactPointerEvent): boolean => {
-		if (!press.held()) {
-			cursorHold.end()
-
-			return false
-		}
-
-		// The release of another pointer does not end the stroke.
-		if (event && !press.owns(event)) return false
-
-		cursorHold.end()
-
-		press.release()
+	const commit = () => {
+		if (lastPointRef.current === null) return
 
 		lastPointRef.current = null
 
 		const canvas = canvasRef.current
 
-		if (!canvas) return false
-
-		setCurrent(canvas.toDataURL())
-
-		return true
+		if (canvas) setCurrent(canvas.toDataURL())
 	}
 
-	return { handlePointerDown, handlePointerMove, commit }
+	return useTouchAxis({
+		disabled: disabled === true || readOnly === true,
+		cursor: 'crosshair',
+		onStart: startStroke,
+		onMove: extendStroke,
+		onEnd: commit,
+	})
 }
