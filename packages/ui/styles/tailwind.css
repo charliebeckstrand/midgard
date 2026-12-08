@@ -358,3 +358,4 @@
 @source inline('{sm,md,lg,xl,2xl}:not-has-[[data-slot=header]]:density-pt-[0,0,0,0,0]');
 @source inline('{sm,md,lg,xl,2xl}:not-has-[[data-slot=header]]:density-pt-[2,4,6,8,10]');
 @source inline('{sm,md,lg,xl,2xl}:{static,sticky}');
+@source inline('{sm,md,lg,xl,2xl}:{z-auto,z-20,bg-transparent,bg-(--surface-fill)}');
