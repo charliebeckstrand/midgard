@@ -1,10 +1,11 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useMemo } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../primitives/motion/motion-elements'
+import { k } from '../../../recipes/kata/chart'
 import { rangeKeys } from '../../../utilities/range-keys'
 import type { ChartPaint } from '../engine/chart-color/paint'
 import { MARKER_RADIUS } from '../engine/chart-constants'
@@ -14,6 +15,7 @@ import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
 import { discProps } from '../engine/chart-prepaint/disc'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../engine/use-chart-entry'
 
 /** Props for {@link ScatterChartMarks}. @internal */
 export type ScatterChartMarksProps = {
@@ -175,8 +177,9 @@ function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesPro
 const DISC_HIDDEN = { scale: 0 }
 
 /**
- * A disc at rest. The full opacity brings back at once a disc whose exit a
- * toggle cuts short.
+ * A disc at rest. The full opacity and scale bring back at once a disc whose
+ * exit a toggle cuts short. The exit can start from the scale of the CSS entry
+ * ({@link handOffExit}).
  *
  * @internal
  */
@@ -195,9 +198,11 @@ const DISC_EXIT = { scale: 0, opacity: 0, transition: POINT_UNPOP }
 
 /**
  * The Framer Motion scatter discs: each pops from its center on mount, on the
- * point-marker beat but with no line draw to wait behind. The discs of a series
- * pop out to their centers when a toggle hides it. Under reduced motion the
- * discs mount at rest and leave at once.
+ * point-marker beat but with no line draw to wait behind. The first discs of a
+ * chart that the client mounts pop through the CSS of their entry window
+ * (`k.entry.disc.pop`). The discs of a series pop out to their centers when a
+ * toggle hides it. Under reduced motion the discs mount at rest and leave at
+ * once.
  *
  * The center and the radius are geometry, so a resize or a data change moves
  * and sizes each disc at once. The radius of a bubble follows the frame
@@ -269,18 +274,29 @@ const AnimatedDisc = memo(function AnimatedDisc({
 	lit,
 	still,
 }: AnimatedDiscProps) {
+	const entry = useChartMarkEntry()
+
+	const disc = useRef<SVGCircleElement>(null)
+
+	const { strokeWidth, fillOpacity, fill, className } = discProps(paint, sized)
+
 	return (
 		// Motion owns the opacity of the disc through the exit, so the recede class
 		// sits on a wrapper, where the inline opacity of the disc composes over it.
 		<g className={seriesGroupClass(!lit)}>
 			<m.circle
+				ref={disc}
 				data-slot="chart-scatter-point"
 				cx={cx}
 				cy={cy}
 				r={r}
-				{...discProps(paint, sized)}
-				initial={still ? false : DISC_HIDDEN}
-				exit={still ? undefined : DISC_EXIT}
+				strokeWidth={strokeWidth}
+				fillOpacity={fillOpacity}
+				fill={fill}
+				className={cn(className, entry === 'css' && k.entry.disc.pop)}
+				initial={mountsAtRest(entry, still) ? false : DISC_HIDDEN}
+				variants={{ exit: () => handOffExit(disc.current, DISC_EXIT) }}
+				exit={still ? undefined : 'exit'}
 				animate={DISC_SHOWN}
 				transition={DISC_POP}
 			/>

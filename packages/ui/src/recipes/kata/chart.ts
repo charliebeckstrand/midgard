@@ -271,8 +271,9 @@ export const k = {
 	 * class acts only in the entry window of its group (`useChartEntryWindow`),
 	 * through `in-data-entry`: the transition, and the `@starting-style` that it
 	 * leaves. Each mark takes a transition and a from state. The timing of each
-	 * part is the timing of its Motion reveal in `chart-motion.ts`, and
-	 * `chart-entry.test.ts` holds the two equal.
+	 * transition is the timing of its Motion reveal, and `chart-entry.test.ts`
+	 * holds the two equal. A heatmap cell has no Motion reveal. It keeps its own
+	 * fill transition, so its key gives only the from state.
 	 * A from state that Motion also writes inline at rest takes `!`, because an
 	 * inline style beats a `@starting-style` rule.
 	 */
@@ -323,11 +324,30 @@ export const k = {
 			'motion-safe:in-data-entry:starting:opacity-0!',
 			'[transform-box:fill-box] origin-center',
 		],
+		disc: {
+			/** The pop of a scatter disc from its center, with no line to wait for: `DISC_POP`. */
+			pop: [
+				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[scale:0]',
+				'[transform-box:fill-box] origin-center',
+			],
+		},
 		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
 		labelFade: [
 			'motion-safe:in-data-entry:[transition:opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
 			'motion-safe:in-data-entry:starting:opacity-0!',
 		],
+		cell: {
+			/**
+			 * The no-data neutral that the color of a heatmap cell washes in from.
+			 * The cell keeps its own fill transition, which also crossfades a later
+			 * data change, so this key holds only the from state.
+			 */
+			wash: [
+				'motion-safe:in-data-entry:starting:fill-zinc-100',
+				'dark:motion-safe:in-data-entry:starting:fill-zinc-800',
+			],
+		},
 		/**
 		 * The rise of a reference rule from the baseline to its value:
 		 * `REFERENCE_RISE`. The rule gives its offset as `--chart-rise`.
