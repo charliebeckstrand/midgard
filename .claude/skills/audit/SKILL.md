@@ -106,7 +106,6 @@ It holds:
 
 - In a `unit` audit, each finding of the unit that the reader declined before.
 
-An earlier report of `/assess` is not prior art: no blind pass judged it.
 When no prior art exists, the digest is the word `none`.
 
 Run `.claude/skills/audit/scripts/digest.sh <record folder>` to list each open record once, with the newest branch that holds it.
@@ -136,7 +135,7 @@ Read .claude/agents/<type>.md and .claude/skills/rubric/SKILL.md, and follow the
 ## 4. Sweep
 
 4.1 Run one `sweeper` call for each scope, with the inputs of [`calls.md`](calls.md) §1.
-Give it no digest, no record, no `/assess` report, and no claim or sheet from another scope.
+Give it no digest, no record, and no claim or sheet from another scope.
 
 4.2 Run at most 20 agents at a time, and queue the rest.
 
@@ -196,4 +195,4 @@ Read [`fix.md`](fix.md), and hand off each step by it.
 
 ---
 
-**See also:** [`sweeper`](../../agents/sweeper.md) · [`verifier`](../../agents/verifier.md) · [`rubric`](../rubric/SKILL.md) · [`assess`](../assess/SKILL.md) · [`CONVENTIONS.md` §10, §12](../../../CONVENTIONS.md).
+**See also:** [`sweeper`](../../agents/sweeper.md) · [`verifier`](../../agents/verifier.md) · [`rubric`](../rubric/SKILL.md) · [`CONVENTIONS.md` §10, §12](../../../CONVENTIONS.md).

@@ -1,7 +1,6 @@
 # Audit part: ui
 
 This part of the [`audit`](SKILL.md) skill gives the lists of `packages/ui`.
-The [`assess`](../assess/SKILL.md) skill uses them too.
 They live here and not in `packages/ui`, because no file of `ui` names a consumer (CONVENTIONS.md §1.3).
 
 ## 1. Unit
