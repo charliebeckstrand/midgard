@@ -172,6 +172,26 @@ describe('SignaturePad', () => {
 		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('data:,stroke')
 	})
 
+	it('commits a stroke that runs when the pad unmounts', () => {
+		const onValueChange = vi.fn()
+
+		const { container, unmount } = renderUI(<SignaturePad onValueChange={onValueChange} />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(
+			makeCanvasContext() as unknown as CanvasRenderingContext2D,
+		)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		unmount()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('data:,stroke')
+	})
+
 	it('names the clear action with the label option', () => {
 		const { container } = renderUI(
 			<SignaturePad value="data:image/png;base64,AAAA" clearable={{ label: 'Clear name' }} />,
