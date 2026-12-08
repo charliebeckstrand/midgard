@@ -15,5 +15,9 @@ import { useHydrated } from '../../hooks/use-hydrated'
 export function SparklineEntry({ children }: { children: ReactNode }) {
 	const { props } = useEntryWindow(useHydrated())
 
-	return <g {...props}>{children}</g>
+	return (
+		<g data-slot="sparkline-marks" {...props}>
+			{children}
+		</g>
+	)
 }
