@@ -331,8 +331,6 @@ describe('useTouchAxis', () => {
 			vi.advanceTimersToNextFrame()
 
 			expect(onMove).toHaveBeenCalledExactlyOnceWith({ x: 14, y: 5 })
-
-			vi.useRealTimers()
 		})
 
 		it('gives the move that waits at the release, and drops it at a cancel', () => {
@@ -357,8 +355,6 @@ describe('useTouchAxis', () => {
 			vi.advanceTimersToNextFrame()
 
 			expect(onMove).toHaveBeenCalledTimes(1)
-
-			vi.useRealTimers()
 		})
 	})
 })

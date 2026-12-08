@@ -153,7 +153,9 @@ export function useTouchAxis(
 
 		pendingRef.current = point
 
-		frameRef.current ??= requestAnimationFrame(() => {
+		if (frameRef.current !== null) return
+
+		frameRef.current = requestAnimationFrame(() => {
 			const next = takePending()
 
 			if (next !== null) onMove(next)
