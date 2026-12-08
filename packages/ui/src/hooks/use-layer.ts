@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { registerLayer, takeLayerOrder } from '../utilities/layer-stack'
 
 /**
- * Options for {@link useLayer}: whether the surface is a layer on the stack, and what an Escape press does there.
+ * Options for {@link useLayer}: whether the surface is transient, and what an Escape press does there.
  *
  * @internal
  */

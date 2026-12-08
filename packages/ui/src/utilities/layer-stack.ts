@@ -1,5 +1,6 @@
 import { subscribeDocumentEvent } from './document-listener'
 import { isComposing } from './is-composing'
+import { callEach } from './listener-registry'
 
 /**
  * Stack of the open surfaces and the live gestures, in open order. One
@@ -96,7 +97,8 @@ function topLayer(): Layer | undefined {
 }
 
 /**
- * Routes an Escape press to the top layer and to each transient layer.
+ * Routes an Escape press to the top layer and to each transient layer. A
+ * layer whose handler throws does not stop the others ({@link callEach}).
  *
  * A press that a consumer already handled (`preventDefault`) goes to no layer.
  * Neither does an Escape that is part of an IME composition, because the IME
@@ -107,13 +109,14 @@ function onKeyDown(event: KeyboardEvent): void {
 
 	// A copy of the stack: a layer that a handler opens or closes changes the
 	// next press, not this one.
-	const top = topLayer()
+	const layers = [
+		topLayer(),
+		...entries.filter((entry) => entry.layer.transient).map((entry) => entry.layer),
+	]
 
-	const transients = entries.filter((entry) => entry.layer.transient)
+	const handlers = layers.flatMap((layer) => (layer?.onEscape ? [layer.onEscape] : []))
 
-	top?.onEscape?.(event)
-
-	for (const { layer } of transients) layer.onEscape?.(event)
+	callEach(handlers, event)
 }
 
 /**

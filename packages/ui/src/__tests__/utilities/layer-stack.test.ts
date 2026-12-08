@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { claimEscape, registerLayer, takeLayerOrder } from '../../utilities/layer-stack'
 
 // The stack is module-level state. Each registration unregisters when its case
@@ -120,6 +120,26 @@ describe('layer stack', () => {
 		press()
 
 		expect(escapes).toEqual(['dialog', 'tooltip'])
+	})
+
+	it('closes a transient layer when the top layer throws, and throws the error again in a microtask', () => {
+		const microtask = vi.spyOn(globalThis, 'queueMicrotask').mockImplementation(() => {})
+
+		const unregister = registerLayer({
+			onEscape: () => {
+				throw new Error('boom')
+			},
+		})
+
+		onTestFinished(unregister)
+
+		open('tooltip', { transient: true })
+
+		press()
+
+		expect(escapes).toEqual(['tooltip'])
+
+		expect(microtask).toHaveBeenCalledTimes(1)
 	})
 
 	it('ignores a key other than Escape, and a press that a consumer prevented', () => {
