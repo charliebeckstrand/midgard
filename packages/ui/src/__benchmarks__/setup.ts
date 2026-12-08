@@ -119,16 +119,15 @@ if (typeof window !== 'undefined') {
 	}
 }
 
-// An editable grid, a reorderable List, and a QueryBuilder that reorders each
-// render from a chunk of their own. Until the chunk is loaded, the component shows its plain form, and then
+// An editable grid and a reorderable List each render from a chunk of their
+// own. Until the chunk is loaded, the component shows its plain form, and then
 // it mounts again. A bench loop yields no task, so the load never lands inside
 // a run. The load before each file gives each bench the component of a page
 // that already loaded the chunk, as the setup of the tests does. The imports
 // come after the stubs above, so the modules load against them.
-const [{ loadGridEditing }, { loadListReorder }, { loadQueryBuilderDnd }] = await Promise.all([
+const [{ loadGridEditing }, { loadListReorder }] = await Promise.all([
 	import('../modules/grid/grid-data'),
 	import('../components/list/use-list-reorder'),
-	import('../modules/query/query-builder/use-query-builder-dnd'),
 ])
 
-await Promise.all([loadGridEditing(), loadListReorder(), loadQueryBuilderDnd()])
+await Promise.all([loadGridEditing(), loadListReorder()])
