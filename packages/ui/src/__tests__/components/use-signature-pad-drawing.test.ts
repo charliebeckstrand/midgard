@@ -60,7 +60,9 @@ function setup({
 	return { result, rerender, context, canvas, setEmpty, setCurrent, onDrawStart }
 }
 
-function pointerEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerEvent {
+function pointerEvent(
+	overrides: Partial<ReactPointerEvent<HTMLElement>> = {},
+): ReactPointerEvent<HTMLElement> {
 	const target = document.createElement('div')
 
 	vi.spyOn(target, 'setPointerCapture')
@@ -77,9 +79,9 @@ function pointerEvent(overrides: Partial<ReactPointerEvent> = {}): ReactPointerE
 }
 
 describe('useSignaturePadDrawing', () => {
-	// Each guard in `onPointerDown` returns before the stroke starts, so
+	// Each guard of the press returns before the stroke starts, so
 	// none of them owes a report. A pad that draws nothing says nothing.
-	it.each<[string, Setup, Partial<ReactPointerEvent>]>([
+	it.each<[string, Setup, Partial<ReactPointerEvent<HTMLElement>>]>([
 		['when disabled', { disabled: true }, {}],
 		['when read-only', { readOnly: true }, {}],
 		['for a non-primary mouse button', {}, { button: 2 }],
