@@ -1,5 +1,6 @@
 'use client'
 
+import type { OpenChangeReason } from '@floating-ui/react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -17,9 +18,16 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
+import { containsThroughPortals } from '../../utilities/floating-portal-registry'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { Icon } from '../icon'
-import { useMenuGlass, useMenuOpenSub, useMenuPointer, useMenuState } from './context'
+import {
+	useMenuActions,
+	useMenuGlass,
+	useMenuOpenSub,
+	useMenuPointer,
+	useMenuState,
+} from './context'
 import { isHeldActivation } from './menu-item-utilities'
 import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
@@ -84,8 +92,9 @@ export type MenuSubProps = {
  * floating panel its rows render in. Opens on hover, on click, and (while the
  * row is the roved one) on Enter / Space / ArrowRight (ArrowLeft in a right-to-left
  * menu). Closes on `Escape` or ArrowLeft (ArrowRight in a
- * right-to-left menu), an outside press, or the cursor settling on another row. Selecting a row inside closes the whole menu,
- * as any {@link MenuItem} does. A click only opens the submenu, as in a native menu, so a
+ * right-to-left menu), a press in the menu outside the submenu, or the cursor
+ * settling on another row. A press outside the whole menu closes the menu.
+ * Selecting a row inside closes the whole menu, as any {@link MenuItem} does. A click only opens the submenu, as in a native menu, so a
  * click on the row of an open submenu changes nothing.
  *
  * @remarks **An open submenu owns the arrows.** However it was opened, the
@@ -279,7 +288,25 @@ function MenuSubFloating({
 	// A row that closes the root changes the root `open` only, and the level keeps
 	// its `openKey`. The gate closes the submenu in the same commit, so its surface
 	// takes no input during the exit of the root.
-	const { open: rootOpen } = useMenuState()
+	const { open: rootOpen, menuId } = useMenuState()
+
+	const { close } = useMenuActions()
+
+	// A submenu is a part of its menu. An outside press in the menu closes the
+	// submenu, and a press outside the whole menu closes the menu, as a native
+	// menu does. The layer stack gives the press to the top layer only, so the
+	// submenu closes the menu itself. Escape still closes one level.
+	const dismiss = (event: Event | undefined, reason: OpenChangeReason | undefined) => {
+		const menu = document.getElementById(menuId)
+
+		const target = event?.target
+
+		const inMenu =
+			menu !== null && target instanceof Element && containsThroughPortals(menu, target)
+
+		if (reason === 'outside-press' && !inMenu) close()
+		else closeSubmenu(subKey)
+	}
 
 	const { key: openKey, from } = useMenuOpenSub()
 
@@ -333,7 +360,7 @@ function MenuSubFloating({
 			open,
 			// Only dismissals arrive here: the only composed interaction is
 			// `useDismiss`, which never reports an open.
-			onOpenChange: () => closeSubmenu(subKey),
+			onOpenChange: (_open, event, reason) => dismiss(event, reason),
 			// No `returnFocusTo`: a close the pointer drove never held focus, and
 			// restoring it to this row would drag the cursor backwards onto a submenu
 			// the user has already left. Worse, it would blur whichever row the pointer
