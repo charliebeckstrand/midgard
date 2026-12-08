@@ -13,6 +13,8 @@ import { dan, hannou, iro, kokkaku, narabi, type SeriesSlot, sen, ugoki, zu } fr
 
 const { text } = iro
 
+const { overscroll } = narabi
+
 const { palette, ink, touch } = zu
 
 /**
@@ -96,7 +98,7 @@ export const k = {
 		/** The list of the entries that do not fit, in the popover of the overflow button. */
 		overflow: [
 			'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto',
-			narabi.overscroll.contain,
+			overscroll.contain,
 		],
 		/**
 		 * The look of a legend entry that is toggled off. Each part is inside the

@@ -15,6 +15,7 @@ import { defineKata } from '../../core/recipe'
 import { dan, hannou, iro, kasane, narabi, omote, sen, sou, ugoki } from '../kiso'
 
 const { cursor } = hannou
+const { overscroll } = narabi
 const { rounded } = kasane
 const { focus, ring } = sen
 
@@ -26,7 +27,7 @@ export const k = defineKata(
 			'min-w-full',
 			'p-1 space-y-0.5',
 			'overflow-y-auto',
-			narabi.overscroll.contain,
+			overscroll.contain,
 			rounded.lg,
 			'outline outline-transparent focus:outline-hidden',
 			...cursor,

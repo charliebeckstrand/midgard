@@ -3,6 +3,7 @@ import { dan, narabi, shaku, ugoki } from '../kiso'
 import { panel } from '../kumi/panel'
 
 const { space } = dan
+const { overscroll } = narabi
 const { popover, css } = ugoki
 
 /**
@@ -81,7 +82,7 @@ export const k = defineKata(
 		 */
 		responsive: {
 			align: {
-				bottom: `inset-0 mt-auto mb-0 rounded-t-2xl rounded-b-none max-h-[85%] overflow-y-auto ${narabi.overscroll.contain} [--ui-panel-safe:env(safe-area-inset-bottom)]`,
+				bottom: `inset-0 mt-auto mb-0 rounded-t-2xl rounded-b-none max-h-[85%] overflow-y-auto ${overscroll.contain} [--ui-panel-safe:env(safe-area-inset-bottom)]`,
 				center: `${floating} mt-auto mb-auto`,
 				top: `${floating} mt-0 mb-auto`,
 			},
