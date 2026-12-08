@@ -7,6 +7,7 @@
 # `blind` folder holds only stripped claims, so a judge that gets its path
 # cannot list a sweep file there. Then the script checks that no field outside
 # the evidence holds a line reference, and fails on each claim that does.
+# The `review` skill also runs it on the Important findings of a round.
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
