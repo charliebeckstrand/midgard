@@ -287,6 +287,11 @@ export type CalendarProps = Omit<
  * `getDayProps` gives a `variant`, a `color`, or a `className` keeps its own
  * look.
  *
+ * The day grid has six weeks for each month, so the calendar keeps one height.
+ * The days of the adjacent months fill the cells before and after the month in
+ * a muted ink. They are text, not options: a reader cannot focus or select
+ * them, and a screen reader does not read them.
+ *
  * With no `active`, the day grid follows the WAI-ARIA APG date grid. An arrow
  * that leaves the month steps the month. That includes ArrowUp on the top row
  * and ArrowDown on the bottom row. PageUp and PageDown step a month, and Shift

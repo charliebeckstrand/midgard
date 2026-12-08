@@ -1,15 +1,16 @@
 'use client'
 
 import type { KeyboardEventHandler, RefObject } from 'react'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'
+import { formatInteger } from '../../utilities/format-number'
 import type { ValidationAttrs } from '../../utilities/validation-attrs'
 import { DateTimePending } from '../date-time/date-time-pending'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 import { CalendarDayCell } from './calendar-day-cell'
-import { dayOptionId, getDayState } from './calendar-utilities'
+import { dayOptionId, getDayState, getOutsideDays } from './calendar-utilities'
 
 type CalendarGridProps = {
 	gridRef: RefObject<HTMLDivElement | null>
@@ -102,6 +103,24 @@ export const CalendarGrid = memo(function CalendarGrid({
 }: CalendarGridProps) {
 	const dayInput = { today, value, activeGridDate, isDisabled, isDayDisabled, getDayProps }
 
+	const shownMonth = days[0]
+
+	// The grid with no days, which the server renders before the calendar reads
+	// the clock, has no month, so it has no days of the adjacent months either.
+	const outside = useMemo(
+		() =>
+			shownMonth
+				? getOutsideDays(shownMonth.getFullYear(), shownMonth.getMonth(), firstDayColumn)
+				: { before: [], after: [] },
+		[shownMonth, firstDayColumn],
+	)
+
+	const outsideDay = (day: number, side: 'before' | 'after') => (
+		<span key={`${side}-${day}`} aria-hidden="true" className={k().outside}>
+			{formatInteger(day, localeTag)}
+		</span>
+	)
+
 	return (
 		<div className={k().grid}>
 			{weekdays.map((day) => (
@@ -124,6 +143,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 				onKeyDown={onGridKeyDown}
 				className={k().days}
 			>
+				{outside.before.map((day) => outsideDay(day, 'before'))}
+
 				<MarkScope animate={animate}>
 					{days.map((date) => {
 						const { context, dayProps, selected, focusable } = getDayState(date, dayInput)
@@ -156,6 +177,8 @@ export const CalendarGrid = memo(function CalendarGrid({
 						)
 					})}
 				</MarkScope>
+
+				{outside.after.map((day) => outsideDay(day, 'after'))}
 			</div>
 		</div>
 	)

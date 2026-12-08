@@ -2,7 +2,7 @@
  * Calendar kata: the unit of the `<Calendar>` month grid and its month/year
  * picker. The `base`, `header`, `footer`, `weekday`, and `picker.grid` slots
  * take the step of the nearest density scope through stepped classes. The
- * `grid`, `days`, `day`, and `picker.current` slots are static. The
+ * `grid`, `days`, `outside`, `day`, and `picker.current` slots are static. The
  * `day.active` slot holds the state classes of a day, and the `inner`,
  * `start`, and `end` axes of the `day.range` slot give the classes of a range
  * band. The `day.marked` and `day.mark` slots are the selected day that holds
@@ -56,7 +56,8 @@ const pickerGrid = [
  *
  * The grid has six rows of a fixed height, the rows of a month that spans six
  * weeks. Thus each month, and the grid with no days that the server renders
- * before the calendar reads the clock, has the same box.
+ * before the calendar reads the clock, has the same box. The days of the
+ * adjacent months fill the cells before and after the month (`outside`).
  *
  * The grid is a stacking context, so a marked day can go under the other days
  * while its mark travels and stay over the surface of the calendar.
@@ -66,6 +67,20 @@ const days = [
 	travel.group,
 	touch.flush.x,
 	touch.flush.y,
+]
+
+/**
+ * A day of an adjacent month in the six weeks of the grid. It is text, not an
+ * option: a reader cannot focus or select it. Its ink is muted, and under
+ * forced colors it is `GrayText`.
+ */
+const outside = [
+	flex.row,
+	'justify-center',
+	'w-full',
+	text.muted,
+	dan.text.chip,
+	'forced-colors:text-[GrayText]',
 ]
 
 const weekday = [
@@ -83,6 +98,7 @@ export const k = defineKata(
 		slots: {
 			grid: 'grid grid-cols-7',
 			days,
+			outside,
 			header,
 			footer,
 			picker: {

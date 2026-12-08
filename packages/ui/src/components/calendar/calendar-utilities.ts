@@ -225,6 +225,38 @@ export function getCalendarDays(year: number, month: number): Date[] {
 	)
 }
 
+/** The weeks of the day grid: six, the most weeks that a month spans. @internal */
+export const CALENDAR_WEEKS = 6
+
+/**
+ * The day numbers of the adjacent months that fill the six weeks of the day
+ * grid: the last days of the previous month before the 1st, and the first days
+ * of the next month after the last day. Thus each month fills the same six rows.
+ *
+ * @internal
+ */
+export function getOutsideDays(
+	year: number,
+	month: number,
+	firstDayColumn: number,
+): { before: number[]; after: number[] } {
+	const first = new CalendarDate(year, month + 1, 1)
+
+	const previousLength = endOfMonth(first.subtract({ months: 1 })).day
+
+	const beforeCount = firstDayColumn - 1
+
+	const afterCount = CALENDAR_WEEKS * 7 - beforeCount - endOfMonth(first).day
+
+	return {
+		before: Array.from(
+			{ length: beforeCount },
+			(_, index) => previousLength - beforeCount + 1 + index,
+		),
+		after: Array.from({ length: afterCount }, (_, index) => index + 1),
+	}
+}
+
 /**
  * 1-based grid column of the 1st of `year`/`month`, honoring the locale's
  * first day of the week (Sunday in `en-US`, Monday in most of Europe).

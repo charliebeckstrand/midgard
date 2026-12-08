@@ -68,6 +68,24 @@ describe('Calendar', () => {
 		expect(screen.getByRole('listbox')).toBeInTheDocument()
 	})
 
+	it('fills the six weeks with inert days of the adjacent months', () => {
+		const { container } = renderUI(<Calendar defaultValue={new Date(2026, 5, 15)} locale="en-US" />)
+
+		const listbox = screen.getByRole('listbox')
+
+		const outside = [...listbox.querySelectorAll(':scope > [aria-hidden="true"]')].map(
+			(cell) => cell.textContent,
+		)
+
+		expect(outside).toEqual(['31', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'])
+
+		expect(listbox.children[0]).toHaveTextContent('31')
+
+		expect(screen.getAllByRole('option')).toHaveLength(30)
+
+		expect(bySlot(container, 'calendar')).toBeInTheDocument()
+	})
+
 	it('exposes imperative handle via ref', () => {
 		const ref = createRef<CalendarHandle>()
 

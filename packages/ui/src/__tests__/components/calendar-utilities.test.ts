@@ -4,6 +4,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import {
 	firstOfMonth,
 	getCalendarDays,
+	getOutsideDays,
 	isBeforeDay,
 	isBetween,
 	isDayInRange,
@@ -173,6 +174,40 @@ describe('getCalendarDays', () => {
 		expect(days[0]?.getFullYear()).toBe(1)
 
 		expect(days.at(-1)?.getFullYear()).toBe(1)
+	})
+})
+
+describe('getOutsideDays', () => {
+	it('fills the weeks before and after June 2026 from May and July', () => {
+		// June 1, 2026 is a Monday, so it is in the second column of a Sunday week.
+		expect(getOutsideDays(2026, 5, 2)).toEqual({
+			before: [31],
+			after: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+		})
+	})
+
+	it('fills six weeks for a month that spans four weeks', () => {
+		// February 2026 starts on a Sunday and has 28 days.
+		const { before, after } = getOutsideDays(2026, 1, 1)
+
+		expect(before).toEqual([])
+
+		expect(after).toHaveLength(14)
+	})
+
+	it('takes the last days of the previous year before January', () => {
+		// January 1, 2026 is a Thursday: the fifth column of a Sunday week.
+		expect(getOutsideDays(2026, 0, 5).before).toEqual([28, 29, 30, 31])
+	})
+
+	it.each([
+		[2026, 4, 6],
+		[2026, 1, 1],
+		[2024, 1, 5],
+	])('gives %i-%i, with its 1st in column %i, six weeks of cells', (year, month, column) => {
+		const { before, after } = getOutsideDays(year, month, column)
+
+		expect(before.length + getCalendarDays(year, month).length + after.length).toBe(42)
 	})
 })
 
