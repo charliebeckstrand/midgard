@@ -1,7 +1,7 @@
 ---
 name: sculptor
 description: |
-  Reads the diff of a branch for excess, and proposes at most five cuts, each with the call sites that prove that the code does not need the part.
+  Reads the diff of a branch for excess, and proposes at most five cuts, each with the call sites that prove it.
 
   USE WHEN: the `workflow` skill (§5.1) or a session asks for a polish of a change before its review, and gives a base ref and the purpose of the change.
 
@@ -27,7 +27,7 @@ Excess is a part that the call sites of the change do not need:
 - an indirection, such as a context, a registry, a factory, or a callback, where a direct call does the same work.
 
 1.2 A cut keeps each behavior that a caller or a test can observe.
-A cut that changes behavior is not a cut: give it to `reviewer` as a defect, or drop it.
+A cut that changes behavior is not a cut: drop it.
 
 1.3 Do not propose a design.
 A cut removes or merges a part of the change, or moves its work to a unit that already does it (CLAUDE.md §1.1).

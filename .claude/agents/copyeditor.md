@@ -1,7 +1,7 @@
 ---
 name: copyeditor
 description: |
-  Reads the diff of a branch for drift, and proposes at most five fixes, each with the sibling code or the rule that the name, the copy, or the shape must match.
+  Reads the diff of a branch for drift, and proposes at most five fixes, each with the sibling code or the rule to match.
 
   USE WHEN: the `workflow` skill (§5.1) or a session asks for a polish of a change before its review, and gives a base ref and the purpose of the change.
 

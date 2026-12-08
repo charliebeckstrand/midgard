@@ -68,6 +68,8 @@ For a refactor, also compare the docs app with main.
 Give each the base ref and the purpose of the change.
 `sculptor` proposes cuts of excess, and `copyeditor` proposes fixes of drift from sibling code.
 Fix or reject each proposal under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
+The pull request keeps no record of the proposals.
+Name a proposal in the description only when it needs the assent of the person, such as a change of a kind that CLAUDE.md §3.2 lists.
 When the change has only Markdown, you can skip `sculptor`.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
