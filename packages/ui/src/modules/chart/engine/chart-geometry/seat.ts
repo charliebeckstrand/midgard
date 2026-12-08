@@ -6,8 +6,8 @@
  * into its frame ({@link seatFit}).
  */
 
+import type { Vec } from '../../../../plot/coords'
 import { clamp } from '../../../../utilities/clamp'
-import type { Vec } from '../chart-orientation'
 import { CALLOUT_LINE } from './pie'
 
 /** The radius of the inner arc, as a fraction of the outer arc, when the chart has two or more rows. @internal */

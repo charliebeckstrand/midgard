@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BarChart, DonutChart, LineChart, ScatterChart } from '../../modules/chart'
 import { findReseatTarget } from '../../modules/chart/engine/chart-legend/legend'
-import { resolveLegend } from '../../modules/chart/engine/chart-legend/schema'
+import { resolveLegend } from '../../plot/legend/schema'
 import { act, allBySlot, bySlot, fireEvent, present, renderUI } from '../helpers'
 import { RECEDE_SELECTOR } from '../helpers/recede'
 

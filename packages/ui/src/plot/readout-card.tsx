@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { SwatchProps } from '../../../components/swatch'
-import { Swatch } from '../../../components/swatch'
-import { cn } from '../../../core/cn'
-import { k } from '../../../recipes/kata/chart'
-import type { Orientation } from '../../../types/orientation'
-import { hasContent } from '../../../utilities/children'
-import { keptInk } from './chart-pattern-defs'
+import type { SwatchProps } from '../components/swatch'
+import { Swatch } from '../components/swatch'
+import { cn } from '../core/cn'
+import { k } from '../recipes/kata/chart'
+import type { Orientation } from '../types/orientation'
+import { hasContent } from '../utilities/children'
+import { keptInk } from './pattern-defs'
 
 /** The shape of a mark, as a readout names it. @internal */
 export type ReadoutSwatchShape = 'rect' | 'line' | 'dot'
@@ -72,8 +72,8 @@ export function ReadoutSwatch({
 	)
 }
 
-/** Props for {@link ChartReadoutCard}. @internal */
-type ChartReadoutCardProps = {
+/** Props for {@link ReadoutCard}. @internal */
+type ReadoutCardProps = {
 	/** The heading: the category, column, or place under the pointer. */
 	title: ReactNode
 	/** The rows under the heading, if any. */
@@ -89,7 +89,7 @@ type ChartReadoutCardProps = {
  * table, so the readout is never the only channel.
  * @internal
  */
-export function ChartReadoutCard({ title, children }: ChartReadoutCardProps) {
+export function ReadoutCard({ title, children }: ReadoutCardProps) {
 	return (
 		<div aria-hidden="true">
 			<div className={cn(k.label, hasContent(children) && 'mb-1')}>{title}</div>
@@ -99,8 +99,8 @@ export function ChartReadoutCard({ title, children }: ChartReadoutCardProps) {
 	)
 }
 
-/** Props for {@link ChartReadoutRow}. @internal */
-type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
+/** Props for {@link ReadoutRow}. @internal */
+type ReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/** The key of the row, such as a {@link ReadoutSwatch}. */
 	swatch: ReactNode
 	/** The value. It leads the row. */
@@ -110,7 +110,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * One row of a {@link ChartReadoutCard}: the key, the value, and the name.
+ * One row of a {@link ReadoutCard}: the key, the value, and the name.
  *
  * @remarks
  * The text wraps inside the width cap of the tooltip, and the key stays
@@ -121,13 +121,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
  * so the two never wrap as two narrow columns.
  * @internal
  */
-export function ChartReadoutRow({
-	swatch,
-	value,
-	label,
-	className,
-	...props
-}: ChartReadoutRowProps) {
+export function ReadoutRow({ swatch, value, label, className, ...props }: ReadoutRowProps) {
 	return (
 		<div {...props} className={cn('flex items-start gap-1.5', className)}>
 			{/* The value's type sets the line box, so `h-lh` matches its first line. */}

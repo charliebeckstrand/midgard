@@ -4,7 +4,7 @@
  * predicates every engine reads.
  */
 
-import { resolveOption } from '../../../../utilities/resolve-option'
+import { resolveOption } from '../../utilities/resolve-option'
 
 /**
  * Where a chart's legend sits around the plot. It is a row above or below it,

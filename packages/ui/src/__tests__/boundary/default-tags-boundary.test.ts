@@ -15,7 +15,7 @@ import { barrels } from '../helpers/public-barrels.ts'
 // playground takes the step of the scope.
 
 // The folders whose units have API data, as `src/<root>/<name>/index.ts`.
-const ROOTS = ['components', 'modules', 'primitives', 'providers', 'structure']
+const ROOTS = ['components', 'modules', 'plot', 'primitives', 'providers', 'structure']
 
 /** Whether the prop has a `@defaultValue` tag: code in `default`, or a sentence at the end of `description`. */
 function isTagged(prop: PropApi): boolean {

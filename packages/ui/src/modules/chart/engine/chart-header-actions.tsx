@@ -7,13 +7,13 @@ import { IconButton } from '../../../components/icon-button'
 import { Menu, MenuContent, MenuTrigger } from '../../../components/menu'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
+import type { PlotMenu } from '../../../plot/context'
 import { useHeaderActionsValue } from '../../../primitives/header/use-header-actions'
 import { useIntl } from '../../../primitives/intl/context'
 import { noop } from '../../../utilities/noop'
 import type { ChartContextMenuOptions } from './chart-context-menu'
 import { chartHeaderRow, chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
-import type { ChartMenu } from './context'
 import { resolveChartContextMenu } from './use-chart-menu-shown'
 
 /** Props for {@link ChartViewDataButton}. @internal */
@@ -103,7 +103,7 @@ type ChartMenuPopoverProps = {
 	/** Where the button sits. See `ChartMenuButton`. */
 	place: 'host' | 'header' | 'corner'
 	/** The menu that the button opens. */
-	menu: ChartMenu
+	menu: PlotMenu
 }
 
 /**
@@ -207,7 +207,7 @@ export type ChartHeaderActionsProps = Omit<ComponentProps<'span'>, 'children'> &
  * ```
  */
 export function ChartHeaderActions({ chart, className, ...props }: ChartHeaderActionsProps) {
-	const given = useHeaderActionsValue<ChartMenu>()
+	const given = useHeaderActionsValue<PlotMenu>()
 
 	const menu = given ?? chartMenuFromProps(chart.props)
 
@@ -246,7 +246,7 @@ export function ChartHeaderActions({ chart, className, ...props }: ChartHeaderAc
  * and it has the View data item only with a readout. The custom items and
  * `button` then decide the row as they do for the chart.
  */
-function chartMenuFromProps(props: ChartHeaderProps): ChartMenu | null {
+function chartMenuFromProps(props: ChartHeaderProps): PlotMenu | null {
 	const contextMenu = resolveChartContextMenu(props.contextMenu)
 
 	if (!contextMenu) return null

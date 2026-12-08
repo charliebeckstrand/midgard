@@ -1,10 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	rangeLegendBeside,
-	resolveRangeLegend,
-} from '../../modules/chart/engine/chart-legend/range'
-import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH } from '../../modules/chart/engine/chart-tier'
+import { rangeLegendBeside, resolveRangeLegend } from '../../plot/legend/range'
+import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH } from '../../plot/tier'
 
 // A roomy, non-spark, non-narrow box the placement passes through untouched.
 const WIDE = 500

@@ -82,7 +82,7 @@ type ContentReserve = { offset: number; min: number }
  *
  * `aspect` reserves a `width / height` ratio (CSS `aspect-ratio`). The box of a
  * pixel drawing takes the height of the ratio in whole px, as the measure gives
- * it (`ChartPlotBox`). `content`
+ * it (`PlotBox`). `content`
  * reserves the affine `max(min, width + offset)` that a bare ratio cannot
  * express. `offset` shifts an `aspect-ratio` of 1, and `min` floors the height
  * where the width-bound radius would otherwise go negative. A narrow box then

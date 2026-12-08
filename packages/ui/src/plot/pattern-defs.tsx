@@ -2,11 +2,11 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import { useId } from 'react'
-import { Swatch } from '../../../components/swatch'
-import { cn } from '../../../core/cn'
-import type { ChartColorSlot } from '../../../recipes/kata/chart'
-import { k } from '../../../recipes/kata/chart'
-import type { Orientation } from '../../../types/orientation'
+import { Swatch } from '../components/swatch'
+import { cn } from '../core/cn'
+import type { ChartColorSlot } from '../recipes/kata/chart'
+import { k } from '../recipes/kata/chart'
+import type { Orientation } from '../types/orientation'
 
 /** The pattern tile edge, in `viewBox` units: the hatch repeats every `TILE`. @internal */
 const TILE = 8
@@ -36,7 +36,7 @@ const TEXTURES: readonly Texture[] = [
 	{ transform: 'rotate(45)', d: `M0,0 V${TILE}` },
 	{ transform: 'rotate(-45)', d: `M0,0 V${TILE}` },
 	// The axis-aligned marks ride the tile's center line, not its edge, so a
-	// single line sits dead-center in the legend swatch (ChartSwatch shifts the
+	// single line sits dead-center in the legend swatch (PlotSwatch shifts the
 	// tile to suit); on a mark the phase is invisible and the hatch still tiles.
 	{ d: `M${TILE / 2},0 V${TILE}` },
 	{ d: `M0,${TILE / 2} H${TILE}` },
@@ -139,7 +139,7 @@ export function TrackTile({ id }: { id: string }) {
 }
 
 /** One tile to define: the slot and the scoped `id` the marks reference. @internal */
-type ChartPatternEntry = { color: ChartColorSlot; id: string }
+type PatternEntry = { color: ChartColorSlot; id: string }
 
 /**
  * The `<defs>` block of texture tiles: one per distinct slot in use, a hue
@@ -148,7 +148,7 @@ type ChartPatternEntry = { color: ChartColorSlot; id: string }
  *
  * @internal
  */
-export function ChartPatternDefs({ entries }: { entries: ChartPatternEntry[] }) {
+export function PatternDefs({ entries }: { entries: PatternEntry[] }) {
 	if (entries.length === 0) return null
 
 	return (
@@ -190,8 +190,8 @@ export function keptInk(variant: 'solid' | 'dashed' | 'outline' | undefined): st
 	return variant === 'dashed' ? k.legend.ink.dashed : k.legend.ink.solid
 }
 
-/** The fields of a series that its {@link ChartSwatch} mirrors. @internal */
-export type ChartSwatchKey = {
+/** The fields of a series that its {@link PlotSwatch} mirrors. @internal */
+export type PlotSwatchKey = {
 	/** Swatch shape, mirroring the mark: `rect` for bars and slices, `line` for lines. */
 	swatch: 'rect' | 'line'
 	/** currentColor class carrying the series color; empty for a raw color, which inks inline. */
@@ -234,7 +234,7 @@ export type ChartSwatchKey = {
  *
  * @internal
  */
-export function ChartSwatch({
+export function PlotSwatch({
 	swatch,
 	swatchClass,
 	swatchColor,
@@ -244,7 +244,7 @@ export function ChartSwatch({
 	inked = false,
 	orientation,
 	active,
-}: ChartSwatchKey & {
+}: PlotSwatchKey & {
 	/** The direction of a `line` swatch, to key a rule that runs in it. */
 	orientation?: Orientation
 	/** The `texture` prop is on, so the `rect` swatch hatches in every mode. */

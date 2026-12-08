@@ -4,24 +4,23 @@
  * takes its slot in the fixed, CVD-validated categorical order, cycling past
  * the eighth series. The order lives here once, so a colorless series, a scatter point,
  * and a pie slice all read the same slot for the same index. Resolution ends in
- * a {@link ChartPaint}, the value the marks and swatches paint through.
+ * a {@link PlotPaint}, the value the marks and swatches paint through.
  *
- * The ordinal half of the chart's color system; its sequential counterpart
- * (continuous range/bin color) would join as `chart-color/range`.
+ * The ordinal half of the plot's color system; its sequential counterpart
+ * (continuous range/bin color) would join as `color/range`.
  */
 
-import type { ChartColorSlot } from '../../../../recipes/kata/chart'
-import { k } from '../../../../recipes/kata/chart'
-import type { ChartSeries } from '../types'
-import type { ChartColor, ChartPaint } from './paint'
+import type { ChartColorSlot } from '../../recipes/kata/chart'
+import { k } from '../../recipes/kata/chart'
+import type { PlotColor, PlotPaint } from './paint'
 import { resolvePaint } from './paint'
 
 /**
  * A series' color: a named palette slot or a raw CSS color. The
- * series-domain name for the generic {@link ChartColor}; other colored
+ * series-domain name for the generic {@link PlotColor}; other colored
  * elements (labels, annotations) can name their own alias the same way.
  */
-export type ChartSeriesColor = ChartColor
+export type ChartSeriesColor = PlotColor
 
 /**
  * The palette slot at a series index in the fixed categorical order, wrapping
@@ -74,10 +73,7 @@ export function categorySlots(
  * does not change it.
  * @returns The palette slot or the raw CSS color that the chart paints.
  */
-export function seriesColor(
-	series: Pick<ChartSeries<unknown>, 'color'>,
-	index: number,
-): ChartSeriesColor {
+export function seriesColor(series: { color?: ChartSeriesColor }, index: number): ChartSeriesColor {
 	return series.color ?? paletteSlot(index)
 }
 
@@ -87,9 +83,6 @@ export function seriesColor(
  *
  * @internal
  */
-export function seriesPaint(
-	series: Pick<ChartSeries<unknown>, 'color'>,
-	index: number,
-): ChartPaint {
+export function seriesPaint(series: { color?: ChartSeriesColor }, index: number): PlotPaint {
 	return resolvePaint(seriesColor(series, index))
 }

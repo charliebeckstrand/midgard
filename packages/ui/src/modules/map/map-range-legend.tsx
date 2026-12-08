@@ -1,7 +1,7 @@
 'use client'
 
-import type { LegendBandBreakpoint } from '../chart/engine/chart-legend/band'
-import { RangeArrow, RangeLegend } from '../chart/engine/chart-legend/range-legend'
+import type { LegendBandBreakpoint } from '../../plot/legend/band'
+import { RangeArrow, RangeLegend } from '../../plot/legend/range-legend'
 import { useMapPointed } from './context'
 import type { MapLegendRange } from './engine/map-legend/plan'
 import { binEmphasisId } from './engine/map-region/category'

@@ -38,6 +38,7 @@ const TREES = [
 	'hooks',
 	'layouts',
 	'modules',
+	'plot',
 	'primitives',
 	'providers',
 	'structure',

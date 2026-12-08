@@ -9,6 +9,7 @@ import type { ContextMenuItem, ContextMenuOptions } from '../../../components/co
 import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../components/dialog'
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
+import { PlotMenuContext } from '../../../plot/context'
 import { Glyph } from '../../../primitives/glyph/glyph'
 import { HeaderActionsContext } from '../../../primitives/header/context'
 import { useHeaderActions } from '../../../primitives/header/use-header-actions'
@@ -21,7 +22,7 @@ import { chartFileName, rasterizeImage, readoutToCsv } from './chart-export'
 import type { ChartMenuDefaultKey } from './chart-menu-entries'
 import { chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
-import { ChartFullscreenContext, ChartMenuContext } from './context'
+import { ChartFullscreenContext } from './context'
 import type { ChartReadoutSource } from './types'
 import { resolveChartContextMenu, useChartMenuShown } from './use-chart-menu-shown'
 
@@ -520,7 +521,7 @@ export function ChartContextMenu({
 				capped={capped}
 				aria-label={chartMenuName(intl, name)}
 			>
-				<ChartMenuContext value={chartMenu}>{children}</ChartMenuContext>
+				<PlotMenuContext value={chartMenu}>{children}</PlotMenuContext>
 			</ContextMenu>
 
 			{dialog}

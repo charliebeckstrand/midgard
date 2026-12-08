@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '../../../../core/cn'
-import type { ChartPaint } from '../chart-color/paint'
+import type { PlotPaint } from '../../../../plot/color/paint'
 import { ReferenceLabelGlyphs } from '../chart-reference-lines'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
@@ -28,7 +28,7 @@ export type LabelPart = {
 	/** The text, or the lead and the tail of a standing reference label. */
 	text: string | ReferenceLabelParts
 	/** The paint of the tail of a reference label, where it takes its own ink. */
-	valuePaint: ChartPaint | undefined
+	valuePaint: PlotPaint | undefined
 	/**
 	 * The bar that the label names, as its own series index and its datum. The
 	 * label recedes with it. `null` for a label that does not recede.

@@ -8,6 +8,11 @@ import { cn } from '../../../../core/cn'
 import type { FrameReserve } from '../../../../hooks/use-plot-frame'
 import { selectedText, usePlotPickSpeech } from '../../../../hooks/use-plot-pick-speech'
 import type { PlotTabStopProps } from '../../../../hooks/use-plot-tab-stop'
+import { legendBandRow } from '../../../../plot/legend/band'
+import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
+import { legendAside } from '../../../../plot/legend/schema'
+import { PlotBox } from '../../../../plot/plot-box'
+import type { ChartPress } from '../../../../plot/press'
 import { useIntl } from '../../../../primitives/intl/context'
 import type { IntlShape } from '../../../../primitives/intl/types'
 import { k } from '../../../../recipes/kata/chart'
@@ -18,12 +23,8 @@ import type { ChartContextMenuOptions, ChartContextMenuTarget } from '../chart-c
 import { ChartContextMenu } from '../chart-context-menu'
 import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
-import { legendBandRow } from '../chart-legend/band'
-import type { ChartLegendPlacement } from '../chart-legend/schema'
-import { legendAside } from '../chart-legend/schema'
 import { ChartMenuButton } from '../chart-menu-button'
 import type { ChartOrientation } from '../chart-orientation'
-import { ChartPlotBox } from '../chart-plot-box'
 import type { ChartSnap } from '../chart-snap'
 import { ChartTable } from '../chart-table'
 import type { ChartTier } from '../chart-tier'
@@ -41,7 +42,7 @@ import {
 	chartMarkEmphasis,
 	sameTarget,
 } from '../context'
-import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
+import type { ChartReadoutNote, ChartReadoutSource } from '../types'
 import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
@@ -1008,15 +1009,15 @@ export function ChartFrame({
 			aria-describedby={plotOverlay.describedBy}
 			{...plotRegionProps(keyboard, aside, legendBeside, fill, capped)}
 		>
-			{/* ChartPlotBox reserves the box height from its own width, steady before
+			{/* PlotBox reserves the box height from its own width, steady before
 			    the width is measured and across animation replays. It takes a fixed
 			    pixel height instead, or (under `fill`) fills the height its region
 			    already holds. The tooltip sits outside so its clip never touches it. */}
-			<ChartPlotBox reserve={reserve} height={height} fill={fill} whole>
+			<PlotBox reserve={reserve} height={height} fill={fill} whole>
 				{svg}
 
 				<PlotLayer width={width} height={height} layer={layer} />
-			</ChartPlotBox>
+			</PlotBox>
 
 			{plotOverlay.node}
 

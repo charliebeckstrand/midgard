@@ -4,8 +4,8 @@
  * styling, so the angle math is unit-testable in isolation.
  */
 
+import { coord } from '../../../../plot/coords'
 import { clamp } from '../../../../utilities/clamp'
-import { coord } from '../chart-coords'
 import type { TextWidth } from '../chart-text-width'
 import { CHART_LADDER } from '../chart-tier'
 

@@ -3,13 +3,13 @@
 import type { MouseEvent, PointerEvent, RefObject, TouchEvent } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
+import type { ChartPress } from '../../../plot/press'
+import { clickPress, tapPress } from '../../../plot/press'
 import { useTouchTap } from '../../../primitives/touch/use-touch-tap'
 import type { PlotRect } from './chart-orientation'
-import { clickPress, tapPress } from './chart-press'
 import type { ChartTooltipTrigger } from './chart-tooltip'
 import type { ChartMarkRef, ChartTarget } from './context'
 import { markTarget, targetMark, useChartActions, useChartHoverStore } from './context'
-import type { ChartPress } from './types'
 
 /** The handlers {@link useChartPointer} spreads onto the hit layer's rect. @internal */
 export type ChartPointerHandlers = {

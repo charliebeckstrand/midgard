@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react'
 import { cn } from '../../../core/cn'
+import { discsPath } from '../../../plot/coords'
 import { k } from '../../../recipes/kata/chart'
-import { discsPath } from '../engine/chart-coords'
 import type { Seat, SeatFit } from '../engine/chart-geometry/seat'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'

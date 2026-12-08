@@ -2,10 +2,10 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
+import type { ChartPress } from '../../plot/press'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { ValueStore } from '../../utilities/emitter'
 import type { Size } from '../../utilities/size'
-import type { ChartPress } from '../chart/engine/types'
 import type { MapDotPool } from './engine/map-cluster/pool'
 import type { MapClusterStore } from './engine/map-cluster/sets'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'

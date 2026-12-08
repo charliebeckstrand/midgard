@@ -4,6 +4,15 @@
  * @packageDocumentation
  */
 
+export { type ChartSeriesColor, seriesColor } from '../../plot/color/palette'
+export type { ChartRangeLegendOptions } from '../../plot/legend/range'
+export type {
+	ChartCartesianLegendOptions,
+	ChartLegendOptions,
+	ChartLegendPlacement,
+	ChartLegendReferenceOptions,
+} from '../../plot/legend/schema'
+export type { ChartItemClick, ChartPress } from '../../plot/press'
 export { AreaChart, type AreaChartProps } from './area-chart'
 export { BarChart, type BarChartCellsOptions, type BarChartProps } from './bar-chart'
 export { BubbleChart, type BubbleChartProps } from './bubble-chart'
@@ -21,7 +30,6 @@ export type {
 	ChartValueAxisId,
 	ScatterChartAxesOptions,
 } from './engine/chart-axes/schema'
-export { type ChartSeriesColor, seriesColor } from './engine/chart-color/palette'
 export type {
 	ChartContextMenuOptions,
 	ChartContextMenuTarget,
@@ -34,13 +42,6 @@ export {
 	ChartHeaderActions,
 	type ChartHeaderActionsProps,
 } from './engine/chart-header-actions'
-export type { ChartRangeLegendOptions } from './engine/chart-legend/range'
-export type {
-	ChartCartesianLegendOptions,
-	ChartLegendOptions,
-	ChartLegendPlacement,
-	ChartLegendReferenceOptions,
-} from './engine/chart-legend/schema'
 export type { ChartOrientation } from './engine/chart-orientation'
 export type {
 	ChartReferenceCallout,
@@ -57,8 +58,6 @@ export type {
 } from './engine/chart-value-labels'
 export type {
 	BubbleChartSeries,
-	ChartItemClick,
-	ChartPress,
 	ChartSeries,
 	ComboChartSeries,
 	DataKey,

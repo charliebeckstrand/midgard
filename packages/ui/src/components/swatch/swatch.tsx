@@ -13,7 +13,7 @@ import type { TooltipProp } from '../tooltip/tooltip-prop'
  * - anything else (a caller-supplied `text-*` utility) through unchanged as a
  *   class.
  *
- * Mirrors the chart's own `ChartColor` model (`chart-color/paint.ts`): a named
+ * Mirrors the plot's own `PlotColor` model (`plot/color/paint.ts`): a named
  * slot paints through a class, a raw color paints inline.
  *
  * @internal

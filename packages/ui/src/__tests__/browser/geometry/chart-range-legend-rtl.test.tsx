@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RangeArrow, RangeLegend } from '../../../modules/chart/engine/chart-legend/range-legend'
+import { RangeArrow, RangeLegend } from '../../../plot/legend/range-legend'
 import { getSlot, present, renderUI } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
 

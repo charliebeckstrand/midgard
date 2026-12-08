@@ -2,9 +2,9 @@
 
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
+import { usePlotMenu } from '../../../plot/context'
 import { ChartMenuPopover, ChartViewDataButton } from './chart-header-actions'
 import { chartHeaderRow } from './chart-menu-entries'
-import { useChartMenu } from './context'
 
 /** Props for {@link ChartMenuButton}. @internal */
 export type ChartMenuButtonProps = {
@@ -43,7 +43,7 @@ export type ChartMenuButtonProps = {
  * @internal
  */
 export function ChartMenuButton({ place }: ChartMenuButtonProps) {
-	const chartMenu = useChartMenu()
+	const chartMenu = usePlotMenu()
 
 	if (!chartMenu || chartMenu.hosted) return null
 

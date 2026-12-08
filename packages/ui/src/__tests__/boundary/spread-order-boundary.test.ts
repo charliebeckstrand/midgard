@@ -50,7 +50,7 @@ import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 // form-submit hazard, which is a button concern, so `type="password"` on a CVV
 // field is a legitimate override.
 
-const SCAN_ROOTS = ['components', 'primitives', 'layouts', 'structure', 'modules']
+const SCAN_ROOTS = ['components', 'primitives', 'layouts', 'structure', 'modules', 'plot']
 
 // The spread a consumer's props arrive through: `props`, `rest`, or a rest
 // binding of the props under another name (`{ value, ...labelProps }`). An

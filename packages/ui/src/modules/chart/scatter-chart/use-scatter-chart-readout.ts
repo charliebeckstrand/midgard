@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
+import { rawColor, textClass } from '../../../plot/color/paint'
 import { once } from '../../../utilities/once'
-import { rawColor, textClass } from '../engine/chart-color/paint'
 import { scatterReadoutValues } from '../engine/chart-geometry/scatter'
 import type { ChartReadout } from '../engine/types'
 import type { ScatterMeta } from './scatter-chart-layout'

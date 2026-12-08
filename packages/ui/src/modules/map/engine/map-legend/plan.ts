@@ -5,13 +5,13 @@
  * every input arrives resolved, so the rules are testable without a frame.
  */
 
+import type { LegendBandBreakpoint } from '../../../../plot/legend/band'
+import type { ChartRangeLegendOptions } from '../../../../plot/legend/range'
+import { rangeLegendBeside, resolveRangeLegend } from '../../../../plot/legend/range'
+import type { RangeScale } from '../../../../plot/legend/range-legend'
+import { legendAside, legendVisible } from '../../../../plot/legend/schema'
 import type { Orientation } from '../../../../types/orientation'
 import type { Size } from '../../../../utilities/size'
-import type { LegendBandBreakpoint } from '../../../chart/engine/chart-legend/band'
-import type { ChartRangeLegendOptions } from '../../../chart/engine/chart-legend/range'
-import { rangeLegendBeside, resolveRangeLegend } from '../../../chart/engine/chart-legend/range'
-import type { RangeScale } from '../../../chart/engine/chart-legend/range-legend'
-import { legendAside, legendVisible } from '../../../chart/engine/chart-legend/schema'
 import type { MapLegendPlacement } from '../types'
 
 /**

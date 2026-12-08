@@ -1,10 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { AspectRatio } from '../../../components/aspect-ratio'
-import { cn } from '../../../core/cn'
-import type { FrameReserve } from '../../../hooks/use-plot-frame'
+import { AspectRatio } from '../components/aspect-ratio'
+import { cn } from '../core/cn'
+import type { FrameReserve } from '../hooks/use-plot-frame'
 
-/** Props for {@link ChartPlotBox}. @internal */
-type ChartPlotBoxProps = {
+/** Props for {@link PlotBox}. @internal */
+type PlotBoxProps = {
 	/** How the box reserves its height from its own width, or `null` for a pixel height. */
 	reserve: FrameReserve | null
 	/** The drawing height in px, used when nothing is reserved from the width. */
@@ -130,13 +130,7 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  *
  * @internal
  */
-export function ChartPlotBox({
-	reserve,
-	height,
-	fill = false,
-	whole = false,
-	children,
-}: ChartPlotBoxProps) {
+export function PlotBox({ reserve, height, fill = false, whole = false, children }: PlotBoxProps) {
 	if (fill) return <div className="relative size-full overflow-hidden">{children}</div>
 
 	if (reserve === null)

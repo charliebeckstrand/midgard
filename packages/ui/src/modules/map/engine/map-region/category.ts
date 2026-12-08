@@ -11,9 +11,9 @@
  */
 
 import { cn } from '../../../../core/cn'
+import { paletteSlot } from '../../../../plot/color/palette'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
 import { k } from '../../../../recipes/kata/map'
-import { paletteSlot } from '../../../chart/engine/chart-color/palette'
 import type { DataKey, MapCategory, MapSwatchKey } from '../types'
 
 /**
@@ -33,7 +33,7 @@ export type MapSlotInk = { fill: string[]; text: string[] }
  * value from the consumer's `colorRange`. It applies as the region's `fill`
  * attribute, or the swatch's inline color.
  *
- * The projections below it are the map's half of what `chart-color/paint`
+ * The projections below it are the map's half of what `plot/color/paint`
  * names for the union it mirrors from here, so no reader spells the
  * discriminant itself.
  *

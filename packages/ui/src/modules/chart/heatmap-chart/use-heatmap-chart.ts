@@ -7,6 +7,7 @@ import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
+import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH } from '../../../plot/tier'
 import { useLocale } from '../../../providers/locale/context'
 import { clamp } from '../../../utilities/clamp'
 import type { BinScale, ColorBin } from '../../../utilities/color-scale'
@@ -29,13 +30,7 @@ import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
 import { readoutCell, readoutRow } from '../engine/chart-series'
 import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
-import {
-	COMPACT_WIDTH,
-	SPARK_HEIGHT,
-	SPARK_WIDTH,
-	chartPolicy,
-	findStepWidth,
-} from '../engine/chart-tier'
+import { chartPolicy, findStepWidth } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
 import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'

@@ -29,6 +29,7 @@ const SCAN_ROOTS = [
 	join(srcDir, 'recipes'),
 	join(srcDir, 'components'),
 	join(srcDir, 'modules'),
+	join(srcDir, 'plot'),
 	join(srcDir, 'primitives'),
 	join(srcDir, 'layouts'),
 	join(srcDir, 'hooks'),

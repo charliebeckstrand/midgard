@@ -19,11 +19,12 @@ import { heatmapPlane } from '../../modules/chart/engine/chart-geometry/heatmap'
 import type { ChartLabelAxes, ChartLabelKind } from '../../modules/chart/engine/chart-label-fit'
 import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
 import { TICK_TEXT_STYLE, tableTextWidth } from '../../modules/chart/engine/chart-text-width'
-import { SPARK_WIDTH, chartPolicy, ladderFloor } from '../../modules/chart/engine/chart-tier'
+import { chartPolicy, ladderFloor } from '../../modules/chart/engine/chart-tier'
 import {
 	scatterDrawing,
 	scatterMetas,
 } from '../../modules/chart/scatter-chart/scatter-chart-layout'
+import { SPARK_WIDTH } from '../../plot/tier'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**

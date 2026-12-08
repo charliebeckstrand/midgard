@@ -1,6 +1,6 @@
 import { cn } from '../../../../core/cn'
+import type { Vec } from '../../../../plot/coords'
 import { k } from '../../../../recipes/kata/chart'
-import type { Vec } from '../chart-orientation'
 import type { DrawingLength, FittedPart } from './engine'
 import { between } from './engine'
 import { PlacedBox } from './placed-box'

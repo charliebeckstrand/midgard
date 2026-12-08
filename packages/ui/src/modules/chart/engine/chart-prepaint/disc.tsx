@@ -2,9 +2,9 @@
 
 import type { CSSProperties } from 'react'
 import { cn } from '../../../../core/cn'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import { fillClass, rawColor } from '../../../../plot/color/paint'
 import { k } from '../../../../recipes/kata/chart'
-import type { ChartPaint } from '../chart-color/paint'
-import { fillClass, rawColor } from '../chart-color/paint'
 import { BUBBLE_FILL_OPACITY, MARKER_RING_WIDTH } from '../chart-constants'
 import type { ScatterMark } from '../chart-geometry/scatter'
 import { seriesGroupClass } from '../chart-series'
@@ -22,7 +22,7 @@ export type DiscPart = {
 	kind: 'disc'
 	/** The own index of the series, for the emphasis. */
 	series: number
-	paint: ChartPaint
+	paint: PlotPaint
 	/** Whether the series carries the bubble size encoding, which fills translucently. */
 	sized: boolean
 	at: { cx: number; cy: number; r: number }
@@ -43,7 +43,7 @@ export function discPart(
  *
  * @internal
  */
-export function discProps(paint: ChartPaint, sized: boolean) {
+export function discProps(paint: PlotPaint, sized: boolean) {
 	return {
 		strokeWidth: MARKER_RING_WIDTH,
 		fillOpacity: sized ? BUBBLE_FILL_OPACITY : undefined,

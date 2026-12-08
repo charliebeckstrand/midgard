@@ -4,12 +4,12 @@ import { Swatch } from '../../components/swatch'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { scatterDiscLayers, scatterMarks } from '../../modules/chart/engine/chart-geometry/scatter'
 import { ChartHeader } from '../../modules/chart/engine/chart-header'
-import { LegendSwitch } from '../../modules/chart/engine/chart-legend/legend-switch'
-import { useChartSweep } from '../../modules/chart/engine/use-chart-sweep'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
+import { LegendSwitch } from '../../plot/legend/legend-switch'
+import { usePlotSweep } from '../../plot/use-plot-sweep'
 import { rangeKeys } from '../../utilities/range-keys'
 import { act, renderUI } from '../helpers'
 
@@ -25,7 +25,7 @@ import { act, renderUI } from '../helpers'
  * `Swatch`, so those two counts read the legend renders. A scatter chart lays
  * out its discs with `scatterMarks` and draws a plain series with
  * `scatterDiscLayers`, so those two counts read the scatter layout. The
- * heatmap cell grid is the one caller of `useChartSweep`, so that count reads
+ * heatmap cell grid is the one caller of `usePlotSweep`, so that count reads
  * the grid renders. The counts need module mocks, so this suite sits in
  * `boundary/`.
  */
@@ -41,9 +41,8 @@ vi.mock('../../modules/chart/engine/chart-header', async (importOriginal) => {
 	return { ...actual, ChartHeader: vi.fn(actual.ChartHeader) }
 })
 
-vi.mock('../../modules/chart/engine/chart-legend/legend-switch', async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import('../../modules/chart/engine/chart-legend/legend-switch')>()
+vi.mock('../../plot/legend/legend-switch', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../plot/legend/legend-switch')>()
 
 	return { ...actual, LegendSwitch: vi.fn(actual.LegendSwitch) }
 })
@@ -59,10 +58,10 @@ vi.mock('../../modules/chart/engine/chart-geometry/scatter', async (importOrigin
 	}
 })
 
-vi.mock('../../modules/chart/engine/use-chart-sweep', async (importOriginal) => {
-	const actual = await importOriginal<typeof import('../../modules/chart/engine/use-chart-sweep')>()
+vi.mock('../../plot/use-plot-sweep', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../plot/use-plot-sweep')>()
 
-	return { ...actual, useChartSweep: vi.fn(actual.useChartSweep) }
+	return { ...actual, usePlotSweep: vi.fn(actual.usePlotSweep) }
 })
 
 vi.mock('../../components/swatch', async (importOriginal) => {
@@ -151,7 +150,7 @@ async function renderFiveTimes(make: () => ReactElement, atMount?: () => void) {
 
 	vi.mocked(scatterDiscLayers).mockClear()
 
-	vi.mocked(useChartSweep).mockClear()
+	vi.mocked(usePlotSweep).mockClear()
 
 	for (let pass = 0; pass < 5; pass++) {
 		rerender(make())
@@ -240,10 +239,10 @@ describe('chart parent render', () => {
 			() => <HeatmapChart aria-label="H" title="T" data={HEAT} series={HEAT_SERIES} width={400} />,
 			() => {
 				// The grid rendered on mount, so the later `toBe(0)` can fail.
-				expect(vi.mocked(useChartSweep)).toHaveBeenCalled()
+				expect(vi.mocked(usePlotSweep)).toHaveBeenCalled()
 			},
 		)
 
-		expect(vi.mocked(useChartSweep)).not.toHaveBeenCalled()
+		expect(vi.mocked(usePlotSweep)).not.toHaveBeenCalled()
 	})
 })

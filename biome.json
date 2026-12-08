@@ -128,10 +128,12 @@
 											"**/providers/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/recipes",
 											"**/recipes/**"
 										],
-										"message": "core, utilities, and types are the bottom of the layers of ui (REFERENCE.md §1). They read each other and nothing above them: no hook, primitive, component, structure, layout, provider, module, or recipe."
+										"message": "core, utilities, and types are the bottom of the layers of ui (REFERENCE.md §1). They read each other and nothing above them: no hook, primitive, component, structure, layout, provider, module, plot, or recipe."
 									}
 								]
 							}
@@ -161,12 +163,14 @@
 											"**/providers/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/recipes/kata",
 											"**/recipes/kata/**",
 											"**/recipes/kumi",
 											"**/recipes/kumi/**"
 										],
-										"message": "Top-level hooks are reusable building blocks consumed by components, primitives, and other hooks. They must not import from components, structure, layouts, providers, modules, or recipe-layer internals (kata / kumi). Importing from primitives is allowed; hooks may read context from primitive providers."
+										"message": "Top-level hooks are reusable building blocks consumed by components, primitives, and other hooks. They must not import from components, structure, layouts, providers, modules, plot, or recipe-layer internals (kata / kumi). Importing from primitives is allowed; hooks may read context from primitive providers."
 									}
 								]
 							}
@@ -203,10 +207,12 @@
 											"**/layouts/**",
 											"**/modules",
 											"**/modules/**",
+											"**/plot",
+											"**/plot/**",
 											"**/providers",
 											"**/providers/**"
 										],
-										"message": "Primitives are foundational React/HTML abstractions consumed by components. They must not import from components, structure, layouts, modules, or providers. Imports from recipes/kata/ (the recipe funnel) are permitted; kata is the curated recipe surface for both components and primitives."
+										"message": "Primitives are foundational React/HTML abstractions consumed by components. They must not import from components, structure, layouts, modules, plot, or providers. Imports from recipes/kata/ (the recipe funnel) are permitted; kata is the curated recipe surface for both components and primitives."
 									}
 								]
 							}
@@ -311,9 +317,51 @@
 										"message": "Every consuming layer reaches the recipe layer through its owning kata. An import from recipes/kumi or recipes/kiso bypasses the kata curation. It pulls group or substrate fragments into the consuming layer."
 									},
 									{
+										"group": ["**/plot", "**/plot/**"],
+										"message": "plot holds the parts that the chart and the map share (REFERENCE.md §1). Only a module reads it, so a component, a structure unit, or a layout never imports it."
+									},
+									{
 										"group": ["**/recipes", "**/recipes/**"],
 										"importNamePattern": "Ma",
 										"message": "Ma is kiso's spacing axis: padding, margin, gap. Layout primitives (Box, Flex, Grid, Split) compose it into their variants.ts files; that is its public role. Every other component derives the same union from its kata recipe's VariantProps. A direct import of Ma anywhere else silently crosses the spacing / sizing boundary."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["packages/ui/src/plot/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**/recipes/kumi",
+											"**/recipes/kumi/**",
+											"**/recipes/kiso",
+											"**/recipes/kiso/**"
+										],
+										"message": "Every consuming layer reaches the recipe layer through its owning kata. An import from recipes/kumi or recipes/kiso bypasses the kata curation. It pulls group or substrate fragments into the consuming layer."
+									},
+									{
+										"group": [
+											"**/structure",
+											"**/structure/**",
+											"**/layouts",
+											"**/layouts/**",
+											"**/providers",
+											"**/providers/**",
+											"**/modules",
+											"**/modules/**"
+										],
+										"message": "plot holds the parts that the chart and the map share, below modules (REFERENCE.md §1). It reads components and the kata of recipes, and never a structure unit, a layout, a provider, or a module."
 									}
 								]
 							}
@@ -522,6 +570,7 @@
 				"packages/ui/src/hooks/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/providers/**",
 				"!**/__tests__/**",
@@ -541,6 +590,7 @@
 				"packages/ui/src/hooks/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/providers/**",
 				"packages/ui/src/utilities/**",
@@ -555,6 +605,7 @@
 				"packages/ui/src/components/**",
 				"packages/ui/src/structure/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/layouts/**",
 				"packages/ui/src/hooks/**",
@@ -570,6 +621,7 @@
 				"packages/ui/src/components/**",
 				"packages/ui/src/structure/**",
 				"packages/ui/src/modules/**",
+				"packages/ui/src/plot/**",
 				"packages/ui/src/primitives/**",
 				"packages/ui/src/layouts/**",
 				"!**/__tests__/**",
