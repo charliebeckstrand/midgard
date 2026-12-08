@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
 import type { AxisGate } from '../primitives/touch/touch-axis-intent'
-import { createAxisGate } from '../primitives/touch/touch-axis-intent'
+import { claimPressEnd, createAxisGate } from '../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
@@ -289,7 +289,10 @@ export type PanelResizeOptions = {
  * ({@link SIDES}), and so is which arrow grows it.
  *
  * The gesture only resizes. No drag and no arrow key closes the panel. `Escape`,
- * the backdrop, and the close controls of the panel do that.
+ * the backdrop, and the close controls of the panel do that. While a pointer
+ * drags, Escape and the context menu of a mouse cancel the drag instead
+ * ({@link claimPressEnd}), and the panel goes back to its size before the
+ * press. The panel stays open.
  *
  * The size goes straight to the element for the length of the gesture, rather
  * than through state. A drag moves the edge every frame. A render per frame
@@ -492,8 +495,11 @@ export function usePanelResize({
 	function finish(event: globalThis.PointerEvent): Grab | null {
 		const grab = held(event)
 
-		if (grab === null) return null
+		return grab === null ? null : end(grab)
+	}
 
+	/** Ends the gesture of `grab`, and gives it. */
+	function end(grab: Grab): Grab {
 		grabRef.current = null
 
 		stop.current?.abort()
@@ -547,6 +553,14 @@ export function usePanelResize({
 		const grab = finish(event)
 
 		if (grab !== null) restore(grab)
+	}
+
+	// Escape and the context menu of a mouse cancel the gesture in flight, and
+	// the panel goes back to the state that it had before the press.
+	function abandon() {
+		const grab = grabRef.current
+
+		if (grab !== null) restore(end(grab))
 	}
 
 	function track(event: globalThis.PointerEvent) {
@@ -637,6 +651,16 @@ export function usePanelResize({
 		// it takes the touch for a scroll, which a bar with `touch-action: pan-y`
 		// lets it do. An OS gesture or a pen that leaves its range also cancels it.
 		window.addEventListener('pointercancel', cancel, { signal })
+
+		// Escape cancels the drag, and the claim keeps the Escape press from the
+		// panel, which stays open. The end of the gesture releases the claim.
+		const releaseEnds = claimPressEnd({
+			element: panel,
+			mouse: event.pointerType === 'mouse',
+			onEnd: abandon,
+		})
+
+		signal.addEventListener('abort', releaseEnds)
 
 		stop.current = controller
 	}
