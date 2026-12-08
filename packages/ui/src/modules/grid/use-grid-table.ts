@@ -312,9 +312,9 @@ function useResizeView<T>(args: {
 			sign: rtl ? -1 : 1,
 			setResizing,
 			setWidth,
-			// The width of the start is a copy of the automatic layout, and no
-			// preference. It writes off the binding, and the consumer gets the widths
-			// that it held at the press again.
+			// The width of the start can be a copy of the automatic layout, which is
+			// no preference. It thus writes off the binding, and the consumer gets the
+			// widths that it held at the press again.
 			restore: (width) => {
 				flagged(autoSizingRef, () => setWidth(width))
 
