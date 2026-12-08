@@ -858,8 +858,9 @@ export type MapPointsProps = Omit<MapOverlayProps, 'onClick' | 'onContextMenu'> 
  * index a click reports therefore always names the caller's own point. Under the
  * plat's `animate` the dots pop in staggered, so the set reveals in sequence.
  * After the reveal, a dot that a regroup adds, such as one that a zoom splits
- * from a summary, draws at once. A set that the server painted does not
- * reveal.
+ * from a summary, draws at once. The dots that the server painted do not
+ * reveal again after the measure, but a legend toggle that shows the set again
+ * reveals it.
  */
 export function MapPoints({
 	points,
