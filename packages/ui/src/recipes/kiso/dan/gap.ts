@@ -119,8 +119,18 @@ export const gap = {
 		 * a cell goes at most to that edge.
 		 */
 		cell: 'pointer-coarse:density-set-[2,3,4,5,6]/[--touch-target-gap-x]',
-		/** The touch gap between two toggle fields on a coarse pointer, as `dan.space.fieldset.toggle` gives it. */
+		/**
+		 * The touch gap between two toggle fields on a coarse pointer, as
+		 * `dan.space.fieldset.toggle` gives it in a stack and
+		 * `dan.space.fieldset.toggleRows` in a grid.
+		 */
 		toggle: 'pointer-coarse:density-set-[3,4.5,6,7.5,9]/[--touch-target-gap-y]',
+		/**
+		 * The inline touch gap of a group with `data-columns`, the `sm` column gap
+		 * of its grid. The hit area of a control in a column then stops at the
+		 * middle of the gap, and does not cover the end of the column before it.
+		 */
+		columns: 'data-columns:density-set-[1,1.5,2,2.5,3]/[--touch-target-gap-x]',
 		toolbar: {
 			/** The touch gaps in a toolbar group, as `toolbar.group` gives them. */
 			group: {

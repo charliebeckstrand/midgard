@@ -543,14 +543,24 @@ export const space = {
 	fieldset: {
 		/** The gap from a legend to the slot under it. */
 		legend: '[&>legend+*]:density-pt-[2,3,4,5,6]',
-		/** The gap between two fields of a group. */
-		field: '[&>[data-slot=field]+[data-slot=field]]:density-mt-[1,1.5,2,2.5,3]',
+		/**
+		 * The gap between two fields of a group. A group with `data-columns` is a
+		 * grid, and the grid gives the gap, so a field in it has no top margin.
+		 */
+		field: 'not-data-columns:[&>[data-slot=field]+[data-slot=field]]:density-mt-[1,1.5,2,2.5,3]',
 		/**
 		 * The gap between two toggle fields of a group on a coarse pointer, the `xl`
 		 * stop of `dan.gap.scale`. A finger press needs a pitch near 44 px at `md`
 		 * between two rows, and the gap of `field` gives only about 32 px.
 		 */
-		toggle: 'pointer-coarse:[&>[data-slot=field]+[data-slot=field]]:density-mt-[3,4.5,6,7.5,9]',
+		toggle:
+			'pointer-coarse:not-data-columns:[&>[data-slot=field]+[data-slot=field]]:density-mt-[3,4.5,6,7.5,9]',
+		/**
+		 * The row gap of a grid of toggle fields (`data-columns`) on a coarse
+		 * pointer, as `toggle` gives a stack. A grid of cards keeps its own gap.
+		 */
+		toggleRows:
+			'pointer-coarse:data-columns:has-[>[data-slot=field]]:density-gap-y-[3,4.5,6,7.5,9]',
 		/** The gap from the label of a group to its first field. */
 		label: '[&>[data-slot=label]+[data-slot=field]]:density-mt-[2,3,4,5,6]',
 		/**
