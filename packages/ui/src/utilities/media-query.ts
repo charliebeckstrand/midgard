@@ -71,7 +71,7 @@ const registry = createListenerRegistry<MediaQuery, MediaQueryListEvent>({
 
 /**
  * Subscribe to a media query through a single shared `MediaQueryList` per query
- * string. N components watching the same breakpoint (or `(hover: hover)` behind
+ * string. N components watching the same breakpoint (or `(hover: none)` behind
  * every tooltip) share one `MediaQueryList` and one `change` listener instead of
  * each holding its own. The shared pair is created for the first subscriber and
  * dropped when the last leaves.

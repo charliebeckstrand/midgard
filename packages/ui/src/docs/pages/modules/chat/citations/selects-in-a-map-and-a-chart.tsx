@@ -114,7 +114,7 @@ export default function SelectsInAMapAndAChart() {
 
 	// At phone width, half of the column is too narrow for the map, so the panes
 	// stack. A resizable group puts its panels side by side only.
-	const wide = useMediaQuery('(width >= 40rem)')
+	const narrow = useMediaQuery('(width < 40rem)')
 
 	const map = (
 		<Pane title="Late stops" onClear={cited?.target === 'late-stops' ? clearCited : undefined}>
@@ -172,7 +172,12 @@ export default function SelectsInAMapAndAChart() {
 			{/* The handle between the panes resizes both at once. Each surface keeps its
 			    aspect ratio, so it gets taller as its pane gets wider, and the taller
 			    surface sets the height of the group. */}
-			{wide ? (
+			{narrow ? (
+				<Stack gap="lg">
+					{map}
+					{chart}
+				</Stack>
+			) : (
 				<ResizableGroup>
 					<ResizablePanel defaultSize={50} minSize={30}>
 						{map}
@@ -182,11 +187,6 @@ export default function SelectsInAMapAndAChart() {
 						{chart}
 					</ResizablePanel>
 				</ResizableGroup>
-			) : (
-				<Stack gap="lg">
-					{map}
-					{chart}
-				</Stack>
 			)}
 		</Stack>
 	)

@@ -8,7 +8,6 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { FLOOR_PX } from '../../core/touch/floor'
 import { useControllable } from '../../hooks/use-controllable'
-import { useHydrated } from '../../hooks/use-hydrated'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/column-picker'
@@ -99,9 +98,7 @@ export function ColumnPicker<T>({
 	// window counts the rows at the floor only after hydration.
 	const coarse = useMediaQuery(COARSE_POINTER_QUERY)
 
-	const hydrated = useHydrated()
-
-	const rowPitch = coarse && hydrated ? Math.max(rowHeight, FLOOR_PX) : rowHeight
+	const rowPitch = coarse ? Math.max(rowHeight, FLOOR_PX) : rowHeight
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
