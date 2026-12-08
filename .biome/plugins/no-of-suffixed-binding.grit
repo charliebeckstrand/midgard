@@ -13,10 +13,10 @@ language js
 // id such as `pageOf` passes.
 //
 // The plugin also matches the name of a `type` alias. A type takes the
-// shortest noun for the type that it gives, as `Root` does, not `RootOf`. It
-// does not match an `interface`: `no-interface` stops each one outside an
-// augmentation and a generated declaration file, and the name in those comes
-// from another package or a generator.
+// shortest noun for the type that it gives, as `Root` does, not `RootOf`.
+// It does not match an `interface`, because `no-interface` stops each one.
+// That plugin keeps only an augmentation and a declaration file (`*.d.ts`),
+// which give the shape of other code.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the apps and the
 // packages, with their tests.
