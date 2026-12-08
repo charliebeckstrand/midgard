@@ -131,9 +131,14 @@ describe('chart entry window', () => {
 
 		const lines = () => [...group.querySelectorAll('[data-slot="chart-line"]')]
 
+		// The paused draw of South holds the window open, so the speed of the
+		// machine does not decide if North mounts in it.
+		const first = entries(group, 'stroke-dasharray')
+
+		for (const transition of first) transition.pause()
+
 		act(() => legendItem(container, 'North').click())
 
-		// The line of North exits before the entry of South ends.
 		await waitFor(() => expect(lines()).toHaveLength(1), SETTLE)
 
 		const before = new Set(lines())
@@ -147,6 +152,9 @@ describe('chart entry window', () => {
 		const [draw] = entries(shown, 'stroke-dasharray')
 
 		if (!draw) throw new Error('expected the line of North to enter through CSS')
+
+		// South lands first, so the window must read again for North.
+		for (const transition of first) if (transition.playState === 'paused') transition.finish()
 
 		let closedEarly = false
 
