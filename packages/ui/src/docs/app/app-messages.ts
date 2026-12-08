@@ -1,4 +1,5 @@
-import { defineMessages, type IntlShape, type MessageDescriptor } from 'ui/primitives/intl'
+import type { IntlShape, MessageDescriptor } from 'ui/primitives/intl'
+import { defineMessages } from 'ui/primitives/intl'
 import { humanize } from '../kit/humanize.ts'
 
 /**

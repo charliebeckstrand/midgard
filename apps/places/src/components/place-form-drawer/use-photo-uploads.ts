@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { photoKeys } from './photo-keys'
-import { isNewPhoto, type PhotoEntry } from './place-form'
+import type { PhotoEntry } from './place-form'
+import { isNewPhoto } from './place-form'
 
 /** What {@link usePhotoUploads} gives. */
 export type PhotoUploads = {

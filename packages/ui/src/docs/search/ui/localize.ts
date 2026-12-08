@@ -2,7 +2,8 @@ import pages from 'virtual:docs/pages'
 import type { IntlShape } from 'ui/primitives/intl'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { pageName, tabName } from '../../kit/names.ts'
-import { type Matchable, normalize } from '../engine/index.ts'
+import type { Matchable } from '../engine/index.ts'
+import { normalize } from '../engine/index.ts'
 
 /**
  * The section of the page of an entry, such as `modules` for

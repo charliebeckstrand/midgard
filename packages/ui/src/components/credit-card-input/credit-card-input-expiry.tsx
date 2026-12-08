@@ -1,16 +1,18 @@
 'use client'
 
-import { type ChangeEvent, type ReactNode, useState } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
+import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import type { FieldValidity } from '../control/types'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
-import { Input, type InputProps } from '../input'
+import type { InputProps } from '../input'
+import { Input } from '../input'
 import { creditCardMessages, invalidExpiryMessage } from './credit-card-input-messages'
 import {
-	cardDigits,
 	EXPIRY_PATTERN,
+	cardDigits,
 	formatExpiry,
 	validateCardExpiry,
 } from './credit-card-input-utilities'

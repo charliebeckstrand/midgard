@@ -8,11 +8,11 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import * as m from '../../primitives/motion/motion-elements'
 import { MountHold } from '../../primitives/mount'
-import {
-	MountPresence,
-	type MountPresenceMotion,
-	type MountPresenceTargets,
+import type {
+	MountPresenceMotion,
+	MountPresenceTargets,
 } from '../../primitives/mount/mount-presence'
+import { MountPresence } from '../../primitives/mount/mount-presence'
 import { useMountHold } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/collapse'
 import { useCollapseContext } from './context'

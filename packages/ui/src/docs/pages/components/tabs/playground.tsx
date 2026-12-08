@@ -1,12 +1,5 @@
-import {
-	Tab,
-	TabContent,
-	TabContents,
-	type TabContentsProps,
-	TabList,
-	Tabs,
-	type TabsProps,
-} from 'ui/tabs'
+import type { TabContentsProps, TabsProps } from 'ui/tabs'
+import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import { Text } from 'ui/text'
 import { settings } from './settings.ts'
 

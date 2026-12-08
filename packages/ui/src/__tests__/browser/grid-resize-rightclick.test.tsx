@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, frames, renderUI, waitFor } from '../helpers'
 import { gridHeader } from '../helpers/grid-cells'
 import { dragResize, resizeHandle } from './helpers/resize-handle'

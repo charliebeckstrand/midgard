@@ -29,7 +29,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from '..
 import { useMenuRoot } from '../../components/menu/use-menu-root'
 import { compareBenches } from '../compare'
 import { comboboxOptions } from '../fixtures'
-import { reactHost, WINDOW } from './harness'
+import { WINDOW, reactHost } from './harness'
 
 /** Menus on one page: a per-row action column's worth. */
 const FAN_OUT = 50

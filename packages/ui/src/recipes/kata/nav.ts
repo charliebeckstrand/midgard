@@ -8,7 +8,8 @@
  * `indicator`, and the `prefix` and `suffix` slots. `skeleton` is the form of
  * the `<NavSkeleton>` rows.
  */
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, kasane, kokkaku, narabi, omote, sen } from '../kiso'
 import { box, nav, stack } from '../kumi/nav'
 

@@ -3,7 +3,12 @@
 	"assist": {
 		"actions": {
 			"source": {
-				"organizeImports": "on"
+				"organizeImports": {
+					"level": "on",
+					"options": {
+						"identifierOrder": "lexicographic"
+					}
+				}
 			}
 		}
 	},
@@ -46,6 +51,12 @@
 					"level": "error",
 					"options": {
 						"filenameCases": ["kebab-case"]
+					}
+				},
+				"useImportType": {
+					"level": "error",
+					"options": {
+						"style": "separatedType"
 					}
 				}
 			},

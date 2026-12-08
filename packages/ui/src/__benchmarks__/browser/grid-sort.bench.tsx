@@ -9,10 +9,12 @@
  */
 
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { prepareGrids, viewportMarkers } from './grid-harness'
-import { type MountOptions, painted } from './grids'
-import { benches, WINDOW } from './harness'
+import type { MountOptions } from './grids'
+import { painted } from './grids'
+import { WINDOW, benches } from './harness'
 
 /** Mounts the grid and closes it over an asc/desc sort flip. */
 function sortFlip(rows: Shipment[], options?: MountOptions) {

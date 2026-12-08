@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Lightbox, type LightboxPhoto, LightboxTrigger } from '../../components/lightbox'
+import type { LightboxPhoto } from '../../components/lightbox'
+import { Lightbox, LightboxTrigger } from '../../components/lightbox'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
 	createEvent,

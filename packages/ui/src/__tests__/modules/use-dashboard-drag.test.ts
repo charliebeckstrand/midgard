@@ -1,12 +1,10 @@
 import type { Announcements, DragEndEvent, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
 import { act, renderHook } from '@testing-library/react'
-import { createRef, type RefObject } from 'react'
+import type { RefObject } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	createDashboardStore,
-	type DashboardState,
-	type DashboardStore,
-} from '../../modules/dashboard/engine/dashboard-store'
+import type { DashboardState, DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
+import { createDashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import { useDashboardDrag } from '../../modules/dashboard/use-dashboard-drag'
 
 // dnd-kit runs the sensors and calls these handlers. The cases call the

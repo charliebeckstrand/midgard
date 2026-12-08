@@ -11,7 +11,8 @@ import { MARK_GAP } from '../chart-constants'
 import { coord } from '../chart-coords'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale, ValueScale } from '../chart-scale'
-import { type BarMark, barSpanFields, groupSlots } from './bar'
+import type { BarMark } from './bar'
+import { barSpanFields, groupSlots } from './bar'
 import { CELL_RADIUS } from './heatmap'
 
 /**

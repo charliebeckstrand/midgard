@@ -1,7 +1,8 @@
 'use client'
 
 import type { MouseEvent } from 'react'
-import { Button, type ButtonProps } from '../../components/button'
+import type { ButtonProps } from '../../components/button'
+import { Button } from '../../components/button'
 import { ariaAttr } from '../../core/aria-attr'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'

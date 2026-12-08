@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { createPhotonProvider } from '../../components/address-input'
-import { requestedUrls, SHERWOOD, stubPostcode } from '../helpers/photon'
+import { SHERWOOD, requestedUrls, stubPostcode } from '../helpers/photon'
 
 // An empty filter keeps every match, as no filter does. Thus a query that is
 // only a code answers with the code, and makes no search near it.

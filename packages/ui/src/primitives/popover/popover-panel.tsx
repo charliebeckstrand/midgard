@@ -1,14 +1,8 @@
 'use client'
 
 import { useComposedRefs, useIsPresent } from 'motion/react'
-import {
-	type AriaRole,
-	type ComponentProps,
-	type ReactNode,
-	useEffect,
-	useEffectEvent,
-	useRef,
-} from 'react'
+import type { AriaRole, ComponentProps, ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -20,7 +14,7 @@ import { Density } from '../density/context'
 import { focusArrival } from '../focus/focus-arrival'
 import { MotionRoot } from '../motion'
 import * as m from '../motion/motion-elements'
-import { useVirtualItemSourceRegistry, VirtualItemSourceContext } from '../virtual/context'
+import { VirtualItemSourceContext, useVirtualItemSourceRegistry } from '../virtual/context'
 
 /**
  * Props for {@link PopoverPanel}. The panel `<m.div>` takes the rest, except

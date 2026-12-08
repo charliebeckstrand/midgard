@@ -1,6 +1,7 @@
 import type { RouteConfigEntry } from '@react-router/dev/routes'
 import { act, screen } from '@testing-library/react'
-import { Outlet, type RouteObject, UNSAFE_createClientRoutes } from 'react-router'
+import type { RouteObject } from 'react-router'
+import { Outlet, UNSAFE_createClientRoutes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import routes from '../app/routes.ts'
 import { renderShell } from './helpers/render-shell.tsx'

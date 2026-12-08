@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn, type GridColumnGroup } from '../../../modules/grid'
+import type { GridColumn, GridColumnGroup } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { stickyHeadInset } from '../../../modules/grid/engine/grid-sticky-insets'
 import { fireEvent, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'

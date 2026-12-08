@@ -1,7 +1,8 @@
 import { Italic, LetterB, TextAlignEnd, TextAlignStart, Underline } from 'lucide-react'
 import { useState } from 'react'
 import { IconButton } from 'ui/icon-button'
-import { Toolbar, type ToolbarProps, ToolbarSeparator } from 'ui/toolbar'
+import type { ToolbarProps } from 'ui/toolbar'
+import { Toolbar, ToolbarSeparator } from 'ui/toolbar'
 
 const alignments = [
 	{ value: 'start', label: 'Align left', icon: <TextAlignStart /> },

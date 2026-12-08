@@ -25,9 +25,11 @@ import { createRoot } from 'react-dom/client'
 import { Grid } from '../../modules/grid'
 import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { SHIPMENT_FIELDS, shipmentKey, shipments } from '../fixtures'
 import { painted } from './grids'
-import { benches, host, type Prepared, settle, WINDOW } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, host, settle } from './harness'
 
 // Explicit `cell` renderers, because a ui column renders nothing without a
 // `cell`. The truncating span wraps this output, so the resize truncation is real.

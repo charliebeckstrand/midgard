@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
-import { bifrost, requireGateway, type Schema } from './fetch'
+import type { Schema } from './fetch'
+import { bifrost, requireGateway } from './fetch'
 import { sessionCookie } from './session-cookie'
 
 /**

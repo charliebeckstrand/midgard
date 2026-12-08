@@ -1,7 +1,8 @@
 'use client'
 
 import { animate } from 'motion'
-import { type MouseEvent, type PointerEvent, useEffect, useId, useRef, useState } from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
@@ -10,13 +11,8 @@ import { useTouchTap } from '../../../primitives/touch/use-touch-tap'
 import { k } from '../../../recipes/kata/chart'
 import type { SlotPaint } from '../engine/chart-color/paint'
 import { MARK_GAP, TICK_CHAR_WIDTH } from '../engine/chart-constants'
-import {
-	type PieSlice,
-	type PieSlicesOptions,
-	pieCentroidRadius,
-	pieSliceMorph,
-	segmentLabelFits,
-} from '../engine/chart-geometry/pie'
+import type { PieSlice, PieSlicesOptions } from '../engine/chart-geometry/pie'
+import { pieCentroidRadius, pieSliceMorph, segmentLabelFits } from '../engine/chart-geometry/pie'
 import {
 	SLICE_FADE,
 	SLICE_MORPH,

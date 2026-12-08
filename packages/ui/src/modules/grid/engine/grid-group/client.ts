@@ -1,6 +1,8 @@
 import { getOrCompute } from '../../../../utilities/get-or-compute'
-import { computeSortOrder, naturalCollator, type SmartSortField } from '../grid-sort/utilities'
-import { type GridGroup, toRowLeaf } from './tree'
+import type { SmartSortField } from '../grid-sort/utilities'
+import { computeSortOrder, naturalCollator } from '../grid-sort/utilities'
+import type { GridGroup } from './tree'
+import { toRowLeaf } from './tree'
 
 /**
  * The sort of a grouped grid: the fields of the sort, and for each field

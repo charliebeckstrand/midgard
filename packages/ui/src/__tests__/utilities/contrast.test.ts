@@ -1,13 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-
-import {
-	type ColorInput,
-	contrastRatio,
-	parseColor,
-	readableInk,
-	relativeLuminance,
-} from '../../utilities/contrast'
+import type { ColorInput } from '../../utilities/contrast'
+import { contrastRatio, parseColor, readableInk, relativeLuminance } from '../../utilities/contrast'
 
 describe('parseColor', () => {
 	it('reads the white / black keywords', () => {

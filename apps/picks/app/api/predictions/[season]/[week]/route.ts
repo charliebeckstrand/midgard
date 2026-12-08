@@ -1,7 +1,8 @@
 import { isRecord } from '@/server/espn-scoreboard'
 import { mimir } from '@/server/mimir'
 import { getWeekGames } from '@/server/scoreboard'
-import { readWeekPath, type WeekPathContext } from '@/server/week-path'
+import type { WeekPathContext } from '@/server/week-path'
+import { readWeekPath } from '@/server/week-path'
 import type { TeamPicks } from '@/types'
 import { kickedOff, mergePicks, weekClosed } from '@/utilities/locks'
 

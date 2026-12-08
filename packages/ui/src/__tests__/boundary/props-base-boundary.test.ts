@@ -1,5 +1,12 @@
 import { join } from 'node:path'
+import type {
+	JsxTagNameExpression,
+	Node,
+	TypeNode,
+	TypeReferenceNode,
+} from 'typescript/unstable/ast'
 import {
+	SyntaxKind,
 	isArrowFunction,
 	isBinaryExpression,
 	isBlock,
@@ -24,13 +31,9 @@ import {
 	isTypeLiteralNode,
 	isTypeReferenceNode,
 	isVariableDeclaration,
-	type JsxTagNameExpression,
-	type Node,
-	SyntaxKind,
-	type TypeNode,
-	type TypeReferenceNode,
 } from 'typescript/unstable/ast'
-import { type Project, SymbolFlags } from 'typescript/unstable/sync'
+import type { Project } from 'typescript/unstable/sync'
+import { SymbolFlags } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'

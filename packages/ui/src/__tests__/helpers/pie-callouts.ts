@@ -1,5 +1,6 @@
 import { expect, vi } from 'vitest'
-import { CALLOUT_LINE, type PieCallout } from '../../modules/chart/engine/chart-geometry/pie'
+import type { PieCallout } from '../../modules/chart/engine/chart-geometry/pie'
+import { CALLOUT_LINE } from '../../modules/chart/engine/chart-geometry/pie'
 
 /**
  * Readers of the placed callouts of a pie, for the node suites of the chart

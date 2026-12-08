@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CATALOG_LOCALES } from 'ui/providers/locale'
 import {
+	TRANSLATIONS_MODULE,
 	argumentErrors,
 	catalogText,
 	extractCatalog,
 	readCatalog,
 	readLanguages,
 	readTranslations,
-	TRANSLATIONS_MODULE,
 	translationsText,
 	wordBreaks,
 } from 'ui/scripts/intl/catalog'

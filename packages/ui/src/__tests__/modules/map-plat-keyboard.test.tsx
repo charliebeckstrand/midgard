@@ -1,14 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
-import {
-	type LngLat,
-	type MapFeatureCollection,
-	MapGeofence,
-	MapMarker,
-	MapPlat,
-	MapPoint,
-	MapRoute,
-} from '../../modules/map'
+import type { LngLat, MapFeatureCollection } from '../../modules/map'
+import { MapGeofence, MapMarker, MapPlat, MapPoint, MapRoute } from '../../modules/map'
 import {
 	act,
 	allBySlot,

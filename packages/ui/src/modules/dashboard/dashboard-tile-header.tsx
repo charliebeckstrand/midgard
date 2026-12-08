@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, type RefObject, useEffect, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { CardDescription, CardTitle } from '../../components/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { useEscapeLayer } from '../../hooks/use-escape-layer'

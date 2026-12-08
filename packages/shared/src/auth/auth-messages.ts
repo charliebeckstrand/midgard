@@ -1,4 +1,5 @@
-import { defineMessage, defineMessages, type TypedMessageDescriptor } from 'ui/primitives/intl'
+import type { TypedMessageDescriptor } from 'ui/primitives/intl'
+import { defineMessage, defineMessages } from 'ui/primitives/intl'
 
 /**
  * The messages of the auth pages and the second step, in the language of the

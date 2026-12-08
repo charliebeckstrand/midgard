@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type {
+	PdfLoadReport,
+	PdfPageRaster,
+} from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import {
-	documentCacheState,
 	EMPTY_DOCUMENT_SNAPSHOT,
+	documentCacheState,
 	ensureDocumentLoad,
 	focusPage,
 	getDocumentSnapshot,
-	type PdfLoadReport,
-	type PdfPageRaster,
 	resetDocumentCache,
 	showThumbnails,
 	sizePage,

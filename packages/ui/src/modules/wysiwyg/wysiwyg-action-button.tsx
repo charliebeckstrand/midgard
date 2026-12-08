@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, useSyncExternalStore } from 'react'
+import type { ComponentProps } from 'react'
+import { useSyncExternalStore } from 'react'
 import { IconButton } from '../../components/icon-button'
 import { useApplePlatform } from '../../hooks/use-apple-platform'
 import { Glyph } from '../../primitives/glyph/glyph'

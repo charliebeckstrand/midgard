@@ -1,11 +1,11 @@
 import { Button } from 'ui/button'
+import type { DialogPanelProps } from 'ui/dialog'
 import {
 	Dialog,
 	DialogBody,
 	DialogDescription,
 	DialogHeader,
 	DialogPanel,
-	type DialogPanelProps,
 	DialogTitle,
 	DialogTrigger,
 } from 'ui/dialog'

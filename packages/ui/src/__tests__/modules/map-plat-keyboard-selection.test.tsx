@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, it } from 'vitest'
-import { type MapOverlaySelection, MapPlat, MapPoint } from '../../modules/map'
+import type { MapOverlaySelection } from '../../modules/map'
+import { MapPlat, MapPoint } from '../../modules/map'
 import { expectAnnouncement, fireEvent } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { renderNavigable } from '../helpers/map-navigable'

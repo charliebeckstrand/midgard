@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, type MouseEvent, type ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { Fragment } from 'react'
 import {
 	Breadcrumb,
 	BreadcrumbItem,

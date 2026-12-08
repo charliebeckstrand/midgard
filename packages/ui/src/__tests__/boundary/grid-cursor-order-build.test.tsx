@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { renderUI } from '../helpers'
 
 // Counts the builds of each cursor order.

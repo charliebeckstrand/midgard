@@ -1,6 +1,7 @@
 'use client'
 
-import { type HTMLAttributes, type ReactNode, useRef } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
+import { useRef } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'

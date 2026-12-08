@@ -8,7 +8,8 @@ import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import { type ChartPaint, fillClass, paintSlot, rawColor, strokeClass } from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { fillClass, paintSlot, rawColor, strokeClass } from '../chart-color/paint'
 import {
 	AREA_FILL_OPACITY,
 	LINE_STROKE_WIDTH,
@@ -29,7 +30,8 @@ import type { PlotRect } from '../chart-orientation'
 import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
-import { type ChartMarkEntry, useChartMarkEntry } from '../use-chart-entry'
+import type { ChartMarkEntry } from '../use-chart-entry'
+import { useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */

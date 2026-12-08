@@ -1,19 +1,14 @@
 'use client'
 
-import { type ReactNode, useDeferredValue, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import type { TextDirection } from '../../primitives/direction/context'
 import { Direction } from '../../primitives/direction/direction'
 import { IntlProvider } from '../../primitives/intl/intl-provider'
 import type { IntlCatalogs } from '../../primitives/intl/types'
 import { writeChoice } from '../../utilities/stored-choice'
-import {
-	LocaleChoiceContext,
-	type LocaleChoiceValue,
-	type LocaleConfig,
-	LocaleContext,
-	useLocale,
-	useLocaleChoice,
-} from './context'
+import type { LocaleChoiceValue, LocaleConfig } from './context'
+import { LocaleChoiceContext, LocaleContext, useLocale, useLocaleChoice } from './context'
 import { localeChoice } from './locale-choice'
 import { localeDirection } from './locale-direction'
 import { useStoredLocale } from './use-stored-locale'

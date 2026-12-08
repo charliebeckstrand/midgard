@@ -1,7 +1,8 @@
 import { Link } from 'ui/link'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
-import { FooterStatus, type FooterStatusProps } from './footer-status'
+import type { FooterStatusProps } from './footer-status'
+import { FooterStatus } from './footer-status'
 
 /** The cartographic boundary files of the Census Bureau, the source of the maps of `us-atlas`. */
 const CENSUS_URL =

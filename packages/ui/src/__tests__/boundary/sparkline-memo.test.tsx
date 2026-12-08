@@ -3,8 +3,8 @@ import { Sparkline } from '../../components/sparkline'
 import { sparklineGeometry } from '../../components/sparkline/sparkline-geometry'
 import { renderUI } from '../helpers'
 
-// The projection is memoized in the component body, so a Grid render does not
-// re-project every visible row. The output is identical either way, so the call
+// The projection is memoized on the identity of the series, so a Grid render
+// does not re-project every visible row. The output is identical either way, so the call
 // count is the only seam that shows the memo holds. These cases pin both halves:
 // the memo holds on a steady series, and it releases when a dependency moves.
 //
@@ -47,6 +47,26 @@ describe('Sparkline geometry memo', () => {
 
 		// The series holds, so a stale memo would keep the old width's geometry.
 		rerender(<Sparkline data={data} width={120} aria-label="Trend" />)
+
+		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps one projection for each box of a shared series', () => {
+		const data = [1, 4, 2, 8]
+
+		const pair = () => (
+			<>
+				<Sparkline data={data} endPoint aria-label="Trend" />
+				<Sparkline data={data} shape="bar" aria-label="By period" />
+			</>
+		)
+
+		// The end point and the bars take two paddings, so the two boxes differ.
+		const { rerender } = renderUI(pair())
+
+		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
+
+		rerender(pair())
 
 		expect(vi.mocked(sparklineGeometry)).toHaveBeenCalledTimes(2)
 	})

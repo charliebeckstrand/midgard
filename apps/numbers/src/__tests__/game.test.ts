@@ -1,23 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import type { Difficulty, Game } from '../utilities/game'
 import {
+	DIFFICULTIES,
+	MAX,
+	SLOTS,
 	buildDeck,
 	canPlace,
 	chooseSlot,
 	countPlaced,
 	createGame,
-	DIFFICULTIES,
-	type Difficulty,
 	drawNumber,
 	findGap,
-	type Game,
 	getOutcome,
 	getStatus,
 	isEnded,
 	isUnfinished,
-	MAX,
 	placeNumber,
 	playCpu,
-	SLOTS,
 } from '../utilities/game'
 
 /** Makes a game of the seed `test` with the numbers of `placed` in their slots, and `drawn` waiting. */

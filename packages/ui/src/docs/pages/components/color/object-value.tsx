@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Code } from 'ui/code'
-import { ColorPicker, type Hsva } from 'ui/color'
+import type { Hsva } from 'ui/color'
+import { ColorPicker } from 'ui/color'
 import { Field, Label } from 'ui/fieldset'
 import { Text } from 'ui/text'
 

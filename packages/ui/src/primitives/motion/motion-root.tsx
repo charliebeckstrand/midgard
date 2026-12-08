@@ -1,10 +1,12 @@
 'use client'
 
 import { LazyMotion, MotionConfig } from 'motion/react'
-import { memo, type ReactNode, use } from 'react'
+import type { ReactNode } from 'react'
+import { memo, use } from 'react'
 import { createContext } from '../../core/create-context'
 import { MotionFeaturesContext, useReducedMotionSetting } from './context'
-import { type MotionFeatureSet, motionFeatures } from './motion-features'
+import type { MotionFeatureSet } from './motion-features'
+import { motionFeatures } from './motion-features'
 
 /** Props for {@link MotionRoot}. */
 export type MotionRootProps = {

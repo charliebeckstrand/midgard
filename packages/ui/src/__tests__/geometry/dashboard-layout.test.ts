@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type {
+	DashboardCell,
+	DashboardTileDemands,
+} from '../../modules/dashboard/engine/dashboard-layout'
 import {
 	bottom,
 	clampSpan,
 	collides,
-	type DashboardCell,
-	type DashboardTileDemands,
 	deriveHeight,
 	fits,
 	mergeLayout,

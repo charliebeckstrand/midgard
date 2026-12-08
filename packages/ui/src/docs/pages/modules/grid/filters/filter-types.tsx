@@ -1,6 +1,8 @@
 import { Badge } from 'ui/badge'
-import { Grid, type GridColumn } from 'ui/modules/grid'
-import { type Task, tasks } from '../../../../data/tasks.ts'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { Task } from '../../../../data/tasks.ts'
+import { tasks } from '../../../../data/tasks.ts'
 import { DayText } from '../data.tsx'
 
 // The tasks, with a yes or no field for the boolean filter.

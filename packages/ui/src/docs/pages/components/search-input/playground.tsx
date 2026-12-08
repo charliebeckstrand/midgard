@@ -1,4 +1,5 @@
-import { SearchInput, type SearchInputProps } from 'ui/search-input'
+import type { SearchInputProps } from 'ui/search-input'
+import { SearchInput } from 'ui/search-input'
 
 export default function SearchInputPlayground(props: SearchInputProps) {
 	return (

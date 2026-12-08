@@ -1,7 +1,8 @@
 import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Wysiwyg, type WysiwygHandle } from '../../modules/wysiwyg'
+import type { WysiwygHandle } from '../../modules/wysiwyg'
+import { Wysiwyg } from '../../modules/wysiwyg'
 import { renderUI, screen, waitFor } from '../helpers'
 
 /**

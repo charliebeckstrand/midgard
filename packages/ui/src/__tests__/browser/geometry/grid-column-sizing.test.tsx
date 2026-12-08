@@ -1,11 +1,7 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridColumn,
-	type GridColumnSizingState,
-	type GridProps,
-} from '../../../modules/grid'
+import type { GridColumn, GridColumnSizingState, GridProps } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { fireEvent, frames, present, renderUI, screen, waitFor } from '../../helpers'
 import { LAYOUT_UNIT, PIXEL } from '../../helpers/geometry/tolerance'
 import { menuAction } from '../helpers/grid-header-menu'

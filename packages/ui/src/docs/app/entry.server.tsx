@@ -1,5 +1,6 @@
 import { prerender } from 'react-dom/static'
-import { type EntryContext, ServerRouter } from 'react-router'
+import type { EntryContext } from 'react-router'
+import { ServerRouter } from 'react-router'
 import { DocumentLocale } from './context.ts'
 import { requestLocale } from './language.ts'
 

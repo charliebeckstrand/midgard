@@ -21,9 +21,11 @@ import { Grid } from '../../modules/grid'
 import type { GridSortState } from '../../modules/grid/engine/grid-sort/state'
 import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { SHIPMENT_FIELDS, shipmentKey, shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH, painted } from './grids'
-import { benches, frame, host, type Prepared, WINDOW } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, frame, host } from './harness'
 
 const COLUMNS: GridColumn<Shipment>[] = SHIPMENT_FIELDS.map(([id, title]) => ({
 	id,

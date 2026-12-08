@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../../../../core/cn'
-import { cssLength, type DrawingLength } from './engine'
+import type { DrawingLength } from './engine'
+import { cssLength } from './engine'
 
 /** A box of the drawing: its origin and its size. @internal */
 export type DrawingBox = {

@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	groundPoints,
-	type MapGroundDot,
-	ownGround,
-	setGrounds,
-} from '../../modules/map/engine/map-cluster/ground'
+import type { MapGroundDot } from '../../modules/map/engine/map-cluster/ground'
+import { groundPoints, ownGround, setGrounds } from '../../modules/map/engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, POINT_RADIUS } from '../../modules/map/engine/map-constants'
 import type { MapPoint2D } from '../../modules/map/engine/types'
 import { FLOAT } from '../helpers/geometry/tolerance'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type FocusEvent, type KeyboardEvent, useEffect, useRef } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import { focusFromInput } from '../primitives/focus/focus-from-input'
 
 /**

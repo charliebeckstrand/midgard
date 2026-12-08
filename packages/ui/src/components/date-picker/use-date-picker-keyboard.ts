@@ -1,5 +1,6 @@
 import type { DateDuration } from '@internationalized/date'
-import { type KeyboardEvent, type RefObject, useCallback } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback } from 'react'
 import { fromIsoDay } from '../../core/iso-day'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { isActivationKey, isArrowKey, wrap } from '../../utilities/keyboard-navigation'

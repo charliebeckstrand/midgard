@@ -1,9 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type PasswordRule,
-	usePasswordStrength,
-} from '../../components/password-strength/use-password-strength'
+import type { PasswordRule } from '../../components/password-strength/use-password-strength'
+import { usePasswordStrength } from '../../components/password-strength/use-password-strength'
 
 const rules: PasswordRule[] = [
 	{ id: 'length', label: '8+ chars', test: (v) => v.length >= 8 },

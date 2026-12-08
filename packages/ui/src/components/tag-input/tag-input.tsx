@@ -2,16 +2,8 @@
 
 import { CornerLeftDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type FocusEvent,
-	type MouseEvent,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from 'react'
+import type { FocusEvent, MouseEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -32,13 +24,10 @@ import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { IconButton } from '../icon-button'
-import { Input, type InputProps } from '../input'
-import {
-	describeRejection,
-	hasSeparator,
-	splitTokens,
-	type TokenRejection,
-} from './tag-input-utilities'
+import type { InputProps } from '../input'
+import { Input } from '../input'
+import type { TokenRejection } from './tag-input-utilities'
+import { describeRejection, hasSeparator, splitTokens } from './tag-input-utilities'
 import { useTagInput } from './use-tag-input'
 import { useTagInputKeyboard } from './use-tag-input-keyboard'
 import { useTagInputRowScroll } from './use-tag-input-row-scroll'

@@ -1,4 +1,5 @@
-import { type GridGroup, type GridLeaf, toRowLeaf } from '../grid-group/tree'
+import type { GridGroup, GridLeaf } from '../grid-group/tree'
+import { toRowLeaf } from '../grid-group/tree'
 import type { GridSortState } from '../grid-sort/state'
 import type { SmartSortField } from '../grid-sort/utilities'
 

@@ -1,17 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ClipboardEventHandler,
-	type ComponentProps,
-	type ReactNode,
-	type Ref,
-	useCallback,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ClipboardEventHandler, ComponentProps, ReactNode, Ref } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
@@ -34,7 +25,8 @@ import { DeferredQueryContext, QueryContext } from '../../primitives/query/conte
 import { useQueryValue } from '../../primitives/query/use-query-value'
 import { SelectTrigger } from '../../primitives/select/select-trigger'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
-import { k, type scale } from '../../recipes/kata/combobox'
+import type { scale } from '../../recipes/kata/combobox'
+import { k } from '../../recipes/kata/combobox'
 import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'

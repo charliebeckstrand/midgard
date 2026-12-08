@@ -5,10 +5,8 @@ import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { GridGroupByContext, GridSettleContext } from '../../modules/grid/context'
 import { createSettleStore } from '../../modules/grid/engine/grid-sizing/settle'
-import {
-	type GridColumnSortable,
-	GridReorderableColumnHeaderView,
-} from '../../modules/grid/grid-column-header'
+import type { GridColumnSortable } from '../../modules/grid/grid-column-header'
+import { GridReorderableColumnHeaderView } from '../../modules/grid/grid-column-header'
 import { renderUI, screen } from '../helpers'
 
 /** A title that portals a button to the body, as a sheet that the header opens does. */

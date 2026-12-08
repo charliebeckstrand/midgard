@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { loadGridReorderKit } from '../../modules/grid/grid-region'
 import { renderUI, screen } from '../helpers'
 import { gridHeader } from '../helpers/grid-cells'

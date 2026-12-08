@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { IntlMessage } from '../../primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { k, type LoadingDotsVariants } from '../../recipes/kata/loading'
+import type { LoadingDotsVariants } from '../../recipes/kata/loading'
+import { k } from '../../recipes/kata/loading'
 
 /** Props for {@link LoadingDots}: recipe `size`/`color` plus an `sr-only` label and native `<output>` attributes. */
 export type LoadingDotsProps = LoadingDotsVariants & {

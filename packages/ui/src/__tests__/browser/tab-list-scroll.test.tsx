@@ -1,8 +1,10 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { describe, expect, it, onTestFinished } from 'vitest'
-
-import { Tab, TabList, Tabs, type TabsOrientation } from '../../components/tabs'
+import type { TabsOrientation } from '../../components/tabs'
+import { Tab, TabList, Tabs } from '../../components/tabs'
 import { act, attach, getSlot, present } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 

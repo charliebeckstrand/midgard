@@ -1,7 +1,8 @@
 'use client'
 
 import { ArrowUp, Paperclip, Square } from 'lucide-react'
-import { memo, type ReactNode, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
+import type { ReactNode, Ref } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef } from 'react'
 import { BadgeRemovable } from '../../components/badge/badge-removable'
 import { Control } from '../../components/control'
 import { ControlContext } from '../../components/control/context'

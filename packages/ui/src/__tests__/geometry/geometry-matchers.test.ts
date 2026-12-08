@@ -1,14 +1,8 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
-import {
-	type Box,
-	formatLength,
-	getCenter,
-	isBoxSource,
-	measureBox,
-	overhang,
-} from '../helpers/geometry/box'
+import type { Box } from '../helpers/geometry/box'
+import { formatLength, getCenter, isBoxSource, measureBox, overhang } from '../helpers/geometry/box'
 import { FLOAT, LAYOUT_UNIT, PIXEL } from '../helpers/geometry/tolerance'
 
 const frame: Box = { left: 0, top: 0, right: 100, bottom: 50 }

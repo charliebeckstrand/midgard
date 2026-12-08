@@ -1,5 +1,6 @@
 import type { BrowserContextOptions, Page } from 'playwright'
-import { inject, type TestContext } from 'vitest'
+import type { TestContext } from 'vitest'
+import { inject } from 'vitest'
 import { prerenderedPages } from '../../../../scripts/docs/build'
 import { CONTENT_HYDRATED, HYDRATED, STYLED } from '../../../../scripts/docs/probes'
 import type { OpenTab } from './chromium'

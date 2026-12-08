@@ -1,4 +1,5 @@
-import { Markdown, type MarkdownRange, type MarkdownRangeRenderer } from 'ui/markdown'
+import type { MarkdownRange, MarkdownRangeRenderer } from 'ui/markdown'
+import { Markdown } from 'ui/markdown'
 
 // Each piece is a run of the source, and a piece with `highlight` is a range.
 // The offsets come from the pieces, so they stay correct in each language.

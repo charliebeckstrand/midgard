@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import type { PaginationProps } from 'ui/pagination'
 import {
 	Pagination,
 	PaginationList,
@@ -7,7 +8,6 @@ import {
 	PaginationPage,
 	PaginationPages,
 	PaginationPrevious,
-	type PaginationProps,
 } from 'ui/pagination'
 
 const TOTAL_PAGES = 10

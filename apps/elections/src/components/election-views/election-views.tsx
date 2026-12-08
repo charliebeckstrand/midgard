@@ -1,6 +1,7 @@
 'use client'
 
-import { Activity, type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { Activity, useEffect } from 'react'
 import { formatTitle } from 'shared/pages'
 import { useAddressPath } from '../../hooks/use-address'
 import { APP_NAME, OVERVIEW } from '../../utilities/trail'

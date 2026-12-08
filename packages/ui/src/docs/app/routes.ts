@@ -1,5 +1,6 @@
 import path from 'node:path'
-import { layout, type RouteConfig, route } from '@react-router/dev/routes'
+import type { RouteConfig } from '@react-router/dev/routes'
+import { layout, route } from '@react-router/dev/routes'
 import { findPages } from '../plugin/pages.ts'
 
 // Each page is a route, and each tab of a page is a child route one part down

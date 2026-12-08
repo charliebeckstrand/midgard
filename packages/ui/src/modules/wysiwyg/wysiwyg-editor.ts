@@ -4,7 +4,8 @@ import { undoInputRule } from 'prosemirror-inputrules'
 import { keymap } from 'prosemirror-keymap'
 import { Slice } from 'prosemirror-model'
 import { splitListItem } from 'prosemirror-schema-list'
-import { type Command, EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import type { Command, Transaction } from 'prosemirror-state'
+import { EditorState, TextSelection } from 'prosemirror-state'
 import { EditorView } from 'prosemirror-view'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -38,10 +39,10 @@ import { clipboardText, serializeMarkdownRanges } from './engine/wysiwyg-markdow
 import { holdsRange, wysiwygRanges } from './engine/wysiwyg-ranges'
 import { isEmptyDoc, schema } from './engine/wysiwyg-schema'
 import type { WysiwygAction, WysiwygBlock, WysiwygBlockRange, WysiwygToggleAction } from './types'
+import type { WysiwygShortcut } from './wysiwyg-actions'
 import {
-	formatAction,
 	WYSIWYG_ACTIONS,
-	type WysiwygShortcut,
+	formatAction,
 	wysiwygActions,
 	wysiwygListShortcuts,
 	wysiwygParagraphShortcut,

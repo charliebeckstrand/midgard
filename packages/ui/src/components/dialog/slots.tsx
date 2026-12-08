@@ -1,5 +1,6 @@
 import type { PanelCloseProps } from '../../primitives/panel/panel-close'
-import { PanelTrigger, type PanelTriggerProps } from '../../primitives/panel/panel-trigger'
+import type { PanelTriggerProps } from '../../primitives/panel/panel-trigger'
+import { PanelTrigger } from '../../primitives/panel/panel-trigger'
 import { createPanel } from '../../primitives/panel/slots'
 import type {
 	PanelBodyProps,
@@ -9,11 +10,8 @@ import type {
 	PanelTitleProps,
 } from '../../primitives/panel/types'
 import { k } from '../../recipes/kata/dialog'
-import {
-	type ClosableHeaderProps,
-	createPanelClose,
-	createPanelHeader,
-} from '../button/button-close'
+import type { ClosableHeaderProps } from '../button/button-close'
+import { createPanelClose, createPanelHeader } from '../button/button-close'
 
 const { Title, Description, Header, Body, Footer, Content, DefaultFooter } = createPanel(
 	'dialog',

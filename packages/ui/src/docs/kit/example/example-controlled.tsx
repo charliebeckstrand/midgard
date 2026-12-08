@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
-import { ExampleFrame, type FrameOptions, getMeta } from './example.tsx'
+import type { FrameOptions } from './example.tsx'
+import { ExampleFrame, getMeta } from './example.tsx'
 import { logsEachLoad } from './example-action-log.ts'
 
 /**

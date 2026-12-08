@@ -3,7 +3,8 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react'
 import { readCookie, writeCookie } from 'ui/core'
 import { useServerSettings } from '../components/game-settings'
-import { formatSetting, type GameSettings, parseSetting, SETTINGS } from '../utilities/settings'
+import type { GameSettings } from '../utilities/settings'
+import { SETTINGS, formatSetting, parseSetting } from '../utilities/settings'
 
 // The cookie holds each setting, and the server and the browser read it. A
 // cookie write fires no event, so a write also puts a copy in `localStorage`

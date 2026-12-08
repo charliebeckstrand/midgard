@@ -5,7 +5,8 @@ import { k } from '../../recipes/kata/map'
 import { useMapZoomScale } from './context'
 import { REGION_EMPHASIZED_STROKE_WIDTH } from './engine/map-constants'
 import type { MapHoverTarget } from './engine/map-hover/target'
-import { type MapRegionLayer, regionPaint } from './engine/map-region/paint'
+import type { MapRegionLayer } from './engine/map-region/paint'
+import { regionPaint } from './engine/map-region/paint'
 
 /** Props for {@link MapRegionsLit}: what the emphasis holds lit above the receded layer. @internal */
 type MapRegionsLitProps = MapRegionLayer & {

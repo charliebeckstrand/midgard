@@ -1,19 +1,15 @@
 'use client'
 
-import {
-	Children,
-	type ComponentProps,
-	type MouseEventHandler,
-	type ReactElement,
-	type ReactNode,
-} from 'react'
+import type { ComponentProps, MouseEventHandler, ReactElement, ReactNode } from 'react'
+import { Children } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import type { LinkProps } from '../../primitives/link/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { Button } from '../button'
-import { Icon, type IconProps } from '../icon'
+import type { IconProps } from '../icon'
+import { Icon } from '../icon'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { IconButtonSwap } from './icon-button-swap'
 

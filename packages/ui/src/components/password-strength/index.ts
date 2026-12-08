@@ -1,7 +1,7 @@
 export {
-	defaultPasswordRules,
 	PasswordStrength,
 	type PasswordStrengthProps,
+	defaultPasswordRules,
 } from './password-strength'
 export type {
 	PasswordRule,

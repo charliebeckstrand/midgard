@@ -1,4 +1,5 @@
-import { type MouseEvent, use, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { use, useState } from 'react'
 import { PrefetchPageLinks, UNSAFE_NavigationContext } from 'react-router'
 import { composeEventHandlers } from 'ui/core'
 import { useTimeout } from 'ui/hooks'

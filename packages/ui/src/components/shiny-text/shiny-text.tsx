@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs, useInView } from 'motion/react'
-import { type ComponentProps, useRef } from 'react'
+import type { ComponentProps } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/shiny-text'
 

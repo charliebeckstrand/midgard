@@ -10,29 +10,25 @@ import { MotionRoot } from '../../../primitives/motion'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import {
-	type ChartPaint,
-	inkClass,
-	rawColor,
-	resolvePaint,
-	strokeClass,
-	textClass,
-} from './chart-color/paint'
+import type { ChartPaint } from './chart-color/paint'
+import { inkClass, rawColor, resolvePaint, strokeClass, textClass } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
 import { round } from './chart-coords'
-import { type LabelBox, type PlacedReferenceLabel, referenceLabels } from './chart-geometry/label'
-import { EMPTY_PLOT, type PlotOccupancy } from './chart-geometry/occupancy'
-import { type RuleBreak, ruleDashArray } from './chart-geometry/rule'
+import type { LabelBox, PlacedReferenceLabel } from './chart-geometry/label'
+import { referenceLabels } from './chart-geometry/label'
+import type { PlotOccupancy } from './chart-geometry/occupancy'
+import { EMPTY_PLOT } from './chart-geometry/occupancy'
+import type { RuleBreak } from './chart-geometry/rule'
+import { ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
-import { type ChartOrientation, crossOrientation, type Vec, valueRule } from './chart-orientation'
+import type { ChartOrientation, Vec } from './chart-orientation'
+import { crossOrientation, valueRule } from './chart-orientation'
 import { ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
+import type { ChartReferenceLine, ChartReferenceValue, ReferenceFormat } from './chart-reference'
 import {
-	type ChartReferenceLine,
-	type ChartReferenceValue,
 	DEFAULT_REFERENCE_COLOR,
 	isCallout,
 	isCategoryReference,
-	type ReferenceFormat,
 	referenceText,
 	ruleKeys,
 	ruleOrientation,
@@ -41,10 +37,10 @@ import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
 import type { CartesianChart } from './use-chart-cartesian'
 import { ChartMarkEntryContext, useChartEntryWindow, useChartMarkEntry } from './use-chart-entry'
+import type { ReferenceLabelParts } from './use-chart-reference-label-width'
 import {
-	bareValueParts,
 	LABEL_PART_SPACE,
-	type ReferenceLabelParts,
+	bareValueParts,
 	referenceLabelParts,
 } from './use-chart-reference-label-width'
 

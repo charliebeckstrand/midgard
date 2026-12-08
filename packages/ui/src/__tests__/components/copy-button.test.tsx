@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { Activity } from 'react'
-import { describe, expect, type Mock, vi } from 'vitest'
-import { CopyButton, type CopyButtonProps, useCopyButtonState } from '../../components/copy-button'
+import type { Mock } from 'vitest'
+import { describe, expect, vi } from 'vitest'
+import type { CopyButtonProps } from '../../components/copy-button'
+import { CopyButton, useCopyButtonState } from '../../components/copy-button'
 import {
 	bySlot,
 	deferred,

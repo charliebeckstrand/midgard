@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Text } from 'ui/text'
-import { type ToastDismissReason, useToast } from 'ui/toast'
+import type { ToastDismissReason } from 'ui/toast'
+import { useToast } from 'ui/toast'
 
 const reasons: Record<ToastDismissReason, string> = {
 	timeout: 'Timeout',

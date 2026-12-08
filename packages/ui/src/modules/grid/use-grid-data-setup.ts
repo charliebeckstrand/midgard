@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type RefCallback, useRef } from 'react'
+import type { RefCallback } from 'react'
+import { useRef } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useDensityScope } from '../../primitives/density/context'
 import { useDensityStep } from '../../primitives/density/use-density-step'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { columnLabel } from './engine/grid-column/label'
 import type { GridMenuResolution } from './engine/grid-menu-targeting'

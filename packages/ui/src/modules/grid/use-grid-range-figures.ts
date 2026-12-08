@@ -2,11 +2,8 @@
 
 import { useDeferredValue, useMemo } from 'react'
 import type { Aggregation } from '../../utilities/aggregate'
-import {
-	type GridRangeFigure,
-	RANGE_FIGURES_DEFAULT,
-	rangeFigures,
-} from './engine/grid-range/figures'
+import type { GridRangeFigure } from './engine/grid-range/figures'
+import { RANGE_FIGURES_DEFAULT, rangeFigures } from './engine/grid-range/figures'
 import type { GridFooter } from './grid-data-types'
 import type { GridColumn } from './types'
 import type { GridRangeHandle } from './use-grid-range-value'

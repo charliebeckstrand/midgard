@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type Dispatch,
-	type RefObject,
-	type SyntheticEvent,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { Dispatch, RefObject, SyntheticEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'

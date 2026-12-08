@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../../modules/chart/engine/chart-constants'
 import { placeCallouts } from '../../modules/chart/engine/chart-geometry/callout'
-import { type PlotMarks, plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
+import type { PlotMarks } from '../../modules/chart/engine/chart-geometry/occupancy'
+import { plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
 
 /**
  * The placement of a callout badge. What a chart draws from it is in

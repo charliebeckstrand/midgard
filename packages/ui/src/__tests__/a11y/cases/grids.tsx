@@ -1,4 +1,5 @@
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { noop } from '../../helpers'
 import type { Case } from './types'
 

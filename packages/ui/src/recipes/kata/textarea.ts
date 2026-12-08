@@ -1,4 +1,5 @@
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { hannou, kokkaku, sen } from '../kiso'
 import { multiline } from '../kumi/control'
 

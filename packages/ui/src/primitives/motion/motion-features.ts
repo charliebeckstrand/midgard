@@ -1,7 +1,8 @@
 'use client'
 
 import type { FeatureBundle, LazyFeatureBundle } from 'motion/react'
-import { createLazyModule, type LazyModule } from '../../utilities/lazy-module'
+import type { LazyModule } from '../../utilities/lazy-module'
+import { createLazyModule } from '../../utilities/lazy-module'
 import { noop } from '../../utilities/noop'
 
 /**

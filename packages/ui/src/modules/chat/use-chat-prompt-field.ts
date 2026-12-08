@@ -1,34 +1,19 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ChangeEvent,
-	type KeyboardEvent,
-	type Ref,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import type { ChangeEvent, KeyboardEvent, Ref, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { isComposing } from '../../utilities/is-composing'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { WysiwygBlock, WysiwygHandle } from '../wysiwyg/types'
 import type { ChatCitation } from './engine/chat-content/types'
-import {
-	type DraftHistory,
-	EMPTY_HISTORY,
-	historyStep,
-	recordDraft,
-	stepDraft,
-} from './engine/chat-draft/history'
+import type { DraftHistory } from './engine/chat-draft/history'
+import { EMPTY_HISTORY, historyStep, recordDraft, stepDraft } from './engine/chat-draft/history'
 import { rebaseCitations } from './engine/chat-draft/rebase'
 import type { ChatPromptSource } from './types'
-import {
-	type PickerDraft,
-	type PickerKeyEvent,
-	useChatPromptPicker,
-} from './use-chat-prompt-picker'
+import type { PickerDraft, PickerKeyEvent } from './use-chat-prompt-picker'
+import { useChatPromptPicker } from './use-chat-prompt-picker'
 import { useTextareaPickerField } from './use-chat-textarea-picker-field'
 import { useWysiwygPickerField } from './use-chat-wysiwyg-picker-field'
 

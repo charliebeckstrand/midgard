@@ -1,5 +1,6 @@
 import { relative, sep } from 'node:path'
-import { type Break, fileBreaks, stringBreaks } from '../../../scripts/source/prose.ts'
+import type { Break } from '../../../scripts/source/prose.ts'
+import { fileBreaks, stringBreaks } from '../../../scripts/source/prose.ts'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server.ts'
 import { packageFiles, walkSource } from '../../../scripts/source/walk.ts'
 import { srcDir, srcRelative, uiRoot } from './walk-source.ts'

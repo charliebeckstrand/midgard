@@ -5,16 +5,18 @@
  * `document` only when called.
  */
 
+import type {
+	CaptureBox,
+	CapturePlan,
+	RasterImageType,
+	Shift,
+} from '../../../core/rasterize-element'
 import {
-	type CaptureBox,
-	type CapturePlan,
+	KEEP_ALL,
 	drawClone,
 	freezeStyleTree,
-	KEEP_ALL,
 	paintsNothing,
-	type RasterImageType,
 	readGround,
-	type Shift,
 } from '../../../core/rasterize-element'
 import { clamp } from '../../../utilities/clamp'
 import { csvField } from '../../../utilities/export-output'

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { HoldButton } from 'ui/hold-button'
-import { Grid, type GridColumn } from 'ui/modules/grid'
-import { columns, type Person, people } from '../data.tsx'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 
 const selectColumns: GridColumn<Person>[] = [{ id: 'select', selectable: true }, ...columns]
 

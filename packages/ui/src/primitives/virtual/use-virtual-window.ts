@@ -1,15 +1,13 @@
 'use client'
 
+import type { Range, VirtualItem, VirtualizerOptions } from '@tanstack/virtual-core'
 import {
+	Virtualizer,
 	defaultRangeExtractor,
 	elementScroll,
 	measureElement,
 	observeElementOffset,
 	observeElementRect,
-	type Range,
-	type VirtualItem,
-	Virtualizer,
-	type VirtualizerOptions,
 } from '@tanstack/virtual-core'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'

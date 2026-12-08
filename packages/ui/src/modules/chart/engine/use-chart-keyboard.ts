@@ -1,14 +1,18 @@
 'use client'
 
-import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { type PlotTabStopProps, usePlotTabStop } from '../../../hooks/use-plot-tab-stop'
+import type { KeyboardEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { PlotTabStopProps } from '../../../hooks/use-plot-tab-stop'
+import { usePlotTabStop } from '../../../hooks/use-plot-tab-stop'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { clamp } from '../../../utilities/clamp'
 import { isActivationKey, isArrowKey, wrap } from '../../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
-import { type ChartOrientation, project, type Vec, valueCoord } from './chart-orientation'
+import type { ChartOrientation, Vec } from './chart-orientation'
+import { project, valueCoord } from './chart-orientation'
 import { KEY_PRESS } from './chart-press'
-import { type ChartHoverStore, samePoint } from './context'
+import type { ChartHoverStore } from './context'
+import { samePoint } from './context'
 import type { ChartPress } from './types'
 
 /**

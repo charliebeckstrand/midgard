@@ -10,14 +10,8 @@ import {
 	ChevronRight,
 	ChevronUp,
 } from 'lucide-react'
-import {
-	type ComponentProps,
-	Fragment,
-	type ReactElement,
-	type ReactNode,
-	useId,
-	useState,
-} from 'react'
+import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import { Fragment, useId, useState } from 'react'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'

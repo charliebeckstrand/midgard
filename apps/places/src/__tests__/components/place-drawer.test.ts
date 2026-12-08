@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { drawerItem, drawerList, trailSteps } from '../../components/summary-drawer'
 import type { Place } from '../../types'
-import { PANEL_START, type PlacePanelStep } from '../../utilities/places-url'
+import type { PlacePanelStep } from '../../utilities/places-url'
+import { PANEL_START } from '../../utilities/places-url'
 import { place } from '../fixtures'
 
 const a = place('a')

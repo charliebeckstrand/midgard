@@ -1,7 +1,8 @@
 import { Placeholder } from '../../../components/placeholder'
 import { cn } from '../../../core/cn'
 import type { ScaleStep } from '../../../core/density/scale'
-import { k, type scale } from '../../../recipes/kata/chart'
+import type { scale } from '../../../recipes/kata/chart'
+import { k } from '../../../recipes/kata/chart'
 import { parseAspectRatio } from '../../../utilities/aspect-ratio'
 import type { ChartAspectRatio } from './chart-frame/sizing'
 

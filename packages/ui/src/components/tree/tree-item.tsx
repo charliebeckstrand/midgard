@@ -1,12 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	isValidElement,
-	type ReactElement,
-	type ReactNode,
-	useId,
-} from 'react'
+import type { ComponentProps, ReactElement, ReactNode } from 'react'
+import { isValidElement, useId } from 'react'
 import { useControllable, useControllableFlag } from '../../hooks/use-controllable'
 import { k } from '../../recipes/kata/tree'
 import { flattenFragments } from '../../utilities/children'

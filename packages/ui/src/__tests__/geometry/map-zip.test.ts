@@ -7,11 +7,8 @@ import { rewindFeatures } from '../../modules/map/engine/map-geometry/winding'
 import { defaultRegionGroup } from '../../modules/map/engine/map-region/identity'
 import { defaultZipId, zipArea } from '../../modules/map/engine/map-zip/dissolve'
 import { coverageGroups, groupFrame } from '../../modules/map/engine/map-zip/frame'
-import {
-	type MapZipSelection,
-	parseZipSelection,
-	zipMatcher,
-} from '../../modules/map/engine/map-zip/selection'
+import type { MapZipSelection } from '../../modules/map/engine/map-zip/selection'
+import { parseZipSelection, zipMatcher } from '../../modules/map/engine/map-zip/selection'
 import type { LngLat, MapFeature, MapFeatureCollection } from '../../modules/map/engine/types'
 
 /** The test a territory compiles to, in one call. */

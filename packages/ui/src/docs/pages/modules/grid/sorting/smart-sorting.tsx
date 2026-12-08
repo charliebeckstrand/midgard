@@ -1,6 +1,9 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
-import { type InvoiceStatus, invoiceStatuses } from '../../../../data/commerce.ts'
-import { type Invoice, invoices } from './invoices.ts'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { InvoiceStatus } from '../../../../data/commerce.ts'
+import { invoiceStatuses } from '../../../../data/commerce.ts'
+import type { Invoice } from './invoices.ts'
+import { invoices } from './invoices.ts'
 
 const statusOrder: Record<InvoiceStatus, number> = { paid: 0, due: 1 }
 

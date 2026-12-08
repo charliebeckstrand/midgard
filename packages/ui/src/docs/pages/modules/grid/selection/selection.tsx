@@ -1,7 +1,9 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 
 const selectColumns: GridColumn<Person>[] = [{ id: 'select', selectable: true }, ...columns]
 

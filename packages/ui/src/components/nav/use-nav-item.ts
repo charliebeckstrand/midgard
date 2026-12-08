@@ -1,6 +1,7 @@
 'use client'
 
-import { type MouseEvent, type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'react'
+import type { MouseEvent, ReactElement, ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useInitialTarget } from '../../hooks/use-initial-target'
 import type { CurrentPathMatch } from '../../primitives/current/context'

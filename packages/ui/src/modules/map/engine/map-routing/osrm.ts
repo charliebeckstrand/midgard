@@ -5,7 +5,8 @@
 
 import type { LngLat } from '../types'
 import { routeFailure } from './failure'
-import { type MapRouteProfile, requestSignal, routeFetch } from './request'
+import type { MapRouteProfile } from './request'
+import { requestSignal, routeFetch } from './request'
 import type { MapRouteAnswer } from './result'
 
 const DEFAULT_OSRM_URL = 'https://router.project-osrm.org'

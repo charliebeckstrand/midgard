@@ -7,7 +7,8 @@
  * nearest density scope. At `md` the scroll box is `p-4`, and the code is
  * `text-sm`.
  */
-import { defineScale, type ScaleStep } from '../../core/density'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
 import { defineKata } from '../../core/recipe'
 import { dan, kasane, narabi, omote, shaku } from '../kiso'
 

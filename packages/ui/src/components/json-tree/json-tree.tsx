@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type KeyboardEvent, useMemo, useRef } from 'react'
+import type { ComponentProps, KeyboardEvent } from 'react'
+import { useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -18,12 +19,8 @@ import { JsonTreeContext } from './context'
 import { TREE_ITEM_SELECTOR } from './json-tree-constants'
 import { isBranchToggle, jsonTreeMoveForKey } from './json-tree-keyboard'
 import { JsonTreeRoot } from './json-tree-root'
-import {
-	collectMatchPaths,
-	type JsonTreeCollapsible,
-	type JsonTreeSearch,
-	normalizeSearch,
-} from './json-tree-utilities'
+import type { JsonTreeCollapsible, JsonTreeSearch } from './json-tree-utilities'
+import { collectMatchPaths, normalizeSearch } from './json-tree-utilities'
 import { JsonTreeVirtualized } from './json-tree-virtualized'
 import type { JsonValue } from './types'
 import { NO_PATHS, unionExpandedSet } from './use-json-tree-expansion'

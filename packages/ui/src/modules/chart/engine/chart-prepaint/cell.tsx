@@ -1,8 +1,10 @@
 import type { CSSProperties } from 'react'
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
-import { CELL_RADIUS, type HeatmapCell } from '../chart-geometry/heatmap'
-import { between, cssLength, type FittedPart } from './engine'
+import type { HeatmapCell } from '../chart-geometry/heatmap'
+import { CELL_RADIUS } from '../chart-geometry/heatmap'
+import type { FittedPart } from './engine'
+import { between, cssLength } from './engine'
 
 /**
  * One cell of a heatmap in the prepaint. The corner keeps its radius in px, so

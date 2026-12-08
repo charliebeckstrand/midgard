@@ -1,20 +1,16 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type CSSProperties,
-	type PointerEvent,
-	type PointerEventHandler,
-	useRef,
-} from 'react'
+import type { CSSProperties, ComponentProps, PointerEvent, PointerEventHandler } from 'react'
+import { useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
-import { k, type SliderVariants } from '../../recipes/kata/slider'
+import type { SliderVariants } from '../../recipes/kata/slider'
+import { k } from '../../recipes/kata/slider'
 import { clamp } from '../../utilities/clamp'
 import { invalidAttrs } from '../../utilities/invalid-attrs'
 import { pct } from '../../utilities/pct'

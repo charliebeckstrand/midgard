@@ -10,21 +10,24 @@
 
 import type { ChartAxisTick } from '../chart-axes/axis'
 import { GUTTER_GAP, GUTTER_MAX, MARK_GAP, PLOT_TOP_PAD, X_AXIS_HEIGHT } from '../chart-constants'
+import type {
+	ChartLabelAxes,
+	ChartLabelFit,
+	ChartLabelPlan,
+	labelSurvivor,
+} from '../chart-label-fit'
 import {
-	type ChartLabelAxes,
-	type ChartLabelFit,
-	type ChartLabelPlan,
 	fitTicks,
 	gutterLabelRoom,
 	labelFit,
 	labelLayout,
-	type labelSurvivor,
 	rowLabels,
 	showsLabels,
 } from '../chart-label-fit'
 import { categoryTicks } from '../chart-layout'
 import type { PlotRect } from '../chart-orientation'
-import { type BandScale, bandIndexAt, bandScale } from '../chart-scale'
+import type { BandScale } from '../chart-scale'
+import { bandIndexAt, bandScale } from '../chart-scale'
 import type { ChartTextCut } from '../chart-text-width'
 
 /**

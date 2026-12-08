@@ -1,7 +1,8 @@
 'use client'
 
 import type { ClassValue } from 'clsx'
-import { memo, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { memo } from 'react'
 import { TableCell, TableRow } from '../../components/table'
 import { TextSkeleton } from '../../components/text'
 import { cn } from '../../core/cn'

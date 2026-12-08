@@ -10,7 +10,8 @@ import { legendAside } from '../chart/engine/chart-legend/schema'
 import { MAP_ZOOM_FIT } from './engine/map-constants'
 import type { MapZoomControlsPlacement } from './engine/types'
 import { mapMessages } from './map-messages'
-import { type MapZoom, zoomByKey } from './use-map-zoom'
+import type { MapZoom } from './use-map-zoom'
+import { zoomByKey } from './use-map-zoom'
 
 /**
  * The zoom-in, zoom-out, and reset buttons of a zooming map: the single-pointer

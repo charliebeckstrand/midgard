@@ -1,4 +1,5 @@
-import { type DensityStep, densitySteps, type InnerStep, toInnerStep, valuesByStep } from './steps'
+import type { DensityStep, InnerStep } from './steps'
+import { densitySteps, toInnerStep, valuesByStep } from './steps'
 
 /**
  * A ramp: one stepped `density-*` utility with a value for each step, such as

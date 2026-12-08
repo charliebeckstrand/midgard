@@ -1,19 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type CSSProperties,
-	type ReactElement,
-	type ReactNode,
-	type Ref,
-	type RefObject,
-	useCallback,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, ReactElement, ReactNode, Ref, RefObject } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
 import { useHydrated } from '../../../../hooks/use-hydrated'
@@ -31,7 +20,8 @@ import { ChartContextMenu } from '../chart-context-menu'
 import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
 import { legendBandRow } from '../chart-legend/band'
-import { type ChartLegendPlacement, legendAside } from '../chart-legend/schema'
+import type { ChartLegendPlacement } from '../chart-legend/schema'
+import { legendAside } from '../chart-legend/schema'
 import { ChartMenuButton } from '../chart-menu-button'
 import type { ChartOrientation } from '../chart-orientation'
 import { ChartPlotBox } from '../chart-plot-box'
@@ -39,18 +29,15 @@ import type { ChartSnap } from '../chart-snap'
 import { ChartTable } from '../chart-table'
 import type { ChartTier } from '../chart-tier'
 import { ChartTooltip, describeReadout } from '../chart-tooltip'
+import type { ChartActions, ChartEmphasis, ChartHoverState, ChartTarget } from '../context'
 import {
-	type ChartActions,
 	ChartActionsContext,
-	type ChartEmphasis,
 	ChartEmphasisContext,
 	ChartHoverContext,
-	type ChartHoverState,
 	ChartLegendWidthContext,
 	ChartMarkEmphasisContext,
 	ChartMarkEmphasisStoreContext,
 	ChartSeriesEmphasisContext,
-	type ChartTarget,
 	ChartTierContext,
 	chartMarkEmphasis,
 	sameTarget,
@@ -58,11 +45,8 @@ import {
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
 import { ChartEntryContext } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
-import {
-	type ChartCursorPoint,
-	type ChartFocusTargets,
-	useChartKeyboard,
-} from '../use-chart-keyboard'
+import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
+import { useChartKeyboard } from '../use-chart-keyboard'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}

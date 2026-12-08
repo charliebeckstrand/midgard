@@ -7,10 +7,10 @@ const flags = vi.hoisted(() => ({ visitedRegions: true }))
 vi.mock('../../flags', () => ({ flags }))
 
 import { fromDay } from '../../utilities/places-filter'
+import type { PlaceLocation } from '../../utilities/places-url'
 import {
 	NOTHING_SELECTED,
 	PANEL_START,
-	type PlaceLocation,
 	readLocation,
 	writeLocation,
 } from '../../utilities/places-url'

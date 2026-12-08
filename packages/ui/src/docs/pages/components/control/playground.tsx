@@ -1,4 +1,5 @@
-import { Control, type ControlProps } from 'ui/control'
+import type { ControlProps } from 'ui/control'
+import { Control } from 'ui/control'
 import { Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 

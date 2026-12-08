@@ -1,4 +1,6 @@
+import type { JSDoc, Node, SignatureDeclaration } from 'typescript/unstable/ast'
 import {
+	SyntaxKind,
 	isAssignmentOperator,
 	isBinaryExpression,
 	isJSDoc,
@@ -9,10 +11,6 @@ import {
 	isParenthesizedExpression,
 	isSignatureDeclaration,
 	isVariableStatement,
-	type JSDoc,
-	type Node,
-	type SignatureDeclaration,
-	SyntaxKind,
 } from 'typescript/unstable/ast'
 
 // The AST helpers of TypeScript 6 that the boundary scans read and that

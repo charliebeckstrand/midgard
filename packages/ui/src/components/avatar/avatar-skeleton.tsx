@@ -1,5 +1,7 @@
-import { type AvatarVariants, k } from '../../recipes/kata/avatar'
-import { createSkeleton, type SkeletonProps } from '../placeholder/placeholder-skeleton'
+import type { AvatarVariants } from '../../recipes/kata/avatar'
+import { k } from '../../recipes/kata/avatar'
+import type { SkeletonProps } from '../placeholder/placeholder-skeleton'
+import { createSkeleton } from '../placeholder/placeholder-skeleton'
 
 /** Props for {@link AvatarSkeleton}; `size` matches the avatar it stands in for. */
 export type AvatarSkeletonProps = SkeletonProps<NonNullable<AvatarVariants['size']>>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Field, Label } from 'ui/fieldset'
 import { PasswordInput } from 'ui/password-input'
-import { defaultPasswordRules, type PasswordRule, PasswordStrength } from 'ui/password-strength'
+import type { PasswordRule } from 'ui/password-strength'
+import { PasswordStrength, defaultPasswordRules } from 'ui/password-strength'
 
 const rules: PasswordRule[] = [
 	...defaultPasswordRules,

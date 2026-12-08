@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { createGroup, QueryBuilder, type QueryField } from '../../../modules/query'
+import type { QueryField } from '../../../modules/query'
+import { QueryBuilder, createGroup } from '../../../modules/query'
 import { renderUI, screen } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
 

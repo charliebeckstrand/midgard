@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { List, ListItem } from '../../components/list'
@@ -9,7 +10,8 @@ import {
 	KanbanColumn,
 	KanbanColumnBody,
 } from '../../modules/kanban'
-import { createGroup, QueryBuilder, type QueryRule } from '../../modules/query'
+import type { QueryRule } from '../../modules/query'
+import { QueryBuilder, createGroup } from '../../modules/query'
 import { allBySlot, getSlot, renderUI, screen } from '../helpers'
 
 /**

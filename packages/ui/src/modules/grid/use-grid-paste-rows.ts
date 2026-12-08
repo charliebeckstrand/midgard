@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'

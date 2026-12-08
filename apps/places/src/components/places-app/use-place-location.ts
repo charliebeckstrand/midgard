@@ -4,12 +4,10 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useCallback, useMemo, useState } from 'react'
 import type { RecordKind } from '../../types'
 import type { PlaceFilterValue } from '../../utilities/places-filter'
+import type { PlaceLocation, PlacePanelStep, PlaceSelection } from '../../utilities/places-url'
 import {
 	NOTHING_SELECTED,
 	PANEL_START,
-	type PlaceLocation,
-	type PlacePanelStep,
-	type PlaceSelection,
 	readAdding,
 	readFilter,
 	readLocation,

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { renderUI } from '../../helpers'
 
 /**

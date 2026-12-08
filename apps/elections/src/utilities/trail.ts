@@ -1,4 +1,5 @@
-import { ELECTIONS, type Election, electionPath } from '../elections/registry'
+import type { Election } from '../elections/registry'
+import { ELECTIONS, electionPath } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import { officePath, statePath } from './elections-url'
 

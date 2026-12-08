@@ -4,7 +4,8 @@ import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
 import { PivotTable } from '../../../components/pivot-table'
 import { FormFilters, FormFiltersField, FormFiltersSkeleton } from '../../../modules/form'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import {
 	Kanban,
 	KanbanCard,
@@ -16,7 +17,8 @@ import {
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from '../../../modules/kanban'
-import { createGroup, QueryBuilder, QueryChips, type QueryField } from '../../../modules/query'
+import type { QueryField } from '../../../modules/query'
+import { QueryBuilder, QueryChips, createGroup } from '../../../modules/query'
 import { noop } from '../../helpers'
 import { gridCases } from './grids'
 import type { Case } from './types'

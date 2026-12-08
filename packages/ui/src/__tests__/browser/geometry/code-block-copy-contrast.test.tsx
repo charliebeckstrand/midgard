@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { CodeBlock, primeCodeBlock } from '../../../components/code'
-import { contrastRatio, WCAG_NON_TEXT } from '../../../utilities/contrast'
+import { WCAG_NON_TEXT, contrastRatio } from '../../../utilities/contrast'
 import { getSlot, present, renderUI, waitFor } from '../../helpers'
 
 /**

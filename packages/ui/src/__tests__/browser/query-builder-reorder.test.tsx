@@ -1,13 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import {
-	createGroup,
-	QueryBuilder,
-	type QueryField,
-	type QueryGroup,
-	type QueryRule,
-} from '../../modules/query'
+import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
+import { QueryBuilder, createGroup } from '../../modules/query'
 import { expectAnnouncement, fireEvent, renderUI, screen, waitFor } from '../helpers'
 
 /**

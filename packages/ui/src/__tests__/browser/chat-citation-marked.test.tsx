@@ -2,12 +2,8 @@ import { useCallback, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { BarChart } from '../../modules/chart'
-import {
-	type ChatCitation,
-	ChatCitationProvider,
-	ChatMessage,
-	toCategorySelection,
-} from '../../modules/chat'
+import type { ChatCitation } from '../../modules/chat'
+import { ChatCitationProvider, ChatMessage, toCategorySelection } from '../../modules/chat'
 import { bySlot, renderUI } from '../helpers'
 
 const SOURCE = 'Twelve stops are late, most on Tuesday.'

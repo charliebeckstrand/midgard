@@ -1,6 +1,7 @@
 import { fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { Splitter, type SplitterGrowth } from '../../primitives/splitter/splitter'
+import type { SplitterGrowth } from '../../primitives/splitter/splitter'
+import { Splitter } from '../../primitives/splitter/splitter'
 import type { Orientation } from '../../types/orientation'
 import { renderUI, screen } from '../helpers'
 

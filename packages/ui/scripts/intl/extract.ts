@@ -20,16 +20,11 @@ import { fileURLToPath } from 'node:url'
 import { parseAst } from 'vite'
 import { createApiExtractor } from '../../src/docs/plugin/api.ts'
 import { demoEntries } from '../../src/docs/plugin/demo-text.ts'
-import { type Extract, fieldEntries } from '../../src/docs/plugin/fields.ts'
+import type { Extract } from '../../src/docs/plugin/fields.ts'
+import { fieldEntries } from '../../src/docs/plugin/fields.ts'
 import { pageEntries, tabEntries, titleEntries } from '../../src/docs/plugin/titles.ts'
-import {
-	type CatalogEntry,
-	type CatalogSource,
-	catalogText,
-	extractCatalog,
-	TRANSLATIONS_MODULE,
-	translationsText,
-} from './catalog.ts'
+import type { CatalogEntry, CatalogSource } from './catalog.ts'
+import { TRANSLATIONS_MODULE, catalogText, extractCatalog, translationsText } from './catalog.ts'
 
 const SRC_DIR = fileURLToPath(new URL('../../src', import.meta.url))
 

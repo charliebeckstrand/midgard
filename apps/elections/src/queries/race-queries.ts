@@ -2,7 +2,8 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { type Seed, seededQuery } from 'shared/queries'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
 import { fetchRace } from '../api/race-api'
 import type { Race } from '../types'
 

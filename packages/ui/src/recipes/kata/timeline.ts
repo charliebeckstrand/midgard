@@ -6,7 +6,8 @@
  * fill of a decorative dot in each hue. `skeleton` is the form of the
  * `TimelineSkeleton` rows.
  */
-import { type Color, defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { Color, VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, iro, kokkaku, narabi, omote, ugoki, zu } from '../kiso'
 import type { SwatchVariants } from './swatch'
 

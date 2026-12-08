@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { useTruncation } from '../../hooks/use-truncation'

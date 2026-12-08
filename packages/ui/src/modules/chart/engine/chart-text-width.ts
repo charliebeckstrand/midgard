@@ -1,6 +1,7 @@
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
-import { type TextFace, textExtent } from '../../../utilities/text-extent'
+import type { TextFace } from '../../../utilities/text-extent'
+import { textExtent } from '../../../utilities/text-extent'
 
 /** The rendered width, in px, of one label string. @internal */
 export type TextWidth = (text: string) => number

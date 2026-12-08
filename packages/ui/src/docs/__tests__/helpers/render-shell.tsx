@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
-import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router'
+import type { RouteObject } from 'react-router'
+import { RouterProvider, createMemoryRouter } from 'react-router'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { onTestFinished } from 'vitest'
 import { stubMatchMedia } from '../../../__tests__/helpers/stub-match-media.ts'

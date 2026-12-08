@@ -1,19 +1,19 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate } from 'motion'
-import { type RefObject, useRef } from 'react'
+import type { AnimationPlaybackControls } from 'motion'
+import { animate } from 'motion'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/lightbox'
+import type { LightboxBox, LightboxPoint, LightboxView } from './lightbox-utilities'
 import {
+	REST_VIEW,
+	ZOOM_DOUBLE_TAP,
 	constrainView,
-	type LightboxBox,
-	type LightboxPoint,
-	type LightboxView,
 	panView,
 	parseMatrix,
-	REST_VIEW,
 	viewTransform,
-	ZOOM_DOUBLE_TAP,
 	zoomView,
 } from './lightbox-utilities'
 

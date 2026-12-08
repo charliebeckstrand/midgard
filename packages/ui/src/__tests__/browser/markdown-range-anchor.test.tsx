@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Markdown, type MarkdownRangePiece } from '../../components/markdown'
+import type { MarkdownRangePiece } from '../../components/markdown'
+import { Markdown } from '../../components/markdown'
 import { renderUI } from '../helpers'
 
 const SOURCE =

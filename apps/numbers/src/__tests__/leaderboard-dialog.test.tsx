@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type Board, readBoard } from '../api/leaderboard-api'
+import type { Board } from '../api/leaderboard-api'
+import { readBoard } from '../api/leaderboard-api'
 import { LeaderboardDialog } from '../components/leaderboard-dialog'
 
 vi.mock('../api/leaderboard-api', () => ({

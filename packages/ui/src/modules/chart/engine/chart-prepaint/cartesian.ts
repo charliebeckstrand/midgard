@@ -18,18 +18,14 @@ import type { ChartAxisTick } from '../chart-axes/axis'
 import type { CartesianDrawing } from '../chart-cartesian/drawing'
 import { inkClass, rawColor, resolvePaint } from '../chart-color/paint'
 import { GUTTER_GAP } from '../chart-constants'
-import { findOccupants, RULE_BREAKS } from '../chart-geometry/occupancy'
+import { RULE_BREAKS, findOccupants } from '../chart-geometry/occupancy'
 import { rulePieces } from '../chart-geometry/rule'
 import type { ChartAxisTitlePlacement } from '../chart-layout'
-import {
-	type ChartOrientation,
-	crossOrientation,
-	type PlotRect,
-	type Vec,
-	valueRule,
-} from '../chart-orientation'
+import type { ChartOrientation, PlotRect, Vec } from '../chart-orientation'
+import { crossOrientation, valueRule } from '../chart-orientation'
 import type { PlotText, PlotTextFrame, PlotTextMarks } from '../chart-plot-text'
-import { type ChartReferenceLine, isCallout } from '../chart-reference'
+import type { ChartReferenceLine } from '../chart-reference'
+import { isCallout } from '../chart-reference'
 import { referencePaint, referenceSpans, ruleBreaks } from '../chart-reference-lines'
 import type { ValueScale } from '../chart-scale'
 import type { CartesianPrepaint, PrepaintDrawing } from '../use-chart-cartesian'
@@ -40,7 +36,8 @@ import { boxCeiling } from './lines'
 import type { ScenePart } from './prepaint'
 import { referencePart } from './reference'
 import { rulePart } from './rule'
-import { type TextAlign, textPart } from './text'
+import type { TextAlign } from './text'
+import { textPart } from './text'
 
 /**
  * What the marks of a chart give the prepaint in a drawing: their parts, the

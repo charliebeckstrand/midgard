@@ -1,10 +1,9 @@
-import { type MouseEvent, type ReactNode, useCallback, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { DashboardLayoutItem, DashboardSpec, DashboardSpecTile } from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardSpec,
-	type DashboardSpecTile,
 	DashboardTile,
 	DashboardTiles,
 	DashboardWidgetProvider,

@@ -1,7 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { type AvatarVariants, k } from '../../recipes/kata/avatar'
+import type { AvatarVariants } from '../../recipes/kata/avatar'
+import { k } from '../../recipes/kata/avatar'
 
 /**
  * Props for {@link AvatarGroup}: `<div>` attributes, and `size`, the density step

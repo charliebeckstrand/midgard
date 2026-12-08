@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactElement } from 'react'
-import { MenuMove, type MenuMoveItem, placeMoveItems } from '../../components/menu/menu-move'
+import type { MenuMoveItem } from '../../components/menu/menu-move'
+import { MenuMove, placeMoveItems } from '../../components/menu/menu-move'
 import { useIntl } from '../../primitives/intl/context'
 import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'
 

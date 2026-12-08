@@ -7,14 +7,8 @@ import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-m
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import {
-	type ChartPaint,
-	fillClass,
-	inkClass,
-	labelInk,
-	paintSlot,
-	rawColor,
-} from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { fillClass, inkClass, labelInk, paintSlot, rawColor } from '../chart-color/paint'
 import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
@@ -22,7 +16,8 @@ import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
-import { type ChartMarkEntry, useChartMarkEntry } from '../use-chart-entry'
+import type { ChartMarkEntry } from '../use-chart-entry'
+import { useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */

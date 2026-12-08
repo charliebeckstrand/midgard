@@ -3,10 +3,10 @@ import { exactRegex, prefixRegex } from '@rolldown/pluginutils'
 import { Piscina } from 'piscina'
 import type {
 	DevEnvironment,
+	ESTree,
 	Environment,
 	EnvironmentModuleGraph,
 	EnvironmentModuleNode,
-	ESTree,
 	Plugin,
 	ViteDevServer,
 } from 'vite'
@@ -16,25 +16,26 @@ import { getOrCompute } from '../../utilities/get-or-compute.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
 import { collectEntries } from '../search/build/index.ts'
 import type { SearchEntry } from '../search/types.ts'
-import { type BarrelApi, createApiWorker, TASKS_AHEAD } from './api.ts'
+import type { BarrelApi } from './api.ts'
+import { TASKS_AHEAD, createApiWorker } from './api.ts'
 import { readClientManifest } from './asset-urls.ts'
 import { labelPage } from './component-events.ts'
-import { appCatalog, createCopies, manifestPreloads, type Preloads, readLangId } from './copies.ts'
+import type { Preloads } from './copies.ts'
+import { appCatalog, createCopies, manifestPreloads, readLangId } from './copies.ts'
 import { demoFolders } from './demo-text.ts'
+import type { ExampleCode, Highlight, Parser } from './examples.ts'
 import {
-	attachMeta,
 	CODE,
 	EXAMPLE,
-	type ExampleCode,
+	attachMeta,
 	exampleFiles,
-	type Highlight,
 	loadCodes,
-	type Parser,
 	toCodeId,
 	toPageFile,
 } from './examples.ts'
 import type { HighlightTask } from './highlight-worker.ts'
-import { findPages, type Page, type PageLink } from './pages.ts'
+import type { Page, PageLink } from './pages.ts'
+import { findPages } from './pages.ts'
 import { formatSkeletons, isSkeletonBarrel } from './skeletons.ts'
 
 const VIRTUAL = 'virtual:docs/'

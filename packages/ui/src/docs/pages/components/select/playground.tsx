@@ -1,4 +1,5 @@
-import { Select, SelectLabel, SelectOption, type SelectProps } from 'ui/select'
+import type { SelectProps } from 'ui/select'
+import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { stageWords } from './stages.ts'
 
 const stages = Object.values(stageWords)

@@ -12,7 +12,8 @@ import {
 	FormFiltersRow,
 } from 'ui/modules/form'
 import { useIntl } from 'ui/primitives/intl'
-import { DensityProvider, type DensityProviderProps } from 'ui/providers/density'
+import type { DensityProviderProps } from 'ui/providers/density'
+import { DensityProvider } from 'ui/providers/density'
 import { SearchInput } from 'ui/search-input'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import {
@@ -27,7 +28,8 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { Text } from 'ui/text'
-import { type OrderStatus, orderStatuses, orders } from '../../../data/commerce.ts'
+import type { OrderStatus } from '../../../data/commerce.ts'
+import { orderStatuses, orders } from '../../../data/commerce.ts'
 
 const navItems = [
 	{ icon: <Inbox />, label: 'Inbox', current: true },

@@ -1,8 +1,15 @@
 // @vitest-environment node
 import { join } from 'node:path'
-import { parse, TYPE } from '@formatjs/icu-messageformat-parser'
+import { TYPE, parse } from '@formatjs/icu-messageformat-parser'
+import type {
+	Expression,
+	Node,
+	ObjectLiteralExpression,
+	SourceFile,
+	TypeNode,
+} from 'typescript/unstable/ast'
 import {
-	type Expression,
+	SyntaxKind,
 	isBinaryExpression,
 	isBindingElement,
 	isCallExpression,
@@ -21,21 +28,11 @@ import {
 	isPropertyAssignment,
 	isStringLiteral,
 	isTemplateExpression,
-	type Node,
-	type ObjectLiteralExpression,
-	type SourceFile,
-	SyntaxKind,
-	type TypeNode,
 } from 'typescript/unstable/ast'
-import {
-	type Checker,
-	isUnionType,
-	type Project,
-	type Type,
-	TypeFlags,
-} from 'typescript/unstable/sync'
+import type { Checker, Project, Type } from 'typescript/unstable/sync'
+import { TypeFlags, isUnionType } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
-import { isTextName, TEXT_ATTRIBUTES } from '../../../scripts/intl/catalog'
+import { TEXT_ATTRIBUTES, isTextName } from '../../../scripts/intl/catalog'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { docsSites, srcDir, srcRelative, uiRoot } from '../helpers/walk-source'

@@ -1,4 +1,5 @@
-import { type CSSProperties, useRef } from 'react'
+import type { CSSProperties } from 'react'
+import { useRef } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'

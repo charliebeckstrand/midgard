@@ -2,14 +2,8 @@
 
 import { CircleCheckBig, CircleX, Info, TriangleExclamationPoint, X } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type ReactElement,
-	type ReactNode,
-	type RefObject,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { useControllableFlag } from '../../hooks/use-controllable'
@@ -17,13 +11,16 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import { type AlertVariants, k } from '../../recipes/kata/alert'
+import type { AlertVariants } from '../../recipes/kata/alert'
+import { k } from '../../recipes/kata/alert'
 import { hasContent } from '../../utilities/children'
-import { type ButtonDefaults, ButtonDefaultsProvider } from '../button/context'
+import type { ButtonDefaults } from '../button/context'
+import { ButtonDefaultsProvider } from '../button/context'
 import { Icon } from '../icon'
 import { IconButton } from '../icon-button'
 import { AlertBody } from './alert-body'
-import { type AlertSeverity, severityColors } from './alert-severity'
+import type { AlertSeverity } from './alert-severity'
+import { severityColors } from './alert-severity'
 
 type AlertColor = NonNullable<AlertVariants['color']>
 

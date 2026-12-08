@@ -1,13 +1,18 @@
 /// <reference types="vite/client" />
 import { basename, join } from 'node:path'
+import type {
+	ArrowFunction,
+	Node as AstNode,
+	BindingElement,
+	CallExpression,
+	Expression,
+	FunctionDeclaration,
+	FunctionExpression,
+	ObjectLiteralExpression,
+} from 'typescript/unstable/ast'
 import {
-	type ArrowFunction,
-	type Node as AstNode,
-	type BindingElement,
-	type CallExpression,
-	type Expression,
-	type FunctionDeclaration,
-	type FunctionExpression,
+	NodeFlags,
+	SyntaxKind,
 	isArrayLiteralExpression,
 	isArrowFunction,
 	isAsExpression,
@@ -37,17 +42,9 @@ import {
 	isVariableDeclaration,
 	isVariableDeclarationList,
 	isVariableStatement,
-	NodeFlags,
-	type ObjectLiteralExpression,
-	SyntaxKind,
 } from 'typescript/unstable/ast'
-import {
-	type Checker,
-	type Project,
-	SymbolFlags,
-	type Symbol as TsSymbol,
-	type Type,
-} from 'typescript/unstable/sync'
+import type { Checker, Project, Symbol as TsSymbol, Type } from 'typescript/unstable/sync'
+import { SymbolFlags } from 'typescript/unstable/sync'
 import { describe, expect, it } from 'vitest'
 import { startTypeScript } from '../../../scripts/source/ts-server'
 import type { ResolvedConfig } from '../../core/recipe/engine/types'

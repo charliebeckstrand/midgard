@@ -4,11 +4,10 @@ import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
 import { clamp } from '../../../utilities/clamp'
 import { resolveOption } from '../../../utilities/resolve-option'
+import type { ChartOrientation, PlotRect } from './chart-orientation'
 import {
 	bandCoord,
 	bandExtent,
-	type ChartOrientation,
-	type PlotRect,
 	project,
 	valueCoord,
 	valueExtent,

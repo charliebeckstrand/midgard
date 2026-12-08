@@ -10,14 +10,8 @@ import { FormDrawer } from './form-drawer'
 import { LOCATE_TIMEOUT_MS, locatePlace } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
-import {
-	type PlaceFormTarget,
-	type PlaceValues,
-	placeValidators,
-	targetValues,
-	toPlaceDraft,
-	toVisitPlaceDraft,
-} from './place-form'
+import type { PlaceFormTarget, PlaceValues } from './place-form'
+import { placeValidators, targetValues, toPlaceDraft, toVisitPlaceDraft } from './place-form'
 import { placeGeocoder } from './place-geocoder'
 import { PlacePhotosField } from './place-photos-field'
 import { PlaceReviewField } from './place-review-field'

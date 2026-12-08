@@ -1,6 +1,7 @@
 'use client'
 
-import { type Context as ReactContext, createContext as reactCreateContext, use } from 'react'
+import type { Context as ReactContext } from 'react'
+import { createContext as reactCreateContext, use } from 'react'
 
 const MISSING = Symbol('createContext.missing')
 

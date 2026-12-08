@@ -22,10 +22,11 @@
  */
 
 import { existsSync } from 'node:fs'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
-import { chromium, type Page } from 'playwright'
+import type { Page } from 'playwright'
+import { chromium } from 'playwright'
 
 /** The RGBA pixels of an image. */
 type Pixels = { width: number; height: number; data: Buffer }

@@ -8,34 +8,21 @@
 
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import { type PlacedCallout, placeCallouts } from './chart-geometry/callout'
-import {
-	type LabelBox,
-	type LabelLine,
-	type PlacedValueLabel,
-	ruleBox,
-} from './chart-geometry/label'
+import type { PlacedCallout } from './chart-geometry/callout'
+import { placeCallouts } from './chart-geometry/callout'
+import type { LabelBox, LabelLine, PlacedValueLabel } from './chart-geometry/label'
+import { ruleBox } from './chart-geometry/label'
 import type { ChartLineSeries } from './chart-geometry/line'
-import {
-	type Occupant,
-	occupy,
-	type PlotOccupancy,
-	plotOccupancy,
-} from './chart-geometry/occupancy'
-import {
-	type ChartOrientation,
-	crossOrientation,
-	type PlotRect,
-	type Vec,
-} from './chart-orientation'
-import { type ChartReferenceLine, isCallout, isCategoryReference } from './chart-reference'
-import {
-	type ChartReferenceFrame,
-	placeReferenceLabels,
-	rulePosition,
-	type StandingReferenceLabel,
-} from './chart-reference-lines'
-import { type ChartValueLabelOptions, cartesianValueLabels } from './chart-value-labels'
+import type { Occupant, PlotOccupancy } from './chart-geometry/occupancy'
+import { occupy, plotOccupancy } from './chart-geometry/occupancy'
+import type { ChartOrientation, PlotRect, Vec } from './chart-orientation'
+import { crossOrientation } from './chart-orientation'
+import type { ChartReferenceLine } from './chart-reference'
+import { isCallout, isCategoryReference } from './chart-reference'
+import type { ChartReferenceFrame, StandingReferenceLabel } from './chart-reference-lines'
+import { placeReferenceLabels, rulePosition } from './chart-reference-lines'
+import type { ChartValueLabelOptions } from './chart-value-labels'
+import { cartesianValueLabels } from './chart-value-labels'
 import type { CartesianChart } from './use-chart-cartesian'
 
 /**

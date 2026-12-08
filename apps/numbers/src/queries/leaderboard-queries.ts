@@ -2,7 +2,8 @@
 
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { type BoardMode, readBoard } from '../api/leaderboard-api'
+import type { BoardMode } from '../api/leaderboard-api'
+import { readBoard } from '../api/leaderboard-api'
 
 /** The boards of each day, in the order of the tabs of the leaderboard. */
 const BOARD_MODES: BoardMode[] = ['solo', 'vsCpu']

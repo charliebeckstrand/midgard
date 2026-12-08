@@ -1,6 +1,7 @@
 'use client'
 
-import { type MotionValue, useMotionValue, useTransform } from 'motion/react'
+import type { MotionValue } from 'motion/react'
+import { useMotionValue, useTransform } from 'motion/react'
 import { useEffect } from 'react'
 
 /** The `style` of a stroke that draws itself. @internal */

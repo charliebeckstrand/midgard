@@ -1,4 +1,5 @@
-import { Lightbox, type LightboxProps, LightboxTrigger } from 'ui/lightbox'
+import type { LightboxProps } from 'ui/lightbox'
+import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Columns } from 'ui/structure/columns'
 import { photos } from './photos.ts'
 

@@ -10,7 +10,8 @@ import {
 	KanbanColumnTitle,
 } from 'ui/modules/kanban'
 import { Text } from 'ui/text'
-import { columns as initialColumns, type Load } from './loads.ts'
+import type { Load } from './loads.ts'
+import { columns as initialColumns } from './loads.ts'
 
 export default function Disabled() {
 	const [columns, setColumns] = useState(initialColumns)

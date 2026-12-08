@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ScaleStep } from '../../../core/density'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import type { scale } from '../../../recipes/kata/table'
 import { present, renderUI, screen, waitFor, windowBody } from '../../helpers'
 

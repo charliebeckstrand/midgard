@@ -1,10 +1,9 @@
 'use client'
 
-import { type RefObject, useSyncExternalStore } from 'react'
-import {
-	useVirtualFocusKeep,
-	type VirtualFocusKeepOptions,
-} from '../../primitives/virtual/use-virtual-focus-keep'
+import type { RefObject } from 'react'
+import { useSyncExternalStore } from 'react'
+import type { VirtualFocusKeepOptions } from '../../primitives/virtual/use-virtual-focus-keep'
+import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useGridNavContext } from './context'
 
 /**

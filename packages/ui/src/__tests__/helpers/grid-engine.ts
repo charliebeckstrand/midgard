@@ -1,5 +1,14 @@
+import type {
+	ColumnDef,
+	FilterFn,
+	PaginationState,
+	Row,
+	RowData,
+	SortFn,
+	SortingState,
+	Table,
+} from '@tanstack/react-table'
 import {
-	type ColumnDef,
 	columnFacetingFeature,
 	columnFilteringFeature,
 	columnGroupingFeature,
@@ -10,17 +19,10 @@ import {
 	createGroupedRowModel,
 	createPaginatedRowModel,
 	createSortedRowModel,
-	type FilterFn,
 	filterFn_includesString,
 	globalFilteringFeature,
-	type PaginationState,
-	type Row,
-	type RowData,
 	rowPaginationFeature,
 	rowSortingFeature,
-	type SortFn,
-	type SortingState,
-	type Table,
 	tableFeatures,
 } from '@tanstack/react-table'
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
@@ -37,13 +39,14 @@ import {
 	isManualPagination,
 	manualTotals,
 } from '../../modules/grid/engine/grid-pagination-utilities'
+import type { SortKey } from '../../modules/grid/engine/grid-sort/utilities'
 import {
 	compareSortKeys,
 	naturalCollator,
-	type SortKey,
 	toSortKey,
 } from '../../modules/grid/engine/grid-sort/utilities'
-import { type EngineData, gridFeatures } from '../../modules/grid/engine/grid-table/features'
+import type { EngineData } from '../../modules/grid/engine/grid-table/features'
+import { gridFeatures } from '../../modules/grid/engine/grid-table/features'
 import { toColumnDef } from '../../modules/grid/engine/grid-table/options'
 import { evaluateQuery } from '../../modules/query/engine/query-evaluate'
 import { isQueryGroup } from '../../modules/query/engine/query-node'

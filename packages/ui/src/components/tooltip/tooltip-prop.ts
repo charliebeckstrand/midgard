@@ -1,4 +1,5 @@
-import { isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { isValidElement } from 'react'
 import { hasContent } from '../../utilities/children'
 import { isThenable } from '../../utilities/is-thenable'
 import type { TooltipBaseProps } from './tooltip'

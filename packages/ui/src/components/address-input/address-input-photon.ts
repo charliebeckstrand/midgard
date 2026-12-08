@@ -1,4 +1,5 @@
-import { compact, splitPostcode, splitUsState, type UsState } from './address-input-photon-query'
+import type { UsState } from './address-input-photon-query'
+import { compact, splitPostcode, splitUsState } from './address-input-photon-query'
 import type { AddressParts, AddressProvider, AddressSuggestion } from './types'
 
 type PhotonFeature = {

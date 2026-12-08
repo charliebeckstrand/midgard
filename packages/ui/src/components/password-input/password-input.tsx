@@ -6,7 +6,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
-import { Input, type InputProps } from '../input'
+import type { InputProps } from '../input'
+import { Input } from '../input'
 
 const messages = defineMessages({
 	show: {

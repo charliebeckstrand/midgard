@@ -7,11 +7,14 @@ import type {
 	OpenChangeReason,
 	ReferenceType,
 } from '@floating-ui/react'
-import { type CSSProperties, type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
+import type { CSSProperties, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
-import { type FloatingRole, useFloatingDismissal } from './use-floating-dismissal'
+import type { FloatingRole } from './use-floating-dismissal'
+import { useFloatingDismissal } from './use-floating-dismissal'
 import { useFloatingFocusReturn, useFloatingFocusReturnReason } from './use-floating-focus-return'
-import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
+import type { FloatingPanelOptions } from './use-floating-panel'
+import { useFloatingPanel } from './use-floating-panel'
 
 type FloatingDisclosureGate = (
 	next: boolean,

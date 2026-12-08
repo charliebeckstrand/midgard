@@ -13,7 +13,8 @@ import { k } from '../../recipes/kata/number-input'
 import { clamp } from '../../utilities/clamp'
 import { useControlProps } from '../control/use-control-props'
 import { IconButton } from '../icon-button'
-import { Input, type InputProps } from '../input'
+import type { InputProps } from '../input'
+import { Input } from '../input'
 
 const messages = defineMessages({
 	decrease: {

@@ -1,15 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type CSSProperties,
-	type HTMLAttributes,
-	type ReactNode,
-	type Ref,
-	useId,
-	useMemo,
-	useRef,
-} from 'react'
+import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -22,7 +15,8 @@ import { k } from '../../recipes/kata/stepper'
 import { Stack } from '../../structure/stack'
 import { flattenFragments, isElementOfType, partitionByType } from '../../utilities/children'
 import type { Responsive } from '../../utilities/responsive'
-import { StepperContext, type StepperOrientation } from './context'
+import type { StepperOrientation } from './context'
+import { StepperContext } from './context'
 import { stepperMessages } from './stepper-messages'
 import { StepperPanels } from './stepper-panels'
 import { StepperStep } from './stepper-step'

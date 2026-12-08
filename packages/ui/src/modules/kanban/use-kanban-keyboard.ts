@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, type RefObject, useCallback, useMemo } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
@@ -11,13 +12,10 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { querySlot } from '../../utilities/query-slot'
 import type { KanbanCardMoves, KanbanCardTarget } from './context'
 import { describeCard, describeMove, describeReturn } from './engine/kanban-announcements'
-import { indexBoard, type KanbanBoard, type KanbanColumnBase } from './engine/kanban-board'
-import {
-	type KanbanMove,
-	moveToColumn,
-	stepAcrossColumns,
-	stepInColumn,
-} from './engine/kanban-move'
+import type { KanbanBoard, KanbanColumnBase } from './engine/kanban-board'
+import { indexBoard } from './engine/kanban-board'
+import type { KanbanMove } from './engine/kanban-move'
+import { moveToColumn, stepAcrossColumns, stepInColumn } from './engine/kanban-move'
 import { isNavigationKey, liftedStep, neighborCard } from './engine/kanban-navigation'
 import { currentSlot } from './engine/kanban-slot'
 import { kanbanNames } from './kanban-names'

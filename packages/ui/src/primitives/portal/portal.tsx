@@ -2,7 +2,8 @@
 
 import { FloatingPortal } from '@floating-ui/react'
 import { AnimatePresence } from 'motion/react'
-import { type ReactNode, use, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { use, useEffectEvent, useId, useLayoutEffect, useState } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import {
 	closestFloatingPortal,
@@ -10,8 +11,8 @@ import {
 } from '../../utilities/floating-portal-registry'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../breakpoint/context'
 import { MotionRoot } from '../motion'
+import type { PortalContainer } from './context'
 import {
-	type PortalContainer,
 	PortalScopeContext,
 	PortalSurfaceContext,
 	usePortalContainer,

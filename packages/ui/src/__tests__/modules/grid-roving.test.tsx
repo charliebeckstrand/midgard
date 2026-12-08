@@ -1,8 +1,10 @@
 import '../setup/grid-modules'
-import { act, type ComponentProps, createRef, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { act, createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
-import { Grid, type GridCellClickContext, type GridColumn } from '../../modules/grid'
+import type { GridCellClickContext, GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, present, renderUI, screen } from '../helpers'
 
 type Row = {

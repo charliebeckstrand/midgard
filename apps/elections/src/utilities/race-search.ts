@@ -1,17 +1,12 @@
 import { foldText } from 'ui/core'
-import { type Election, electionPath } from '../elections/registry'
+import type { Election } from '../elections/registry'
+import { electionPath } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import type { PartySlot } from '../types'
-import { type DrawerStep, drawerHref } from './elections-url'
-import {
-	entryKey,
-	entryName,
-	entryStep,
-	matchesWords,
-	type OfficeRaces,
-	type RaceEntry,
-	searchWords,
-} from './results'
+import type { DrawerStep } from './elections-url'
+import { drawerHref } from './elections-url'
+import type { OfficeRaces, RaceEntry } from './results'
+import { entryKey, entryName, entryStep, matchesWords, searchWords } from './results'
 
 /**
  * The search of an election, in the header of each of its pages. A row is a

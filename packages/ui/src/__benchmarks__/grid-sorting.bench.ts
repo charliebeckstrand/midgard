@@ -1,5 +1,6 @@
 // @vitest-environment node
 
+import type { SmartSortField, SortKey } from '../modules/grid/engine/grid-sort/utilities'
 import {
 	cachedSortOrder,
 	compareSmart,
@@ -7,14 +8,13 @@ import {
 	computeSortOrder,
 	materializeSort,
 	naturalCollator,
-	type SmartSortField,
-	type SortKey,
 	sortRowsSmart,
 	toSortKey,
 } from '../modules/grid/engine/grid-sort/utilities'
 import { parseNumeric } from '../utilities/parse-numeric'
 import { compareBenches } from './compare'
-import { type Shipment, shipmentKey, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { shipmentKey, shipments } from './fixtures'
 
 const collator = naturalCollator('en-US')
 

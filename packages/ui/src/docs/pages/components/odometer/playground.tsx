@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Odometer, type OdometerProps } from 'ui/odometer'
+import type { OdometerProps } from 'ui/odometer'
+import { Odometer } from 'ui/odometer'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 

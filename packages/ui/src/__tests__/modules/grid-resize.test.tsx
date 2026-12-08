@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, holdPointer, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid resizable columns', () => {

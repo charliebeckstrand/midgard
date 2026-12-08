@@ -16,7 +16,7 @@ import {
 	scatterCharts,
 } from './charts'
 import { makePoints, makeTrend } from './fixtures'
-import { benches, prepare, WINDOW } from './harness'
+import { WINDOW, benches, prepare } from './harness'
 
 const line1k = await prepare(lineCharts(1), makeTrend(1_000, 1, 1), makeTrend(1_000, 1, 2))
 

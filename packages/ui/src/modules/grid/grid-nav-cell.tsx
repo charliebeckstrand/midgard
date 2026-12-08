@@ -1,16 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type MouseEvent,
-	type PointerEvent,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useRef,
-	useSyncExternalStore,
-} from 'react'
+import type { ComponentProps, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useGridNavContext } from './context'

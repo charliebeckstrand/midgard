@@ -1,15 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type ReactNode,
-	useCallback,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
@@ -19,7 +12,8 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useControlLock } from '../../primitives/control/context'
 import { IntlMessage } from '../../primitives/intl'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
-import { k, type ListVariant } from '../../recipes/kata/list'
+import type { ListVariant } from '../../recipes/kata/list'
+import { k } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
 import { ListContext } from './context'
 import { ListItemReorder } from './list-item-reorder'

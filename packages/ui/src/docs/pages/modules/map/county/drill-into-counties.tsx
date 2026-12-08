@@ -10,7 +10,8 @@ import { useFail } from '../../../../../hooks/use-fail.ts'
 import { stateLabel } from '../../../../data/us-states.ts'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
 import { stateFrame, stateName, states, timezones, zoneCategories } from '../data.ts'
-import { type CountiesByState, loadCounties } from './data.ts'
+import type { CountiesByState } from './data.ts'
+import { loadCounties } from './data.ts'
 
 type DrilledState = { name: string; label: string; fips: string }
 

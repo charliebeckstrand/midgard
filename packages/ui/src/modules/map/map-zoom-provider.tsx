@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { MapZoomContext } from './context'
-import { type MapZoomOptions, useMapZoom } from './use-map-zoom'
+import type { MapZoomOptions } from './use-map-zoom'
+import { useMapZoom } from './use-map-zoom'
 
 /** Props for {@link MapZoomProvider}: what the plat knows, plus what it wraps. @internal */
 type MapZoomProviderProps = MapZoomOptions & {

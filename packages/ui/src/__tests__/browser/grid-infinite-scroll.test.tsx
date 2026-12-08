@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 import { budget, pause } from './helpers/wall-clock'

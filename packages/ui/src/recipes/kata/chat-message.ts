@@ -1,4 +1,5 @@
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, iro, ji, kasane, kokkaku, narabi, omote, sen, ugoki } from '../kiso'
 
 const { on, palette, text } = iro

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { JsonTree, type JsonTreeSearch } from '../../components/json-tree'
+import type { JsonTreeSearch } from '../../components/json-tree'
+import { JsonTree } from '../../components/json-tree'
 import { renderUI } from '../helpers'
 import { componentRenders } from './helpers/motion-renders'
 

@@ -2,14 +2,16 @@
 import { describe, expect, it } from 'vitest'
 import { fillClass, rawColor, resolvePaint } from '../../modules/chart/engine/chart-color/paint'
 import { MARKER_RADIUS, MARKER_RING_WIDTH } from '../../modules/chart/engine/chart-constants'
+import type {
+	LabelableSeries,
+	PlacedValueLabel,
+	ValueLabelSeries,
+} from '../../modules/chart/engine/chart-geometry/label'
 import {
 	LABEL_HEIGHT,
-	type LabelableSeries,
 	labelBesideY,
 	labelPoints,
-	type PlacedValueLabel,
 	resolveValueLabels,
-	type ValueLabelSeries,
 	valueLabels,
 } from '../../modules/chart/engine/chart-geometry/label'
 

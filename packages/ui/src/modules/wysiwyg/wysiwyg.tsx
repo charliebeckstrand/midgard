@@ -1,18 +1,10 @@
 'use client'
 
-import {
-	type CSSProperties,
-	type FocusEvent,
-	type MouseEvent,
-	type ReactNode,
-	type Ref,
-	useImperativeHandle,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, FocusEvent, MouseEvent, ReactNode, Ref } from 'react'
+import { useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ControlVariant } from '../../components/control/context'
-import { type MarkdownRange, rangeWalk } from '../../components/markdown/markdown-ranges'
+import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
+import { rangeWalk } from '../../components/markdown/markdown-ranges'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -26,8 +18,10 @@ import { hasContent } from '../../utilities/children'
 import { clamp } from '../../utilities/clamp'
 import { noopSubscribe } from '../../utilities/noop'
 import { isPrimaryPress } from '../../utilities/primary-press'
-import { WysiwygContext, type WysiwygContextValue } from './context'
-import { markdownDoc, type WysiwygDocNode } from './engine/wysiwyg-markdown/doc'
+import type { WysiwygContextValue } from './context'
+import { WysiwygContext } from './context'
+import type { WysiwygDocNode } from './engine/wysiwyg-markdown/doc'
+import { markdownDoc } from './engine/wysiwyg-markdown/doc'
 import type { WysiwygAction, WysiwygBlock, WysiwygHandle, WysiwygToggleAction } from './types'
 import { useWysiwygEditor } from './use-wysiwyg-editor'
 import { useWysiwygField } from './use-wysiwyg-field'

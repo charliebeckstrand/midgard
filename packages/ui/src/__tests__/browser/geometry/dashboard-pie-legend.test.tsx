@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DonutChart } from '../../../modules/chart/donut-chart'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { allBySlot, getSlot, renderUI, screen } from '../../helpers'
 
 /**

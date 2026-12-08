@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { runtimeFiles } from '../helpers/import-graph'
-import { parseImports, REACT_SPECIFIER } from '../helpers/source-imports'
+import { REACT_SPECIFIER, parseImports } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // `ui/server` holds the functions that run on a server: in a Next.js server

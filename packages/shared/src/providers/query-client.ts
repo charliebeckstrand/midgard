@@ -1,4 +1,5 @@
-import { type DefaultOptions, MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
+import type { DefaultOptions } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { ToastInput } from 'ui/toast'
 import { RequestError } from '../auth/bifrost'
 

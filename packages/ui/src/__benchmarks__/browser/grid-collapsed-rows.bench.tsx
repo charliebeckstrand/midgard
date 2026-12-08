@@ -29,7 +29,7 @@
 
 import { Activity, Fragment, useState } from 'react'
 import { compareBenches } from '../compare'
-import { reactHost, WINDOW } from './harness'
+import { WINDOW, reactHost } from './harness'
 
 const GROUPS = 20
 

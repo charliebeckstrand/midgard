@@ -1,17 +1,7 @@
 'use client'
 
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type MouseEvent,
-	type RefObject,
-	type SetStateAction,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, RefObject, SetStateAction } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIdScope } from '../../hooks/use-id-scope'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -22,59 +12,50 @@ import { closestFloatingPortal } from '../../utilities/floating-portal-registry'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
-import { createPressOwner, isPrimaryPress, type PressOwner } from '../../utilities/primary-press'
+import type { PressOwner } from '../../utilities/primary-press'
+import { createPressOwner, isPrimaryPress } from '../../utilities/primary-press'
 import type { GridNavStore } from './context'
 import {
+	SORT_CONTROL,
 	focusFirstControl,
 	focusOwnCell,
 	ownerCell,
-	SORT_CONTROL,
 } from './engine/grid-cell-controls'
 import { NAV_PAGE_STEP } from './engine/grid-constants'
-import { type CursorLayout, followCell, layoutMoved, reseat } from './engine/grid-cursor/follow'
+import type { CursorLayout } from './engine/grid-cursor/follow'
+import { followCell, layoutMoved, reseat } from './engine/grid-cursor/follow'
 import {
+	MOVEMENT_KEYS,
 	browserOwnsKey,
 	isEntryKey,
 	isSelectAllKey,
 	keyTarget,
-	MOVEMENT_KEYS,
 	stopAction,
 } from './engine/grid-cursor/keys'
+import type { CursorView, GridCursorRow, OrderIndex, SeatedRow } from './engine/grid-cursor/order'
 import {
-	type CursorView,
 	dataRowIn,
-	type GridCursorRow,
 	indexOrder,
-	type OrderIndex,
 	rowAtPlace,
 	rowPlace,
-	type SeatedRow,
 	seatedRow,
 	shownRowCount,
 	stopIn,
 } from './engine/grid-cursor/order'
+import type { Coord, CursorBounds, GridNewRowPosition } from './engine/grid-cursor/position'
 import {
 	ANY_CELL_ID_TAIL,
 	CELL_ID_TAIL,
-	type Coord,
-	type CursorBounds,
+	HEADER_ROW_INDEX,
+	NEW_ROW_INDEX,
 	chromeRow,
 	clampCoord,
 	clampRow,
-	type GridNewRowPosition,
-	HEADER_ROW_INDEX,
-	NEW_ROW_INDEX,
 	sameCoord,
 	seedCoord,
 } from './engine/grid-cursor/position'
-import {
-	type GridRangeCells,
-	type GridRowDistance,
-	type GridRowStep,
-	inRangeRect,
-	rangeCells,
-	rangeRect,
-} from './engine/grid-range/range'
+import type { GridRangeCells, GridRowDistance, GridRowStep } from './engine/grid-range/range'
+import { inRangeRect, rangeCells, rangeRect } from './engine/grid-range/range'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
 import { fromInteractiveContent } from './engine/grid-row/cell'
 import { useGridRangeDrag } from './use-grid-range-drag'

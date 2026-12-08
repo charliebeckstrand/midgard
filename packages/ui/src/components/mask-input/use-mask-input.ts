@@ -2,7 +2,8 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ChangeEvent, Ref, RefCallback } from 'react'
-import { type FormattedInputOptions, useFormattedInput } from '../../hooks/use-formatted-input'
+import type { FormattedInputOptions } from '../../hooks/use-formatted-input'
+import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 
 type MaskedInputOptions = {

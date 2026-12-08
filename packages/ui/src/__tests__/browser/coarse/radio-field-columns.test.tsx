@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Label } from '../../../components/fieldset'
-import { Radio, RadioField, RadioGroup, type RadioGroupProps } from '../../../components/radio'
+import type { RadioGroupProps } from '../../../components/radio'
+import { Radio, RadioField, RadioGroup } from '../../../components/radio'
 import { renderUI } from '../../helpers'
 import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 

@@ -1,15 +1,12 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect } from 'react'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import {
-	crossAxisDelta,
-	type NavigationConfig,
-	nextIndexForKey,
-	wrap,
-} from '../../utilities/keyboard-navigation'
-import { matchesMediaQuery, NO_HOVER_QUERY } from '../../utilities/media-query'
+import type { NavigationConfig } from '../../utilities/keyboard-navigation'
+import { crossAxisDelta, nextIndexForKey, wrap } from '../../utilities/keyboard-navigation'
+import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { logicalArrowKey } from './logical-arrow'

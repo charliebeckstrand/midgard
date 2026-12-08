@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { prerender } from 'react-dom/static'
-import { CATALOG_LOCALES, LocaleProvider, type LocaleProviderProps } from 'ui/providers/locale'
+import type { LocaleProviderProps } from 'ui/providers/locale'
+import { CATALOG_LOCALES, LocaleProvider } from 'ui/providers/locale'
 import { catalogs } from '../locale/catalogs'
 // The setup of the app suites: the `Request` patch, the matchers, the cleanup,
 // and the wait budget.

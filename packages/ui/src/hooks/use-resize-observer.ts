@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useEffectEvent } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 
 /**
  * Observes size changes on `ref.current` and invokes `callback` on each

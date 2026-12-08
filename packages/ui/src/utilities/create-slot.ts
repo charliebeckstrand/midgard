@@ -1,5 +1,6 @@
 import type { ClassValue } from 'clsx'
-import { type ComponentProps, createElement, type JSX } from 'react'
+import type { ComponentProps, JSX } from 'react'
+import { createElement } from 'react'
 import { cn } from '../core/cn'
 
 type Tag = keyof JSX.IntrinsicElements

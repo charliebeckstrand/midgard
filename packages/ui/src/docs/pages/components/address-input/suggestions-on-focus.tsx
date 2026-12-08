@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AddressInput, type AddressSuggestion } from 'ui/address-input'
+import type { AddressSuggestion } from 'ui/address-input'
+import { AddressInput } from 'ui/address-input'
 import { Field, Label } from 'ui/fieldset'
 import { searchPlaces } from './places.ts'
 

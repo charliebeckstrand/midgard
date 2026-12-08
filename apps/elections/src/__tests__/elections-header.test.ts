@@ -3,7 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ElectionsHeader } from '../components/elections-header'
-import { type Election, findElection } from '../elections/registry'
+import type { Election } from '../elections/registry'
+import { findElection } from '../elections/registry'
 import { electionCrumbs } from '../utilities/trail'
 
 /** The path of the page that the header is on. */

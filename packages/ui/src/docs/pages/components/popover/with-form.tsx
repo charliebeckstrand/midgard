@@ -1,4 +1,5 @@
-import { type FormEvent, useState } from 'react'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'

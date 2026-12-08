@@ -1,15 +1,12 @@
 import { act, render, renderHook } from '@testing-library/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { describe, expect, vi } from 'vitest'
-import {
-	PdfViewer,
-	type PdfViewerMagnifierState,
-	type PdfViewerMagnifierZoom,
-} from '../../components/pdf-viewer'
+import type { PdfViewerMagnifierState, PdfViewerMagnifierZoom } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { usePdfViewer } from '../../components/pdf-viewer/use-pdf-viewer'
+import type { ResolvedMagnifier } from '../../components/pdf-viewer/use-pdf-viewer-magnifier'
 import {
 	lensOffset,
-	type ResolvedMagnifier,
 	resolveMagnifier,
 	resolveMagnifierChoice,
 	usePdfViewerMagnifier,

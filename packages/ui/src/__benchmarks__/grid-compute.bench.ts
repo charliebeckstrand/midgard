@@ -2,10 +2,12 @@
 
 import { rowsToCsv } from '../modules/grid/engine/grid-export/csv'
 import { rowsToHtmlTable } from '../modules/grid/engine/grid-export/html-table'
-import { applyPinOverrides, type PinOverrides } from '../modules/grid/engine/grid-pin/overrides'
+import type { PinOverrides } from '../modules/grid/engine/grid-pin/overrides'
+import { applyPinOverrides } from '../modules/grid/engine/grid-pin/overrides'
 import type { GridColumn } from '../modules/grid/types'
 import { compareBenches } from './compare'
-import { makeEscapeHeavyRows, type Shipment, shipmentColumns, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { makeEscapeHeavyRows, shipmentColumns, shipments } from './fixtures'
 
 // Pure grid compute that runs on the render hot path (pin overlay) or on an
 // export, benched in a node env with no DOM. The column widths come from the

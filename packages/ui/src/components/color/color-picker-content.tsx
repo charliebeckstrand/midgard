@@ -5,10 +5,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
-import {
-	FloatingSurface,
-	type FloatingSurfaceProps,
-} from '../../primitives/floating/floating-surface'
+import type { FloatingSurfaceProps } from '../../primitives/floating/floating-surface'
+import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/motion/motion-elements'

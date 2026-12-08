@@ -2,11 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type Ban,
-	resolveThreat,
-	type Threat,
-} from '../../app/(signed-in)/(dashboard)/security/security-api'
+import type { Ban, Threat } from '../../app/(signed-in)/(dashboard)/security/security-api'
+import { resolveThreat } from '../../app/(signed-in)/(dashboard)/security/security-api'
 import {
 	securityKeys,
 	useRemoveBan,

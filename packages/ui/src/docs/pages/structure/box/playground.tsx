@@ -1,5 +1,6 @@
 import { Button } from 'ui/button'
-import { Box, type BoxProps } from 'ui/structure/box'
+import type { BoxProps } from 'ui/structure/box'
+import { Box } from 'ui/structure/box'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 

@@ -1,8 +1,10 @@
 import { act } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { hydrateRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { expect, type Mock, type MockInstance, onTestFinished, vi } from 'vitest'
+import type { Mock, MockInstance } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { attach } from './attach'
 
 /** The spies and the root of a hydration, for the assertions of a case. */

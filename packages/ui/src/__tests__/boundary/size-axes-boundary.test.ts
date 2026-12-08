@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect } from 'vitest'
-import { type DensityStep, densitySteps, isDensityStep } from '../../core/density/steps.ts'
+import type { DensityStep } from '../../core/density/steps.ts'
+import { densitySteps, isDensityStep } from '../../core/density/steps.ts'
 import { it } from '../../docs/__tests__/helpers/extractor.ts'
 import type { ApiExtractor, PropApi } from '../../docs/plugin/api.ts'
 import { barrels } from '../helpers/public-barrels.ts'

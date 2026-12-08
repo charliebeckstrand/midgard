@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback, useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useEffect } from 'react'
 import { cn } from '../../core/cn'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
@@ -10,13 +11,13 @@ import type { ButtonVariants } from '../../recipes/kata/button'
 import { k as panel } from '../../recipes/kata/panel'
 import { hasContent } from '../../utilities/children'
 import { Button } from '../button'
+import type { DialogPanelProps } from '../dialog'
 import {
 	Dialog,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogPanel,
-	type DialogPanelProps,
 	DialogTitle,
 } from '../dialog'
 

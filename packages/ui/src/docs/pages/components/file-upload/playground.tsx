@@ -1,4 +1,5 @@
-import { FileUploadDrop, type FileUploadDropProps } from 'ui/file-upload'
+import type { FileUploadDropProps } from 'ui/file-upload'
+import { FileUploadDrop } from 'ui/file-upload'
 
 const files = [new File(['%PDF'], 'contract.pdf', { type: 'application/pdf' })]
 

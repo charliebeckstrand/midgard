@@ -1,22 +1,18 @@
-import { createRef, Profiler, useState } from 'react'
+import { Profiler, createRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, vi } from 'vitest'
-import {
-	Calendar,
-	type CalendarHandle,
-	type CalendarProps,
-	CalendarRange,
-} from '../../components/calendar'
+import type { CalendarHandle, CalendarProps } from '../../components/calendar'
+import { Calendar, CalendarRange } from '../../components/calendar'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label, Message } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { Form } from '../../modules/form'
 import { Box } from '../../structure/box'
 import {
+	FIRST_WRITE_MS,
 	act,
 	bySlot,
 	expectAnnouncement,
-	FIRST_WRITE_MS,
 	fireEvent,
 	liveRegion,
 	renderUI,

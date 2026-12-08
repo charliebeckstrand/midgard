@@ -15,7 +15,8 @@ import {
 } from '../modules/kanban'
 import { noop } from '../utilities/noop'
 import { compareBenches } from './compare'
-import { type KanbanItem, makeKanbanColumns } from './fixtures'
+import type { KanbanItem } from './fixtures'
+import { makeKanbanColumns } from './fixtures'
 import { mountBenches } from './harness'
 
 const getKey = (item: KanbanItem) => item.id

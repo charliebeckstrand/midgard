@@ -1,13 +1,10 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { QueryField, QueryGroup, QueryRule, QueryValueEditorProps } from '../../modules/query'
 import {
-	createGroup,
 	QueryBuilder,
-	type QueryField,
-	type QueryGroup,
-	type QueryRule,
-	type QueryValueEditorProps,
 	QueryValueEditorProvider,
+	createGroup,
 	setOperators,
 } from '../../modules/query'
 import { ControlScope } from '../../primitives/control/context'

@@ -2,7 +2,8 @@
 
 import { k } from '../../recipes/kata/map'
 import type { MapLegendRange } from './engine/map-legend/plan'
-import { MapLegend, type MapLegendProps } from './map-legend'
+import type { MapLegendProps } from './map-legend'
+import { MapLegend } from './map-legend'
 import { MapRangeLegend } from './map-range-legend'
 
 /** Props for {@link MapLegendRegion}: the binned switchboard, or the range scale bar when `range` is set. @internal */

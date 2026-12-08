@@ -1,6 +1,7 @@
-import type { ComponentProps, CSSProperties } from 'react'
+import type { CSSProperties, ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { k, type SeriesSlot, type SwatchVariants, series } from '../../recipes/kata/swatch'
+import type { SeriesSlot, SwatchVariants } from '../../recipes/kata/swatch'
+import { k, series } from '../../recipes/kata/swatch'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 

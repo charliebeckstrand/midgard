@@ -1,4 +1,5 @@
-import { type GeoProjection, geoBounds, geoCentroid, geoContains, geoMercator } from 'd3-geo'
+import type { GeoProjection } from 'd3-geo'
+import { geoBounds, geoCentroid, geoContains, geoMercator } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { MapFeature, MapFeatureCollection, MapTopology } from 'ui/modules/map'
 import type { Located } from '../types'

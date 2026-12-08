@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, memo, type ReactElement, type ReactNode, use } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { Fragment, memo, use } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
@@ -8,31 +9,31 @@ import { MotionRoot } from '../../primitives/motion'
 import { useLocale } from '../../providers/locale/context'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
-import {
-	type GridManualGroupSegment,
-	manualSegmentOpen,
-	shownManualSegments,
-} from './engine/grid-group/segments'
+import type { GridManualGroupSegment } from './engine/grid-group/segments'
+import { manualSegmentOpen, shownManualSegments } from './engine/grid-group/segments'
 import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
 import {
 	detailOpen,
 	getGroupKey,
-	groupedWindowRowCount,
 	groupTotaled,
+	groupedWindowRowCount,
 	totalItemKey,
 } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
-import { ariaRowIndex, type GridTreePlace, itemAriaRowIndex } from './engine/grid-row/shell'
+import type { GridTreePlace } from './engine/grid-row/shell'
+import { ariaRowIndex, itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridSortState } from './engine/grid-sort/state'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
 import { GridManualGroupPlaceholderRows, GridManualGroupRow } from './grid-manual-group-row'
-import { type GridRowsProps, renderRow } from './grid-row'
+import type { GridRowsProps } from './grid-row'
+import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridSkeletonRows } from './grid-skeleton-cells'
 import { GridTotalRow } from './grid-total-row'
-import { type GridRowWindow, GridVirtualizedBody } from './grid-virtualized-body'
+import type { GridRowWindow } from './grid-virtualized-body'
+import { GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
 import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
 import { useDetailCursorOrder, useGroupedCursorOrder } from './use-grid-cursor-order'

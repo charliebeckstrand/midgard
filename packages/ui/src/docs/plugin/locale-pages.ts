@@ -1,7 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { createRequestHandler, type ServerBuild } from 'react-router'
+import type { ServerBuild } from 'react-router'
+import { createRequestHandler } from 'react-router'
 import { LOCALE_COOKIE } from 'ui/providers/locale'
 import { localeFile } from '../app/language.ts'
 

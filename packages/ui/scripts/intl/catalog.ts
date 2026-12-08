@@ -11,11 +11,11 @@
  * `<language>.json`, maps the same ids to the text of its language.
  */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { extract } from '@formatjs/cli-lib'
-import { parse, TYPE } from '@formatjs/icu-messageformat-parser'
+import { TYPE, parse } from '@formatjs/icu-messageformat-parser'
 import { isStructurallySame } from '@formatjs/icu-messageformat-parser/manipulator.js'
 import { printAST } from '@formatjs/icu-messageformat-parser/printer.js'
 

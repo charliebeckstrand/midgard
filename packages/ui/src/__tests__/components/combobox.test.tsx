@@ -1,12 +1,5 @@
-import {
-	type ComponentProps,
-	createRef,
-	type ReactNode,
-	use,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { createRef, use, useEffect, useMemo, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,

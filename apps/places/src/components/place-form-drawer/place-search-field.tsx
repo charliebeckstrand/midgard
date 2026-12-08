@@ -1,6 +1,7 @@
 'use client'
 
-import { AddressInput, type AddressSuggestion } from 'ui/address-input'
+import type { AddressSuggestion } from 'ui/address-input'
+import { AddressInput } from 'ui/address-input'
 import { Field, Label, Message } from 'ui/fieldset'
 import { useFormActions } from 'ui/modules/form'
 import { addressLine } from './location-form'

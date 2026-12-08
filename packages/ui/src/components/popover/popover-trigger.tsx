@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, type Ref, type SyntheticEvent, useCallback } from 'react'
+import type { ComponentProps, Ref, SyntheticEvent } from 'react'
+import { useCallback } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'

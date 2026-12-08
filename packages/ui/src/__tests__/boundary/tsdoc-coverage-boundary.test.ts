@@ -1,8 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { type Checker, SymbolFlags, type Symbol as TsSymbol } from 'typescript/unstable/sync'
+import type { Checker, Symbol as TsSymbol } from 'typescript/unstable/sync'
+import { SymbolFlags } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'
 
 // CONVENTIONS.md §12.1 requires a doccomment on every symbol a barrel

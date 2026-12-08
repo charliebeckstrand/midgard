@@ -1,7 +1,8 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
-import { memo, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { memo } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { ariaAttr } from '../../core/aria-attr'

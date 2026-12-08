@@ -32,7 +32,8 @@
  * hit-target rule keep the exact one.
  */
 
-import { type GeoPermissibleObjects, type GeoProjection, geoCentroid } from 'd3-geo'
+import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo'
+import { geoCentroid } from 'd3-geo'
 import { round } from '../../../chart/engine/chart-coords'
 import type {
 	LngLat,
@@ -42,7 +43,7 @@ import type {
 	MapPolygons,
 	MapProjector,
 } from '../types'
-import { ringArea, SPHERE } from './winding'
+import { SPHERE, ringArea } from './winding'
 
 /**
  * {@link projectPoint} run backwards: a frame position to the lon/lat it draws

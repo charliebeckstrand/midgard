@@ -1,13 +1,15 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import type {
+	DashboardLayoutItem,
+	DashboardSpecTile,
+	DashboardTilesProps,
+	DashboardWidget,
+} from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardSpecTile,
 	DashboardTile,
 	DashboardTiles,
-	type DashboardTilesProps,
-	type DashboardWidget,
 	DashboardWidgetProvider,
 	useDashboardScope,
 } from '../../modules/dashboard'

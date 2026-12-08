@@ -6,7 +6,8 @@ import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { Button } from '../button'
-import { type PdfLoadReason, pdfLoadReason } from './pdf-viewer-load-error'
+import type { PdfLoadReason } from './pdf-viewer-load-error'
+import { pdfLoadReason } from './pdf-viewer-load-error'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 
 /** The message that says why a load failed, for each reason. @internal */

@@ -1,6 +1,7 @@
 'use client'
 
-import { type MouseEvent, type RefObject, useCallback } from 'react'
+import type { MouseEvent, RefObject } from 'react'
+import { useCallback } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 
 type ComboboxTriggerParams = {

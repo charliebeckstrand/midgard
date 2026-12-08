@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { type FormatSpec, LocaleProvider, useFormat } from '../../providers/locale'
+import type { FormatSpec } from '../../providers/locale'
+import { LocaleProvider, useFormat } from '../../providers/locale'
 import { renderUI, screen } from '../helpers'
 
 // `.textContent` is compared exactly rather than through `toHaveTextContent`,

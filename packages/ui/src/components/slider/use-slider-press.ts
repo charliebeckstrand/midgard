@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, type RefObject, useRef } from 'react'
+import type { PointerEvent, RefObject } from 'react'
+import { useRef } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'

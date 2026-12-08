@@ -4,12 +4,8 @@ import { useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMovedText } from '../../primitives/sortable/sortable-messages'
-import {
-	availableMoves,
-	type GridItemMoves,
-	type GridMoveTarget,
-	planMove,
-} from './engine/grid-reorder-move'
+import type { GridItemMoves, GridMoveTarget } from './engine/grid-reorder-move'
+import { availableMoves, planMove } from './engine/grid-reorder-move'
 
 /** Options for {@link useGridItemMoves}. @internal */
 type GridItemMovesOptions<T> = {

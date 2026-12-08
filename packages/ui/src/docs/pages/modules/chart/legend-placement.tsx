@@ -1,4 +1,5 @@
-import { BarChart, type ChartLegendPlacement } from 'ui/modules/chart'
+import type { ChartLegendPlacement } from 'ui/modules/chart'
+import { BarChart } from 'ui/modules/chart'
 import { months } from './data.ts'
 
 export default function LegendPlacement({ placement }: { placement: ChartLegendPlacement }) {

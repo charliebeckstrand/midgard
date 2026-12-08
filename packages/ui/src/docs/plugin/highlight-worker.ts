@@ -1,8 +1,5 @@
-import {
-	highlightShiki,
-	type ShikiHighlight,
-	type ShikiRequest,
-} from '../../components/code/code-shiki-highlighter.ts'
+import type { ShikiHighlight, ShikiRequest } from '../../components/code/code-shiki-highlighter.ts'
+import { highlightShiki } from '../../components/code/code-shiki-highlighter.ts'
 
 // The thread of the highlighter of the docs plugin (`index.ts`). Shiki
 // highlights each example in this thread, so the main thread of Vite

@@ -15,7 +15,8 @@ import { Combobox, ComboboxLabel, ComboboxOption } from '../components/combobox'
 import { useComboboxDeferredQuery } from '../components/combobox/use-combobox-query'
 import { VirtualOptions } from '../primitives/virtual'
 import { compareBenches } from './compare'
-import { comboboxOptions, type Option } from './fixtures'
+import type { Option } from './fixtures'
+import { comboboxOptions } from './fixtures'
 import { mountBenches, rerenderBench } from './harness'
 
 /** The query filter a consumer writes, reading the combobox's own deferred query. */

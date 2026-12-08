@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect } from 'react'
 
 /**
  * Sets the band height of a two-row header on the `<thead>`. The column row

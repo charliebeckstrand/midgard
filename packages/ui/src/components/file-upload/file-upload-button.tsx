@@ -1,7 +1,8 @@
 'use client'
 
 import { Upload } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useId, useRef } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useId, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'

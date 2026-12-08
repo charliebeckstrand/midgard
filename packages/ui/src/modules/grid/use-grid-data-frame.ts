@@ -16,9 +16,9 @@ import { bodyRowCount } from './engine/grid-items/items'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
+import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import {
 	placeNewRow,
-	type ResolvedInfiniteScroll,
 	resolveAriaRowCount,
 	resolveFooterScope,
 	resolveFooterStats,

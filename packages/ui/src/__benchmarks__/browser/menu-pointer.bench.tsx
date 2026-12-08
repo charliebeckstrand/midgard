@@ -19,14 +19,8 @@
 
 import { compareBenches } from '../compare'
 import { WINDOW } from './harness'
-import {
-	CORRIDOR_ROWS,
-	MENU_ROWS,
-	openCorridor,
-	openDropdown,
-	type Probe,
-	pointerMove,
-} from './menu-probe'
+import type { Probe } from './menu-probe'
+import { CORRIDOR_ROWS, MENU_ROWS, openCorridor, openDropdown, pointerMove } from './menu-probe'
 
 const plain: { count: number; probe: Probe }[] = []
 

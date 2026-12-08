@@ -1,6 +1,7 @@
 import { Button } from 'ui/button'
-import { Heading, type HeadingLevel } from 'ui/heading'
-import { defineMessages, IntlMessage, useIntl } from 'ui/primitives/intl'
+import type { HeadingLevel } from 'ui/heading'
+import { Heading } from 'ui/heading'
+import { IntlMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 

@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PdfViewerPage, PdfViewerTextItem } from '../../components/pdf-viewer/types'
+import type { PdfViewerSearchInput } from '../../components/pdf-viewer/use-pdf-viewer-search'
 import {
 	indexText,
 	matchText,
-	type PdfViewerSearchInput,
 	usePdfViewerSearch,
 } from '../../components/pdf-viewer/use-pdf-viewer-search'
 import { attach, mockDomGeometry, noop } from '../helpers'

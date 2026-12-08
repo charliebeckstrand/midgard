@@ -2,7 +2,8 @@
 
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../components/collapse'
 import { Markdown } from '../../components/markdown'
-import { StatusDot, type StatusDotProps } from '../../components/status'
+import type { StatusDotProps } from '../../components/status'
+import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'

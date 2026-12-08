@@ -2,23 +2,18 @@
 
 import { Fragment, useMemo, useRef } from 'react'
 import type { GridDetailExpansion } from './engine/grid-group/resolve'
-import { detailWindowItems, type GridDetailWindowItem } from './engine/grid-items/items'
+import type { GridDetailWindowItem } from './engine/grid-items/items'
+import { detailWindowItems } from './engine/grid-items/items'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
 import { GridDetailRow } from './grid-detail-row'
-import { type GridRowsProps, renderRow } from './grid-row'
+import type { GridRowsProps } from './grid-row'
+import { renderRow } from './grid-row'
 import { GridWindowBody } from './grid-window-body'
 import { useDetailCursorOrder } from './use-grid-cursor-order'
-import {
-	type GridItemWindowOptions,
-	NO_WINDOW_RECORD,
-	useGridItemWindow,
-} from './use-grid-item-window'
-import {
-	type GridMotionChange,
-	type GridMotionFlips,
-	type GridMotionSource,
-	useGridWindowMotion,
-} from './use-grid-window-motion'
+import type { GridItemWindowOptions } from './use-grid-item-window'
+import { NO_WINDOW_RECORD, useGridItemWindow } from './use-grid-item-window'
+import type { GridMotionChange, GridMotionFlips, GridMotionSource } from './use-grid-window-motion'
+import { useGridWindowMotion } from './use-grid-window-motion'
 
 type Keys = ReadonlySet<string | number>
 

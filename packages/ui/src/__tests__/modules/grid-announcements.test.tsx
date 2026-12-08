@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
 	describeColumnVisibility,
 	describeCommit,
@@ -10,8 +11,8 @@ import {
 import { GRID_STATUS_DEBOUNCE_MS } from '../../modules/grid/engine/grid-constants'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import {
-	expectAnnouncement,
 	FIRST_WRITE_MS,
+	expectAnnouncement,
 	fireEvent,
 	flushAnnouncer,
 	liveRegion,

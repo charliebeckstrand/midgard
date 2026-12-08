@@ -1,18 +1,18 @@
 'use client'
 
-import { type KeyboardEvent, type RefObject, useCallback, useEffect, useRef } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import type { HighlightOrigin, VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import {
 	clearVirtualActive,
 	clearVirtualActiveIndexed,
 	followVirtualHighlight,
-	type HighlightOrigin,
 	queryItems,
 	runRovingKey,
 	seedVirtualTopMatch,
 	setVirtualActive,
 	setVirtualActiveIndexed,
 	useA11yRoving,
-	type VirtualItemSource,
 	virtualTopMatchIndex,
 } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'

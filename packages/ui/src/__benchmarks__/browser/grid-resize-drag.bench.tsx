@@ -22,9 +22,11 @@ import { createRoot } from 'react-dom/client'
 import { Grid } from '../../modules/grid'
 import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { SHIPMENT_FIELDS, shipmentKey, shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH, painted } from './grids'
-import { benches, host, type Prepared, pointer, WINDOW, withFrameClock } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, host, pointer, withFrameClock } from './harness'
 
 // Explicit `cell` renderers, as in `grid-resize-truncation.bench.tsx`, because
 // a ui column renders nothing without a `cell`. The truncating span wraps them.

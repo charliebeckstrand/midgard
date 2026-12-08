@@ -1,17 +1,7 @@
 'use client'
 
-import {
-	type CompositionEvent,
-	type FocusEvent,
-	Fragment,
-	type KeyboardEvent,
-	type MouseEvent,
-	type ReactNode,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { CompositionEvent, FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'

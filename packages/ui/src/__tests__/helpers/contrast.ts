@@ -16,7 +16,8 @@
 
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { contrastRatio, parseColor, type Srgb } from '../../utilities/contrast'
+import type { Srgb } from '../../utilities/contrast'
+import { contrastRatio, parseColor } from '../../utilities/contrast'
 
 const require = createRequire(import.meta.url)
 

@@ -6,10 +6,8 @@ import type { ScaleStep } from '../../core/density/scale'
 import { useIntl } from '../../primitives/intl/context'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'
-import {
-	ControlPickerTrigger,
-	type ControlPickerTriggerState,
-} from '../control/control-picker-trigger'
+import type { ControlPickerTriggerState } from '../control/control-picker-trigger'
+import { ControlPickerTrigger } from '../control/control-picker-trigger'
 import { useControlSurface } from '../control/use-control-surface'
 import { colorMessages } from './color-messages'
 import { hsvaToCss, hsvaToHex } from './color-utilities'

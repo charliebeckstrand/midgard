@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import { JsonTree, type JsonValue } from 'ui/json-tree'
+import type { JsonValue } from 'ui/json-tree'
+import { JsonTree } from 'ui/json-tree'
 import {
 	Menu,
 	MenuContent,
@@ -13,16 +14,18 @@ import {
 	MenuText,
 	MenuTrigger,
 } from 'ui/menu'
+import type {
+	DashboardHandle,
+	DashboardPreset,
+	DashboardSpec,
+	DashboardSpecTile,
+	DashboardWidget,
+} from 'ui/modules/dashboard'
 import {
-	addSpecTile,
 	Dashboard,
-	type DashboardHandle,
-	type DashboardPreset,
-	type DashboardSpec,
-	type DashboardSpecTile,
 	DashboardTiles,
-	type DashboardWidget,
 	DashboardWidgetProvider,
+	addSpecTile,
 	duplicateSpecTile,
 	nextSpecTileId,
 	parseDashboardSpec,
@@ -38,16 +41,15 @@ import { Spacer } from 'ui/structure/spacer'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
+import type { KpiProps, RevenueBarsProps } from './widgets.tsx'
 import {
 	Kpi,
 	KpiActions,
-	type KpiProps,
 	Orders,
 	ProductMix,
 	ProductMixActions,
 	RevenueBars,
 	RevenueBarsActions,
-	type RevenueBarsProps,
 	Trend,
 	TrendActions,
 	Units,

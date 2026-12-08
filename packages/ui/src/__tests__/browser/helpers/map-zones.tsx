@@ -1,5 +1,6 @@
 import { expect, vi } from 'vitest'
-import { MapGeofence, MapPlat, type MapPlatNoDataProps } from '../../../modules/map'
+import type { MapPlatNoDataProps } from '../../../modules/map'
+import { MapGeofence, MapPlat } from '../../../modules/map'
 import { allBySlot, renderUI, waitFor } from '../../helpers'
 import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
 

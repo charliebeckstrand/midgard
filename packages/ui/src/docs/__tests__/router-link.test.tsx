@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { createMemoryRouter, createRoutesStub, RouterProvider, useNavigate } from 'react-router'
+import { RouterProvider, createMemoryRouter, createRoutesStub, useNavigate } from 'react-router'
 import { describe, expect, onTestFinished, vi } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { NavigateContext } from '../app/context.ts'

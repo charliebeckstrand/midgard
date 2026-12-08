@@ -1,11 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-	type Checker,
-	type Project,
-	SymbolFlags,
-	type Symbol as TsSymbol,
-} from 'typescript/unstable/sync'
+import type { Checker, Project, Symbol as TsSymbol } from 'typescript/unstable/sync'
+import { SymbolFlags } from 'typescript/unstable/sync'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server'
 import { srcDir, uiRoot } from './walk-source'
 

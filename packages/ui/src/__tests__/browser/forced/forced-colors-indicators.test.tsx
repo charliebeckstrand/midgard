@@ -42,7 +42,8 @@ import {
 	KanbanColumnBody,
 } from '../../../modules/kanban'
 import { MapPoints } from '../../../modules/map'
-import { createGroup, QueryBuilder, type QueryRule } from '../../../modules/query'
+import type { QueryRule } from '../../../modules/query'
+import { QueryBuilder, createGroup } from '../../../modules/query'
 import { bySlot, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { categoricalPlat, overlayPlat } from '../../helpers/map-plat'
 import { eachAuthorScheme, showsOnCanvas, systemColor } from '../helpers/forced-colors'

@@ -1,4 +1,5 @@
-import { DateTime, type DateTimeProps } from 'ui/date-time'
+import type { DateTimeProps } from 'ui/date-time'
+import { DateTime } from 'ui/date-time'
 
 export default function DateTimePlayground(props: DateTimeProps) {
 	return (

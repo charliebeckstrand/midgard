@@ -1,14 +1,14 @@
 import '../setup/grid-modules'
 import { Activity, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridCellChange,
-	type GridCellRef,
-	type GridCellRefusal,
-	type GridColumn,
-	type GridEditableConfig,
+import type {
+	GridCellChange,
+	GridCellRef,
+	GridCellRefusal,
+	GridColumn,
+	GridEditableConfig,
 } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import {
 	act,

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, memo, type ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { memo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -13,16 +14,11 @@ import { NO_PADDING } from './engine/grid-constants'
 import type { GridLeaf } from './engine/grid-group/tree'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
-import {
-	cellMarkerAt,
-	cellPropsAt,
-	type GridCellRovingActivate,
-	type GridIndexedColumn,
-} from './engine/grid-row/cell'
+import type { GridCellRovingActivate, GridIndexedColumn } from './engine/grid-row/cell'
+import { cellMarkerAt, cellPropsAt } from './engine/grid-row/cell'
+import type { GridTreePlace, GridWindowRowProps } from './engine/grid-row/shell'
 import {
 	cellRovingAttrs,
-	type GridTreePlace,
-	type GridWindowRowProps,
 	rowClickableClass,
 	rowShellProps,
 	specialCellClass,

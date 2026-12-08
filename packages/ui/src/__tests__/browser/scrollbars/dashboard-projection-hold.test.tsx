@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { frame, getSlot, renderUI, screen } from '../../helpers'
 import { resizeObserverLoopErrors } from '../helpers/resize-observer-loop'
 

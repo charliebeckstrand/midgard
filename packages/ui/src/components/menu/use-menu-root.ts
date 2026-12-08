@@ -1,16 +1,8 @@
 'use client'
 
 import { useClick, useInteractions } from '@floating-ui/react'
-import {
-	type KeyboardEvent,
-	type MouseEvent,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { isVirtualClick } from '../../core/virtual-click'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { useMediaQuery } from '../../hooks/use-media-query'

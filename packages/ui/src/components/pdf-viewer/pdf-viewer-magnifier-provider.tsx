@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { PdfViewerMagnifierContext } from './context'
-import { type ResolvedMagnifier, usePdfViewerMagnifier } from './use-pdf-viewer-magnifier'
+import type { ResolvedMagnifier } from './use-pdf-viewer-magnifier'
+import { usePdfViewerMagnifier } from './use-pdf-viewer-magnifier'
 
 /** Props for {@link PdfViewerMagnifierProvider}: the resolved settings, plus the subtree it scopes. @internal */
 type PdfViewerMagnifierProviderProps = {

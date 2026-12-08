@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-	type LngLat,
-	MapGeofence,
-	MapMarker,
-	MapPlat,
-	MapPoint,
-	MapPoints,
-} from '../../modules/map'
+import type { LngLat } from '../../modules/map'
+import { MapGeofence, MapMarker, MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import {
 	AREA_SPARE_FRACTION,
 	MAP_CANONICAL_WIDTH,

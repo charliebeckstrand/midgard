@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PdfViewer } from '../../components/pdf-viewer'
-import { contrastRatio, WCAG_AA_TEXT, WCAG_NON_TEXT } from '../../utilities/contrast'
+import { WCAG_AA_TEXT, WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import { allBySlot, renderUI, waitFor } from '../helpers'
 import { openSearch, whitePage } from './helpers/pdf-viewer'
 

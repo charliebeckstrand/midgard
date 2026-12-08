@@ -1,7 +1,8 @@
 'use client'
 
 import type { ChangeEvent } from 'react'
-import { PasswordInput, type PasswordInputProps } from '../password-input'
+import type { PasswordInputProps } from '../password-input'
+import { PasswordInput } from '../password-input'
 import { usePasswordConfirmField } from './use-password-confirm-field'
 
 /** Props for {@link PasswordConfirmNew}: {@link PasswordInputProps} with an `onChange` that runs before the coordinator records the edit. Its `preventDefault()` does not skip the record. */

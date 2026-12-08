@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { DatePicker, type DatePickerProps } from '../../../components/date-picker'
+import type { DatePickerProps } from '../../../components/date-picker'
+import { DatePicker } from '../../../components/date-picker'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { bySlot, renderUI, screen, stubMatchMedia, waitFor, within } from '../../helpers'
 

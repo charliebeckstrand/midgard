@@ -1,4 +1,5 @@
-import { AddressInput, type AddressProvider } from '../../../components/address-input'
+import type { AddressProvider } from '../../../components/address-input'
+import { AddressInput } from '../../../components/address-input'
 import { Badge } from '../../../components/badge'
 import { Calendar, CalendarSkeleton } from '../../../components/calendar'
 import {

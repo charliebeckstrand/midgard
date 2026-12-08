@@ -1,10 +1,12 @@
 // @vitest-environment node
 
 import { fc, test } from '@fast-check/vitest'
-import { type GeoProjection, geoArea, geoProjection } from 'd3-geo'
+import type { GeoProjection } from 'd3-geo'
+import { geoArea, geoProjection } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { GEOFENCE_CIRCLE_STEPS } from '../../modules/map/engine/map-constants'
 import {
+	SQUARE_DOT_CORNER,
 	areaAnchor,
 	areaReach,
 	dotPath,
@@ -17,7 +19,6 @@ import {
 	ringArcs,
 	ringsNear,
 	ringsPath,
-	SQUARE_DOT_CORNER,
 	squareDotStroke,
 	unprojectPoint,
 } from '../../modules/map/engine/map-geometry/mark'

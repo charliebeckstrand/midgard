@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type CSSProperties,
-	type MouseEvent,
-	type ReactNode,
-	type Ref,
-	type RefObject,
-	useDeferredValue,
-} from 'react'
+import type { CSSProperties, ComponentProps, MouseEvent, ReactNode, Ref, RefObject } from 'react'
+import { useDeferredValue } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -24,7 +17,8 @@ import { MapHoverProvider } from './map-hover-provider'
 import { MapZoomControls } from './map-zoom-controls'
 import { MapZoomOverview } from './map-zoom-overview'
 import { MapZoomProvider } from './map-zoom-provider'
-import { type MapKeyboardOptions, useMapKeyboard } from './use-map-keyboard'
+import type { MapKeyboardOptions } from './use-map-keyboard'
+import { useMapKeyboard } from './use-map-keyboard'
 import type { MapFrameShape } from './use-map-shape'
 import { useMapTouchTap } from './use-map-touch-tap'
 import type { MapZoomOptions } from './use-map-zoom'

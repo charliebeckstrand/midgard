@@ -1,4 +1,5 @@
-import { type DateText, formatDateText } from 'ui/server'
+import type { DateText } from 'ui/server'
+import { formatDateText } from 'ui/server'
 import type { Election, ElectionStatus } from '../elections/registry'
 
 /**

@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { k, type StatValueVariants } from '../../recipes/kata/stat'
+import type { StatValueVariants } from '../../recipes/kata/stat'
+import { k } from '../../recipes/kata/stat'
 
 /** Props for {@link StatValue}: the `size` variant plus `<div>` attributes. */
 export type StatValueProps = StatValueVariants & ComponentProps<'div'>

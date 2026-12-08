@@ -1,10 +1,6 @@
 import { useState } from 'react'
-import {
-	type CreditCardBrand,
-	CreditCardInput,
-	CreditCardInputCvv,
-	CreditCardInputExpiry,
-} from 'ui/credit-card-input'
+import type { CreditCardBrand } from 'ui/credit-card-input'
+import { CreditCardInput, CreditCardInputCvv, CreditCardInputExpiry } from 'ui/credit-card-input'
 import { Field, Label } from 'ui/fieldset'
 import { Split } from 'ui/structure/split'
 

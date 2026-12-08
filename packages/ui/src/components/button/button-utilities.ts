@@ -1,4 +1,5 @@
-import { Children, isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Children, isValidElement } from 'react'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { Icon } from '../icon'
 

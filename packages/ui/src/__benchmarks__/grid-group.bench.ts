@@ -15,7 +15,8 @@ import {
 import type { GridColumnGroup } from '../modules/grid/grid-group-types'
 import type { GridColumn } from '../modules/grid/types'
 import { compareBenches } from './compare'
-import { SHIPMENT_FIELDS, type Shipment, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { SHIPMENT_FIELDS, shipments } from './fixtures'
 
 /**
  * Grouping and aggregation: the grid compute `grid-compute.bench.ts` leaves

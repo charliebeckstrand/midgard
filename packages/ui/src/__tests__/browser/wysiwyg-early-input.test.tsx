@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { isApplePlatform } from '../../utilities/apple-platform'
 import { present, renderUI, screen, waitFor } from '../helpers'
 import { holdFocusCheck } from './helpers/wysiwyg'
-import { focusAtEnd, holdEditorLoad, load, Notes, value } from './helpers/wysiwyg-early-input'
+import { Notes, focusAtEnd, holdEditorLoad, load, value } from './helpers/wysiwyg-early-input'
 
 /**
  * The input of a Wysiwyg before its editor loads. The browser makes each edit

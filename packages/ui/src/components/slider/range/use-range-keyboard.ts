@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useCallback } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useCallback } from 'react'
 import { logicalArrowKey } from '../../../hooks/a11y/logical-arrow'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'

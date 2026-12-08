@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { frames, renderUI, screen } from '../../helpers'
-import { centerAlt, fieldPhotos, Gallery } from '../helpers/lightbox'
+import { Gallery, centerAlt, fieldPhotos } from '../helpers/lightbox'
 
 /**
  * A swipe of a finger on the pill of the step buttons of a `Lightbox`. The pill

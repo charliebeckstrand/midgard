@@ -1,5 +1,6 @@
 import type { ClassValue } from 'clsx'
-import { createElement, Fragment, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { Fragment, createElement } from 'react'
 import { cn } from '../../core/cn'
 import type { DensityStep } from '../../core/density/steps'
 import { rangeKeys } from '../../utilities/range-keys'
