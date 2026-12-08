@@ -62,9 +62,8 @@ describe('chart entry window', () => {
 		expect(entries(group, 'scale')).toEqual([])
 	})
 
-	// The baseline end is the bottom of a positive vertical bar, the top of a
-	// negative one, the left of a positive horizontal bar, and the right of a
-	// negative one.
+	// A vertical bar grows from its bottom or its top, and a horizontal bar from
+	// its left or its right. The sign of the value decides the end.
 	it.each([
 		['a positive vertical', 'vertical', 1, 'bottom'],
 		['a negative vertical', 'vertical', -1, 'top'],
