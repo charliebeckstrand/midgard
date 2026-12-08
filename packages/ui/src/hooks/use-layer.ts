@@ -86,6 +86,9 @@ export function useLayer({
 
 	const outside = onOutsidePress !== undefined
 
+	// A layer with no node is no surface, so it sends no overlay signal.
+	const bounded = node !== undefined
+
 	// The open order, taken in the render that opens the layer. React renders a
 	// parent before its child, but runs the child's effect first.
 	const [order, setOrder] = useState<number | null>(null)
@@ -102,7 +105,7 @@ export function useLayer({
 		const layer: Layer = {
 			transient,
 			onEscape: (event) => dismiss(event),
-			node: () => readNode(),
+			node: bounded ? () => readNode() : undefined,
 			reference: () => readReference(),
 			onOutsidePress: outside ? (event) => pressOutside(event) : undefined,
 			modal,
@@ -118,7 +121,7 @@ export function useLayer({
 
 			unregister()
 		}
-	}, [open, enabled, transient, order, outside, modal, owner])
+	}, [open, enabled, transient, order, outside, bounded, modal, owner])
 
 	return useStableEvent(
 		(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
