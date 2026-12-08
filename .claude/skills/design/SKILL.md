@@ -27,7 +27,7 @@ When the person names the area, start at `surveyor` (§2.2).
 
 2.1 Take the goal and the area from `$ARGUMENTS`.
 When no area is clear, find it with [`scout`](../../agents/scout.md), or ask the person one question.
-Make an output folder: in a project thread, `/mnt/project-files/designs/<topic>/`; elsewhere, `$WORK/<topic>/`.
+Make an output folder: in a project thread, `/mnt/project-files/designs/<topic>/`; elsewhere, a folder in the scratchpad.
 
 2.2 Call `surveyor` with the goal, the area, and the paths to start from.
 Save its report as `<out>/survey.md`.
@@ -69,6 +69,7 @@ An agent proposes, and does not decide.
 ## 4. Cost
 
 The steps make four agent calls before the build, in sequence: `surveyor` and `architect` `draw` on Sonnet, and `architect` `plan` and `engineer` on Opus.
+Each `scout` call of §2.1 or §2.5, and an `/assess` before the team, adds to that count.
 Calls in sequence are not a fan-out under CLAUDE.md §3.4, so they need no assent.
 
 ---
