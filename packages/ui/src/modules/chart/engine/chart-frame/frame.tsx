@@ -42,6 +42,7 @@ import {
 	sameTarget,
 } from '../context'
 import type { ChartPress, ChartReadoutNote, ChartReadoutSource } from '../types'
+import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
 import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
@@ -936,6 +937,8 @@ export function ChartFrame({
 	// the commit, and each reader that flips renders again before the paint.
 	const [markStore] = useState(() => createValueStore(markEmphasis))
 
+	const entry = useChartEntry(width > 0)
+
 	useLayoutEffect(() => markStore.set(markEmphasis), [markStore, markEmphasis])
 
 	// The SVG renders at its committed pixel size and anchors to the box's
@@ -1083,37 +1086,39 @@ export function ChartFrame({
 		>
 			<SparkWidthStyle sparkWidth={chrome.sparkWidth} />
 
-			<ChartTierContext value={tier ?? 'standard'}>
-				<ChartLegendWidthContext value={chrome.legendWidth}>
-					<ChartEmphasisContext value={emphasis}>
-						<ChartMarkEmphasisContext value={markEmphasis}>
-							<ChartMarkEmphasisStoreContext value={markStore}>
-								<ChartActionsContext value={actions}>
-									<ChartSeriesEmphasisContext value={seriesEmphasis}>
-										<ChartHoverContext value={hoverStore}>
-											<ChartFigure
-												plot={plotRegion}
-												header={chrome.header}
-												labelledBy={chrome.labelledBy}
-												legend={chrome.legend}
-												legendPlacement={legendPlacement}
-												beside={legendBeside}
-												rail={rail}
-												aside={aside}
-												containerFill={containerFill}
-												capped={capped}
-												aspect={aspect}
-											/>
+			<ChartEntryContext value={entry}>
+				<ChartTierContext value={tier ?? 'standard'}>
+					<ChartLegendWidthContext value={chrome.legendWidth}>
+						<ChartEmphasisContext value={emphasis}>
+							<ChartMarkEmphasisContext value={markEmphasis}>
+								<ChartMarkEmphasisStoreContext value={markStore}>
+									<ChartActionsContext value={actions}>
+										<ChartSeriesEmphasisContext value={seriesEmphasis}>
+											<ChartHoverContext value={hoverStore}>
+												<ChartFigure
+													plot={plotRegion}
+													header={chrome.header}
+													labelledBy={chrome.labelledBy}
+													legend={chrome.legend}
+													legendPlacement={legendPlacement}
+													beside={legendBeside}
+													rail={rail}
+													aside={aside}
+													containerFill={containerFill}
+													capped={capped}
+													aspect={aspect}
+												/>
 
-											{chrome.footer}
-										</ChartHoverContext>
-									</ChartSeriesEmphasisContext>
-								</ChartActionsContext>
-							</ChartMarkEmphasisStoreContext>
-						</ChartMarkEmphasisContext>
-					</ChartEmphasisContext>
-				</ChartLegendWidthContext>
-			</ChartTierContext>
+												{chrome.footer}
+											</ChartHoverContext>
+										</ChartSeriesEmphasisContext>
+									</ChartActionsContext>
+								</ChartMarkEmphasisStoreContext>
+							</ChartMarkEmphasisContext>
+						</ChartEmphasisContext>
+					</ChartLegendWidthContext>
+				</ChartTierContext>
+			</ChartEntryContext>
 
 			{readout && (
 				<ChartTable

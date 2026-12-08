@@ -88,6 +88,22 @@ describe('RouterLink', () => {
 		expect(router.state.historyAction).toBe('REPLACE')
 	})
 
+	it('replaces the entry for a click on the current page while the address holds a hash', () => {
+		const { href } = window.location
+
+		window.history.replaceState(null, '', '/button#disabled')
+
+		onTestFinished(() => window.history.replaceState(null, '', href))
+
+		const router = renderShell('/button#disabled')
+
+		expect(click('Button')).toBe(true)
+
+		expect(router.state.location).toMatchObject({ pathname: '/button', hash: '' })
+
+		expect(router.state.historyAction).toBe('REPLACE')
+	})
+
 	it.each(['?debug', '?debug=true'])(
 		'keeps %s on the next page, and replaces the entry for a click on the current page',
 		(flag) => {

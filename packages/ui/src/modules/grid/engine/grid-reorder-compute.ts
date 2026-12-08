@@ -93,7 +93,7 @@ export function columnShiftStyle(index: number): CSSProperties {
 
 /**
  * Completes a column order. The ids of `columns` that `order` does not hold
- * append at the end, in column order, which is where the engine shows an id
+ * append at the end, in column order, which is where the column layout shows an id
  * that its order does not name. A stale or partial order (a stored order, or
  * columns added after mount) then gives every walk the full set.
  *

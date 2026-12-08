@@ -224,9 +224,7 @@ export function SignaturePad({
 		readOnly: resolvedReadOnly,
 		describedBy,
 		validation,
-		handlePointerDown,
-		handlePointerMove,
-		commit,
+		press,
 		clear,
 	} = useSignaturePadState({
 		name,
@@ -284,11 +282,11 @@ export function SignaturePad({
 					k().canvas,
 					resolvedDisabled ? 'cursor-not-allowed' : resolvedReadOnly && 'cursor-default',
 				)}
-				onPointerDown={handlePointerDown}
-				onPointerMove={handlePointerMove}
-				onPointerUp={commit}
-				onPointerCancel={commit}
-				onPointerLeave={commit}
+				onPointerDown={press.onPointerDown}
+				onPointerMove={press.onPointerMove}
+				onPointerUp={press.onPointerUp}
+				onPointerCancel={press.onPointerCancel}
+				onLostPointerCapture={press.onLostPointerCapture}
 			/>
 			{labelledBy && empty && (
 				<span id={emptyId} hidden>

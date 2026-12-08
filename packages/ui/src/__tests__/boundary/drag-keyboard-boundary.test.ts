@@ -16,8 +16,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //   2. A live gesture claims Escape only through `claimEscape` in
 //      `utilities/layer-stack.ts`. The claim holds the top of the layer stack,
 //      so a dialog around the gesture stays open. A file that starts a drag adds
-//      no keydown listener of its own, and only the layer stack and `useLayer`
-//      put a layer on the stack.
+//      no keydown listener of its own. Only the layer stack, `useLayer`, and
+//      the layer of an `Overlay` put a layer on the stack.
 
 /** What starts a drag: a pointer capture, a pointer listener that tracks moves, a dnd-kit context or its sensors, or the drag controls of Motion. */
 const DRAG_START =
@@ -30,7 +30,11 @@ const KEYDOWN_LISTENER = /addEventListener\(\s*['"]keydown['"]/
 const KEYBOARD_SENSORS = /\buseSortableContext\((?![^)]*\bkeyboard:\s*'lift')/
 
 /** The files that put a layer on the layer stack. */
-const LAYER_HOMES = new Set(['utilities/layer-stack.ts', 'hooks/use-layer.ts'])
+const LAYER_HOMES = new Set([
+	'utilities/layer-stack.ts',
+	'hooks/use-layer.ts',
+	'primitives/overlay/use-overlay-layer.ts',
+])
 
 /** The files that define the sensors and the sortable setup that arms them. */
 const SENSOR_HOMES = new Set([

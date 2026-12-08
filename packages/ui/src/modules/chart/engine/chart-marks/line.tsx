@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useId } from 'react'
+import { memo, useId, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
@@ -30,6 +30,7 @@ import type { PlotRect } from '../chart-orientation'
 import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */
@@ -122,8 +123,14 @@ const DASH_EXIT = { opacity: 0, transition: LINE_UNDRAW }
 /** The pop of a point marker. @internal */
 const POINT_HIDDEN = { r: 0, opacity: 0 }
 
-/** @internal */
-const POINT_SHOWN = { r: MARKER_RADIUS, opacity: 1 }
+/**
+ * The shown point. It names `scale` too: an exit that takes the CSS pop holds
+ * its scale ({@link handOffExit}), so a point that shows again in its exit
+ * grows back to full size.
+ *
+ * @internal
+ */
+const POINT_SHOWN = { r: MARKER_RADIUS, opacity: 1, scale: 1 }
 
 /** @internal */
 const POINT_EXIT = { r: 0, opacity: 0, transition: POINT_UNPOP }
@@ -189,16 +196,26 @@ function LineSegment({ d, paint, dashed, clip, animated, still }: LineSegmentPro
  * @internal
  */
 function LineDraw({ d, paint, still }: Pick<LineSegmentProps, 'd' | 'paint' | 'still'>) {
-	const style = useStrokeDraw(still)
+	const entry = useChartMarkEntry()
+
+	// A first stroke mounts whole, and the CSS of its entry window draws it.
+	const style = useStrokeDraw(mountsAtRest(entry, still))
+
+	const stroke = useRef<SVGPathElement>(null)
+
+	const segment = segmentProps(paint, false)
 
 	return (
 		<m.path
+			ref={stroke}
 			data-slot="chart-line"
 			d={d}
-			{...segmentProps(paint, false)}
+			{...segment}
+			className={cn(segment.className, entry === 'css' && k.entry.lineDraw)}
 			style={style}
 			animate={LINE_SHOWN}
-			exit={still ? undefined : LINE_EXIT}
+			variants={{ exit: () => handOffExit(stroke.current, LINE_EXIT) }}
+			exit={still ? undefined : 'exit'}
 			transition={LINE_DRAW}
 		/>
 	)
@@ -235,6 +252,21 @@ const LineSeriesBody = memo(function LineSeriesBody({
 	animated,
 	still,
 }: LineSeriesBodyProps) {
+	const entry = useChartMarkEntry()
+
+	// A first mark mounts at rest, and the CSS of its entry window enters it.
+	const atRest = mountsAtRest(entry, still)
+
+	const css = entry === 'css'
+
+	// The element of each wash and marker, which its exit reads (`handOffExit`).
+	const nodes = useRef(new Map<string, SVGElement>())
+
+	const register = (key: string) => (element: SVGElement | null) => {
+		if (element) nodes.current.set(key, element)
+		else nodes.current.delete(key)
+	}
+
 	const points = markers ? geometry.points : geometry.isolated
 
 	const color = rawColor(paint)
@@ -250,12 +282,15 @@ const LineSeriesBody = memo(function LineSeriesBody({
 					animated ? (
 						<m.path
 							key={key}
+							ref={register(key)}
 							data-slot="chart-area"
 							d={geometry.areas[index]}
 							{...area}
-							initial={still ? false : AREA_HIDDEN}
+							className={cn(area.className, css && k.entry.areaFade)}
+							initial={atRest ? false : AREA_HIDDEN}
 							animate={AREA_SHOWN}
-							exit={still ? undefined : AREA_EXIT}
+							variants={{ exit: () => handOffExit(nodes.current.get(key), AREA_EXIT) }}
+							exit={still ? undefined : 'exit'}
 							transition={AREA_FADE}
 						/>
 					) : (
@@ -279,6 +314,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 				animated ? (
 					<m.circle
 						key={key}
+						ref={register(key)}
 						data-slot="chart-point"
 						cx={points[index]?.x}
 						cy={points[index]?.y}
@@ -287,10 +323,11 @@ const LineSeriesBody = memo(function LineSeriesBody({
 						r={MARKER_RADIUS}
 						fill={color}
 						strokeWidth={MARKER_RING_WIDTH}
-						className={dotClass}
-						initial={still ? false : POINT_HIDDEN}
+						className={cn(dotClass, css && k.entry.pointPop)}
+						initial={atRest ? false : POINT_HIDDEN}
 						animate={POINT_SHOWN}
-						exit={still ? undefined : POINT_EXIT}
+						variants={{ exit: () => handOffExit(nodes.current.get(key), POINT_EXIT) }}
+						exit={still ? undefined : 'exit'}
 						transition={POINT_POP}
 					/>
 				) : (
@@ -365,6 +402,8 @@ export function ChartLineMarks({
 
 	const still = usePrefersReducedMotion()
 
+	const entry = useChartMarkEntry()
+
 	// A dashed line can't ride the `pathLength` draw: motion reveals a stroke by
 	// driving its `strokeDasharray`, which would overwrite the dash and settle
 	// solid. So a dashed series holds its dash static and reveals under a clip
@@ -398,9 +437,11 @@ export function ChartLineMarks({
 							width={plot.width + 2 * WIPE_REACH}
 							height={plot.height + 2 * WIPE_REACH}
 							style={{ originX: 0 }}
+							className={cn(entry === 'css' && k.entry.lineWipe)}
 							// The server renders the wipe open, or the dashed line is clipped away
-							// until the motion features load.
-							initial={still ? false : { scaleX: 0 }}
+							// until the motion features load. The CSS of the entry window opens a
+							// first wipe.
+							initial={mountsAtRest(entry, still) ? false : { scaleX: 0 }}
 							animate={{ scaleX: 1 }}
 							exit={{ scaleX: 0, transition: LINE_UNDRAW }}
 							transition={LINE_DRAW}

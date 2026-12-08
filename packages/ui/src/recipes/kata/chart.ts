@@ -266,6 +266,81 @@ export const k = {
 	},
 	/** Motion vocabulary for the mount reveals, from `ugoki`. `chart-motion.ts` composes the chart's timings from it. */
 	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease },
+	/**
+	 * The CSS entry of the first marks of a chart that the client mounts. Each
+	 * class acts only in the entry window of its group (`useChartEntryWindow`),
+	 * through `in-data-entry`: the transition, and the `@starting-style` that it
+	 * leaves. Each mark takes a transition and a from state. The timing of each
+	 * part is the timing of its Motion reveal in `chart-motion.ts`, and
+	 * `chart-entry.test.ts` holds the two equal.
+	 * A from state that Motion also writes inline at rest takes `!`, because an
+	 * inline style beats a `@starting-style` rule.
+	 */
+	entry: {
+		/** The grow of a bar from its baseline end: `BAR_GROW`. */
+		barGrow: {
+			transition: 'motion-safe:in-data-entry:[transition:scale_400ms_cubic-bezier(0,0,0.58,1)]',
+			from: {
+				vertical: 'motion-safe:in-data-entry:starting:[scale:1_0]',
+				horizontal: 'motion-safe:in-data-entry:starting:[scale:0_1]',
+			},
+		},
+		/**
+		 * The clip of a cell bar that opens from its baseline end: `BAR_GROW`. The
+		 * bar gives its steps as its timing function.
+		 */
+		cellReveal: {
+			transition: 'motion-safe:in-data-entry:[transition:clip-path_400ms_cubic-bezier(0,0,0.58,1)]',
+			from: {
+				up: 'motion-safe:in-data-entry:starting:[clip-path:inset(100%_0%_0%_0%)_fill-box]!',
+				down: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_100%_0%)_fill-box]!',
+				right: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_100%_0%_0%)_fill-box]!',
+				left: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_0%_100%)_fill-box]!',
+			},
+		},
+		/**
+		 * The draw of a solid line along its own length: `LINE_DRAW`. The dash
+		 * starts at zero length, so the stroke paints only the cap at its start.
+		 */
+		lineDraw: [
+			'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)]',
+			'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
+		],
+		/** The wipe of the clip that a dashed line reveals under: `LINE_DRAW`. */
+		lineWipe: [
+			'motion-safe:in-data-entry:[transition:scale_700ms_cubic-bezier(0.42,0,0.58,1)]',
+			'motion-safe:in-data-entry:starting:[scale:0_1]',
+		],
+		/** The fade of an area wash: `AREA_FADE`. */
+		areaFade: [
+			'motion-safe:in-data-entry:[transition:opacity_500ms_cubic-bezier(0,0,0.58,1)_150ms]',
+			'motion-safe:in-data-entry:starting:opacity-0!',
+		],
+		/** The pop of a point marker, after its line draws: `POINT_POP`. */
+		pointPop: [
+			'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)_700ms,opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
+			'motion-safe:in-data-entry:starting:[scale:0]',
+			'motion-safe:in-data-entry:starting:opacity-0!',
+			'[transform-box:fill-box] origin-center',
+		],
+		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
+		labelFade: [
+			'motion-safe:in-data-entry:[transition:opacity_250ms_cubic-bezier(0,0,0.58,1)_700ms]',
+			'motion-safe:in-data-entry:starting:opacity-0!',
+		],
+		/**
+		 * The rise of a reference rule from the baseline to its value:
+		 * `REFERENCE_RISE`. The rule gives its offset as `--chart-rise`.
+		 */
+		referenceRise: {
+			transition:
+				'motion-safe:in-data-entry:[transition:translate_500ms_cubic-bezier(0,0,0.58,1)_200ms]',
+			from: {
+				vertical: 'motion-safe:in-data-entry:starting:[translate:0_var(--chart-rise)]',
+				horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
+			},
+		},
+	},
 	skeleton: kokkaku.chart,
 } as const
 

@@ -11,9 +11,9 @@ paths:
 
 10.7 The `ui` tests also run with the React Compiler on (`test:compiler`, `vitest.compiler.config.ts`), and CI runs them in a job of its own.
 The compiler caches a value on the identity of its inputs, so render code must not read a mutable object.
-`use-grid-table.ts` is the only grid module that reads the TanStack table during render.
+No grid module reads the TanStack table during render, because the column layout of the grid resolves the visible columns and their widths.
 Only an action or an effect reads the engine handle, and [`engine-handle-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/engine-handle-boundary.test.ts) holds that rule.
-The [`no-value-import-from-tanstack-table`](../../../.biome/plugins/no-value-import-from-tanstack-table.grit) Biome plugin stops a value import from TanStack outside that module and its `engine` folder.
+The [`no-value-import-from-tanstack-table`](../../../.biome/plugins/no-value-import-from-tanstack-table.grit) Biome plugin stops a value import from TanStack outside `use-grid-table.ts` and the `engine` folder of the grid.
 
 The dependency list of a memo names what its value reads, never an extra key to force a recompute.
 When the content of a value decides, and not its identity, hold the value with `useStableValue` from `src/hooks/use-stable-value.ts`, and list the held value.

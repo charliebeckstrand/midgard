@@ -9,7 +9,6 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import { registerOverlayLayer } from '../../utilities/overlay-layers'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -18,10 +17,8 @@ import { useInitialFocus } from '../focus/use-initial-focus'
 import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
-import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
-import { useOverlayEntering } from './use-overlay-entering'
 import { useOverlayLayer } from './use-overlay-layer'
 import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
@@ -221,10 +218,6 @@ export function Overlay({
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
-	const isPressTarget = useOverlayLayer(open, modal, dismissOnBackdrop, getNode, () =>
-		onOpenChange(false),
-	)
-
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
 	// changes the overflow of the body, so the browser lays out and paints the
@@ -253,36 +246,25 @@ export function Overlay({
 	useOverlayViewportFit(floating, backdropRef, present && !scoped)
 
 	useEffect(() => {
-		if (!open) return
-
 		// A press of an earlier open does not count for this one.
-		pressedRef.current = false
-
-		// The cleanup tells the listeners that the overlay closed.
-		return notifyOverlaySignal()
+		if (open) pressedRef.current = false
 	}, [open])
 
-	// An overlay that dims or seals its box covers the floats anchored in that
-	// box. They hide until the exit completes and the node unmounts, so a float
-	// does not paint over the panel while the panel leaves. A non-modal overlay
-	// with no backdrop covers only the box of its panel, so it covers no float.
-	const covering = modal || backdrop
-
-	useLayoutEffect(() => {
-		if (!floating || !covering) return
-
-		return registerOverlayLayer({ node: floating, scope: container ?? null })
-	}, [floating, covering, container])
-
-	// The fade of the backdrop holds a change of the page under it, such as a
-	// selection that comes with the open, until the backdrop covers the page.
-	const onBackdropAnimationComplete = useOverlayEntering(
+	// The layer covers the floats anchored in the box of the overlay, and its
+	// fade holds a change of the page under it, such as a selection that comes
+	// with the open, until the backdrop covers the page.
+	const { isPressTarget, onBackdropAnimationComplete } = useOverlayLayer({
 		open,
+		// The node of the panel stays mounted until the exit completes.
+		present: open || floating !== null,
+		modal,
 		backdrop,
+		dismissOnBackdrop,
 		container,
-		containerRef,
-		k.motion.animate,
-	)
+		node: getNode,
+		close: () => onOpenChange(false),
+		arrival: k.motion.animate,
+	})
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)

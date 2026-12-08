@@ -1,7 +1,7 @@
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 
 /**
- * Canvas-relative point of a pointer event, in CSS pixels.
+ * Canvas-relative point of a client point, in CSS pixels.
  *
  * @internal
  * @returns The `{ x, y }` offset from the canvas's top-left, or `null` when the
@@ -9,13 +9,13 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
  */
 export function getCanvasPoint(
 	canvas: HTMLCanvasElement | null,
-	event: ReactPointerEvent,
+	point: AxisPoint,
 ): { x: number; y: number } | null {
 	if (!canvas) return null
 
 	const rect = canvas.getBoundingClientRect()
 
-	return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+	return { x: point.x - rect.left, y: point.y - rect.top }
 }
 
 /**

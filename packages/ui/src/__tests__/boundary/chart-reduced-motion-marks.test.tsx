@@ -76,7 +76,9 @@ describe('animated line marks under reduced motion', () => {
 		expect(drawn.get('chart-line')?.at(-1)).toBe(1)
 	})
 
-	it('keeps the reveal for a reader who does not ask for reduced motion', () => {
+	// The CSS of the entry window enters the first marks, so Motion holds them at
+	// rest. `browser/motion/chart-entry.test.tsx` proves the entry.
+	it('leaves the first reveal to CSS for a reader who does not ask for reduced motion', () => {
 		initials.clear()
 
 		drawn.clear()
@@ -85,9 +87,10 @@ describe('animated line marks under reduced motion', () => {
 
 		renderUI(chart())
 
-		expect(initials.get('chart-point')?.at(-1)).toEqual({ r: 0, opacity: 0 })
+		// Motion reads `initial` at the mount alone, so the first render decides.
+		expect(initials.get('chart-point')?.at(0)).toBe(false)
 
-		expect(drawn.get('chart-line')?.at(-1)).toBe(0)
+		expect(drawn.get('chart-line')?.at(0)).toBe(1)
 	})
 })
 

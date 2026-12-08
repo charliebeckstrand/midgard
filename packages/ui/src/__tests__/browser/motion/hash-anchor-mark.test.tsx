@@ -15,10 +15,13 @@ function readAlpha(color: string): number {
 
 /** The `#` mark of the link: its width, its opacity, and the alpha of its color. */
 function readMark(link: HTMLElement) {
-	const style = getComputedStyle(link.firstElementChild as HTMLElement)
+	const mark = link.firstElementChild as HTMLElement
 
+	const style = getComputedStyle(mark)
+
+	// The plain mark is inline, so its computed width is `auto`: read its box.
 	return {
-		width: Number.parseFloat(style.width),
+		width: mark.getBoundingClientRect().width,
 		opacity: Number(style.opacity),
 		alpha: readAlpha(style.color),
 	}
@@ -50,6 +53,7 @@ async function renderAnchor({ reveal = false, reduced = false } = {}) {
  * alpha at rest. Keyboard focus and hover change it to the full color. The
  * opacity does not change (CONVENTIONS §5.14). A focus that does not match
  * `:focus-visible`, such as the focus of a click, does not change the color.
+ * The forced-colors half is `../forced/hash-anchor-mark.test.tsx`.
  */
 describe('HashAnchor', () => {
 	it('shows the mark at rest, and keeps it out of the name and the text', async () => {

@@ -12,6 +12,11 @@
  * It also holds the timing of the pie's legend toggle ({@link SLICE_MORPH}),
  * which moves the slices to their new shares after the first draw.
  *
+ * The first marks of a chart that the client mounts enter through CSS, in the
+ * entry window of their group (`useChartEntryWindow`). The classes of that
+ * entry (`k.entry`) take the timings of this module. Motion plays each later
+ * reveal, and each exit.
+ *
  * Both the timing specs and the orientation-aware transform builders live here,
  * so an animated renderer reads a reveal rather than re-deriving one. The
  * shared draw / fade / pop / grow timings read from the ugoki `mark` family.

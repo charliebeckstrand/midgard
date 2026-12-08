@@ -7,25 +7,7 @@ import type {
 	ReferenceType,
 } from '@floating-ui/react'
 import { useDismiss, useRole } from '@floating-ui/react'
-import { useEffect } from 'react'
 import { useLayer } from '../../hooks/use-layer'
-import { notifyOverlaySignal } from '../overlay/overlay-signal'
-
-/**
- * Sends the overlay signal while `active`, as an `Overlay` does when it opens.
- * An open tooltip closes on the signal. The `source` is the floating root of the
- * surface, so the signal does not close the surface itself. The cleanup tells
- * the listeners that the surface closed.
- *
- * @internal
- */
-function useFloatingOverlaySignal(active: boolean, source: object): void {
-	useEffect(() => {
-		if (!active) return
-
-		return notifyOverlaySignal(source)
-	}, [active, source])
-}
 
 /**
  * The popup role that floating-ui stamps on the floating element, with the
@@ -61,9 +43,11 @@ type FloatingDismissalOptions = {
  * modal marks sibling elements `inert`, which is the case inside a Dialog or a
  * Sheet.
  *
- * Each open layer that is not transient also sends the overlay signal, so an
- * open tooltip closes when the surface opens. A tooltip is transient, so it
- * sends no signal. An interactive tooltip that holds a control is not.
+ * Each open layer that is not transient also sends the overlay signal
+ * (`subscribeOverlaySignal`), so an open tooltip closes when the surface opens.
+ * A tooltip is transient, so it sends no signal. An interactive tooltip that
+ * holds a control is not. Its owner is the floating root of the surface, so the
+ * signal does not close the surface itself.
  *
  * Dismissals go through `context.onOpenChange`, so the close reason gets to the
  * focus return of `useFloatingFocusReturn` and to the `openchange` listeners of
@@ -89,9 +73,8 @@ export function useFloatingDismissal(
 		node: () => refs.floating.current,
 		reference: () => refs.domReference.current,
 		onOutsidePress: (event) => context.onOpenChange(false, event, 'outside-press'),
+		owner: context.dataRef,
 	})
-
-	useFloatingOverlaySignal(context.open && dismissable && !transient, context.dataRef)
 
 	// `enabled: false` keeps the Hook call unconditional (rules of hooks), and
 	// gives no role props to a component that owns its roles.
