@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 
 function Layer({
 	name,
@@ -14,7 +14,7 @@ function Layer({
 	onDismiss: (name: string) => void
 	children?: ReactNode
 }) {
-	useEscapeLayer({ open, onDismiss: () => onDismiss(name) })
+	useLayer({ open, onEscape: () => onDismiss(name) })
 
 	return <>{children}</>
 }
@@ -25,7 +25,7 @@ function pressEscape(init: KeyboardEventInit = {}) {
 	})
 }
 
-describe('useEscapeLayer', () => {
+describe('useLayer', () => {
 	it('stacks a child over its parent when both open in one commit', () => {
 		const onDismiss = vi.fn()
 

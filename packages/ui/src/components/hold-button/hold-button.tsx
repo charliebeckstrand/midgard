@@ -267,7 +267,7 @@ export function HoldButton({
 	// a closure that render passes to a function.
 	const handleKeyDown = useStableEvent((event: KeyboardEvent<HTMLButtonElement>) => {
 		// Escape ends the confirm step. `preventDefault` keeps the press from a
-		// surface around the button, because `useEscapeLayer` ignores a press
+		// surface around the button, because the layer stack ignores a press
 		// that is already prevented. With no step, the press goes on to the
 		// surface.
 		if (event.key === 'Escape' && armed) {

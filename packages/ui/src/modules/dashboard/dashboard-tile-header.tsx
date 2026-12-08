@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import { CardDescription, CardTitle } from '../../components/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 import { useTruncation } from '../../hooks/use-truncation'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
@@ -35,10 +35,10 @@ function useKeyboardFocusWithin(scope: RefObject<HTMLElement | null>, enabled: b
 	// Adjusted during render: the focus that the press dismissed has left the scope.
 	if (dismissed && !focused) setDismissed(false)
 
-	useEscapeLayer({
+	useLayer({
 		open: enabled && focused && !dismissed,
-		layered: false,
-		onDismiss: () => setDismissed(true),
+		transient: true,
+		onEscape: () => setDismissed(true),
 	})
 
 	useEffect(() => {

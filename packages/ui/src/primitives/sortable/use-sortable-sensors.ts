@@ -14,8 +14,8 @@ import {
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { type PointerEvent as ReactPointerEvent, useMemo } from 'react'
-import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
+import { claimEscape } from '../../utilities/layer-stack'
 import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
@@ -70,7 +70,7 @@ function layered<T extends SensorProps<unknown>>(props: T): T {
  * mid-drag as if it were still held. Rejecting `ctrlKey` (alongside the
  * non-primary buttons the stock sensor already drops) keeps any context-menu
  * gesture from ever beginning a drag. While its drag runs, the sensor holds
- * the top of the dismiss stack (see {@link layered}).
+ * the top of the layer stack (see {@link layered}).
  *
  * @internal
  */
@@ -107,7 +107,7 @@ class PrimaryPointerSensor extends PointerSensor {
 type LayeredKeyboardOptions = KeyboardSensorOptions & { reducedMotion: boolean }
 
 /**
- * Keyboard sensor of dnd-kit that holds the top of the dismiss stack while its
+ * Keyboard sensor of dnd-kit that holds the top of the layer stack while its
  * drag runs (see {@link layered}).
  *
  * dnd-kit makes the sensor when a drag starts. The sensor then reads the

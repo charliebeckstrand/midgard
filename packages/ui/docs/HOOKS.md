@@ -77,8 +77,8 @@ Hooks export the option and return shapes consumers thread through their own pro
 
 | Hook | Summary |
 |---|---|
-| `useDismissable` | Overlay dismiss behavior: Escape (via the dismiss-layer stack) plus pointer-down outside the boundary, sparing a floating surface opened from within it. |
-| `useEscapeLayer` | Escape-key dismissal routed through the shared dismiss-layer stack; stacked surfaces close innermost-first. |
+| `useDismissable` | Overlay dismiss behavior: Escape (via the layer stack) plus pointer-down outside the boundary, sparing a floating surface opened from within it. |
+| `useLayer` | Puts an open surface on the layer stack, so that stacked surfaces close one per Escape press, innermost first. |
 | `useScrollLock` | Locks body overflow while active; nested locks reference-counted, scrollbar gap compensated. |
 
 ### Interaction
@@ -137,7 +137,7 @@ Hooks export the option and return shapes consumers thread through their own pro
 | `VirtualItemSource` | An item source by index for `useA11yRoving`, so that the keys reach items outside a virtualized window. |
 | `DeferredToggleOptions` | Options for `useDeferredToggle`. |
 | `DismissableOptions` | Options for `useDismissable`: the boundary, the dismiss report, and the enable gate. |
-| `EscapeLayerOptions` | Options for `useEscapeLayer`: where the layer sits in the stack and what a press does. |
+| `LayerOptions` | Options for `useLayer`: whether the surface is transient, and what an Escape press does. |
 | `FormattedInputOptions` | Options for `useFormattedInput`: the `format` pass, the meaningful-character test, the caret rule at the end of the text (`atEnd`), and the ref to compose. |
 | `IdScopeOptions` | Options for `useIdScope`: the id to adopt in place of a generated one. |
 | `OffcanvasOptions` | Options for `useOffcanvas`: the `layout` and the change report. |

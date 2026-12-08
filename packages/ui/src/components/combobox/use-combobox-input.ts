@@ -259,7 +259,7 @@ export function useComboboxInput<T>({
 				// The press closes only the menu, so the escape layer of a surface
 				// around the combobox must ignore it. In a browser the layer of the
 				// menu can unregister before the document listener runs, so the
-				// dismiss stack alone does not stop the press. An Escape on the
+				// layer stack alone does not stop the press. An Escape on the
 				// closed menu stays with the surface around it.
 				if (open) event.preventDefault()
 

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, vi } from 'vitest'
-import { useEscapeLayer } from '../../hooks/use-escape-layer'
+import { useLayer } from '../../hooks/use-layer'
 import { renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'
 import { lift, SortableHarness } from '../helpers/sortable-harness'
@@ -10,7 +10,7 @@ import { lift, SortableHarness } from '../helpers/sortable-harness'
  * cancels its drag on Escape. The surface must not close on that press.
  */
 function Harness({ onDismiss, onDragCancel }: { onDismiss: () => void; onDragCancel: () => void }) {
-	useEscapeLayer({ open: true, onDismiss })
+	useLayer({ open: true, onEscape: onDismiss })
 
 	return <SortableHarness ids={['a', 'b']} onDragCancel={onDragCancel} />
 }

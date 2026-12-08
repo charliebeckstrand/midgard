@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
 import { subscribeDocumentEvent } from '../utilities/document-listener'
 import { isOutsidePress } from '../utilities/floating-portal-registry'
-import { useEscapeLayer } from './use-escape-layer'
+import { useLayer } from './use-layer'
 
 /**
  * Options for {@link useDismissable}: the boundary a press is measured against, the dismiss report, and the enable gate.
@@ -22,9 +22,9 @@ export type DismissableOptions<T extends HTMLElement = HTMLDivElement> = {
 }
 
 /**
- * Dismiss behavior for overlays: closes on Escape (routed through the shared
- * dismiss-layer stack via `useEscapeLayer`) and on pointer-down outside the
- * boundary, both gated on `open`. Use `useScrollLock` for body-scroll locking.
+ * Dismiss behavior for overlays: closes on Escape (routed through the layer
+ * stack via `useLayer`) and on pointer-down outside the boundary, both gated
+ * on `open`. Use `useScrollLock` for body-scroll locking.
  *
  * @remarks Pass a fresh `onDismiss` closure each render if that is convenient.
  * Both routes reach the latest one, and neither re-subscribes its listener when
@@ -52,14 +52,14 @@ export function useDismissable<T extends HTMLElement = HTMLDivElement>({
 
 	const ref = externalRef ?? internalRef
 
-	// `useEscapeLayer` raises its own callback through an effect event, so the
+	// `useLayer` raises its own callback through an effect event, so the
 	// Escape route needs no shadow here; only this hook's own listener does.
 	const dismiss = useEffectEvent(onDismiss)
 
-	useEscapeLayer({
+	useLayer({
 		open,
 		enabled: escapeEnabled,
-		onDismiss,
+		onEscape: onDismiss,
 	})
 
 	useEffect(() => {

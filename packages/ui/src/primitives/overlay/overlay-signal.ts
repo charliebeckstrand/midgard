@@ -22,7 +22,7 @@ const restores = new Set<() => void>()
 /**
  * Broadcasts an overlay-lifecycle signal. Each surface that a reader opens on
  * purpose fires it on open. These are an `Overlay` (dialog, sheet, drawer) and
- * each layer of the dismiss stack that a floating surface opens, such as a
+ * each layer that a floating surface puts on the layer stack, such as a
  * popover, a menu, or a listbox (`useFloatingDismissal`). Non-modal floats such
  * as tooltips subscribe and close on any signal. Carries no payload.
  *
