@@ -242,7 +242,7 @@ describe('usePanelResize', () => {
 			expect(result.current.resizing).toBe(false)
 		})
 
-		it.each([
+		it.each<[string, 'mouse' | 'touch', () => boolean]>([
 			[
 				'Escape',
 				'touch',
