@@ -2,6 +2,7 @@
 
 import { type TransitionEvent, use, useEffect, useState } from 'react'
 import { createContext } from '../../../core/create-context'
+import { usePrefersReducedMotionReader } from '../../../hooks/use-prefers-reduced-motion'
 
 /**
  * Whether the chart mounted after hydration. The frame reads it one time, at
@@ -98,11 +99,14 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		return enters ? 'open' : 'rest'
 	})
 
+	const reducedMotion = usePrefersReducedMotionReader()
+
 	// The first marks mounted at rest. A mark that mounts after them enters
-	// through Motion.
+	// through Motion. Under reduced motion no entry runs, so no transition
+	// closes the window, and it closes at once.
 	useEffect(() => {
-		if (state === 'rest') setState('done')
-	}, [state])
+		if (state === 'rest' || (state === 'open' && reducedMotion())) setState('done')
+	}, [state, reducedMotion])
 
 	if (!opens || state === 'done') return { entry: 'motion', props: {} }
 
