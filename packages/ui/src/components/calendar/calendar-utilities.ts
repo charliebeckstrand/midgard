@@ -225,8 +225,8 @@ export function getCalendarDays(year: number, month: number): Date[] {
 	)
 }
 
-/** The weeks of the day grid: six, the most weeks that a month spans. @internal */
-export const CALENDAR_WEEKS = 6
+/** The weeks of the day grid: six, the most weeks that a month spans. */
+const CALENDAR_WEEKS = 6
 
 /**
  * The day numbers of the adjacent months that fill the six weeks of the day

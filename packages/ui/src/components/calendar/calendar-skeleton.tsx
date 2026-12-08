@@ -5,7 +5,6 @@ import { k } from '../../recipes/kata/calendar'
 import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'
 import type { SkeletonProps } from '../placeholder/placeholder-skeleton'
-import { CALENDAR_WEEKS } from './calendar-utilities'
 
 /** Props for {@link CalendarSkeleton}; the size-stepped skeleton surface. */
 export type CalendarSkeletonProps = SkeletonProps<ScaleStep<typeof scale>>
@@ -17,8 +16,8 @@ export type CalendarSkeletonProps = SkeletonProps<ScaleStep<typeof scale>>
  */
 const weekdays = rangeKeys(7, 'weekday')
 
-/** The day rows of the six weeks that the day grid of a calendar draws. */
-const dayRows = rangeKeys(CALENDAR_WEEKS, 'week')
+/** The day rows of a month that spans six weeks, the tallest month a calendar draws. */
+const dayRows = rangeKeys(6, 'week')
 
 /**
  * A placeholder for a Calendar while it loads. It is one block over empty rows
