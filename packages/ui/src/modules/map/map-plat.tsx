@@ -352,14 +352,15 @@ type MapPlatBaseProps = AccessibleName &
 		 * The marks enter through CSS, and a reader who asks for reduced motion
 		 * sees them at rest. The color wash has a `motion-reduce` fallback.
 		 *
-		 * @remarks The marks enter when they first draw, after the measure. The
-		 * points that the server painted rest, and do not enter again after
-		 * hydration. A browser with no `@starting-style` shows the marks at rest.
-		 *
 		 * `true` washes every region in at once. `'sweep'` washes the regions in
 		 * from east to west, by where each centroid draws, so the color crosses the
 		 * map as one wave. The sweep is the reveal's alone: a later legend toggle
 		 * washes at once.
+		 *
+		 * @remarks The marks enter when they first draw, after the measure. The
+		 * points that the server painted rest, and do not enter again after
+		 * hydration. A legend toggle that shows a mark again enters it. A browser
+		 * with no `@starting-style` shows the marks at rest.
 		 * @defaultValue false
 		 */
 		animate?: boolean | 'sweep'
