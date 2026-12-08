@@ -25,6 +25,13 @@ const CLASS_PREFIX = 'docs-section-closed-'
 /** A section folder, such as `modules`. Only such a name goes into a class or a selector. */
 const FOLDER = /^[a-z][a-z0-9-]*$/
 
+/**
+ * The selector of the Tailwind `rtl` variant: the element is in a
+ * right-to-left context. Chrome 111 to 119 has no `:dir()`. The forgiving list
+ * of `:where()` drops only that argument there, and the `dir` attributes match.
+ */
+const RTL = ':where(:dir(rtl),[dir="rtl"],[dir="rtl"] *)'
+
 const choices = new Map<string, StoredChoice<SectionState>>()
 
 /** The stored choice of `section`. One object for each section, so a hook that keys on it stays stable. */
@@ -82,7 +89,7 @@ export function sectionRules(sections: readonly string[]): string {
 			return [
 				`${root} ${hidden} [data-slot="collapse-panel"]{display:none}`,
 				`${root} ${hidden} [data-docs-chevron]{rotate:-90deg}`,
-				`${root} ${hidden} [data-docs-chevron]:dir(rtl){rotate:90deg}`,
+				`${root} ${hidden} [data-docs-chevron]${RTL}{rotate:90deg}`,
 				`${root} [data-slot="sidebar"]:has(${hidden}) [data-docs-rail="${section}"]{display:none}`,
 			].join('')
 		})
