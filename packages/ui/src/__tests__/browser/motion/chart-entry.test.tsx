@@ -35,23 +35,37 @@ const LINES = [
  * A heatmap of the rows, one column for each quarter. The last cell has no
  * datum, so it paints the no-data neutral.
  */
-const HEATMAP = (animate: true | 'sweep') => (
-	<HeatmapChart
-		aria-label="Sales by quarter"
-		data={DATA.flatMap(({ quarter, north, south }) => [
-			{ quarter, region: 'North', sales: north },
-			{ quarter, region: 'South', sales: quarter === 'Q3' ? null : south },
-		])}
-		series={[
-			{
-				xKey: 'quarter',
-				yKey: 'region',
-				colorKey: 'sales',
-				colorRange: ['oklch(0.962 0.044 156.743)', 'oklch(0.527 0.154 150.069)'],
-			},
-		]}
+function makeHeatmap(animate: true | 'sweep') {
+	return (
+		<HeatmapChart
+			aria-label="Sales by quarter"
+			data={DATA.flatMap(({ quarter, north, south }) => [
+				{ quarter, region: 'North', sales: north },
+				{ quarter, region: 'South', sales: quarter === 'Q3' ? null : south },
+			])}
+			series={[
+				{
+					xKey: 'quarter',
+					yKey: 'region',
+					colorKey: 'sales',
+					colorRange: ['oklch(0.962 0.044 156.743)', 'oklch(0.527 0.154 150.069)'],
+				},
+			]}
+			width={400}
+			animate={animate}
+		/>
+	)
+}
+
+/** A scatter chart of the rows: one disc for each quarter, and a legend that toggles the series. */
+const SCATTER = (
+	<ScatterChart
+		aria-label="North against south"
+		data={DATA}
+		series={[{ xKey: 'south', yKey: 'north', yName: 'North' }]}
 		width={400}
-		animate={animate}
+		legend="bottom"
+		animate
 	/>
 )
 
@@ -69,18 +83,6 @@ function marks(container: HTMLElement): Element {
 }
 
 type Rows = typeof DATA
-
-/** A scatter chart of the rows: one disc for each quarter, and a legend that toggles the series. */
-const SCATTER = (
-	<ScatterChart
-		aria-label="North against south"
-		data={DATA}
-		series={[{ xKey: 'south', yKey: 'north', yName: 'North' }]}
-		width={400}
-		legend="bottom"
-		animate
-	/>
-)
 
 /** The lightness of an `oklab` or an `oklch` color. */
 function lightness(color: string): number {
@@ -316,7 +318,7 @@ describe('chart entry window (real browser)', () => {
 	] as const)(
 		'%s the first cells of a heatmap from the no-data neutral',
 		async (_, animate, swept) => {
-			const { container } = renderUI(HEATMAP(animate))
+			const { container } = renderUI(makeHeatmap(animate))
 
 			const cells = getSlot(container, 'heatmap-cells')
 
@@ -367,7 +369,7 @@ describe('chart entry window (real browser)', () => {
 
 	it.each([
 		['discs of a scatter chart', SCATTER, 'chart-marks', 'scale'],
-		['cells of a heatmap', HEATMAP(true), 'heatmap-cells', 'fill'],
+		['cells of a heatmap', makeHeatmap(true), 'heatmap-cells', 'fill'],
 	] as const)('rests the %s that the server painted', async (_, chart, slot, property) => {
 		const { container } = hydrateServerRender(chart)
 

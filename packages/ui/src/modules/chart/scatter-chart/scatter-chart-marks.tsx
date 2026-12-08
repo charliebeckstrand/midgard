@@ -200,9 +200,9 @@ const DISC_EXIT = { scale: 0, opacity: 0, transition: POINT_UNPOP }
  * The Framer Motion scatter discs: each pops from its center on mount, on the
  * point-marker beat but with no line draw to wait behind. The first discs of a
  * chart that the client mounts pop through the CSS of their entry window
- * (`k.entry.disc.pop`). The discs of a series
- * pop out to their centers when a toggle hides it. Under reduced motion the
- * discs mount at rest and leave at once.
+ * (`k.entry.disc.pop`). The discs of a series pop out to their centers when a
+ * toggle hides it. Under reduced motion the discs mount at rest and leave at
+ * once.
  *
  * The center and the radius are geometry, so a resize or a data change moves
  * and sizes each disc at once. The radius of a bubble follows the frame

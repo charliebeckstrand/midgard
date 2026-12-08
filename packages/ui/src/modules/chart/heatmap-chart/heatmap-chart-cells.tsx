@@ -42,7 +42,7 @@ const WASH_CLASS = 'transition-[fill] duration-400 ease-out motion-reduce:transi
 type CellWash = 'none' | 'hold' | 'wash'
 
 /**
- * The wash of the grid under `animate`. A grid that Motion would enter
+ * The wash of the grid under `animate`. A grid with the `motion` entry
  * ({@link ChartMarkEntry}) holds the neutral for its first commit. The commit
  * after it flips the cells to their colors, and the CSS transition washes them
  * in. The flip is one way: a resize never plays the wash again.
