@@ -56,10 +56,11 @@ export const appConfig: NextConfig = {
 	partialPrefetching: true,
 	experimental: {
 		// For the browser floor (`.browserslistrc`), Lightning CSS writes a list
-		// of `:lang()` selectors in place of `:dir()`. That list does not read
-		// the `dir` attribute, so the `rtl` and `ltr` variants of ui did not
-		// match a right-to-left box. Each browser of the floor reads a `:dir()`
-		// rule or the `@supports` rule beside it, so the build keeps `:dir()`.
+		// of `:lang()` selectors in place of `:dir()`. That list reads the
+		// language and not the `dir` attribute. The `rtl` and `ltr` variants of
+		// ui read only `:dir()` where the browser has it, so the build keeps
+		// `:dir()`. A browser of the floor with no `:dir()` reads the
+		// `@supports` rule beside it.
 		lightningCssFeatures: { exclude: ['dir-selector'] },
 	},
 	turbopack: {

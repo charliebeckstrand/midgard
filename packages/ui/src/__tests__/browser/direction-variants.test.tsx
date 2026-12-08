@@ -46,6 +46,16 @@ describe('the direction variants (real browser)', () => {
 		expect(IDS.map(marked)).toEqual([false, true, true, false])
 	})
 
+	it('swaps the inline widths of a scroll fade only in a right-to-left box', () => {
+		renderBoxes('scroll-fade-inline [--scroll-fade-start:0.5rem] [--scroll-fade-end:0px]')
+
+		// The box is not a scroll container, so no animation sets the widths.
+		const position = (id: string) =>
+			getComputedStyle(screen.getByTestId(id)).maskPosition.split(' ')[0]
+
+		expect(IDS.map(position)).toEqual(['-24px', '-16px', '-16px', '-24px'])
+	})
+
 	it('reads a `dir` attribute on an ancestor in a browser with no `:dir()`', () => {
 		renderUI(
 			<>

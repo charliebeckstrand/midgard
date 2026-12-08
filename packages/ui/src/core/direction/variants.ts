@@ -30,7 +30,7 @@ import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
 /** A rule of CSS in the object form of a Tailwind plugin. */
 type CssInJs = Parameters<PluginAPI['addBase']>[0]
 
-/** A reading direction. */
+/** A direction of the text. */
 type Direction = 'ltr' | 'rtl'
 
 /**
