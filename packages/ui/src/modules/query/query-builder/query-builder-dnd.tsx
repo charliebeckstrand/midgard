@@ -243,12 +243,13 @@ function QueryBuilderDragItem(props: QueryBuilderSortableItemProps) {
  * render the node again: a second render of a group holds the dnd-kit ids of
  * its nodes twice. The overlay therefore holds a copy of the DOM of the node.
  * The copy has no ids, and it is `inert`, so it is out of the accessibility
- * tree and the tab order.
+ * tree and the tab order. The copy takes the width of the node where it is
+ * now: a node in a nested group is narrower than at the drag start.
  *
  * @internal
  */
 function QueryDragCopy() {
-	const { activeNode } = useDndContext()
+	const { activeNode, activeNodeRect } = useDndContext()
 
 	const copy = useCallback(
 		(host: HTMLDivElement | null) => {
@@ -274,7 +275,13 @@ function QueryDragCopy() {
 	return (
 		<PortalDragOverlay>
 			{activeNode ? (
-				<div ref={copy} inert data-slot="query-drag-copy" className={slots.sortable.copy} />
+				<div
+					ref={copy}
+					inert
+					data-slot="query-drag-copy"
+					style={{ width: activeNodeRect?.width }}
+					className={slots.sortable.copy}
+				/>
 			) : null}
 		</PortalDragOverlay>
 	)

@@ -256,6 +256,11 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 
 		expect(getGroup(container, 'g')).toHaveAttribute('data-over')
 
+		// The copy takes the width of the node in g, which is narrower than at the start.
+		await expect
+			.poll(() => getSlot(document, 'query-drag-copy').getBoundingClientRect().width)
+			.toBe(sortable(container, 'c').getBoundingClientRect().width)
+
 		expect(onValueChange).not.toHaveBeenCalled()
 
 		await held.release()
@@ -300,6 +305,32 @@ describe('QueryBuilder pointer drag (real browser)', () => {
 		expect(ids(value.children)).toEqual(['g', 'b', 'x', 'c'])
 
 		expect(ids((value.children[0] as QueryGroup).children)).toEqual(['y'])
+	})
+
+	// The rule enters the group on the way, and the group and the builder then
+	// grow by its height. A pointer below the grown builder takes the rule out
+	// again, to the end of the root.
+	it('moves a rule of the root past the nested group at the end, with the pointer below the builder', async () => {
+		const onValueChange = vi.fn()
+
+		const initial = (): QueryGroup =>
+			createGroup('and', [rule('a'), { ...createGroup('or', [rule('x'), rule('y')]), id: 'g' }])
+
+		const { container } = renderUI(<Harness initial={initial} onValueChange={onValueChange} />)
+
+		const builder = getSlot(container, 'query-builder').getBoundingClientRect()
+
+		const a = sortable(container, 'a').getBoundingClientRect()
+
+		const held = await dragTo(grip('Name contains a'), builder.bottom + a.height * 2)
+
+		await held.release()
+
+		await expect.poll(() => onValueChange.mock.calls.length).toBe(1)
+
+		const value: QueryGroup = onValueChange.mock.calls[0]?.[0]
+
+		expect(ids(value.children)).toEqual(['g', 'a'])
 	})
 
 	it('puts the node back and commits nothing when Escape cancels a drag over another group', async () => {

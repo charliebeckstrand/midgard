@@ -80,30 +80,32 @@ const middle = (rect: ClientRect) => rect.top + rect.height / 2
 
 /**
  * The innermost list whose box holds the height `y`. A list holds its nested
- * lists, so that list is the one with the smallest box.
+ * lists, so that list is the one with the smallest box. When no list holds
+ * `y`, as at a pointer above or below the builder, it is the outermost list,
+ * the one with the largest box.
  */
-function innermostList(
+function targetList(
 	droppables: readonly DroppableContainer[],
 	rects: DroppableRects,
 	y: number,
 ): DroppableContainer | null {
-	let list: DroppableContainer | null = null
+	let inner: { droppable: DroppableContainer; height: number } | null = null
 
-	let height = Number.POSITIVE_INFINITY
+	let outer: { droppable: DroppableContainer; height: number } | null = null
 
 	for (const droppable of droppables) {
 		const rect = rects.get(droppable.id)
 
 		if (listGroupId(String(droppable.id)) === null || !rect) continue
 
-		if (y < rect.top || y > rect.bottom || rect.height >= height) continue
+		if (!outer || rect.height > outer.height) outer = { droppable, height: rect.height }
 
-		list = droppable
+		if (y < rect.top || y > rect.bottom || (inner && rect.height >= inner.height)) continue
 
-		height = rect.height
+		inner = { droppable, height: rect.height }
 	}
 
-	return list
+	return (inner ?? outer)?.droppable ?? null
 }
 
 /** The item of `list` whose middle is nearest the height `y`, or `null` when `list` has no item. */
@@ -134,7 +136,8 @@ function nearestItem(
  * The collision detection of the board. Only the height of the pointer decides,
  * because the nodes move on the y axis.
  *
- * The list is the innermost list whose group holds the height. The over is
+ * The list is the innermost list whose group holds the height, or the
+ * outermost list when no group holds it. The over is
  * then the child of that list whose middle is nearest the height, or the list
  * when it has no child. Each droppable inside the dragged node is out, so a
  * group does not go into itself. The dragged node stays in, so it is the over
@@ -157,7 +160,7 @@ export const queryCollision: CollisionDetection = ({
 		(droppable) => droppable.id === active.id || !dragged?.contains(droppable.node.current ?? null),
 	)
 
-	const list = innermostList(free, droppableRects, y)
+	const list = targetList(free, droppableRects, y)
 
 	if (list === null) return []
 
