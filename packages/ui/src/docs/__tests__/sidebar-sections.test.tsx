@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
-import { withoutDir } from '../../__tests__/helpers/without-dir.ts'
+import { appliedRules, setsProperty } from '../../__tests__/helpers/applied-rules.ts'
 import { UIProvider } from '../../providers/ui'
 import { SECTION_FOLDERS, sectionRootClasses, sectionRules } from '../app/section-marks.ts'
 import { DocsSidebar } from '../app/sidebar.tsx'
@@ -286,32 +286,43 @@ describe('DocsSidebar sections', () => {
 		}
 	})
 
-	it('turns the chevron of a closed title the other way in a right-to-left page with no `:dir()`', () => {
-		const markup = document.body.appendChild(document.createElement('div'))
+	it.each([
+		[true, [true, false, false]],
+		[false, [true, false, true]],
+	])(
+		'turns the chevron of a closed title the other way in a right-to-left box (`:dir()`: %s)',
+		(dir, turned) => {
+			const markup = document.body.appendChild(document.createElement('div'))
 
-		markup.innerHTML = `<div dir="rtl">${renderToString(sidebar('/button'))}</div><div dir="ltr">${renderToString(sidebar('/button'))}</div>`
+			const html = renderToString(sidebar('/button'))
 
-		document.documentElement.classList.add('docs-section-closed-modules')
+			markup.innerHTML = `<div dir="rtl">${html}</div><div dir="ltr">${html}</div><div dir="rtl"><div dir="ltr">${html}</div></div>`
 
-		const [turn] = sectionRules(['modules'])
-			.split('}')
-			.filter((rule) => rule.endsWith('{rotate:90deg'))
-			.map((rule) => withoutDir(rule.slice(0, rule.indexOf('{'))))
+			const style = document.head.appendChild(document.createElement('style'))
 
-		const chevrons = [
-			...markup.querySelectorAll('[data-docs-section="modules"] [data-docs-chevron]'),
-		]
+			style.textContent = sectionRules(['modules'])
 
-		try {
-			expect(turn, 'the browser drops the rule').not.toBe('')
+			document.documentElement.classList.add('docs-section-closed-modules')
 
-			expect(chevrons.map((chevron) => chevron.matches(turn ?? ''))).toEqual([true, false])
-		} finally {
-			document.documentElement.classList.remove('docs-section-closed-modules')
+			const rules = appliedRules(style.sheet?.cssRules ?? [], dir)
 
-			markup.remove()
-		}
-	})
+			const chevrons = [
+				...markup.querySelectorAll('[data-docs-section="modules"] [data-docs-chevron]'),
+			]
+
+			try {
+				expect(chevrons.map((chevron) => setsProperty(chevron, rules, 'rotate', '90deg'))).toEqual(
+					turned,
+				)
+			} finally {
+				document.documentElement.classList.remove('docs-section-closed-modules')
+
+				style.remove()
+
+				markup.remove()
+			}
+		},
+	)
 })
 
 describe('sectionRootClasses', () => {

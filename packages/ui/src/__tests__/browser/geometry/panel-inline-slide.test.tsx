@@ -1,39 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { ugoki } from '../../../recipes/kiso'
 import { renderUI, screen } from '../../helpers'
+import { appliedRules, setsProperty } from '../../helpers/applied-rules'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
-import { withoutDir } from '../../helpers/without-dir'
 
 type Direction = 'ltr' | 'rtl'
 
 const WIDTH = 200
 
-/** Each style rule of the page, also the rules inside a layer or a media rule. */
-function styleRules(): CSSStyleRule[] {
-	const rules: CSSStyleRule[] = []
-
-	const walk = (list: CSSRuleList) => {
-		for (const rule of list) {
-			if (rule instanceof CSSStyleRule) rules.push(rule)
-
-			if ('cssRules' in rule) walk(rule.cssRules as CSSRuleList)
-		}
-	}
-
-	for (const sheet of document.styleSheets) walk(sheet.cssRules)
-
-	return rules
-}
-
-/**
- * The `start` and `end` slides of a panel take their sign from the CSS, so the
- * server markup slides from the correct edge with no read of the direction.
- * A box at the first frame of each slide, with no animation, shows where the
- * slide starts.
- *
- * Rides the real browser because jsdom does not resolve a custom property in
- * a transform.
- */
 describe('the inline slide of a panel (real browser)', () => {
 	it.each([
 		['start', 'ltr', -WIDTH],
@@ -59,6 +33,23 @@ describe('the inline slide of a panel (real browser)', () => {
 		expect(moved).toBeNear(shift, HALF_PIXEL)
 	})
 
+	it('gives the sign of the nearest direction, also inside a box of the other direction', () => {
+		renderUI(
+			<>
+				<div dir="rtl" data-testid="rtl" className={ugoki.inlineSign} />
+				<div dir="ltr" data-testid="ltr" className={ugoki.inlineSign} />
+				<div dir="rtl">
+					<div dir="ltr" data-testid="nested" className={ugoki.inlineSign} />
+				</div>
+			</>,
+		)
+
+		const sign = (id: string) =>
+			getComputedStyle(screen.getByTestId(id)).getPropertyValue('--ui-inline-sign').trim()
+
+		expect(['rtl', 'ltr', 'nested'].map(sign)).toEqual(['-1', '1', '1'])
+	})
+
 	it('gives the right-to-left sign in a browser with no `:dir()`', () => {
 		renderUI(
 			<>
@@ -71,17 +62,11 @@ describe('the inline slide of a panel (real browser)', () => {
 			</>,
 		)
 
-		const rule = styleRules().find(
-			(candidate) => candidate.style.getPropertyValue('--ui-inline-sign').trim() === '-1',
-		)
+		const rules = [...document.styleSheets].flatMap((sheet) => appliedRules(sheet.cssRules, false))
 
-		const selector = withoutDir(rule?.selectorText ?? '')
+		const negative = (id: string) =>
+			setsProperty(screen.getByTestId(id), rules, '--ui-inline-sign', '-1')
 
-		expect(selector, 'the browser drops the rule').not.toBe('')
-
-		expect([
-			screen.getByTestId('rtl').matches(selector),
-			screen.getByTestId('ltr').matches(selector),
-		]).toEqual([true, false])
+		expect(['rtl', 'ltr'].map(negative)).toEqual([true, false])
 	})
 })
