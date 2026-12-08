@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { TabsOrientation } from '../../components/tabs'
 import { Tab, TabList, Tabs } from '../../components/tabs'
-import { act, attach, getSlot, present } from '../helpers'
+import { act, attach, getSlot, present, unmountAtCleanup } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 const TABS = Array.from({ length: 12 }, (_, index) => `Section ${index}`)
@@ -79,7 +79,7 @@ function mountOnClient(orientation: TabsOrientation) {
 	const painted = { scroll: -1, visible: true }
 
 	act(() => {
-		root = createRoot(container)
+		root = unmountAtCleanup(createRoot(container))
 
 		root.render(
 			<FirstPaint
@@ -93,8 +93,6 @@ function mountOnClient(orientation: TabsOrientation) {
 			</FirstPaint>,
 		)
 	})
-
-	onTestFinished(() => act(() => root?.unmount()))
 
 	return painted
 }
@@ -143,12 +141,10 @@ function selectWithoutFocus(orientation: TabsOrientation) {
 	let root: Root | undefined
 
 	act(() => {
-		root = createRoot(container)
+		root = unmountAtCleanup(createRoot(container))
 
 		root.render(<LongTabs orientation={orientation} value="Section 0" />)
 	})
-
-	onTestFinished(() => act(() => root?.unmount()))
 
 	act(() => root?.render(<LongTabs orientation={orientation} value="Section 10" />))
 

@@ -50,6 +50,7 @@ import {
 	renderUI,
 	screen,
 	tick,
+	unmountAtCleanup,
 	within,
 } from '../helpers'
 import type { TileCarry } from '../helpers/dashboard-board'
@@ -1131,10 +1132,8 @@ describe('Dashboard', () => {
 		let root: Root | undefined
 
 		await act(async () => {
-			root = hydrateRoot(container, board('Sales'), { onRecoverableError })
+			root = unmountAtCleanup(hydrateRoot(container, board('Sales'), { onRecoverableError }))
 		})
-
-		onTestFinished(() => act(() => root?.unmount()))
 
 		await act(async () => root?.render(board('Revenue')))
 
