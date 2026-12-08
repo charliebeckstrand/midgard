@@ -396,36 +396,25 @@ export const k = {
 		titleGroup: [flex.inline, 'min-w-0', dan.gap.scale.xs, ...headerRow],
 		// A column header cell, 44 px high on a coarse pointer.
 		cell: coarseRow,
-		// A frozen column's header affordances: the pin button paired with the title.
+		// A frozen column's header affordances: the title, then the pin button.
 		pinned: {
-			// Leading group pairing a pinned column's pin button with its title. `min-w-0`
-			// keeps the title shrinkable so it still truncates beside the button; the `xs`
-			// gap sets the button-to-title spacing, and `headerRow` sets it on a
-			// coarse pointer.
+			// The group of the title and the pin button of a pinned column. `min-w-0`
+			// keeps the title shrinkable, so it still truncates beside the button.
+			// The `xs` gap sets the space between the title and the button, and
+			// `headerRow` sets it on a coarse pointer.
 			label: [flex.inline, 'min-w-0', dan.gap.scale.xs, ...headerRow],
-			// Pin button on a frozen column's header: an icon-only control that
-			// unpins the column. Muted at rest, tinting on hover/focus so it reads as
-			// the actionable affordance it is. `-ms-1` pulls the button toward the
-			// inline start by the Pin glyph's optical inset, so the visible pin lands
-			// over the column's cell values rather than a step past their start. The
-			// Pin's leading ink sits ~4px into its `size-5` box (x=5 of lucide's
-			// 24-unit grid, scaled by 20/24), shallower than the grip's dots at x=8,
-			// so it takes a smaller pull than the grip's `-ms-1.5`; a shared value
-			// would over-pull one glyph or the other. That pull seats the box flush
-			// to the table's horizontal scroll wrapper (`overflow-x-auto`, see
-			// `components/table`), which clips an outset outline at its edge; the
-			// focus ring is therefore `inset`: clip-safe, like `k.nav.cell` and
-			// unlike the inboard `k.sort.button`, whose outset `ring` clears the
-			// edge. The 20px glyph is below the 24x24 minimum target (WCAG 2.5.8). A
-			// centered, transparent `::before` expands the *hit* area to >=24x24
-			// without moving the glyph (so the optical `-ms` alignment and inset ring
-			// are untouched): growing the box itself would re-center the icon off
-			// that tuned inset.
+			// The pin button on the header of a frozen column: an icon-only control
+			// that unpins the column. It is muted at rest, and it tints on hover and
+			// focus. The button comes after the title, so the title aligns with the
+			// values of its cells. Thus the button is not at the cell edge, where a
+			// control of the next cell, or a control that scrolls under a pinned
+			// edge, is near. The button holds a `TouchTarget`, so its hit area takes
+			// the floor of the pointer, and `headerRow` caps it. The focus ring is
+			// `inset`, as on the grip.
 			button: [
 				flex.inline,
 				'shrink-0',
-				'-ms-1',
-				...hit,
+				'relative',
 				text.muted,
 				fg.hover,
 				focus.inset,

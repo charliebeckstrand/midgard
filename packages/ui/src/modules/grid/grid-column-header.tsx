@@ -261,7 +261,7 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 	const canResize = resizeActions !== null && interactive
 
 	// This column's frozen edge, or `undefined` when it scrolls. A pinned header
-	// leads its title with an unpin button; a locked one shows no indicator (its
+	// follows its title with an unpin button; a locked one shows no indicator (its
 	// frozen edge reads from the boundary border).
 	const pinnedSide = pinning?.column(column.id)?.side
 
