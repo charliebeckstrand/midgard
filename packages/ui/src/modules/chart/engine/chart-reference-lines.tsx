@@ -547,7 +547,7 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
 		<m.g
 			{...rise}
 			{...(entry === 'css' ? ruleEntry(rise) : null)}
-			// A first rule mounts at its value, and the CSS of its entry window rises it.
+			// A first rule mounts at its value, and the CSS of its entry window plays its rise.
 			initial={mountsAtRest(entry, still) ? false : rise.initial}
 			// `MotionConfig reducedMotion` does not skip opacity, so a reduced-motion
 			// preference drops the exit, and the rule leaves at once.

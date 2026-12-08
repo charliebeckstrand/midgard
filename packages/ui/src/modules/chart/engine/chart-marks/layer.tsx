@@ -60,8 +60,8 @@ export type ChartGenerationProps = {
  * client reads the real setting, and replay the reveal of a server-rendered
  * chart. The CSS entry obeys the preference through `motion-safe:`, and a
  * later reveal through the surrounding {@link MotionRoot}. The group shows the
- * current generation as `data-generation`, for tests and debugging. Static content renders a plain
- * group.
+ * current generation as `data-generation`, for tests and debugging. Static
+ * content renders a plain group.
  *
  * @internal
  */

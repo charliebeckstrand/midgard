@@ -227,8 +227,6 @@ type AnimatedBarProps = {
 	 * reduced motion, or the render is on the server or is the hydration render.
 	 */
 	still: boolean
-	/** How the bar enters when it mounts. */
-	entry: ChartMarkEntry
 }
 
 /**
@@ -284,9 +282,10 @@ const AnimatedBar = memo(function AnimatedBar({
 	delay,
 	tile,
 	still,
-	entry,
 }: AnimatedBarProps) {
 	const dim = !useChartMarkLit(series, datum)
+
+	const entry = useChartMarkEntry()
 
 	const bar = useRef<SVGPathElement>(null)
 
@@ -355,8 +354,6 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 }: ChartBarMarksProps) {
 	const still = usePrefersReducedMotion()
 
-	const entry = useChartMarkEntry()
-
 	// Each series is its own presence, so a hidden series plays its exit while
 	// the rest stay, and a toggle renders the presence of that series only.
 	// `propagate` passes the exit of a data change, or of a hidden series, on to
@@ -387,7 +384,6 @@ const AnimatedChartBarMarks = memo(function AnimatedChartBarMarks({
 						textureActive={texture?.active ?? false}
 						orientation={orientation}
 						still={still}
-						entry={entry}
 					/>
 				)
 			})}
@@ -407,7 +403,6 @@ type AnimatedBarSeriesProps = {
 	textureActive: boolean
 	orientation: ChartOrientation
 	still: boolean
-	entry: ChartMarkEntry
 }
 
 /**
@@ -426,7 +421,6 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 	textureActive,
 	orientation,
 	still,
-	entry,
 }: AnimatedBarSeriesProps) {
 	return (
 		<AnimatePresence propagate presenceAffectsLayout={false}>
@@ -449,7 +443,6 @@ const AnimatedBarSeries = memo(function AnimatedBarSeries({
 						delay={barGrowDelay(index, row.length)}
 						tile={tile}
 						still={still}
-						entry={entry}
 					/>
 				)
 			})}

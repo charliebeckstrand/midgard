@@ -30,7 +30,6 @@ import type { PlotRect } from '../chart-orientation'
 import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
-import type { ChartMarkEntry } from '../use-chart-entry'
 import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
@@ -153,12 +152,10 @@ type LineBodyOptions = {
 	 * so the reduced-motion config of motion does not skip them.
 	 */
 	still: boolean
-	/** How the marks enter when they mount. */
-	entry: ChartMarkEntry
 }
 
 /** Props for {@link LineSegment}. @internal */
-type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still' | 'entry'> & {
+type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still'> & {
 	d: string | undefined
 	paint: ChartPaint
 	dashed: boolean | undefined
@@ -173,8 +170,8 @@ type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still' | 'entry'> & 
  *
  * @internal
  */
-function LineSegment({ d, paint, dashed, clip, animated, still, entry }: LineSegmentProps) {
-	if (animated && !dashed) return <LineDraw d={d} paint={paint} still={still} entry={entry} />
+function LineSegment({ d, paint, dashed, clip, animated, still }: LineSegmentProps) {
+	if (animated && !dashed) return <LineDraw d={d} paint={paint} still={still} />
 
 	if (animated) {
 		return (
@@ -198,12 +195,9 @@ function LineSegment({ d, paint, dashed, clip, animated, still, entry }: LineSeg
  *
  * @internal
  */
-function LineDraw({
-	d,
-	paint,
-	still,
-	entry,
-}: Pick<LineSegmentProps, 'd' | 'paint' | 'still' | 'entry'>) {
+function LineDraw({ d, paint, still }: Pick<LineSegmentProps, 'd' | 'paint' | 'still'>) {
+	const entry = useChartMarkEntry()
+
 	// A first stroke mounts whole, and the CSS of its entry window draws it.
 	const style = useStrokeDraw(mountsAtRest(entry, still))
 
@@ -257,8 +251,9 @@ const LineSeriesBody = memo(function LineSeriesBody({
 	textureActive,
 	animated,
 	still,
-	entry,
 }: LineSeriesBodyProps) {
+	const entry = useChartMarkEntry()
+
 	// A first mark mounts at rest, and the CSS of its entry window enters it.
 	const atRest = mountsAtRest(entry, still)
 
@@ -267,7 +262,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 	// The element of each wash and marker, which its exit reads (`handOffExit`).
 	const nodes = useRef(new Map<string, SVGElement>())
 
-	const node = (key: string) => (element: SVGElement | null) => {
+	const register = (key: string) => (element: SVGElement | null) => {
 		if (element) nodes.current.set(key, element)
 		else nodes.current.delete(key)
 	}
@@ -287,7 +282,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 					animated ? (
 						<m.path
 							key={key}
-							ref={node(key)}
+							ref={register(key)}
 							data-slot="chart-area"
 							d={geometry.areas[index]}
 							{...area}
@@ -312,7 +307,6 @@ const LineSeriesBody = memo(function LineSeriesBody({
 					clip={clip}
 					animated={animated}
 					still={still}
-					entry={entry}
 				/>
 			))}
 
@@ -320,7 +314,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 				animated ? (
 					<m.circle
 						key={key}
-						ref={node(key)}
+						ref={register(key)}
 						data-slot="chart-point"
 						cx={points[index]?.x}
 						cy={points[index]?.y}
@@ -423,7 +417,6 @@ export function ChartLineMarks({
 		textureActive: texture?.active ?? false,
 		animated: animate,
 		still: animate && still,
-		entry,
 	}
 
 	if (!animate) return lineSeriesGroups(list, lit, texture, options)

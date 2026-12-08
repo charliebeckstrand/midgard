@@ -8,7 +8,7 @@ import { budget } from '../helpers/wall-clock'
  * for reduced motion: no CSS entry runs, so each first mark lands at once. The
  * motion half is `../motion/chart-entry.test.tsx`.
  */
-describe('chart entry under reduced motion', () => {
+describe('chart entry under reduced motion (real browser)', () => {
 	it('runs no CSS entry on the first marks', () => {
 		const { container } = renderUI(
 			<LineChart

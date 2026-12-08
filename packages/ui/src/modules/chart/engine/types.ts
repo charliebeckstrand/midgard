@@ -391,11 +391,10 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * Animates the marks in on mount, honoring `prefers-reduced-motion`. In a
 	 * chart that the client mounts, the first marks of a bar, line, area, or
 	 * combo chart enter through CSS `@starting-style`. A chart that the server
-	 * painted keeps its first marks at rest. Framer Motion plays each other
-	 * reveal, through the `MotionRoot` primitive. Where present,
-	 * the reference rules rise along the value axis to their values. Off by
-	 * default: a static dashboard of charts stays a plain-SVG tree with no
-	 * motion runtime work.
+	 * painted keeps its first marks at rest. Motion plays each later reveal,
+	 * through the `MotionRoot` primitive. Where present, the reference rules
+	 * rise along the value axis to their values. Off by default: a static
+	 * dashboard of charts stays a plain-SVG tree with no motion runtime work.
 	 *
 	 * A change to the underlying data replays that reveal out-then-in. The outgoing
 	 * marks run it in reverse: bars shrink to the baseline, lines un-draw, points

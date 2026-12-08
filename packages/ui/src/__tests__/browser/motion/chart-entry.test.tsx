@@ -57,7 +57,7 @@ function measure(node: Element, property: string): number {
 	return node.getBoundingClientRect().height
 }
 
-describe('chart entry window', () => {
+describe('chart entry window (real browser)', () => {
 	it('enters the first bars of a chart that the client mounts, with the stagger', async () => {
 		const { container } = renderUI(BARS)
 
@@ -423,7 +423,7 @@ describe('chart entry window', () => {
 	})
 })
 
-describe('chart exit during the entry', () => {
+describe('chart exit during the entry (real Motion)', () => {
 	it.each([
 		[
 			'a bar',
