@@ -1,7 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { createRef } from 'react'
-import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -29,6 +28,7 @@ import {
 	renderUI,
 	screen,
 	setupUser,
+	unmountAtCleanup,
 	waitFor,
 } from '../helpers'
 
@@ -625,13 +625,9 @@ describe('Tooltip hydration', () => {
 		// recoverable error.
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(noop)
 
-		let root: Root | undefined
-
 		await act(async () => {
-			root = hydrateRoot(container, element, { onRecoverableError })
+			unmountAtCleanup(hydrateRoot(container, element, { onRecoverableError }))
 		})
-
-		onTestFinished(() => act(() => root?.unmount()))
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 

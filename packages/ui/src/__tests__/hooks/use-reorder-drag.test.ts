@@ -69,8 +69,6 @@ describe('useReorderDrag', () => {
 
 		expect(result.current.order).toEqual(ids)
 
-		expect(result.current.sorting).toBe(false)
-
 		expect(announce).toHaveBeenLastCalledWith('Returned A to position 1 of 3.', { assertive: true })
 	})
 

@@ -100,7 +100,9 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * variants. The reader is deciding how much of the screen the panel gets, and
 		 * the answer is wherever they let go. `width` still states where it
 		 * opens, and a closed panel forgets what it was dragged to. The handle does
-		 * not close the panel.
+		 * not close the panel. While a pointer drags, `Escape` and the context menu
+		 * of a mouse cancel the drag. The panel then goes back to its size before
+		 * the press, and stays open.
 		 *
 		 * @defaultValue false
 		 */

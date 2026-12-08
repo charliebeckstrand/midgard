@@ -4,9 +4,11 @@ import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
 import { loadListReorder } from '../../components/list/use-list-reorder'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
+import { loadQueryBuilderDnd } from '../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreTestState } from '../helpers/restore-test-state'
+import { cleanupRoots } from '../helpers/unmount-at-cleanup'
 
 import './aria'
 import './geometry'
@@ -62,6 +64,11 @@ beforeAll(() => tooltipBody.load())
 // case the state of a page that already loaded the parts.
 beforeAll(() => loadListReorder())
 
+// A `QueryBuilder` that reorders loads its pointer drag after it mounts, and its
+// tree mounts again when the drag arrives. The load before each file gives each
+// case the state of a page that already loaded the drag.
+beforeAll(() => loadQueryBuilderDnd())
+
 // Vitest keeps the doubles of `module-mocks.ts` in a registry for each file. It
 // clears the registry when a file ends, and the setup of the next file fills it
 // again. A module that loads between the two binds the real module, not the
@@ -92,12 +99,15 @@ afterEach(async () => {
 
 	cleanup()
 
+	cleanupRoots()
+
 	// A case can start a load and not wait for it. An example is the idle
 	// preload of the toast viewport, which starts when the clock moves 1 s past
 	// a mount of `UIProvider`. The first load of a module transforms it, so the
 	// load can end in a later case. Its readers then render outside `act` there.
-	// This wait keeps each load in the case that started it. A root of
-	// `hydrate()` unmounts after this hook, so the wait is in `act`.
+	// This wait keeps each load in the case that started it. The wait is in
+	// `act`, because a root that a case makes and unmounts itself can still be
+	// mounted when its case failed.
 	await act(() => vi.dynamicImportSettled())
 
 	// `userEvent.setup()` puts a clipboard stub on the navigator. user-event

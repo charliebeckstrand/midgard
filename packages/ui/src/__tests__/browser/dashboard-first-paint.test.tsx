@@ -1,9 +1,8 @@
-import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DashboardLayoutItem } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
-import { act, attach, frames, getSlot } from '../helpers'
+import { act, attach, frames, getSlot, unmountAtCleanup } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
 // The tiles of the docs playground: three stats on one row, two charts under them.
@@ -103,13 +102,9 @@ describe('dashboard first paint (real browser)', () => {
 
 			const error = vi.spyOn(console, 'error')
 
-			let root: Root | undefined
-
 			act(() => {
-				root = hydrateRoot(container, board(fit))
+				unmountAtCleanup(hydrateRoot(container, board(fit)))
 			})
-
-			onTestFinished(() => act(() => root?.unmount()))
 
 			// The measurement lands after hydration. Let the observer report.
 			await frames()

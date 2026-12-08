@@ -5,9 +5,11 @@ import { afterEach, beforeAll, beforeEach, expect, inject } from 'vitest'
 import { commands } from 'vitest/browser'
 import { loadListReorder } from '../../../components/list/use-list-reorder'
 import { loadGridDataDialogs } from '../../../modules/grid/grid-data-dialogs'
+import { loadQueryBuilderDnd } from '../../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../../helpers/reset-singletons'
 import { installResidueGuard } from '../../helpers/residue'
 import { restoreTestState } from '../../helpers/restore-test-state'
+import { cleanupRoots } from '../../helpers/unmount-at-cleanup'
 import '../../setup/aria'
 import '../../setup/geometry'
 import { pageState } from './forensics'
@@ -118,6 +120,8 @@ afterEach((ctx) => {
 	restoreTestState()
 
 	cleanup()
+
+	cleanupRoots()
 })
 
 // A reorderable `List` loads its `Reorder` parts after it mounts, and the rows
@@ -126,6 +130,11 @@ afterEach((ctx) => {
 // the state of a page that already loaded the parts.
 // `list-reorder-hydration.test.tsx` checks a list that hydrates.
 beforeAll(() => loadListReorder())
+
+// A `QueryBuilder` that reorders loads its pointer drag after it mounts, and its
+// tree mounts again when the drag arrives. The load before each file gives each
+// case the state of a page that already loaded the drag.
+beforeAll(() => loadQueryBuilderDnd())
 
 // The grid loads its dialogs on the first open. Under load, that import took
 // longer than the budget of a `findByRole` that waits for a dialog, so the

@@ -271,8 +271,10 @@ export const k = {
 	 * class acts only in the entry window of its group (`useChartEntryWindow`),
 	 * through `in-data-entry`: the transition, and the `@starting-style` that it
 	 * leaves. The entries that a sparkline shares come from `ugoki.mark.entry`.
-	 * The timing of each part is the timing of its Motion reveal in
-	 * `chart-motion.ts`, and `chart-entry.test.ts` holds the two equal.
+	 * The timing of each transition is the timing of its Motion reveal, and
+	 * `chart-entry.test.ts` holds the two equal. A heatmap cell has no Motion
+	 * reveal. It keeps its own fill transition, so its key gives only the from
+	 * state.
 	 * A from state that Motion also writes inline at rest takes `!`, because an
 	 * inline style beats a `@starting-style` rule.
 	 */
@@ -294,6 +296,15 @@ export const k = {
 					left: 'motion-safe:in-data-entry:starting:[clip-path:inset(0%_0%_0%_100%)_fill-box]!',
 				},
 			},
+			/**
+			 * The no-data neutral that the color of a heatmap cell washes in from.
+			 * The cell keeps its own fill transition, which also crossfades a later
+			 * data change, so this key holds only the from state.
+			 */
+			wash: [
+				'motion-safe:in-data-entry:starting:fill-zinc-100',
+				'dark:motion-safe:in-data-entry:starting:fill-zinc-800',
+			],
 		},
 		line: {
 			...ugoki.mark.entry.line,
@@ -305,6 +316,14 @@ export const k = {
 		},
 		area: ugoki.mark.entry.area,
 		point: ugoki.mark.entry.point,
+		disc: {
+			/** The pop of a scatter disc from its center, with no line to wait for: `DISC_POP`. */
+			pop: [
+				'motion-safe:in-data-entry:[transition:scale_250ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[scale:0]',
+				'[transform-box:fill-box] origin-center',
+			],
+		},
 		/** The fade of a value label or a callout, on the beat of the point markers: `LABEL_FADE`. */
 		label: {
 			fade: [
@@ -325,6 +344,25 @@ export const k = {
 					horizontal: 'motion-safe:in-data-entry:starting:[translate:var(--chart-rise)_0]',
 				},
 			},
+		},
+		/** The entry of a pie. */
+		slice: {
+			/**
+			 * The sweep of the mask that uncovers a pie clockwise: `SLICE_SWEEP`.
+			 * The dash starts at zero length, so the mask hides the whole pie.
+			 */
+			sweep: [
+				'motion-safe:in-data-entry:[transition:stroke-dasharray_800ms_cubic-bezier(0.42,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
+			],
+			/**
+			 * The fade of a segment label or a callout of a pie as the sweep
+			 * uncovers its slice: `SLICE_FADE`. The label gives its delay.
+			 */
+			fade: [
+				'motion-safe:in-data-entry:[transition:opacity_300ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:starting:opacity-0!',
+			],
 		},
 	},
 	skeleton: kokkaku.chart,

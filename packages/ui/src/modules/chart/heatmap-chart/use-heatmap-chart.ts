@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { Ref } from 'react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
@@ -197,11 +197,6 @@ export type HeatmapChartModel = {
 	 * hydration, and where the box does not follow its width.
 	 */
 	prepaint: HeatmapSides | null
-	/**
-	 * Whether the mount drew a prepaint. The prepaint drew the cells at rest, so
-	 * the measured cells mount at rest too, and play no reveal.
-	 */
-	painted: boolean
 }
 
 /**
@@ -487,10 +482,6 @@ export function useHeatmapChart<T>(
 
 	const prepainted = usePrepaint(frameWidth, prepaints)
 
-	// Whether the mount took a prepaint, which drew the cells at rest. It holds
-	// for the mount, past the end of the prepaint.
-	const [painted] = useState(prepaints)
-
 	const prepaint =
 		prepainted && sparkWidth !== undefined
 			? heatmapSides({ grid: matrix, text, fills, axes: axes !== null }, sizing, sparkWidth)
@@ -538,6 +529,5 @@ export function useHeatmapChart<T>(
 		focus,
 		resolveCell,
 		prepaint,
-		painted,
 	}
 }

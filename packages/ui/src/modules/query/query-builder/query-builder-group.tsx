@@ -17,7 +17,7 @@ import { queryMessages } from '../engine/query-messages'
 import { formatQuerySummary } from '../engine/query-summary'
 import type { QueryCombinator, QueryGroup, QueryNode } from '../engine/types'
 import {
-	useDropIndex,
+	useDropTarget,
 	useFocusableRef,
 	useQueryBuilderActions,
 	useQueryBuilderState,
@@ -103,8 +103,8 @@ const QueryBuilderSeparator = memo(function QueryBuilderSeparator({
  * with a hold-to-remove control, and the summary of the subtree describes each
  * one. Memoized: the tree-edit helpers preserve the
  * identity of untouched subtrees, so an edit re-renders only the affected group.
- * While a pointer drag from another group drops its node here, the group sets
- * `data-over` and passes the place of the drop to its nodes.
+ * While a pointer drag from another group moves its node here, the group sets
+ * `data-over`.
  */
 function QueryBuilderGroupImpl({
 	group,
@@ -131,8 +131,8 @@ function QueryBuilderGroupImpl({
 
 	const removeRef = useFocusableRef(focusKeys.node(group.id))
 
-	// The place where a pointer drag from another group drops its node here.
-	const dropIndex = useDropIndex(group.id)
+	// Whether a pointer drag from another group moved its node here.
+	const over = useDropTarget(group.id)
 
 	// The root renders as a plain <div>; nested groups render as <fieldset>
 	// (implicit role=group) named by aria-label, exposing nesting to AT.
@@ -167,13 +167,7 @@ function QueryBuilderGroupImpl({
 
 	// A reorderable group lists its rules in a sortable column.
 	const rules = reorderable ? (
-		<QueryBuilderSortable
-			group={group}
-			root={root}
-			dropIndex={dropIndex}
-			separator={separator}
-			node={node}
-		/>
+		<QueryBuilderSortable group={group} root={root} separator={separator} node={node} />
 	) : (
 		group.children.map((child, index) => (
 			<div key={child.id} className={slots.group}>
@@ -188,7 +182,7 @@ function QueryBuilderGroupImpl({
 			data-slot="query-group"
 			data-group-id={group.id}
 			data-combinator={group.combinator}
-			data-over={dataAttr(dropIndex !== null)}
+			data-over={dataAttr(over)}
 			aria-label={root ? undefined : intl.formatMessage(queryBuilderMessages.group)}
 			aria-describedby={summary ? summaryId : undefined}
 			className={cn(k({ nested: !root }).group, className)}

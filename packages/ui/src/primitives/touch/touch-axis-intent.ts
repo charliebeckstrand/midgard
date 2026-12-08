@@ -1,4 +1,5 @@
 import type { Orientation } from '../../types/orientation'
+import { claimEscape } from '../../utilities/layer-stack'
 import { TOUCH_TAP_THRESHOLD } from './use-touch-tap'
 
 /**
@@ -205,5 +206,42 @@ export function holdTouchScroll(element: HTMLElement | null) {
 		window.removeEventListener('pointercancel', endDrag, { capture: true })
 
 		dragTargets.clear()
+	}
+}
+
+/**
+ * Claims the ends of a gesture that come with no release: Escape
+ * ({@link claimEscape}), and the context menu of a mouse, which can take the
+ * release. Each calls `onEnd`.
+ *
+ * A gesture of a finger or a pen does not end on a context menu. A long press
+ * of a finger sends one on Android, and a press that holds still must not end
+ * there. A menu that opens for a finger or a pen cancels its pointer.
+ *
+ * @param options.element - The element of the gesture. Its window gets the listeners.
+ * @param options.mouse - Whether a mouse makes the gesture.
+ * @param options.onEnd - Ends the gesture.
+ * @returns The release of both claims. Call it when the gesture ends.
+ * @internal
+ */
+export function claimPressEnd({
+	element,
+	mouse,
+	onEnd,
+}: {
+	element: Element
+	mouse: boolean
+	onEnd: () => void
+}): () => void {
+	const view = element.ownerDocument.defaultView ?? window
+
+	if (mouse) view.addEventListener('contextmenu', onEnd, true)
+
+	const releaseEscape = claimEscape({ view, onEscape: onEnd })
+
+	return () => {
+		view.removeEventListener('contextmenu', onEnd, true)
+
+		releaseEscape()
 	}
 }

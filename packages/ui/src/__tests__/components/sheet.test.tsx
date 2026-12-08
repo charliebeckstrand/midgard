@@ -338,6 +338,31 @@ describe('Sheet handle', () => {
 		expect(renderHandled(side).handle).toHaveClass('inset-y-0')
 	})
 
+	// Escape during a drag cancels the drag, and the sheet stays open.
+	it('cancels a drag on Escape, and keeps the sheet open', () => {
+		const onOpenChange = vi.fn()
+
+		const { container } = renderUI(
+			<Sheet open onOpenChange={onOpenChange}>
+				<SheetPanel handle side="right" aria-label="Panel">
+					<p>Body</p>
+				</SheetPanel>
+			</Sheet>,
+		)
+
+		const grip = getSlot(container, 'sheet-handle')
+
+		fireEvent.pointerDown(grip, { pointerId: 1, button: 0, isPrimary: true, pointerType: 'mouse' })
+
+		fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+		expect(onOpenChange).toHaveBeenCalledWith(false)
+	})
+
 	it('renders no handle unless asked, and a window splitter when asked', () => {
 		const { container } = renderUI(
 			<Sheet open onOpenChange={() => {}}>

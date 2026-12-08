@@ -13,7 +13,6 @@ import {
 	useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import type { MockInstance } from 'vitest'
@@ -50,6 +49,7 @@ import {
 	renderUI,
 	screen,
 	tick,
+	unmountAtCleanup,
 	within,
 } from '../helpers'
 import type { TileCarry } from '../helpers/dashboard-board'
@@ -1128,15 +1128,11 @@ describe('Dashboard', () => {
 
 		const onRecoverableError = vi.fn()
 
-		let root: Root | undefined
+		const root = await act(async () =>
+			unmountAtCleanup(hydrateRoot(container, board('Sales'), { onRecoverableError })),
+		)
 
-		await act(async () => {
-			root = hydrateRoot(container, board('Sales'), { onRecoverableError })
-		})
-
-		onTestFinished(() => act(() => root?.unmount()))
-
-		await act(async () => root?.render(board('Revenue')))
+		await act(async () => root.render(board('Revenue')))
 
 		// A forced hydration would suspend, and the tile would show its fallback.
 		expect(container.textContent).toContain('Server text')

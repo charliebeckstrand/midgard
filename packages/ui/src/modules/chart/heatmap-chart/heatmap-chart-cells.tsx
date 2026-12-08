@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
@@ -7,6 +8,8 @@ import { k } from '../../../recipes/kata/chart'
 import type { HeatmapCell } from '../engine/chart-geometry/heatmap'
 import { CELL_RING_WIDTH, cellRing } from '../engine/chart-geometry/heatmap'
 import { seriesGroupClass } from '../engine/chart-series'
+import type { ChartMarkEntry } from '../engine/use-chart-entry'
+import { mountsAtRest, useChartEntryWindow } from '../engine/use-chart-entry'
 import { useChartSweep } from '../engine/use-chart-sweep'
 import { useHeatmapFocus, useHoveredCell } from './context'
 
@@ -31,31 +34,36 @@ const WASH_CLASS = 'transition-[fill] duration-400 ease-out motion-reduce:transi
 /**
  * Where the color wash of an animated heatmap stands. A static heatmap is
  * `'none'`: its cells take their colors at once, with no transition. An
- * animated one is `'hold'` before its first commit, so the cells paint the
- * neutral, and `'wash'` after it, so the colors crossfade in.
+ * animated one is `'hold'` while its cells paint the neutral, and `'wash'`
+ * while they take their colors, so that the colors crossfade in.
  *
  * @internal
  */
 type CellWash = 'none' | 'hold' | 'wash'
 
 /**
- * The wash of the grid under `animate`. The first commit flips the cells from
- * the neutral to their colors, and the CSS transition washes them in. The flip
- * is one way: a resize never plays the wash again.
+ * The wash of the grid under `animate`. A grid with the `motion` entry
+ * ({@link ChartMarkEntry}) holds the neutral for its first commit. The commit
+ * after it flips the cells to their colors, and the CSS transition washes them
+ * in. The flip is one way: a resize never plays the wash again.
  *
- * @remarks The server cannot read the reduced-motion preference, so it renders
- * the colors at rest, as the marks of the other charts do. A grid that mounts at
- * rest (on the server, in the hydration render, after a prepaint that drew the
- * colors, or for a reader who asked for reduced motion) plays no wash and only
- * crossfades its later data changes.
+ * @remarks A first grid mounts with its colors. In a chart that the client
+ * mounts, the `@starting-style` of the entry window paints the neutral
+ * (`k.entry.cell.wash`), so the wash plays from the first paint. In a chart that
+ * the server painted, and for a reader who asked for reduced motion, the grid
+ * plays no wash and only crossfades its later data changes. A grid with no
+ * cells has no first cell for the CSS to enter, and its window closes, so it
+ * holds the neutral as a grid with the `motion` entry does, and its first
+ * cells wash in when they mount.
  * @internal
  */
-function useCellWash(animate: boolean, count: number, painted: boolean): CellWash {
-	// Read once, for the first render: the preference is `true` on the server and
-	// in the hydration render.
+function useCellWash(animate: boolean, count: number, entry: ChartMarkEntry): CellWash {
 	const still = usePrefersReducedMotion()
 
-	const [revealed, setRevealed] = useState(!animate || still || painted)
+	// Read once, for the first render.
+	const [revealed, setRevealed] = useState(
+		() => !animate || mountsAtRest(entry === 'css' && count === 0 ? 'motion' : entry, still),
+	)
 
 	useEffect(() => {
 		if (animate && count > 0) setRevealed(true)
@@ -80,8 +88,6 @@ type HeatmapChartCellsProps = {
 	 * {@link useCellWash}). `'sweep'` delays the reveal of each column by its place.
 	 */
 	animate: boolean | 'sweep'
-	/** Whether a prepaint drew the cells at rest, so that they mount at rest and play no wash. */
-	painted: boolean
 }
 
 /**
@@ -103,11 +109,12 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 	fills,
 	cellBins,
 	animate,
-	painted,
 }: HeatmapChartCellsProps) {
 	const { bin: focus } = useHeatmapFocus()
 
-	const wash = useCellWash(animate !== false, cells.length, painted)
+	const { entry, props: entryProps } = useChartEntryWindow(animate !== false)
+
+	const wash = useCellWash(animate !== false, cells.length, entry)
 
 	// Each cell's place along the sweep is its column.
 	const columns = useCallback(
@@ -115,12 +122,15 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 		[cells, cols],
 	)
 
-	const layer = useRef<SVGGElement>(null)
+	const layer = useRef<Element>(null)
+
+	// The layer holds the sweep and the entry window.
+	const ref = useComposedRefs(layer, entryProps.ref)
 
 	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
 
 	return (
-		<g ref={layer} data-slot="heatmap-cells">
+		<g ref={ref} data-slot="heatmap-cells" data-entry={entryProps['data-entry']}>
 			{cells.map((cell, index) => {
 				// The neutral holds every cell before the wash.
 				const fill = wash === 'hold' ? null : fills[index]
@@ -138,6 +148,7 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 						className={cn(
 							seriesGroupClass(dimmed),
 							wash !== 'none' && WASH_CLASS,
+							entry === 'css' && k.entry.cell.wash,
 							fill == null && k.emptyCell,
 						)}
 						style={delay(index)}

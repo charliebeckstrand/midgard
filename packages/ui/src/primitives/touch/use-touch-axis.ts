@@ -7,10 +7,9 @@ import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { claimEscape } from '../../utilities/layer-stack'
 import { createPressOwner } from '../../utilities/primary-press'
 import type { AxisGate, AxisPoint } from './touch-axis-intent'
-import { createAxisGate, holdTouchScroll } from './touch-axis-intent'
+import { claimPressEnd, createAxisGate, holdTouchScroll } from './touch-axis-intent'
 
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for
@@ -36,8 +35,8 @@ type TouchAxisActions = {
 	onMove: (point: AxisPoint) => void
 	/**
 	 * A press that acts ends with no release: Escape, a `pointercancel`, the
-	 * loss of the capture, a context menu, a surface that turns disabled, or a
-	 * surface that leaves the page. The surface puts back the value of the
+	 * loss of the capture, the context menu of a mouse, a surface that turns
+	 * disabled, or a surface that leaves the page. The surface puts back the value of the
 	 * start, or keeps its last value. `onEnd` comes after it.
 	 */
 	onCancel?: () => void
@@ -49,10 +48,10 @@ type TouchAxisActions = {
 }
 
 /**
- * A press that runs: its gate, and its element and pointer, which a cancel with
- * no pointer event releases.
+ * A press that runs: its gate, its element and pointer, which a cancel with no
+ * pointer event releases, and whether a mouse makes it.
  */
-type Press = { gate: AxisGate; element: HTMLElement; pointerId: number }
+type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: boolean }
 
 /**
  * The press of a pointer on a track or a surface that drags: the one press
@@ -85,10 +84,11 @@ type Press = { gate: AxisGate; element: HTMLElement; pointerId: number }
  *
  * A press that acts ends with a release, or it is canceled
  * ({@link TouchAxisActions.onCancel}). While it acts, it claims Escape
- * ({@link claimEscape}), so an Escape press cancels the drag, and a dialog
- * around the surface stays open. A context menu, a `pointercancel`, the loss of
+ * ({@link claimPressEnd}), so an Escape press cancels the drag, and a dialog
+ * around the surface stays open. The context menu of a mouse, a `pointercancel`, the loss of
  * the capture of the surface, a surface that turns disabled, and a surface that
- * leaves the page also cancel it.
+ * leaves the page also cancel it. The context menu of a finger or a pen does
+ * not, because a long press sends one on Android.
  *
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
  * @param options.disabled - Whether a press does nothing. It cancels a press that runs.
@@ -230,18 +230,11 @@ export function useTouchAxis(
 
 		cursorHold.start()
 
-		const view = press.element.ownerDocument.defaultView ?? window
-
-		// A context menu can take the release, so it cancels the press.
-		view.addEventListener('contextmenu', cancel, true)
-
-		const releaseEscape = claimEscape({ view, onEscape: cancel })
-
-		releaseRef.current = () => {
-			view.removeEventListener('contextmenu', cancel, true)
-
-			releaseEscape()
-		}
+		releaseRef.current = claimPressEnd({
+			element: press.element,
+			mouse: press.mouse,
+			onEnd: cancel,
+		})
 
 		return true
 	}
@@ -261,7 +254,12 @@ export function useTouchAxis(
 			? createAxisGate(event, orientation)
 			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' }
 
-		pressRef.current = { gate, element: event.currentTarget, pointerId: event.pointerId }
+		pressRef.current = {
+			gate,
+			element: event.currentTarget,
+			pointerId: event.pointerId,
+			mouse: event.pointerType === 'mouse',
+		}
 
 		if (gate.read(gate.origin) === 'drag') start(gate.origin, 'press')
 	}

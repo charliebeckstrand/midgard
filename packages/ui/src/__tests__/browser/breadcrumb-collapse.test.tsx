@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { createRoot } from 'react-dom/client'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -8,7 +8,7 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from '../../components/breadcrumb'
-import { act, attach, frames, present } from '../helpers'
+import { act, attach, frames, present, unmountAtCleanup } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 const CRUMBS = ['Places', 'United States of America', 'Oregon', 'Portland']
@@ -136,11 +136,9 @@ describe('a collapsing breadcrumb (real browser)', () => {
 	it('gives way from the left as the row narrows, and comes back as it grows', () => {
 		const container = attach(document.createElement('div'))
 
-		const root = createRoot(container)
+		const root = unmountAtCleanup(createRoot(container))
 
 		act(() => root.render(trail(800)))
-
-		onTestFinished(() => act(() => root.unmount()))
 
 		const box = present(container.querySelector<HTMLElement>('[data-testid=box]'), 'box')
 
@@ -163,11 +161,9 @@ describe('a collapsing breadcrumb (real browser)', () => {
 	it('keeps the separator before each crumb on the line at each width', () => {
 		const container = attach(document.createElement('div'))
 
-		const root = createRoot(container)
+		const root = unmountAtCleanup(createRoot(container))
 
 		act(() => root.render(trail(800)))
-
-		onTestFinished(() => act(() => root.unmount()))
 
 		const box = present(container.querySelector<HTMLElement>('[data-testid=box]'), 'box')
 
@@ -292,11 +288,9 @@ describe('a collapsing breadcrumb (real browser)', () => {
 	it('draws the focus ring of a crumb that gave way on the mark', async () => {
 		const container = attach(document.createElement('div'))
 
-		const root = createRoot(container)
+		const root = unmountAtCleanup(createRoot(container))
 
 		act(() => root.render(trail(360)))
-
-		onTestFinished(() => act(() => root.unmount()))
 
 		const link = present(
 			container.querySelector<HTMLElement>('a[href="/United States of America"]'),
