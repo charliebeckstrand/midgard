@@ -114,6 +114,22 @@ describe('chart entry window', () => {
 		expect(entries(generation, 'scale')).toEqual([])
 	})
 
+	it('enters through Motion in a browser with no @starting-style', ({ onTestFinished }) => {
+		const rule = Object.getOwnPropertyDescriptor(window, 'CSSStartingStyleRule')
+
+		Reflect.deleteProperty(window, 'CSSStartingStyleRule')
+
+		onTestFinished(() => {
+			if (rule) Object.defineProperty(window, 'CSSStartingStyleRule', rule)
+		})
+
+		const { container } = renderUI(BARS)
+
+		expect(marks(container)).not.toHaveAttribute('data-entry')
+
+		expect(entries(marks(container), 'scale')).toEqual([])
+	})
+
 	it('rests the bars of a chart that the server painted', async () => {
 		const { container } = hydrateServerRender(BARS)
 

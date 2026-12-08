@@ -41,8 +41,9 @@ export type ChartGenerationProps = {
  * the value labels that annotate them.
  *
  * The first generation holds the entry window of the content
- * ({@link useChartEntryWindow}). In a chart that the client mounts, its marks
- * enter through CSS. In a chart that the server painted, they rest. The
+ * ({@link useChartEntryWindow}). A mark that reads the entry
+ * ({@link ChartMarkEntryContext}) enters through CSS in a chart that the client
+ * mounts, and rests in a chart that the server painted. The
  * reveal plays when the content first mounts. Later geometry changes animate
  * in place on stable keys and never replay it: that is the resize path. A
  * genuine data change replays it out-then-in. The group is a `m.g` (or a

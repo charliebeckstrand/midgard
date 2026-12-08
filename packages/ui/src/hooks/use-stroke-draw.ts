@@ -31,8 +31,8 @@ export type StrokeDraw = {
  * animation, and the tween in flight runs on. The jump stops that tween.
  *
  * @param still - Whether to mount the stroke whole. It is `true` when the
- * reader asks for reduced motion, or when the render is on the server or is
- * the hydration render.
+ * reader asks for reduced motion, when the render is on the server or is the
+ * hydration render, or when a CSS entry draws the stroke in place of Motion.
  * @returns The motion values for the `style` of the path.
  * @internal
  */

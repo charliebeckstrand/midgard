@@ -78,6 +78,9 @@ function running(group: Element): boolean {
  * window closes. The marks then carry no CSS transition, so Motion alone moves
  * them on a later change.
  *
+ * A browser with no `@starting-style`, which the supported floor allows,
+ * opens no window, so Motion enters the marks.
+ *
  * A server mark is in the page before its stylesheet, so a `@starting-style`
  * does not apply to it. A window that the server markup opened would still
  * enter the marks that hydration mounts, so a group in a chart that the server
@@ -96,7 +99,12 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 	const [state, setState] = useState<WindowState>(() => {
 		if (!opens) return 'done'
 
-		return enters ? 'open' : 'rest'
+		if (!enters) return 'rest'
+
+		// A browser with no `@starting-style` runs no CSS entry, so Motion enters
+		// the marks. The client alone mounts such a group, so the hydration does
+		// not read it.
+		return 'CSSStartingStyleRule' in window ? 'open' : 'done'
 	})
 
 	const reducedMotion = usePrefersReducedMotionReader()
