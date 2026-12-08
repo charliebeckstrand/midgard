@@ -8,8 +8,9 @@ import { whenLanded } from '../utilities/transition-landed'
 /**
  * The CSS properties that the entry of a mark moves. Each entry class of the
  * marks of a chart, a sparkline, or a map moves only these properties, and the
- * window closes when no transition of them runs. `chart-entry.test.ts` and
- * `map-entry.test.ts` hold the list equal to the classes.
+ * window closes when no transition of them runs. `chart-entry.test.ts` holds
+ * the list equal to the chart classes, and `map-entry.test.ts` holds each
+ * property of the map classes in the list.
  *
  * @internal
  */
