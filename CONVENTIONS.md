@@ -2,6 +2,7 @@
 
 > Toolchain defaults: [Turborepo](https://turborepo.dev/docs), [Next.js](https://nextjs.org/docs/app), [Biome](https://biomejs.dev), [TypeScript](https://www.typescriptlang.org/tsconfig), [Vitest](https://vitest.dev).
 
+Each clause is a guideline: the rule in a few sentences.
 A rule that a gate holds keeps a short statement and the name of the gate.
 The reasons, the exemptions, and the reach of the scan stay in the header of the gate, and its failure message gives the fix.
 
