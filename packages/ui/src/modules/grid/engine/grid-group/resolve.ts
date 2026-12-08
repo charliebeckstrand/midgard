@@ -349,7 +349,7 @@ export function detailPanelId(idScope: string, rowKey: string | number): string 
  * Resolves the column-group band row for the rendered columns. It returns the
  * {@link GridGroupHeader} spans, from the visible column ids and their pin
  * sides, and whether any band actually spans columns. `collapsedHidden` is the
- * column slice's set of the ids that collapsed groups hide. Kept out of
+ * column view's set of the ids that collapsed groups hide. Kept out of
  * {@link GridData} so its branch doesn't weigh on the component's complexity.
  *
  * @internal

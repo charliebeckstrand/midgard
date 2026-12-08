@@ -769,7 +769,7 @@ describe('Grid', () => {
 	describe('reorder', () => {
 		// The dnd-kit drag lifecycle is a third-party async seam (testing rule
 		// 10.3); these assert the rendered handle affordances, while the splice
-		// that a committed drag produces is covered in use-grid-columns.
+		// that a committed drag produces is covered in use-grid-column-view.
 
 		it('renders a reorder handle on every data column when reorder is set', () => {
 			renderUI(<Grid columns={columns} rows={rows} getKey={getKey} reorder />)

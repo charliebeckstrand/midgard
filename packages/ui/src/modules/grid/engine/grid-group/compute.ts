@@ -157,6 +157,43 @@ export function settleGroupedReorder(
 }
 
 /**
+ * Writes a header drag into the column order, and under column groups into the
+ * groups too. The drag moves only the columns that show a handle. Each other
+ * id holds its slot, such as a selection, actions, pinned, locked, or hidden
+ * column, or a member that a collapsed group hides. Under groups,
+ * the drag goes into the groups first (see {@link settleGroupedReorder}), so
+ * the drop holds in the grouped order.
+ *
+ * @param order - The full grouped column order.
+ * @param groups - The current groups.
+ * @param reorderedIds - The dragged ids in their order after the drag.
+ * @param isOrderable - Marks a manager-controlled column (see {@link groupedColumnOrder}).
+ * @returns The next order, and the next groups (the same array when no group changes).
+ * @internal
+ */
+export function settleColumnReorder(
+	order: (string | number)[],
+	groups: GridColumnGroup[],
+	reorderedIds: (string | number)[],
+	isOrderable: (id: string | number) => boolean,
+): { groups: GridColumnGroup[]; order: (string | number)[] } {
+	const slots = new Set(reorderedIds)
+
+	if (groups.length === 0) {
+		return { groups, order: applyColumnReorder(order, reorderedIds, (id) => slots.has(id)) }
+	}
+
+	const prev = order.filter((id) => slots.has(id))
+
+	const settled = settleGroupedReorder(order, groups, prev, reorderedIds)
+
+	return {
+		groups: settled.groups,
+		order: groupedColumnOrder(settled.order, settled.groups, isOrderable),
+	}
+}
+
+/**
  * Column ids a collapsed group hides from the column layout: every member that shows
  * but the first, which stays as the band's visible anchor and expand
  * affordance. A member that the reader hid, or that is pinned away from the

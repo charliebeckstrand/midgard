@@ -123,17 +123,13 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManagerConfig,
 		estimateSize,
 		overscan,
-		pinnedColumns,
-		pinColumn,
-		pinningState,
 		rowGrouping,
 		groupingMode,
 		detail,
 		gated,
 		infiniteScroll,
 		group,
-		columnState,
-		handleHiddenChange,
+		columnView,
 	} = useGridDataColumns<T>({
 		columns,
 		rowCount: rows.length,
@@ -190,15 +186,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 
 	const { groupingActive, manualGroupingActive } = groupingMode
 
-	const {
-		columnOrder,
-		setColumnOrder,
-		hiddenColumns,
-		columnVisibility,
-		reorderColumns,
-		managerItems,
-	} = columnState
-
 	// The inputs of phase 2, the keyboard cursor and its editing layer. The
 	// cursor reads the index state that the view phase resolves, through these
 	// refs.
@@ -227,7 +214,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		range: range !== false,
 		rangeFigures,
 		editable: gated.editable,
-		columns: pinnedColumns,
+		columns: columnView.pinnedColumns,
 		onRowActivate: activation.onRowActivate,
 		onCellActivate: activation.onCellActivate,
 		onActiveCellChange,
@@ -254,15 +241,12 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManagerConfig,
 		estimateSize,
 		overscan,
-		pinColumn,
-		pinningState,
 		groupingMode,
 		detail,
 		gated,
 		infiniteScroll,
 		group,
-		columnState,
-		handleHiddenChange,
+		columnView,
 		rowHeight,
 		tableElementRef,
 		grouping,
@@ -275,12 +259,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		groupRenderHeader,
 		groupingActive,
 		manualGroupingActive,
-		columnOrder,
-		setColumnOrder,
-		hiddenColumns,
-		columnVisibility,
-		reorderColumns,
-		managerItems,
 		indexRefs,
 		activation,
 		cursorInput,

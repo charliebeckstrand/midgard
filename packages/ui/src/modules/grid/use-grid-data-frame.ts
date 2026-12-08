@@ -150,7 +150,7 @@ export function useGridDataFrame<T>({
 	resize: GridColumnResize | null
 	/** The column groups, for the band row. */
 	group: GridGroupResult
-	/** The ids that collapsed groups hide, from the column slice; each band counts its own. */
+	/** The ids that collapsed groups hide, from the column view; each band counts its own. */
 	collapsedHidden: ReadonlySet<string | number>
 	pinning: GridColumnPinning | null
 	/** The full filtered row set that the grand total sums. */
