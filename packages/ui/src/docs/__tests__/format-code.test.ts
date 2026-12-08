@@ -39,6 +39,14 @@ describe('formatCode', () => {
 		expect(formatCode("{ label: 'a, b: {c}' }")).toBe("{\n  label: 'a, b: {c}',\n}")
 	})
 
+	// A value such as `constructor` is a key of each object by inheritance, and
+	// not an open bracket.
+	it('formats a value that has the name of an inherited key', () => {
+		expect(formatCode('{ a: constructor, b: [toString] }')).toBe(
+			'{\n  a: constructor,\n  b: [toString],\n}',
+		)
+	})
+
 	it('keeps code that is not one object or one array as it is', () => {
 		expect(formatCode("'md'")).toBe("'md'")
 

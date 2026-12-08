@@ -16,7 +16,12 @@ export type LayoutBars = {
 	measure: () => void
 }
 
-/** The height from the top of the scroller that a bar covers, or 0 when it does not stick. */
+/**
+ * The height from the top of the scroller that a bar covers, or 0 when it does
+ * not stick. The bottom margin of the bar counts. A bar can paint no fill in its
+ * margin, so that an outset focus ring below the bar shows there. An element
+ * that stops under the bar then has its ring in the margin too.
+ */
 function measureCover(bar: HTMLElement): number {
 	const style = getComputedStyle(bar)
 
@@ -24,7 +29,9 @@ function measureCover(bar: HTMLElement): number {
 
 	const top = Number.parseFloat(style.top)
 
-	return Number.isNaN(top) ? 0 : top + bar.getBoundingClientRect().height
+	if (Number.isNaN(top)) return 0
+
+	return top + bar.getBoundingClientRect().height + Number.parseFloat(style.marginBottom)
 }
 
 function createBars(): LayoutBars {

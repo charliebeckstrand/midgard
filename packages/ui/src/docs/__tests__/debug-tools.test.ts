@@ -1,8 +1,9 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { registerLayer } from '../../utilities/layer-stack.ts'
 import { describeTarget, readCaller, watchCalls } from '../debug/calls.ts'
 import { keepDebug, readDebugFlag } from '../debug/debug.ts'
 import { forgetEntryPosition } from '../debug/tools.ts'
-import { formatViewport } from '../debug/viewport.ts'
+import { formatViewport, watchViewport } from '../debug/viewport.ts'
 
 describe('readCaller', () => {
 	it('drops the frame of the patch from a V8 stack and from a WebKit stack', () => {
@@ -55,7 +56,7 @@ describe('keepDebug', () => {
 })
 
 describe('watchCalls', () => {
-	it('writes each focus and scroll call with its target and its caller, then calls the method', () => {
+	it('writes each call that scrolls or moves the focus with its target and its caller, then calls the method', () => {
 		const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
 
 		const button = document.body.appendChild(document.createElement('button'))
@@ -75,6 +76,10 @@ describe('watchCalls', () => {
 		expect(line).toMatch(/^\[calls\] focus button "Save" from /)
 
 		expect(line).toContain('debug-tools.test.ts')
+
+		button.blur()
+
+		expect(debug.mock.calls.at(-1)?.[0]).toMatch(/^\[calls\] blur button "Save" from /)
 	})
 
 	it('puts the methods back when it stops', () => {
@@ -122,6 +127,35 @@ describe('formatViewport', () => {
 				safe: { top: 47, bottom: 34 },
 			}),
 		).toBe('window 664 visual 664+0 svh 664 dvh 745 lvh 745 safe 47/34')
+	})
+})
+
+describe('watchViewport', () => {
+	it('writes one reading when an overlay opens, and one when the last open overlay closes', () => {
+		const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
+
+		onTestFinished(watchViewport())
+
+		const causes = () =>
+			debug.mock.calls
+				.map(([line]) => /^\[viewport\] (overlay \w+)/.exec(String(line))?.[1])
+				.filter(Boolean)
+
+		const closeOuter = registerLayer({ node: () => null })
+
+		const closeInner = registerLayer({ node: () => null })
+
+		onTestFinished(closeOuter)
+
+		onTestFinished(closeInner)
+
+		closeInner()
+
+		expect(causes()).toEqual(['overlay opens', 'overlay opens'])
+
+		closeOuter()
+
+		expect(causes()).toEqual(['overlay opens', 'overlay opens', 'overlay closes'])
 	})
 })
 
