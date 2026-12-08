@@ -7,7 +7,7 @@ import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { renderUI, stubMatchMedia } from '../helpers'
+import { getSlot, renderUI, stubMatchMedia } from '../helpers'
 
 /**
  * A reduced-motion reader gets the line, scatter, pie and sparkline marks at
@@ -76,18 +76,22 @@ describe('animated line marks under reduced motion', () => {
 		expect(drawn.get('chart-line')?.at(-1)).toBe(1)
 	})
 
-	it('keeps the reveal for a reader who does not ask for reduced motion', () => {
+	// The CSS of the entry window enters the first marks, so Motion holds them at
+	// rest. `browser/motion/chart-entry.test.tsx` proves the entry.
+	it('leaves the first reveal to CSS for a reader who does not ask for reduced motion', () => {
 		initials.clear()
 
 		drawn.clear()
 
 		stubMatchMedia(() => false)
 
-		renderUI(chart())
+		const { container } = renderUI(chart())
 
-		expect(initials.get('chart-point')?.at(-1)).toEqual({ r: 0, opacity: 0 })
+		expect(initials.get('chart-point')?.at(-1)).toBe(false)
 
-		expect(drawn.get('chart-line')?.at(-1)).toBe(0)
+		expect(drawn.get('chart-line')?.at(-1)).toBe(1)
+
+		expect(getSlot(container, 'chart-marks')).toHaveAttribute('data-entry')
 	})
 })
 
