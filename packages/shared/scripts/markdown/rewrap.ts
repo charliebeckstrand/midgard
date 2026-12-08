@@ -327,7 +327,7 @@ function markdownUnder(dir: string): string[] {
 
 /**
  * The Markdown files that the repository keeps: the root documents, the
- * workflows, the Markdown of `.claude`, the agent files, the apps, and the
+ * workflows, the agent files, the rules, the skills, the apps, and the
  * packages. Each path is relative to the root of the repository, with `/`
  * separators.
  */
@@ -337,9 +337,6 @@ export function markdownFiles(root: string = ROOT): string[] {
 			.filter((name) => name.endsWith('.md'))
 			.map((name) => join(root, name)),
 		...markdownUnder(join(root, '.github')),
-		...readdirSync(join(root, '.claude'))
-			.filter((name) => name.endsWith('.md'))
-			.map((name) => join(root, '.claude', name)),
 		...['agents', 'rules', 'skills'].flatMap((dir) => markdownUnder(join(root, '.claude', dir))),
 		...markdownUnder(join(root, 'apps')),
 		...markdownUnder(join(root, 'packages')),
