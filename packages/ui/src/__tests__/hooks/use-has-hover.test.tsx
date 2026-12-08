@@ -13,8 +13,8 @@ function Probe({ seen }: { seen: boolean[] }) {
 }
 
 describe('useHasHover', () => {
-	it('returns true when matchMedia reports hover capability', () => {
-		stubMatchMedia((query) => query === '(hover: hover)')
+	it('returns true when no media query matches', () => {
+		stubMatchMedia(() => false)
 
 		const { result } = renderHook(() => useHasHover())
 
