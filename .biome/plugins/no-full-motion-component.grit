@@ -11,9 +11,6 @@ language js
 // its 164 elements in the bundle, because the bundler keeps the whole namespace
 // object. The module of the library lists only the tags that it renders.
 //
-// `Reorder` uses the full component internally. It stays allowed, and its
-// callers render it inside a `LazyMotion` that is not strict.
-//
 // Reach is the `includes` beside this plugin in `biome.json`: the `ui` source,
 // minus tests and benchmarks, which mock motion, and minus the module of the
 // `m` elements.

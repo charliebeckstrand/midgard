@@ -377,7 +377,7 @@ export function List<T>({
 					enabled={moving}
 					onReorder={onReorderIds}
 					name={name}
-					onDragStart={dropLift}
+					onStart={dropLift}
 				>
 					{rows}
 				</dnd.Group>

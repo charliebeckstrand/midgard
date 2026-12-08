@@ -150,8 +150,8 @@ export const horizontalRtlSortingStrategy: SortingStrategy = (args) => {
 /**
  * Single-list reorder hook backed by @dnd-kit. Owns the drag lifecycle and
  * commits reorders via `arrayMove`, leaving rendering of `<DndContext>` and
- * `<SortableContext>` to the caller. It builds on {@link useSortableContext}
- * with the keyboard sensor of dnd-kit. It announces each drag step by the
+ * `<SortableContext>` to the caller. It builds on {@link useSortableContext},
+ * and arms the keyboard sensor of dnd-kit only for `keyboard: 'sensor'`. It announces each drag step by the
  * item's name and position, in the language of the reader (see
  * {@link sortableAnnouncements}).
  *

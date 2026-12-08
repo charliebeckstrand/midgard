@@ -65,11 +65,10 @@ export type ListItemContextValue = {
 	/** Ref for the `<li>` element. */
 	setNodeRef: (node: HTMLElement | null) => void
 	/**
-	 * The pointer drag of a row in a reorderable list, after the dnd-kit parts
-	 * arrive. The handle starts the drag with the press. Absent until then, and in
-	 * a read-only list.
+	 * Starts the pointer drag of a row in a reorderable list, with the press of
+	 * its handle. Absent until the dnd-kit parts arrive, and in a read-only list.
 	 */
-	reorder?: { start: (event: PointerEvent) => void }
+	startDrag?: (event: PointerEvent) => void
 	/** Whether this item is currently being dragged. */
 	dragging: boolean
 	/** The id of the hidden reorder instructions that each row names. */

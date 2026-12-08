@@ -4,11 +4,11 @@ import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
 import type { ListDndParts } from './list-dnd'
 
-/** The dnd-kit parts, which load in a chunk of their own. */
+/** The parts of the pointer drag, which load in a chunk of their own. */
 const dndParts = createLazyModule(() => import('./list-dnd').then((module) => module.ListDnd))
 
 /**
- * Loads the module of the dnd-kit parts one time. Each later call gets the same
+ * Loads the module of the parts of the pointer drag one time. Each later call gets the same
  * promise. If the load fails, the next call tries again.
  *
  * @internal

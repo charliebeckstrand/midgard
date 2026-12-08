@@ -35,6 +35,12 @@ const holdInRow: Modifier = ({ transform, draggingNodeRect: row, containerNodeRe
 	x: row && box ? hold(transform.x, row.left, row.right, box.left, box.right) : transform.x,
 })
 
+/** The modifiers of a vertical list. */
+const COLUMN_MODIFIERS = [holdInColumn]
+
+/** The modifiers of a horizontal list. */
+const ROW_MODIFIERS = [holdInRow]
+
 type ListDndGroupProps = ComponentProps<'ul'> & {
 	/** The keys of the rows, in their order. */
 	ids: string[]
@@ -46,7 +52,7 @@ type ListDndGroupProps = ComponentProps<'ul'> & {
 	/** The name of the row with a key, for the announcements. */
 	name: (id: string) => string
 	/** Called when a pointer drag starts, so a keyboard lift can drop. */
-	onDragStart: () => void
+	onStart: () => void
 }
 
 /** The keys are the items of the sortable list. */
@@ -62,7 +68,7 @@ function ListDndGroup({
 	enabled,
 	onReorder,
 	name,
-	onDragStart,
+	onStart,
 	...ul
 }: ListDndGroupProps) {
 	const { itemIds, strategy, dndContextProps } = useSortableList({
@@ -71,7 +77,7 @@ function ListDndGroup({
 		onReorder,
 		orientation,
 		disabled: !enabled,
-		onDragStart,
+		onDragStart: onStart,
 		describe: name,
 		keyboard: 'lift',
 	})
@@ -79,7 +85,7 @@ function ListDndGroup({
 	return (
 		<DndContext
 			{...dndContextProps}
-			modifiers={orientation === 'vertical' ? [holdInColumn] : [holdInRow]}
+			modifiers={orientation === 'vertical' ? COLUMN_MODIFIERS : ROW_MODIFIERS}
 		>
 			<SortableContext items={itemIds} strategy={strategy}>
 				<ul {...ul} />
@@ -121,7 +127,7 @@ function ListDndRow({ id, ref, style, ...row }: ListDndRowProps) {
 		() => ({
 			...item,
 			dragging,
-			reorder: { start: (event: PointerEvent) => listeners?.onPointerDown?.(event) },
+			startDrag: (event: PointerEvent) => listeners?.onPointerDown?.(event),
 		}),
 		[item, dragging, listeners],
 	)
