@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useCallback, useId, useMemo, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
 import type { ContentHeightHost } from '../../primitives/content/context'
@@ -11,13 +12,8 @@ import { hasContent } from '../../utilities/children'
 import { useDashboardActions, useDashboardStoreContext } from './context'
 import { DashboardTileCard } from './dashboard-tile-card'
 import { DashboardTileEdges } from './dashboard-tile-edges'
-import {
-	type DashboardTileSize,
-	gridArea,
-	ROW_SUBDIVISION,
-	shelfPaint,
-	usableRatio,
-} from './engine/dashboard-layout'
+import type { DashboardTileSize } from './engine/dashboard-layout'
+import { ROW_SUBDIVISION, gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import { useDashboardFlip } from './use-dashboard-flip'
 import { useDashboardStore } from './use-dashboard-store'

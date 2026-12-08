@@ -2,7 +2,8 @@ import { k } from '../../recipes/kata/mark'
 import { lastKeyTarget } from '../../utilities/last-input'
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { alignHue } from '../focus/focus-hue'
-import { type Box, type MarkCorners, measureCorners, type TravelFrame } from './mark-springs'
+import type { Box, MarkCorners, TravelFrame } from './mark-springs'
+import { measureCorners } from './mark-springs'
 
 /**
  * The focus ring that one travel carries. The travel gives each frame to

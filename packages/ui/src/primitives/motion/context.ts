@@ -3,7 +3,8 @@
 import { use, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
-import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
+import type { ReadableStore } from '../../utilities/emitter'
+import { createFixedStore } from '../../utilities/emitter'
 import type { MotionFeatureSet } from './motion-features'
 
 /**

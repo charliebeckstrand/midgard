@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart'
+import type { HeatmapChartSeries } from '../../modules/chart'
+import { HeatmapChart } from '../../modules/chart'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 

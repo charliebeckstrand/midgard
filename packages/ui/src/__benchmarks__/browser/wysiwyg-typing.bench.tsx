@@ -17,12 +17,14 @@
 
 import './render-count'
 import { EditorView } from 'prosemirror-view'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ChatPrompt, type ChatPromptSource } from '../../modules/chat'
+import type { ChatPromptSource } from '../../modules/chat'
+import { ChatPrompt } from '../../modules/chat'
 import { Wysiwyg, WysiwygToolbar } from '../../modules/wysiwyg'
 import { compareBenches } from '../compare'
-import { reactHost, settle, WINDOW } from './harness'
+import { WINDOW, reactHost, settle } from './harness'
 import { readRenders, resetRenders } from './render-count'
 
 /** The view of each editable element, which the editor does not give out. */

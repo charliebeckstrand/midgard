@@ -3,7 +3,8 @@ import { StackedLayout } from 'ui/layouts'
 import { Container } from 'ui/structure/container'
 import { Stack } from 'ui/structure/stack'
 import type { Crumb } from '../../utilities/trail'
-import { ElectionsFooter, type ElectionsFooterProps } from '../elections-footer'
+import type { ElectionsFooterProps } from '../elections-footer'
+import { ElectionsFooter } from '../elections-footer'
 import { ElectionsHeader } from '../elections-header'
 
 /** Props for {@link PageBody}. */

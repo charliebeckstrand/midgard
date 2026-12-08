@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridColumnGroup } from 'ui/modules/grid'
+import type { GridColumnGroup } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { columns, people } from '../data.tsx'
 import { columnGroups } from './data.tsx'
 

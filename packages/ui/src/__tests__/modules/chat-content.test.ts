@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
-	isEmptyContent,
 	TEXT_PART_ID,
+	isEmptyContent,
 	toChatParts,
 } from '../../modules/chat/engine/chat-content/normalize'
 import { chatContentText, chatPartsText } from '../../modules/chat/engine/chat-content/text'

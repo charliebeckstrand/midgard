@@ -2,14 +2,14 @@ import '../setup/grid-modules'
 import { Activity, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridCellChange,
-	type GridCellRef,
-	type GridCellRefusal,
-	type GridColumn,
-	type GridEditableConfig,
+import type {
+	GridCellChange,
+	GridCellRef,
+	GridCellRefusal,
+	GridColumn,
+	GridEditableConfig,
 } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
 	act,
 	applyChanges,
@@ -26,13 +26,8 @@ import {
 	setupUser,
 	waitFor,
 } from '../helpers'
-import {
-	editorsIn,
-	renderSessionGrid,
-	type SessionRow,
-	sessionColumns,
-	sessionRows,
-} from '../helpers/grid-session'
+import type { SessionRow } from '../helpers/grid-session'
+import { editorsIn, renderSessionGrid, sessionColumns, sessionRows } from '../helpers/grid-session'
 
 /**
  * The commit policy of a grid-owned session (`editable.commitOn`). The default

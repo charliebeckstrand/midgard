@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { type DensityStep, readRootDensity } from '../../core/density/steps'
+import type { DensityStep } from '../../core/density/steps'
+import { readRootDensity } from '../../core/density/steps'
 import { createListenerRegistry } from '../../utilities/listener-registry'
 
 /**

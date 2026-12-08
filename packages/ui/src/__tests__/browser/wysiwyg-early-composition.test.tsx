@@ -3,10 +3,10 @@ import { cdp, userEvent } from 'vitest/browser'
 import { renderUI, screen, waitFor } from '../helpers'
 import { pause } from './helpers/wall-clock'
 import {
+	Notes,
 	focusAtEnd,
 	holdEditorLoad,
 	load,
-	Notes,
 	release,
 	value,
 } from './helpers/wysiwyg-early-input'

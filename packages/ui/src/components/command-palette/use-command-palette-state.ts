@@ -1,23 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type KeyboardEvent,
-	type RefCallback,
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from 'react'
+import type { KeyboardEvent, RefCallback } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { HighlightOrigin, VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import {
 	clearVirtualActiveIndexed,
 	followVirtualHighlight,
-	type HighlightOrigin,
 	runRovingKey,
 	seedVirtualTopMatch,
 	useA11yRoving,
-	type VirtualItemSource,
 } from '../../hooks/a11y/use-a11y-roving'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useEmptyResults } from '../../hooks/use-empty-results'

@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { renderUI } from '../helpers'
 
 type Row = { id: number; name: string; role: string }

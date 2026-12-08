@@ -1,13 +1,6 @@
 import { useComposedRefs } from 'motion/react'
-import {
-	type FocusEvent,
-	Fragment,
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useLayoutEffect,
-	useState,
-} from 'react'
+import type { FocusEvent, PointerEvent, ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useState } from 'react'
 import { CodeBlock, primeCodeBlock } from 'ui/code'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { cn, createContext, dataAttr } from 'ui/core'
@@ -18,24 +11,29 @@ import { Stack } from 'ui/structure/stack'
 import { hasCodeBlockHighlight, warmCodeBlock } from '../../../components/code/code-block.tsx'
 import { ToastHost } from '../../../components/toast/toast-host.tsx'
 import { useIsRtl } from '../../../hooks/use-is-rtl.ts'
-import { type PanelResize, usePanelResize } from '../../../hooks/use-panel-resize.ts'
+import type { PanelResize } from '../../../hooks/use-panel-resize.ts'
+import { usePanelResize } from '../../../hooks/use-panel-resize.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame.tsx'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { Splitter } from '../../../primitives/splitter/splitter.tsx'
 import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
-import { type TouchTap, useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
+import type { TouchTap } from '../../../primitives/touch/use-touch-tap.ts'
+import { useTouchTap } from '../../../primitives/touch/use-touch-tap.ts'
 import { hannou, sen } from '../../../recipes/kiso/index.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
-import { createLazyModule, type LazyModule } from '../../../utilities/lazy-module.ts'
+import type { LazyModule } from '../../../utilities/lazy-module.ts'
+import { createLazyModule } from '../../../utilities/lazy-module.ts'
 import type { Size } from '../../../utilities/size.ts'
 import type { ExampleCode, ExampleMeta } from '../../plugin/examples.ts'
 import { HashAnchor } from '../hash-anchor.tsx'
 import { exampleTitle } from '../names.ts'
 import { useLoadThenOpen } from '../use-load-then-open.ts'
 import { ExampleActions } from './example-actions.tsx'
-import { type Remount, RemountButton } from './example-remount.tsx'
-import { type ControlledBy, useDemoControls } from './use-demo-controls.tsx'
+import type { Remount } from './example-remount.tsx'
+import { RemountButton } from './example-remount.tsx'
+import type { ControlledBy } from './use-demo-controls.tsx'
+import { useDemoControls } from './use-demo-controls.tsx'
 import { useRemount } from './use-remount.ts'
 
 const messages = defineMessages({

@@ -1,13 +1,7 @@
 import { Button } from 'ui/button'
 import { BarChart } from 'ui/modules/chart'
-import {
-	type ChatCitation,
-	ChatPrompt,
-	ChatTranscript,
-	type ChatTransport,
-	useChatDraft,
-	useChatSend,
-} from 'ui/modules/chat'
+import type { ChatCitation, ChatTransport } from 'ui/modules/chat'
+import { ChatPrompt, ChatTranscript, useChatDraft, useChatSend } from 'ui/modules/chat'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
 import { Stack } from 'ui/structure/stack'
 import { lateByDay } from '../late-stops.ts'

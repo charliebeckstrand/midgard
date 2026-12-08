@@ -1,10 +1,6 @@
 import { getIntlLanguage } from '../../primitives/intl/intl-language.ts'
-import {
-	parseChoice,
-	readChoice,
-	type StoredChoice,
-	subscribeChoices,
-} from '../../utilities/stored-choice.ts'
+import type { StoredChoice } from '../../utilities/stored-choice.ts'
+import { parseChoice, readChoice, subscribeChoices } from '../../utilities/stored-choice.ts'
 
 /**
  * The stored locale choice that follows the languages of the browser. A reader

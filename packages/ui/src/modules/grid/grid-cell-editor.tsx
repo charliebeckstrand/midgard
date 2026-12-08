@@ -3,9 +3,8 @@
 import { useInteractions } from '@floating-ui/react'
 import { Check, X } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
+import type { ReactNode, RefObject } from 'react'
 import {
-	type ReactNode,
-	type RefObject,
 	useCallback,
 	useEffect,
 	useEffectEvent,
@@ -30,13 +29,12 @@ import { k } from '../../recipes/kata/grid'
 import type { GridEditingSession, GridSettleControls as SettleControls } from './context'
 import { useGridCellEditing } from './context'
 import { columnLabel } from './engine/grid-column/label'
+import type { EditorKind, GridDraftKey } from './engine/grid-edit/utilities'
 import {
 	EDITOR_FOCUSABLE,
-	type EditorKind,
-	type GridDraftKey,
+	NEW_ROW_KEY,
 	inferEditorKind,
 	isBlankDraft,
-	NEW_ROW_KEY,
 } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import { spokenRowNumber } from './engine/grid-row/shell'
@@ -44,7 +42,8 @@ import { GridEditInputs } from './grid-edit-inputs'
 import type { GridColumn } from './types'
 import { useGridEditDraft } from './use-grid-edit-draft'
 import { useGridEditGrow } from './use-grid-edit-grow'
-import { type GridEditPickKeys, useGridEditPick } from './use-grid-edit-pick'
+import type { GridEditPickKeys } from './use-grid-edit-pick'
+import { useGridEditPick } from './use-grid-edit-pick'
 
 /**
  * Props for the mounted editor: the cell plus the session's staging and exit

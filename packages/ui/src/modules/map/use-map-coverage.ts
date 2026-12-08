@@ -8,12 +8,8 @@ import { cachedRegionIndex } from './engine/map-geometry/locate'
 import { defaultRegionGroup } from './engine/map-region/identity'
 import { defaultZipId, zipArea } from './engine/map-zip/dissolve'
 import { coverageGroups, groupFrame } from './engine/map-zip/frame'
-import {
-	type MapZipSelection,
-	parseZipSelection,
-	zipMatcher,
-	zipSelectionText,
-} from './engine/map-zip/selection'
+import type { MapZipSelection } from './engine/map-zip/selection'
+import { parseZipSelection, zipMatcher, zipSelectionText } from './engine/map-zip/selection'
 import type {
 	MapFeature,
 	MapFeatureCollection,

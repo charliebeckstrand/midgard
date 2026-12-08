@@ -1,12 +1,13 @@
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { act, fireEvent, renderHook, screen } from '@testing-library/react'
-import { createElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
 import { renderUI } from '../helpers'
 import { keyboardSensorAttached } from '../helpers/dnd-kit'
-import { lift, SortableHarness } from '../helpers/sortable-harness'
+import { SortableHarness, lift } from '../helpers/sortable-harness'
 
 function wrapper({ children }: { children: ReactNode }) {
 	return createElement(DndContext, null, createElement(SortableContext, { items: ['a'], children }))

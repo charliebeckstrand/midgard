@@ -36,16 +36,11 @@
 
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { LABEL_GAP, LABEL_ROOM, MARKER_REACH, TICK_CHAR_WIDTH } from '../chart-constants'
-import { type ChartOrientation, type PlotRect, type Vec, valueRule } from '../chart-orientation'
+import type { ChartOrientation, PlotRect, Vec } from '../chart-orientation'
+import { valueRule } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
-import {
-	EMPTY_PLOT,
-	findLines,
-	findOccupants,
-	LABEL_RULES,
-	type Occupant,
-	type PlotOccupancy,
-} from './occupancy'
+import type { Occupant, PlotOccupancy } from './occupancy'
+import { EMPTY_PLOT, LABEL_RULES, findLines, findOccupants } from './occupancy'
 
 /** The collision height of a label, which its flip tests. @internal */
 export const LABEL_HEIGHT = 13

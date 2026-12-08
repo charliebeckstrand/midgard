@@ -12,9 +12,11 @@
 
 import { MapPlat, MapPoints } from '../../modules/map'
 import { compareBenches } from '../compare'
-import { HEIGHT, reactSubject, type Subject, WIDTH } from './charts'
-import { benches, prepareSweep, SWEEP, WINDOW } from './harness'
-import { countiesAtlas, LATTICE_DOTS, makeZones, statesAtlas, type ZoneData } from './map-fixtures'
+import type { Subject } from './charts'
+import { HEIGHT, WIDTH, reactSubject } from './charts'
+import { SWEEP, WINDOW, benches, prepareSweep } from './harness'
+import type { ZoneData } from './map-fixtures'
+import { LATTICE_DOTS, countiesAtlas, makeZones, statesAtlas } from './map-fixtures'
 import { zoneMaps } from './maps'
 
 /** The SVG of the plot, which the map draws into and listens on. */

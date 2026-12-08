@@ -1,12 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type MouseEvent,
-	type ReactNode,
-	type RefObject,
-	useMemo,
-} from 'react'
+import type { ComponentProps, MouseEvent, ReactNode, RefObject } from 'react'
+import { useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/grid'

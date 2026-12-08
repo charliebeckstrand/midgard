@@ -1,14 +1,17 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useState } from 'react'
 import { cn } from '../../core/cn'
 import { createValueStore } from '../../utilities/emitter'
 import { matchesMediaQuery } from '../../utilities/media-query'
 import { noop } from '../../utilities/noop'
-import { BREAKPOINT_WIDTHS, type MinBreakpoint } from '../../utilities/responsive'
+import type { MinBreakpoint } from '../../utilities/responsive'
+import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import { PortalContext } from '../portal/context'
-import { BreakpointFrameContext, type BreakpointFrameContextValue } from './context'
+import type { BreakpointFrameContextValue } from './context'
+import { BreakpointFrameContext } from './context'
 
 /** The width of `breakpoint` in pixels. A container query reads `rem` at the root font size. */
 function breakpointPixels(breakpoint: MinBreakpoint): number {

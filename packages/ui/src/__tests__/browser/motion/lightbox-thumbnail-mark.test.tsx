@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { getSlot, present, renderUI } from '../../helpers'
-import { fieldPhotos, Gallery, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
+import { Gallery, fieldPhotos, rowThumbnail, thumbnailRow } from '../helpers/lightbox'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 

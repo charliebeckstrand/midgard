@@ -1,6 +1,7 @@
 'use client'
 
-import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'

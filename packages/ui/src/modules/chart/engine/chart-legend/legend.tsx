@@ -1,17 +1,8 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import {
-	type ComponentProps,
-	type CSSProperties,
-	memo,
-	type ReactNode,
-	type RefObject,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, ComponentProps, ReactNode, RefObject } from 'react'
+import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../../../components/button'
 import { IconButton } from '../../../../components/icon-button'
 import { Popover, PopoverContent, PopoverTrigger } from '../../../../components/popover'
@@ -29,23 +20,25 @@ import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
-import { ChartSwatch, type ChartSwatchKey } from '../chart-pattern-defs'
-import { type ChartTextStyle, tableTextAdvance } from '../chart-text-width'
+import type { ChartSwatchKey } from '../chart-pattern-defs'
+import { ChartSwatch } from '../chart-pattern-defs'
+import type { ChartTextStyle } from '../chart-text-width'
+import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
 import { useChartActions, useChartLegendWidth } from '../context'
+import type { LegendColumns, LegendRange } from './fit'
 import {
 	LEGEND_MAX_COLUMNS,
-	type LegendColumns,
-	type LegendRange,
+	OVERFLOW_CHIP_RESERVE,
 	legendColumns,
 	legendRanges,
-	OVERFLOW_CHIP_RESERVE,
 	packLegendRow,
 	visibleLegendCount,
 } from './fit'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
 import type { ChartLegendPlacement } from './schema'
-import { type LegendEmphasis, useLegendEmphasis } from './use-legend-emphasis'
+import type { LegendEmphasis } from './use-legend-emphasis'
+import { useLegendEmphasis } from './use-legend-emphasis'
 import { useLegendToolbar } from './use-legend-toolbar'
 
 /** Entries per page once a side panel's switches would clip vertically. @internal */

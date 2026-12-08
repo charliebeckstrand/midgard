@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Form } from '../../../modules/form'
-import { createGroup, createRule, QueryBuilder, type QueryField } from '../../../modules/query'
+import type { QueryField } from '../../../modules/query'
+import { QueryBuilder, createGroup, createRule } from '../../../modules/query'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { FieldProbe, getFieldProbe } from '../../helpers/field-probe'
 

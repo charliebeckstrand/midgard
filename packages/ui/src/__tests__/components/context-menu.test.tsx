@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	ContextMenu,
-	type ContextMenuEntry,
-	type ContextMenuItem,
-	ContextMenuList,
-	type ContextMenuProps,
+import type {
+	ContextMenuEntry,
+	ContextMenuItem,
+	ContextMenuProps,
 } from '../../components/context-menu'
+import { ContextMenu, ContextMenuList } from '../../components/context-menu'
 import {
 	mergeContextMenuItems,
 	resolveContextMenuEntries,

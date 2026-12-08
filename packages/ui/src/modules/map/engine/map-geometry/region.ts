@@ -11,7 +11,8 @@
  * `map-geometry-projected` asserts byte for byte.
  */
 
-import { type GeoProjection, geoCentroid, geoPath } from 'd3-geo'
+import type { GeoProjection } from 'd3-geo'
+import { geoCentroid, geoPath } from 'd3-geo'
 import { REGION_PATH_DIGITS } from '../map-constants'
 import type { LngLat, MapFeature, MapProjector } from '../types'
 import { finiteCentroid } from './mark'

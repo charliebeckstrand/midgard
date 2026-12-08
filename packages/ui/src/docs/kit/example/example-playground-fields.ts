@@ -1,4 +1,5 @@
-import { type DensityStep, isDensityStep } from '../../../core/density/steps.ts'
+import type { DensityStep } from '../../../core/density/steps.ts'
+import { isDensityStep } from '../../../core/density/steps.ts'
 import type { BarrelApi, DefaultValue, Literal, Media, PropApi } from '../../plugin/api.ts'
 
 // The fields of a playground, from the API data of its component and of its parts. The

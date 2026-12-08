@@ -1,6 +1,7 @@
 import { Profiler, useCallback, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { act, frames, getSlot, renderUI, waitFor, windowBody } from '../helpers'
 import { once } from './helpers/signals'

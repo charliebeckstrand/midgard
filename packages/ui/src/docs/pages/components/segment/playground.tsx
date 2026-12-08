@@ -1,4 +1,5 @@
-import { Segment, SegmentControl, SegmentItem, type SegmentProps } from 'ui/segment'
+import type { SegmentProps } from 'ui/segment'
+import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 
 export default function SegmentPlayground(props: SegmentProps) {
 	return (

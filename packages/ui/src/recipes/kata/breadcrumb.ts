@@ -1,4 +1,5 @@
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, hannou, iro, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { fg } = hannou

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { present, renderUI, screen, stubMatchMedia, waitFor, within } from '../../helpers'
 

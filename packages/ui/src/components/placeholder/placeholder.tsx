@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { k, type PlaceholderVariant } from '../../recipes/kata/placeholder'
+import type { PlaceholderVariant } from '../../recipes/kata/placeholder'
+import { k } from '../../recipes/kata/placeholder'
 
 /** Props for {@link Placeholder}: native `<div>` attributes, including `data-*` keys, plus the element to render. */
 export type PlaceholderProps = {

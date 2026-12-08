@@ -8,15 +8,10 @@
 
 import { MapPlat } from '../../modules/map'
 import type { MapCategory } from '../../modules/map/engine/types'
-import { HEIGHT, reactSubject, type Subject, WIDTH } from './charts'
-import {
-	type MapAtlas,
-	VALUE_MAX,
-	VALUE_RAMP,
-	type ValueData,
-	ZONES,
-	type ZoneData,
-} from './map-fixtures'
+import type { Subject } from './charts'
+import { HEIGHT, WIDTH, reactSubject } from './charts'
+import type { MapAtlas, ValueData, ZoneData } from './map-fixtures'
+import { VALUE_MAX, VALUE_RAMP, ZONES } from './map-fixtures'
 
 /**
  * The explicit category order. An update then recolors the regions, and does

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { type DividerVariants, k } from '../../recipes/kata/divider'
+import type { DividerVariants } from '../../recipes/kata/divider'
+import { k } from '../../recipes/kata/divider'
 
 /** Props for {@link Divider}: `orientation`/`soft` variants plus native `<hr>` attributes. */
 export type DividerProps = DividerVariants & ComponentProps<'hr'>

@@ -1,4 +1,5 @@
-import { createRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createRef } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { SidebarLayout } from '../../../layouts'

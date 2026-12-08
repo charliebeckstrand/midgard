@@ -1,12 +1,13 @@
 'use client'
 
-import { type ComponentProps, type MouseEvent, type ReactNode, useMemo } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/grid'
 import { useGridNavContext } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { HEADER_ROW_INDEX } from './engine/grid-cursor/position'
-import { focusGridOnPress, GridNavCell } from './grid-nav-cell'
+import { GridNavCell, focusGridOnPress } from './grid-nav-cell'
 
 /**
  * The cursor parts of one header cell: the `<th>` props, and the marker that

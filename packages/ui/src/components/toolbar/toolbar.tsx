@@ -2,31 +2,25 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type KeyboardEvent,
-	type MouseEvent,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, KeyboardEvent, MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
-import { k, type ToolbarVariants } from '../../recipes/kata/toolbar'
+import type { ToolbarVariants } from '../../recipes/kata/toolbar'
+import { k } from '../../recipes/kata/toolbar'
 import type { AccessibleName } from '../../types/accessible-name'
 import { noop } from '../../utilities/noop'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import { IconButton } from '../icon-button'
 import { TooltipGroup } from '../tooltip'
-import { ToolbarContext, type ToolbarContextValue } from './context'
+import type { ToolbarContextValue } from './context'
+import { ToolbarContext } from './context'
 import { TOOLBAR_ITEM_SELECTOR } from './toolbar-constants'
 import { toolbarMessages } from './toolbar-messages'
-import { markOverflow, markPaged, nextPage, PAGED_ATTRIBUTE } from './toolbar-overflow'
+import { PAGED_ATTRIBUTE, markOverflow, markPaged, nextPage } from './toolbar-overflow'
 import { markRowEdges } from './toolbar-row-edges'
 
 /**

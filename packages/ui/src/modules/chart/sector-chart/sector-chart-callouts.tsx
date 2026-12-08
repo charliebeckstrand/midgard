@@ -7,6 +7,7 @@ import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import { sameElements } from '../../../utilities/same-elements'
 import { MARK_GAP } from '../engine/chart-constants'
+import type { PieCallout, PieCalloutFit, PieSlice } from '../engine/chart-geometry/pie'
 import {
 	CALLOUT_COLUMN,
 	CALLOUT_LEADER,
@@ -14,9 +15,6 @@ import {
 	CALLOUT_MIN_WIDTH,
 	CALLOUT_NUB,
 	CALLOUT_TEXT_GAP,
-	type PieCallout,
-	type PieCalloutFit,
-	type PieSlice,
 	pieCalloutFit,
 	pieCallouts,
 } from '../engine/chart-geometry/pie'

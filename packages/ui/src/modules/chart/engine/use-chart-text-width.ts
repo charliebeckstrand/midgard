@@ -1,17 +1,11 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { textExtent } from '../../../utilities/text-extent'
-import {
-	type ChartTextMeasure,
-	type ChartTextStyle,
-	ELLIPSIS,
-	estimateTextFit,
-	graphemeEnds,
-	type TextFit,
-	tableTextFit,
-} from './chart-text-width'
+import type { ChartTextMeasure, ChartTextStyle, TextFit } from './chart-text-width'
+import { ELLIPSIS, estimateTextFit, graphemeEnds, tableTextFit } from './chart-text-width'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 

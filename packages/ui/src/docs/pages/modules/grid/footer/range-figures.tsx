@@ -1,7 +1,9 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { type Employee, employeeColumns, employees } from '../data.tsx'
+import type { Employee } from '../data.tsx'
+import { employeeColumns, employees } from '../data.tsx'
 
 const ids = new Set(['name', 'department', 'salary'])
 

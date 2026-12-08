@@ -1,5 +1,6 @@
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
-import { type Box, isEmpty, type MarkCorners, type TravelFrame } from './mark-springs'
+import type { Box, MarkCorners, TravelFrame } from './mark-springs'
+import { isEmpty } from './mark-springs'
 
 /** The slot of a copy of a label, so that a selector of the items of a host does not find it. */
 const COPY_SLOT = 'mark-ink'

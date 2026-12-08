@@ -11,12 +11,8 @@
  */
 
 import { moveItem } from '../../../utilities/move-item'
-import {
-	type KanbanBoard,
-	type KanbanColumnBase,
-	type KanbanPlace,
-	targetColumnIndex,
-} from './kanban-board'
+import type { KanbanBoard, KanbanColumnBase, KanbanPlace } from './kanban-board'
+import { targetColumnIndex } from './kanban-board'
 import type { KanbanSlot } from './kanban-slot'
 
 /** The result of a move: the next columns, and the slot that the card lands in. */

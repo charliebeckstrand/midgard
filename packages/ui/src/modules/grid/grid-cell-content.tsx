@@ -1,13 +1,14 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
 import { GridCellEditingContext, useGridResizing, useGridSettle } from './context'
-import type { CellTooltip } from './engine/grid-row/cell'
-import { cellContentAt, type GridIndexedColumn, resolveCellTooltip } from './engine/grid-row/cell'
+import type { CellTooltip, GridIndexedColumn } from './engine/grid-row/cell'
+import { cellContentAt, resolveCellTooltip } from './engine/grid-row/cell'
 import { searchedContent } from './grid-highlight-utilities'
 import { useGridTruncation } from './use-grid-truncation'
 

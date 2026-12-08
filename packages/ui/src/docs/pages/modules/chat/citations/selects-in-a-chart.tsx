@@ -1,12 +1,7 @@
 import { useCallback, useState } from 'react'
 import { BarChart } from 'ui/modules/chart'
-import {
-	type ChatCitation,
-	ChatCitationProvider,
-	type ChatMessageData,
-	ChatTranscript,
-	toCategorySelection,
-} from 'ui/modules/chat'
+import type { ChatCitation, ChatMessageData } from 'ui/modules/chat'
+import { ChatCitationProvider, ChatTranscript, toCategorySelection } from 'ui/modules/chat'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
 import { Stack } from 'ui/structure/stack'
 import { dayNames as day } from '../../../../data/calendar.ts'

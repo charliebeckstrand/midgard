@@ -18,7 +18,7 @@ import type { ReactNode } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/popover'
 import { compareBenches } from '../compare'
 import { comboboxOptions } from '../fixtures'
-import { reactHost, WINDOW } from './harness'
+import { WINDOW, reactHost } from './harness'
 
 /** Popovers on one page: a per-field help affordance's worth. */
 const FAN_OUT = 50

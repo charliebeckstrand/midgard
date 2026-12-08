@@ -1,7 +1,8 @@
 import type { Node } from 'prosemirror-model'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { schema } from '../wysiwyg-schema'
-import { inline, longestRun, type RangeMarks } from './inline'
+import type { RangeMarks } from './inline'
+import { inline, longestRun } from './inline'
 
 /**
  * The Markdown of each block without the edge marks of ranges, by its node. A

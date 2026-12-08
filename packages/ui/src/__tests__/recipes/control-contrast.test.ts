@@ -15,9 +15,9 @@ import { k as text } from '../../recipes/kata/text'
 import { kasane, sen } from '../../recipes/kiso'
 import { check } from '../../recipes/kumi/check'
 import { item } from '../../recipes/kumi/item'
-import { contrastRatio, WCAG_AA_TEXT, WCAG_NON_TEXT } from '../../utilities/contrast'
+import { WCAG_AA_TEXT, WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import { classNames } from '../helpers/class-stops'
-import { getContrast, SURFACE, tinted } from '../helpers/contrast'
+import { SURFACE, getContrast, tinted } from '../helpers/contrast'
 
 /**
  * Contrast guard for the marks that identify a control or carry a literal hue.

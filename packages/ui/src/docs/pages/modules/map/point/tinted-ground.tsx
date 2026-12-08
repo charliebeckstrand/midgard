@@ -1,4 +1,5 @@
-import { type LngLat, type MapCategory, MapPlat, MapPoint } from 'ui/modules/map'
+import type { LngLat, MapCategory } from 'ui/modules/map'
+import { MapPlat, MapPoint } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
 import { stateLabel } from '../../../../data/us-states.ts'
 import { stateName, states, timezones, zoneCategories } from '../data.ts'

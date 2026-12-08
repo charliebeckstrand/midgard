@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { RadioCard, RadioGroup, type RadioGroupProps } from '../../../components/radio'
+import type { RadioGroupProps } from '../../../components/radio'
+import { RadioCard, RadioGroup } from '../../../components/radio'
 import { renderUI } from '../../helpers'
 
 /**

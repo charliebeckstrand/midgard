@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useEffect, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useMemo } from 'react'
 import { writeRootDensity } from '../../core/density/steps'
 import { FOCUS_ROOT_CLASSES, focusRootClass } from '../../core/focus/root'
 import { ROOT_REDUCED_MOTION_CLASS } from '../../core/motion/root'
@@ -25,14 +26,10 @@ import {
 	THEME,
 } from './appearance-storage'
 import { AppearanceContext } from './context'
-import {
-	type AppearanceFocusColor,
-	type AppearanceFocusOptions,
-	type FocusLook,
-	resolveFocus,
-	resolveFocusLook,
-} from './focus-look'
-import { holdMarkMotion, type MarkMotionMode } from './modes'
+import type { AppearanceFocusColor, AppearanceFocusOptions, FocusLook } from './focus-look'
+import { resolveFocus, resolveFocusLook } from './focus-look'
+import type { MarkMotionMode } from './modes'
+import { holdMarkMotion } from './modes'
 
 /**
  * The settings of the app for each `Mark`, the mark of the active item of a

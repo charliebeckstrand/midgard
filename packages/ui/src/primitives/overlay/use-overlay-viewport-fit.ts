@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect } from 'react'
 import { containsThroughPortals } from '../../utilities/floating-portal-registry'
 import { opensKeyboard } from '../focus/focus-keyboard'
 

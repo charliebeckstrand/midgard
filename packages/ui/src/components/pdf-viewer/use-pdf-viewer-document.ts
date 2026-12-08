@@ -6,16 +6,18 @@ import { preload } from 'react-dom'
 import { clamp } from '../../utilities/clamp'
 import { noop } from '../../utilities/noop'
 import { PdfBinaryData } from './pdf-viewer-binary-data'
+import type {
+	PdfDocumentSnapshot,
+	PdfLoadReport,
+	PdfPageRaster,
+	PdfRenderJob,
+} from './pdf-viewer-document-cache'
 import {
 	EMPTY_DOCUMENT_SNAPSHOT,
+	MAX_RASTER_PIXELS,
 	ensureDocumentLoad,
 	focusPage,
 	getDocumentSnapshot,
-	MAX_RASTER_PIXELS,
-	type PdfDocumentSnapshot,
-	type PdfLoadReport,
-	type PdfPageRaster,
-	type PdfRenderJob,
 	showThumbnails,
 	sizePage,
 	subscribeDocument,

@@ -21,15 +21,15 @@ export type {
 } from './focus-look'
 export {
 	type FocusMode,
-	focusModes,
 	type MarkMotionMode,
 	type MotionMode,
-	markMotionModes,
-	motionModes,
 	type SidebarMode,
 	type SurfaceMode,
+	type ThemeMode,
+	focusModes,
+	markMotionModes,
+	motionModes,
 	sidebarModes,
 	surfaceModes,
-	type ThemeMode,
 	themeModes,
 } from './modes'

@@ -13,7 +13,8 @@
 import type { ChartOrientation } from '../chart-orientation'
 import { COMPACT_WIDTH, isSparkBox } from '../chart-tier'
 import type { LegendBandBreakpoint } from './band'
-import { type ChartLegendPlacement, legendAside } from './schema'
+import type { ChartLegendPlacement } from './schema'
+import { legendAside } from './schema'
 
 /**
  * The container width in px, at the default root font size, of each legend

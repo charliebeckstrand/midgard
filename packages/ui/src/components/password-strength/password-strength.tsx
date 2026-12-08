@@ -1,7 +1,8 @@
 'use client'
 
 import { Check, Dot } from 'lucide-react'
-import { type ComponentProps, useEffect, useId } from 'react'
+import type { ComponentProps } from 'react'
+import { useEffect, useId } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yLiveRegion } from '../../hooks/a11y/use-a11y-live-region'
@@ -13,12 +14,8 @@ import type { MessageDescriptor } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/password-strength'
 import { useControl } from '../control/context'
 import { Icon } from '../icon'
-import {
-	type PasswordRule,
-	type PasswordStrengthChange,
-	type StrengthLevel,
-	usePasswordStrength,
-} from './use-password-strength'
+import type { PasswordRule, PasswordStrengthChange, StrengthLevel } from './use-password-strength'
+import { usePasswordStrength } from './use-password-strength'
 
 const messages = defineMessages({
 	ruleLength: {

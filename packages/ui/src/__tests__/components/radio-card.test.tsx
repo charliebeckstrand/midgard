@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Fieldset, Label } from '../../components/fieldset'
-import { RadioCard, RadioGroup, type RadioGroupProps } from '../../components/radio'
+import type { RadioGroupProps } from '../../components/radio'
+import { RadioCard, RadioGroup } from '../../components/radio'
 import { bySlot, renderUI, screen, setupUser } from '../helpers'
 
 function Plans({ onChange = () => {} }: { onChange?: (value: string) => void }) {

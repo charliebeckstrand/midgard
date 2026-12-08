@@ -1,4 +1,5 @@
-import { TimeAgo, type TimeAgoProps } from 'ui/time-ago'
+import type { TimeAgoProps } from 'ui/time-ago'
+import { TimeAgo } from 'ui/time-ago'
 import { SECOND, useNow } from './use-now.ts'
 
 export default function TimeAgoPlayground(props: TimeAgoProps) {

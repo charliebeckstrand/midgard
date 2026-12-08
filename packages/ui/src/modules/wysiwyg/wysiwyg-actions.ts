@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react'
 import {
 	Code,
 	Heading1,
@@ -8,7 +9,6 @@ import {
 	Link,
 	List,
 	ListOrdered,
-	type LucideIcon,
 	SquareCode,
 	Strikethrough,
 	TextQuote,

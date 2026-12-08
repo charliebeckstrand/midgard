@@ -1,5 +1,7 @@
-import { k, type StatValueVariants } from '../../recipes/kata/stat'
-import { createSkeleton, type SkeletonProps } from '../placeholder/placeholder-skeleton'
+import type { StatValueVariants } from '../../recipes/kata/stat'
+import { k } from '../../recipes/kata/stat'
+import type { SkeletonProps } from '../placeholder/placeholder-skeleton'
+import { createSkeleton } from '../placeholder/placeholder-skeleton'
 
 /** Props for {@link StatValueSkeleton}: the `size` variant (sizing the placeholder to match the live value) plus `className`. */
 export type StatValueSkeletonProps = SkeletonProps<NonNullable<StatValueVariants['size']>>

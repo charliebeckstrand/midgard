@@ -1,4 +1,5 @@
-import { type ChartPaint, rawColor, strokeClass } from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { rawColor, strokeClass } from '../chart-color/paint'
 import {
 	REFERENCE_DASH,
 	REFERENCE_DASH_OFF,
@@ -6,7 +7,8 @@ import {
 	REFERENCE_STROKE_WIDTH,
 } from '../chart-constants'
 import type { Vec } from '../chart-orientation'
-import { between, cssLength, type DrawingLength, type FittedPart } from './engine'
+import type { DrawingLength, FittedPart } from './engine'
+import { between, cssLength } from './engine'
 import { PlacedBox } from './placed-box'
 
 /**

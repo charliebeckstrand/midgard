@@ -1,4 +1,5 @@
-import { MaskInput, type MaskInputProps, phoneMask } from 'ui/mask-input'
+import type { MaskInputProps } from 'ui/mask-input'
+import { MaskInput, phoneMask } from 'ui/mask-input'
 
 export default function MaskInputPlayground(props: MaskInputProps) {
 	return (

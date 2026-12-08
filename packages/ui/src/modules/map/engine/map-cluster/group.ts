@@ -11,7 +11,8 @@
 
 import type { LngLat, MapProjector } from '../types'
 import type { MapClusterRadius } from './radius'
-import { clusterTree, cutTree, type MapPointCluster } from './tree'
+import type { MapPointCluster } from './tree'
+import { clusterTree, cutTree } from './tree'
 
 /**
  * The edge-to-edge gap that the resolved `cluster` options ask for, in device

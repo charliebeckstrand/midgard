@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cdp, userEvent } from 'vitest/browser'
 import { FileUploadDrop } from '../../components/file-upload'
-import { contrastRatio, type Srgb, WCAG_NON_TEXT } from '../../utilities/contrast'
+import type { Srgb } from '../../utilities/contrast'
+import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import { frames, getSlot, renderUI } from '../helpers'
 import { holdRootClass } from './helpers/root-state'
 

@@ -1,23 +1,18 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type ElementType,
-	type FocusEvent,
-	type KeyboardEvent,
-	type ReactNode,
-	useMemo,
-} from 'react'
+import type { ComponentProps, ElementType, FocusEvent, KeyboardEvent, ReactNode } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
+import type { PolymorphicProps } from '../../primitives/polymorphic'
+import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/list'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
+import type { ListItemContextValue } from './context'
 import {
 	ListItemContext,
-	type ListItemContextValue,
 	ListItemRevealContext,
 	useListContext,
 	useListItemContext,

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Label } from 'ui/fieldset'
-import { Radio, RadioField, RadioGroup, type RadioProps } from 'ui/radio'
+import type { RadioProps } from 'ui/radio'
+import { Radio, RadioField, RadioGroup } from 'ui/radio'
 import { planWords } from './plans.ts'
 
 const plans = Object.values(planWords)

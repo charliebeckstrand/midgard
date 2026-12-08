@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useMemo } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useMemo } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
 import {

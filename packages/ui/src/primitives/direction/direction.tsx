@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { DirectionContext, type TextDirection } from './context'
+import type { TextDirection } from './context'
+import { DirectionContext } from './context'
 
 /** Props for {@link Direction}: the `dir` of the scope and its `children`. @internal */
 export type DirectionProps = {

@@ -1,13 +1,13 @@
 import '../setup/grid-modules'
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridCellRefusal,
-	type GridEditableConfig,
-	type GridHandle,
-	type GridHistoryState,
+import type {
+	GridCellRefusal,
+	GridEditableConfig,
+	GridHandle,
+	GridHistoryState,
 } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
 	act,
 	applyChanges,
@@ -19,7 +19,8 @@ import {
 	present,
 	renderUI,
 } from '../helpers'
-import { type SessionRow, sessionColumns, sessionRows } from '../helpers/grid-session'
+import type { SessionRow } from '../helpers/grid-session'
+import { sessionColumns, sessionRows } from '../helpers/grid-session'
 
 /**
  * Undo and redo of saved cells (`history: true`). The consumer applies each

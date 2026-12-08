@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { Lightbox, type LightboxPhoto, LightboxTrigger } from '../../components/lightbox'
+import type { LightboxPhoto } from '../../components/lightbox'
+import { Lightbox, LightboxTrigger } from '../../components/lightbox'
 import { frames, getSlot, present, renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 import { waitForNoTween } from './helpers/motion-frame'

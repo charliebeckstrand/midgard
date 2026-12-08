@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Grid, type GridColumn, type GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { bySlot, getSlot, renderUI, screen } from '../helpers'
 import { gridCell } from '../helpers/grid-cells'
 

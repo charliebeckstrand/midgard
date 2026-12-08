@@ -1,19 +1,14 @@
 import { Globe, Luggage, MapIcon, MapPin, MapPinCheck, MapPinned, Plus } from 'lucide-react'
 import { Icon } from 'ui/icon'
 import { Swatch } from 'ui/swatch'
-import { CATEGORY_BY_VALUE, categoryLabel, RECORD_KIND_META } from '../../constants'
+import { CATEGORY_BY_VALUE, RECORD_KIND_META, categoryLabel } from '../../constants'
 import type { FormatNumber, MapRecord, Place, Trip } from '../../types'
 import type { PaletteCommand, PaletteSource } from '../../utilities/places-palette'
 import { isTrip, placeCount, sortTrips } from '../../utilities/places-trips'
-import { type PlaceView, UNITED_STATES } from '../../utilities/places-view'
-// The rows alone, not the barrel: the barrel also holds `PlaceMenu`, and the
-// bundle then keeps the menu code of ui on the home page.
-import {
-	type PlaceActions,
-	placeMenuItems,
-	type TripActions,
-	tripMenuItems,
-} from '../place-menu/place-menu-items'
+import type { PlaceView } from '../../utilities/places-view'
+import { UNITED_STATES } from '../../utilities/places-view'
+import type { PlaceActions, TripActions } from '../place-menu/place-menu-items'
+import { placeMenuItems, tripMenuItems } from '../place-menu/place-menu-items'
 
 /** How many of the newest records of a kind show for an empty query. */
 const RECENT_RECORDS = 5

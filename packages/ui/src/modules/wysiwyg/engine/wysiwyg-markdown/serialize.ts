@@ -2,7 +2,8 @@ import type { Node, Slice } from 'prosemirror-model'
 import type { MarkdownRange } from '../../../../components/markdown/markdown-ranges'
 import { schema } from '../wysiwyg-schema'
 import { blocks } from './block'
-import { inline, type RangeMarks } from './inline'
+import type { RangeMarks } from './inline'
+import { inline } from './inline'
 
 /**
  * The Markdown of a doc, in one normal form: `**strong**`, `*em*`,

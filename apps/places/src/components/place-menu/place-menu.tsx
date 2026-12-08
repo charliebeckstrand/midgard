@@ -3,7 +3,8 @@
 import { EllipsisVertical } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
-import { type ContextMenuEntry, ContextMenuList } from 'ui/context-menu'
+import type { ContextMenuEntry } from 'ui/context-menu'
+import { ContextMenuList } from 'ui/context-menu'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 

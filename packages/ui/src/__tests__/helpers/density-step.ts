@@ -1,4 +1,5 @@
-import { type DensityStep, readRootDensity } from '../../core/density'
+import type { DensityStep } from '../../core/density'
+import { readRootDensity } from '../../core/density'
 import { readScopeStep } from '../../core/density/steps'
 
 /**

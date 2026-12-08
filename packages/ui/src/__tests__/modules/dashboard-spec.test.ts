@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { DashboardSpec } from '../../modules/dashboard/engine/dashboard-spec'
 import {
 	addSpecTile,
-	type DashboardSpec,
 	duplicateSpecTile,
 	nextSpecTileId,
 	removeSpecTile,

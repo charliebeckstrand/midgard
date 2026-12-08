@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type FocusEvent, useCallback, useId, useRef, useState } from 'react'
+import type { FocusEvent } from 'react'
+import { useCallback, useId, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -13,7 +14,8 @@ import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/column-picker'
 import { COARSE_POINTER_QUERY } from '../../utilities/media-query'
 import { ColumnPickerColumn } from './column-picker-column'
-import { matchesLabel, type ResolvedColumn, resolveColumns } from './column-picker-utilities'
+import type { ResolvedColumn } from './column-picker-utilities'
+import { matchesLabel, resolveColumns } from './column-picker-utilities'
 import type { ColumnPickerProps, ColumnPickerShared } from './types'
 
 const EMPTY_PATH: readonly string[] = []

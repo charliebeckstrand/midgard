@@ -33,11 +33,13 @@
  * the script before the first run.
  */
 
-import { generateKeyPairSync, sign, X509Certificate } from 'node:crypto'
+import { X509Certificate, generateKeyPairSync, sign } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
-import { createSecureServer, type Http2ServerResponse, type SecureServerOptions } from 'node:http2'
+import type { Http2ServerResponse, SecureServerOptions } from 'node:http2'
+import { createSecureServer } from 'node:http2'
 import { parseArgs } from 'node:util'
-import { type Browser, type CDPSession, chromium, type Locator, type Page } from 'playwright'
+import type { Browser, CDPSession, Locator, Page } from 'playwright'
+import { chromium } from 'playwright'
 import {
 	CLIENT_DIR,
 	cacheHeaders,

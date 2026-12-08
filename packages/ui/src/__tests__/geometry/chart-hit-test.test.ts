@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import type { BarMark } from '../../modules/chart/engine/chart-geometry/bar'
 import { TRACE_STEP, traceRun } from '../../modules/chart/engine/chart-geometry/line'
+import type { RuleStop, ThinMark } from '../../modules/chart/engine/chart-hit-test'
 import {
 	barMarkAt,
 	nearestSeriesArea,
-	type RuleStop,
-	type ThinMark,
 	thinMarksAt,
 } from '../../modules/chart/engine/chart-hit-test'
 

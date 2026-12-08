@@ -1,5 +1,6 @@
 import { Heart } from 'lucide-react'
-import { IconButton, type IconButtonProps } from 'ui/icon-button'
+import type { IconButtonProps } from 'ui/icon-button'
+import { IconButton } from 'ui/icon-button'
 
 type IconButtonPlaygroundProps = Pick<IconButtonProps, 'variant' | 'color' | 'size' | 'loading'> & {
 	animate?: boolean

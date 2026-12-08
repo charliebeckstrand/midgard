@@ -1,4 +1,5 @@
-import { Wysiwyg, type WysiwygProps, WysiwygToolbar } from 'ui/modules/wysiwyg'
+import type { WysiwygProps } from 'ui/modules/wysiwyg'
+import { Wysiwyg, WysiwygToolbar } from 'ui/modules/wysiwyg'
 import { drafts } from './drafts.ts'
 
 export default function WysiwygPlayground(props: WysiwygProps) {

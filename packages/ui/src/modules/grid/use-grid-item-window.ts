@@ -1,7 +1,8 @@
 'use client'
 
 import type { VirtualItem } from '@tanstack/virtual-core'
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
 import { FIRST_WINDOW_RECT } from './engine/grid-constants'

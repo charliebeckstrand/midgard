@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, type KeyboardEvent, type Ref, useId, useRef } from 'react'
+import type { ComponentProps, KeyboardEvent, Ref } from 'react'
+import { useId, useRef } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'

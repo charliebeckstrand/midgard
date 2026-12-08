@@ -1,9 +1,8 @@
 import type { AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it } from 'vitest'
+import type { StopRow, TripValues } from '../../components/place-form-drawer/trip-form'
 import {
-	type StopRow,
 	stopRow,
-	type TripValues,
 	toTripDraft,
 	toTripStops,
 	tripValidators,

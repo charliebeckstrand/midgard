@@ -7,8 +7,9 @@ import { CATEGORY_BY_VALUE, categoryLabel } from '../../constants'
 import type { Place } from '../../types'
 import { ratedVisit } from '../../utilities/places-visits'
 import { DayText } from '../day-text'
-import { actionsColumn, CountCell, IndexSheet, locationColumns } from '../index-sheet'
-import { type PlaceActions, placeMenuItems } from '../place-menu'
+import { CountCell, IndexSheet, actionsColumn, locationColumns } from '../index-sheet'
+import type { PlaceActions } from '../place-menu'
+import { placeMenuItems } from '../place-menu'
 import { PlaceRating } from '../place-summary'
 
 /** Props for {@link PlacesIndex}. */

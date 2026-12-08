@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { type MapOverlaySelection, MapPlat, MapPoint, MapPoints } from '../../modules/map'
+import type { MapOverlaySelection } from '../../modules/map'
+import { MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 
 /**

@@ -5,11 +5,8 @@ import { useControllableBinding } from '../../hooks/use-controllable'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { toggleItem } from '../../utilities/toggle-item'
 import { buildGroupSpans, groupByColumn } from './engine/grid-group/compute'
-import {
-	arrayBinding,
-	type GridGroupHeader,
-	type GridGroupResult,
-} from './engine/grid-group/resolve'
+import type { GridGroupHeader, GridGroupResult } from './engine/grid-group/resolve'
+import { arrayBinding } from './engine/grid-group/resolve'
 import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridColumnGroup, GridColumnGroups, GridGroupSpan } from './grid-group-types'
 

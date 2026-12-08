@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn, type GridColumnGroup } from '../../modules/grid'
+import type { GridColumn, GridColumnGroup } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { present, renderUI, screen } from '../helpers'
 
 /**

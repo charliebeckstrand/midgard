@@ -1,5 +1,6 @@
 import { ArrowDownUp, Download, EyeOff, Pin } from 'lucide-react'
-import { ContextMenu, type ContextMenuEntry } from 'ui/context-menu'
+import type { ContextMenuEntry } from 'ui/context-menu'
+import { ContextMenu } from 'ui/context-menu'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { GridEditSource } from './grid-data-types'
 import type { GridColumn } from './types'
 

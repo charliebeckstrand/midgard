@@ -2,11 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
-import {
-	ALL_GROUPS_CLOSED,
-	ALL_GROUPS_OPEN,
-	type GroupExpansion,
-} from '../../modules/grid/engine/grid-group/tree'
+import type { GroupExpansion } from '../../modules/grid/engine/grid-group/tree'
+import { ALL_GROUPS_CLOSED, ALL_GROUPS_OPEN } from '../../modules/grid/engine/grid-group/tree'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 
 /**

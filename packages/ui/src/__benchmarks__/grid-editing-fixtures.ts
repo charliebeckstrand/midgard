@@ -4,7 +4,8 @@
  */
 
 import type { GridColumn } from '../modules/grid/types'
-import { SHIPMENT_FIELDS, type Shipment, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { SHIPMENT_FIELDS, shipments } from './fixtures'
 
 /**
  * The columns of an editable grid. The identity column stays read-only, and

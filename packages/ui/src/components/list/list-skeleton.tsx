@@ -1,5 +1,6 @@
 import { cn } from '../../core/cn'
-import { k, type ListVariant } from '../../recipes/kata/list'
+import type { ListVariant } from '../../recipes/kata/list'
+import { k } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
 import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'

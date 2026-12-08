@@ -1,11 +1,13 @@
 'use client'
 
-import { Grid, type GridColumn, type GridSortState } from 'ui/modules/grid'
+import type { GridColumn, GridSortState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { marginLabel } from '../../utilities/race-math'
-import { entryKey, entryName, type RaceEntry } from '../../utilities/results'
+import type { RaceEntry } from '../../utilities/results'
+import { entryKey, entryName } from '../../utilities/results'
 import { PercentOdometer } from '../percent-odometer'
 
 function ReportingCell({ reporting }: { reporting: number }) {

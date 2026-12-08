@@ -1,6 +1,7 @@
 import type { KeyboardSensorProps, SensorDescriptor, SensorOptions } from '@dnd-kit/core'
 import { renderHook } from '@testing-library/react'
-import { createElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'

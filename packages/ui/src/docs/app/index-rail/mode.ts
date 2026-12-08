@@ -1,6 +1,7 @@
 import { readCookie } from '../../../core/cookie.ts'
 import type { StoredChoice } from '../../../utilities/stored-choice.ts'
-import { ICON, type RailParts } from './model.ts'
+import type { RailParts } from './model.ts'
+import { ICON } from './model.ts'
 
 // The reader chooses how the index rail shows in the settings: the rail
 // without the icons of the sections, the rail with the icons, the icons

@@ -2,7 +2,8 @@ import { readdirSync } from 'node:fs'
 import { basename, join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile } from '../../../scripts/source/walk'
-import { checkFolder, listLeafFolders, type Violation } from '../helpers/filename-rules'
+import type { Violation } from '../helpers/filename-rules'
+import { checkFolder, listLeafFolders } from '../helpers/filename-rules'
 import { srcDir } from '../helpers/walk-source'
 
 // Enforces the file-naming convention documented in CONVENTIONS.md §3.3

@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react'
-import { configureAxe, type JestAxe, toHaveNoViolations } from 'jest-axe'
+import type { JestAxe } from 'jest-axe'
+import { configureAxe, toHaveNoViolations } from 'jest-axe'
 import { expect } from 'vitest'
 
 // Register `toHaveNoViolations` here, not in `setup/index.ts`. Then axe-core

@@ -1,17 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resolveFrameSizing } from '../../hooks/use-plot-frame'
-import {
-	type HeatmapGrid,
-	type HeatmapText,
-	heatmapCells,
-	heatmapPlane,
-} from '../../modules/chart/engine/chart-geometry/heatmap'
-import {
-	lengthAt,
-	type PrepaintStep,
-	prepaintSteps,
-} from '../../modules/chart/engine/chart-prepaint/engine'
+import type { HeatmapGrid, HeatmapText } from '../../modules/chart/engine/chart-geometry/heatmap'
+import { heatmapCells, heatmapPlane } from '../../modules/chart/engine/chart-geometry/heatmap'
+import type { PrepaintStep } from '../../modules/chart/engine/chart-prepaint/engine'
+import { lengthAt, prepaintSteps } from '../../modules/chart/engine/chart-prepaint/engine'
 import { heatmapScenes } from '../../modules/chart/engine/chart-prepaint/heatmap'
 import type { ScenePart } from '../../modules/chart/engine/chart-prepaint/prepaint'
 import { estimateTextFit } from '../../modules/chart/engine/chart-text-width'

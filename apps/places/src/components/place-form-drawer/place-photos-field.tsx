@@ -4,20 +4,17 @@ import { Trash } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Description, Field, Label, Message } from 'ui/fieldset'
-import {
-	type FileRejection,
-	FileUploadButton,
-	FileUploadInput,
-	formatFileNames,
-} from 'ui/file-upload'
+import type { FileRejection } from 'ui/file-upload'
+import { FileUploadButton, FileUploadInput, formatFileNames } from 'ui/file-upload'
 import { Icon } from 'ui/icon'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { List, ListItem } from 'ui/list'
 import { useFormStatus, useFormValue } from 'ui/modules/form'
 import { ProgressGauge } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
-import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPE_NAMES, PHOTO_TYPES } from '../../api/places-api'
-import { isNewPhoto, MAX_PHOTOS, newPhoto, type PhotoEntry } from './place-form'
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from '../../api/places-api'
+import type { PhotoEntry } from './place-form'
+import { MAX_PHOTOS, isNewPhoto, newPhoto } from './place-form'
 
 /** What each reason of a refused file says: the form for one file, then the form for more. */
 const REJECTION: Readonly<Record<FileRejection['reason'], readonly [string, string]>> = {

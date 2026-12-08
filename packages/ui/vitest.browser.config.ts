@@ -7,7 +7,7 @@ import type { Plugin } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import type { BrowserCommand, BrowserCommandContext } from 'vitest/node'
 import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
-import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
+import { CI, assertions, budgets, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
 /**
  * Whether the run measures coverage (`COVERAGE`). Turn coverage on with this

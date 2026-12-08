@@ -8,7 +8,8 @@ import {
 	KanbanColumnTitle,
 } from 'ui/modules/kanban'
 import { Text } from 'ui/text'
-import { columns, type Load } from './loads.ts'
+import type { Load } from './loads.ts'
+import { columns } from './loads.ts'
 
 export default function ReadOnly() {
 	return (

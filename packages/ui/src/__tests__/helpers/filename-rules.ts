@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join, parse, relative, sep } from 'node:path'
 
 // Shared machinery for the filename-boundary suites: the naming grammar from

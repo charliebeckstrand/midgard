@@ -1,4 +1,5 @@
-import { functionalUpdate, type PaginationState } from '@tanstack/react-table'
+import type { PaginationState } from '@tanstack/react-table'
+import { functionalUpdate } from '@tanstack/react-table'
 import type { SetStateAction } from 'react'
 import { clamp } from '../../../../utilities/clamp'
 import type { GridPaginationOptions } from '../../types'

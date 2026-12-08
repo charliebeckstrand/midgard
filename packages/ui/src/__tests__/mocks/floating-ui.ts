@@ -1,4 +1,5 @@
-import { type FocusEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import type { FocusEvent, ReactNode, RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { vi } from 'vitest'
 import { useStableEvent } from '../../hooks/use-stable-event'

@@ -2,19 +2,11 @@
 
 import { CornerDownLeft, CornerRightDown, CornerRightUp } from 'lucide-react'
 import type { AnimationPlaybackControls } from 'motion'
-import { domMax, LazyMotion, Reorder } from 'motion/react'
-import {
-	type KeyboardEvent,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from 'react'
-import { type MenuMoveItem, placeMoveItems } from '../../../components/menu/menu-move'
+import { LazyMotion, Reorder, domMax } from 'motion/react'
+import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
+import type { MenuMoveItem } from '../../../components/menu/menu-move'
+import { placeMoveItems } from '../../../components/menu/menu-move'
 import { announce } from '../../../core/announcer'
 import { dataAttr } from '../../../core/data-attr'
 import { logicalArrowKey } from '../../../hooks/a11y/logical-arrow'
@@ -44,7 +36,8 @@ import { findNode } from '../engine/query-tree'
 import type { QueryGroup, QueryNode } from '../engine/types'
 import { useQueryBuilderActions, useQueryBuilderMove, useQueryBuilderState } from './context'
 import { queryBuilderMessages } from './query-builder-messages'
-import { findCarry, findDrop, type QueryCarryWay } from './query-builder-move'
+import type { QueryCarryWay } from './query-builder-move'
+import { findCarry, findDrop } from './query-builder-move'
 import { QueryBuilderSortableItem } from './query-builder-sortable-item'
 
 /** The slots of the query builder. */

@@ -12,7 +12,8 @@ import { useNewRunClick } from '../../hooks/use-new-run-click'
 import { usePrefetchBoards } from '../../queries/leaderboard-queries'
 import { usePrefetchStats } from '../../queries/stats-queries'
 import { dayKey } from '../../utilities/day'
-import { ROUTE_LABELS, type Route, VS_SEGMENT } from '../../utilities/seed'
+import type { Route } from '../../utilities/seed'
+import { ROUTE_LABELS, VS_SEGMENT } from '../../utilities/seed'
 
 /** The code of the Stats dialog and its bar chart, which only a signed-in reader opens. */
 const loadStatsDialog = () => import('../stats-dialog')

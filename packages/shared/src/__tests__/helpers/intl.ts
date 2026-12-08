@@ -1,7 +1,10 @@
-import { createElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
-import { type IntlShape, useIntl } from 'ui/primitives/intl'
-import { LocaleProvider, type LocaleProviderProps } from 'ui/providers/locale'
+import type { IntlShape } from 'ui/primitives/intl'
+import { useIntl } from 'ui/primitives/intl'
+import type { LocaleProviderProps } from 'ui/providers/locale'
+import { LocaleProvider } from 'ui/providers/locale'
 import { catalogs } from '../../locale/catalogs'
 
 /** The server markup of `node` in `locale`, with the catalogs of shared, as `AppProviders` gives them. */

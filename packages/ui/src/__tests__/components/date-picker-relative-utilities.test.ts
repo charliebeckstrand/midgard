@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-
+import type {
+	DatePickerRelativePreset,
+	DatePickerRelativeValue,
+} from '../../components/date-picker/date-picker-relative-utilities'
 import {
-	type DatePickerRelativePreset,
-	type DatePickerRelativeValue,
 	defaultRelativePresets,
 	isCustomActive,
 	isRelativeEmpty,

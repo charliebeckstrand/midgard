@@ -1,7 +1,8 @@
 'use client'
 
 import { useIsPresent } from 'motion/react'
-import { type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'

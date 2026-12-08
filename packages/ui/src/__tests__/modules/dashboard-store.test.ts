@@ -3,11 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { dragPreview, stackPreview } from '../../modules/dashboard/engine/dashboard-drag'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import type { DashboardSelection } from '../../modules/dashboard/engine/dashboard-scope'
-import {
-	createDashboardStore,
-	type DashboardState,
-	type DashboardStore,
-} from '../../modules/dashboard/engine/dashboard-store'
+import type { DashboardState, DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
+import { createDashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 
 const initial = (patch: Partial<DashboardState> = {}): DashboardState => ({
 	columns: 24,

@@ -1,11 +1,7 @@
-import {
-	type Browser,
-	type BrowserContextOptions,
-	chromium,
-	type LaunchOptions,
-	type Page,
-} from 'playwright'
-import { afterAll, beforeAll, onTestFinished, type TestContext } from 'vitest'
+import type { Browser, BrowserContextOptions, LaunchOptions, Page } from 'playwright'
+import { chromium } from 'playwright'
+import type { TestContext } from 'vitest'
+import { afterAll, beforeAll, onTestFinished } from 'vitest'
 
 /** Opens a tab with `options`. The tab closes after the case. */
 export type OpenTab = (options?: BrowserContextOptions, context?: TestContext) => Promise<Page>

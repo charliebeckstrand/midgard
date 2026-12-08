@@ -1,10 +1,12 @@
 import { Check, Pencil, Trash, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { IconButton } from 'ui/icon-button'
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
+import type { Person } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 export default function Editable() {
 	const [people, setPeople] = useState(initialPeople)

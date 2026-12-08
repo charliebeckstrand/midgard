@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChatCitation, ChatCitationTrigger, ChatPart } from '../../modules/chat'
 import {
-	type ChatCitation,
 	ChatCitationProvider,
-	type ChatCitationTrigger,
 	ChatMessage,
-	type ChatPart,
 	toCategorySelection,
 	toRegionSelection,
 	toStopSelection,

@@ -1,12 +1,13 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import type { DrawerPanelProps } from '../../../components/drawer'
 import {
 	Drawer,
 	DrawerBody,
 	DrawerFooter,
 	DrawerPanel,
-	type DrawerPanelProps,
 	DrawerTitle,
 } from '../../../components/drawer'
 import { drawerFloor } from '../../../components/drawer/drawer-floor'

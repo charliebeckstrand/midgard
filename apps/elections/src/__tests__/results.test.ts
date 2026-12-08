@@ -4,16 +4,16 @@ import { findContest, findElection } from '../elections/registry'
 import { stateOfKey } from '../elections/us-states'
 import { readNationalRace } from '../server/civic-race'
 import { delegation } from '../utilities/race-math'
+import type { RaceEntry } from '../utilities/results'
 import {
 	closestRaces,
 	countyWinner,
-	delegations,
 	delegationWinner,
+	delegations,
 	entryName,
 	entryStep,
 	matchesSearch,
 	partyCounties,
-	type RaceEntry,
 	raceWinner,
 	readEntries,
 	seatGroups,

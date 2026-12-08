@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridSortState } from '../../modules/grid'
+import type { GridColumn, GridSortState } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { frames, present, renderUI, screen, waitFor } from '../helpers'
 
 /**

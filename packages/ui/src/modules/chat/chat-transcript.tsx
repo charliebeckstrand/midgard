@@ -2,7 +2,8 @@
 
 import { ArrowDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import type { ComponentProps } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'

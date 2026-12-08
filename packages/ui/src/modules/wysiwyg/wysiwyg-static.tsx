@@ -1,29 +1,17 @@
 'use client'
 
-import { createElement, type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createElement, useState } from 'react'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { dataAttr } from '../../core/data-attr'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { isRecord } from '../../utilities/is-record'
-import {
-	cancelLink,
-	markDOM,
-	nodeDOM,
-	textblockTypes,
-	type WysiwygSpec,
-} from './engine/wysiwyg-dom'
-import {
-	isEmptyDocJSON,
-	markdownDoc,
-	type WysiwygDocMark,
-	type WysiwygDocNode,
-} from './engine/wysiwyg-markdown/doc'
-import {
-	captureEarlyInput,
-	type WysiwygEarlyInput,
-	type WysiwygEarlyItem,
-	type WysiwygSource,
-} from './wysiwyg-early-input'
+import type { WysiwygSpec } from './engine/wysiwyg-dom'
+import { cancelLink, markDOM, nodeDOM, textblockTypes } from './engine/wysiwyg-dom'
+import type { WysiwygDocMark, WysiwygDocNode } from './engine/wysiwyg-markdown/doc'
+import { isEmptyDocJSON, markdownDoc } from './engine/wysiwyg-markdown/doc'
+import type { WysiwygEarlyInput, WysiwygEarlyItem, WysiwygSource } from './wysiwyg-early-input'
+import { captureEarlyInput } from './wysiwyg-early-input'
 
 /** The React name of each HTML attribute that the editor or a spec gives with another name. @internal */
 const REACT_NAMES: Readonly<Record<string, string>> = {

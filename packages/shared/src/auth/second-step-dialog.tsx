@@ -1,7 +1,8 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { type ComponentType, useEffect, useState } from 'react'
+import type { ComponentType } from 'react'
+import { useEffect, useState } from 'react'
 import type { SecondStepPending } from './second-step'
 import { setSecondStepDialog } from './second-step-request'
 

@@ -2,7 +2,8 @@
  * Input kata: the unit of `<Input>`, which extends the input group. The frame
  * sets `affixed` from its affixes.
  */
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { input } from '../kumi/control'
 
 export { scale } from '../kumi/control'

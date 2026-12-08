@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import { Form, FormSubmit, type SubmitOutcome } from 'ui/modules/form'
+import type { SubmitOutcome } from 'ui/modules/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
 
 type Subscription = { email: string }

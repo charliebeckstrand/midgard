@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Grid, type GridCellRefusal, type GridColumn } from '../../../modules/grid'
+import type { GridCellRefusal, GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { deferred, frames, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**

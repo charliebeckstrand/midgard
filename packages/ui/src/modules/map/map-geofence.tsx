@@ -12,8 +12,9 @@ import { areaAnchor, projectArea, ringsPath } from './engine/map-geometry/mark'
 import { GEOFENCE_WASH, ROUTE_DRAW } from './engine/map-motion'
 import type { LngLat, MapPolygons } from './engine/types'
 import { MapHalo } from './map-halo'
-import { lineHitProps, MapLine } from './map-line'
-import { type MapOverlayProps, useMapOverlay } from './use-map-overlay'
+import { MapLine, lineHitProps } from './map-line'
+import type { MapOverlayProps } from './use-map-overlay'
+import { useMapOverlay } from './use-map-overlay'
 
 /** A geofence around one center, at a fixed distance across the ground. @internal */
 type MapGeofenceCircle = {

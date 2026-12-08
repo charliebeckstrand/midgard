@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { sameFrozenLayout } from '../../modules/grid/engine/grid-pin/layout'
 import type { FrozenOffsets } from '../../modules/grid/engine/grid-pin/measure'
-import { makeLayout, type Pin } from '../helpers/grid-frozen-layout'
+import type { Pin } from '../helpers/grid-frozen-layout'
+import { makeLayout } from '../helpers/grid-frozen-layout'
 
 /**
  * The frozen layout the pinned chrome draws from. It is a snapshot, not a live

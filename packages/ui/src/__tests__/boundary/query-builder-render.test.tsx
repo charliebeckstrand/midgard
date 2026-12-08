@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Segment } from '../../components/segment'
-import { QueryBuilder, type QueryField, type QueryGroup, type QueryRule } from '../../modules/query'
+import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
+import { QueryBuilder } from '../../modules/query'
 import { renderUI } from '../helpers'
 
 /**

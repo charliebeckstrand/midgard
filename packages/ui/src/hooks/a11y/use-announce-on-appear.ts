@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useEffectEvent, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { announce } from '../../core/announcer'
 import { spokenText } from '../../utilities/accessible-name'
 

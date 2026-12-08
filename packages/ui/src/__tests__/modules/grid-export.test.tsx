@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, useGridExportActions } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid, useGridExportActions } from '../../modules/grid'
 import { rowsToCsv } from '../../modules/grid/engine/grid-export/csv'
 import { resolveExportActions } from '../../modules/grid/engine/grid-export/resolve'
 import type { GridExportRows } from '../../modules/grid/engine/grid-export/types'

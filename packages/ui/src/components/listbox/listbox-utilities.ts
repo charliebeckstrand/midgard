@@ -1,4 +1,5 @@
-import { createElement, Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment, createElement } from 'react'
 import type { IntlShape } from '../../primitives/intl/types'
 import { selectMessages } from '../../primitives/select/select-messages'
 import { capitalizeFirst } from '../../utilities/capitalize-first'

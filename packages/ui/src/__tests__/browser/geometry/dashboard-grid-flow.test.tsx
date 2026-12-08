@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
-import { Grid, type GridColumn, type GridPaginationOptions } from '../../../modules/grid'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
+import type { GridColumn, GridPaginationOptions } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { renderUI, screen } from '../../helpers'
 
 /**

@@ -4,7 +4,8 @@
  * number. The footer shows them, and the grid speaks them with the range.
  */
 
-import { type Aggregation, reduceNumbers } from '../../../../utilities/aggregate'
+import type { Aggregation } from '../../../../utilities/aggregate'
+import { reduceNumbers } from '../../../../utilities/aggregate'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { GridColumn } from '../../types'
 import { columnAccessor } from '../grid-column/accessor'

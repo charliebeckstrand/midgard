@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, createElement } from 'react'
+import type { ComponentProps } from 'react'
+import { createElement } from 'react'
 import { useIntl } from '../intl/context'
 import type { MessageDescriptor } from '../intl/types'
 import { LandmarkContext, useLandmark } from './context'

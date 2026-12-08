@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-	ColumnPicker,
-	type ColumnPickerCheckState,
-	ColumnPickerLayout,
-	type ColumnPickerProps,
-} from '../../components/column-picker'
+import type { ColumnPickerCheckState, ColumnPickerProps } from '../../components/column-picker'
+import { ColumnPicker, ColumnPickerLayout } from '../../components/column-picker'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 type Node = { id: string; label: string; children?: Node[] }

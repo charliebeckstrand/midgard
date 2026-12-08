@@ -9,7 +9,8 @@
 
 import { defineScale } from '../../core/density'
 import { mode } from '../../core/recipe'
-import { dan, hannou, iro, kokkaku, narabi, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import type { SeriesSlot } from '../kiso'
+import { dan, hannou, iro, kokkaku, narabi, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro
 

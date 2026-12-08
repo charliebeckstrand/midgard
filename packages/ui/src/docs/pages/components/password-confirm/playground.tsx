@@ -1,10 +1,6 @@
 import { Field, Label } from 'ui/fieldset'
-import {
-	PasswordConfirm,
-	PasswordConfirmNew,
-	type PasswordConfirmProps,
-	PasswordConfirmRepeat,
-} from 'ui/password-confirm'
+import type { PasswordConfirmProps } from 'ui/password-confirm'
+import { PasswordConfirm, PasswordConfirmNew, PasswordConfirmRepeat } from 'ui/password-confirm'
 
 export default function PasswordConfirmPlayground(props: PasswordConfirmProps) {
 	return (

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Calendar } from '../../components/calendar'
 import { LocaleProvider } from '../../providers/locale'
 import { act, attach, flushAnnouncer, liveRegion, screen } from '../helpers'
-import { hydrate, OTHER_DATE_MARK, serverMarkup, writeOtherDateText } from '../helpers/hydrate'
+import { OTHER_DATE_MARK, hydrate, serverMarkup, writeOtherDateText } from '../helpers/hydrate'
 
 /** The server clock: October 1 in UTC, the zone of the test run. */
 const SERVER_NOW = new Date('2026-10-01T02:00:00Z')

@@ -1,7 +1,8 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import { type ChartPaint, paintSlot, rawColor } from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { paintSlot, rawColor } from '../chart-color/paint'
 import { BAR_END_RADIUS, SEGMENT_GAP_LIMIT } from '../chart-constants'
 import type { BarEnds, BarMark } from '../chart-geometry/bar'
 import { barClass } from '../chart-marks/bar'
@@ -9,7 +10,8 @@ import type { ChartOrientation } from '../chart-orientation'
 import { textureStyle } from '../chart-pattern-defs'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
-import { between, cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { between, cssLength } from './engine'
 
 /**
  * One bar of the prepaint: its full span, as the hit span of the measured bar,

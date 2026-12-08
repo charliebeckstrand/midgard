@@ -1,12 +1,5 @@
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	type TableProps,
-	TableRow,
-} from 'ui/table'
+import type { TableProps } from 'ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { profiles, roles } from '../../../data/people.ts'
 
 const users = profiles.slice(0, 3)

@@ -1,7 +1,8 @@
 'use client'
 
 import type { LucideProps } from 'lucide-react'
-import { cloneElement, type ReactElement, use } from 'react'
+import type { ReactElement } from 'react'
+import { cloneElement, use } from 'react'
 import { cn } from '../../core/cn'
 import { GlyphIconsContext } from './context'
 import type { GlyphIconName } from './types'

@@ -1,11 +1,7 @@
 'use client'
 
-import {
-	type DashboardCell,
-	type DashboardLayoutItem,
-	inlineSign,
-	sameGeometry,
-} from './engine/dashboard-layout'
+import type { DashboardCell, DashboardLayoutItem } from './engine/dashboard-layout'
+import { inlineSign, sameGeometry } from './engine/dashboard-layout'
 import type { DashboardStore, DashboardView } from './engine/dashboard-store'
 import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
 

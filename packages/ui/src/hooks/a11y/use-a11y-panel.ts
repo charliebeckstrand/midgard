@@ -3,7 +3,8 @@
 import { useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import type { AriaProps } from '../../types/aria-props'
-import { type A11yRelation, useA11yScope } from './use-a11y-scope'
+import type { A11yRelation } from './use-a11y-scope'
+import { useA11yScope } from './use-a11y-scope'
 
 const PANEL_SLOTS = {
 	title: 'labelledby',

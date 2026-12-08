@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
-import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
+import type { ReadableStore } from '../../utilities/emitter'
+import { createFixedStore } from '../../utilities/emitter'
 
 /**
  * A DOM node to teleport portaled UI into, or `null` to defer to each

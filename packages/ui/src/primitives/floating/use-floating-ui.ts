@@ -4,7 +4,8 @@ import { useInteractions } from '@floating-ui/react'
 import type { HTMLProps, RefObject } from 'react'
 import { useFloatingDismissal } from './use-floating-dismissal'
 import { useFloatingFocusReturn, useFloatingFocusReturnReason } from './use-floating-focus-return'
-import { type FloatingPanelOptions, useFloatingPanel } from './use-floating-panel'
+import type { FloatingPanelOptions } from './use-floating-panel'
+import { useFloatingPanel } from './use-floating-panel'
 import type { FloatingPositionResult } from './use-floating-position'
 
 /**

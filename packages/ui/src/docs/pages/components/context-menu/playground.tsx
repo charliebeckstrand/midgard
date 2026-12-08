@@ -1,5 +1,6 @@
 import { Copy, Download, Maximize2, Pencil, Share2 } from 'lucide-react'
-import { ContextMenu, type ContextMenuItem, type ContextMenuProps } from 'ui/context-menu'
+import type { ContextMenuItem, ContextMenuProps } from 'ui/context-menu'
+import { ContextMenu } from 'ui/context-menu'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../kit/pointer-hint.tsx'
 

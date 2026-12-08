@@ -1,14 +1,8 @@
 'use client'
 
-import { domMax, frame, LazyMotion, Reorder, useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type ReactNode,
-	type Ref,
-	type RefObject,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import { LazyMotion, Reorder, domMax, frame, useComposedRefs } from 'motion/react'
+import type { ComponentProps, ReactNode, Ref, RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { createContext } from '../../core/create-context'
 import { k } from '../../recipes/kata/list'
 import type { ListItemContextValue } from './context'

@@ -1,14 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ChangeEvent,
-	type ComponentProps,
-	type ReactNode,
-	useCallback,
-	useRef,
-	useState,
-} from 'react'
+import type { ChangeEvent, ComponentProps, ReactNode } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
@@ -16,8 +10,8 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
-import type { scale } from '../../recipes/kata/input'
-import { type InputVariants, k } from '../../recipes/kata/input'
+import type { InputVariants, scale } from '../../recipes/kata/input'
+import { k } from '../../recipes/kata/input'
 import { hasContent } from '../../utilities/children'
 import { resolveOption } from '../../utilities/resolve-option'
 import type { ControlVariant } from '../control/context'

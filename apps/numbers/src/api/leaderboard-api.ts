@@ -1,5 +1,6 @@
 import { unwrap } from 'shared/auth'
-import { type components, createMimirClient, type paths } from 'shared/mimir'
+import type { components, paths } from 'shared/mimir'
+import { createMimirClient } from 'shared/mimir'
 import type { RunResult } from './stats-api'
 
 /**

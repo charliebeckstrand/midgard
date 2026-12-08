@@ -1,6 +1,7 @@
 import { use, useEffect, useMemo } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
+import type { CommandPaletteProps } from '../../components/command-palette'
 import {
 	CommandPalette,
 	CommandPaletteClose,
@@ -9,7 +10,6 @@ import {
 	CommandPaletteHeading,
 	CommandPaletteItem,
 	CommandPaletteLabel,
-	type CommandPaletteProps,
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from '../../components/command-palette'

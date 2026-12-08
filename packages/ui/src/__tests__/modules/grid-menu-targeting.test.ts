@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type GridMenuResolution,
-	openKeyboardMenu,
-} from '../../modules/grid/engine/grid-menu-targeting'
+import type { GridMenuResolution } from '../../modules/grid/engine/grid-menu-targeting'
+import { openKeyboardMenu } from '../../modules/grid/engine/grid-menu-targeting'
 import { attach, present } from '../helpers'
 
 const MENU: GridMenuResolution = {

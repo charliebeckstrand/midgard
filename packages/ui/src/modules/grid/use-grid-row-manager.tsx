@@ -9,12 +9,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { groupValueLabel } from './engine/grid-column/label'
 import { arrayBinding } from './engine/grid-group/resolve'
 import { applyRowKeyOrder, buildRowManagerGroups } from './engine/grid-group/row-manager'
-import {
-	ALL_GROUPS_CLOSED,
-	ALL_GROUPS_OPEN,
-	type GridGroup,
-	type GroupExpansion,
-} from './engine/grid-group/tree'
+import type { GridGroup, GroupExpansion } from './engine/grid-group/tree'
+import { ALL_GROUPS_CLOSED, ALL_GROUPS_OPEN } from './engine/grid-group/tree'
 import type { GridMenuResolution } from './engine/grid-menu-targeting'
 import { gridMessages } from './engine/grid-messages'
 import { applyColumnReorder } from './engine/grid-reorder-compute'

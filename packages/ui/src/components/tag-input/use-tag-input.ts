@@ -4,12 +4,8 @@ import { useCallback } from 'react'
 import { announce } from '../../core/announcer'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
-import {
-	classifyTokens,
-	describeBatch,
-	describeRemoval,
-	type TokenRejection,
-} from './tag-input-utilities'
+import type { TokenRejection } from './tag-input-utilities'
+import { classifyTokens, describeBatch, describeRemoval } from './tag-input-utilities'
 
 /**
  * Options for {@link useTagInput}.

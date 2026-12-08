@@ -1,9 +1,9 @@
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { ComboboxCreateOptionProps } from '../../components/combobox'
 import {
 	Combobox,
 	ComboboxCreateOption,
-	type ComboboxCreateOptionProps,
 	ComboboxLabel,
 	ComboboxOption,
 } from '../../components/combobox'

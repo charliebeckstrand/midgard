@@ -1,5 +1,6 @@
 import { getWeekGames } from '@/server/scoreboard'
-import { readWeekPath, type WeekPathContext } from '@/server/week-path'
+import type { WeekPathContext } from '@/server/week-path'
+import { readWeekPath } from '@/server/week-path'
 
 /**
  * The games of one week, for the prediction form. The form opens on the

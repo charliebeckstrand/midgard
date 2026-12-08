@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { registerEnteringOverlay } from '../../utilities/overlay-layers'
 

@@ -1,4 +1,5 @@
-import { Activity, type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Activity, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {

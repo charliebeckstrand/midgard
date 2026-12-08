@@ -3,7 +3,8 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { toBoardMode } from '../api/leaderboard-api'
-import { type NumbersStats, type RunResult, readStats, recordResult } from '../api/stats-api'
+import type { NumbersStats, RunResult } from '../api/stats-api'
+import { readStats, recordResult } from '../api/stats-api'
 import { boardKey } from './leaderboard-queries'
 
 /** The query of the stats of the reader, in one place, so the reader and the writer name the same entry. */

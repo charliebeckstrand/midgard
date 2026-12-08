@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { act, fireEvent, renderUI, screen, within } from '../helpers'
 
 /**

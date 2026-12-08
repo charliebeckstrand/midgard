@@ -9,7 +9,8 @@
  * `createElement` rather than JSX so this stays a non-component file.
  */
 
-import { type CSSProperties, createElement, type FocusEvent, type ReactNode } from 'react'
+import type { CSSProperties, FocusEvent, ReactNode } from 'react'
+import { createElement } from 'react'
 import type { TableElementProps } from '../../components/table'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'

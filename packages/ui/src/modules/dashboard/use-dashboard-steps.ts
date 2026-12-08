@@ -1,11 +1,13 @@
 'use client'
 
-import { type RefObject, useCallback } from 'react'
+import type { RefObject } from 'react'
+import { useCallback } from 'react'
 import { announce } from '../../core/announcer'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
-import { type DashboardCommit, measureGesture } from './dashboard-gesture'
+import type { DashboardCommit } from './dashboard-gesture'
+import { measureGesture } from './dashboard-gesture'
 import {
 	describeDragCancel,
 	describeMoved,
@@ -13,8 +15,10 @@ import {
 	describeStackCancel,
 	describeStackMove,
 } from './engine/dashboard-announcements'
-import { type DashboardStep, stackPreview, stepPreview } from './engine/dashboard-drag'
-import { type DashboardCell, readingOrder } from './engine/dashboard-layout'
+import type { DashboardStep } from './engine/dashboard-drag'
+import { stackPreview, stepPreview } from './engine/dashboard-drag'
+import type { DashboardCell } from './engine/dashboard-layout'
+import { readingOrder } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
 import { resizeContext } from './use-dashboard-resize'

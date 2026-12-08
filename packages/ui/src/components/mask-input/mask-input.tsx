@@ -1,7 +1,8 @@
 'use client'
 
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { Input, type InputProps } from '../input'
+import type { InputProps } from '../input'
+import { Input } from '../input'
 import type { MaskInputFormat, MaskInputPreset } from './mask-input-utilities'
 import { useMaskInput } from './use-mask-input'
 

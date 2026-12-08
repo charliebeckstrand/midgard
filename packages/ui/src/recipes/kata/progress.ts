@@ -10,8 +10,10 @@
  * tokens.
  */
 
-import { defineScale, type ScaleStep } from '../../core/density'
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, iro, kasane, kokkaku, narabi, sen, ugoki, zu } from '../kiso'
 
 const { text } = iro

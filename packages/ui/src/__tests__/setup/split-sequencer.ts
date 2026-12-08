@@ -1,5 +1,6 @@
 import { shuffle } from '@vitest/utils/helpers'
-import { BaseSequencer, type TestSpecification } from 'vitest/node'
+import type { TestSpecification } from 'vitest/node'
+import { BaseSequencer } from 'vitest/node'
 
 // The global setup `shard.ts` gives each test file the shard of the run. This
 // module holds no declaration of the context, so a config can import it.

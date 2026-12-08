@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useCallback, useMemo, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -11,15 +12,18 @@ import { useLocale } from '../../providers/locale/context'
 import { wrap } from '../../utilities/keyboard-navigation'
 import { orderDates, sameDay } from '../calendar/calendar-utilities'
 import { NAVIGATION_KEYS } from '../calendar/use-calendar-focus'
-import { type PickerResetOption, useControlPickerField } from '../control/use-control-picker-field'
+import type { PickerResetOption } from '../control/use-control-picker-field'
+import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRelativeProps } from './date-picker'
+import type {
+	DatePickerRelativePreset,
+	DatePickerRelativeValue,
+	RelativeChip,
+} from './date-picker-relative-utilities'
 import {
-	type DatePickerRelativePreset,
-	type DatePickerRelativeValue,
 	isCustomActive,
 	isRelativeEmpty,
-	type RelativeChip,
 	relativeChips,
 	relativeListRows,
 	relativeSummary,

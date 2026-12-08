@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import type { PlaceholderProps } from 'ui/placeholder'
 import { Flex } from 'ui/structure/flex'

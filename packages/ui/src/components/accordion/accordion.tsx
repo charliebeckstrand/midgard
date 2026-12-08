@@ -1,19 +1,18 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useMemo, useRef } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { queryItems, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Mount } from '../../primitives/mount'
-import { type AccordionVariants, k } from '../../recipes/kata/accordion'
+import type { AccordionVariants } from '../../recipes/kata/accordion'
+import { k } from '../../recipes/kata/accordion'
 import { AccordionContext } from './context'
-import {
-	type MultipleProps,
-	type SingleProps,
-	useAccordionSelection,
-} from './use-accordion-selection'
+import type { MultipleProps, SingleProps } from './use-accordion-selection'
+import { useAccordionSelection } from './use-accordion-selection'
 
 /**
  * The header buttons of this accordion. `:scope` is the root that the roving hook queries from. A nested

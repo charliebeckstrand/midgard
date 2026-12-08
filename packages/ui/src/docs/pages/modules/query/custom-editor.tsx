@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react'
 import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { foldText } from 'ui/core'
 import { JsonTree } from 'ui/json-tree'
+import type { QueryField, QueryGroup, QueryValueEditorProps } from 'ui/modules/query'
 import {
 	QueryBuilder,
-	type QueryField,
-	type QueryGroup,
 	QuerySummary,
-	type QueryValueEditorProps,
 	QueryValueEditorProvider,
 	setOperators,
 } from 'ui/modules/query'
 import { Stack } from 'ui/structure/stack'
-import { type Person, profiles } from '../../../data/people.ts'
+import type { Person } from '../../../data/people.ts'
+import { profiles } from '../../../data/people.ts'
 
 /** The name of the person with `id`, as the label of a key in the query. */
 function ownerName(id: string | number): string | undefined {

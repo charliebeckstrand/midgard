@@ -6,7 +6,8 @@ import { k } from '../../recipes/kata/json-tree'
 import { JsonTreeBranchClose } from './json-tree-branch-close'
 import { JsonTreeBranchHeader } from './json-tree-branch-header'
 import { JsonTreeLeafRow } from './json-tree-leaf-row'
-import { type FlatNode, isCollapsibleDepth, type JsonTreeCollapsible } from './json-tree-utilities'
+import type { FlatNode, JsonTreeCollapsible } from './json-tree-utilities'
+import { isCollapsibleDepth } from './json-tree-utilities'
 
 type JsonNodeRowProps = {
 	/** Measures the row root. The window reads the real height of each row. */

@@ -1,14 +1,14 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
+	SOURCES_FILE,
+	SOURCE_DIRS,
 	appEntries,
 	graphSources,
-	SOURCE_DIRS,
-	SOURCES_FILE,
 	sourcesText,
 } from '../../scripts/sources/css'
 

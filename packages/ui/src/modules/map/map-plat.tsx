@@ -1,18 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type CSSProperties,
-	isValidElement,
-	type ReactNode,
-	type Ref,
-	type RefObject,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, ComponentProps, ReactNode, Ref, RefObject } from 'react'
+import { isValidElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useMeasuredWidth } from '../../hooks/use-measured-width'
 import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { useReportedChange } from '../../hooks/use-reported-change'
@@ -30,12 +20,8 @@ import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
 import { legendAside } from '../chart/engine/chart-legend/schema'
 import type { ChartItemClick, ChartPress } from '../chart/engine/types'
-import {
-	MapPlatContext,
-	type MapPlatContextValue,
-	MapZoomScaleContext,
-	useMapZoomView,
-} from './context'
+import type { MapPlatContextValue } from './context'
+import { MapPlatContext, MapZoomScaleContext, useMapZoomView } from './context'
 import { createDotPool } from './engine/map-cluster/pool'
 import { clusterRadius } from './engine/map-cluster/radius'
 import { createClusterStore, sameClusterEntries } from './engine/map-cluster/sets'
@@ -47,7 +33,8 @@ import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target
 import { entryTarget, mapStops } from './engine/map-keyboard/stops'
 import { entryLegendId, legendItems, overlaySwatchClass } from './engine/map-legend/items'
 import { planLegend } from './engine/map-legend/plan'
-import { type MapOverlayAnchor, sameAnchors } from './engine/map-overlay/entry'
+import type { MapOverlayAnchor } from './engine/map-overlay/entry'
+import { sameAnchors } from './engine/map-overlay/entry'
 import { pickedStops, samePicks, targetParts } from './engine/map-overlay/selection'
 import { overlaySlotColors } from './engine/map-overlay/slots'
 import { createSpareStore } from './engine/map-overlay/spare'
@@ -74,14 +61,8 @@ import { MapLegendRegion } from './map-legend-region'
 import { mapMessages } from './map-messages'
 import { MapRegions } from './map-regions'
 import { MapTable } from './map-table'
-import {
-	describeMapTarget,
-	MapTooltip,
-	type MapTooltipEntry,
-	type MapTooltipProps,
-	nameMapTarget,
-	visibleParts,
-} from './map-tooltip'
+import type { MapTooltipEntry, MapTooltipProps } from './map-tooltip'
+import { MapTooltip, describeMapTarget, nameMapTarget, visibleParts } from './map-tooltip'
 import { useMapLegendRegistry } from './use-map-legend-registry'
 import { useMapRegionReadout } from './use-map-region-readout'
 import { useMapShape } from './use-map-shape'

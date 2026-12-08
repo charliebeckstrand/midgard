@@ -1,8 +1,8 @@
 export {
 	type Color,
+	type PaletteColor,
 	colors,
 	extendedColors,
-	type PaletteColor,
 } from './colors'
 export { defineGroup, defineKata } from './engine/kata'
 export { definePalette } from './engine/palette'

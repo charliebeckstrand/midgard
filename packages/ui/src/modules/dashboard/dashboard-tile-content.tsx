@@ -1,14 +1,17 @@
 'use client'
 
-import { type ReactNode, Suspense, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { ContentHeightContext, type ContentHeightHost } from '../../primitives/content/context'
+import type { ContentHeightHost } from '../../primitives/content/context'
+import { ContentHeightContext } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
 import { useMountViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
 import { k } from '../../recipes/kata/dashboard'
 import { DashboardTileContext } from './context'
-import { DashboardTileBoundary, type DashboardTileBoundaryProps } from './dashboard-tile-boundary'
+import type { DashboardTileBoundaryProps } from './dashboard-tile-boundary'
+import { DashboardTileBoundary } from './dashboard-tile-boundary'
 
 /** Props for {@link DashboardTileContent}. @internal */
 export type DashboardTileContentProps = {

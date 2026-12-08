@@ -1,5 +1,6 @@
 import { Button } from 'ui/button'
-import { Popover, PopoverContent, type PopoverProps, PopoverTrigger } from 'ui/popover'
+import type { PopoverProps } from 'ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from 'ui/popover'
 import { Text } from 'ui/text'
 
 export default function PopoverPlayground(props: PopoverProps) {

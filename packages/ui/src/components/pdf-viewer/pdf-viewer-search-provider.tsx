@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { PdfViewerSearchContext } from './context'
-import { type PdfViewerSearchInput, usePdfViewerSearch } from './use-pdf-viewer-search'
+import type { PdfViewerSearchInput } from './use-pdf-viewer-search'
+import { usePdfViewerSearch } from './use-pdf-viewer-search'
 
 /** Props for {@link PdfViewerSearchProvider}: the hook's own options, plus the subtree it scopes. @internal */
 type PdfViewerSearchProviderProps = PdfViewerSearchInput & { children: ReactNode }

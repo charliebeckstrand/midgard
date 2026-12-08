@@ -1,14 +1,14 @@
-import { type ElementType, useState } from 'react'
+import type { ElementType } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { ListItemProps, ListProps } from '../../components/list'
 import {
 	List,
 	ListDescription,
 	ListHandle,
 	ListItem,
 	ListItemMenu,
-	type ListItemProps,
 	ListLabel,
-	type ListProps,
 } from '../../components/list'
 import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'

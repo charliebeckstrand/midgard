@@ -1,7 +1,8 @@
 'use client'
 
 import { Italic, LetterB, List, ListOrdered } from 'lucide-react'
-import { type ReactElement, useRef } from 'react'
+import type { ReactElement } from 'react'
+import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from 'ui/button'
 import { Field, Label } from 'ui/fieldset'
@@ -12,7 +13,8 @@ import { Stack } from 'ui/structure/stack'
 import { Textarea } from 'ui/textarea'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from 'ui/toolbar'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
-import { type ReviewEdit, toggleList, toggleMarker } from './place-review'
+import type { ReviewEdit } from './place-review'
+import { toggleList, toggleMarker } from './place-review'
 
 /**
  * The review of a visit: a toolbar of Markdown formats over the textarea.

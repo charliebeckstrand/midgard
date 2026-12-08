@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { describeStatus } from '../components/game-board/describe-status'
-import { createGame, type Game, getStatus, SLOTS } from '../utilities/game'
+import type { Game } from '../utilities/game'
+import { SLOTS, createGame, getStatus } from '../utilities/game'
 
 /** Makes a game of the seed `test` with the numbers of `placed` in their slots, and `drawn` waiting. */
 function makeGame(placed: Record<number, number>, drawn: number | null = null): Game {

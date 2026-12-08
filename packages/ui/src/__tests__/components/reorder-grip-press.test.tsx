@@ -1,8 +1,10 @@
 import { renderHook } from '@testing-library/react'
 import { useDragControls } from 'motion/react'
-import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { List, ListItem } from '../../components/list'
-import { createGroup, QueryBuilder, type QueryField } from '../../modules/query'
+import type { QueryField } from '../../modules/query'
+import { QueryBuilder, createGroup } from '../../modules/query'
 import { allBySlot, fireEvent, renderUI } from '../helpers'
 
 // A reorder grip starts a Motion drag from its press. Motion refuses a press that is not the

@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { type SectorBaseProps, SectorChart } from '../sector-chart'
+import type { SectorBaseProps } from '../sector-chart'
+import { SectorChart } from '../sector-chart'
 
 /**
  * Props for {@link DonutChart}. Requires an accessible name (`aria-label` or

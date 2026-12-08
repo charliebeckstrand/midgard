@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { type A11yRelation, useA11yScope } from '../../hooks/a11y/use-a11y-scope'
+import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
+import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 
 const SLOTS = { title: 'labelledby', description: 'describedby' } as const satisfies Record<
 	string,

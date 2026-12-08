@@ -8,14 +8,8 @@
  * as their first argument, so they register into the same table.
  */
 
-import {
-	type Bench,
-	type BenchFn,
-	type BenchFnOptions,
-	type BenchRegistration,
-	type BenchRunOptions,
-	test,
-} from 'vitest'
+import type { Bench, BenchFn, BenchFnOptions, BenchRegistration, BenchRunOptions } from 'vitest'
+import { test } from 'vitest'
 
 /**
  * The sample window of a bench, as Vitest 4 set it. tinybench 6, the engine of

@@ -15,11 +15,11 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { CatalogSource } from 'ui/scripts/intl/catalog'
 import {
-	type CatalogSource,
+	TRANSLATIONS_MODULE,
 	catalogText,
 	extractCatalog,
-	TRANSLATIONS_MODULE,
 	translationsText,
 } from 'ui/scripts/intl/catalog'
 

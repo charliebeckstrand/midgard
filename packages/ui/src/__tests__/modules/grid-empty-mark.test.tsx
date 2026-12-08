@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn, type GridGroupHeaderRow } from '../../modules/grid'
+import type { GridColumn, GridGroupHeaderRow } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { getSlot, renderUI } from '../helpers'
 
 describe('Grid marks a body with no rows as empty', () => {

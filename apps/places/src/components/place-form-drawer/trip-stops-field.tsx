@@ -2,7 +2,8 @@
 
 import { Plus, Trash } from 'lucide-react'
 import { useId, useMemo } from 'react'
-import { AddressInput, type AddressProvider, type AddressSuggestion } from 'ui/address-input'
+import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
+import { AddressInput } from 'ui/address-input'
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
 import { Control } from 'ui/control'
@@ -19,7 +20,8 @@ import type { Place, PlaceCategory } from '../../types'
 import { CategoryOptions, categoryDisplayValue } from '../category-picker'
 import { recordMatch } from './location-form'
 import { placeGeocoder } from './place-geocoder'
-import { type StopRow, stopRow } from './trip-form'
+import type { StopRow } from './trip-form'
+import { stopRow } from './trip-form'
 
 /** How many places on record lead the matches of a row. */
 const SAVED_MATCHES = 5

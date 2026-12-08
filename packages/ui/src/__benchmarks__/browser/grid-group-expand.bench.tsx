@@ -19,7 +19,7 @@ import { flushSync } from 'react-dom'
 import { compareBenches } from '../compare'
 import { shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH, grids, painted } from './grids'
-import { host, settle, WINDOW } from './harness'
+import { WINDOW, host, settle } from './harness'
 import { readRenders, resetRenders } from './render-count'
 
 /** Resolves after one task, which runs after each task that React scheduled before the call. */

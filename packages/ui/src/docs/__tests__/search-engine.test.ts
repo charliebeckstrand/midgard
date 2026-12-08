@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	createSearchIndex,
-	findMember,
-	type Matchable,
-	toPathQueries,
-} from '../search/engine/index.ts'
+import type { Matchable } from '../search/engine/index.ts'
+import { createSearchIndex, findMember, toPathQueries } from '../search/engine/index.ts'
 import { tokenizeText } from '../search/engine/tokenize.ts'
 
 // The matches of the search of the docs, and their order.

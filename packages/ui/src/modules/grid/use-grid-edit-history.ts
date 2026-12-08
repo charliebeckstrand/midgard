@@ -3,14 +3,16 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import type {
+	GridHistory,
+	GridHistoryCell,
+	GridHistoryEntry,
+	GridHistoryRead,
+	GridHistoryResult,
+	GridHistoryStep,
+} from './engine/grid-edit/history'
 import {
 	EMPTY_HISTORY,
-	type GridHistory,
-	type GridHistoryCell,
-	type GridHistoryEntry,
-	type GridHistoryRead,
-	type GridHistoryResult,
-	type GridHistoryStep,
 	recordHistory,
 	restoreHistory,
 	takeHistory,

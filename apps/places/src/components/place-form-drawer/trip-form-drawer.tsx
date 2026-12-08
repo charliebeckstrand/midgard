@@ -7,14 +7,8 @@ import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, TripDraft, TripStop } from '../../types'
 import { FormDrawer } from './form-drawer'
 import { PlacePhotosField } from './place-photos-field'
-import {
-	type TripFormTarget,
-	type TripValues,
-	toTripDraft,
-	toTripStops,
-	tripValidators,
-	tripValues,
-} from './trip-form'
+import type { TripFormTarget, TripValues } from './trip-form'
+import { toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
 import { TripLocationField } from './trip-location-field'
 import { TripStopsField } from './trip-stops-field'
 import { useHeldTarget } from './use-held-target'

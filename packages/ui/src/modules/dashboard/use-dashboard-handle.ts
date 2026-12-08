@@ -1,6 +1,7 @@
 'use client'
 
-import { type Ref, useImperativeHandle } from 'react'
+import type { Ref } from 'react'
+import { useImperativeHandle } from 'react'
 import { announce } from '../../core/announcer'
 import { useIntl } from '../../primitives/intl/context'
 import type { DashboardCommit } from './dashboard-gesture'

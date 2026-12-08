@@ -1,4 +1,5 @@
-import { Activity, createRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Activity, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Tab, TabContent, TabContents, TabList, Tabs } from '../../components/tabs'
 import { useTabsContext } from '../../components/tabs/context'

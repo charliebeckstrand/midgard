@@ -37,3 +37,8 @@ No static import from the unit reaches the layer.
 Examples are the `@dnd-kit` layer, the dialogs, and the editing layer of `Grid`, and the editor of `Wysiwyg`.
 [`grid-lazy-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/grid-lazy-boundary.test.ts), [`list-dnd-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/list-dnd-boundary.test.ts), and [`wysiwyg-lazy-boundary.test.ts`](../../../packages/ui/src/__tests__/boundary/wysiwyg-lazy-boundary.test.ts) walk the static module graphs.
 `grid-editing-load.test.tsx` counts the loads of the editing layer.
+
+9.5 Import a type in an `import type` statement of its own, apart from the values of the same module.
+In each list of names of an import or an export, a name that starts with a capital letter comes before a camelCase name.
+Biome holds the two rules: `useImportType` with `separatedType`, and `organizeImports` with `lexicographic`.
+`biome check --write` and the pre-commit hook fix each statement.

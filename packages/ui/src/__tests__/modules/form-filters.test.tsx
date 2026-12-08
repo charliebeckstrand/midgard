@@ -9,13 +9,13 @@ import { SearchInput } from '../../components/search-input'
 import { RangeSlider } from '../../components/slider'
 import { Switch } from '../../components/switch'
 import { Textarea } from '../../components/textarea'
+import type { FormFiltersFieldProps } from '../../modules/form'
 import {
 	Form,
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
 	FormFiltersField,
-	type FormFiltersFieldProps,
 	FormFiltersPrefix,
 	FormFiltersRow,
 	FormFiltersSuffix,

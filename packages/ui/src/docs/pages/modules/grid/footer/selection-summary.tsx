@@ -1,5 +1,7 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
-import { type Person, people, searchableColumns } from '../data.tsx'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { Person } from '../data.tsx'
+import { people, searchableColumns } from '../data.tsx'
 
 const selectColumns: GridColumn<Person>[] = [
 	{ id: 'select', selectable: true },

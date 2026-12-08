@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type KeyboardEvent as ReactKeyboardEvent,
-	type RefObject,
-	useCallback,
-	useMemo,
-	useReducer,
-	useRef,
-	useState,
-} from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
+import { useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -20,29 +13,26 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { GridNewRowSession } from './context'
 import { describeRowAdd } from './engine/grid-announcements'
 import { GRID_ROLE } from './engine/grid-constants'
-import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './engine/grid-cursor/position'
+import type { Coord, GridNewRowPosition } from './engine/grid-cursor/position'
+import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
+import type { EditorKind, GridDraftStore, SinkOutcome } from './engine/grid-edit/utilities'
 import {
-	collectNewRow,
 	EDITOR_FOCUSABLE,
-	type EditorKind,
-	findColumn,
-	type GridDraftStore,
-	inferEditorKind,
-	inGrid,
-	isColumnEditable,
 	NATIVE_ENTER,
 	NEW_ROW_KEY,
+	collectNewRow,
+	findColumn,
+	inGrid,
+	inferEditorKind,
+	isColumnEditable,
 	readRefusals,
-	type SinkOutcome,
 	sampleValue,
 	trackSink,
 } from './engine/grid-edit/utilities'
+import type { GridRowAddResult, GridRowAddSettled, NewRowFlight } from './engine/grid-new-row'
 import {
 	findSlotColumn,
 	firstRefused,
-	type GridRowAddResult,
-	type GridRowAddSettled,
-	type NewRowFlight,
 	refuseNewRow,
 	restoreRefused,
 	stageEmptyRefusals,

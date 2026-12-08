@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { type DensityStep, densitySteps } from '../../core/density'
+import type { DensityStep } from '../../core/density'
+import { densitySteps } from '../../core/density'
 import { geometry, lineHeight, spacingSteps } from '../../core/density/geometry'
 import { slotStep, stepDown, valuesByStep } from '../../core/density/steps'
 import { dan } from '../../recipes/kiso/dan'

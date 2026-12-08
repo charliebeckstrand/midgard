@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
-
-import { DatePicker, type DatePickerRelativeValue } from '../../components/date-picker'
+import type { DatePickerRelativeValue } from '../../components/date-picker'
+import { DatePicker } from '../../components/date-picker'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 import { it } from '../helpers/fake-clock'

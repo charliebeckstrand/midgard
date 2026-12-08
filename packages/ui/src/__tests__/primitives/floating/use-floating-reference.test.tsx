@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
-import { createRef, type Ref } from 'react'
+import type { Ref } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFloatingReference } from '../../../primitives/floating/use-floating-reference'
 

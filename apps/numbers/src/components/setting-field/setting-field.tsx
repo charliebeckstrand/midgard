@@ -4,7 +4,8 @@ import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Switch } from 'ui/switch'
 import { useGameSetting } from '../../hooks/use-game-setting'
-import { DIFFICULTIES, DIFFICULTY_LABELS, type Difficulty } from '../../utilities/game'
+import type { Difficulty } from '../../utilities/game'
+import { DIFFICULTIES, DIFFICULTY_LABELS } from '../../utilities/game'
 import type { GameSettings } from '../../utilities/settings'
 
 /** The name of each setting that is on or off. */

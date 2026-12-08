@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useEffect, useEffectEvent, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useEffectEvent, useMemo } from 'react'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
 

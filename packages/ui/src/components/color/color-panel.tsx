@@ -1,12 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type Dispatch,
-	type SetStateAction,
-	useCallback,
-	useMemo,
-} from 'react'
+import type { ComponentProps, Dispatch, SetStateAction } from 'react'
+import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -24,9 +19,11 @@ import { ColorHexInput } from './color-hex-input'
 import { ColorSlider } from './color-slider'
 import { ColorSwatches } from './color-swatches'
 import { hsvaToCss } from './color-utilities'
-import { ColorPanelContext, type ColorPanelContextValue } from './context'
+import type { ColorPanelContextValue } from './context'
+import { ColorPanelContext } from './context'
 import type { ColorValueProps, Hsva } from './types'
-import { type ColorState, useColorState } from './use-color-state'
+import type { ColorState } from './use-color-state'
+import { useColorState } from './use-color-state'
 
 type ColorPanelBaseProps = {
 	/**

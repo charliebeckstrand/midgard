@@ -9,10 +9,11 @@
 
 import type { Bench } from 'vitest'
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { viewportMarkers } from './grid-harness'
 import { GRID_HEIGHT, GRID_WIDTH, grids, painted } from './grids'
-import { host, WINDOW } from './harness'
+import { WINDOW, host } from './harness'
 
 const FACETS = { facets: true }
 

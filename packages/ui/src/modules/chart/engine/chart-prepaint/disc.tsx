@@ -3,12 +3,14 @@
 import type { CSSProperties } from 'react'
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
-import { type ChartPaint, fillClass, rawColor } from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { fillClass, rawColor } from '../chart-color/paint'
 import { BUBBLE_FILL_OPACITY, MARKER_RING_WIDTH } from '../chart-constants'
 import type { ScatterMark } from '../chart-geometry/scatter'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
-import { cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { cssLength } from './engine'
 
 /**
  * A disc of a point chart in the prepaint. A bubble takes its radius from the

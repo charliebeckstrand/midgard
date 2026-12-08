@@ -1,4 +1,5 @@
-import { PdfViewer, type PdfViewerProps } from 'ui/pdf-viewer'
+import type { PdfViewerProps } from 'ui/pdf-viewer'
+import { PdfViewer } from 'ui/pdf-viewer'
 import quarterlyReport from './quarterly-report.pdf?url'
 
 export default function PdfViewerPlayground(props: PdfViewerProps) {

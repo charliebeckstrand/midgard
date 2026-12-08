@@ -1,9 +1,5 @@
-import {
-	type DashboardLayoutItem,
-	type DashboardTileDemands,
-	resolveLayout,
-	shelfPaint,
-} from './engine/dashboard-layout'
+import type { DashboardLayoutItem, DashboardTileDemands } from './engine/dashboard-layout'
+import { resolveLayout, shelfPaint } from './engine/dashboard-layout'
 import { projectionSteps } from './engine/dashboard-responsive'
 
 /** The inputs of the first paint of one board. */

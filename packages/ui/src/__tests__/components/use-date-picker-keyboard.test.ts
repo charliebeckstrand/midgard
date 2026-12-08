@@ -4,10 +4,8 @@ import type { KeyboardEvent, RefObject } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalendarActive, CalendarHandle } from '../../components/calendar'
 import { stepDate } from '../../components/date-picker/date-picker-utilities'
-import {
-	type FooterButton,
-	useDatePickerKeyboard,
-} from '../../components/date-picker/use-date-picker-keyboard'
+import type { FooterButton } from '../../components/date-picker/use-date-picker-keyboard'
+import { useDatePickerKeyboard } from '../../components/date-picker/use-date-picker-keyboard'
 import { attach, makeKeyEvent } from '../helpers'
 
 type Setup = Partial<{

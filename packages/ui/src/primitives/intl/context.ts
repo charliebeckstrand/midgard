@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
-import { type CatalogChain, intlEn, uiChain } from './intl-catalog'
+import type { CatalogChain } from './intl-catalog'
+import { intlEn, uiChain } from './intl-catalog'
 import type { IntlShape } from './types'
 
 const intl = createContext<IntlShape>('Intl', { default: intlEn })

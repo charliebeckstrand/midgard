@@ -1,19 +1,17 @@
 'use client'
 
-import {
-	autoUpdate,
-	type ComputePositionConfig,
-	computePosition,
-	type ExtendedRefs,
-	type FloatingRootContext,
-	type Middleware,
-	type OpenChangeReason,
-	type Placement,
-	type ReferenceType,
-	useFloating,
+import type {
+	ComputePositionConfig,
+	ExtendedRefs,
+	FloatingRootContext,
+	Middleware,
+	OpenChangeReason,
+	Placement,
+	ReferenceType,
 } from '@floating-ui/react'
+import { autoUpdate, computePosition, useFloating } from '@floating-ui/react'
+import type { CSSProperties } from 'react'
 import {
-	type CSSProperties,
 	useCallback,
 	useLayoutEffect,
 	useMemo,
@@ -23,13 +21,13 @@ import {
 } from 'react'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import { isCoveredByOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
+import type { AnchorOffset } from './floating-anchor'
 import {
-	type AnchorOffset,
 	addAnchorName,
-	anchoredStyles,
-	anchoredView,
 	anchorOffsetMiddleware,
 	anchorPositioning,
+	anchoredStyles,
+	anchoredView,
 	takeAnchorName,
 } from './floating-anchor'
 import { hideMiddleware, referenceElement } from './floating-middleware'

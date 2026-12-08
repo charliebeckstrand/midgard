@@ -1,10 +1,5 @@
-import {
-	Combobox,
-	ComboboxLabel,
-	ComboboxOption,
-	type ComboboxProps,
-	useComboboxDeferredQuery,
-} from 'ui/combobox'
+import type { ComboboxProps } from 'ui/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { foldText } from 'ui/core'
 import { topicOptions } from './topics.ts'
 

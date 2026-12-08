@@ -1,14 +1,11 @@
 'use client'
 
-import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react'
+import { useCallback } from 'react'
 import { ownerUnit } from './engine/grid-cell-controls'
 import type { Coord } from './engine/grid-cursor/position'
-import {
-	claimedBySurface,
-	editorMove,
-	pressOrigin,
-	type SessionMove,
-} from './engine/grid-edit/keys'
+import type { SessionMove } from './engine/grid-edit/keys'
+import { claimedBySurface, editorMove, pressOrigin } from './engine/grid-edit/keys'
 import type { GridEditSession } from './engine/grid-edit/session'
 import {
 	findCoord,

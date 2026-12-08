@@ -1,6 +1,7 @@
 'use client'
 
-import { Tabs, type TabsProps } from '../tabs'
+import type { TabsProps } from '../tabs'
+import { Tabs } from '../tabs'
 import { TabsActivationContext } from '../tabs/context'
 
 /**

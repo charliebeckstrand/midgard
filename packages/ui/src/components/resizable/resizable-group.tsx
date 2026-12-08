@@ -1,21 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	Children,
-	type ComponentProps,
-	isValidElement,
-	useCallback,
-	useId,
-	useMemo,
-	useRef,
-} from 'react'
+import type { ComponentProps } from 'react'
+import { Children, isValidElement, useCallback, useId, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/resizable'
 import type { Orientation } from '../../types/orientation'
 import { ResizableContext, ResizableIndexContext } from './context'
 import { ResizableHandle } from './resizable-handle'
-import { DEFAULT_PANEL_SIZE, ResizablePanel, type ResizablePanelProps } from './resizable-panel'
+import type { ResizablePanelProps } from './resizable-panel'
+import { DEFAULT_PANEL_SIZE, ResizablePanel } from './resizable-panel'
 import type { PanelConfig } from './types'
 import { useResizablePanel } from './use-resizable-panel'
 

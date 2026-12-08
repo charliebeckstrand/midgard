@@ -1,7 +1,9 @@
 'use client'
 
-import { type RefObject, useEffect, useState } from 'react'
-import { type ControllableBinding, useControllableBinding } from '../../hooks/use-controllable'
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
+import type { ControllableBinding } from '../../hooks/use-controllable'
+import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'

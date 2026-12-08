@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { densitySteps } from '../../../core/density'
-import {
-	createGroup,
-	QueryBuilder,
-	QueryChips,
-	type QueryField,
-	type QueryGroup,
-	type QueryRule,
-} from '../../../modules/query'
-import { type DensityLevel, DensityProvider, densityLevels } from '../../../providers/density'
+import type { QueryField, QueryGroup, QueryRule } from '../../../modules/query'
+import { QueryBuilder, QueryChips, createGroup } from '../../../modules/query'
+import type { DensityLevel } from '../../../providers/density'
+import { DensityProvider, densityLevels } from '../../../providers/density'
 import { getSlot, present, renderUI } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 import { LAYOUT_UNIT } from '../../helpers/geometry/tolerance'

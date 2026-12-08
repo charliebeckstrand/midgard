@@ -1,10 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-	CalendarPickerGrid,
-	type CalendarPickerGridCell,
-} from '../../components/calendar/calendar-picker-grid'
+import type { CalendarPickerGridCell } from '../../components/calendar/calendar-picker-grid'
+import { CalendarPickerGrid } from '../../components/calendar/calendar-picker-grid'
 import { useCalendarPicker } from '../../components/calendar/use-calendar-picker'
 import { fireEvent, renderUI, screen, waitFor } from '../helpers'
 

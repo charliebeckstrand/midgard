@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { CalendarPickerState } from '../../components/calendar/calendar-picker-reducer'
 import {
-	type CalendarPickerState,
 	calendarPickerReducer,
 	initialCalendarPickerState,
 } from '../../components/calendar/calendar-picker-reducer'

@@ -1,4 +1,5 @@
-import { adaptive, type Responsive } from './responsive'
+import type { Responsive } from './responsive'
+import { adaptive } from './responsive'
 
 /**
  * Where an offcanvas layout puts its panel: in a `drawer` that a trigger

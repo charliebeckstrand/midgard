@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Grid } from 'ui/modules/grid'
-import { makePerson, type Person, serverColumns } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { makePerson, serverColumns } from '../data.tsx'
 
 const TOTAL = 200
 

@@ -1,10 +1,5 @@
-import {
-	Accordion,
-	AccordionItem,
-	AccordionPanel,
-	type AccordionProps,
-	AccordionTrigger,
-} from 'ui/accordion'
+import type { AccordionProps } from 'ui/accordion'
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
 import { items } from './items.ts'
 
 // The page omits `multiple`, so the playground is a single accordion. It opens its

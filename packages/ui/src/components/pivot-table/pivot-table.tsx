@@ -6,18 +6,11 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useLocale } from '../../providers/locale/context'
 import { hasContent } from '../../utilities/children'
 import { fractionFormat } from '../../utilities/format-number'
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableFoot,
-	TableHead,
-	TableHeader,
-	type TableProps,
-	TableRow,
-} from '../table'
+import type { TableProps } from '../table'
+import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow } from '../table'
 import type { PivotAggregation } from './types'
-import { type PivotTableKeys, usePivotTable } from './use-pivot-table'
+import type { PivotTableKeys } from './use-pivot-table'
+import { usePivotTable } from './use-pivot-table'
 
 const messages = defineMessages({
 	total: {

@@ -2,7 +2,8 @@
 import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { IndexSheet, type IndexSheetProps } from '../../components/index-sheet'
+import type { IndexSheetProps } from '../../components/index-sheet'
+import { IndexSheet } from '../../components/index-sheet'
 import type { Place } from '../../types'
 import { place } from '../fixtures'
 

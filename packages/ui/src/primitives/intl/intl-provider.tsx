@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, use } from 'react'
+import type { ReactNode } from 'react'
+import { use } from 'react'
 import { IntlCatalogsContext, IntlContext, useIntlCatalogs } from './context'
 import { catalogIntl, chainMessages, extendChain } from './intl-catalog'
 import { getIntlLanguage } from './intl-language'

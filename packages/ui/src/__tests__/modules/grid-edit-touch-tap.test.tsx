@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, vi } from 'vitest'
-import { Grid, type GridColumn, type GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { TOUCH_MULTI_TAP_WINDOW, TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import { allBySlot, bySlot, fireEvent, renderUI } from '../helpers'
 import { it } from '../helpers/fake-clock'

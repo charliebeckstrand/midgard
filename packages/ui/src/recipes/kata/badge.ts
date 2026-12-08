@@ -7,8 +7,10 @@
  * and the hover for a badge that is a link.
  */
 
-import { defineScale, type ScaleStep } from '../../core/density'
-import { defineKata, definePalette, type VariantProps } from '../../core/recipe'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, definePalette } from '../../core/recipe'
 import { dan, iro, kasane, kokkaku, narabi, sen, shaku } from '../kiso'
 
 const { extended, hover, palette } = iro

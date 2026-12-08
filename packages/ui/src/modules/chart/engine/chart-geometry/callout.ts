@@ -7,15 +7,10 @@
 
 import { CALLOUT_GAP, CALLOUT_HEIGHT } from '../chart-constants'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
-import { type LabelBox, meetsMarks, overlaps } from './label'
-import {
-	EMPTY_PLOT,
-	findLines,
-	findOccupants,
-	LABEL_RULES,
-	type Occupant,
-	type PlotOccupancy,
-} from './occupancy'
+import type { LabelBox } from './label'
+import { meetsMarks, overlaps } from './label'
+import type { Occupant, PlotOccupancy } from './occupancy'
+import { EMPTY_PLOT, LABEL_RULES, findLines, findOccupants } from './occupancy'
 
 /** One callout to place: its reference index, its row, its text, and the width of its badge. @internal */
 export type CalloutInput = {

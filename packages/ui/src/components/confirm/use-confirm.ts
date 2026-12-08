@@ -1,6 +1,7 @@
 'use client'
 
-import { type ConfirmFunction, useConfirmContext } from './context'
+import type { ConfirmFunction } from './context'
+import { useConfirmContext } from './context'
 
 /**
  * Returns a function that asks the user a yes-or-no question in a

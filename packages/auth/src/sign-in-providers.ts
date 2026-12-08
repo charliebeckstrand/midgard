@@ -1,5 +1,6 @@
 import { cacheLife } from 'next/cache'
-import { publicBifrost, readGateway, type Schema } from './fetch'
+import type { Schema } from './fetch'
+import { publicBifrost, readGateway } from './fetch'
 
 /** A provider that a user can sign in with, as the gateway names it. */
 export type SignInProvider = Schema<'Identity'>['provider']

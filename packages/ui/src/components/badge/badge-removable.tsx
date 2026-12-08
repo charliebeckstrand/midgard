@@ -1,20 +1,14 @@
 'use client'
 
 import { X } from 'lucide-react'
-import {
-	type AriaRole,
-	type KeyboardEvent,
-	type MouseEventHandler,
-	memo,
-	type ReactNode,
-	type Ref,
-	useRef,
-} from 'react'
+import type { AriaRole, KeyboardEvent, MouseEventHandler, ReactNode, Ref } from 'react'
+import { memo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { useTruncation } from '../../hooks/use-truncation'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { type BadgeVariants, k } from '../../recipes/kata/badge'
+import type { BadgeVariants } from '../../recipes/kata/badge'
+import { k } from '../../recipes/kata/badge'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { IconButton } from '../icon-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'

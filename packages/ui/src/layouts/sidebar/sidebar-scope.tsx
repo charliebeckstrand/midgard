@@ -2,19 +2,10 @@
 
 import { CornerDownLeft, Menu } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type MouseEvent,
-	type PointerEvent,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
-import { defaultKeybindingsHandlerIgnore, type KeybindingFilter } from 'tinykeys'
+import type { ComponentProps, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { KeybindingFilter } from 'tinykeys'
+import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { Button } from '../../components/button'
 import { DrawerPanel, DrawerTrigger } from '../../components/drawer'
 import { Icon } from '../../components/icon'

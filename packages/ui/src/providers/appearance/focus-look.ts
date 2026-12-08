@@ -1,4 +1,5 @@
-import { type FocusPreset, type FocusTone, isFocusPreset } from '../../core/focus/root.ts'
+import type { FocusPreset, FocusTone } from '../../core/focus/root.ts'
+import { isFocusPreset } from '../../core/focus/root.ts'
 import type { MessageDescriptor } from '../../primitives/intl/types.ts'
 import type { StoredChoice } from '../../utilities/stored-choice.ts'
 import { FOCUS } from './appearance-storage.ts'

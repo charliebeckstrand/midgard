@@ -9,17 +9,17 @@ export { evaluateQuery } from './engine/query-evaluate'
 export { createGroup, createRule, isQueryGroup } from './engine/query-node'
 export { setOperators } from './engine/query-operators'
 export {
-	parseQuery,
 	type QueryParse,
 	type QueryParseIssue,
 	type QueryParseIssueKind,
 	type QueryParseOptions,
+	parseQuery,
 	serializeQuery,
 } from './engine/query-serialize'
 export {
-	formatQuerySummary,
 	type QuerySummaryRuleToken,
 	type QuerySummaryToken,
+	formatQuerySummary,
 	summarizeQuery,
 } from './engine/query-summary'
 export { addChild, mapNode, removeChild } from './engine/query-tree'

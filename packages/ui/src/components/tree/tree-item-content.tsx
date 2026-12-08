@@ -1,7 +1,8 @@
 'use client'
 
 import { Check, ChevronRight, Minus } from 'lucide-react'
-import { type KeyboardEvent, type MouseEvent, useId, useRef } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
+import { useId, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'

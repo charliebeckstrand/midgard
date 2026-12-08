@@ -1,5 +1,7 @@
-import { Grid, type GridColumn } from 'ui/modules/grid'
-import { type Employee, employeeColumns, employees } from '../data.tsx'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
+import type { Employee } from '../data.tsx'
+import { employeeColumns, employees } from '../data.tsx'
 
 // Name is locked to the left and Status to the right.
 const lockedColumns: GridColumn<Employee>[] = employeeColumns.map((column) => {

@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { createElement, type ReactNode, Suspense, use, useLayoutEffect } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense, createElement, use, useLayoutEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useCommandPaletteState } from '../../components/command-palette/use-command-palette-state'
 import { deferred, makeKeyEvent } from '../helpers'

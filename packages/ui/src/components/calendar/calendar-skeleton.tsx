@@ -1,6 +1,7 @@
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/calendar'
+import type { scale } from '../../recipes/kata/calendar'
+import { k } from '../../recipes/kata/calendar'
 import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'
 import type { SkeletonProps } from '../placeholder/placeholder-skeleton'

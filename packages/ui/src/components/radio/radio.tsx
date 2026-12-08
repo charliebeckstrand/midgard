@@ -4,7 +4,8 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { TouchTarget } from '../../primitives/touch'
-import { k, type RadioVariants } from '../../recipes/kata/radio'
+import type { RadioVariants } from '../../recipes/kata/radio'
+import { k } from '../../recipes/kata/radio'
 import { useRadioInput } from './use-radio-input'
 
 /** Props for {@link Radio}: the recipe `color` and the `size` step, plus native `<input>` attributes (less `type`/`size`). */

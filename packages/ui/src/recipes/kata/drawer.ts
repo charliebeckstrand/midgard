@@ -4,7 +4,8 @@
  * The `handle` drag grip and the `motion` are extras.
  */
 import { defineScale } from '../../core/density'
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, narabi, ugoki } from '../kiso'
 import { grip, panel } from '../kumi/panel'
 

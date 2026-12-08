@@ -1,20 +1,20 @@
 import { renderHook } from '@testing-library/react'
-import { type ComponentProps, createRef, type ReactNode } from 'react'
-import { hydrateRoot, type Root } from 'react-dom/client'
+import type { ComponentProps, ReactNode } from 'react'
+import { createRef } from 'react'
+import type { Root } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { CardTitle } from '../../components/card'
 import { HoldButton } from '../../components/hold-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
-import {
-	TooltipContext,
-	type TooltipContextValue,
-	TooltipTriggerContext,
-} from '../../components/tooltip/context'
+import type { TooltipContextValue } from '../../components/tooltip/context'
+import { TooltipContext, TooltipTriggerContext } from '../../components/tooltip/context'
 import { tooltipBody } from '../../components/tooltip/tooltip-body-loader'
 import { observeReferenceDisabled } from '../../components/tooltip/tooltip-reference-disabled'
-import { type TooltipIntent, useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
+import type { TooltipIntent } from '../../components/tooltip/use-tooltip-intent'
+import { useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipState } from '../../components/tooltip/use-tooltip-state'
 import { useTooltipTriggerValue } from '../../components/tooltip/use-tooltip-trigger-value'
 import { notifyOverlaySignal } from '../../primitives/overlay/overlay-signal'

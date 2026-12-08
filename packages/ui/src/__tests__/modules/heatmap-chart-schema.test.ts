@@ -1,9 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	type HeatmapChartSeries,
-	resolveMatrix,
-} from '../../modules/chart/heatmap-chart/heatmap-chart-schema'
+import type { HeatmapChartSeries } from '../../modules/chart/heatmap-chart/heatmap-chart-schema'
+import { resolveMatrix } from '../../modules/chart/heatmap-chart/heatmap-chart-schema'
 
 type Row = { day: string; hour: string; commits: number }
 

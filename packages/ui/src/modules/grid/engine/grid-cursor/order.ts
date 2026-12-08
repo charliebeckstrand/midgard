@@ -1,6 +1,7 @@
 import type { GridGroup } from '../grid-group/tree'
 import { detailItemKey, eachGroupRow, groupItemKey, rowItemKey } from '../grid-items/items'
-import { type Coord, chromeRow } from './position'
+import type { Coord } from './position'
+import { chromeRow } from './position'
 
 /**
  * One row of the cursor's order in a body that renders more than data rows. A

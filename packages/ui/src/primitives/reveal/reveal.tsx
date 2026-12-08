@@ -1,15 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	Activity,
-	type ComponentProps,
-	type FocusEvent,
-	type ReactNode,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { ComponentProps, FocusEvent, ReactNode } from 'react'
+import { Activity, useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'

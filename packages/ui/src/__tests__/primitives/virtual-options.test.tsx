@@ -2,10 +2,10 @@ import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { VirtualOptions } from '../../primitives/virtual'
+import type { VirtualItemSourceRegistry } from '../../primitives/virtual/context'
 import {
-	useVirtualItemSourceRegistry,
 	VirtualItemSourceContext,
-	type VirtualItemSourceRegistry,
+	useVirtualItemSourceRegistry,
 } from '../../primitives/virtual/context'
 import { bySlot, renderUI } from '../helpers'
 

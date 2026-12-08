@@ -4,11 +4,8 @@ import { ChatEmbedProvider, ChatMessage } from '../../modules/chat'
 import type { ChatEmbedPart } from '../../modules/chat/engine/chat-content/types'
 import type { Mount } from '../../primitives/mount'
 import { attach, bySlot, getSlot, renderUI, screen } from '../helpers'
-import {
-	type ControlledObserver,
-	installControlledObserver,
-	serverHtml,
-} from '../helpers/controlled-intersection'
+import type { ControlledObserver } from '../helpers/controlled-intersection'
+import { installControlledObserver, serverHtml } from '../helpers/controlled-intersection'
 import { hydrate } from '../helpers/hydrate'
 
 let observer: ControlledObserver

@@ -1,10 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import { type MapFeatureCollection, MapPlat } from 'ui/modules/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
+import { MapPlat } from 'ui/modules/map'
 import { useCountyShapes } from '../../queries/county-queries'
 import type { CountyResult } from '../../types'
-import { countyWinner, WINNER_CATEGORIES } from '../../utilities/results'
+import { WINNER_CATEGORIES, countyWinner } from '../../utilities/results'
 
 /** Props for {@link CountyMap}. */
 export type CountyMapProps = {

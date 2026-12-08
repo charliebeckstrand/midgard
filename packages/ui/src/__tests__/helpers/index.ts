@@ -19,7 +19,7 @@ export { type HeldPointer, holdPointer } from './hold-pointer'
 // `axe`/`axePage` are intentionally not re-exported here: this barrel is imported
 // by most test files, and a re-export evaluates ./axe in every one of them,
 // loading axe-core suite-wide. The a11y suites import them directly from './axe'.
-export { expectAnnouncement, FIRST_WRITE_MS, flushAnnouncer, liveRegion } from './live-region'
+export { FIRST_WRITE_MS, expectAnnouncement, flushAnnouncer, liveRegion } from './live-region'
 export { makeCanvasContext } from './make-canvas-context'
 export { makeChangeEvent, makeFocusEvent, makeKeyEvent, makePointerEvent } from './make-event'
 export { makeFileList } from './make-file-list'

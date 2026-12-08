@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { CollapseTriggerProps } from '../../components/collapse'
 import {
 	Collapse,
 	CollapsePanel,
 	CollapseTrigger,
-	type CollapseTriggerProps,
 	useCollapseContext,
 } from '../../components/collapse'
 import type { Mount } from '../../primitives/mount'

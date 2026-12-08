@@ -24,18 +24,17 @@ import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import type { Election } from '../../elections/registry'
+import type { ElectionDays, LevelFilterOptions, LevelFilterValue } from '../../utilities/levels'
 import {
-	activeFilters,
-	type ElectionDays,
-	filterElections,
-	type LevelFilterOptions,
-	type LevelFilterValue,
-	levelFilterOptions,
 	NO_FILTER,
+	activeFilters,
+	filterElections,
+	levelFilterOptions,
 	openingDay,
 	statusGroups,
 } from '../../utilities/levels'
-import { type CountryFlags, ElectionDay, ElectionList } from '../election-list'
+import type { CountryFlags } from '../election-list'
+import { ElectionDay, ElectionList } from '../election-list'
 
 /** The views of a level page. */
 type LevelViewKind = 'list' | 'calendar'

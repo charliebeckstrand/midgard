@@ -1,7 +1,9 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
-import { ChatEmbedContext, type ChatEmbedScope, useChatEmbeds } from './context'
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
+import type { ChatEmbedScope } from './context'
+import { ChatEmbedContext, useChatEmbeds } from './context'
 import type { ChatEmbedRegistry } from './types'
 
 /** Props for {@link ChatEmbedProvider}. */

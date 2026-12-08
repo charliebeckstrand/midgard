@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ChatCitation } from '../../modules/chat/engine/chat-content/types'
+import type { DraftHistory, DraftState } from '../../modules/chat/engine/chat-draft/history'
 import {
-	type DraftHistory,
-	type DraftState,
 	EMPTY_HISTORY,
 	historyStep,
 	recordDraft,

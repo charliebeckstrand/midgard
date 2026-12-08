@@ -1,10 +1,8 @@
-import { createContext, createRef, type FC, Profiler, type ReactNode, use } from 'react'
+import type { FC, ReactNode } from 'react'
+import { Profiler, createContext, createRef, use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	createSelectOption,
-	Option,
-	type OptionSelectionContext,
-} from '../../primitives/option/option'
+import type { OptionSelectionContext } from '../../primitives/option/option'
+import { Option, createSelectOption } from '../../primitives/option/option'
 import { useOptionSelection } from '../../primitives/option/use-option-selection'
 import { createKeyedStore } from '../../utilities/keyed-store'
 import { bySlot, fireEvent, noop, renderUI, screen } from '../helpers'

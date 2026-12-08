@@ -1,7 +1,8 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Pin } from 'lucide-react'
-import { type ReactElement, type ReactNode, useRef } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { useRef } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'

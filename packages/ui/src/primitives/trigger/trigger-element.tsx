@@ -1,16 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	cloneElement,
-	Fragment,
-	isValidElement,
-	type MouseEventHandler,
-	type ReactElement,
-	type ReactNode,
-	type Ref,
-	type SyntheticEvent,
-} from 'react'
+import type { MouseEventHandler, ReactElement, ReactNode, Ref, SyntheticEvent } from 'react'
+import { Fragment, cloneElement, isValidElement } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'

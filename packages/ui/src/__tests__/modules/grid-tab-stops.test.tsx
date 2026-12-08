@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { act, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridEditableConfig } from '../../modules/grid'
+import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, present, renderUI, screen, setupUser } from '../helpers'
 
 type Row = { id: number; name: string }

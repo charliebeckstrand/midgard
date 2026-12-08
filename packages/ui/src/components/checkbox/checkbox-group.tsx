@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'

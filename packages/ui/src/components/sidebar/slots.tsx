@@ -1,7 +1,8 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { type ComponentProps, use } from 'react'
+import type { ComponentProps } from 'react'
+import { use } from 'react'
 import { cn } from '../../core/cn'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'

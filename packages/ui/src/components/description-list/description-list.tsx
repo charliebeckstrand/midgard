@@ -1,8 +1,10 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { type DescriptionListVariant, k } from '../../recipes/kata/description-list'
+import type { DescriptionListVariant } from '../../recipes/kata/description-list'
+import { k } from '../../recipes/kata/description-list'
 import type { Orientation } from '../../types/orientation'
-import { adaptive, type Responsive } from '../../utilities/responsive'
+import type { Responsive } from '../../utilities/responsive'
+import { adaptive } from '../../utilities/responsive'
 
 /** The default `orientation` of {@link DescriptionList}: vertical on a compact viewport, horizontal from medium. */
 export const DESCRIPTION_LIST_ORIENTATION = adaptive({

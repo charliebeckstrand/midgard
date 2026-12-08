@@ -6,25 +6,21 @@ import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
-import {
-	type ChartValueAxis,
-	resolveAxes,
-	type ScatterChartAxesOptions,
-} from '../engine/chart-axes/schema'
+import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
+import { resolveAxes } from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
 import type { ChartCrosshairOptions, ResolvedCrosshair } from '../engine/chart-crosshair'
 import { ChartCrosshair, resolveCrosshair } from '../engine/chart-crosshair'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
+import type { ScatterMark, ScatterSnapStop } from '../engine/chart-geometry/scatter'
 import {
-	type ScatterMark,
-	type ScatterSnapStop,
 	scatterMarkAt,
 	scatterPointText,
 	scatterSnapColumns,
-	scatterSnappedStop,
 	scatterSnapSeries,
 	scatterSnapStops,
+	scatterSnappedStop,
 	uniqueXValues,
 } from '../engine/chart-geometry/scatter'
 import { ChartHitArea } from '../engine/chart-hit-area'
@@ -36,7 +32,8 @@ import { HeldPrepaint } from '../engine/chart-prepaint/prepaint'
 import { MAX_PREPAINT_DISCS, scatterScene } from '../engine/chart-prepaint/scatter'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { snapTargets } from '../engine/chart-snap'
-import { type ChartTooltipTrigger, resolveTooltip } from '../engine/chart-tooltip'
+import type { ChartTooltipTrigger } from '../engine/chart-tooltip'
+import { resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
 import type { ChartBaseProps, ChartPress, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
@@ -46,9 +43,9 @@ import { markTargetAt } from '../engine/use-chart-pointer'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
 import { ScatterChartChrome } from './scatter-chart-chrome'
+import type { ScatterMeta } from './scatter-chart-layout'
 import {
 	plottedScatter,
-	type ScatterMeta,
 	scatterDrawing,
 	scatterFormats,
 	scatterLegendItems,

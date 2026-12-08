@@ -6,12 +6,13 @@
 // replace the measurement.
 
 import type { ColumnPinningState } from '@tanstack/react-table'
-import { type RefObject, useLayoutEffect, useMemo, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useMemo, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
+import type { FrozenLayout } from './engine/grid-pin/layout'
 import {
 	EMPTY_FROZEN_LAYOUT,
-	type FrozenLayout,
 	frozenLayout,
 	sameFrozenLayout,
 	sameFrozenStructure,
@@ -20,7 +21,8 @@ import type { FrozenOffsets } from './engine/grid-pin/measure'
 import { createFrozenOffsetStore, writeFrozenOffsets } from './engine/grid-pin/offsets'
 import { fitKeptWidth } from './engine/grid-sizing/sizer'
 import type { EngineColumn } from './engine/grid-table/features'
-import { buildColumnPinning, type GridColumnPinning } from './engine/grid-table/pinning-view'
+import type { GridColumnPinning } from './engine/grid-table/pinning-view'
+import { buildColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumn } from './types'
 import { useGridPinnedOffsets } from './use-grid-pinned-offsets'
 

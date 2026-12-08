@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import type { Coord } from './engine/grid-cursor/position'
 import {
@@ -10,11 +11,12 @@ import {
 	returnFlagged,
 } from './engine/grid-edit/focus'
 import type { GridEditSession } from './engine/grid-edit/session'
-import { askedExitRow, type TransitionPlan } from './engine/grid-edit/transition'
+import type { TransitionPlan } from './engine/grid-edit/transition'
+import { askedExitRow } from './engine/grid-edit/transition'
+import type { GridActiveEdit } from './engine/grid-edit/utilities'
 import {
 	EDITOR_FOCUSABLE,
 	findCoord,
-	type GridActiveEdit,
 	inGrid,
 	isCellEditing,
 	pointsAt,

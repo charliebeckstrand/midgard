@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type RefCallback, useEffect, useRef } from 'react'
+import type { RefCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 

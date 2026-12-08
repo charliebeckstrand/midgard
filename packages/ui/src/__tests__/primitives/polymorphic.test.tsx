@@ -1,4 +1,5 @@
-import { type ComponentProps, type ComponentPropsWithoutRef, createRef } from 'react'
+import type { ComponentProps, ComponentPropsWithoutRef } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { UIProvider } from '../../providers/ui'

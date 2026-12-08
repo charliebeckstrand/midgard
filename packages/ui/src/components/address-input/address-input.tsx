@@ -8,13 +8,8 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/combobox'
 import { keyByOccurrence } from '../../utilities/key-by-occurrence'
-import {
-	Combobox,
-	ComboboxDescription,
-	ComboboxLabel,
-	ComboboxOption,
-	type ComboboxProps,
-} from '../combobox'
+import type { ComboboxProps } from '../combobox'
+import { Combobox, ComboboxDescription, ComboboxLabel, ComboboxOption } from '../combobox'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
 import { useControlProps } from '../control/use-control-props'
 import { Icon } from '../icon'

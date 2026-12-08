@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PdfViewer, type PdfViewerPage } from '../../components/pdf-viewer'
+import type { PdfViewerPage } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { getSlot, renderUI } from '../helpers'
 
 const pages: PdfViewerPage[] = Array.from({ length: 12 }, (_, index) => ({

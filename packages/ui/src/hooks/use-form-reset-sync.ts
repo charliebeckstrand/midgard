@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefCallback, useCallback } from 'react'
+import type { RefCallback } from 'react'
+import { useCallback } from 'react'
 import { useStableEvent } from './use-stable-event'
 
 /**

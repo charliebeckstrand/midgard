@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useGame } from '../hooks/use-game'
-import { createGame, SLOTS } from '../utilities/game'
+import { SLOTS, createGame } from '../utilities/game'
 
 /** The deck of the seed `charlie`. */
 const deck = createGame('charlie').deck

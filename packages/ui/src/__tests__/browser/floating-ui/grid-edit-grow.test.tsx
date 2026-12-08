@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Grid, type GridColumn, type GridProps } from '../../../modules/grid'
+import type { GridColumn, GridProps } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { LocaleProvider } from '../../../providers/locale'
 import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'

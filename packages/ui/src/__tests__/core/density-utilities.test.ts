@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { type DensityStep, densitySteps, rootDensityClasses } from '../../core/density/steps'
+import type { DensityStep } from '../../core/density/steps'
+import { densitySteps, rootDensityClasses } from '../../core/density/steps'
 import { handler } from '../../core/density/utilities'
 import { utilityTable } from '../../core/density/utility-table'
 

@@ -1,7 +1,8 @@
 // @vitest-environment node
 
 import { history, undo } from 'prosemirror-history'
-import { EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import type { Transaction } from 'prosemirror-state'
+import { EditorState, TextSelection } from 'prosemirror-state'
 import { describe, expect, it } from 'vitest'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { parseMarkdown } from '../../modules/wysiwyg/engine/wysiwyg-markdown/parse'

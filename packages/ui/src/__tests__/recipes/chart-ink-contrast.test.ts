@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { k } from '../../recipes/kata/chart'
-import { contrastRatio, WCAG_AA_TEXT } from '../../utilities/contrast'
+import { WCAG_AA_TEXT, contrastRatio } from '../../utilities/contrast'
 import { themeColor } from '../helpers/contrast'
 
 /**

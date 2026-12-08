@@ -1,8 +1,10 @@
 'use client'
 
-import { memo, type ReactNode, useLayoutEffect } from 'react'
+import type { ReactNode } from 'react'
+import { memo, useLayoutEffect } from 'react'
 import { TooltipContext, TooltipTriggerContext } from './context'
-import { type TooltipState, type TooltipStateOptions, useTooltipState } from './use-tooltip-state'
+import type { TooltipState, TooltipStateOptions } from './use-tooltip-state'
+import { useTooltipState } from './use-tooltip-state'
 import { useTooltipTriggerValue } from './use-tooltip-trigger-value'
 
 /** Props for {@link TooltipStateRoot}. @internal */

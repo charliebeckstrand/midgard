@@ -9,7 +9,8 @@ import type {
 } from '../../modules/grid'
 import { toColumnFacets } from '../../modules/grid/engine/grid-table/filter-view'
 import { useGridTable } from '../../modules/grid/use-grid-table'
-import { type EngineTransforms, engineTable } from '../helpers/grid-engine'
+import type { EngineTransforms } from '../helpers/grid-engine'
+import { engineTable } from '../helpers/grid-engine'
 import { queryGroup, queryValue } from '../helpers/query-arbitrary'
 
 /**

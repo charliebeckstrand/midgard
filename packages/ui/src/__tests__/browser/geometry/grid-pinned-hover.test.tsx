@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Table, TableBody, TableCell, TableRow } from '../../../components/table'
-import { Grid, type GridColumn, type GridProps } from '../../../modules/grid'
+import type { GridColumn, GridProps } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { frames, renderUI, screen } from '../../helpers'
 
 /**

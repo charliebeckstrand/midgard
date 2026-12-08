@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	type ChatAgUiEvent,
-	type ChatAgUiOptions,
-	fromAgUiEvents,
-	toAgUiToolMessage,
-} from '../../modules/chat/engine/chat-ag-ui'
+import type { ChatAgUiEvent, ChatAgUiOptions } from '../../modules/chat/engine/chat-ag-ui'
+import { fromAgUiEvents, toAgUiToolMessage } from '../../modules/chat/engine/chat-ag-ui'
 import type { ChatActionPart } from '../../modules/chat/engine/chat-content/types'
 import type { ChatMessageData, ChatReplyChunk } from '../../modules/chat/engine/types'
 

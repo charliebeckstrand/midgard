@@ -1,11 +1,13 @@
 'use client'
 
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { MarkScope } from '../../primitives/mark'
-import { k, type NavBarVariants } from '../../recipes/kata/nav'
+import type { NavBarVariants } from '../../recipes/kata/nav'
+import { k } from '../../recipes/kata/nav'
 import { NavBarContext } from './context'
 
 const messages = defineMessages({

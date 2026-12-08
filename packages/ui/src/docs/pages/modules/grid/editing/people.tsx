@@ -6,8 +6,9 @@ import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import type { GridCellChange, GridColumn, GridEditCellContext } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
-import { type Role, roles } from '../../../../data/people.ts'
-import { people, StatusBadge } from '../data.tsx'
+import type { Role } from '../../../../data/people.ts'
+import { roles } from '../../../../data/people.ts'
+import { StatusBadge, people } from '../data.tsx'
 
 export type Person = { id: number; name: string; email: string; role: Role; active: boolean }
 

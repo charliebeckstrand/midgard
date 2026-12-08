@@ -14,13 +14,8 @@
  * and the store adds a hold of 24 px to the return ({@link PROJECTION_HOLD}).
  */
 
-import {
-	type DashboardCell,
-	type DashboardTileDemands,
-	heightAt,
-	minColumns,
-	sameGeometry,
-} from './dashboard-layout'
+import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
+import { heightAt, minColumns, sameGeometry } from './dashboard-layout'
 
 /**
  * The hold of the responsive projection, in px. A projection on screen reads the

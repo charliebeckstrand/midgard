@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-
-import { colors, extendedColors, type PaletteColor } from '../../core/recipe'
+import type { PaletteColor } from '../../core/recipe'
+import { colors, extendedColors } from '../../core/recipe'
 import { k as button } from '../../recipes/kata/button'
 import { k as commandPalette } from '../../recipes/kata/command-palette'
 import { k as grid } from '../../recipes/kata/grid'
 import { k as input } from '../../recipes/kata/input'
-import { type JsonValueType, k as jsonTree } from '../../recipes/kata/json-tree'
+import type { JsonValueType } from '../../recipes/kata/json-tree'
+import { k as jsonTree } from '../../recipes/kata/json-tree'
 import { k as kanban } from '../../recipes/kata/kanban'
 import { k as list } from '../../recipes/kata/list'
 import { k as menu } from '../../recipes/kata/menu'
@@ -20,7 +21,7 @@ import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
 import { classNames } from '../helpers/class-stops'
-import { getContrast, SURFACE, tinted } from '../helpers/contrast'
+import { SURFACE, getContrast, tinted } from '../helpers/contrast'
 import { collectPatternViolations, srcDir } from '../helpers/walk-source'
 
 /**

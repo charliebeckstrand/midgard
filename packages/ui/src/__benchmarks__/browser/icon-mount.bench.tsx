@@ -23,7 +23,7 @@ import { SquarePen } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Icon } from '../../components/icon'
 import { compareBenches } from '../compare'
-import { reactHost, WINDOW } from './harness'
+import { WINDOW, reactHost } from './harness'
 
 /** Icons per mount: a menu of that many rows, or a dense toolbar. */
 const COUNT = 24

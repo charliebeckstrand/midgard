@@ -1,17 +1,19 @@
 'use client'
 
-import { type ComponentProps, type Ref, type RefObject, useCallback } from 'react'
+import type { ComponentProps, Ref, RefObject } from 'react'
+import { useCallback } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/calendar'
+import type { scale } from '../../recipes/kata/calendar'
+import { k } from '../../recipes/kata/calendar'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { useControlProps } from '../control/use-control-props'
-import {
-	Calendar,
-	type CalendarActive,
-	type CalendarDayContextValue,
-	type CalendarDayProps,
-	type CalendarHandle,
+import type {
+	CalendarActive,
+	CalendarDayContextValue,
+	CalendarDayProps,
+	CalendarHandle,
 } from './calendar'
+import { Calendar } from './calendar'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
 
 /** Props for {@link CalendarRange}: the controlled `rangeStart`/`rangeEnd` endpoints, hover-date tracking, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */

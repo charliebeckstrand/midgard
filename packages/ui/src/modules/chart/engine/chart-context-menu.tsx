@@ -1,18 +1,8 @@
 'use client'
 
 import { Clipboard, Download, Image as ImageIcon, Maximize2, Table2 } from 'lucide-react'
-import {
-	cloneElement,
-	isValidElement,
-	type ReactElement,
-	type ReactNode,
-	type RefObject,
-	use,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ReactElement, ReactNode, RefObject } from 'react'
+import { cloneElement, isValidElement, use, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '../../../components/button'
 import { ContextMenu } from '../../../components/context-menu'
 import type { ContextMenuItem, ContextMenuOptions } from '../../../components/context-menu/types'
@@ -26,12 +16,10 @@ import { useIntl } from '../../../primitives/intl/context'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { copyText, downloadCsv } from '../../../utilities/export-output'
 import { ChartDataDialog } from './chart-data-dialog'
-import { type ChartImageType, chartFileName, rasterizeImage, readoutToCsv } from './chart-export'
-import {
-	type ChartMenuDefaultKey,
-	chartMenuDefaultKeys,
-	chartMenuEntries,
-} from './chart-menu-entries'
+import type { ChartImageType } from './chart-export'
+import { chartFileName, rasterizeImage, readoutToCsv } from './chart-export'
+import type { ChartMenuDefaultKey } from './chart-menu-entries'
+import { chartMenuDefaultKeys, chartMenuEntries } from './chart-menu-entries'
 import { chartMenuName, chartMessages } from './chart-messages'
 import { ChartFullscreenContext, ChartMenuContext } from './context'
 import type { ChartReadoutSource } from './types'

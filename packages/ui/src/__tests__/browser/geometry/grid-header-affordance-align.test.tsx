@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { present, renderUI, waitFor } from '../../helpers'
 
 // The ink of a glyph and the edge of the value text can miss by a hairline, up to this much.

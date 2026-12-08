@@ -1,16 +1,8 @@
 'use client'
 
 import { Upload } from 'lucide-react'
-import {
-	type ChangeEvent,
-	type DragEvent,
-	type HTMLAttributes,
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useId,
-	useRef,
-} from 'react'
+import type { ChangeEvent, DragEvent, HTMLAttributes, ReactNode, RefObject } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'

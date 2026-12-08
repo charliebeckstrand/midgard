@@ -1,18 +1,12 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'ui/core'
 import { MotionRoot } from 'ui/primitives/motion'
 import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
 import { hannou } from '../../../recipes/kiso/index.ts'
 import { scrollToEntry } from './body.ts'
-import {
-	getEntries,
-	getGroups,
-	hasGap,
-	type RailEntry,
-	type RailParts,
-	type RailSection,
-	toKey,
-} from './model.ts'
+import type { RailEntry, RailParts, RailSection } from './model.ts'
+import { getEntries, getGroups, hasGap, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'
 import { useRailGesture } from './use-rail-gesture.ts'
