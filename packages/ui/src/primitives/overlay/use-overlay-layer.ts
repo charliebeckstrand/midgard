@@ -153,12 +153,17 @@ export function useOverlayLayer({
 		isPressTarget: useStableEvent(
 			(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
 		),
-		onBackdropAnimationComplete: (definition) => {
-			if (definition !== arrival) return
+		// `AnimatePresence` holds the backdrop of a closed overlay at the props of
+		// its last open render. Thus Motion can call the handler of that render
+		// after the close, when the fade-in ends late. A stable event reads `open`
+		// from the newest render, so a late arrival does not make a `leaving` layer
+		// live again, and does not count for the next open.
+		onBackdropAnimationComplete: useStableEvent((definition: unknown) => {
+			if (definition !== arrival || !open) return
 
 			arrivedRef.current = true
 
-			if (open && layerRef.current) setLayerPhase(layerRef.current, 'open')
-		},
+			if (layerRef.current) setLayerPhase(layerRef.current, 'open')
+		}),
 	}
 }

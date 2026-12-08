@@ -1,8 +1,10 @@
+import { renderHook } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
 import { Overlay } from '../../primitives/overlay/overlay'
-import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { useOverlayLayer } from '../../primitives/overlay/use-overlay-layer'
+import { act, attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /** The backdrop of the open overlay. */
 const backdrop = () => getSlot(document, 'overlay-backdrop')
@@ -430,5 +432,48 @@ describe('Overlay', () => {
 		rerender(overlay(false))
 
 		expect(root).not.toHaveAttribute('inert')
+	})
+})
+
+describe('useOverlayLayer', () => {
+	// `AnimatePresence` holds the backdrop of a closed overlay at the props of its
+	// last open render, so Motion can call the handler of that render when the
+	// fade-in ends after the close. The mock of Motion removes a closed overlay at
+	// once, so the case drives the hook.
+	it('keeps a leaving layer from Escape when the fade-in of its backdrop ends after the close', () => {
+		const close = vi.fn()
+
+		const arrival = { opacity: 1 }
+
+		const panel = document.createElement('div')
+
+		const node = () => panel
+
+		const { result, rerender } = renderHook(
+			({ open }: { open: boolean }) =>
+				useOverlayLayer({
+					open,
+					present: true,
+					modal: true,
+					backdrop: true,
+					dismissOnBackdrop: true,
+					container: null,
+					node,
+					close,
+					arrival,
+				}),
+			{ initialProps: { open: true } },
+		)
+
+		// The handler that the backdrop of the open render keeps.
+		const arrive = result.current.onBackdropAnimationComplete
+
+		rerender({ open: false })
+
+		act(() => arrive(arrival))
+
+		fireEvent.keyDown(document, { key: 'Escape' })
+
+		expect(close).not.toHaveBeenCalled()
 	})
 })
