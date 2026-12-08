@@ -64,13 +64,19 @@ For a refactor, also compare the docs app with main.
 
 ## 5. Review
 
-5.1 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
+5.1 First, run the [`sculptor`](../../agents/sculptor.md) and [`copyeditor`](../../agents/copyeditor.md) agents in parallel on the branch.
+Give each the base ref and the purpose of the change.
+`sculptor` proposes cuts of excess, and `copyeditor` proposes fixes of drift from sibling code.
+Fix or reject each proposal under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
+When the change has only Markdown, you can skip `sculptor`.
+
+5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
 Then write the `## Review` section yourself in the form of [`.claude/review.md`](../../review.md) §3.1, and name the skip and its reason under `Not verified`.
 Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
 The skill writes the `## Review` section of the description ([`.claude/review.md`](../../review.md) §3).
 
-5.2 When a commit after the review changes more than the fixes of its findings, run the skill again.
+5.3 When a commit after the review changes more than the fixes of its findings, run the skill again.
 
 ## 6. Pull request
 
