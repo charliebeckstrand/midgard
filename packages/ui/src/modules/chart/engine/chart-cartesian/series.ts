@@ -5,13 +5,13 @@
  * math is unit-testable in isolation.
  */
 
+import { paintSlot, rawColor, textClass } from '../../../../plot/color/paint'
+import { seriesPaint } from '../../../../plot/color/palette'
+import type { ResolvedLegend } from '../../../../plot/legend/schema'
+import { legendVisible } from '../../../../plot/legend/schema'
 import type { ChartValueAxisId } from '../chart-axes/schema'
-import { paintSlot, rawColor, textClass } from '../chart-color/paint'
-import { seriesPaint } from '../chart-color/palette'
 import type { CartesianLayout } from '../chart-layout'
 import type { ChartLegendItem } from '../chart-legend/legend'
-import type { ResolvedLegend } from '../chart-legend/schema'
-import { legendVisible } from '../chart-legend/schema'
 import type { ChartOrientation } from '../chart-orientation'
 import type { ValueScale } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'

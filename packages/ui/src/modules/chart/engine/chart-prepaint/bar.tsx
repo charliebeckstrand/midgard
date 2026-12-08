@@ -1,13 +1,13 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import type { ChartPaint } from '../chart-color/paint'
-import { paintSlot, rawColor } from '../chart-color/paint'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import { paintSlot, rawColor } from '../../../../plot/color/paint'
+import { textureStyle } from '../../../../plot/pattern-defs'
 import { BAR_END_RADIUS, SEGMENT_GAP_LIMIT } from '../chart-constants'
 import type { BarEnds, BarMark } from '../chart-geometry/bar'
 import { barClass } from '../chart-marks/bar'
 import type { ChartOrientation } from '../chart-orientation'
-import { textureStyle } from '../chart-pattern-defs'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
 import type { FittedPart } from './engine'
@@ -25,7 +25,7 @@ export type BarPart = {
 	/** The own index of the series, for the emphasis. */
 	series: number
 	datum: number
-	paint: ChartPaint
+	paint: PlotPaint
 	/** Which way the bar grows. */
 	orientation: ChartOrientation
 	/** Whether the data end is past the baseline on the positive side: up, or to the right. */
@@ -47,7 +47,7 @@ export type BarPart = {
  */
 export function barParts(
 	marks: (BarMark | null)[][],
-	{ paints, indices }: { paints: readonly ChartPaint[]; indices: readonly number[] },
+	{ paints, indices }: { paints: readonly PlotPaint[]; indices: readonly number[] },
 	orientation: ChartOrientation,
 ): BarPart[] {
 	return marks.flatMap((row, slot) => {

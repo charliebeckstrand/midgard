@@ -3,10 +3,11 @@
 import type { RefObject } from 'react'
 import { useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
+import type { Vec } from '../../../plot/coords'
+import { PlotReadoutCard, PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { resolveOption } from '../../../utilities/resolve-option'
-import type { ChartOrientation, Vec } from './chart-orientation'
+import type { ChartOrientation } from './chart-orientation'
 import { bandCoord, project, valueCoord } from './chart-orientation'
-import { ChartReadoutCard, ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
 import { seriesGroupClass } from './chart-series'
 import type { ChartSnap } from './chart-snap'
 import { nearestValue } from './chart-snap'
@@ -143,7 +144,7 @@ function ChartTooltipNote({
 	receded: boolean
 }) {
 	return (
-		<ChartReadoutRow
+		<PlotReadoutRow
 			data-slot={slot}
 			className={seriesGroupClass(receded)}
 			swatch={
@@ -296,10 +297,10 @@ export function ChartTooltip({
 		() =>
 			index !== null &&
 			readout !== null && (
-				<ChartReadoutCard title={readout.categories[index]}>
+				<PlotReadoutCard title={readout.categories[index]}>
 					<div className="space-y-0.5">
 						{rows.map((row, position) => (
-							<ChartReadoutRow
+							<PlotReadoutRow
 								// Two series can share a name, so a row keys on its series.
 								key={row.index ?? position}
 								data-slot="chart-tooltip-row"
@@ -342,7 +343,7 @@ export function ChartTooltip({
 							/>
 						))}
 					</div>
-				</ChartReadoutCard>
+				</PlotReadoutCard>
 			),
 		[index, readout, rows, notes, emphasis, ruleEmphasis, rules],
 	)

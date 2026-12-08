@@ -37,9 +37,6 @@ export const MARKER_RING_WIDTH = 2
 /** The reach of a drawn point marker from its center: its radius and half its ring. @internal */
 export const MARKER_REACH = MARKER_RADIUS + MARKER_RING_WIDTH / 2
 
-/** The area wash's opacity, sitting the fill under its line without muddying it. @internal */
-export const AREA_FILL_OPACITY = 0.16
-
 /**
  * Estimated glyph advance of a `text-sm` tick-label character, for the y-gutter
  * estimate: the size {@link k.tick} renders at. Sized a touch above a bare

@@ -10,8 +10,8 @@
  * inline in the assembly.
  */
 
+import { paletteSlot } from '../../../../plot/color/palette'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
-import { paletteSlot } from '../../../chart/engine/chart-color/palette'
 import type { MapOverlayAnchor } from './entry'
 
 /**

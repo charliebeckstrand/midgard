@@ -323,6 +323,44 @@
 			}
 		},
 		{
+			"includes": ["packages/ui/src/plot/**"],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"patterns": [
+									{
+										"group": [
+											"**/recipes/kumi",
+											"**/recipes/kumi/**",
+											"**/recipes/kiso",
+											"**/recipes/kiso/**"
+										],
+										"message": "Every consuming layer reaches the recipe layer through its owning kata. An import from recipes/kumi or recipes/kiso bypasses the kata curation. It pulls group or substrate fragments into the consuming layer."
+									},
+									{
+										"group": [
+											"**/structure",
+											"**/structure/**",
+											"**/layouts",
+											"**/layouts/**",
+											"**/providers",
+											"**/providers/**",
+											"**/modules",
+											"**/modules/**"
+										],
+										"message": "plot holds the parts that the chart and the map share, below modules (REFERENCE.md §1). It reads components and the kata of recipes, and never a structure unit, a layout, a provider, or a module."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["packages/ui/src/modules/**", "packages/ui/src/structure/**/variants.ts"],
 			"linter": {
 				"rules": {

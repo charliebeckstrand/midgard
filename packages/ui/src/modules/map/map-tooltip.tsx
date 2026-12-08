@@ -1,7 +1,7 @@
 'use client'
 
 import { TooltipPointer } from '../../components/tooltip/tooltip-pointer'
-import { ChartReadoutCard, ChartReadoutRow } from '../chart/engine/chart-readout-card'
+import { PlotReadoutCard, PlotReadoutRow } from '../../plot/readout-card'
 import { useMapHoverState } from './context'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
 import { seriesSwatchClass } from './engine/map-legend/items'
@@ -239,14 +239,14 @@ export function MapTooltip(props: MapTooltipProps) {
 				// One column, so the block of each part of a shared summary stands apart.
 				<div className="flex flex-col gap-2">
 					{card.map(({ key, content }) => (
-						<ChartReadoutCard key={key} title={content.title}>
+						<PlotReadoutCard key={key} title={content.title}>
 							{content.row && (
-								<ChartReadoutRow
+								<PlotReadoutRow
 									swatch={<MapSwatch {...content.row.swatch} size="sm" />}
 									value={content.row.text}
 								/>
 							)}
-						</ChartReadoutCard>
+						</PlotReadoutCard>
 					))}
 				</div>
 			)}

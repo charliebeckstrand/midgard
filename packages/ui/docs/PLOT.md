@@ -1,0 +1,24 @@
+# Plot
+
+> **Quick-glance index of `src/plot/`.**
+> The internal parts that the chart and the map share.
+> The folder has no barrel and no package export, so a caller imports each part from the file that declares it (CONVENTIONS §9.3).
+
+A part that the chart and the map both read lives here, so neither module reads the other.
+The map never imports the chart, and the chart imports the map only in the choropleth, which is a chart that draws a map.
+[`plot-boundary.test.ts`](../src/__tests__/boundary/plot-boundary.test.ts) holds the rule, and a type import counts.
+
+`plot` reads `core`, `utilities`, `types`, `hooks`, `primitives`, the `kata` of `recipes`, and `components`.
+Only `modules` reads `plot`.
+A public type that lives here, such as `ChartPress` or `ChartLegendPlacement`, keeps its name, and the barrel of `ui/modules/chart` exports it.
+
+| Part | Files |
+|---|---|
+| Press | `press.ts`: the press that picks an item, and the click handler of an item. |
+| Points | `coords.ts`: a point, the rounding of a coordinate, and the compare of two points. |
+| Size | `tier.ts`: the spark and compact lines that a plot reads before its frame sizes it. |
+| Color | `color/paint.ts` and `color/palette.ts`: the categorical paint and the palette order. |
+| Swatches | `pattern-defs.tsx` and `readout-card.tsx`: the texture tiles, the swatch, and the readout card. |
+| Frame | `plot-box.tsx`, `use-plot-sweep.ts`, and `context.ts`: the plot box, the wash sweep, and the menu of the frame. |
+| Legend | `legend/`: the legend schema, the range legend, the legend switch, and its emphasis and toolbar. |
+| Messages | `messages.ts`: the name of the legend and of the color scale bar. |

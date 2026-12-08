@@ -19,7 +19,6 @@ type ChartValues = {
 	downloadJpg: Record<never, never>
 	downloadCsv: Record<never, never>
 	copyData: Record<never, never>
-	legend: Record<never, never>
 	previousEntries: Record<never, never>
 	nextEntries: Record<never, never>
 	entriesPage: { page: number; count: number }
@@ -27,7 +26,6 @@ type ChartValues = {
 	moreEntries: Record<never, never>
 	series: Record<never, never>
 	references: Record<never, never>
-	value: Record<never, never>
 }
 
 /**
@@ -92,12 +90,6 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 		defaultMessage: 'Copy data',
 		description: 'The action that copies the values of a chart to the clipboard.',
 	},
-	legend: {
-		id: 'ui.chart.legend',
-		defaultMessage: 'Legend',
-		description:
-			'The name of the legend of a chart or a map, which names the series or the categories by their colors.',
-	},
 	previousEntries: {
 		id: 'ui.chart.previousEntries',
 		defaultMessage: 'Previous legend entries',
@@ -136,11 +128,6 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 		defaultMessage: 'References',
 		description:
 			'The heading of the part of a chart legend that names the reference lines, such as a target or a release date.',
-	},
-	value: {
-		id: 'ui.chart.value',
-		defaultMessage: 'Value',
-		description: 'The name of the color scale bar of a chart that has no name of its own.',
 	},
 })
 

@@ -1,7 +1,7 @@
 import type { GeoGeometryObjects, GeoProjection } from 'd3-geo'
+import type { ChartLegendPlacement } from '../../../plot/legend/schema'
+import type { ReadoutSwatchShape } from '../../../plot/readout-card'
 import type { MapSeriesColor } from '../../../recipes/kata/map'
-import type { ChartLegendPlacement } from '../../chart/engine/chart-legend/schema'
-import type { ReadoutSwatchShape } from '../../chart/engine/chart-readout-card'
 
 /** `[longitude, latitude]`: GeoJSON order, opposite of the idiomatic "lat / lng". */
 export type LngLat = [number, number]

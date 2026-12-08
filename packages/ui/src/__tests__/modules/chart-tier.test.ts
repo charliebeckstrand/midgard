@@ -10,13 +10,10 @@ import {
 	CHART_LADDER,
 	CHART_LEGEND_ROW_HEIGHT,
 	COMPACT_HEIGHT,
-	COMPACT_WIDTH,
 	EXPANDED_WIDTH,
 	LADDER_STRIDE,
 	MIN_TICK_GAP,
 	MIN_TICK_TARGET,
-	SPARK_HEIGHT,
-	SPARK_WIDTH,
 	TICK_SPACING,
 	TWO_ROW_LEGEND_HEIGHT,
 	chartChromeReserve,
@@ -27,6 +24,7 @@ import {
 	policyPlotHeight,
 	valueTickTarget,
 } from '../../modules/chart/engine/chart-tier'
+import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH } from '../../plot/tier'
 
 describe('chartPolicy tier', () => {
 	it('reads spark below either spark bound', () => {

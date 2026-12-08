@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { AspectRatio } from '../../../components/aspect-ratio'
-import { cn } from '../../../core/cn'
-import type { FrameReserve } from '../../../hooks/use-plot-frame'
+import { AspectRatio } from '../components/aspect-ratio'
+import { cn } from '../core/cn'
+import type { FrameReserve } from '../hooks/use-plot-frame'
 
-/** Props for {@link ChartPlotBox}. @internal */
+/** Props for {@link PlotBox}. @internal */
 type ChartPlotBoxProps = {
 	/** How the box reserves its height from its own width, or `null` for a pixel height. */
 	reserve: FrameReserve | null
@@ -130,7 +130,7 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  *
  * @internal
  */
-export function ChartPlotBox({
+export function PlotBox({
 	reserve,
 	height,
 	fill = false,

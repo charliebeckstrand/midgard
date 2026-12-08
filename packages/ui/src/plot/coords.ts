@@ -4,7 +4,8 @@
  * React and styling.
  */
 
-import type { Vec } from './chart-orientation'
+/** A point in `viewBox` user units, structurally shared with the frame's anchors. @internal */
+export type Vec = { x: number; y: number }
 
 /**
  * Rounds a frame ordinate to three decimals. Each writer of a mark coordinate
@@ -59,4 +60,14 @@ export function discsPath(points: readonly Vec[], r: number): string {
 	for (const point of points) d += `M${coord(point.x - r)} ${coord(point.y)}${arcs}`
 
 	return d
+}
+
+/**
+ * Whether two hover points coincide, so a redundant hover write can bail. The
+ * chart, heatmap, and map hovers share it.
+ *
+ * @internal
+ */
+export function samePoint(a: Vec | null, b: Vec | null): boolean {
+	return a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y)
 }

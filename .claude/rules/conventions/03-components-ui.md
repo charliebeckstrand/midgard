@@ -10,7 +10,7 @@ paths:
 `component-filename-boundary.test.ts` and `module-filename-boundary.test.ts` gate the names in `ui`.
 The `engine/` folder of a module is a pure core, with no `'use client'` and no barrel.
 It has no runtime import of React, Motion, dnd-kit, or Floating UI, and no runtime import of a file of the module outside `engine/`.
-In `modules/chart/engine`, which also holds the React shell of the charts, the rule applies to the pure files that the gate lists.
+In `modules/chart/engine`, which also holds the React shell of the charts, and in `plot`, the rule applies to the pure files that the gate lists.
 `engine-purity-boundary.test.ts` holds the rule.
 
 3.6 Composition is compound components over context.

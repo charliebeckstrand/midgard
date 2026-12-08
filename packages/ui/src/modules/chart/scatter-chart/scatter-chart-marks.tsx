@@ -4,9 +4,9 @@ import { AnimatePresence } from 'motion/react'
 import { memo, useMemo } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import type { PlotPaint } from '../../../plot/color/paint'
 import * as m from '../../../primitives/motion/motion-elements'
 import { rangeKeys } from '../../../utilities/range-keys'
-import type { ChartPaint } from '../engine/chart-color/paint'
 import { MARKER_RADIUS } from '../engine/chart-constants'
 import type { ChartScatterSeries, ScatterMark } from '../engine/chart-geometry/scatter'
 import { scatterDiscLayers } from '../engine/chart-geometry/scatter'
@@ -134,7 +134,7 @@ type ScatterDiscSeriesProps = {
 	spot: ScatterMark | null
 	/** Whether the series layers recede. */
 	dimmed: boolean
-	paint: ChartPaint
+	paint: PlotPaint
 }
 
 /**
@@ -248,7 +248,7 @@ type AnimatedDiscProps = {
 	cx: number | undefined
 	cy: number | undefined
 	r: number
-	paint: ChartPaint
+	paint: PlotPaint
 	sized: boolean
 	lit: boolean
 	still: boolean

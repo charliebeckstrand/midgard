@@ -5,11 +5,11 @@ import { useDeferredValue } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { usePlotMenu } from '../../plot/context'
+import { legendAside } from '../../plot/legend/schema'
+import { PlotBox } from '../../plot/plot-box'
 import { k } from '../../recipes/kata/map'
 import { noop } from '../../utilities/noop'
-import { legendAside } from '../chart/engine/chart-legend/schema'
-import { ChartPlotBox } from '../chart/engine/chart-plot-box'
-import { useChartMenu } from '../chart/engine/context'
 import { useMapZoomView } from './context'
 import type { MapLegendRail } from './engine/map-legend/plan'
 import type { MapLegendPlacement, MapZoomControlsPlacement } from './engine/types'
@@ -257,7 +257,7 @@ export function MapPlotRegion({
 	const surface = zoom?.surface
 
 	// The menu of the choropleth around this map, or `null` for any other map.
-	const chartMenu = useChartMenu()
+	const plotMenu = usePlotMenu()
 
 	// The tap runs first and the zoom surface after it, on the same events. A
 	// touch click never reaches a region or a mark: the tap already picked.
@@ -285,7 +285,7 @@ export function MapPlotRegion({
 			data-slot="map-plot"
 			// A touch hold here does not open a context menu, except the menu of the
 			// choropleth that draws the map.
-			data-touch-readout={dataAttr(chartMenu === null)}
+			data-touch-readout={dataAttr(plotMenu === null)}
 			role="img"
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledBy}
@@ -323,9 +323,9 @@ export function MapPlotRegion({
 			{/* PlotBox reserves the box height from its own width, steady before the
 			    width is measured and across animation replays. It takes a fixed height
 			    instead, or (under `fill`) fills the height its region already holds. */}
-			<ChartPlotBox reserve={shape.reserve} height={shape.boxHeight} fill={shape.fill}>
+			<PlotBox reserve={shape.reserve} height={shape.boxHeight} fill={shape.fill}>
 				{children}
-			</ChartPlotBox>
+			</PlotBox>
 
 			{/* Before the tooltip, so a readout near the corner paints over it. */}
 			{overview && <MapZoomOverview shape={shape} controls={controls} />}

@@ -10,8 +10,8 @@
  * `'bottom'` placement lays the bar flat.
  */
 
-import type { ChartOrientation } from '../chart-orientation'
-import { COMPACT_WIDTH, isSparkBox } from '../chart-tier'
+import type { Orientation } from '../../types/orientation'
+import { COMPACT_WIDTH, isSparkBox } from '../tier'
 import type { LegendBandBreakpoint } from './band'
 import type { ChartLegendPlacement } from './schema'
 import { legendAside } from './schema'
@@ -56,7 +56,7 @@ export type ResolvedRangeLegend = {
 	 * The bar's measured axis, for `aria-orientation`: vertical while a side bar
 	 * sits beside the plot, horizontal when it lies stacked or flat.
 	 */
-	orientation: ChartOrientation
+	orientation: Orientation
 }
 
 /** The placement a `legend` prop names, before the box adjusts it. @internal */

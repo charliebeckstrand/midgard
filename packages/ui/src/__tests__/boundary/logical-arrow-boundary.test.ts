@@ -26,8 +26,7 @@ const PHYSICAL: Record<string, string> = {
 	'components/color/color-slider.tsx': 'the track is placed with `left: %` and does not mirror',
 	'components/color/color-area.tsx': 'the saturation axis is physical and does not mirror',
 	'modules/chart/engine/use-chart-keyboard.ts': 'the chart axes do not mirror',
-	'modules/chart/engine/chart-legend/range-legend.tsx':
-		'the scale bar is placed with `left: %` and does not mirror',
+	'plot/legend/range-legend.tsx': 'the scale bar is placed with `left: %` and does not mirror',
 	'modules/map/engine/map-keyboard/cursor.ts': 'ArrowRight moves the map cursor east',
 	'modules/grid/engine/grid-cursor/keys.ts':
 		'index math only; useGridNavigation hands it the key after the rule has run',

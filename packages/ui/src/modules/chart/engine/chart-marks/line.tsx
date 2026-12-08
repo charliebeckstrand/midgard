@@ -5,13 +5,19 @@ import { memo, useId, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import { useStrokeDraw } from '../../../../hooks/use-stroke-draw'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import {
+	AREA_FILL_OPACITY,
+	fillClass,
+	paintSlot,
+	rawColor,
+	strokeClass,
+} from '../../../../plot/color/paint'
+import { textureClass, textureStyle } from '../../../../plot/pattern-defs'
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import type { ChartPaint } from '../chart-color/paint'
-import { fillClass, paintSlot, rawColor, strokeClass } from '../chart-color/paint'
 import {
-	AREA_FILL_OPACITY,
 	LINE_STROKE_WIDTH,
 	MARKER_RADIUS,
 	MARKER_RING_WIDTH,
@@ -27,7 +33,6 @@ import {
 	POINT_UNPOP,
 } from '../chart-motion'
 import type { PlotRect } from '../chart-orientation'
-import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
@@ -60,12 +65,12 @@ export type ChartLineMarksProps = {
 }
 
 /** The marker dot's classes: series fill, gaining a stroke in the surface color only where a dot crosses opaque marks. @internal */
-export function markerClass(paint: ChartPaint, stroke: boolean): string {
+export function markerClass(paint: PlotPaint, stroke: boolean): string {
 	return cn(fillClass(paint), stroke && k.mark.stroke)
 }
 
 /** A line segment's shared presentation, dashed for a dashed series. @internal */
-function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
+function segmentProps(paint: PlotPaint, dashed: boolean | undefined) {
 	return {
 		fill: 'none',
 		stroke: rawColor(paint),
@@ -79,7 +84,7 @@ function segmentProps(paint: ChartPaint, dashed: boolean | undefined) {
 }
 
 /** The presentation of an area wash: the series fill at the wash opacity, and its texture tile. @internal */
-function areaProps(paint: ChartPaint, textureActive: boolean, patternFill: string | undefined) {
+function areaProps(paint: PlotPaint, textureActive: boolean, patternFill: string | undefined) {
 	return {
 		stroke: 'none',
 		fill: rawColor(paint),
@@ -157,7 +162,7 @@ type LineBodyOptions = {
 /** Props for {@link LineSegment}. @internal */
 type LineSegmentProps = Pick<LineBodyOptions, 'animated' | 'still'> & {
 	d: string | undefined
-	paint: ChartPaint
+	paint: PlotPaint
 	dashed: boolean | undefined
 	/** The wipe clip that an animated dashed line reveals under. */
 	clip: string | undefined

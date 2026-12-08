@@ -17,6 +17,7 @@
  * are never on the ladder; only the chrome around them is.
  */
 
+import { COMPACT_WIDTH, SPARK_HEIGHT, SPARK_WIDTH, isSparkBox } from '../../../plot/tier'
 import { TICK_TARGET } from './chart-constants'
 
 /**
@@ -103,9 +104,6 @@ export type ChartPolicy = {
 	legendRows: 0 | 1 | 2
 }
 
-/** Width below which a chart is a bare sparkline: the marks alone. @internal */
-export const SPARK_WIDTH = 160
-
 /**
  * The widths, in px, at which the decisions of a chart can change: steps of
  * 32 px from the spark width to 320, then the container sizes of Tailwind.
@@ -138,12 +136,6 @@ export function ladderFloor(width: number): number {
 
 	return CHART_LADDER.findLast((step) => step <= width) ?? width
 }
-
-/** Height below which a chart is a bare sparkline: the marks alone. @internal */
-export const SPARK_HEIGHT = 96
-
-/** Width below which the frame runs compact: compact tick numbers. @internal */
-export const COMPACT_WIDTH = 384
 
 /** Height below which the tier reads `compact`. @internal */
 export const COMPACT_HEIGHT = 176
@@ -257,19 +249,6 @@ function getTier(width: number, height: number): Exclude<ChartTier, 'spark'> {
 	if (width < COMPACT_WIDTH || height < COMPACT_HEIGHT) return 'compact'
 
 	return width < EXPANDED_WIDTH ? 'standard' : 'expanded'
-}
-
-/**
- * Whether a plot box is small enough to strip to a bare sparkline: under the
- * spark width or the spark height. This is the spark threshold on its own. A
- * module that sizes its own frame before the policy resolves therefore reads the
- * same line the tier does, rather than duplicating it. The pie is one, weighing
- * whether a callout band would starve the plot to this floor.
- *
- * @internal
- */
-export function isSparkBox(width: number, height: number): boolean {
-	return width < SPARK_WIDTH || height < SPARK_HEIGHT
 }
 
 /**

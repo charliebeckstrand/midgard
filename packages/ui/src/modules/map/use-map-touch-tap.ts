@@ -1,11 +1,11 @@
 'use client'
 
 import { useRef } from 'react'
+import type { ChartPress } from '../../plot/press'
+import { tapPress } from '../../plot/press'
 import type { TouchTap } from '../../primitives/touch/use-touch-tap'
 import { useTouchTap } from '../../primitives/touch/use-touch-tap'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { tapPress } from '../chart/engine/chart-press'
-import type { ChartPress } from '../chart/engine/types'
 import { targetAt } from './engine/map-hover/anchor'
 import type { MapHoverTarget } from './engine/map-hover/target'
 

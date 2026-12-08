@@ -6,8 +6,8 @@
  * of them needs React to do it.
  */
 
+import type { ChartPress } from '../../../../plot/press'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
-import type { ChartPress } from '../../../chart/engine/types'
 import type { MapClusterInput } from '../map-cluster/sets'
 import type { LngLat, MapPoint2D, MapSwatchShape } from '../types'
 import type { MapSpareResolver } from './spare'

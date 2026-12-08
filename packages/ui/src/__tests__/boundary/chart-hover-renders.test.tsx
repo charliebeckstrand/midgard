@@ -6,13 +6,13 @@ import { ChartAxis } from '../../modules/chart/engine/chart-axes/axis'
 import { ChartContextMenu } from '../../modules/chart/engine/chart-context-menu'
 import { ChartHeader } from '../../modules/chart/engine/chart-header'
 import { ChartLegend } from '../../modules/chart/engine/chart-legend/legend'
-import { RangeArrow } from '../../modules/chart/engine/chart-legend/range-legend'
 import { useChartPointer } from '../../modules/chart/engine/use-chart-pointer'
 import { PieChart } from '../../modules/chart/pie-chart'
 import {
 	SectorChartMarks,
 	SectorSegmentLabels,
 } from '../../modules/chart/sector-chart/sector-chart-marks'
+import { RangeArrow } from '../../plot/legend/range-legend'
 import { act, allBySlot, allRegions, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { CHART_RECEDE } from '../helpers/recede'
@@ -63,9 +63,8 @@ vi.mock('../../modules/chart/engine/chart-legend/legend', async (importOriginal)
 	return { ...actual, ChartLegend: vi.fn(actual.ChartLegend) }
 })
 
-vi.mock('../../modules/chart/engine/chart-legend/range-legend', async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import('../../modules/chart/engine/chart-legend/range-legend')>()
+vi.mock('../../plot/legend/range-legend', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../../plot/legend/range-legend')>()
 
 	return { ...actual, RangeArrow: vi.fn(actual.RangeArrow) }
 })

@@ -5,8 +5,8 @@
  * unit-testable in isolation. The unstacked variant reuses `lineGeometry`.
  */
 
-import { coord } from '../chart-coords'
-import type { Vec } from '../chart-orientation'
+import type { Vec } from '../../../../plot/coords'
+import { coord } from '../../../../plot/coords'
 import { decimateRun, polylinePath } from './line'
 
 /** One stacked series' drawable marks. @internal */

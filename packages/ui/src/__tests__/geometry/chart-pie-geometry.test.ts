@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { coord } from '../../modules/chart/engine/chart-coords'
 import type { PieSlice } from '../../modules/chart/engine/chart-geometry/pie'
 import {
 	CALLOUT_CHAR_WIDTH,
@@ -16,6 +15,7 @@ import {
 } from '../../modules/chart/engine/chart-geometry/pie'
 import type { TextWidth } from '../../modules/chart/engine/chart-text-width'
 import { sectorDetailRoom, sliceShares } from '../../modules/chart/sector-chart/sector-chart-frame'
+import { coord } from '../../plot/coords'
 import { percentFormat } from '../../utilities/format-number'
 import { expectLineApart, farEdge, leaderPoints, sideYs } from '../helpers/pie-callouts'
 

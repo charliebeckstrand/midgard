@@ -3,11 +3,11 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import { usePlotSweep } from '../../../plot/use-plot-sweep'
 import { k } from '../../../recipes/kata/chart'
 import type { HeatmapCell } from '../engine/chart-geometry/heatmap'
 import { CELL_RING_WIDTH, cellRing } from '../engine/chart-geometry/heatmap'
 import { seriesGroupClass } from '../engine/chart-series'
-import { useChartSweep } from '../engine/use-chart-sweep'
 import { useHeatmapFocus, useHoveredCell } from './context'
 
 /**
@@ -117,7 +117,7 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 
 	const layer = useRef<SVGGElement>(null)
 
-	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
+	const delay = usePlotSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
 
 	return (
 		<g ref={layer} data-slot="heatmap-cells">

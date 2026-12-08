@@ -41,7 +41,7 @@ Standard: [TSDoc](https://tsdoc.org).
 
 12.2 The curated docs in [`packages/ui/docs/`](../../../packages/ui/docs) are the quick-glance index of the `ui` surface.
 `COMPONENTS`, `MODULES`, `STRUCTURE`, `LAYOUTS`, `HOOKS`, `PRIMITIVES`, `PROVIDERS`, `SERVER`, and `CORE` index the public surface.
-`RECIPES` and `UTILITIES` index the package-internal layers (§9.1).
+`RECIPES`, `UTILITIES`, and `PLOT` index the package-internal layers (§9.1).
 
 A change that adds, removes, or renames an export updates the matching doc in the same commit.
 A new component goes in `COMPONENTS.md` under its domain bucket; any other new export gets a one-line summary in its doc.

@@ -2,9 +2,9 @@
 
 import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
+import { AREA_FILL_OPACITY } from '../../plot/color/paint'
 import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/map'
-import { AREA_FILL_OPACITY } from '../chart/engine/chart-constants'
 import { useMapPlat } from './context'
 import { GEOFENCE_STROKE_WIDTH } from './engine/map-constants'
 import { circleRing, zoneSpare } from './engine/map-geofence'

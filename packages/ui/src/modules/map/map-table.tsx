@@ -2,10 +2,10 @@
 
 import { memo, useMemo } from 'react'
 import { selectedText } from '../../hooks/use-plot-pick-speech'
+import { READOUT_GAP } from '../../plot/readout-card'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { rangeKeys } from '../../utilities/range-keys'
-import { READOUT_GAP } from '../chart/engine/chart-series'
 import type { MapOverlayEntry, MapOverlayKind } from './engine/map-overlay/entry'
 import { markRows } from './engine/map-overlay/readout'
 import { selectedMarkRows } from './engine/map-overlay/selection'

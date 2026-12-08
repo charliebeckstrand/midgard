@@ -8,6 +8,8 @@ import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
+import { legendAside } from '../../plot/legend/schema'
+import type { ChartItemClick, ChartPress } from '../../plot/press'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { MotionRoot } from '../../primitives/motion'
@@ -18,8 +20,6 @@ import { flattenFragments } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
-import { legendAside } from '../chart/engine/chart-legend/schema'
-import type { ChartItemClick, ChartPress } from '../chart/engine/types'
 import type { MapPlatContextValue } from './context'
 import { MapPlatContext, MapZoomScaleContext, useMapZoomView } from './context'
 import { createDotPool } from './engine/map-cluster/pool'
@@ -1811,7 +1811,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	//
 	// The SVG sits in the container box of the plot (`PLOT_CONTAINER`).
 	//
-	// The box is out of flow, as `ChartPlotBox` requires. In flow, the `viewBox`
+	// The box is out of flow, as `PlotBox` requires. In flow, the `viewBox`
 	// ratio gave the box a content height. A container that sizes to its content,
 	// such as a `1fr` grid row, then kept the height of the last frame. A fill map
 	// that became narrow and then wide again stayed taller than its container.

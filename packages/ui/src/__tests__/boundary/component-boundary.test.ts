@@ -12,7 +12,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // not. A module barrel can also re-export from the internal primitive of its
 // own name (`primitives/<same-name>/<file>`). That primitive holds the contract
 // that the components read below the module, and the module is its public
-// surface.
+// surface. A module barrel can also re-export from `plot`, the layer that the
+// chart and the map share (REFERENCE.md §1). A public type of the chart that
+// the map also reads, such as `ChartPress`, lives there.
 //
 // The `no-deep-main-file-import` Biome plugin holds the other half: no file
 // imports the main file of a sibling unit (`'../<other>/<other>'`).
@@ -59,6 +61,8 @@ describe('component internals boundary', () => {
 					if (isOwnKataReexport(target, entry.name)) continue
 
 					if (dir === modulesDir && isOwnPrimitiveReexport(target, entry.name)) continue
+
+					if (dir === modulesDir && target.startsWith('../../plot/')) continue
 
 					violations.push(`${label}/${entry.name}/index.ts → ${target}`)
 				}

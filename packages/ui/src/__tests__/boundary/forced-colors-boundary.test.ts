@@ -140,10 +140,10 @@ function offenders(file: string, content: string): string[] {
 	return [...rings, ...bare.map(({ name }) => `${file} bare outline (${name})`)]
 }
 
-/** The rings that break the rule in the recipes, the components, and the modules. */
+/** The rings that break the rule in the recipes, the components, the modules, and the plot layer. */
 const found: string[] = []
 
-for (const dir of ['recipes', 'components', 'modules']) {
+for (const dir of ['recipes', 'components', 'modules', 'plot']) {
 	walkSource(join(srcDir, dir), (file, content) => {
 		if (isSourceFile(file)) found.push(...offenders(srcRelative(file), content))
 	})

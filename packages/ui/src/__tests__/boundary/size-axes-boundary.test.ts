@@ -14,7 +14,7 @@ import { SIZE_AXES } from '../helpers/size-axes.ts'
 // Icon, does not count.
 
 // The folders whose units have API data, as `src/<root>/<name>/index.ts`.
-const ROOTS = ['components', 'modules', 'structure']
+const ROOTS = ['components', 'modules', 'plot', 'structure']
 
 /**
  * The string literals of a prop. A union of literals gives them in `values`.

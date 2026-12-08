@@ -5,11 +5,13 @@
  * unit-testable in isolation.
  */
 
+import type { PlotPaint } from '../../../plot/color/paint'
+import { seriesPaint } from '../../../plot/color/palette'
+import type { ResolvedLegend } from '../../../plot/legend/schema'
+import { legendVisible } from '../../../plot/legend/schema'
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../utilities/format-number'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { toLegendItem } from '../engine/chart-cartesian/series'
-import type { ChartPaint } from '../engine/chart-color/paint'
-import { seriesPaint } from '../engine/chart-color/palette'
 import {
 	AXIS_TITLE_BAND,
 	AXIS_TITLE_GAP,
@@ -41,8 +43,6 @@ import {
 	valueAxisRange,
 } from '../engine/chart-layout'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
-import type { ResolvedLegend } from '../engine/chart-legend/schema'
-import { legendVisible } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'
 import type { ChartPolicy } from '../engine/chart-tier'
@@ -53,7 +53,7 @@ import type { ScatterChartSeries } from '../engine/types'
 export type ScatterMeta = {
 	index: number
 	label: string
-	paint: ChartPaint
+	paint: PlotPaint
 	/** The shape of the legend swatch. */
 	swatch: 'rect'
 	/** Every point that parses: the scales, the x columns, and the readout read them. */

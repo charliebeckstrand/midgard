@@ -10,7 +10,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // sibling prop such as `tooltipPlacement`.
 
 /** The shipped source. Tests, benchmarks, and the docs app are not in it. */
-const SCAN_DIRS = ['components', 'layouts', 'modules', 'primitives', 'structure']
+const SCAN_DIRS = ['components', 'layouts', 'modules', 'plot', 'primitives', 'structure']
 
 /** The one declaration of the prop. */
 const HOME = 'components/tooltip/tooltip-prop.ts'

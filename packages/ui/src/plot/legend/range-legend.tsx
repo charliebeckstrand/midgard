@@ -11,20 +11,20 @@
 
 import type { CSSProperties, DOMAttributes, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Text } from '../../../../components/text'
-import { cn } from '../../../../core/cn'
-import { useStableEvent } from '../../../../hooks/use-stable-event'
-import { useIntl } from '../../../../primitives/intl/context'
-import type { AxisGate, AxisIntent } from '../../../../primitives/touch/touch-axis-intent'
-import { createAxisGate, holdTouchScroll } from '../../../../primitives/touch/touch-axis-intent'
-import { k } from '../../../../recipes/kata/chart'
-import type { Orientation } from '../../../../types/orientation'
-import { clamp } from '../../../../utilities/clamp'
-import { binIndex, quantileBinIndex } from '../../../../utilities/color-scale'
-import { holdTextSelection } from '../../../../utilities/hold-text-selection'
-import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
-import { createPressOwner, isPrimaryPress } from '../../../../utilities/primary-press'
-import { chartMessages } from '../chart-messages'
+import { Text } from '../../components/text'
+import { cn } from '../../core/cn'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { useIntl } from '../../primitives/intl/context'
+import type { AxisGate, AxisIntent } from '../../primitives/touch/touch-axis-intent'
+import { createAxisGate, holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
+import { k } from '../../recipes/kata/chart'
+import type { Orientation } from '../../types/orientation'
+import { clamp } from '../../utilities/clamp'
+import { binIndex, quantileBinIndex } from '../../utilities/color-scale'
+import { holdTextSelection } from '../../utilities/hold-text-selection'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
+import { createPressOwner, isPrimaryPress } from '../../utilities/primary-press'
+import { plotMessages } from '../messages'
 import type { LegendBandBreakpoint } from './band'
 
 /** The axis that a bar runs along, by its drawn box: a vertical bar is taller than it is wide. */
@@ -453,7 +453,7 @@ function RangeTrack({
 			data-slot={`${slot}-track`}
 			role="slider"
 			tabIndex={0}
-			aria-label={label ?? intl.formatMessage(chartMessages.value)}
+			aria-label={label ?? intl.formatMessage(plotMessages.value)}
 			aria-orientation={orientation}
 			aria-valuemin={min}
 			aria-valuemax={max}

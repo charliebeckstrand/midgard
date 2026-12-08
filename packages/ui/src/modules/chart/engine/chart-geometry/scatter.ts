@@ -10,21 +10,22 @@
  * isolation.
  */
 
+import type { PlotPaint } from '../../../../plot/color/paint'
+import type { Vec } from '../../../../plot/coords'
+import { discsPath } from '../../../../plot/coords'
+import { READOUT_GAP } from '../../../../plot/readout-card'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { ChartAxisTick } from '../chart-axes/axis'
-import type { ChartPaint } from '../chart-color/paint'
 import {
 	BUBBLE_MAX_DIAMETER,
 	BUBBLE_MAX_SHARE,
 	BUBBLE_MIN_DIAMETER,
 	MARKER_RING_WIDTH,
 } from '../chart-constants'
-import { discsPath } from '../chart-coords'
 import { beatsHeldMark } from '../chart-hit-test'
 import type { ChartAxisTitlePlacement } from '../chart-layout'
-import type { PlotRect, Vec } from '../chart-orientation'
+import type { PlotRect } from '../chart-orientation'
 import type { ValueScale } from '../chart-scale'
-import { READOUT_GAP } from '../chart-series'
 import { nearestStopIndex } from '../chart-snap'
 
 /** One parsed point: finite x and y, with the size measure where one was read. @internal */
@@ -210,7 +211,7 @@ export type ChartScatterSeries = {
 	/** The series' own index in the caller's list: the React key, unique where two series share a label. */
 	index: number
 	label: string
-	paint: ChartPaint
+	paint: PlotPaint
 	marks: ScatterMark[]
 	/** Whether the series carries the bubble size encoding: sized discs fill translucently. */
 	sized: boolean

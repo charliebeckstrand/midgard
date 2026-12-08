@@ -11,7 +11,7 @@ Use the alias in place of a deep relative chain, that is, three or more `../` se
 From `packages/ui`, import per-component entries (`ui/button`, `ui/dialog`) plus `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, and `ui/server`.
 A module or a structure unit has one path, the nested one, such as `ui/modules/form` or `ui/structure/stack`.
 No root barrel.
-`src/types`, `src/recipes`, and `src/utilities` stay package-internal, reached by relative import; `internal-barrel-boundary.test.ts` holds `./types` off the `exports` map.
+`src/types`, `src/recipes`, `src/utilities`, and `src/plot` stay package-internal, reached by relative import; `internal-barrel-boundary.test.ts` holds `./types` off the `exports` map.
 
 9.2 A file holds what its name says.
 In `ui`, a `types.ts` file and each file in `src/types` export types only.
@@ -23,9 +23,9 @@ A function goes to a helper file.
 The one exception is a name that another unit declares in its main file or in a component file.
 It comes through the barrel of that unit, because those files are the private layout of the unit.
 A component file is a `.tsx` file other than `context.tsx`, or a `slots.ts` file.
-The shared folders are `core`, `hooks`, `types`, and `utilities`.
+The shared folders are `core`, `hooks`, `plot`, `types`, and `utilities`.
 Each file in them is its own home, so no file in `ui` imports the `core` or `hooks` barrel, which are for the apps.
-`types` and `utilities` have no barrel.
+`plot`, `types`, and `utilities` have no barrel.
 `core-home-boundary.test.ts` holds what goes in `core`, and each other shared helper goes in `utilities`.
 Only a barrel re-exports, so each name has one path in.
 The entry of a lazy chunk, which another file loads with `import()`, also re-exports the modules of its chunk.

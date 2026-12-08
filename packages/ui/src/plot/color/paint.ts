@@ -10,18 +10,18 @@
  *
  * The raw value applies as an SVG paint attribute, or a swatch's
  * `currentColor`. Every mark, swatch, and label paints both the same way by reading a
- * {@link ChartPaint} through the projections below.
+ * {@link PlotPaint} through the projections below.
  *
- * This is the categorical half of the chart's color system. Continuous color,
+ * This is the categorical half of the plot's color system. Continuous color,
  * the range/bin scale heatmap and choropleth share, is the sequential
- * counterpart. It would join this namespace as `chart-color/range`, and today it
+ * counterpart. It would join this namespace as `color/range`, and today it
  * lives in `utilities/color-scale`. Both would speak the same Paint value.
  */
 
-import { cn } from '../../../../core/cn'
-import type { ChartColorSlot } from '../../../../recipes/kata/chart'
-import { k } from '../../../../recipes/kata/chart'
-import { readableInk } from '../../../../utilities/contrast'
+import { cn } from '../../core/cn'
+import type { ChartColorSlot } from '../../recipes/kata/chart'
+import { k } from '../../recipes/kata/chart'
+import { readableInk } from '../../utilities/contrast'
 
 /** The mark classes for one palette slot: `stroke` / `fill` / `text` / `label` / `ink`. @internal */
 export type SlotPaint = (typeof k.series)[ChartColorSlot]
@@ -35,7 +35,7 @@ export type SlotPaint = (typeof k.series)[ChartColorSlot]
  *
  * @internal
  */
-export type ChartColor = ChartColorSlot | (string & {})
+export type PlotColor = ChartColorSlot | (string & {})
 
 /**
  * A resolved paint, mirroring the map module's `MapReadoutPaint`. A palette slot
@@ -47,7 +47,7 @@ export type ChartColor = ChartColorSlot | (string & {})
  *
  * @internal
  */
-export type ChartPaint =
+export type PlotPaint =
 	| ({ kind: 'slot'; slot: ChartColorSlot } & Pick<SlotPaint, 'stroke' | 'fill' | 'text' | 'ink'>)
 	| { kind: 'raw'; color: string }
 
@@ -69,7 +69,7 @@ function isSlot(color: string): color is ChartColorSlot {
  *
  * @internal
  */
-export function resolvePaint(color: ChartColor): ChartPaint {
+export function resolvePaint(color: PlotColor): PlotPaint {
 	if (isSlot(color)) {
 		const { stroke, fill, text, ink } = k.series[color]
 
@@ -80,7 +80,7 @@ export function resolvePaint(color: ChartColor): ChartPaint {
 }
 
 /** A mark's fill class for a slot, or `undefined` for a raw color, which fills through {@link rawColor}. @internal */
-export function fillClass(paint: ChartPaint): string | undefined {
+export function fillClass(paint: PlotPaint): string | undefined {
 	return paint.kind === 'slot' ? cn(paint.fill) : undefined
 }
 
@@ -91,17 +91,17 @@ export function fillClass(paint: ChartPaint): string | undefined {
  *
  * @internal
  */
-export function inkClass(paint: ChartPaint): string | undefined {
+export function inkClass(paint: PlotPaint): string | undefined {
 	return paint.kind === 'slot' ? cn(paint.ink) : undefined
 }
 
 /** A mark's stroke class for a slot, or `undefined` for a raw color, which strokes through {@link rawColor}. @internal */
-export function strokeClass(paint: ChartPaint): string | undefined {
+export function strokeClass(paint: PlotPaint): string | undefined {
 	return paint.kind === 'slot' ? cn(paint.stroke) : undefined
 }
 
 /** An HTML swatch's `currentColor` class for a slot, or `undefined` for a raw color, which inks through {@link rawColor}. @internal */
-export function textClass(paint: ChartPaint): string | undefined {
+export function textClass(paint: PlotPaint): string | undefined {
 	return paint.kind === 'slot' ? cn(paint.text) : undefined
 }
 
@@ -112,7 +112,7 @@ export function textClass(paint: ChartPaint): string | undefined {
  *
  * @internal
  */
-export function labelInk(paint: ChartPaint): { className?: string; fill?: string } {
+export function labelInk(paint: PlotPaint): { className?: string; fill?: string } {
 	if (paint.kind === 'slot') return { className: cn(k.series[paint.slot].label) }
 
 	try {
@@ -130,11 +130,14 @@ export function labelInk(paint: ChartPaint): { className?: string; fill?: string
  *
  * @internal
  */
-export function rawColor(paint: ChartPaint): string | undefined {
+export function rawColor(paint: PlotPaint): string | undefined {
 	return paint.kind === 'raw' ? paint.color : undefined
 }
 
 /** The palette slot the texture tile keys off, or `null` for a raw color, which takes no tile. @internal */
-export function paintSlot(paint: ChartPaint): ChartColorSlot | null {
+export function paintSlot(paint: PlotPaint): ChartColorSlot | null {
 	return paint.kind === 'slot' ? paint.slot : null
 }
+
+/** The area wash's opacity, sitting the fill under its line without muddying it. @internal */
+export const AREA_FILL_OPACITY = 0.16

@@ -6,11 +6,11 @@
  * isolation.
  */
 
+import type { PlotPaint } from '../../../../plot/color/paint'
+import type { Vec } from '../../../../plot/coords'
+import { coord } from '../../../../plot/coords'
 import { once } from '../../../../utilities/once'
 import type { DrawnSeries } from '../chart-cartesian/series'
-import type { ChartPaint } from '../chart-color/paint'
-import { coord } from '../chart-coords'
-import type { Vec } from '../chart-orientation'
 
 /** How a line connects its points: straight or a rounded monotone curve. */
 export type LineInterpolation = 'linear' | 'smooth'
@@ -160,7 +160,7 @@ export type ChartLineSeries = {
 	/** The series' own index in the caller's list: the React key, stable across toggles and unique where two series share a label. */
 	index: number
 	label: string
-	paint: ChartPaint
+	paint: PlotPaint
 	geometry: LineSeriesGeometry
 	/** Mark every point, not only the isolated ones. */
 	markers: boolean

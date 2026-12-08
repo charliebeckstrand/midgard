@@ -6,14 +6,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/too
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import type { PlotPaint } from '../../../plot/color/paint'
+import { inkClass, rawColor, resolvePaint, strokeClass, textClass } from '../../../plot/color/paint'
+import type { Vec } from '../../../plot/coords'
+import { round } from '../../../plot/coords'
+import { PlotReadoutRow, ReadoutSwatch } from '../../../plot/readout-card'
 import { MotionRoot } from '../../../primitives/motion'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import type { ChartPaint } from './chart-color/paint'
-import { inkClass, rawColor, resolvePaint, strokeClass, textClass } from './chart-color/paint'
 import { LABEL_GAP, MARKER_REACH, REFERENCE_STROKE_WIDTH } from './chart-constants'
-import { round } from './chart-coords'
 import type { LabelBox, PlacedReferenceLabel } from './chart-geometry/label'
 import { referenceLabels } from './chart-geometry/label'
 import type { PlotOccupancy } from './chart-geometry/occupancy'
@@ -21,9 +23,8 @@ import { EMPTY_PLOT } from './chart-geometry/occupancy'
 import type { RuleBreak } from './chart-geometry/rule'
 import { ruleDashArray } from './chart-geometry/rule'
 import { REFERENCE_FALL, REFERENCE_RISE, referenceRise } from './chart-motion'
-import type { ChartOrientation, Vec } from './chart-orientation'
+import type { ChartOrientation } from './chart-orientation'
 import { crossOrientation, valueRule } from './chart-orientation'
-import { ChartReadoutRow, ReadoutSwatch } from './chart-readout-card'
 import type { ChartReferenceLine, ChartReferenceValue, ReferenceFormat } from './chart-reference'
 import {
 	DEFAULT_REFERENCE_COLOR,
@@ -131,7 +132,7 @@ export function ReferenceLabelGlyphs({
 	valuePaint,
 }: {
 	parts: ReferenceLabelParts
-	valuePaint?: ChartPaint
+	valuePaint?: PlotPaint
 }) {
 	const color = valuePaint && rawColor(valuePaint)
 
@@ -345,7 +346,7 @@ type ReferenceRuleProps = {
 	/** The rule's position in the `reference` array: its identity to the keyboard emphasis. */
 	index: number
 	/** The rule's paint, resolved once for the stroke, the label, and the tooltip swatch. */
-	paint: ChartPaint
+	paint: PlotPaint
 	/** The two endpoints of the drawn rule. */
 	points: RulePoints
 	orientation: ChartOrientation
@@ -709,7 +710,7 @@ type RuleReadout = Pick<ReferenceRuleProps, 'line' | 'paint' | 'format' | 'orien
 type RuleReadouts = ReadonlyMap<number, RuleReadout>
 
 /**
- * The readout of a rule in its tooltip, in the {@link ChartReadoutRow} that the
+ * The readout of a rule in its tooltip, in the {@link PlotReadoutRow} that the
  * category readout gives a rule too: the key of the rule, then the value of a
  * value rule and its label, or the label of a category rule. The description
  * follows. The text wraps inside the width cap of the tooltip. The key runs in
@@ -735,7 +736,7 @@ function ReferenceReadout({
 	const rest = [category ? undefined : line.label, line.description].filter(Boolean).join(' ')
 
 	return (
-		<ChartReadoutRow
+		<PlotReadoutRow
 			aria-hidden="true"
 			swatch={
 				// The same key as the legend chip of the rule, which keeps the hue of the
@@ -926,7 +927,7 @@ export function referenceSpans(
 }
 
 /** The paint of a rule: its color, or the default reference color. @internal */
-export function referencePaint(line: ChartReferenceLine): ChartPaint {
+export function referencePaint(line: ChartReferenceLine): PlotPaint {
 	return resolvePaint(line.color ?? DEFAULT_REFERENCE_COLOR)
 }
 

@@ -23,9 +23,9 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 // recipe engine and the density scale through their barrels, so the scans skip
 // it.
 
-const SHARED = ['core', 'hooks', 'types', 'utilities']
+const SHARED = ['core', 'hooks', 'plot', 'types', 'utilities']
 
-const NO_BARREL = ['types', 'utilities']
+const NO_BARREL = ['plot', 'types', 'utilities']
 
 const UNIT_TREES = ['components', 'modules', 'primitives', 'providers', 'structure', 'layouts']
 

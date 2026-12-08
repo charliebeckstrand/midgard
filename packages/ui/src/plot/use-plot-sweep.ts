@@ -2,7 +2,7 @@
 
 import type { CSSProperties, RefObject } from 'react'
 import { startTransition, useEffect, useMemo, useState } from 'react'
-import { whenLanded } from '../../../utilities/transition-landed'
+import { whenLanded } from '../utilities/transition-landed'
 
 /**
  * The longest delay of the sweep, in seconds. The last mark starts its wash
@@ -56,7 +56,7 @@ const AT_ONCE: WashDelay = () => undefined
  * @returns The delay style of each mark, by index.
  * @internal
  */
-export function useChartSweep(
+export function usePlotSweep(
 	positions: (() => readonly (number | null)[]) | null,
 	revealed: boolean,
 	layer: RefObject<Element | null>,

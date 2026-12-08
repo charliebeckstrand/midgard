@@ -4,15 +4,13 @@
  * `chart-color` namespace.
  */
 
+import type { PlotPaint } from '../../../plot/color/paint'
+import { rawColor, textClass } from '../../../plot/color/paint'
+import { READOUT_GAP } from '../../../plot/readout-card'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import type { ChartPaint } from './chart-color/paint'
-import { rawColor, textClass } from './chart-color/paint'
 import type { ChartReadout, DataKey } from './types'
-
-/** The em-dash a readout shows where a datum is non-finite. @internal */
-export const READOUT_GAP = '—'
 
 /** The classes of a mark that recedes behind an emphasis. @internal */
 const RECEDED_CLASS = 'opacity-25'
@@ -61,7 +59,7 @@ export type SeriesMeta = {
 	/** The series' position in the caller's list: slot colors and toggles key off it. */
 	index: number
 	label: string
-	paint: ChartPaint
+	paint: PlotPaint
 	/** The resolved slot the texture tile keys off, or `null` for a raw color. */
 	slot: ChartColorSlot | null
 	/** Swatch shape, mirroring the mark. */

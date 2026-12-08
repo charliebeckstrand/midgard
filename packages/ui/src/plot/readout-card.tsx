@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
-import type { SwatchProps } from '../../../components/swatch'
-import { Swatch } from '../../../components/swatch'
-import { cn } from '../../../core/cn'
-import { k } from '../../../recipes/kata/chart'
-import type { Orientation } from '../../../types/orientation'
-import { hasContent } from '../../../utilities/children'
-import { keptInk } from './chart-pattern-defs'
+import type { SwatchProps } from '../components/swatch'
+import { Swatch } from '../components/swatch'
+import { cn } from '../core/cn'
+import { k } from '../recipes/kata/chart'
+import type { Orientation } from '../types/orientation'
+import { hasContent } from '../utilities/children'
+import { keptInk } from './pattern-defs'
 
 /** The shape of a mark, as a readout names it. @internal */
 export type ReadoutSwatchShape = 'rect' | 'line' | 'dot'
@@ -72,7 +72,7 @@ export function ReadoutSwatch({
 	)
 }
 
-/** Props for {@link ChartReadoutCard}. @internal */
+/** Props for {@link PlotReadoutCard}. @internal */
 type ChartReadoutCardProps = {
 	/** The heading: the category, column, or place under the pointer. */
 	title: ReactNode
@@ -89,7 +89,7 @@ type ChartReadoutCardProps = {
  * table, so the readout is never the only channel.
  * @internal
  */
-export function ChartReadoutCard({ title, children }: ChartReadoutCardProps) {
+export function PlotReadoutCard({ title, children }: ChartReadoutCardProps) {
 	return (
 		<div aria-hidden="true">
 			<div className={cn(k.label, hasContent(children) && 'mb-1')}>{title}</div>
@@ -99,7 +99,7 @@ export function ChartReadoutCard({ title, children }: ChartReadoutCardProps) {
 	)
 }
 
-/** Props for {@link ChartReadoutRow}. @internal */
+/** Props for {@link PlotReadoutRow}. @internal */
 type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/** The key of the row, such as a {@link ReadoutSwatch}. */
 	swatch: ReactNode
@@ -110,7 +110,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
 }
 
 /**
- * One row of a {@link ChartReadoutCard}: the key, the value, and the name.
+ * One row of a {@link PlotReadoutCard}: the key, the value, and the name.
  *
  * @remarks
  * The text wraps inside the width cap of the tooltip, and the key stays
@@ -121,7 +121,7 @@ type ChartReadoutRowProps = Omit<ComponentProps<'div'>, 'children'> & {
  * so the two never wrap as two narrow columns.
  * @internal
  */
-export function ChartReadoutRow({
+export function PlotReadoutRow({
 	swatch,
 	value,
 	label,
@@ -143,3 +143,6 @@ export function ChartReadoutRow({
 		</div>
 	)
 }
+
+/** The em-dash a readout shows where a datum is non-finite. @internal */
+export const READOUT_GAP = '—'

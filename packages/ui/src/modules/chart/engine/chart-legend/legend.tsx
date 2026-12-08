@@ -12,6 +12,14 @@ import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
+import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../../../../plot/legend/legend-switch'
+import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
+import type { LegendEmphasis } from '../../../../plot/legend/use-legend-emphasis'
+import { useLegendEmphasis } from '../../../../plot/legend/use-legend-emphasis'
+import { useLegendToolbar } from '../../../../plot/legend/use-legend-toolbar'
+import { plotMessages } from '../../../../plot/messages'
+import type { PlotSwatchKey } from '../../../../plot/pattern-defs'
+import { PlotSwatch } from '../../../../plot/pattern-defs'
 import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
@@ -20,8 +28,6 @@ import { k } from '../../../../recipes/kata/chart'
 import type { Orientation } from '../../../../types/orientation'
 import { observeResizeBeforePaint } from '../../../../utilities/observe-resize-before-paint'
 import { chartMessages } from '../chart-messages'
-import type { ChartSwatchKey } from '../chart-pattern-defs'
-import { ChartSwatch } from '../chart-pattern-defs'
 import type { ChartTextStyle } from '../chart-text-width'
 import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
@@ -35,11 +41,6 @@ import {
 	packLegendRow,
 	visibleLegendCount,
 } from './fit'
-import { LEGEND_TOUCH_ROWS, LegendSwitch } from './legend-switch'
-import type { ChartLegendPlacement } from './schema'
-import type { LegendEmphasis } from './use-legend-emphasis'
-import { useLegendEmphasis } from './use-legend-emphasis'
-import { useLegendToolbar } from './use-legend-toolbar'
 
 /** Entries per page once a side panel's switches would clip vertically. @internal */
 const PAGE_SIZE = 5
@@ -618,7 +619,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			// readouts one end edge. A long name truncates, and the readout stays.
 			labelClassName={cn(k.legend.exact, panel && 'flex-1', beside && NAME_MAX_WIDTH)}
 			revealPlacement={revealPlacement}
-			keys={<ChartSwatch {...item} active={texture} />}
+			keys={<PlotSwatch {...item} active={texture} />}
 			detail={item.detail && <ChartLegendDetail text={item.detail} room={detailRoom} />}
 			onToggle={() => onToggle(item.index)}
 			emphasis={emphasis.bind(item.index)}
@@ -702,7 +703,7 @@ function ChartLegendOverflowSwitch({
 			onClick={() => onToggle(item.index)}
 			{...emphasis.bind(item.index)}
 		>
-			<ChartSwatch {...item} active={texture} />
+			<PlotSwatch {...item} active={texture} />
 
 			<Text
 				as="span"
@@ -797,7 +798,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 }
 
 /**
- * The key of a reference entry: a line {@link ChartSwatch} that runs in the
+ * The key of a reference entry: a line {@link PlotSwatch} that runs in the
  * direction of its rule, dashed unless the rule is solid. A vertical line takes
  * the width of a horizontal one, so the labels of a column of entries start at
  * one edge.
@@ -806,7 +807,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
  */
 function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendReference }) {
 	return (
-		<ChartSwatch
+		<PlotSwatch
 			swatch="line"
 			dashed={reference.dashed !== false}
 			swatchClass={reference.swatchClass}
@@ -818,7 +819,7 @@ function ChartLegendReferenceSwatch({ reference }: { reference: ChartLegendRefer
 }
 
 /** One legend entry: the series name keyed by its mark-mirroring swatch. @internal */
-export type ChartLegendItem = ChartSwatchKey & {
+export type ChartLegendItem = PlotSwatchKey & {
 	/**
 	 * The series' own index. The toggle, emphasis, and `hidden` set key off it, not
 	 * the entry's position. The legend can therefore list its switches in a
@@ -1444,7 +1445,7 @@ export function ChartLegend({
 		// A `beside` panel is a row under the plot below `@sm`, so it roves on the
 		// axis of the layout that the fit reads.
 		orientation: panel && (!beside || series.grid) ? 'vertical' : 'horizontal',
-		label: intl.formatMessage(chartMessages.legend),
+		label: intl.formatMessage(plotMessages.legend),
 		interactive: !inert && items.length + references.length > 0,
 	})
 

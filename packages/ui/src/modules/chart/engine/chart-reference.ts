@@ -6,13 +6,13 @@
  */
 
 import type { IconProps } from '../../../components/icon'
+import type { PlotColor } from '../../../plot/color/paint'
+import { rawColor, resolvePaint, textClass } from '../../../plot/color/paint'
 import type { BadgeVariants } from '../../../recipes/kata/badge'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import type { Orientation } from '../../../types/orientation'
 import { keyByOccurrence } from '../../../utilities/key-by-occurrence'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import type { ChartColor } from './chart-color/paint'
-import { rawColor, resolvePaint, textClass } from './chart-color/paint'
 import type { ChartLegendReference } from './chart-legend/legend'
 import type { ChartOrientation } from './chart-orientation'
 import type { ChartReadoutNote } from './types'
@@ -48,7 +48,7 @@ type ChartReferenceShared = {
 	 * emphasis.
 	 * @defaultValue 'zinc'
 	 */
-	color?: ChartColor
+	color?: PlotColor
 	/**
 	 * Dash the rule (the annotation convention, telling a reference apart from a
 	 * data line), or draw it solid.
@@ -92,7 +92,7 @@ export type ChartReferenceValue = ChartReferenceShared & {
 	 * that draws no tick labels, names the rule, so it takes the color of the
 	 * rule.
 	 */
-	valueColor?: ChartColor
+	valueColor?: PlotColor
 	/**
 	 * Where a labeled rule shows its value under `labels.references`. `'inline'`
 	 * draws it after the label on the rule. `'hover'` draws the label alone, and

@@ -29,6 +29,7 @@ const SCAN_ROOTS = [
 	join(srcDir, 'recipes'),
 	join(srcDir, 'components'),
 	join(srcDir, 'modules'),
+	join(srcDir, 'plot'),
 	join(srcDir, 'primitives'),
 	join(srcDir, 'layouts'),
 	join(srcDir, 'hooks'),
@@ -73,13 +74,11 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 		'primitives/panel/panel-handle.tsx',
 		'docs/kit/example/example.tsx',
 	],
-	'modules/chart/engine/chart-legend/range-legend.tsx': [
-		'modules/chart/engine/chart-legend/range-legend.tsx',
-	],
 	'modules/dashboard/dashboard-resize-handle.tsx': [
 		'modules/dashboard/dashboard-resize-handle.tsx',
 	],
 	'modules/grid/grid-column-resize-handle.tsx': ['modules/grid/grid-column-resize-handle.tsx'],
+	'plot/legend/range-legend.tsx': ['plot/legend/range-legend.tsx'],
 }
 
 /** A press whose element does not hold the page, with the reason. */
