@@ -1,20 +1,12 @@
-'use client'
-
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useStrokeDraw } from '../../hooks/use-stroke-draw'
-import { MotionRoot } from '../../primitives/motion'
-import * as m from '../../primitives/motion/motion-elements'
 import { k, type scale } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
-import { SPARKLINE_METRICS } from './sparkline-constants'
+import { AnimatedSparklineMarks } from './sparkline-animated-marks'
+import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
 import { type SparklineGeometry, sparklineGeometry } from './sparkline-geometry'
-
-/** The area fill's opacity, sitting the wash under the line without muddying it. @internal */
-const AREA_FILL_OPACITY = 0.16
 
 /**
  * The range of `strokeWidth`. The `@minimum` and `@maximum` tags of the prop
@@ -37,9 +29,9 @@ export type SparklineProps = AccessibleName &
 		/**
 		 * The series to plot, oldest to newest. An empty array renders an empty box.
 		 *
-		 * @remarks The projection is memoized on the identity of this array. To
-		 * change the series, pass a new array. A series changed in place keeps its
-		 * identity, so the sparkline goes on drawing the old values.
+		 * @remarks To change the series, pass a new array. An app that compiles
+		 * with the React Compiler memoizes the projection on the identity of this
+		 * array, so a series changed in place can go on drawing the old values.
 		 */
 		data: number[]
 		/**
@@ -118,7 +110,7 @@ export type SparklineProps = AccessibleName &
 	}
 
 /** Shared shape for the static and animated mark renderers. @internal */
-type SparklineMarksProps = {
+export type SparklineMarksProps = {
 	shape: 'line' | 'bar'
 	geometry: SparklineGeometry
 	strokeWidth: number
@@ -189,92 +181,6 @@ function SparklineMarks({
 }
 
 /**
- * The Framer Motion marks: the same shapes, revealed on mount. Rendered only
- * under `animate` and always wrapped in {@link MotionRoot}. The grow
- * (`height`), the draw (`pathLength`), and the pop (`r`) are no transform, so
- * the reduced-motion config of that root does not skip them. The area fade is
- * opacity, which that root plays. Under reduced motion the bars, the line, the
- * area, and the end point therefore mount at rest, as they do on the server.
- * @internal
- */
-function AnimatedSparklineMarks({
-	shape,
-	geometry,
-	strokeWidth,
-	fill,
-	endPoint,
-	barRadius,
-	pointRadius,
-	strokeClass,
-	fillClass,
-}: SparklineMarksProps) {
-	const still = usePrefersReducedMotion()
-
-	// The line paints nothing at zero length, so it shows no dot at its far end before the draw.
-	const draw = useStrokeDraw(still)
-
-	if (shape === 'bar') {
-		// `bar.index` paces the stagger too, so a bar rises on its own slot's beat.
-		// The run ends at the slot of the last bar.
-		const slots = (geometry.bars.at(-1)?.index ?? 0) + 1
-
-		return geometry.bars.map((bar) => (
-			<m.rect
-				key={bar.index}
-				x={bar.x}
-				width={bar.width}
-				rx={barRadius}
-				className={fillClass}
-				initial={still ? false : { y: geometry.baseline, height: 0 }}
-				animate={{ y: bar.y, height: bar.height }}
-				transition={{ ...k.motion.grow, delay: k.motion.stagger.delay(bar.index, slots) }}
-			/>
-		))
-	}
-
-	if (!geometry.line) return null
-
-	return (
-		<>
-			{fill && (
-				<m.path
-					d={geometry.area}
-					stroke="none"
-					fillOpacity={AREA_FILL_OPACITY}
-					className={fillClass}
-					initial={still ? false : { opacity: 0 }}
-					animate={{ opacity: 1 }}
-					transition={k.motion.fade}
-				/>
-			)}
-
-			<m.path
-				d={geometry.line}
-				fill="none"
-				strokeWidth={strokeWidth}
-				strokeLinecap="round"
-				strokeLinejoin="round"
-				className={strokeClass}
-				style={draw}
-				animate={{ pathLength: 1 }}
-				transition={k.motion.draw}
-			/>
-
-			{endPoint && geometry.last && (
-				<m.circle
-					cx={geometry.last.x}
-					cy={geometry.last.y}
-					className={fillClass}
-					initial={still ? false : { r: 0, opacity: 0 }}
-					animate={{ r: pointRadius, opacity: 1 }}
-					transition={k.motion.land}
-				/>
-			)}
-		</>
-	)
-}
-
-/**
  * A small chart of a trend, as a line or as bars. It renders as a
  * self-contained, decoration-free SVG (`role="img"`). Sized at the step of the
  * nearest density scope unless `width` / `height` fix it, it maps `data` onto
@@ -286,8 +192,9 @@ function AnimatedSparklineMarks({
  * renderer), but usable anywhere. In a Grid cell it takes the step of the
  * cells, unless it has an explicit `size`. The accessible name is required by
  * {@link SparklineProps}; summarize the trend (e.g. `aria-label="Revenue, up
- * over 7 days"`) rather than naming the component. Pass `animate` to reveal the
- * marks on mount through Framer Motion; off, it stays a plain-SVG leaf.
+ * over 7 days"`) rather than naming the component. Static leaf: renders in
+ * React Server Components. Pass `animate` to reveal the marks on mount through
+ * Framer Motion; only those marks are a client part.
  */
 export function Sparkline({
 	data,
@@ -321,21 +228,14 @@ export function Sparkline({
 
 	const padding = Math.max(strokeWidth / 2, marker ? SPARKLINE_METRICS.pointRadius : 0) + 1
 
-	// A Grid cell holds one sparkline per row, so a grid render pays this
-	// projection once per visible row. It rebuilds only when the series or the
-	// box changes, which holds while a caller keeps the `data` array stable.
-	const geometry = useMemo(
-		() =>
-			sparklineGeometry(data, {
-				width: boxWidth,
-				height: boxHeight,
-				padding,
-				barGap: SPARKLINE_METRICS.barGap,
-				min,
-				max,
-			}),
-		[data, boxWidth, boxHeight, padding, min, max],
-	)
+	const geometry = sparklineGeometry(data, {
+		width: boxWidth,
+		height: boxHeight,
+		padding,
+		barGap: SPARKLINE_METRICS.barGap,
+		min,
+		max,
+	})
 
 	const marksProps: SparklineMarksProps = {
 		shape,
@@ -349,24 +249,10 @@ export function Sparkline({
 		fillClass: cn(k.color[color].fill),
 	}
 
-	const svg = (
-		<svg
-			aria-hidden="true"
-			className={fixed ? 'block' : cn(k().svg)}
-			width={fixed ? boxWidth : undefined}
-			height={fixed ? boxHeight : undefined}
-			viewBox={`0 0 ${boxWidth} ${boxHeight}`}
-		>
-			{animate ? <AnimatedSparklineMarks {...marksProps} /> : <SparklineMarks {...marksProps} />}
-		</svg>
-	)
-
 	return (
 		// The name rides the wrapper (role="img" + the label in props) and the decorative
 		// SVG is aria-hidden, so assistive tech reads one summarized image rather
-		// than the raw shapes: the same split ProgressGauge uses. Under `animate`,
-		// MotionRoot (MotionConfig) wraps the motion marks so a reduced-motion
-		// preference settles them at rest.
+		// than the raw shapes: the same split ProgressGauge uses.
 		<span
 			data-slot="sparkline"
 			data-density={size}
@@ -374,7 +260,15 @@ export function Sparkline({
 			role="img"
 			className={cn(k().base, className)}
 		>
-			{animate ? <MotionRoot>{svg}</MotionRoot> : svg}
+			<svg
+				aria-hidden="true"
+				className={fixed ? 'block' : cn(k().svg)}
+				width={fixed ? boxWidth : undefined}
+				height={fixed ? boxHeight : undefined}
+				viewBox={`0 0 ${boxWidth} ${boxHeight}`}
+			>
+				{animate ? <AnimatedSparklineMarks {...marksProps} /> : <SparklineMarks {...marksProps} />}
+			</svg>
 		</span>
 	)
 }

@@ -7,8 +7,8 @@ import { compareBenches } from './compare'
 // The sparkline projects a series onto its drawing box: the points, the line
 // and area `d` strings, and the bar rects. A Grid cell holds one sparkline per
 // row, so a grid render pays this once per visible row. This suite benches the
-// projection directly in a node env, which prices the work a memo on the
-// component saves. Data is the shared LCG fixture, so a run repeats exactly.
+// projection directly in a node env, which prices the work of each render of a
+// sparkline. Data is the shared LCG fixture, so a run repeats exactly.
 
 const BOX = { width: 96, height: 24, padding: 2, barGap: 1 }
 
