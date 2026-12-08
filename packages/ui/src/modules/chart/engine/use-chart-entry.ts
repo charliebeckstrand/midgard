@@ -1,6 +1,7 @@
 'use client'
 
-import { type TransitionEvent, use, useEffect, useState } from 'react'
+import type { TransitionEvent } from 'react'
+import { use, useEffect, useState } from 'react'
 import { createContext } from '../../../core/create-context'
 import { usePrefersReducedMotionReader } from '../../../hooks/use-prefers-reduced-motion'
 
