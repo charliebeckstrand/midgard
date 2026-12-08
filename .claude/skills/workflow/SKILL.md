@@ -84,9 +84,9 @@ An example is a change of a kind that CLAUDE.md §3.2 lists.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
-Then write the `## Review` section yourself in the form of [`.claude/review.md`](../../review.md) §3.1, and name the skip and its reason under `Not verified`.
+Then write the `## Review` section yourself in the form of [`rules.md`](../review/rules.md) §3.1, and name the skip and its reason under `Not verified`.
 Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
-The skill writes the `## Review` section of the description ([`.claude/review.md`](../../review.md) §3).
+The skill writes the `## Review` section of the description ([`rules.md`](../review/rules.md) §3).
 
 5.3 When a commit after the review changes more than the fixes of its findings, run the skill again.
 
@@ -94,7 +94,7 @@ The skill writes the `## Review` section of the description ([`.claude/review.md
 
 6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
 The first body of the pull request is the body that the last round of the review read, with the `## Review` section.
-Write it by [`.claude/review.md`](../../review.md) §3.1.
+Write it by [`rules.md`](../review/rules.md) §3.1.
 A cloud session opens the pull request right after its first push.
 The CI review reads the description one time, when the pull request opens (`.github/workflows/claude-review.yml`), so a section that you add later does not get to it.
 It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.

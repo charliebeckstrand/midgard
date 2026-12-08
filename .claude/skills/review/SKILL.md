@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review the branch against its base before a pull request opens, by the rules of `.claude/review.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks, caps, and writes the `## Review` section. Use it in place of the built-in `/code-review`, which reads CLAUDE.md and not `.claude/review.md`.
+description: Review the branch against its base before a pull request opens, by the rules in its `rules.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks, caps, and writes the `## Review` section. Use it in place of the built-in `/code-review`, which reads CLAUDE.md and not these rules.
 argument-hint: "[base branch, default main]"
 ---
 
@@ -11,7 +11,7 @@ It has three steps in each round: find, verify, and rank.
 The author then fixes or rejects each finding, and runs the skill again on the new commits.
 The base branch is `main`, or the branch that the argument of the skill names.
 The skill takes no level and no cap.
-Do not use the built-in `code-review` skill for this review, because it reads CLAUDE.md and not `.claude/review.md`.
+Do not use the built-in `code-review` skill for this review, because it reads CLAUDE.md and not [`rules.md`](rules.md).
 
 ## 1. Set up
 
@@ -33,7 +33,7 @@ mkdir -p "$W"
 - The round is the count of `round-*.json` files in `$W`, plus one.
 - Write the name of the branch to `$W/branch`.
 
-1.3 Before each round, write the body that the pull request would open with now ([`.claude/review.md`](../../review.md) §3.1), in two files:
+1.3 Before each round, write the body that the pull request would open with now ([`rules.md`](rules.md) §3.1), in two files:
 
 - `$W/description.md`: the title on the first line, then the description up to the line `## Review`.
 - `$W/review-section.md`: the `## Review` section, from the record so far (§6).
@@ -83,8 +83,7 @@ Keep a finding that it rules `UNLOCATED`, and mark it as not verified.
 
 ## 4. Rank and report
 
-4.1 Put the Important findings first, in the order of `rubric` §7.
-Then put at most three Nits.
+4.1 Rank the findings, and cap the Nits, by [`rules.md`](rules.md) §2.4.
 
 4.2 Show the author one line for each finding: its id, the severity, the kind, `path:line`, the input, and the wrong result.
 Add one line for each finding that the verifier refuted, with its reason.
@@ -113,7 +112,7 @@ After round 3, put each open Important finding under `Look again` with its reaso
 ## 6. Write the review section
 
 6.1 Write the `## Review` section of the description from the record, before each round (§1.3) and after the last round.
-Use the form and the example of [`.claude/review.md`](../../review.md) §3.1.
+Use the form and the example of [`rules.md`](rules.md) §3.1.
 Fill each part from these sources:
 
 - Fixed: each fixed finding of the record, with its file and its reach.
@@ -122,4 +121,4 @@ Fill each part from these sources:
 - Not verified: each check that you did not do and that CI does not do.
 
 6.2 Each round reads the section (`reviewer` §2.3), but no round reads a Fixed item for a Nit of the last round.
-Before you add one, make sure that the final diff has the fix, and that the item gives each field of the table of `.claude/review.md` §3.1.
+Before you add one, make sure that the final diff has the fix, and that the item gives each field of the table of `rules.md` §3.1.

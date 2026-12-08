@@ -12,7 +12,7 @@ describe('sentence-line boundary', () => {
 	it('each Markdown file puts each sentence on its own line (CONVENTIONS.md §12.7)', () => {
 		expect(markdownFiles(workspaceRoot).length).toBeGreaterThan(10)
 
-		expect(markdownFiles(workspaceRoot)).toContain('.claude/review.md')
+		expect(markdownFiles(workspaceRoot)).toContain('.claude/skills/review/rules.md')
 
 		expect(
 			unwrappedFiles(workspaceRoot),

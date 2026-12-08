@@ -108,7 +108,7 @@ A comment of a collaborator that starts with `@claude review` also starts a revi
 A pull request from a fork gets no review, and the job passes with a notice.
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
-It follows the rules of [`.claude/review.md`](../../.claude/review.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
+It follows the rules of [`.claude/skills/review/rules.md`](../../.claude/skills/review/rules.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
 
 ## Behaviors that surprise
 
