@@ -74,7 +74,7 @@ Each entry names the change and the scenarios it moved; the levers are ordered a
    A plain scatter series shares one radius across every disc, so the two arc commands are identical for all of them; the builder caches that suffix and formats only the one moving coordinate per disc.
    Scatter 10k update 67 → 60, past AG.
 
-6. **Sub-pixel path coordinates** ([`chart-coords.ts`](../../../modules/chart/engine/chart-coords.ts)).
+6. **Sub-pixel path coordinates** ([`plot/coords.ts`](../../../plot/coords.ts)).
    Path `d` strings round to three decimals (two when this lever was measured; three make a 10k line path 13% longer), a fraction of the full-float size; a structural cleanup that shrinks the DOM payload the large-N paths ship.
 
 7. **Lazy readout** ([`types.ts`](../../../modules/chart/engine/types.ts) `ChartReadoutSource`, every chart body).

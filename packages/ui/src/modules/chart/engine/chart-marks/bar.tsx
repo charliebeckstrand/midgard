@@ -5,15 +5,15 @@ import type { CSSProperties } from 'react'
 import { memo, useId, useMemo, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import { fillClass, inkClass, labelInk, paintSlot, rawColor } from '../../../../plot/color/paint'
+import { TrackTile, textureClass, textureStyle } from '../../../../plot/pattern-defs'
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
-import type { ChartPaint } from '../chart-color/paint'
-import { fillClass, inkClass, labelInk, paintSlot, rawColor } from '../chart-color/paint'
 import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
-import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
@@ -28,7 +28,7 @@ export type ChartBarMarksProps = {
 	/** Grow the bars through motion; off, they are plain SVG. */
 	animate: boolean
 	/** Paint per series, indexed like `marks`. */
-	paints: ChartPaint[]
+	paints: PlotPaint[]
 	/** Each series' own index (`meta.index`), aligned to `marks`: the identity the mark emphasis keys on. */
 	indices: number[]
 	/** The texture of the chart, which gives the tile of each series. */
@@ -64,7 +64,7 @@ export function ChartBarMarks(props: ChartBarMarksProps) {
 
 /** One bar's classes: series fill, its texture tile, and the emphasis dim. @internal */
 export function barClass(
-	paint: ChartPaint | undefined,
+	paint: PlotPaint | undefined,
 	dim: boolean,
 	active: boolean,
 	fill: string | undefined,
@@ -138,7 +138,7 @@ type ChartBarSeriesProps = {
 	overlay: string | null
 	/** Whether the series path recedes. */
 	dimmed: boolean
-	paint: ChartPaint | undefined
+	paint: PlotPaint | undefined
 	/** The texture tile fill URL, if any. */
 	tile: string | undefined
 	textureActive: boolean
@@ -212,7 +212,7 @@ type AnimatedBarProps = {
 	series: number
 	/** The index of the bar in its series. */
 	datum: number
-	paint: ChartPaint | undefined
+	paint: PlotPaint | undefined
 	textureActive: boolean
 	d: string
 	positive: boolean
@@ -398,7 +398,7 @@ type AnimatedBarSeriesProps = {
 	row: (BarMark | null)[]
 	/** The own index of the series (`meta.index`). */
 	series: number
-	paint: ChartPaint | undefined
+	paint: PlotPaint | undefined
 	/** The texture tile fill URL, if any. */
 	tile: string | undefined
 	textureActive: boolean
@@ -499,7 +499,7 @@ type ChartBarValueLabelsProps = {
 	/** Whether the labels sit past the ends of their bars, on the surface, not inside. */
 	outside: boolean
 	/** Paint per series, indexed like the `series` of each label. */
-	paints: readonly ChartPaint[]
+	paints: readonly PlotPaint[]
 	/** The own index of each series, indexed like the `series` of each label: the key of its emphasis. */
 	indices: readonly number[]
 	animate: boolean
@@ -515,7 +515,7 @@ type ChartBarValueLabelsProps = {
  * @internal
  */
 export function barLabelInk(
-	paint: ChartPaint | undefined,
+	paint: PlotPaint | undefined,
 	outside: boolean,
 ): { className: string; fill?: string } {
 	if (outside) {

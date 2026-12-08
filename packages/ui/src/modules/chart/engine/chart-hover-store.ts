@@ -1,6 +1,6 @@
+import { samePoint } from '../../../plot/coords'
 import { createValueStore } from '../../../utilities/emitter'
 import type { ChartHoverState, ChartHoverStore } from './context'
-import { samePoint } from './context'
 
 /**
  * A new {@link ChartHoverStore}, at rest.

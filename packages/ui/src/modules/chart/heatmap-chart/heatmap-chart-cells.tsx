@@ -4,13 +4,13 @@ import { useComposedRefs } from 'motion/react'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import { usePlotSweep } from '../../../plot/use-plot-sweep'
 import { k } from '../../../recipes/kata/chart'
 import type { HeatmapCell } from '../engine/chart-geometry/heatmap'
 import { CELL_RING_WIDTH, cellRing } from '../engine/chart-geometry/heatmap'
 import { seriesGroupClass } from '../engine/chart-series'
 import type { ChartMarkEntry } from '../engine/use-chart-entry'
 import { mountsAtRest, useChartEntryWindow } from '../engine/use-chart-entry'
-import { useChartSweep } from '../engine/use-chart-sweep'
 import { useHeatmapFocus, useHoveredCell } from './context'
 
 /**
@@ -127,7 +127,7 @@ export const HeatmapChartCells = memo(function HeatmapChartCells({
 	// The layer holds the sweep and the entry window.
 	const ref = useComposedRefs(layer, entryProps.ref)
 
-	const delay = useChartSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
+	const delay = usePlotSweep(animate === 'sweep' ? columns : null, wash === 'wash', layer)
 
 	return (
 		<g ref={ref} data-slot="heatmap-cells" data-entry={entryProps['data-entry']}>

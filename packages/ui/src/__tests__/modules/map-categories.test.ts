@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { cn } from '../../core/cn'
-import { paletteSlot } from '../../modules/chart/engine/chart-color/palette'
 import {
 	activeCategory,
 	categoryLegendId,
@@ -12,6 +11,7 @@ import {
 } from '../../modules/map/engine/map-region/category'
 import { rowsByRegion } from '../../modules/map/engine/map-region/data'
 import type { MapCategory } from '../../modules/map/engine/types'
+import { paletteSlot } from '../../plot/color/palette'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import { k } from '../../recipes/kata/map'
 import { FIXTURE_ROWS } from '../helpers/map-geography'

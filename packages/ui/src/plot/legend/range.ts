@@ -1,6 +1,6 @@
 /**
  * Placement and orientation resolution for a color-scaled chart's range
- * legend, kept React-free beside `chart-tier.ts` so the breakpoint math is
+ * legend, kept React-free beside `tier.ts` so the breakpoint math is
  * unit-testable in isolation. The heatmap keys its continuous scale bar off its
  * `legend` prop. The choropleth keys it off `'range'` or the object form. The
  * bar sheds at the spark tier. A `'left'` / `'right'` placement stands the bar
@@ -10,8 +10,8 @@
  * `'bottom'` placement lays the bar flat.
  */
 
-import type { ChartOrientation } from '../chart-orientation'
-import { COMPACT_WIDTH, isSparkBox } from '../chart-tier'
+import type { Orientation } from '../../types/orientation'
+import { COMPACT_WIDTH, isSparkBox } from '../tier'
 import type { LegendBandBreakpoint } from './band'
 import type { ChartLegendPlacement } from './schema'
 import { legendAside } from './schema'
@@ -56,7 +56,7 @@ export type ResolvedRangeLegend = {
 	 * The bar's measured axis, for `aria-orientation`: vertical while a side bar
 	 * sits beside the plot, horizontal when it lies stacked or flat.
 	 */
-	orientation: ChartOrientation
+	orientation: Orientation
 }
 
 /** The placement a `legend` prop names, before the box adjusts it. @internal */

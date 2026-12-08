@@ -2,9 +2,9 @@
 
 import type { FrameReserve, FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
+import type { ResolvedLegend } from '../../../plot/legend/schema'
+import { legendAside, legendBands } from '../../../plot/legend/schema'
 import { chartFrameLayout } from './chart-frame/sizing'
-import type { ResolvedLegend } from './chart-legend/schema'
-import { legendAside, legendBands } from './chart-legend/schema'
 import type { ChartChrome, ChartPolicy, ChartTier } from './chart-tier'
 import {
 	chartChromeReserve,

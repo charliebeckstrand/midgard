@@ -1,11 +1,11 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import type { ChartPaint } from '../chart-color/paint'
-import { rawColor } from '../chart-color/paint'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import { rawColor } from '../../../../plot/color/paint'
+import type { Vec } from '../../../../plot/coords'
 import { MARKER_RADIUS, MARKER_RING_WIDTH } from '../chart-constants'
 import { markerClass } from '../chart-marks/line'
-import type { Vec } from '../chart-orientation'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 import type { FittedPart } from './engine'
@@ -21,7 +21,7 @@ export type PointPart = {
 	kind: 'point'
 	/** The own index of the series, for the emphasis. */
 	series: number
-	paint: ChartPaint
+	paint: PlotPaint
 	/** Whether the marker takes the ring of the surface color, where it crosses bars. */
 	stroke: boolean
 	at: { cx: number; cy: number }

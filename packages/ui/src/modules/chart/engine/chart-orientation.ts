@@ -22,6 +22,7 @@
  * isolation. The pure geometry cores and the React parts read it alike.
  */
 
+import type { Vec } from '../../../plot/coords'
 import type { Orientation } from '../../../types/orientation'
 
 /**
@@ -30,9 +31,6 @@ import type { Orientation } from '../../../types/orientation'
  * them.
  */
 export type ChartOrientation = Orientation
-
-/** A point in `viewBox` user units, structurally shared with the frame's anchors. @internal */
-export type Vec = { x: number; y: number }
 
 /** The plot rectangle inside a chart frame, in `viewBox` user units. @internal */
 export type PlotRect = {

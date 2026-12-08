@@ -6,6 +6,7 @@
  * {@link barPath} and {@link barSpanFields}.
  */
 
+import { coord } from '../../../../plot/coords'
 import {
 	BAR_END_RADIUS,
 	BAR_LABEL_HEIGHT,
@@ -16,7 +17,6 @@ import {
 	SEGMENT_GAP_LIMIT,
 	TICK_CHAR_WIDTH,
 } from '../chart-constants'
-import { coord } from '../chart-coords'
 import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import type { BandScale, ValueHeadroom } from '../chart-scale'
 import { categoryStops } from '../chart-snap'

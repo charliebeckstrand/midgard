@@ -12,7 +12,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // not. A module barrel can also re-export from the internal primitive of its
 // own name (`primitives/<same-name>/<file>`). That primitive holds the contract
 // that the components read below the module, and the module is its public
-// surface.
+// surface. A module barrel can also re-export from `plot`, the layer that the
+// chart and the map share (REFERENCE.md §1). A public type of the chart that
+// the map also reads, such as `ChartPress`, lives there.
 //
 // The `no-deep-main-file-import` Biome plugin holds the other half: no file
 // imports the main file of a sibling unit (`'../<other>/<other>'`).
@@ -20,6 +22,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 const componentsDir = join(srcDir, 'components')
 
 const modulesDir = join(srcDir, 'modules')
+
+const plotDir = join(srcDir, 'plot')
 
 const providersDir = join(srcDir, 'providers')
 
@@ -60,6 +64,8 @@ describe('component internals boundary', () => {
 
 					if (dir === modulesDir && isOwnPrimitiveReexport(target, entry.name)) continue
 
+					if (dir === modulesDir && target.startsWith('../../plot/')) continue
+
 					violations.push(`${label}/${entry.name}/index.ts → ${target}`)
 				}
 			}
@@ -81,7 +87,7 @@ describe('component internals boundary', () => {
 
 		const PROVIDER_JSX = /<[A-Z][A-Za-z]*Context[\s>]/
 
-		for (const dir of [componentsDir, modulesDir, providersDir, structureDir])
+		for (const dir of [componentsDir, modulesDir, plotDir, providersDir, structureDir])
 			walkSource(dir, (file, content) => {
 				if (!file.endsWith('.tsx')) return
 
@@ -108,7 +114,7 @@ describe('component internals boundary', () => {
 
 		const HOOK_CALL = /\buse[A-Z]\w*\(/
 
-		for (const dir of [componentsDir, modulesDir, primitivesDir, layoutsDir, structureDir])
+		for (const dir of [componentsDir, modulesDir, plotDir, primitivesDir, layoutsDir, structureDir])
 			walkSource(dir, (file, content) => {
 				if (!file.endsWith('.tsx') || file.endsWith('.test.tsx')) return
 

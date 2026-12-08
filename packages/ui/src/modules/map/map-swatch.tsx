@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react'
 import type { SwatchProps } from '../../components/swatch'
 import { Swatch } from '../../components/swatch'
 import { cn } from '../../core/cn'
+import { keptInk } from '../../plot/pattern-defs'
+import { readoutSwatchShapes } from '../../plot/readout-card'
 import { k } from '../../recipes/kata/map'
-import { keptInk } from '../chart/engine/chart-pattern-defs'
-import { readoutSwatchShapes } from '../chart/engine/chart-readout-card'
 import type { MapSwatchKey } from './engine/types'
 
 /** Props for {@link MapSwatch}. @internal */

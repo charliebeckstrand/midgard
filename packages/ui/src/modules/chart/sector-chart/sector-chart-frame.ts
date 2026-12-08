@@ -1,13 +1,14 @@
 import { cn } from '../../../core/cn'
 import type { FrameSizing, FrameStep } from '../../../hooks/use-plot-frame'
+import type { SlotPaint } from '../../../plot/color/paint'
+import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { sameMembers } from '../../../utilities/same-elements'
-import type { SlotPaint } from '../engine/chart-color/paint'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
 import { chartFrameSizing } from '../engine/chart-frame/sizing'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
 import { readoutCell, readoutRow } from '../engine/chart-series'
-import type { ChartItemClick, ChartPress, ChartReadout } from '../engine/types'
+import type { ChartReadout } from '../engine/types'
 import type { SectorLabels } from './sector-chart'
 
 /**

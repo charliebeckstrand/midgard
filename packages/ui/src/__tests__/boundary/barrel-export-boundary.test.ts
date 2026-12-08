@@ -19,6 +19,7 @@ const SCAN_DIRS = [
 	'hooks',
 	'layouts',
 	'modules',
+	'plot',
 	'primitives',
 	'providers',
 	'recipes',

@@ -27,8 +27,12 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // the charts, so only a part of it is pure. `CHART_PURE_CORES` names that part,
 // and the gate applies the same rules to each engine file that the part reaches.
 // A chart engine file that a pure engine imports at runtime also joins that
-// part, because the pure engine is only as pure as what it reads. The map
-// engine reads the chart palette and the legend schema in this way.
+// part, because the pure engine is only as pure as what it reads.
+//
+// `plot` holds the parts that the chart and the map share, and it holds React
+// parts too. `PLOT_PURE_CORES` names its pure part, and a file of `plot` that a
+// pure engine imports at runtime joins it. The map engine reads the palette and
+// the legend schema of `plot` in this way.
 // The list is explicit and not a `modules/*/engine` glob, so a new pure engine
 // opts in when it joins the list.
 const PURE_ENGINES = [
@@ -50,14 +54,16 @@ const CHART_PURE_CORES = [
 	'chart-geometry',
 	'chart-cartesian',
 	'chart-scale.ts',
-	'chart-coords.ts',
 	'chart-hit-test.ts',
 	'chart-layout.ts',
 	'chart-time.ts',
 	'chart-legend/fit.ts',
-	'chart-legend/band.ts',
-	'chart-legend/range.ts',
 ] as const
+
+// The pure cores of `plot`, relative to `plot`.
+const PLOT_PURE_CORES = ['coords.ts', 'tier.ts', 'legend/band.ts', 'legend/range.ts'] as const
+
+const plotPath = join(srcDir, 'plot')
 
 /** Whether a runtime import of `specifier` costs an engine its independence. */
 function isFrameworkSpecifier(specifier: string): boolean {
@@ -115,21 +121,19 @@ function engineFiles(dir: string): EngineFile[] {
 }
 
 /**
- * Each file under `dir` that a file of a pure engine imports at runtime. The
- * pure engine reads these files, so they join the pure cores.
+ * Each file under `dir` that a pure file of `readers` imports at runtime. The
+ * pure file reads these files, so they join the pure cores.
  */
-function pureEngineReach(dir: string): Set<string> {
+function pureReach(dir: string, readers: readonly EngineFile[]): Set<string> {
 	const reached = new Set<string>()
 
-	for (const module of PURE_ENGINES) {
-		for (const { file, content } of engineFiles(enginePath(module))) {
-			for (const { specifier, runtime } of parseImports(content)) {
-				if (!runtime || !specifier.startsWith('.')) continue
+	for (const { file, content } of readers) {
+		for (const { specifier, runtime } of parseImports(content)) {
+			if (!runtime || !specifier.startsWith('.')) continue
 
-				const target = resolveSource(file, specifier)
+			const target = resolveSource(file, specifier)
 
-				if (target !== undefined && isUnder(dir, target)) reached.add(target)
-			}
+			if (target !== undefined && isUnder(dir, target)) reached.add(target)
 		}
 	}
 
@@ -137,18 +141,20 @@ function pureEngineReach(dir: string): Set<string> {
 }
 
 /**
- * Each file of the chart pure cores, each chart engine file that a pure engine
- * imports at runtime, and each engine file that a runtime import from them
+ * Each file of the pure `cores` of `dir`, each file of `dir` that a pure file of
+ * `readers` imports at runtime, and each file of `dir` that a runtime import from them
  * reaches. A pure core that imports a shell file at runtime thus
  * brings that file under the rules, and the rules then fail on it. The walk
- * stays in the engine, as the rules for the other engines do.
+ * stays in `dir`, as the rules for the other engines do.
  */
-function chartPureFiles(): EngineFile[] {
-	const dir = enginePath('chart')
+function pureFiles(
+	dir: string,
+	pureCores: readonly string[],
+	readers: readonly EngineFile[],
+): EngineFile[] {
+	const cores: string[] = [...pureReach(dir, readers)]
 
-	const cores: string[] = [...pureEngineReach(dir)]
-
-	for (const core of CHART_PURE_CORES) {
+	for (const core of pureCores) {
 		const path = join(dir, core)
 
 		if (core.endsWith('.ts')) cores.push(path)
@@ -163,34 +169,58 @@ function chartPureFiles(): EngineFile[] {
 	)
 }
 
-/** The files that the rules hold for each engine. */
-const ENGINES: { module: string; files: EngineFile[] }[] = [
-	...PURE_ENGINES.map((module) => ({ module, files: engineFiles(enginePath(module)) })),
-	{ module: 'chart', files: chartPureFiles() },
+/** One engine that the rules hold: its name, the root of its module, its folder, and its files. */
+type Engine = { name: string; root: string; engine: string; files: EngineFile[] }
+
+const moduleEngine = (module: string, files: EngineFile[]): Engine => ({
+	name: `modules/${module}/engine`,
+	root: join(srcDir, 'modules', module),
+	engine: enginePath(module),
+	files,
+})
+
+const pureEngines = PURE_ENGINES.map((module) =>
+	moduleEngine(module, engineFiles(enginePath(module))),
+)
+
+const pureEngineFiles = pureEngines.flatMap(({ files }) => files)
+
+const chartPure = pureFiles(enginePath('chart'), CHART_PURE_CORES, pureEngineFiles)
+
+/**
+ * The files that the rules hold for each engine. The pure part of the chart
+ * reads `plot` too, so what it reads there joins the pure part of `plot`.
+ * `plot` is its own root, so it has no shell.
+ */
+const ENGINES: Engine[] = [
+	...pureEngines,
+	moduleEngine('chart', chartPure),
+	{
+		name: 'plot',
+		root: plotPath,
+		engine: plotPath,
+		files: pureFiles(plotPath, PLOT_PURE_CORES, [...pureEngineFiles, ...chartPure]),
+	},
 ]
 
 describe('engine purity boundary', () => {
-	for (const { module, files } of ENGINES) {
-		it(`${module}/engine has files to check`, () => {
+	for (const { name, root, engine, files } of ENGINES) {
+		it(`${name} has files to check`, () => {
 			expect(files.length).toBeGreaterThan(0)
 		})
 
-		it(`${module}/engine imports no framework at runtime and declares no client boundary`, () => {
+		it(`${name} imports no framework at runtime and declares no client boundary`, () => {
 			const violations = files.flatMap(({ rel, content }) =>
 				frameworkReaches(rel, content).map((reach) => `${rel} → ${reach}`),
 			)
 
 			expect(
 				violations,
-				`\`modules/${module}/engine\` is a pure core. Drop the 'use client', or import the framework as a type only:\n  ${violations.join('\n  ')}`,
+				`\`${name}\` is a pure core. Drop the 'use client', or import the framework as a type only:\n  ${violations.join('\n  ')}`,
 			).toEqual([])
 		})
 
-		it(`${module}/engine never imports from its module root at runtime`, () => {
-			const root = join(srcDir, 'modules', module)
-
-			const engine = enginePath(module)
-
+		it(`${name} never imports from its module root at runtime`, () => {
 			// A file of the module outside its engine is a part of the shell, at
 			// the root or in a folder of the module, such as `query/query-builder`.
 			const isShell = (target: string | undefined) =>
@@ -207,48 +237,19 @@ describe('engine purity boundary', () => {
 
 			expect(
 				violations,
-				`\`modules/${module}/engine\` must not depend on its React shell. Move the shared part into the engine, and let the shell import it:\n  ${violations.join('\n  ')}`,
+				`\`${name}\` must not depend on its React shell. Move the shared part into the engine, and let the shell import it:\n  ${violations.join('\n  ')}`,
 			).toEqual([])
 		})
 
-		it(`${module}/engine carries no index barrel`, () => {
+		it(`${name} carries no index barrel`, () => {
 			const found = files.filter(({ rel }) => /\/index\.tsx?$/.test(rel)).map(({ rel }) => rel)
 
 			expect(
 				found,
-				`\`modules/${module}/engine\` is imported file-by-file, so it carries no barrel. Delete the index, and import each file by its path:\n  ${found.join('\n  ')}`,
+				`\`${name}\` is imported file-by-file, so it carries no barrel. Delete the index, and import each file by its path:\n  ${found.join('\n  ')}`,
 			).toEqual([])
 		})
 	}
-})
-
-// The map reads the chart engine: its pure engine reads the chart palette and
-// the legend schema, and its shell reads the chart readout and press. The arrow
-// runs one way only. The chart engine never imports the map, so a chart pulls
-// in no map code, and the two modules form no cycle. A chart that draws a map,
-// such as `ChoroplethChart`, sits outside the engine, in the shell of the chart
-// module.
-describe('chart and map boundary', () => {
-	it('chart/engine never imports from the map module', () => {
-		const map = join(srcDir, 'modules', 'map')
-
-		const violations = engineFiles(enginePath('chart')).flatMap(({ file, rel, content }) =>
-			parseImports(content)
-				.filter(({ specifier }) => {
-					if (!specifier.startsWith('.')) return false
-
-					const target = resolveSource(file, specifier)
-
-					return target !== undefined && isUnder(map, target)
-				})
-				.map(({ specifier }) => `${rel} → import of '${specifier}'`),
-		)
-
-		expect(
-			violations,
-			`The map reads \`modules/chart/engine\`, never the reverse. Move the shared part into the chart engine, or move the chart into the shell of the chart module:\n  ${violations.join('\n  ')}`,
-		).toEqual([])
-	})
 })
 
 describe('engine purity boundary · self-check', () => {

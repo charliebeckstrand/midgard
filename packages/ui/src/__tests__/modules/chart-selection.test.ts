@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { categorySlots } from '../../modules/chart/engine/chart-color/palette'
 import { litOverlay } from '../../modules/chart/engine/chart-marks/bar'
 import { selectedIndices } from '../../modules/chart/engine/chart-series'
 import { chartMarkEmphasis } from '../../modules/chart/engine/context'
 import { sliceGroupClass } from '../../modules/chart/sector-chart/sector-chart-marks'
+import { categorySlots } from '../../plot/color/palette'
 import { CHART_RECEDE } from '../helpers/recede'
 
 describe('selectedIndices', () => {

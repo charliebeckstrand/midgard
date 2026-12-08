@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { discsPath } from '../../modules/chart/engine/chart-coords'
 import { CALLOUT_LINE } from '../../modules/chart/engine/chart-geometry/pie'
 import type { Seat } from '../../modules/chart/engine/chart-geometry/seat'
 import {
@@ -15,6 +14,7 @@ import {
 	seatLayout,
 	seatRows,
 } from '../../modules/chart/engine/chart-geometry/seat'
+import { discsPath } from '../../plot/coords'
 
 /** A coordinate in unit space that trigonometry gives carries rounding below this bound. */
 const UNIT_TOLERANCE = 1e-9

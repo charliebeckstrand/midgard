@@ -1,6 +1,6 @@
 import { cn } from '../../../../core/cn'
+import type { Vec } from '../../../../plot/coords'
 import { k } from '../../../../recipes/kata/chart'
-import type { Vec } from '../chart-orientation'
 import type { FittedPart } from './engine'
 import { cssLength } from './engine'
 

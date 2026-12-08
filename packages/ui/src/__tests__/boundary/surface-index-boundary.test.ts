@@ -257,6 +257,7 @@ describe('surface index entries stay short (CONVENTIONS §12.2)', () => {
 		'HOOKS.md',
 		'LAYOUTS.md',
 		'MODULES.md',
+		'PLOT.md',
 		'PRIMITIVES.md',
 		'PROVIDERS.md',
 		'RECIPES.md',

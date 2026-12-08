@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { fillClass, rawColor, resolvePaint } from '../../modules/chart/engine/chart-color/paint'
 import { MARKER_RADIUS, MARKER_RING_WIDTH } from '../../modules/chart/engine/chart-constants'
 import type {
 	LabelableSeries,
@@ -14,6 +13,7 @@ import {
 	resolveValueLabels,
 	valueLabels,
 } from '../../modules/chart/engine/chart-geometry/label'
+import { fillClass, rawColor, resolvePaint } from '../../plot/color/paint'
 
 /** The plot box of the value-label tests: 200 units wide and 100 units high. */
 const PLOT = { x: 0, y: 0, width: 200, height: 100 }

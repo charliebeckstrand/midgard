@@ -3,15 +3,15 @@
 import { memo, useRef } from 'react'
 import { Text } from '../../components/text'
 import { cn } from '../../core/cn'
+import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../../plot/legend/legend-switch'
+import type { LegendEmphasis } from '../../plot/legend/use-legend-emphasis'
+import { useLegendEmphasis } from '../../plot/legend/use-legend-emphasis'
+import { useLegendToolbar } from '../../plot/legend/use-legend-toolbar'
+import { plotMessages } from '../../plot/messages'
 import { useIntl } from '../../primitives/intl/context'
 import { k as chart } from '../../recipes/kata/chart'
 import { k } from '../../recipes/kata/map'
 import type { Orientation } from '../../types/orientation'
-import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../chart/engine/chart-legend/legend-switch'
-import type { LegendEmphasis } from '../chart/engine/chart-legend/use-legend-emphasis'
-import { useLegendEmphasis } from '../chart/engine/chart-legend/use-legend-emphasis'
-import { useLegendToolbar } from '../chart/engine/chart-legend/use-legend-toolbar'
-import { chartMessages } from '../chart/engine/chart-messages'
 import type { MapLegendItem } from './engine/map-legend/items'
 import { MapSwatch } from './map-swatch'
 
@@ -160,7 +160,7 @@ export function MapLegend({
 	const toolbarProps = useLegendToolbar(ref, {
 		itemSelector: '[data-slot="map-legend-item"]',
 		orientation,
-		label: intl.formatMessage(chartMessages.legend),
+		label: intl.formatMessage(plotMessages.legend),
 		interactive: true,
 	})
 

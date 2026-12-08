@@ -10,7 +10,7 @@ import { barrels } from '../helpers/public-barrels.ts'
 // because each component takes them with one meaning.
 
 // The folders whose units have API data, as `src/<root>/<name>/index.ts`.
-const ROOTS = ['components', 'layouts', 'modules', 'primitives', 'providers', 'structure']
+const ROOTS = ['components', 'layouts', 'modules', 'plot', 'primitives', 'providers', 'structure']
 
 // The props that need no summary.
 const EXEMPT: ReadonlySet<string> = new Set(['className', 'children'])

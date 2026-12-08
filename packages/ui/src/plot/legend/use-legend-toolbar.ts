@@ -1,8 +1,8 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useA11yRoving } from '../../../../hooks/a11y/use-a11y-roving'
-import type { Orientation } from '../../../../types/orientation'
+import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
+import type { Orientation } from '../../types/orientation'
 
 /**
  * The toolbar props of a legend: one Tab stop named `label`, with the arrow

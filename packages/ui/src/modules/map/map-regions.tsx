@@ -3,11 +3,11 @@
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
 import { Fragment, memo, useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
+import type { ChartPress } from '../../plot/press'
+import { clickPress } from '../../plot/press'
+import type { WashDelay } from '../../plot/use-plot-sweep'
+import { usePlotSweep } from '../../plot/use-plot-sweep'
 import { k } from '../../recipes/kata/map'
-import { clickPress } from '../chart/engine/chart-press'
-import type { ChartPress } from '../chart/engine/types'
-import type { WashDelay } from '../chart/engine/use-chart-sweep'
-import { useChartSweep } from '../chart/engine/use-chart-sweep'
 import {
 	MapZoomScaleContext,
 	useMapHoverActions,
@@ -82,7 +82,7 @@ export type MapRegionsProps = Omit<MapRegionLayer, 'paints'> & {
 	animate: boolean
 	/**
 	 * Each region's position along an `animate="sweep"` reveal, from `0` (east)
-	 * to `1` (west), or `null` for no sweep. See {@link useChartSweep}.
+	 * to `1` (west), or `null` for no sweep. See {@link usePlotSweep}.
 	 */
 	sweep: (() => readonly (number | null)[]) | null
 	/**
@@ -335,7 +335,7 @@ const MapRegionsBase = memo(function MapRegionsBase({
  *
  * `motion-reduce` drops the transition. A later legend toggle crossfades on the
  * same tempo. Under `animate="sweep"` the reveal alone washes
- * across the map from east to west ({@link useChartSweep}).
+ * across the map from east to west ({@link usePlotSweep}).
  *
  * Memoized so it repaints only when its own geometry, category, or legend
  * state changes. An overlay child registering its legend entry re-renders the
@@ -381,7 +381,7 @@ export const MapRegions = memo(function MapRegions({
 		if (animate && paths.length > 0) setRevealed(true)
 	}, [animate, paths.length])
 
-	const delay = useChartSweep(sweep, revealed, layer)
+	const delay = usePlotSweep(sweep, revealed, layer)
 
 	const clickable = onRegionClick !== undefined
 

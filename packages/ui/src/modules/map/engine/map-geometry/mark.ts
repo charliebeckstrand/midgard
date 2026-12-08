@@ -34,7 +34,7 @@
 
 import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo'
 import { geoCentroid } from 'd3-geo'
-import { round } from '../../../chart/engine/chart-coords'
+import { round } from '../../../../plot/coords'
 import type {
 	LngLat,
 	MapFeature,

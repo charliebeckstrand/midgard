@@ -6,6 +6,7 @@
  * of its step search.
  */
 
+import type { Vec } from '../../../plot/coords'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { ChartValueAxisId } from './chart-axes/schema'
 import type { PlacedCallout } from './chart-geometry/callout'
@@ -15,7 +16,7 @@ import { ruleBox } from './chart-geometry/label'
 import type { ChartLineSeries } from './chart-geometry/line'
 import type { Occupant, PlotOccupancy } from './chart-geometry/occupancy'
 import { occupy, plotOccupancy } from './chart-geometry/occupancy'
-import type { ChartOrientation, PlotRect, Vec } from './chart-orientation'
+import type { ChartOrientation, PlotRect } from './chart-orientation'
 import { crossOrientation } from './chart-orientation'
 import type { ChartReferenceLine } from './chart-reference'
 import { isCallout, isCategoryReference } from './chart-reference'

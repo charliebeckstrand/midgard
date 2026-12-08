@@ -2,13 +2,13 @@
 
 import type { ReactNode } from 'react'
 import { useRef } from 'react'
-import { Button } from '../../../../components/button'
-import { Text } from '../../../../components/text'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../../components/tooltip'
-import { cn } from '../../../../core/cn'
-import { useTruncation } from '../../../../hooks/use-truncation'
-import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
-import { k } from '../../../../recipes/kata/chart'
+import { Button } from '../../components/button'
+import { Text } from '../../components/text'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
+import { cn } from '../../core/cn'
+import { useTruncation } from '../../hooks/use-truncation'
+import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
+import { k } from '../../recipes/kata/chart'
 import type { LegendSwitchHandlers } from './use-legend-emphasis'
 
 /**

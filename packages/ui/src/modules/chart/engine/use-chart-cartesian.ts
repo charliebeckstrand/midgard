@@ -6,6 +6,9 @@ import { useCallback, useMemo } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
+import type { ResolvedLegend } from '../../../plot/legend/schema'
+import { legendVisible, resolveLegend } from '../../../plot/legend/schema'
+import type { ChartPress } from '../../../plot/press'
 import { useLocale } from '../../../providers/locale/context'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { once } from '../../../utilities/once'
@@ -56,8 +59,6 @@ import { gutterLabelRoom } from './chart-label-fit'
 import type { VisibleValues } from './chart-layout'
 import { markReach } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
-import type { ResolvedLegend } from './chart-legend/schema'
-import { legendVisible, resolveLegend } from './chart-legend/schema'
 import { seriesDataKey } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
 import { usePrepaint } from './chart-prepaint/use-prepaint'
@@ -81,7 +82,6 @@ import { parseInstant } from './chart-time'
 import type { ChartValueLabelOptions } from './chart-value-labels'
 import type {
 	CartesianChartProps,
-	ChartPress,
 	ChartReadoutNote,
 	ChartReadoutSource,
 	ChartSeries,

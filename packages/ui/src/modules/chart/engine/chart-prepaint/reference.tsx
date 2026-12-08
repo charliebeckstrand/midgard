@@ -1,12 +1,12 @@
-import type { ChartPaint } from '../chart-color/paint'
-import { rawColor, strokeClass } from '../chart-color/paint'
+import type { PlotPaint } from '../../../../plot/color/paint'
+import { rawColor, strokeClass } from '../../../../plot/color/paint'
+import type { Vec } from '../../../../plot/coords'
 import {
 	REFERENCE_DASH,
 	REFERENCE_DASH_OFF,
 	REFERENCE_DASH_PERIOD,
 	REFERENCE_STROKE_WIDTH,
 } from '../chart-constants'
-import type { Vec } from '../chart-orientation'
 import type { DrawingLength, FittedPart } from './engine'
 import { between, cssLength } from './engine'
 import { PlacedBox } from './placed-box'
@@ -22,7 +22,7 @@ export type ReferencePart = {
 	kind: 'reference'
 	/** The axis that the rule runs along. */
 	along: 'x' | 'y'
-	paint: ChartPaint
+	paint: PlotPaint
 	dashed: boolean
 	at: { x1: number; y1: number; x2: number; y2: number }
 }

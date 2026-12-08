@@ -7,8 +7,8 @@
  * and the hit test take a cell bar with no change.
  */
 
+import { coord } from '../../../../plot/coords'
 import { MARK_GAP } from '../chart-constants'
-import { coord } from '../chart-coords'
 import type { ChartOrientation } from '../chart-orientation'
 import type { BandScale, ValueScale } from '../chart-scale'
 import type { BarMark } from './bar'

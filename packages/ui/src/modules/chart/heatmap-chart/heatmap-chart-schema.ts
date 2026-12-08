@@ -13,6 +13,9 @@
  * value-domain or crosshair switches.
  */
 
+import type { ChartRangeLegendOptions } from '../../../plot/legend/range'
+import type { ChartLegendPlacement } from '../../../plot/legend/schema'
+import type { ChartPress } from '../../../plot/press'
 import type { AccessibleName } from '../../../types/accessible-name'
 import type { Binning } from '../../../utilities/color-scale'
 import { getOrCompute } from '../../../utilities/get-or-compute'
@@ -20,9 +23,7 @@ import { parseNumeric } from '../../../utilities/parse-numeric'
 import { sameElements } from '../../../utilities/same-elements'
 import { labelKind } from '../engine/chart-cartesian/categories'
 import type { HeatmapGrid } from '../engine/chart-geometry/heatmap'
-import type { ChartRangeLegendOptions } from '../engine/chart-legend/range'
-import type { ChartLegendPlacement } from '../engine/chart-legend/schema'
-import type { ChartBaseProps, ChartPress, DataKey } from '../engine/types'
+import type { ChartBaseProps, DataKey } from '../engine/types'
 
 /**
  * The one series a heatmap shades cells with. It holds the two fields that

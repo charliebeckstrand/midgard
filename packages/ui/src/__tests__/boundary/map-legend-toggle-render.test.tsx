@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LegendSwitch } from '../../modules/chart/engine/chart-legend/legend-switch'
+import { LegendSwitch } from '../../plot/legend/legend-switch'
 import { act, allBySlot, fireEvent, renderUI } from '../helpers'
 import { categoricalPlat } from '../helpers/map-plat'
 
@@ -13,9 +13,8 @@ import { categoricalPlat } from '../helpers/map-plat'
  * The count reads the `LegendSwitch` that each entry renders. It needs a module
  * mock, so this suite sits in `boundary/`.
  */
-vi.mock('../../modules/chart/engine/chart-legend/legend-switch', async (importActual) => {
-	const actual =
-		await importActual<typeof import('../../modules/chart/engine/chart-legend/legend-switch')>()
+vi.mock('../../plot/legend/legend-switch', async (importActual) => {
+	const actual = await importActual<typeof import('../../plot/legend/legend-switch')>()
 
 	return { ...actual, LegendSwitch: vi.fn(actual.LegendSwitch) }
 })

@@ -10,10 +10,11 @@
  * hover index (and any crosshair riding it) keeps tracking the whole plot.
  */
 
+import type { Vec } from '../../../plot/coords'
 import { clamp } from '../../../utilities/clamp'
 import type { BarMark } from './chart-geometry/bar'
 import type { ChartLineSeries } from './chart-geometry/line'
-import type { ChartOrientation, Vec } from './chart-orientation'
+import type { ChartOrientation } from './chart-orientation'
 import type { ChartMarkRef } from './context'
 
 /**

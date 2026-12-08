@@ -34,9 +34,10 @@
  * that it keeps off.
  */
 
+import type { Vec } from '../../../../plot/coords'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { LABEL_GAP, LABEL_ROOM, MARKER_REACH, TICK_CHAR_WIDTH } from '../chart-constants'
-import type { ChartOrientation, PlotRect, Vec } from '../chart-orientation'
+import type { ChartOrientation, PlotRect } from '../chart-orientation'
 import { valueRule } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
 import type { Occupant, PlotOccupancy } from './occupancy'

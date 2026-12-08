@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react'
 import { cn } from '../../../core/cn'
+import type { ChartPress } from '../../../plot/press'
 import { k } from '../../../recipes/kata/chart'
 import type { ResolvedCrosshair } from './chart-crosshair'
 import type { ChartOrientation, PlotRect } from './chart-orientation'
@@ -12,7 +13,6 @@ import { nearestStopIndex } from './chart-snap'
 import type { ChartTooltipTrigger } from './chart-tooltip'
 import type { ChartMarkRef } from './context'
 import { useChartTier } from './context'
-import type { ChartPress } from './types'
 import type { ChartTargetAt } from './use-chart-pointer'
 import { useChartPointer } from './use-chart-pointer'
 

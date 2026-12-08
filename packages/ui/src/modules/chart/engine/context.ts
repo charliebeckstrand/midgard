@@ -1,16 +1,10 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import type { ContextMenuEntry } from '../../../components/context-menu/types'
 import { createContext } from '../../../core/create-context'
+import type { Vec } from '../../../plot/coords'
 import type { ValueStore } from '../../../utilities/emitter'
 import type { ChartTier } from './chart-tier'
-
-/** The pointer's position in the frame's coordinate space. @internal */
-export type ChartPoint = {
-	x: number
-	y: number
-}
 
 /**
  * The hover a chart's hit layer writes and the frame's overlays read. It holds
@@ -23,7 +17,7 @@ export type ChartHoverState = {
 	/** The hovered category index, or `null` when the pointer is away. */
 	index: number | null
 	/** The pointer's exact frame coordinates while hovering, `null` at rest. */
-	point: ChartPoint | null
+	point: Vec | null
 	/** Whether the pointer sits on a data mark: the tooltip's gate; the crosshair ignores it. */
 	onData: boolean
 }
@@ -33,7 +27,7 @@ export type ChartHoverState = {
  *
  * @internal
  */
-type ChartHoverSet = (index: number | null, point: ChartPoint | null, onData?: boolean) => void
+type ChartHoverSet = (index: number | null, point: Vec | null, onData?: boolean) => void
 
 /**
  * The store that holds a chart's hover. The frame makes one for its mount and
@@ -44,16 +38,6 @@ type ChartHoverSet = (index: number | null, point: ChartPoint | null, onData?: b
  * @internal
  */
 export type ChartHoverStore = Omit<ValueStore<ChartHoverState>, 'set'> & { set: ChartHoverSet }
-
-/**
- * Whether two hover points coincide, so a redundant hover write can bail. The
- * chart, heatmap, and map hovers share it.
- *
- * @internal
- */
-export function samePoint(a: ChartPoint | null, b: ChartPoint | null): boolean {
-	return a === b || (a !== null && b !== null && a.x === b.x && a.y === b.y)
-}
 
 export const [ChartHoverContext, useChartHoverStore] = createContext<ChartHoverStore>('ChartHover')
 
@@ -392,36 +376,3 @@ export const [ChartLegendWidthContext, useChartLegendWidth] = createContext<numb
 	'ChartLegendWidth',
 	{ default: undefined },
 )
-
-/**
- * The chart menu, which {@link ChartContextMenu} publishes: its `entries`,
- * whether {@link ChartMenuButton} shows (`button`), whether its menu caps
- * its height as the right-click menu does (`capped`), and the name of the chart
- * (`name`): the title, else the accessible name. It also tells whether the
- * box around the chart takes the buttons (`hosted`), and whether the chart is
- * in such a box (`inBox`). A box that takes the buttons draws them in its
- * header row, or shows none. It is `null` where the
- * chart has no menu: under `contextMenu={false}`, in the fullscreen copy, or
- * outside a chart. The map of a choropleth lets a touch hold open the menu
- * only where it is not `null`.
- *
- * @internal
- */
-export const [ChartMenuContext, useChartMenu] = createContext<
-	(ChartMenu & { hosted: boolean; inBox: boolean }) | null
->('ChartMenu', { default: null })
-
-/**
- * The state of the chart menu that its buttons act on. The chart gives it to
- * the header row of the box around it (`ChartHeaderActions`), and `hosted`
- * tells the chart that the header row draws the buttons, so the chart draws no
- * copy of its own.
- *
- * @internal
- */
-export type ChartMenu = {
-	entries: ContextMenuEntry[]
-	button: boolean
-	capped?: boolean
-	name?: string
-}

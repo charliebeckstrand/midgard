@@ -1,6 +1,6 @@
 import { cn } from '../../../core/cn'
+import { coord } from '../../../plot/coords'
 import { k } from '../../../recipes/kata/chart'
-import { coord } from '../engine/chart-coords'
 import type { MajorityLabel, MajorityMark, SeatFit } from '../engine/chart-geometry/seat'
 import { CALLOUT_TEXT_CLASS } from '../sector-chart/sector-chart-callouts'
 

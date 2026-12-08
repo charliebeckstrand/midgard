@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react'
 import { useRef } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
+import type { PlotPaint } from '../../../plot/color/paint'
+import { inkClass, rawColor } from '../../../plot/color/paint'
 import * as m from '../../../primitives/motion/motion-elements'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import type { ChartPaint } from './chart-color/paint'
-import { inkClass, rawColor } from './chart-color/paint'
 import type { PlacedValueLabel } from './chart-geometry/label'
 import { resolveValueLabels } from './chart-geometry/label'
 import type { PlotOccupancy } from './chart-geometry/occupancy'
@@ -114,7 +114,7 @@ type ValueLabelChart = {
 export function cartesianValueLabels(
 	chart: ValueLabelChart,
 	config: ChartValueLabelOptions | undefined,
-	list: { paint: ChartPaint; geometry: { points: { x: number; y: number }[] } }[],
+	list: { paint: PlotPaint; geometry: { points: { x: number; y: number }[] } }[],
 	metas: { values: (number | null)[]; axis: ChartValueAxisId }[],
 	space?: PlotOccupancy,
 ): PlacedValueLabel[] {

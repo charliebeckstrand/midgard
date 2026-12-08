@@ -79,10 +79,6 @@
 		"defaultMessage": "Fullscreen",
 		"description": "The action that opens a chart in a large dialog."
 	},
-	"ui.chart.legend": {
-		"defaultMessage": "Legend",
-		"description": "The name of the legend of a chart or a map, which names the series or the categories by their colors."
-	},
 	"ui.chart.menu": {
 		"defaultMessage": "{title} menu",
 		"description": "The name of the menu of a chart. The title is the title of the chart."
@@ -122,10 +118,6 @@
 	"ui.chart.untitledMenu": {
 		"defaultMessage": "Chart menu",
 		"description": "The name of the menu of a chart that has no title."
-	},
-	"ui.chart.value": {
-		"defaultMessage": "Value",
-		"description": "The name of the color scale bar of a chart that has no name of its own."
 	},
 	"ui.chart.viewData": {
 		"defaultMessage": "View data",
@@ -1891,6 +1883,10 @@
 		"defaultMessage": "Total",
 		"description": "The header of the column and of the row that hold the totals of a pivot table."
 	},
+	"ui.plot.legend": {
+		"defaultMessage": "Legend",
+		"description": "The name of the legend of a chart or a map, which names the series or the categories by their colors."
+	},
 	"ui.plot.selected": {
 		"defaultMessage": "{readout}, selected",
 		"description": "The text of a mark of a chart or a map that the plot holds selected. A screen reader hears it as the keyboard cursor moves onto it or a pick selects it, such as \"Ohio, 12 stores, selected\". It also names the row of the data table, such as \"Ohio, selected\"."
@@ -1898,6 +1894,10 @@
 	"ui.plot.unselected": {
 		"defaultMessage": "{readout}, not selected",
 		"description": "What a screen reader hears after a pick on a chart or a map removes a mark from the selection, such as \"Ohio, 12 stores, not selected\"."
+	},
+	"ui.plot.value": {
+		"defaultMessage": "Value",
+		"description": "The name of the color scale bar of a chart or a map that has no name of its own."
 	},
 	"ui.progress.segment": {
 		"defaultMessage": "{label} {value}",
