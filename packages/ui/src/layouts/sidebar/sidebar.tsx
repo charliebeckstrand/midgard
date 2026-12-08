@@ -140,8 +140,10 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * In print, the layout has the height of its content and does not scroll.
  *
  * The layout sets the top `scroll-padding` of its scroller to the height of the
- * header while the header sticks. A scroll into view, a jump to an anchor, and
- * the flight of a `Lightbox` photo then keep clear of the header.
+ * header and its bottom margin while the header sticks. A scroll into view, a
+ * jump to an anchor, and the flight of a `Lightbox` photo then keep clear of the
+ * header. The header paints no fill in its 4 px bottom margin, so the outset
+ * focus ring of an element below it shows.
  *
  * To show the layout inside another page, put it in a box that has a height.
  * Make the box a size container (`@container-size`). The layout then fills the
