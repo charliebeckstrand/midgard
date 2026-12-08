@@ -122,7 +122,7 @@ describe('SignaturePad', () => {
 
 	// The ink of a stroke that Escape cancels is already on the canvas, so the
 	// value takes it, and the pointer draws no more.
-	it('commits a stroke that Escape ends, and draws no more after it', () => {
+	it('commits a stroke that Escape cancels, and draws no more after it', () => {
 		const onValueChange = vi.fn()
 
 		const context = makeCanvasContext()

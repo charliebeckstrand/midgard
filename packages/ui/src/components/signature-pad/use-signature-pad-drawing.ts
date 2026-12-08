@@ -58,8 +58,8 @@ export function useSignaturePadDrawing({
 	// The last point of the stroke that runs, or `null` when no stroke runs.
 	const lastPointRef = useRef<{ x: number; y: number } | null>(null)
 
-	const startStroke = (at: AxisPoint) => {
-		const point = getCanvasPoint(canvasRef.current, at)
+	const startStroke = (point: AxisPoint) => {
+		const at = getCanvasPoint(canvasRef.current, point)
 
 		// Acquire the context before the stroke starts: on a context-less pad the
 		// press must be a clean no-op, or the commit would toDataURL an unpainted
@@ -67,21 +67,21 @@ export function useSignaturePadDrawing({
 		// "signed" pad, clear button hidden).
 		const context = canvasRef.current?.getContext('2d')
 
-		if (!point || !context) return false
+		if (!at || !context) return false
 
 		// The stroke is now established: every guard above passed, and the end of
 		// the press owes a value. The report rides this line, so a pad that draws
 		// nothing stays silent.
 		onDrawStart?.()
 
-		lastPointRef.current = point
+		lastPointRef.current = at
 
 		context.beginPath()
 
-		context.moveTo(point.x, point.y)
+		context.moveTo(at.x, at.y)
 
 		// Draws a dot; a bare tap leaves a mark.
-		context.arc(point.x, point.y, strokeWidth / 2, 0, Math.PI * 2)
+		context.arc(at.x, at.y, strokeWidth / 2, 0, Math.PI * 2)
 
 		context.fillStyle = resolveStrokeColor(canvasRef.current, strokeColor)
 
@@ -97,30 +97,30 @@ export function useSignaturePadDrawing({
 		return true
 	}
 
-	const extendStroke = (at: AxisPoint) => {
-		const point = getCanvasPoint(canvasRef.current, at)
+	const extendStroke = (point: AxisPoint) => {
+		const at = getCanvasPoint(canvasRef.current, point)
 
 		const context = canvasRef.current?.getContext('2d')
 
 		const last = lastPointRef.current
 
-		if (!point || !context || !last) return
+		if (!at || !context || !last) return
 
 		context.beginPath()
 
 		context.moveTo(last.x, last.y)
-		context.lineTo(point.x, point.y)
+		context.lineTo(at.x, at.y)
 
 		context.stroke()
 
 		onInk?.()
 
-		lastPointRef.current = point
+		lastPointRef.current = at
 
 		if (empty) setEmpty(false)
 	}
 
-	const commit = () => {
+	const commitStroke = () => {
 		if (lastPointRef.current === null) return
 
 		lastPointRef.current = null
@@ -135,6 +135,6 @@ export function useSignaturePadDrawing({
 		cursor: 'crosshair',
 		onStart: startStroke,
 		onMove: extendStroke,
-		onEnd: commit,
+		onEnd: commitStroke,
 	})
 }

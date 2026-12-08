@@ -225,7 +225,7 @@ describe('MapZoomOverview', () => {
 		fireEvent.pointerUp(node, { pointerId: 1 })
 	})
 
-	it('ends the press on Escape, and keeps the view where it aimed', () => {
+	it('cancels the press on Escape, and keeps the view where it aimed', () => {
 		const { inset, zoomIn, transform, measure, box, plot } = renderOverview()
 
 		zoomIn()

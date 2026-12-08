@@ -50,12 +50,12 @@ export type SignaturePadStateOptions = {
  * `disabled`/`readOnly` flags, the `onDrawStart` report, and the forwarded
  * `ref`.
  * @returns The `containerRef`/`canvasRef`, the `empty` flag, the resolved
- * Control cascade (`disabled`, `readOnly`, `describedBy`, `validation`), and the
+ * Control cascade (`disabled`, `readOnly`, `describedBy`, `validation`), the
  * `press` of the canvas, and the `clear` handler.
  * @remarks
  * A stroke end and `clear` both mark the bound field touched: the pad's
- * analogue of blur. A press that draws no stroke does not mark it. A controlled `current` change that
- * differs from the shown value repaints from the snapshot via an effect.
+ * analogue of blur. A press that draws no stroke does not mark it. A
+ * controlled `current` change that differs from the shown value repaints from the snapshot via an effect.
  * External resets therefore stay in sync without re-emitting. A stroke that a
  * controlled owner does not take is wiped, so the pad shows the owner's value.
  * A new value or a clear cancels the paint of a value that is still in decode,
@@ -164,26 +164,18 @@ export function useSignaturePadState({
 
 	// A stroke end records its snapshot as shown before it emits. The sync
 	// effect then skips a value that the pad drew, and wipes a value that the
-	// owner did not take.
+	// owner did not take. A stroke end or a clear is the field's "blur": the
+	// user has acted on the pad, so mark the bound Form field touched (no-op
+	// outside a Form). A press that draws no stroke emits nothing.
 	const emit = useCallback(
 		(next: string | null) => {
 			setShown(next)
 
 			setCurrent(next)
-		},
-		[setCurrent],
-	)
-
-	// A stroke end is the field's "blur": the user has acted on the pad, so mark
-	// the bound Form field touched (no-op outside a Form). A press that draws no
-	// stroke is not a stroke end.
-	const commitStroke = useCallback(
-		(next: string) => {
-			emit(next)
 
 			setTouched()
 		},
-		[emit, setTouched],
+		[setCurrent, setTouched],
 	)
 
 	const press = useSignaturePadDrawing({
@@ -194,7 +186,7 @@ export function useSignaturePadState({
 		strokeWidth,
 		empty,
 		setEmpty,
-		setCurrent: commitStroke,
+		setCurrent: emit,
 		onDrawStart,
 		onInk: forgetDrawing,
 	})
@@ -215,9 +207,7 @@ export function useSignaturePadState({
 		setEmpty(true)
 
 		emit(null)
-
-		setTouched()
-	}, [cancelPendingDraw, forgetDrawing, emit, setTouched])
+	}, [cancelPendingDraw, forgetDrawing, emit])
 
 	useImperativeHandle(
 		ref,
