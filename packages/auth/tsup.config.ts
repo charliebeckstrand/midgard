@@ -8,7 +8,7 @@ export default defineConfig({
 		proxy: 'src/proxy.ts',
 	},
 	format: ['esm'],
-	target: 'node22',
+	target: 'node26',
 	outDir: 'dist',
 	clean: true,
 	sourcemap: false,
