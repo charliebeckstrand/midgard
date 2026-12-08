@@ -63,7 +63,14 @@ describe('Sparkline entry window (real browser)', () => {
 
 		const group = marks(container)
 
-		expect(entries(group, 'stroke-dasharray')).toHaveLength(1)
+		const [draw] = entries(group, 'stroke-dasharray')
+
+		// The gap is longer than the line, so no zero-length dash paints a cap at its end.
+		const from = String(
+			draw?.effect instanceof KeyframeEffect && draw.effect.getKeyframes()[0]?.strokeDasharray,
+		)
+
+		expect(from.split(/[\s,]+/).map(Number.parseFloat)).toEqual([0, 2])
 
 		// The area wash and the end point.
 		expect(entries(group, 'opacity')).toHaveLength(2)

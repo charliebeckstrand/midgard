@@ -85,13 +85,14 @@ export const mark = {
 		/**
 		 * The draw of a solid line along its own length: {@link mark.draw}. The
 		 * line has a `pathLength` of 1. The dash starts at zero length, so the
-		 * stroke paints only the cap at its start. The line rests at a whole dash
-		 * (`1 1`), because no dash (`none`) does not interpolate.
+		 * stroke paints only the cap at its start. Its gap starts at 2, longer than
+		 * the line, so no second dash paints a cap at the end. The line rests at a
+		 * whole dash (`1 1`), because no dash (`none`) does not interpolate.
 		 */
 		line: {
 			draw: [
 				'motion-safe:in-data-entry:[transition:stroke-dasharray_700ms_cubic-bezier(0.42,0,0.58,1)]',
-				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_1]',
+				'motion-safe:in-data-entry:starting:[stroke-dasharray:0_2]',
 			],
 		},
 		/** The fade of an area wash: {@link mark.fade}. */

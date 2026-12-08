@@ -19,8 +19,12 @@ const READERS: Record<string, string> = {
 	'components/sparkline/sparkline-entry.tsx': 'the marks of an animated sparkline',
 }
 
-/** The attribute as a JSX prop or an object key, or the read of the support of `@starting-style`. */
-const COPY = /(?<![\w-])data-entry['"]?\s*[=:]|CSSStartingStyleRule/
+/**
+ * A write of the attribute (a JSX prop, an object key, a string name, or the
+ * `dataset` key), or the read of the support of `@starting-style`.
+ */
+const COPY =
+	/(?<![\w-])data-entry['"]?\s*[=:]|['"]data-entry['"]|dataset\.entry\b|CSSStartingStyleRule/
 
 /** A call of the hook. */
 const CALL = /\buseEntryWindow\(/
@@ -43,6 +47,10 @@ describe('entry-window boundary', () => {
 		expect(COPY.test(`{ 'data-entry': '' }`)).toBe(true)
 
 		expect(COPY.test(`'CSSStartingStyleRule' in window`)).toBe(true)
+
+		expect(COPY.test(`el.toggleAttribute('data-entry', true)`)).toBe(true)
+
+		expect(COPY.test(`el.dataset.entry = ''`)).toBe(true)
 
 		expect(COPY.test(`'motion-safe:in-data-entry:starting:opacity-0!'`)).toBe(false)
 	})

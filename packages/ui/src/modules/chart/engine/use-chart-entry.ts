@@ -209,7 +209,7 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		if (rests) setRests(false)
 	}, [rests])
 
-	return { entry: chartMarkEntry(open, rests), props }
+	return { entry: chartMarkEntry(open, opens && rests), props }
 }
 
 /** The entry of the marks that mount in a group now. */
