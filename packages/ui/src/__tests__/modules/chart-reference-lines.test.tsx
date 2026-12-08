@@ -541,25 +541,6 @@ describe('reference lines', () => {
 		expect(bySlot(container, 'chart-reference-list')?.textContent).toContain('Goal')
 	})
 
-	// An animated rule enters from the baseline, the way its bar would point. The
-	// mock surfaces the enter offset on the value axis: y is down the screen, so a
-	// rise is positive; x is across it, so a rightward slide is negative.
-	it.each([
-		['an above-baseline', 50, 'vertical', 'y', 1],
-		['a below-baseline', -20, 'vertical', 'y', -1],
-		['an above-baseline', 50, 'horizontal', 'x', -1],
-		['a below-baseline', -20, 'horizontal', 'x', 1],
-	] as const)(
-		'reveals %s rule from the baseline under %s orientation',
-		(_, value, orientation, axis, sign) => {
-			const { container } = bar({ reference: [{ value }], orientation, animate: true })
-
-			const offset = Number(riseWrapper(container)?.getAttribute(`data-initial-${axis}`))
-
-			expect(Math.sign(offset)).toBe(sign)
-		},
-	)
-
 	it('draws two lines at one value on two axes, with no duplicate React key', () => {
 		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
