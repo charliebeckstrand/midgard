@@ -2,7 +2,7 @@
 
 import { memo, useDeferredValue } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
-import { selectedText } from '../../../hooks/use-plot-pick-speech'
+import { selectedText } from '../../../plot/use-plot-pick-speech'
 import { useIntl } from '../../../primitives/intl/context'
 import { rangeKeys } from '../../../utilities/range-keys'
 import type { ChartReadoutSource } from './types'

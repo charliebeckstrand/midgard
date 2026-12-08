@@ -1,9 +1,9 @@
 'use client'
 
-import type { FrameReserve, FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
-import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
 import type { ResolvedLegend } from '../../../plot/legend/schema'
 import { legendAside, legendBands } from '../../../plot/legend/schema'
+import type { FrameReserve, FrameSizing, PlotFrameRef } from '../../../plot/use-plot-frame'
+import { resolveFrameSizing, usePlotFrame } from '../../../plot/use-plot-frame'
 import { chartFrameLayout } from './chart-frame/sizing'
 import type { ChartChrome, ChartPolicy, ChartTier } from './chart-tier'
 import {

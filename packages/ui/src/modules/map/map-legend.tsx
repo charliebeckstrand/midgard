@@ -9,7 +9,6 @@ import { useLegendEmphasis } from '../../plot/legend/use-legend-emphasis'
 import { useLegendToolbar } from '../../plot/legend/use-legend-toolbar'
 import { plotMessages } from '../../plot/messages'
 import { useIntl } from '../../primitives/intl/context'
-import { k as chart } from '../../recipes/kata/chart'
 import { k } from '../../recipes/kata/map'
 import type { Orientation } from '../../types/orientation'
 import type { MapLegendItem } from './engine/map-legend/items'
@@ -73,7 +72,7 @@ const MapLegendEntry = memo(function MapLegendEntry({
 							className={swatch.className}
 							color={swatch.color}
 							stripes={swatch.stripes}
-							swatchClassName={chart.legend.off.key}
+							swatchClassName={k.legend.off.key}
 						/>
 					))}
 				</span>
@@ -93,7 +92,7 @@ const MapLegendEntry = memo(function MapLegendEntry({
 						tone="muted"
 						className={cn(
 							'shrink-0 text-end leading-tight whitespace-nowrap tabular-nums font-normal',
-							chart.legend.off.detail,
+							k.legend.off.detail,
 						)}
 					>
 						{item.detail}

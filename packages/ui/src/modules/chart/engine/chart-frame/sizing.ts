@@ -5,7 +5,7 @@
  * isolation. {@link useChartFrameSizing} measures the box through it.
  */
 
-import type { FrameSizing } from '../../../../hooks/use-plot-frame'
+import type { FrameSizing } from '../../../../plot/use-plot-frame'
 import { parseAspectRatio } from '../../../../utilities/aspect-ratio'
 
 /**

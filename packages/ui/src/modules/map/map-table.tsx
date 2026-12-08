@@ -1,8 +1,8 @@
 'use client'
 
 import { memo, useMemo } from 'react'
-import { selectedText } from '../../hooks/use-plot-pick-speech'
 import { READOUT_GAP } from '../../plot/constants'
+import { selectedText } from '../../plot/use-plot-pick-speech'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { rangeKeys } from '../../utilities/range-keys'

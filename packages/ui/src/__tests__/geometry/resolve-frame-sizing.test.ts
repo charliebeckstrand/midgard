@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import { resolveFrameSizing } from '../../hooks/use-plot-frame'
+import { resolveFrameSizing } from '../../plot/use-plot-frame'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**

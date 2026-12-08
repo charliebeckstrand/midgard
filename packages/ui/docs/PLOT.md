@@ -21,7 +21,17 @@ A public type that lives here, such as `ChartPress` or `ChartLegendPlacement`, k
 | Size | `tier.ts`: the spark and compact lines that a plot reads before its frame sizes it. |
 | Color | `color/paint.ts` and `color/palette.ts`: the categorical paint and the palette order. |
 | Swatches | `pattern-defs.tsx` and `readout-card.tsx`: the texture tiles, the swatch, and the readout card. |
-| Frame | `plot-box.tsx`, `use-plot-sweep.ts`, and `context.ts`: the plot box, the wash sweep, and the menu of the frame. |
+| Frame | `plot-box.tsx`, `use-plot-frame.ts`, `use-plot-sweep.ts`, and `context.ts`: the plot box, the size of the drawing, the wash sweep, and the menu of the frame. |
+| Keyboard | `use-plot-tab-stop.ts` and `use-plot-pick-speech.ts`: how Escape leaves the plot, and what the cursor speaks when a pick selects a stop or clears it. |
 | Legend | `legend/`: the legend schema, the range legend, the legend switch, and its emphasis and toolbar. |
 | Messages | `messages.ts`: the name of the legend and of the color scale bar. |
 | Constants | `constants.ts`: the gap of a readout and the opacity of an area wash. |
+
+`use-plot-frame.ts` also declares the types that the signature of `usePlotFrame` names.
+
+| Type | Summary |
+|---|---|
+| `FrameSizing` | The height policy of a frame: `fixed`, `aspect`, `aspect-fill`, `fill`, or `content`. |
+| `FrameReserve` | How a width-derived frame reserves its height through CSS. |
+| `FrameStep` | The margins of a `content` frame from a pixel width and up. |
+| `PlotFrameRef` | The measuring handle of the hook: a callback ref that is also readable through `.current`. |

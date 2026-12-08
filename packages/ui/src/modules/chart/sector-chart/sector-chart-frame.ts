@@ -1,7 +1,7 @@
 import { cn } from '../../../core/cn'
-import type { FrameSizing, FrameStep } from '../../../hooks/use-plot-frame'
 import type { SlotPaint } from '../../../plot/color/paint'
 import type { ChartItemClick, ChartPress } from '../../../plot/press'
+import type { FrameSizing, FrameStep } from '../../../plot/use-plot-frame'
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { sameMembers } from '../../../utilities/same-elements'
 import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
