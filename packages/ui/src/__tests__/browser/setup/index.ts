@@ -3,7 +3,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { toHaveNoViolations } from 'jest-axe'
 import { afterEach, beforeAll, beforeEach, expect, inject } from 'vitest'
 import { commands } from 'vitest/browser'
-import { loadListReorder } from '../../../components/list/use-list-reorder'
+import { loadListDnd } from '../../../components/list/use-list-dnd'
 import { loadGridDataDialogs } from '../../../modules/grid/grid-data-dialogs'
 import { loadQueryBuilderDnd } from '../../../modules/query/query-builder/use-query-builder-dnd'
 import { installSingletonResets } from '../../helpers/reset-singletons'
@@ -129,7 +129,7 @@ afterEach((ctx) => {
 // depend on the order of the cases. The load before each file gives each case
 // the state of a page that already loaded the parts.
 // `list-reorder-hydration.test.tsx` checks a list that hydrates.
-beforeAll(() => loadListReorder())
+beforeAll(() => loadListDnd())
 
 // A `QueryBuilder` that reorders loads its pointer drag after it mounts, and its
 // tree mounts again when the drag arrives. The load before each file gives each

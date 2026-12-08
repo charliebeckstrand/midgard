@@ -116,6 +116,12 @@ export type SortableListOptions<T> = {
 	 * the announcements read the key of the item.
 	 */
 	describe?: (item: T) => string
+	/**
+	 * How the keyboard moves an item (see `useSortableContext`). With `'lift'`,
+	 * the owner reorders with keys of its own, and the drag takes only a pointer.
+	 * @defaultValue 'sensor'
+	 */
+	keyboard?: 'sensor' | 'lift'
 }
 
 /** A rect seen in a mirror: its left and right edges swap sides of zero. */
@@ -166,6 +172,7 @@ export function useSortableList<T>({
 	onDragStart,
 	onDragEnd,
 	describe,
+	keyboard = 'sensor',
 }: SortableListOptions<T>) {
 	const intl = useIntl()
 
@@ -261,7 +268,7 @@ export function useSortableList<T>({
 	// A drag that runs when the list turns disabled, or when a lock arrives, ends
 	// as a cancel at its drop. No drop that commits nothing is announced.
 	const { contextProps } = useSortableContext({
-		keyboard: 'sensor',
+		keyboard,
 		announcements,
 		dragging: activeId !== null,
 		interactive,

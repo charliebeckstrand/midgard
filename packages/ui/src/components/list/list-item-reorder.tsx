@@ -1,9 +1,7 @@
 'use client'
 
-import type { DragControls } from 'motion/react'
-import { useDragControls } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { noop } from '../../utilities/noop'
 import { ListItemContext } from './context'
 
@@ -11,56 +9,21 @@ type ListItemReorderProps = {
 	id: string
 	/** The id of the hidden reorder instructions. */
 	describedBy: string
-	/** Whether the row moves to its new place with no animation, for reduced motion. */
-	instant: boolean
-	/** Called when a pointer drag of this row starts. */
-	onDragStart: (id: string, controls: DragControls) => void
-	/** Called with the end event of Motion when a pointer drag of this row ends. */
-	onDragEnd: (event: Event) => void
 	children: ReactNode
 }
 
 /**
- * The row bindings of a reorderable list: the drag controls that its handle
- * starts, and the drag state of the row.
+ * The row bindings of a reorderable list: the id of the row, and the ids that
+ * name it. The dnd-kit row adds the pointer drag after its parts arrive.
  *
  * @internal
  */
-export function ListItemReorder({
-	id,
-	describedBy,
-	instant,
-	onDragStart,
-	onDragEnd,
-	children,
-}: ListItemReorderProps) {
-	const controls = useDragControls()
-
-	const [dragging, setDragging] = useState(false)
-
+export function ListItemReorder({ id, describedBy, children }: ListItemReorderProps) {
 	const contentId = useId()
 
 	const value = useMemo(
-		() => ({
-			id,
-			setNodeRef: noop,
-			describedBy,
-			contentId,
-			dragging,
-			reorder: {
-				controls,
-				instant,
-				onDragStart: () => {
-					setDragging(true)
-					onDragStart(id, controls)
-				},
-				onDragEnd: (event: Event) => {
-					setDragging(false)
-					onDragEnd(event)
-				},
-			},
-		}),
-		[id, describedBy, contentId, dragging, controls, instant, onDragStart, onDragEnd],
+		() => ({ id, setNodeRef: noop, describedBy, contentId, dragging: false }),
+		[id, describedBy, contentId],
 	)
 
 	return <ListItemContext value={value}>{children}</ListItemContext>

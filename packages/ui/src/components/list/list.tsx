@@ -6,8 +6,6 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { useReorderDrag } from '../../hooks/use-reorder-drag'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useControlLock } from '../../primitives/control/context'
 import { IntlMessage } from '../../primitives/intl'
@@ -18,17 +16,12 @@ import type { Orientation } from '../../types/orientation'
 import { ListContext } from './context'
 import { ListItemReorder } from './list-item-reorder'
 import { ListItemStatic } from './list-item-static'
+import { useListDnd } from './use-list-dnd'
 import { useListKeepFocus } from './use-list-keep-focus'
 import { listItemName, useListKeyboard } from './use-list-keyboard'
-import { useListReorder } from './use-list-reorder'
 import { useListWindow } from './use-list-window'
 
-// A reorderable list renders a Motion element, which gives its own meaning to
-// `onDrag`, `onDragStart`, `onDragEnd`, and `onAnimationStart`.
-type BaseListProps<T> = Omit<
-	ComponentProps<'ul'>,
-	'children' | 'onDrag' | 'onDragStart' | 'onDragEnd' | 'onAnimationStart'
-> & {
+type BaseListProps<T> = Omit<ComponentProps<'ul'>, 'children'> & {
 	/** Ordered items. */
 	items: readonly T[]
 	/** Visual variant. `separated` spaces cards apart; `outline` draws one border around the whole list with dividers; `plain` uses dividers only; `solid` renders tinted cards; `bare` spaces rows apart with no chrome, for rows of form controls. @defaultValue 'separated' */
@@ -224,21 +217,18 @@ export function List<T>({
 		}
 	}, [ids, items, onReorder])
 
-	const { order, setDraft, onDragStart, onDragEnd } = useReorderDrag({
-		ids,
-		onReorder: onReorderIds,
-		name: useCallback((id: string) => listItemName(containerRef.current, id), []),
-		// A pointer drag drops a keyboard lift.
-		onStart: useCallback(() => setLiftedId(null), [setLiftedId]),
-		enabled: moving,
-	})
+	// The drag names a row by its content area.
+	const name = useCallback((id: string) => listItemName(containerRef.current, id), [])
+
+	// A pointer drag drops a keyboard lift.
+	const dropLift = useCallback(() => setLiftedId(null), [setLiftedId])
 
 	const describedBy = useId()
 
 	const railRef = useScrollRegion({ label: ariaLabel })
 
-	// `Reorder` loads in a chunk of its own, so a read-only list does not load it.
-	const reorderParts = useListReorder(interactive)
+	// dnd-kit loads in a chunk of its own, so a read-only list does not load it.
+	const dnd = useListDnd(interactive)
 
 	// The root changes when the parts arrive, so the focus keep reads it from state.
 	const [listRoot, setListRoot] = useState<HTMLUListElement | null>(null)
@@ -248,11 +238,6 @@ export function List<T>({
 	// The arrival of the parts mounts the rows again, so the focus of a row
 	// moves to its new row.
 	useListKeepFocus(listRoot)
-
-	// Motion reads the reduced-motion preference only when an element mounts, and
-	// a list can render outside a `MotionRoot`. So the rows read the
-	// live preference themselves (WCAG 2.3.3).
-	const instant = usePrefersReducedMotion()
 
 	// A read-only list has no reorder, so its items get no handle.
 	const autoHandle = handle && onReorder !== undefined
@@ -271,7 +256,7 @@ export function List<T>({
 			onItemBlur,
 			menuMoves,
 			menuMove,
-			reorderParts,
+			dnd,
 		}),
 		[
 			variant,
@@ -285,7 +270,7 @@ export function List<T>({
 			onItemBlur,
 			menuMoves,
 			menuMove,
-			reorderParts,
+			dnd,
 		],
 	)
 
@@ -344,37 +329,21 @@ export function List<T>({
 			})
 		}
 
-		const byKey = new Map(ids.map((id, index) => [id, items[index] as T]))
-
-		return order.flatMap((id, index) => {
-			const item = byKey.get(id)
-
-			if (item === undefined) return []
+		return items.map((item, index) => {
+			const id = effectiveGetKey(item, index)
 
 			return (
-				<ListItemReorder
-					key={id}
-					id={id}
-					describedBy={describedBy}
-					instant={instant}
-					onDragStart={onDragStart}
-					onDragEnd={onDragEnd}
-				>
+				<ListItemReorder key={id} id={id} describedBy={describedBy}>
 					{children(item, index)}
 				</ListItemReorder>
 			)
 		})
 	}, [
 		items,
-		ids,
-		order,
 		effectiveGetKey,
 		interactive,
 		children,
 		describedBy,
-		instant,
-		onDragStart,
-		onDragEnd,
 		listWindow.indexes,
 		listWindow.measureRef,
 	])
@@ -401,15 +370,18 @@ export function List<T>({
 
 	const list = interactive ? (
 		<>
-			{reorderParts ? (
-				<reorderParts.Group
+			{dnd && onReorderIds ? (
+				<dnd.Group
 					{...ulProps}
-					axis={orientation === 'vertical' ? 'y' : 'x'}
-					values={order}
-					onReorder={setDraft}
+					ids={ids}
+					orientation={orientation}
+					enabled={moving}
+					onReorder={onReorderIds}
+					name={name}
+					onDragStart={dropLift}
 				>
 					{rows}
-				</reorderParts.Group>
+				</dnd.Group>
 			) : (
 				<ul {...ulProps}>{rows}</ul>
 			)}

@@ -1,6 +1,6 @@
 'use client'
 
-import { loadListReorder } from '../../components/list/use-list-reorder'
+import { loadListDnd } from '../../components/list/use-list-dnd'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { createLazyModule } from '../../utilities/lazy-module'
 import { noop } from '../../utilities/noop'
@@ -18,7 +18,7 @@ import type { GridDataDialogsProps } from './grid-data-dialogs-body'
  * @internal
  */
 const dialogs = createLazyModule(() =>
-	Promise.all([import('./grid-data-dialogs-body'), loadListReorder()]).then(([body]) => body),
+	Promise.all([import('./grid-data-dialogs-body'), loadListDnd()]).then(([body]) => body),
 )
 
 /**

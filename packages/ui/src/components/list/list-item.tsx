@@ -17,9 +17,9 @@ import {
 	useListContext,
 	useListItemContext,
 } from './context'
+import type { ListDndParts } from './list-dnd'
 import { ListHandle } from './list-handle'
 import { ListItemMenu } from './list-item-menu'
-import type { ListReorderParts } from './list-reorder'
 import { ListRevealText } from './list-reveal-text'
 import { hasCutLines, useListItemRevealState } from './use-list-item-reveal-state'
 
@@ -137,7 +137,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 }: ListItemProps<Fallback>) {
 	const item = useListItemContext()
 
-	const { id, setNodeRef, reorder, describedBy, dragging, position, contentId: rowContentId } = item
+	const { id, setNodeRef, describedBy, dragging, position, contentId: rowContentId } = item
 
 	// The list's own `interactive` is the reorder wiring; the row's is the
 	// content area's activation treatment. Alias the former to keep them apart.
@@ -149,7 +149,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		liftedStore,
 		onItemKeyDown,
 		onItemBlur,
-		reorderParts,
+		dnd,
 	} = useListContext()
 
 	// The row reads its own lift, so a lift renders only the rows that lift and drop.
@@ -294,7 +294,7 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 			<ListItemRevealContext value={reveal}>
 				<Tooltip echo disabled={!hasCutLines(cutLines)}>
 					<TooltipTrigger ref={armRef}>
-						<ListItemRow id={id} reorder={reorder} parts={reorderParts} {...row}>
+						<ListItemRow id={id} parts={dnd} {...row}>
 							{content}
 						</ListItemRow>
 					</TooltipTrigger>
@@ -309,20 +309,17 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 }
 
 /**
- * The `<li>` of a {@link ListItem}. A reorderable row is a Motion `Reorder.Item`
- * after the `Reorder` parts arrive (see `useListReorder`), and a plain `<li>`
- * before.
+ * The `<li>` of a {@link ListItem}. A reorderable row is a dnd-kit sortable item
+ * after the dnd-kit parts arrive (see `useListDnd`), and a plain `<li>` before.
  */
 function ListItemRow({
 	id,
-	reorder,
 	parts,
 	...row
-}: Omit<ComponentProps<'li'>, 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'> &
-	Pick<ListItemContextValue, 'id' | 'reorder'> & { parts: ListReorderParts | undefined }) {
-	if (reorder === undefined || parts === undefined) return <li {...row} />
+}: ComponentProps<'li'> & Pick<ListItemContextValue, 'id'> & { parts: ListDndParts | undefined }) {
+	if (parts === undefined) return <li {...row} />
 
-	return <parts.Row {...row} id={id} reorder={reorder} />
+	return <parts.Row {...row} id={id} />
 }
 
 /**

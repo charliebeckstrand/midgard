@@ -7,8 +7,6 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useControlLock } from '../../primitives/control/context'
 import { k } from '../../recipes/kata/list'
-import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { isPrimaryPress } from '../../utilities/primary-press'
 import { Icon } from '../icon'
 import { useListContext, useListItemContext } from './context'
 
@@ -38,11 +36,7 @@ export function ListHandle({ children, className, onPointerDown, ...props }: Lis
 	if (itemCount <= 1 || (!interactive && !disabled)) return null
 
 	const startDrag = (event: PointerEvent<HTMLSpanElement>) => {
-		if (!isPrimaryPress(event)) return
-
-		holdTextSelection(event)
-
-		reorder?.controls.start(event)
+		reorder?.start(event)
 	}
 
 	return (

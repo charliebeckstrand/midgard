@@ -12,7 +12,6 @@ import {
 } from 'react'
 import { vi } from 'vitest'
 import { useMountedRef } from '../../hooks/use-mounted-ref'
-import { noop } from '../../utilities/noop'
 
 /**
  * `motion/react` mock applied globally via `setup/module-mocks.ts`.
@@ -341,47 +340,8 @@ function MotionConfig({
 const { frame, useComposedRefs, useInView, useMotionValue, useTransform, visualElementStore } =
 	await vi.importActual<typeof import('motion/react')>('motion/react')
 
-// `Reorder` renders its plain elements. The drag runs only in a real browser
-// (see browser/motion/list-reorder.test.tsx), so the group and the item drop
-// their reorder and drag props.
-function ReorderGroup({
-	as = 'ul',
-	values: _values,
-	onReorder: _onReorder,
-	axis: _axis,
-	...props
-}: Record<string, unknown> & { as?: string }) {
-	return createElement(as, stripMotionProps(props))
-}
-
-function ReorderItem({
-	as = 'li',
-	value: _value,
-	dragListener: _dragListener,
-	dragControls: _dragControls,
-	dragConstraints: _dragConstraints,
-	dragElastic: _dragElastic,
-	dragTransition: _dragTransition,
-	onDragStart: _onDragStart,
-	onDragEnd: _onDragEnd,
-	...props
-}: Record<string, unknown> & { as?: string }) {
-	return createElement(as, stripMotionProps(props))
-}
-
-const Reorder = { Group: ReorderGroup, Item: ReorderItem }
-
-// The controls of a drag that never starts in jsdom.
-const dragControls = { start: noop, stop: noop, cancel: noop }
-
-function useDragControls() {
-	return dragControls
-}
-
 export default {
 	frame,
-	Reorder,
-	useDragControls,
 	motion,
 	AnimatePresence,
 	PresenceContext,

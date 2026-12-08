@@ -40,6 +40,17 @@ describe('List pointer reorder (real browser)', () => {
 		return drag(handle, from, path, init)
 	}
 
+	/**
+	 * The keys of the rows of `list` in the order that the page shows them. During
+	 * a drag, a transform moves each row, and the DOM keeps the order of the
+	 * last commit.
+	 */
+	const shownOrder = (list: HTMLElement) =>
+		allBySlot(list, 'list-item')
+			.map((row) => ({ id: row.dataset.itemId, box: row.getBoundingClientRect() }))
+			.sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left)
+			.map((row) => row.id)
+
 	/** Presses the grip of `row` and moves the pointer down past the next row. */
 	const dragDown = (row: HTMLElement, next: HTMLElement, init?: PointerEventInit) =>
 		dragBy(row, next.getBoundingClientRect().height * 1.3, init)
@@ -81,9 +92,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		await expect.poll(() => first.hasAttribute('data-dragging')).toBe(true)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		expect(onReorder).not.toHaveBeenCalled()
 
@@ -137,9 +146,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		await held.release()
 
@@ -158,15 +165,13 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+		document.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
+		)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['a', 'b', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['a', 'b', 'c'])
 
 		await expect.poll(() => first.hasAttribute('data-dragging')).toBe(false)
 
@@ -184,15 +189,11 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await dragDown(first, second)
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['b', 'a', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
 
 		fireEvent.pointerCancel(getSlot(first, 'list-handle'), { isPrimary: true })
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(['a', 'b', 'c'])
+		await expect.poll(() => shownOrder(list)).toEqual(['a', 'b', 'c'])
 
 		await held.release()
 
@@ -369,10 +370,7 @@ describe('List pointer reorder (real browser)', () => {
 
 		const held = await drag(handle, from, path)
 
-		const order = () =>
-			allBySlot(list, 'list-item')
-				.map((row) => row.dataset.itemId)
-				.join()
+		const order = () => shownOrder(list).join()
 
 		// The order once the row gets to the end of the rail.
 		const moved = ['In progress', 'Review', 'Done', 'Blocked', 'Archived', 'Todo']
@@ -393,9 +391,7 @@ describe('List pointer reorder (real browser)', () => {
 			await frames()
 		}
 
-		await expect
-			.poll(() => allBySlot(list, 'list-item').map((row) => row.dataset.itemId))
-			.toEqual(moved)
+		await expect.poll(() => shownOrder(list)).toEqual(moved)
 
 		await held.release()
 
