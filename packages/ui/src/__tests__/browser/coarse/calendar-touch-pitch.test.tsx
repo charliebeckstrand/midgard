@@ -180,6 +180,6 @@ describe('the touch pitch of Calendar on a coarse pointer', () => {
 		expect(b.width).toBe(a.width)
 
 		// Six weeks against four weeks: the rows have one height.
-		expect(a.height / 6).toBeCloseTo(b.height / 4, 1)
+		expect(a.height * 4).toBe(b.height * 6)
 	})
 })

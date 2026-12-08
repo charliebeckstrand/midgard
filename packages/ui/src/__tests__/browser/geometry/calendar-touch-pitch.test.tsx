@@ -114,6 +114,6 @@ describe('the days of Calendar on a fine pointer and in a scope', () => {
 		expect(b.width).toBe(a.width)
 
 		// Six weeks against four weeks: the rows have one height.
-		expect(a.height / 6).toBeCloseTo(b.height / 4, 1)
+		expect(a.height * 4).toBe(b.height * 6)
 	})
 })
