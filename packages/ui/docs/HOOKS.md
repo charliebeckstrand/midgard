@@ -26,7 +26,7 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | Hook | Summary |
 |---|---|
 | `useKeybindings` | Subscribes to tinykeys keybindings for the component's lifetime, reading handlers fresh per event. |
-| `useHasHover` | True when the device has a hover-capable pointer; true during SSR. |
+| `useHasHover` | True when the device has a hover-capable pointer; true during SSR and hydration. |
 
 ## Accessibility
 
@@ -39,7 +39,7 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | Hook | Summary |
 |---|---|
 | `useResizeObserver` | Calls `callback` on each size change of `ref.current`, and one time on attach. |
-| `useMediaQuery` | True when `query` matches the viewport; true during SSR. |
+| `useMediaQuery` | True when `query` matches the viewport; false during SSR and hydration. |
 | `usePrefersReducedMotion` | True when the reader asks for reduced motion through the platform or `AppearanceProvider`; false on the server. Use it in place of the `useReducedMotion` of motion. |
 | `usePrefersReducedMotionReader` | A function that reads the reduced-motion setting when an effect or a handler calls it. The caller does not render again after hydration. |
 | `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, or at the width of a breakpoint frame, as its classes give it. |

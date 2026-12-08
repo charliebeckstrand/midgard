@@ -1,8 +1,13 @@
 'use client'
 
+import { NO_HOVER_QUERY } from '../utilities/media-query'
 import { useMediaQuery } from './use-media-query'
 
-/** True when the device has a hover-capable pointer. Defaults to true during SSR. */
+/**
+ * Whether the device has a pointer that can hover. The value is `true` on the
+ * server and in the hydration render, so a device with a mouse does not render
+ * again after the hydration.
+ */
 export function useHasHover(): boolean {
-	return useMediaQuery('(hover: hover)')
+	return !useMediaQuery(NO_HOVER_QUERY)
 }
