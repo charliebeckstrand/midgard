@@ -116,8 +116,8 @@ describe('chart data-change transition', () => {
 	})
 
 	it('holds the generation when the preference reads true after hydration', () => {
-		// The server and the hydration render read no reduced motion. A reader with
-		// reduced motion then reads the real setting. A key that followed the
+		// The server and the hydration render read no reduced motion from the
+		// platform. A reader with reduced motion then reads the real setting. A key that followed the
 		// preference would swap at that read and replay the reveal of a
 		// server-rendered chart.
 		let reduced = false

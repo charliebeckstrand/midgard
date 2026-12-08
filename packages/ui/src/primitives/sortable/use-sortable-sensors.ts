@@ -167,9 +167,9 @@ export type SortableSensorsOptions = {
  * @remarks The array keeps its identity across renders until `keyboard`,
  * `keyboardCoordinateGetter`, or the Motion setting of the app changes. The
  * keyboard sensor reads the platform preference when its drag starts, and not
- * in a render. The server and the hydration render take no reduced motion, so
- * a read in the render gives a new array after hydration for a reader who asks
- * for reduced motion. That array renders `DndContext` again, and each Suspense
+ * in a render. The server and the hydration render read no reduced motion from
+ * the platform, so a read in the render gives a new array after hydration for a
+ * reader who asks for reduced motion. That array renders `DndContext` again, and each Suspense
  * boundary under it that did not hydrate yet then hydrates at once, in one long
  * task.
  *
