@@ -160,4 +160,24 @@ describe('startColumnDrag', () => {
 
 		expect(ends).toEqual([30])
 	})
+
+	it('writes the width of the start at a cancel, drops the pending point, and gives no travel', () => {
+		const { drag, drags, widths, ends } = makeDrag(1)
+
+		drag.move(80)
+
+		flush()
+
+		drag.move(90)
+
+		drag.cancel()
+
+		expect(frames.size).toBe(0)
+
+		expect(widths).toEqual([130, 100])
+
+		expect(drags.at(-1)).toBeNull()
+
+		expect(ends).toEqual([0])
+	})
 })

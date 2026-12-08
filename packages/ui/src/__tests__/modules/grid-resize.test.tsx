@@ -398,9 +398,9 @@ describe('Grid resizable columns', () => {
 		held.release()
 	})
 
-	// Escape cancels the drag. The column keeps the width of its last move, and
+	// Escape cancels the drag. The column gets the width of the start again, and
 	// a later move of the held pointer resizes nothing.
-	it('ends a drag on Escape at the width of its last move', () => {
+	it('ends a drag on Escape at the width of its start', () => {
 		const onResizeEnd = vi.fn()
 
 		renderUI(
@@ -427,11 +427,11 @@ describe('Grid resizable columns', () => {
 
 		expect(name).not.toHaveAttribute('data-resizing')
 
-		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width)
 
 		held.move({ clientX: 300 })
 
-		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width)
 
 		held.release()
 

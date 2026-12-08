@@ -91,6 +91,8 @@ export type GridColumnDrag = {
 	move: (clientX: number) => void
 	/** Writes the width of the last move, and ends the drag. */
 	end: () => void
+	/** Writes the width of the start again, and ends the drag with no travel. */
+	cancel: () => void
 }
 
 /**
@@ -192,7 +194,9 @@ export function draggedWidth(start: number, travel: number): number {
  *
  * The moves of a pointer can come faster than the frames. A move therefore
  * keeps the newest point, and one frame writes it, so the grid renders once in
- * each frame. The end writes the newest point at once.
+ * each frame. The end writes the newest point at once. A cancel drops the
+ * point that waits, writes the width of the start again, and gives a travel of
+ * 0 to `onEnd`, as a press that did not move does.
  *
  * @internal
  */
@@ -244,6 +248,19 @@ export function startColumnDrag(args: {
 			setResizing(null)
 
 			onEnd(travel)
+		},
+		cancel: () => {
+			if (frame !== null) cancelAnimationFrame(frame)
+
+			frame = null
+
+			pending = null
+
+			setWidth(start)
+
+			setResizing(null)
+
+			onEnd(0)
 		},
 	}
 }

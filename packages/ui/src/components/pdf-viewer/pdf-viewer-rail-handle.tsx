@@ -50,7 +50,8 @@ type PdfViewerRailHandleProps = {
  *
  * A drag moves the edge. The arrow keys step the width by 8px. Shift+arrow, PageUp, and PageDown
  * step it by 32px, and Home and End set the bounds of {@link PDF_VIEWER_RAIL_WIDTH}. A
- * double-click sets the default width again, unless its second press dragged. The press is the
+ * double-click sets the default width again, unless its second press dragged. Escape and the
+ * other cancels of a drag set the width of its start again. The press is the
  * press of a one-axis drag ({@link useTouchAxis}). A mouse drags from its press. A finger or a pen
  * drags only when it moves along the x axis past the slop of a tap, so a swipe along the y axis
  * scrolls the page from the handle too, and a tap moves nothing. The rail starts at
@@ -135,8 +136,20 @@ export function PdfViewerRailHandle({
 
 			resizeTo(start.width + start.sign * (x - start.at))
 		},
-		// The release, a cancel, or the loss of the capture ends the press. Only a drag gives its
-		// width to the parent.
+		// A cancel sets the width of the start again. The parent holds that width already, so
+		// the end gives it nothing.
+		onCancel: () => {
+			const start = grab.current
+
+			if (start === null) return
+
+			grab.current = null
+
+			setWidth(start.width)
+
+			setDragging(false)
+		},
+		// The release ends the press. Only a drag gives its width to the parent.
 		onEnd: () => {
 			if (grab.current === null) return
 

@@ -160,6 +160,8 @@ describe('PdfViewer rail resize handle', () => {
 
 		expect(handle).toHaveAttribute('aria-valuenow', '320')
 
+		fireEvent.pointerUp(handle, { pointerId: 1, clientX: 900 })
+
 		// A browser fires this after `pointerup`. jsdom does not.
 		fireEvent.lostPointerCapture(handle, { pointerId: 1 })
 
@@ -168,6 +170,34 @@ describe('PdfViewer rail resize handle', () => {
 		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 200 })
 
 		expect(railWidth(rail)).toBe('320px')
+	})
+
+	// Escape cancels the drag, and the rail gets the width of the start again. A
+	// collapse and an open show that the parent keeps that width too.
+	it('sets the width of the start again when Escape cancels a drag', () => {
+		const { rail, handle } = renderRail()
+
+		fireEvent.pointerDown(handle, { pointerId: 1, isPrimary: true, button: 0, clientX: 240 })
+
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 300 })
+
+		expect(railWidth(rail)).toBe('300px')
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(railWidth(rail)).toBe('240px')
+
+		fireEvent.pointerMove(handle, { pointerId: 1, clientX: 200 })
+
+		expect(railWidth(rail)).toBe('240px')
+
+		fireEvent.click(screen.getByLabelText('Hide thumbnails'))
+
+		fireEvent.click(screen.getByLabelText('Show thumbnails'))
+
+		expect(railWidth(rail)).toBe('240px')
 	})
 
 	it('keeps the drag on its pointer when a second primary pointer presses', () => {
@@ -345,7 +375,8 @@ describe('PdfViewer rail resize handle', () => {
 		expect(railWidth(rail)).toBe('160px')
 	})
 
-	it('keeps the width of a drag that runs when the rail becomes a Sheet', () => {
+	// The handle leaves the page, which cancels the drag, so the width of its start stays.
+	it('sets the width of the start again when the rail becomes a Sheet during a drag', () => {
 		const { rerender } = renderUI(<PdfViewer pages={pages} thumbnails="rail" />)
 
 		const handle = screen.getByRole('separator', { name: 'Resize thumbnails' })
@@ -360,7 +391,7 @@ describe('PdfViewer rail resize handle', () => {
 
 		expect(screen.getByRole('separator', { name: 'Resize thumbnails' })).toHaveAttribute(
 			'aria-valuenow',
-			'300',
+			'240',
 		)
 	})
 
