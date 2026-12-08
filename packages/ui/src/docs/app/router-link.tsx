@@ -105,7 +105,7 @@ export function RouterLink({
 
 					// A click on the link of the current page replaces the entry, so the
 					// back button does not stay on the same page. The hash of the address
-					// counts only when the link has a hash, so a page link replaces the
+					// counts only when the link has a hash. Thus a page link replaces the
 					// entry also while the address names an element of the page.
 					const { pathname, search, hash } = window.location
 
