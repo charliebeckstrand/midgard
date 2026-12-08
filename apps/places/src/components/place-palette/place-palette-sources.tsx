@@ -8,6 +8,8 @@ import { isTrip, placeCount, sortTrips } from '../../utilities/places-trips'
 import type { PlaceView } from '../../utilities/places-view'
 import { UNITED_STATES } from '../../utilities/places-view'
 import type { PlaceActions, TripActions } from '../place-menu/place-menu-items'
+// The rows alone, not the barrel: the barrel also holds `PlaceMenu`, and the
+// bundle then keeps the menu code of ui on the home page.
 import { placeMenuItems, tripMenuItems } from '../place-menu/place-menu-items'
 
 /** How many of the newest records of a kind show for an empty query. */
