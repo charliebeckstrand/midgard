@@ -56,7 +56,7 @@ describe('keepDebug', () => {
 })
 
 describe('watchCalls', () => {
-	it('writes each focus and scroll call with its target and its caller, then calls the method', () => {
+	it('writes each call that scrolls or moves the focus with its target and its caller, then calls the method', () => {
 		const debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
 
 		const button = document.body.appendChild(document.createElement('button'))
