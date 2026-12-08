@@ -1,9 +1,8 @@
 'use client'
 
-import { memo, useCallback, useLayoutEffect } from 'react'
+import { memo, useCallback } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/dashboard'
-import { useDashboardActions } from './context'
 import { DashboardResizeHandle } from './dashboard-resize-handle'
 import type { DashboardCell } from './engine/dashboard-layout'
 import { resizeFloor, resizeLimits, resizeRange } from './engine/dashboard-resize'
@@ -52,11 +51,6 @@ export const DashboardTileEdges = memo(function DashboardTileEdges({
 	resizing,
 }: DashboardTileEdgesProps) {
 	const intl = useIntl()
-
-	const { cancelResize } = useDashboardActions()
-
-	// A detached splitter gets no release, so the gesture ends here, before the board paints.
-	useLayoutEffect(() => () => cancelResize(id), [cancelResize, id])
 
 	const columns = useDashboardStore(selectColumns)
 

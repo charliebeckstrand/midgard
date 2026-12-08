@@ -3,10 +3,10 @@
  * that asks of it.
  *
  * @remarks
- * Its own module rather than part of `use-floating-dismissal`, so that `useDismissable`
- * can ask the question. That hook is a generic outside-press boundary with no
- * floating panel of its own. It therefore pulls no `@floating-ui/react` into
- * every Dialog, Sheet, and Drawer that only ever wanted a dismiss handler.
+ * Its own module rather than part of `use-floating-dismissal`, so that the layer
+ * stack can ask the question for each surface. It therefore pulls no
+ * `@floating-ui/react` into every Dialog, Sheet, and Drawer that only ever
+ * wanted a dismiss handler.
  */
 
 import { isScrollbarPress } from './scrollbar-press'
@@ -103,9 +103,9 @@ export function referenceOpenedWithin(container: Element, portal: Element): bool
 
 /**
  * True when a document `pointerdown` at `event` is outside `container`: the
- * one outside-press test of the package. A Dialog, a Sheet, or a Drawer asks it
- * through `useDismissable`, and a floating panel asks it through
- * `useFloatingDismissal`.
+ * one outside-press test of the package. The layer stack asks it for each layer
+ * that an outside press closes, such as a Dialog, a Sheet, a Drawer, or a
+ * floating panel.
  *
  * @remarks
  * A press is not outside when it is in `container` or in `reference`, the

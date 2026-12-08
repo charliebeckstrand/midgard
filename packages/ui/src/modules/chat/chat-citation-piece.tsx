@@ -244,7 +244,7 @@ export function ChatCitationPiece({ piece: { range, index }, children }: ChatCit
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') {
 						// With nothing to clear, Escape goes on to the surface that holds the
-						// chat, such as a dialog. `useEscapeLayer` ignores a press whose
+						// chat, such as a dialog. The layer stack ignores a press whose
 						// default is prevented.
 						if (actions.clear()) {
 							event.preventDefault()

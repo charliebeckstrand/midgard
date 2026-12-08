@@ -72,7 +72,7 @@ It names each check that the author did not do only under `Not verified` in that
 Each sentence of the description, the `## Review` section included, is true of the final diff.
 When a sentence says that a check ran, that check ran on the code of the final diff.
 The `review` skill writes the `## Review` section from the record of its rounds (`workflow` §5).
-When the change has no behavior, the author can skip the skill (`workflow` §5.1).
+When the change has no behavior, the author can skip the skill (`workflow` §5.2).
 Then the author writes the section, and its `Not verified` part names the skip and its reason.
 The section has the four parts of the table, in this order.
 Each part is one list item that starts with its label and a colon.
@@ -119,5 +119,5 @@ An item that leaves out a field of the table of §3.1 is a finding, such as a Fi
 An item that the part does not need is not a finding, such as a Not verified check that CI also does.
 When a finding matches a Rejected item, the review reports it only when the reason of the item is not correct.
 That finding tells why the reason is not correct.
-A description with no `## Review` section breaks `workflow` §5.1, so it is a finding (§2.1).
-A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.1, so it is a finding.
+A description with no `## Review` section breaks `workflow` §5.2, so it is a finding (§2.1).
+A skip of the `review` skill for a change that has behavior also breaks `workflow` §5.2, so it is a finding.

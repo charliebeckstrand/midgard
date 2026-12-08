@@ -99,14 +99,21 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `cursorForCount` | Inverse of `countMeaningful`: string offset past the target-th meaningful char, clamped to bounds. |
 | `isDecimalDigit` | A `keep` predicate for a mask that keeps only digits: a decimal digit in the Basic Multilingual Plane. Import it from `utilities/caret`. |
 
-## Dismiss layers
+## Layer stack
+
+Import these from `utilities/layer-stack`.
 
 | Export | Summary |
 |---|---|
-| `registerDismissLayer` | Puts a layer on the Escape-dismiss stack at its open order; returns its unregister fn. |
-| `takeDismissOrder` | Gives the next open order for `registerDismissLayer`. Call it in the render that opens a layer. |
-| `isTopDismissLayer` | True when `layer` is the topmost layer on the dismiss stack. |
-| `claimEscape` | Claims Escape for a live gesture: holds the top of the dismiss stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
+| `registerLayer` | Puts a layer on the stack at its open order; returns its unregister fn. Escape goes to the top layer. A press goes down the stack until one layer takes it; its TSDoc gives the rules. |
+| `isPressTarget` | Whether a layer takes a press. A modal overlay asks it for a press on its backdrop. |
+| `takeLayerOrder` | Gives the next open order for `registerLayer`. Call it in the render that opens a layer. |
+| `setLayerPhase` | Sets the phase of a layer: `entering` while the backdrop of an overlay fades in, `open`, or `leaving` while it exits. A `leaving` layer still covers, but takes no press. |
+| `subscribeLayers` | Subscribes to each open, close, and change of phase on the stack. |
+| `isCoveredByOverlay` | Whether an open overlay is above the anchor of a float. The DOM order of the portals cannot tell. `useFloatingPanel` hides the panel then. |
+| `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still fades in. `MapPlat` holds a change of its selection then. |
+| `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
+| `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 
 ## Floating portals
 
@@ -119,24 +126,8 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `publishPortalReference` | Records the reference element of the surface in a portal node, so that another surface can find it. `Portal` calls it. Returns the teardown. |
 | `portalReference` | The reference element of the surface in a portal node, or `null`. |
 | `referenceOpenedWithin` | Whether the surface in a portal node was opened from inside a container, at any depth. A surface that opened from a surface in the container is in the container too. |
-| `isOutsidePress` | The one outside-press test, which `useDismissable` and `useFloatingDismissal` ask. |
+| `isOutsidePress` | The one outside-press test, which the layer stack asks for each layer. |
 | `containsThroughPortals` | Whether an element is in a container, or in a floating surface that was opened from inside the container, at any depth. |
-
-## Overlay layers
-
-Import these from `utilities/overlay-layers`.
-They tell whether an open overlay covers the anchor of a float, and whether the backdrop of an overlay over an element still fades in.
-The DOM order of the portals cannot tell.
-
-| Export | Summary |
-|---|---|
-| `registerOverlayLayer` | Puts an open overlay on the top of the layer stack; returns its unregister fn. `Overlay` calls it while it is modal or paints a backdrop. |
-| `subscribeOverlayLayers` | Subscribes to the changes of the layer stack, and to the start and the end of the fade of each backdrop. |
-| `isCoveredByOverlay` | Whether an open overlay is above the anchor of a float. `useFloatingPanel` hides the panel then. |
-| `registerEnteringOverlay` | Records that the backdrop of an overlay fades in; returns the call that ends the record. `Overlay` calls it from the commit of the open until the backdrop arrives or the overlay closes. |
-| `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still fades in. `MapPlat` holds a change of its selection then. |
-| `EnteringOverlay` *(type)* | One fade: the node of the overlay and the container that it covers. |
-| `OverlayLayer` *(type)* | One layer: the node of the overlay and the container that it covers. |
 
 ## Events
 

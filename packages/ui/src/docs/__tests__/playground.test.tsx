@@ -257,6 +257,18 @@ describe('ExamplePlayground', () => {
 		)
 	})
 
+	it('puts a string with an ampersand in braces, as JSX reads a character reference in quotes', async () => {
+		const { container } = render(
+			<ExamplePlayground of={ThingPlayground} api={API} free={{ label: 'A &amp; B' }} />,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Show code' }))
+
+		const panel = await waitFor(() => getSlot(container, 'collapse-panel'))
+
+		await waitFor(() => expect(panel.textContent).toContain('return <Thing label={"A &amp; B"} />'))
+	})
+
 	it('starts a choice field at the value that `start` gives, and shows it once in the code', async () => {
 		const { container } = render(
 			<ExamplePlayground of={ThingPlayground} api={API} start={{ orientation: 'horizontal' }} />,

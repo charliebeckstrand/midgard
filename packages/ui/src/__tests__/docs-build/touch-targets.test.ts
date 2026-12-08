@@ -22,6 +22,11 @@ import { settle } from './helpers/settle'
 //   circle of another small target. This is the spacing test of WCAG 2.5.8, at
 //   the coarse floor.
 //
+// A sticky box, such as the cell of a pinned column, paints over the part of
+// a target that scrolls under it, and takes the taps there. So that part is
+// not a part of the target. The size of the target stays the size of its whole
+// hit area, as for a target that its box scrolls in part out of view.
+//
 // A target in another target, or in the same label, is part of that target,
 // not a neighbor. A target in a sentence, such as an inline link, is exempt,
 // as in WCAG 2.5.8. axe reads the target size of a desktop
@@ -172,7 +177,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'crowded table-header/control',
-		paths: ['/modules/grid/editing', '/modules/grid/pinning'],
+		paths: ['/modules/grid/editing'],
 		reason:
 			'The select all checkbox of the header is 20 px, with no touch floor, against the first row.',
 	},
@@ -336,23 +341,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	// Grid.
 	{
-		finding: 'crowded table-header/button',
-		paths: ['/modules/grid/pinning'],
-		reason:
-			'The unpin button of a pinned column is 20 px, at the start of the header, against the select all checkbox.',
-	},
-	{
-		finding: 'overlap table-header/button | table-header/button',
-		paths: ['/modules/grid/pinning'],
-		reason:
-			'A column that scrolls under a pinned column has its sort button under the unpin button of that column.',
-	},
-	{
-		finding: 'overlap control-frame/grid-edit-input | table-cell/grid-new-row-add',
-		paths: ['/modules/grid/editing'],
-		reason: 'The hit area of the add button of the new row grows into the editor beside it.',
-	},
-	{
 		finding: 'overlap flex/icon-button | flex/icon-button',
 		paths: ['/modules/grid/editing', '/providers/density'],
 		reason: 'The hit areas of the edit and delete buttons of a row overlap.',
@@ -503,6 +491,70 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		)
 	}
 
+	const zIndex = (element: Element) => Number.parseInt(getComputedStyle(element).zIndex, 10) || 0
+
+	// The z-index of the nearest sticky box of an element, or -1 when it has
+	// none.
+	const stickyLayer = (element: Element) => {
+		for (let node: Element | null = element; node; node = node.parentElement) {
+			if (getComputedStyle(node).position === 'sticky') return zIndex(node)
+		}
+
+		return -1
+	}
+
+	// The sticky boxes of each element that scrolls.
+	const stickyBoxes = new Map<Element, Element[]>()
+
+	const stickyIn = (scroller: Element) => {
+		let boxes = stickyBoxes.get(scroller)
+
+		if (!boxes) {
+			boxes = [...scroller.querySelectorAll('*')].filter(
+				(node) => getComputedStyle(node).position === 'sticky',
+			)
+
+			stickyBoxes.set(scroller, boxes)
+		}
+
+		return boxes
+	}
+
+	type Box = { left: number; top: number; right: number; bottom: number }
+
+	// The part of a hit area that no sticky box of its scroller paints over. A
+	// sticky box paints over the area when the box does not hold the target and
+	// its z-index is above the z-index of the sticky box of the target. The cut
+	// removes a cover that holds an end of the area on one axis and crosses the
+	// full area on the other axis.
+	const uncovered = (box: Box, element: Element, scroller: Element | null): Box => {
+		if (!scroller) return box
+
+		const layer = stickyLayer(element)
+
+		const part = { ...box }
+
+		for (const cover of stickyIn(scroller)) {
+			if (cover.contains(element) || zIndex(cover) <= layer) continue
+
+			const c = cover.getBoundingClientRect()
+
+			if (c.top <= part.top && c.bottom >= part.bottom) {
+				if (c.left <= part.left && c.right > part.left) part.left = Math.min(c.right, part.right)
+
+				if (c.right >= part.right && c.left < part.right) part.right = Math.max(c.left, part.left)
+			}
+
+			if (c.left <= part.left && c.right >= part.right) {
+				if (c.top <= part.top && c.bottom > part.top) part.top = Math.min(c.bottom, part.bottom)
+
+				if (c.bottom >= part.bottom && c.top < part.bottom) part.bottom = Math.max(c.top, part.top)
+			}
+		}
+
+		return part
+	}
+
 	const isTarget = (element: Element) => {
 		if (element.closest('[inert], [aria-hidden=true]')) return false
 
@@ -527,7 +579,7 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 		return touchArea(element) !== undefined
 	}
 
-	const targets = [...main.querySelectorAll(selector)].filter(isTarget).map((element) => {
+	const candidates = [...main.querySelectorAll(selector)].filter(isTarget).map((element) => {
 		let { left, top, right, bottom } = touchArea(element) ?? element.getBoundingClientRect()
 
 		// The hit area of the target, and not of a target in it. A clipped target
@@ -563,9 +615,12 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 
 		const scroller = nearestScroller(element)
 
+		const whole = { left, top, right, bottom }
+
 		return {
 			element,
-			box: { left, top, right, bottom },
+			whole,
+			box: uncovered(whole, element, scroller),
 			scroller,
 			hidden:
 				scroller !== null && !inView(new DOMRect(left, top, right - left, bottom - top), scroller),
@@ -573,6 +628,11 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 			label: label.slice(0, 32),
 		}
 	})
+
+	// A target that sticky boxes cover in whole is not under a finger.
+	const targets = candidates.filter(
+		({ box }) => box.right - box.left > 1 && box.bottom - box.top > 1,
+	)
 
 	type Target = (typeof targets)[number]
 
@@ -597,7 +657,10 @@ function readTargets({ floor, sharedBorder }: { floor: number; sharedBorder: num
 	const distance = (x: number, y: number, box: Target['box']) =>
 		Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom))
 
-	const size = ({ box }: Target) => ({ width: box.right - box.left, height: box.bottom - box.top })
+	const size = ({ whole }: Target) => ({
+		width: whole.right - whole.left,
+		height: whole.bottom - whole.top,
+	})
 
 	const isSmall = (target: Target) => {
 		const { width, height } = size(target)

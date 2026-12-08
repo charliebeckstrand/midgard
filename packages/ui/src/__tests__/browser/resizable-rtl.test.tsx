@@ -67,9 +67,9 @@ describe('Resizable in RTL (real browser)', () => {
 				clientY: 50,
 			})
 
-			fireEvent.pointerMove(document, { pointerId: 1, clientX: x + away, clientY: 50 })
+			fireEvent.pointerMove(handle, { pointerId: 1, clientX: x + away, clientY: 50 })
 
-			fireEvent.pointerUp(document, { pointerId: 1 })
+			fireEvent.pointerUp(handle, { pointerId: 1 })
 
 			expect(lastSizes()?.[0]).toBeGreaterThan(50)
 		})

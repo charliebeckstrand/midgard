@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Text } from '../../../components/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { cn } from '../../../core/cn'
-import { useEscapeLayer } from '../../../hooks/use-escape-layer'
+import { useLayer } from '../../../hooks/use-layer'
 import { useTruncation } from '../../../hooks/use-truncation'
 import { Box } from '../../../structure/box'
 
@@ -110,11 +110,11 @@ function useVeilDismissed(root: RefObject<HTMLElement | null>): {
 	// Adjusted during render: the hover or the focus that the press dismissed has ended.
 	if (dismissed && !shown) setDismissed(false)
 
-	// Out of the dismiss stack, as a `Tooltip`: the layer below, such as a Dialog, still gets the press.
-	useEscapeLayer({
+	// A transient layer, as a `Tooltip`: the layer below, such as a Dialog, still gets the press.
+	useLayer({
 		open: shown && !dismissed,
-		layered: false,
-		onDismiss: () => setDismissed(true),
+		transient: true,
+		onEscape: () => setDismissed(true),
 	})
 
 	useEffect(() => {

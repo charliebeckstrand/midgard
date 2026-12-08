@@ -7,10 +7,8 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
-import { useDismissable } from '../../hooks/use-dismissable'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import { registerOverlayLayer } from '../../utilities/overlay-layers'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -19,10 +17,9 @@ import { useInitialFocus } from '../focus/use-initial-focus'
 import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
-import { notifyOverlaySignal } from './overlay-signal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
-import { useOverlayEntering } from './use-overlay-entering'
+import { useOverlayLayer } from './use-overlay-layer'
 import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
 /**
@@ -221,16 +218,6 @@ export function Overlay({
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
-	useDismissable({
-		open,
-		onDismiss: () => onOpenChange(false),
-		// A modal overlay owns outside-press dismissal through a click on the
-		// backdrop, or on its root when no backdrop renders. A non-modal overlay
-		// blocks nothing, so an outside pointer press dismisses it directly.
-		outsidePointer: !modal && dismissOnBackdrop,
-		containerRef,
-	})
-
 	// Whether the overlay is on screen: open, or closed and in its exit. The
 	// scroll lock holds until the exit completes. A release during the exit
 	// changes the overflow of the body, so the browser lays out and paints the
@@ -259,36 +246,25 @@ export function Overlay({
 	useOverlayViewportFit(floating, backdropRef, present && !scoped)
 
 	useEffect(() => {
-		if (!open) return
-
 		// A press of an earlier open does not count for this one.
-		pressedRef.current = false
-
-		// The cleanup tells the listeners that the overlay closed.
-		return notifyOverlaySignal()
+		if (open) pressedRef.current = false
 	}, [open])
 
-	// An overlay that dims or seals its box covers the floats anchored in that
-	// box. They hide until the exit completes and the node unmounts, so a float
-	// does not paint over the panel while the panel leaves. A non-modal overlay
-	// with no backdrop covers only the box of its panel, so it covers no float.
-	const covering = modal || backdrop
-
-	useLayoutEffect(() => {
-		if (!floating || !covering) return
-
-		return registerOverlayLayer({ node: floating, scope: container ?? null })
-	}, [floating, covering, container])
-
-	// The fade of the backdrop holds a change of the page under it, such as a
-	// selection that comes with the open, until the backdrop covers the page.
-	const onBackdropAnimationComplete = useOverlayEntering(
+	// The layer covers the floats anchored in the box of the overlay, and its
+	// fade holds a change of the page under it, such as a selection that comes
+	// with the open, until the backdrop covers the page.
+	const { isPressTarget, onBackdropAnimationComplete } = useOverlayLayer({
 		open,
+		// The node of the panel stays mounted until the exit completes.
+		present: open || floating !== null,
+		modal,
 		backdrop,
+		dismissOnBackdrop,
 		container,
-		containerRef,
-		k.motion.animate,
-	)
+		node: getNode,
+		close: () => onOpenChange(false),
+		arrival: k.motion.animate,
+	})
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)
@@ -386,8 +362,11 @@ export function Overlay({
 					// panel stops its own clicks. The backdrop stops its clicks too. If it
 					// did not, the press that dismisses a menu sheet would also click the
 					// grid row that holds the menu.
-					onPointerDown={() => {
-						pressedRef.current = true
+					// A press on the backdrop closes the overlay only when the layer stack
+					// gives the press to it. A press outside a menu in the overlay goes
+					// to the menu, so it closes the menu and not the overlay.
+					onPointerDown={(event) => {
+						pressedRef.current = isPressTarget(event.nativeEvent)
 					}}
 					onPointerCancel={() => {
 						pressedRef.current = false
@@ -406,10 +385,11 @@ export function Overlay({
 
 						pressedRef.current = false
 
-						// A click closes only for a press that started on the backdrop. On
-						// iOS, the tap that opens an overlay on its lift still sends its click
-						// after the overlay is up, and that click lands on the backdrop. A
-						// click from a script has no press (`detail` 0), so it closes.
+						// A click closes only for a press that started on the backdrop and
+						// went to the overlay. On iOS, the tap that opens an overlay on its
+						// lift still sends its click after the overlay is up, and that click
+						// lands on the backdrop. A click from a script has no press
+						// (`detail` 0), so it closes.
 						if (dismissOnBackdrop && (pressed || event.detail === 0)) onOpenChange(false)
 					}}
 					aria-hidden="true"

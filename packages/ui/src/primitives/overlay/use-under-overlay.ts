@@ -2,7 +2,7 @@
 
 import type { RefObject } from 'react'
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react'
-import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
+import { isUnderEnteringOverlay, subscribeLayers } from '../../utilities/layer-stack'
 
 /**
  * Holds a value of a mark on the page while the backdrop of an overlay that
@@ -14,8 +14,8 @@ import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/
  * at full contrast in the first frames, and then the backdrop dims it. The
  * mark looks as if it blinks.
  *
- * The hold reads the events of the overlay, not a time. The overlay records
- * its fade in a layout effect of the commit that opens it. The value thus
+ * The hold reads the events of the overlay, not a time. The layer of the
+ * overlay is `entering` from a layout effect of the commit that opens it. The value thus
  * changes only after the layout effects of its commit, which costs one more
  * render before the paint. Where no overlay fades in, the change paints in the
  * same frame. A value that was already on the page stays as it is when an
@@ -33,13 +33,13 @@ import { isUnderEnteringOverlay, subscribeOverlayLayers } from '../../utilities/
  */
 export function useUnderOverlay<T>(value: T, ref: RefObject<Element | null>): T {
 	const covered = useSyncExternalStore(
-		subscribeOverlayLayers,
+		subscribeLayers,
 		() => ref.current !== null && isUnderEnteringOverlay(ref.current),
 		() => false,
 	)
 
 	// The value of the last commit. A value that differs from it is new in this
-	// render, before the overlay of its commit could record its fade.
+	// render, before the layer of its commit could be `entering`.
 	const [committed, setCommitted] = useState(value)
 
 	// The value on the page.

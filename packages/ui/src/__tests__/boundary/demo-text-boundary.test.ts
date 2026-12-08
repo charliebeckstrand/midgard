@@ -248,6 +248,21 @@ describe('translateDemo', () => {
 		expect(() => parse(translated)).not.toThrow()
 	})
 
+	it('puts a translation with an ampersand in braces, as JSX reads a character reference', () => {
+		const code = 'export default () => <Field label="Name">Save</Field>'
+
+		const messages = {
+			[toDemoId('Name')]: 'Nom &amp; prénom',
+			[toDemoId('Save')]: 'Sauver &amp; fermer',
+		}
+
+		const translated = translateDemo(parse(code), code, FILE, messages)
+
+		expect(translated).toContain('label={"Nom &amp; prénom"}')
+
+		expect(translated).toContain('{"Sauver &amp; fermer"}')
+	})
+
 	it('writes a template again from its translation, with the values of the source', () => {
 		const code = `export default () => <p title={\`Edit \${row.name}, row \${index}\`} />`
 

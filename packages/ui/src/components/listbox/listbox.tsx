@@ -382,7 +382,7 @@ export function Listbox<T>({
 	// second keystroke.
 	// The handler, not the context that holds it: the engine rebuilds `context`
 	// on every reposition, while `onOpenChange` keeps one identity for the mount
-	// (see {@link useFloatingOutsidePress}).
+	// (floating-ui keeps it as an effect event).
 	const { onOpenChange: onFloatingOpenChange } = context
 
 	const handleTabOut = useCallback(

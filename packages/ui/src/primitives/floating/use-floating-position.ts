@@ -19,8 +19,8 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
+import { isCoveredByOverlay, subscribeLayers } from '../../utilities/layer-stack'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
-import { isCoveredByOverlay, subscribeOverlayLayers } from '../../utilities/overlay-layers'
 import type { AnchorOffset } from './floating-anchor'
 import {
 	addAnchorName,
@@ -393,7 +393,7 @@ export function useFloatingPosition({
 	const anchor = domReference ?? referenceElement(anchorReference)
 
 	const covered = useSyncExternalStore(
-		subscribeOverlayLayers,
+		subscribeLayers,
 		() => open && anchor != null && isCoveredByOverlay(anchor),
 		() => false,
 	)

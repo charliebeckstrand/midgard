@@ -13,8 +13,8 @@
  * `menu-open.bench.tsx` measures the open itself. It shares the {@link Dropdown}
  * below rather than declaring a second one, and mounts it closed.
  *
- * The probes stay mounted for the whole run, so the document carries one
- * escape-layer listener and one outside-press listener per probe. Measured
+ * The probes stay mounted for the whole run, so the layer stack holds one layer
+ * for each probe, and routes each key and each press through them. Measured
  * against a run holding one probe alone, that costs the 8-row rung about 7%
  * and the 64-row rung nothing, and no rung's standing moves. Every rung pays
  * the same set, so the report stays symmetric.

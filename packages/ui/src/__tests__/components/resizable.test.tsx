@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from '../../components/resizable'
-import { allBySlot, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
 type PanelProps = Omit<ComponentProps<typeof ResizablePanel>, 'children'>
 
@@ -342,9 +342,9 @@ describe('Resizable: double-click', () => {
 
 		fireEvent.pointerDown(handle, { ...press, clientX: 100 })
 
-		fireEvent.pointerMove(document, { ...press, clientX: 140 })
+		fireEvent.pointerMove(handle, { ...press, clientX: 140 })
 
-		fireEvent.pointerUp(document, { ...press, clientX: 140 })
+		fireEvent.pointerUp(handle, { ...press, clientX: 140 })
 
 		fireEvent.doubleClick(handle)
 
@@ -370,9 +370,9 @@ describe('Resizable: double-click', () => {
 
 		fireEvent.pointerDown(handle, { ...press, clientX: 100 })
 
-		fireEvent.pointerMove(document, { ...press, clientX: 102 })
+		fireEvent.pointerMove(handle, { ...press, clientX: 102 })
 
-		fireEvent.pointerUp(document, { ...press, clientX: 102 })
+		fireEvent.pointerUp(handle, { ...press, clientX: 102 })
 
 		fireEvent.doubleClick(handle)
 
@@ -438,7 +438,7 @@ describe('Resizable: double-click', () => {
 		for (let count = 0; count < 2; count++) {
 			fireEvent.pointerDown(handle, press)
 
-			fireEvent.pointerUp(document, press)
+			fireEvent.pointerUp(handle, press)
 		}
 
 		fireEvent.doubleClick(handle)
@@ -470,9 +470,103 @@ describe('Resizable: drag', () => {
 
 		expect(handle).toHaveAttribute('data-dragging')
 
-		fireEvent.pointerUp(document)
+		fireEvent.pointerUp(handle)
 
 		expect(handle).not.toHaveAttribute('data-dragging')
+	})
+
+	it('ends a drag at its release after a panel before its handle leaves the group', () => {
+		const onResizeStart = vi.fn()
+
+		const onResizeEnd = vi.fn()
+
+		function Group({ withFirst }: { withFirst: boolean }) {
+			return (
+				<ResizableGroup onResizeStart={onResizeStart} onResizeEnd={onResizeEnd}>
+					{withFirst && <ResizablePanel key="a">A</ResizablePanel>}
+					{withFirst && <ResizableHandle />}
+					<ResizablePanel key="b">B</ResizablePanel>
+					<ResizableHandle aria-label="Resize C" />
+					<ResizablePanel key="c">C</ResizablePanel>
+				</ResizableGroup>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Group withFirst />)
+
+		const group = getSlot(container, 'resizable-group')
+
+		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 300, height: 20 })
+
+		const handle = screen.getByRole('separator', { name: 'Resize C' })
+
+		const press = { pointerId: 1, isPrimary: true, button: 0, clientY: 0 }
+
+		fireEvent.pointerDown(handle, { ...press, clientX: 200 })
+
+		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(1)
+
+		rerender(<Group withFirst={false} />)
+
+		fireEvent.pointerUp(handle, { ...press, clientX: 200 })
+
+		expect(onResizeEnd).toHaveBeenCalledExactlyOnceWith(1)
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		// The group takes the next press.
+		fireEvent.pointerDown(handle, { ...press, clientX: 150 })
+
+		expect(onResizeStart).toHaveBeenCalledTimes(2)
+
+		expect(handle).toHaveAttribute('data-dragging')
+	})
+
+	it('puts back the sizes of the start when Escape cancels a drag', async () => {
+		const onSizesChange = vi.fn()
+
+		const onResizeEnd = vi.fn()
+
+		const { container } = renderPair({
+			group: { onSizesChange, onResizeEnd },
+			a: { defaultSize: 50 },
+			b: { defaultSize: 50 },
+		})
+
+		const group = getSlot(container, 'resizable-group')
+
+		group.getBoundingClientRect = () => DOMRect.fromRect({ width: 200, height: 20 })
+
+		const handle = getSlot(container, 'resizable-handle')
+
+		const press = { pointerId: 1, isPrimary: true, button: 0, clientY: 0 }
+
+		fireEvent.pointerDown(handle, { ...press, clientX: 100 })
+
+		fireEvent.pointerMove(handle, { ...press, clientX: 140 })
+
+		fireEvent.pointerUp(handle, { ...press, clientX: 140 })
+
+		expect(onSizesChange).toHaveBeenLastCalledWith([70, 30])
+
+		fireEvent.pointerDown(handle, { ...press, clientX: 140 })
+
+		fireEvent.pointerMove(handle, { ...press, clientX: 160 })
+
+		// The handle commits one move in each frame.
+		await act(() => new Promise(requestAnimationFrame))
+
+		expect(handle).toHaveAttribute('aria-valuenow', '80')
+
+		fireEvent.keyDown(window, { key: 'Escape' })
+
+		expect(onSizesChange).toHaveBeenLastCalledWith([70, 30])
+
+		expect(handle).toHaveAttribute('aria-valuenow', '70')
+
+		expect(handle).not.toHaveAttribute('data-dragging')
+
+		expect(onResizeEnd).toHaveBeenCalledTimes(2)
 	})
 
 	it.each([
@@ -525,11 +619,11 @@ describe('Resizable: drag', () => {
 		// A swipe along the y axis is the pan of the page: it sets no size.
 		fireEvent.pointerDown(handle, { ...finger, clientX: 100, clientY: 0 })
 
-		fireEvent.pointerMove(document, { ...finger, clientX: 104, clientY: 30 })
+		fireEvent.pointerMove(handle, { ...finger, clientX: 104, clientY: 30 })
 
-		fireEvent.pointerMove(document, { ...finger, clientX: 140, clientY: 32 })
+		fireEvent.pointerMove(handle, { ...finger, clientX: 140, clientY: 32 })
 
-		fireEvent.pointerUp(document, { ...finger, clientX: 140, clientY: 32 })
+		fireEvent.pointerUp(handle, { ...finger, clientX: 140, clientY: 32 })
 
 		expect(onResizeStart).not.toHaveBeenCalled()
 
@@ -538,17 +632,17 @@ describe('Resizable: drag', () => {
 		// A swipe along the x axis drags, and the handle follows the finger from its press.
 		fireEvent.pointerDown(handle, { ...finger, clientX: 100, clientY: 0 })
 
-		fireEvent.pointerMove(document, { ...finger, clientX: 106, clientY: 0 })
+		fireEvent.pointerMove(handle, { ...finger, clientX: 106, clientY: 0 })
 
 		expect(handle).not.toHaveAttribute('data-dragging')
 
-		fireEvent.pointerMove(document, { ...finger, clientX: 120, clientY: 4 })
+		fireEvent.pointerMove(handle, { ...finger, clientX: 120, clientY: 4 })
 
 		expect(onResizeStart).toHaveBeenCalledExactlyOnceWith(0)
 
 		expect(handle).toHaveAttribute('data-dragging')
 
-		fireEvent.pointerUp(document, { ...finger, clientX: 120, clientY: 4 })
+		fireEvent.pointerUp(handle, { ...finger, clientX: 120, clientY: 4 })
 
 		expect(handle).not.toHaveAttribute('data-dragging')
 

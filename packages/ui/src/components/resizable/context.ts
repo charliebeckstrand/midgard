@@ -1,16 +1,18 @@
 'use client'
 
-import type { PointerEvent as ReactPointerEvent } from 'react'
 import { createContext } from '../../core/create-context'
+import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
+import type { TouchAxisStart } from '../../primitives/touch/use-touch-axis'
 import type { Orientation } from '../../types/orientation'
-import type { PanelConfig } from './types'
+import type { PanelConfig, ResizableDrag } from './types'
 
 type ResizableContextType = {
 	orientation: Orientation
 	dragging: number | null
 	sizes: number[]
 	panelConfigs: PanelConfig[]
-	startDrag: (handleIndex: number, event: ReactPointerEvent) => void
+	/** Starts the drag of a handle at a point, and returns its steps, or `null` for a refused press. */
+	startDrag: (handleIndex: number, point: AxisPoint, kind: TouchAxisStart) => ResizableDrag | null
 	resize: (handleIndex: number, delta: number) => void
 	/** Moves a handle back to where the default sizes of its two panels put it. */
 	reset: (handleIndex: number) => void

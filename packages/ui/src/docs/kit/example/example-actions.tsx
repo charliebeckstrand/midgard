@@ -1,9 +1,11 @@
+import type { RefObject } from 'react'
 import { useSyncExternalStore } from 'react'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { useScrollRegion } from 'ui/hooks'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
+import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { sen } from '../../../recipes/kiso/index.ts'
 import { clearActions, getNoActions, readActions, subscribeActions } from './example-action-log.ts'
 
@@ -37,14 +39,21 @@ const messages = defineMessages({
  * list is a log that does not speak each call, because a drag can call a
  * callback on each frame. While the log overflows, it is a Tab stop, so a
  * keyboard can scroll it.
+ *
+ * A clear empties the log, so Clear goes from view: the Actions unmount, or
+ * Clear becomes invisible. When Clear has the focus, the focus moves to `returnFocusTo`,
+ * so it does not go to the `<body>`.
  */
 export function ExampleActions({
 	files,
 	always = false,
+	returnFocusTo,
 }: {
 	files: readonly string[]
 	/** Shows the Actions before the first call, with `None` in the log. */
 	always?: boolean
+	/** The element after the Actions in the Tab order, which gets the focus of Clear after a clear. */
+	returnFocusTo: RefObject<HTMLElement | null>
 }) {
 	const intl = useIntl()
 
@@ -71,7 +80,10 @@ export function ExampleActions({
 					variant="bare"
 					size="sm"
 					className={cn('-me-2', actions.length === 0 && 'invisible')}
-					onClick={() => {
+					onClick={(event) => {
+						if (event.currentTarget === document.activeElement)
+							focusFromInput(returnFocusTo.current)
+
 						for (const file of files) clearActions(file)
 					}}
 				>

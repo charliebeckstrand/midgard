@@ -505,7 +505,7 @@ export function Dashboard({
 		onDragEnd,
 	})
 
-	const { beginResize, resizeTo, cancelResize } = useDashboardResize({
+	const { startResize, resizeTo } = useDashboardResize({
 		store,
 		canvasRef,
 		commit,
@@ -521,17 +521,15 @@ export function Dashboard({
 	const reportError = useStableEvent((id: string, error: unknown) => onTileError?.(id, error))
 
 	// A lock, such as a `Form` while a submit runs, stops each layout gesture as
-	// an edit exit does. A resize does not start or step, and the effect below
-	// cancels a live gesture. The grip and the menu button of a tile read the lock themselves.
+	// an edit exit does. A key does not step, and the effect below cancels a live
+	// drag. The splitters, the grip, and the menu button of a tile read the lock
+	// themselves, so a splitter cancels its own resize.
 	const locked = useControlLock()
 
 	const readLocked = useStableEvent(() => locked)
 
 	const lockedSteps = useMemo(
 		() => ({
-			beginResize: (...args: Parameters<typeof beginResize>) => {
-				if (!readLocked()) beginResize(...args)
-			},
 			resizeTo: (...args: Parameters<typeof resizeTo>) => {
 				if (!readLocked()) resizeTo(...args)
 			},
@@ -540,14 +538,13 @@ export function Dashboard({
 				if (!readLocked()) returnTile(...args)
 			},
 		}),
-		[beginResize, resizeTo, stepTile, returnTile, readLocked],
+		[resizeTo, stepTile, returnTile, readLocked],
 	)
 
 	const actions = useMemo<DashboardActions>(
 		() => ({
-			beginResize: lockedSteps.beginResize,
+			startResize,
 			resizeTo: lockedSteps.resizeTo,
-			cancelResize,
 			tileSteps,
 			stepTile: lockedSteps.stepTile,
 			returnTile: lockedSteps.returnTile,
@@ -555,7 +552,7 @@ export function Dashboard({
 			updateSelections: (update) => setSelectionValue((prev) => update(prev ?? [])),
 			reportError,
 		}),
-		[lockedSteps, cancelResize, tileSteps, setFilterValue, setSelectionValue, reportError],
+		[startResize, lockedSteps, tileSteps, setFilterValue, setSelectionValue, reportError],
 	)
 
 	// The root reads flags only, so a preview never renders the root again.
@@ -563,20 +560,14 @@ export function Dashboard({
 
 	const editable = useSyncExternalStore(store.subscribe, readEditable, readEditable)
 
-	// A gesture needs edit mode and no lock, and its listeners outlive the
-	// splitter and the board. So an edit exit, a lock, or an unmount ends a live
-	// gesture as canceled.
+	// A drag needs edit mode and no lock, and its sensors outlive the tile and the
+	// board. So an edit exit, a lock, or an unmount ends a live drag as canceled. A
+	// resize ends with its splitter, which an edit exit removes.
 	useLayoutEffect(() => {
-		const cancel = () => {
-			cancelResize()
+		if (!editable || locked) cancelDrag()
 
-			cancelDrag()
-		}
-
-		if (!editable || locked) cancel()
-
-		return cancel
-	}, [editable, locked, cancelResize, cancelDrag])
+		return cancelDrag
+	}, [editable, locked, cancelDrag])
 
 	return (
 		<DashboardStoreContext value={store}>
