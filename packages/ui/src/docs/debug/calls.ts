@@ -13,6 +13,7 @@ const CALLS: readonly [object, string][] = [
 	[Element.prototype, 'scroll'],
 	[Element.prototype, 'scrollIntoView'],
 	[HTMLElement.prototype, 'focus'],
+	[HTMLElement.prototype, 'blur'],
 ]
 
 /** The most characters of the text of a target. */
