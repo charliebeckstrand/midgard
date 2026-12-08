@@ -4,7 +4,7 @@ import type { ScaleStep } from '../../core/density/scale'
 import { k, type scale } from '../../recipes/kata/sparkline'
 import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
-import { AnimatedSparklineMarks } from './sparkline-animated-marks'
+import { SparklineAnimatedMarks } from './sparkline-animated-marks'
 import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
 import { type SparklineGeometry, sparklineGeometry } from './sparkline-geometry'
 
@@ -267,7 +267,7 @@ export function Sparkline({
 				height={fixed ? boxHeight : undefined}
 				viewBox={`0 0 ${boxWidth} ${boxHeight}`}
 			>
-				{animate ? <AnimatedSparklineMarks {...marksProps} /> : <SparklineMarks {...marksProps} />}
+				{animate ? <SparklineAnimatedMarks {...marksProps} /> : <SparklineMarks {...marksProps} />}
 			</svg>
 		</span>
 	)

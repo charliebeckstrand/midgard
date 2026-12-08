@@ -19,7 +19,7 @@ import { AREA_FILL_OPACITY } from './sparkline-constants'
  * the server.
  * @internal
  */
-export function AnimatedSparklineMarks({
+export function SparklineAnimatedMarks({
 	shape,
 	geometry,
 	strokeWidth,
