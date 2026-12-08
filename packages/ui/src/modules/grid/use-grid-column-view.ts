@@ -36,6 +36,9 @@ import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibi
 /** No runtime pin: the pinning state of a grid with no `pinning` binding. @internal */
 const NO_PINS: GridPinningState = {}
 
+/** No column group: the groups of a grid with no `columnGroups`. @internal */
+const NO_GROUPS: GridColumnGroup[] = []
+
 /** Options for {@link useGridColumnView}. @internal */
 type GridColumnViewOptions<T> = {
 	/** The columns as the consumer defines them, before the runtime pins. */
@@ -102,7 +105,7 @@ export function useGridColumnView<T>({
 	columnOrderConfig,
 	columnManagerConfig,
 	pinningConfig,
-	groups,
+	groups = NO_GROUPS,
 	setGroups,
 	collapsed,
 	wrapperRef,
@@ -154,14 +157,13 @@ export function useGridColumnView<T>({
 	// ungrouped ones (idempotent, so it re-derives safely every render). Reorder
 	// and the manager both read this grouped order, so their writes stay grouped.
 	const columnOrder = useMemo(
-		() =>
-			groups && groups.length > 0 ? groupedColumnOrder(rawOrder, groups, isOrderable) : rawOrder,
+		() => groupedColumnOrder(rawOrder, groups, isOrderable),
 		[rawOrder, groups, isOrderable],
 	)
 
 	const reorderColumns = useCallback(
 		(reorderedIds: (string | number)[]) => {
-			const next = settleColumnReorder(columnOrder, groups ?? [], reorderedIds, isOrderable)
+			const next = settleColumnReorder(columnOrder, groups, reorderedIds, isOrderable)
 
 			if (next.groups !== groups) setGroups?.(next.groups)
 
@@ -220,7 +222,7 @@ export function useGridColumnView<T>({
 	// cannot be the anchor. A `hideable: false` member shows when the hidden set
 	// names it, so it can be the anchor.
 	const collapsedHidden = useMemo<ReadonlySet<string | number>>(() => {
-		if (!groups || !collapsed) return EMPTY_SET
+		if (!collapsed) return EMPTY_SET
 
 		return collapsedHiddenIds(groups, collapsed, (id) => {
 			const column = columnById.get(id)

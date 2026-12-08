@@ -158,9 +158,9 @@ export function settleGroupedReorder(
 
 /**
  * Writes a header drag into the column order, and under column groups into the
- * groups too. A drag permutes only the columns that it shows with a handle, so
- * every other id holds its slot: the selection, actions, pinned, locked, and
- * hidden columns, and the members that a collapsed group hides. Under groups,
+ * groups too. The drag moves only the columns that show a handle. Each other
+ * id holds its slot, such as a selection, actions, pinned, locked, or hidden
+ * column, or a member that a collapsed group hides. Under groups,
  * the drag goes into the groups first (see {@link settleGroupedReorder}), so
  * the drop holds in the grouped order.
  *
