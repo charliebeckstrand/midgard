@@ -290,19 +290,21 @@ function MenuSubFloating({
 	// takes no input during the exit of the root.
 	const { open: rootOpen, menuId } = useMenuState()
 
-	const { close } = useMenuActions()
+	const { close, getReference: getMenuReference } = useMenuActions()
 
-	// A submenu is a part of its menu. An outside press in the menu closes the
-	// submenu, and a press outside the whole menu closes the menu, as a native
-	// menu does. The layer stack gives the press to the top layer only, so the
-	// submenu closes the menu itself. Escape still closes one level.
+	// A submenu is a part of its menu. An outside press in the menu, or on the
+	// element that the menu opened from, closes the submenu. A press outside the
+	// whole menu closes the menu, as a native menu does. The layer stack gives the
+	// press to the top layer only, so the submenu closes the menu itself. Escape
+	// still closes one level.
 	const dismiss = (event: Event | undefined, reason: OpenChangeReason | undefined) => {
-		const menu = document.getElementById(menuId)
-
 		const target = event?.target
 
 		const inMenu =
-			menu !== null && target instanceof Element && containsThroughPortals(menu, target)
+			target instanceof Element &&
+			[document.getElementById(menuId), getMenuReference()].some(
+				(part) => part !== null && containsThroughPortals(part, target),
+			)
 
 		if (reason === 'outside-press' && !inMenu) close()
 		else closeSubmenu(subKey)

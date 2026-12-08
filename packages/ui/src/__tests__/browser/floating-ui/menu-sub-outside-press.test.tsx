@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Menu, MenuContent, MenuItem, MenuSub } from '../../../components/menu'
+import { Button } from '../../../components/button'
+import { Menu, MenuContent, MenuItem, MenuSub, MenuTrigger } from '../../../components/menu'
 import { fireEvent, frames, renderUI, screen, waitFor } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 
@@ -76,5 +77,39 @@ describe('an outside press with a submenu open (real browser)', () => {
 		await waitFor(() => expect(nested()).toBeNull())
 
 		expect(row()).toBeVisible()
+	})
+
+	it('closes a dropdown with a submenu open on a click on its trigger', async () => {
+		renderUI(
+			<Menu placement="bottom-start">
+				<MenuTrigger>
+					<Button>Open</Button>
+				</MenuTrigger>
+				<MenuContent>
+					<MenuItem>Edit</MenuItem>
+					<MenuSub label="More">
+						<MenuItem>Nested</MenuItem>
+					</MenuSub>
+				</MenuContent>
+			</Menu>,
+		)
+
+		const trigger = screen.getByRole('button', { name: 'Open' })
+
+		await userEvent.click(trigger)
+
+		await waitFor(() => expect(row()).toBeVisible())
+
+		await userEvent.hover(row())
+
+		await waitFor(() => expect(nested()).toBeVisible())
+
+		await userEvent.click(trigger)
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		await frames()
+
+		expect(screen.queryByRole('menu')).toBeNull()
 	})
 })
