@@ -7,10 +7,9 @@ import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { claimEscape } from '../../utilities/layer-stack'
 import { createPressOwner } from '../../utilities/primary-press'
 import type { AxisGate, AxisPoint } from './touch-axis-intent'
-import { createAxisGate, holdTouchScroll } from './touch-axis-intent'
+import { claimPressEnd, createAxisGate, holdTouchScroll } from './touch-axis-intent'
 
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for
@@ -85,7 +84,7 @@ type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: b
  *
  * A press that acts ends with a release, or it is canceled
  * ({@link TouchAxisActions.onCancel}). While it acts, it claims Escape
- * ({@link claimEscape}), so an Escape press cancels the drag, and a dialog
+ * ({@link claimPressEnd}), so an Escape press cancels the drag, and a dialog
  * around the surface stays open. The context menu of a mouse, a `pointercancel`, the loss of
  * the capture of the surface, a surface that turns disabled, and a surface that
  * leaves the page also cancel it. The context menu of a finger or a pen does
@@ -231,21 +230,11 @@ export function useTouchAxis(
 
 		cursorHold.start()
 
-		const view = press.element.ownerDocument.defaultView ?? window
-
-		// The context menu of a mouse can take the release, so it cancels the press.
-		// A long press of a finger sends a context menu too, on Android, and a
-		// press that holds still must not end there. A menu that opens for a
-		// finger or a pen cancels its pointer.
-		if (press.mouse) view.addEventListener('contextmenu', cancel, true)
-
-		const releaseEscape = claimEscape({ view, onEscape: cancel })
-
-		releaseRef.current = () => {
-			view.removeEventListener('contextmenu', cancel, true)
-
-			releaseEscape()
-		}
+		releaseRef.current = claimPressEnd({
+			element: press.element,
+			mouse: press.mouse,
+			onEnd: cancel,
+		})
 
 		return true
 	}

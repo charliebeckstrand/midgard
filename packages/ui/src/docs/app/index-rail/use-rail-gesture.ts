@@ -4,8 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
 import type { AxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
-import { createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
-import { claimEscape } from '../../../utilities/layer-stack.ts'
+import { claimPressEnd, createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
 import type { Band, RailEntry } from './model.ts'
 import { bandAt, toKey } from './model.ts'
@@ -94,7 +93,7 @@ function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
  * across the rail keeps its wait. A mouse does not pan, so it slides from its
  * first move. Escape and the context menu of a mouse end the gesture at the
  * entry that it selected last, and the claim of Escape keeps a dialog around the rail open
- * ({@link claimEscape}).
+ * ({@link claimPressEnd}).
  *
  * The rail measures each mark at the press, and at each move of a mouse, so
  * a band is the box of its mark. A section that collapses has its box only.
@@ -280,26 +279,16 @@ export function useRailGesture(
 
 			const mouse = event.pointerType === 'mouse'
 
-			// Escape and the context menu of a mouse end the gesture at the entry that
-			// it selected last, as they end a press of `useTouchAxis`. A touch that
-			// holds still sends a context menu on Android, and the hold shows the
-			// bubble. The claim keeps the Escape press from a dialog around the rail.
-			const view = track.ownerDocument.defaultView ?? window
-
-			if (mouse) view.addEventListener('contextmenu', finish, true)
-
-			const releaseEscape = claimEscape({ view, onEscape: finish })
-
 			gesture.current = {
 				gate: createAxisGate(event, 'vertical'),
 				top: track.getBoundingClientRect().top,
 				bands: measure(track, entries),
 				mouse,
-				release: () => {
-					view.removeEventListener('contextmenu', finish, true)
-
-					releaseEscape()
-				},
+				// Escape and the context menu of a mouse end the gesture at the entry
+				// that it selected last. A touch that holds still keeps it, and the hold
+				// shows the bubble. The claim keeps the Escape press from a dialog
+				// around the rail.
+				release: claimPressEnd({ element: track, mouse, onEnd: finish }),
 			}
 
 			setAim(undefined)

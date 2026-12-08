@@ -4,10 +4,9 @@ import type { PointerEvent, RefObject } from 'react'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import type { AxisGate } from '../../primitives/touch/touch-axis-intent'
-import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
+import { claimPressEnd, createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { clamp } from '../../utilities/clamp'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { claimEscape } from '../../utilities/layer-stack'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { SWIPE_THRESHOLD } from './lightbox-utilities'
 
@@ -104,7 +103,7 @@ function nearest(centers: readonly number[], x: number): number {
  * press ends at its lift, at a cancel, at a loss of the capture, and at a move
  * with no button down. Escape, and the context menu of a mouse, end a scrub at
  * the photo that it showed last, and the claim of Escape keeps the lightbox open
- * ({@link claimEscape}). The page holds the cursor of a thumbnail while the
+ * ({@link claimPressEnd}). The page holds the cursor of a thumbnail while the
  * scrub runs.
  *
  * @internal
@@ -133,23 +132,6 @@ export function useLightboxScrub(
 		cursor.end()
 
 		if (current.layout) onEnd()
-	}
-
-	// Escape and the context menu of a mouse end the scrub at the photo that it
-	// showed last, as they end a press of `useTouchAxis`. The claim keeps the
-	// Escape press from the dialog of the lightbox.
-	const claimEnds = (current: ScrubPress, view: Window) => {
-		const cancel = () => end(current.id)
-
-		if (current.gate === null) view.addEventListener('contextmenu', cancel, true)
-
-		const releaseEscape = claimEscape({ view, onEscape: cancel })
-
-		current.release = () => {
-			view.removeEventListener('contextmenu', cancel, true)
-
-			releaseEscape()
-		}
 	}
 
 	// Reads the layout and captures the pointer once the press drags along the
@@ -187,7 +169,13 @@ export function useLightboxScrub(
 
 		cursor.start()
 
-		claimEnds(current, row.ownerDocument.defaultView ?? window)
+		// Escape and the context menu of a mouse end the scrub at the photo that it
+		// showed last. The claim keeps the Escape press from the dialog of the lightbox.
+		current.release = claimPressEnd({
+			element: row,
+			mouse: current.gate === null,
+			onEnd: () => end(current.id),
+		})
 
 		return true
 	}
