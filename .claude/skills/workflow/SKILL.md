@@ -64,12 +64,22 @@ For a refactor, also compare the docs app with main.
 
 ## 5. Review
 
-5.1 First, run the [`sculptor`](../../agents/sculptor.md) agent on the branch.
-Give it the base ref and the purpose of the change.
-`sculptor` proposes cuts of excess, and fixes of drift from sibling code.
-Fix or reject each proposal under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
-The pull request keeps no record of the proposals.
-Name a proposal in the description only when it needs the assent of the person.
+5.1 First, read the diff of the branch for excess and for drift.
+Excess is a part that the call sites do not need:
+
+- a wrapper that only forwards;
+- a prop or a parameter that each caller gives the same value;
+- a one-use constant, type, or helper that only renames its value;
+- an indirection where a direct call does the same work.
+
+Drift is a name, a piece of copy, or a shape that differs from the form that its siblings use for the same idea ([CONVENTIONS.md](../../../CONVENTIONS.md) §8.7).
+A sibling is a unit in the same folder, or a unit of the same kind.
+When the siblings disagree, the form that most of them use wins.
+Find the call sites and the siblings with a search.
+A cut or a fix keeps each behavior that a caller or a test can observe.
+Fix or reject each candidate under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
+The pull request keeps no record of the candidates.
+Name a candidate in the description only when it needs the assent of the person.
 An example is a change of a kind that CLAUDE.md §3.2 lists.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
