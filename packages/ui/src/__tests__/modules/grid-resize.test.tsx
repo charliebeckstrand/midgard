@@ -402,6 +402,8 @@ describe('Grid resizable columns', () => {
 
 		const name = screen.getByRole('separator', { name: 'Resize Name' })
 
+		const width = Number(name.getAttribute('aria-valuenow'))
+
 		const held = holdPointer(name, { clientX: 200 })
 
 		held.move({ clientX: 240 })
@@ -412,9 +414,11 @@ describe('Grid resizable columns', () => {
 
 		expect(name).not.toHaveAttribute('data-resizing')
 
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
+
 		held.move({ clientX: 300 })
 
-		expect(name).not.toHaveAttribute('data-resizing')
+		expect(Number(name.getAttribute('aria-valuenow'))).toBe(width + 40)
 
 		held.release()
 

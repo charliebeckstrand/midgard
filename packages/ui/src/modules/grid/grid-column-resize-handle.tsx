@@ -102,16 +102,15 @@ export function GridColumnResizeHandle({
 	const rtlRef = useRef(false)
 
 	// The resize cursor stays on the page for the whole drag, over a cell or a
-	// control with a cursor of its own. A tap starts no drag, so the double tap
-	// auto-sizes the column at once. The handle that unmounts during a drag, such
+	// control with a cursor of its own. A handle that unmounts during a drag, such
 	// as at a change of the columns, cancels the press, so the grid does not stay
 	// in a resize.
 	const { ref: holdRef, ...press } = useTouchAxis({
 		orientation: 'horizontal',
 		disabled: false,
 		cursor: 'col-resize',
-		onStart: (point, kind) => {
-			if (kind === 'tap') return false
+		onStart: (point, start) => {
+			if (start === 'tap') return false
 
 			dragRef.current = resize.startResize(id, point.x, rtlRef.current)
 
