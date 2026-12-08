@@ -23,10 +23,9 @@ const queryDndModule = join(queryDir, 'query-builder', 'query-builder-dnd.tsx')
  * Each runtime import of `@dnd-kit` in the module graph of `entry`, as the chain
  * of files from `entry` to the import. The walk follows each runtime relative
  * import and re-export, barrels included, so it can report more than a bundler
- * keeps, never less. With `within`, the walk follows only the files in that
- * folder.
+ * keeps, never less.
  */
-function dndReaches(entry: string, within?: string): string[] {
+function dndReaches(entry: string): string[] {
 	const parents = new Map<string, string | null>([[entry, null]])
 
 	const queue = [entry]
@@ -55,8 +54,6 @@ function dndReaches(entry: string, within?: string): string[] {
 
 			if (next === undefined || parents.has(next)) continue
 
-			if (within !== undefined && !next.startsWith(within)) continue
-
 			parents.set(next, file)
 
 			queue.push(next)
@@ -81,13 +78,11 @@ describe('list dnd-kit boundary', () => {
 	})
 })
 
-// The query builder loads its pointer drag in a chunk of its own. Its graph
-// reaches the `hooks` barrel through many components, and the walk follows each
-// name of a barrel, so it reports the sortable hooks that a bundler drops. This
-// test therefore walks only the files of `modules/query`.
+// The query builder loads its pointer drag in a chunk of its own, through
+// `import()`, so the walk does not reach it.
 describe('query dnd-kit boundary', () => {
 	it('QueryBuilder loads no @dnd-kit', () => {
-		const reaches = dndReaches(queryBuilderModule, queryDir)
+		const reaches = dndReaches(queryBuilderModule)
 
 		expect(
 			reaches,
@@ -96,6 +91,6 @@ describe('query dnd-kit boundary', () => {
 	})
 
 	it('detects the @dnd-kit import of the pointer drag', () => {
-		expect(dndReaches(queryDndModule, queryDir)).not.toEqual([])
+		expect(dndReaches(queryDndModule)).not.toEqual([])
 	})
 })
