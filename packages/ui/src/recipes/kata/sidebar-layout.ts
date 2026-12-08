@@ -155,7 +155,25 @@ const content = [
 // sticks in the inline layout only. In the drawer layout, the navbar
 // is above the scroller, and the header scrolls with the content. Each layout
 // renders its own header, so a header in a nested layout does not stick.
-const header = [flex.row, 'shrink-0', space.shell.bottom]
+//
+// The bottom 4 px of the gap below the header is a margin, not padding
+// (`space.shell.header`). An outset focus ring (`sen.focus.ring`) goes 4 px
+// out of its element, so the ring of the first element of the body is in
+// that margin. The fill of a sticky header is in the padding box only, so it
+// does not paint over the ring. The scroll padding of the scroller counts the
+// margin (`useLayoutBars`), so an element that scrolls into view stops with
+// its ring in the margin too.
+const header = [flex.row, 'shrink-0', space.shell.header]
+
+// The position, the layer, and the fill of a header with `stickyHeader` at
+// each layout. The header sticks in the inline layout only, and there it
+// takes the fill of the content and a layer over the content that scrolls
+// under it. In the drawer layout it is static. A layer and a fill there only
+// paint over the ring of the first element of the body.
+const sticky = {
+	drawer: ['static', 'z-auto', 'bg-transparent'],
+	inline: ['sticky', 'z-20', 'bg-(--surface-fill)'],
+} as const
 
 // The body grows into the free height of the content region, so the footer
 // sits at the bottom of a short page. It scrolls with the content.
@@ -232,11 +250,11 @@ export const k = defineKata({
 		header: {
 			base: header,
 			responsive: { layout: top },
-			/** A header with `stickyHeader` takes the fill of the content, over the content that scrolls under it. */
-			stickyHeader: { true: ['top-0 z-20', 'bg-(--surface-fill)'], false: '' },
+			/** A header with `stickyHeader` sticks to the top of the scroller in the inline layout (`sticky`). */
+			stickyHeader: { true: 'top-0', false: '' },
 			compound: [
-				{ stickyHeader: true, layout: 'drawer', class: 'static' },
-				{ stickyHeader: true, layout: 'inline', class: 'sticky' },
+				{ stickyHeader: true, layout: 'drawer', class: sticky.drawer },
+				{ stickyHeader: true, layout: 'inline', class: sticky.inline },
 			],
 			slots: {
 				/** The actions in the header, which show in the inline layout only. */

@@ -218,6 +218,12 @@ export const space = {
 		x: 'density-px-[2,4,6,8,10]',
 		/** The bottom padding of the sidebar layout regions. */
 		bottom: 'density-pb-[2,4,6,8,10]',
+		/**
+		 * The gap below the sidebar layout header. It is equal to `bottom`, but its
+		 * last 4 px are a margin, which no fill of the header paints. The ring of
+		 * an outset focus ring goes 4 px out of its element.
+		 */
+		header: 'density-pb-[1,3,5,7,9] mb-1',
 		top: {
 			/** The top padding of the sidebar layout header while the layout is inline. */
 			inline: 'density-pt-[2,4,6,8,10]',
