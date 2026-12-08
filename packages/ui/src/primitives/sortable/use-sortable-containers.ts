@@ -129,7 +129,7 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
 	 * pointer when the containers are side by side.
 	 */
 	collisionDetection?: CollisionDetection
-	/** Called when a pointer drag begins, with the item being dragged. */
+	/** Called when a pointer drag begins, with the item that it moves. */
 	onDragStart?: (item: T) => void
 	/**
 	 * Called with the item that was dragged when a drag concludes: a drop
@@ -140,8 +140,8 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
 }
 
 /**
- * Multi-container reorder hook backed by @dnd-kit. An item moves within its
- * container and across the containers of a board. It builds on
+ * A reorder hook over @dnd-kit for more than one container. An item moves
+ * within its container and across the containers of a board. It builds on
  * {@link useSortableContext} with no keyboard sensor, because the owner lifts
  * an item with `useKeyboardLifted`. It announces each drag step by the name of
  * the item, its position, and its container, in the language of the reader
@@ -161,9 +161,9 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * before the move. Thus a drag near the edge of two containers does not flip
  * the item between them.
  *
- * @returns `activeId`, the item being dragged (or `null`). `dropContainerId`,
- * the container that the drop goes to when it is not the container of the drag
- * start (or `null`). `containerItemIds`, the item keys of each container for
+ * @returns `activeId`, the key of the item that the drag moves (or `null`).
+ * `dropContainerId`, the container that the drop goes to when it is not the
+ * container of the drag start (or `null`). `containerItemIds`, the item keys of each container for
  * its `<SortableContext>`. `commits`, which is true while a move can commit.
  * `dndContextProps`, which spreads onto `<DndContext>`.
  *
