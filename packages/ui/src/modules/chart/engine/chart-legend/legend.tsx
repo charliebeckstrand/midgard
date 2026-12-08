@@ -34,6 +34,7 @@ import type { LegendColumns, LegendRange } from './fit'
 import {
 	LEGEND_MAX_COLUMNS,
 	OVERFLOW_CHIP_RESERVE,
+	legendColumnRanges,
 	legendColumns,
 	legendRanges,
 	packLegendRow,
@@ -131,8 +132,8 @@ function tableBoxWidth(advance: number): number {
 }
 
 /**
- * The width of the readout of a switch and of the gap before it. The readout
- * holds the widest of `texts` ({@link ChartLegendDetail}).
+ * The width of the readout of a switch. The readout holds the widest of
+ * `texts` ({@link ChartLegendDetail}).
  *
  * @returns The width, or `null` when the table cannot give the extent of a text.
  */
@@ -147,7 +148,16 @@ function detailWidth(texts: readonly string[]): number | null {
 		widest = Math.max(widest, tableBoxWidth(advance))
 	}
 
-	return DETAIL_GAP + widest
+	return widest
+}
+
+/** The width of the readout of `item` and of the gap before it, or `0` for an item with none. */
+function readoutWidth(item: ChartLegendItem, detailRoom: readonly string[]): number | null {
+	if (item.detail === undefined) return 0
+
+	const width = detailWidth([item.detail, ...detailRoom])
+
+	return width === null ? null : DETAIL_GAP + width
 }
 
 /**
@@ -172,7 +182,7 @@ function entryWidths(
 	for (const item of items) {
 		const name = tableTextAdvance(item.label, LEGEND_LABEL_STYLE)
 
-		const detail = item.detail === undefined ? 0 : detailWidth([item.detail, ...detailRoom])
+		const detail = readoutWidth(item, detailRoom)
 
 		if (name === null || detail === null) return null
 
@@ -182,8 +192,8 @@ function entryWidths(
 	return widths
 }
 
-/** The look of a capped band before its first fit ({@link bandBeforeFit}). @internal */
-type BandBeforeFit = {
+/** The look of a capped legend before its first fit ({@link legendBeforeFit}). @internal */
+type LegendBeforeFit = {
 	/** The value of the `data-legend-range` attribute of the row. */
 	id: string
 	/** The style of the row, which clips it to its rows. */
@@ -194,8 +204,8 @@ type BandBeforeFit = {
 	cut: boolean
 }
 
-/** The inputs of {@link bandBeforeFit}. @internal */
-type BandBeforeFitInput = {
+/** The inputs of {@link legendBeforeFit}. @internal */
+type LegendBeforeFitInput = {
 	/** The value of the `data-legend-range` attribute of the row. */
 	id: string
 	/** The series switches in render order. */
@@ -215,18 +225,20 @@ type BandBeforeFitInput = {
 }
 
 /**
- * The look of a capped band before its first fit. A container query gives the
+ * The look of a capped legend before its first fit. A container query gives the
  * row its rows and its cut at the width of the chart ({@link legendRangeRules}).
  * Before the measure, the frame gives the width from which the row takes two
  * rows. Else the row keeps its cap. The row clips to its rows, so a switch
  * that the table of text widths does not know cannot add a row. The rules of
  * the row of a `beside` panel hold only below `@sm`, where the panel is a row.
+ * From `@sm`, the panel is a column, and takes the rules of its grid
+ * ({@link columnRangeRules}).
  *
  * @returns The attribute of the row, its style, its rules, and whether the
  * rules cut it, or `null` for a band with no cap, or after the fit.
  * @internal
  */
-function bandBeforeFit({
+function legendBeforeFit({
 	id,
 	items,
 	detailRoom,
@@ -235,7 +247,7 @@ function bandBeforeFit({
 	beside,
 	fitted,
 	more,
-}: BandBeforeFitInput): BandBeforeFit | null {
+}: LegendBeforeFitInput): LegendBeforeFit | null {
 	if (rows === undefined || fitted) return null
 
 	const widths = entryWidths(
@@ -257,12 +269,36 @@ function bandBeforeFit({
 
 	const rules = legendRangeRules(id, ranges, items.length, widths !== null, more)
 
+	const columns = beside ? columnWidths(items, detailRoom) : null
+
 	return {
 		id,
 		style: { '--legend-wrap-height': rowsHeight(`var(--legend-rows, ${rows})`) } as CSSProperties,
-		rules: beside ? `@container chart (width < 24rem){${rules}}` : rules,
+		rules: beside
+			? `@container chart (width < 24rem){${rules}}${columns ? columnRangeRules(id, items.length, columns, more) : ''}`
+			: rules,
 		cut: widths !== null,
 	}
+}
+
+/**
+ * The rules that show the first `shown` of the `count` switches of `row`, and
+ * show the `+N` chip with its text, or hide the chip when every switch shows.
+ *
+ * @param more - The text of the chip for a count of hidden switches.
+ * @internal
+ */
+function cutRules(
+	row: string,
+	shown: number,
+	count: number,
+	more: (hidden: number) => string,
+): string {
+	const chip = `${row}>[data-slot="chart-legend-more"]`
+
+	if (shown >= count) return `${chip}{display:none}`
+
+	return `${row}>[data-slot="chart-legend-item"]:nth-child(n+${shown + 1}){display:none}${chip}{display:inline-flex;--legend-more:${JSON.stringify(more(count - shown))}}`
 }
 
 /**
@@ -296,14 +332,7 @@ function legendRangeRules(
 				.filter(Boolean)
 				.join(' and ')
 
-			const chip = `${row}>[data-slot="chart-legend-more"]`
-
-			const shown =
-				range.shown < count
-					? `${row}>[data-slot="chart-legend-item"]:nth-child(n+${range.shown + 1}){display:none}${chip}{--legend-more:${JSON.stringify(more(count - range.shown))}}`
-					: `${chip}{display:none}`
-
-			const body = `${row}{--legend-rows:${range.rows}}${cut ? shown : ''}`
+			const body = `${row}{--legend-rows:${range.rows}}${cut ? cutRules(row, range.shown, count, more) : ''}`
 
 			return query ? `@container chart ${query}{${body}}` : body
 		})
@@ -326,7 +355,7 @@ function isColumnGrid(ghost: HTMLElement): boolean {
  * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px). A narrower plot
  * would strip to a sparkline, which drops the legend, and the plot would then
  * widen and frame again: a loop with no end. Each cap is a function of the
- * container alone. {@link twoColumnsFit} reads the same values.
+ * container alone. {@link twoColumnsFrom} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
@@ -341,39 +370,142 @@ const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
 const NAME_MAX_WIDTH = 'max-w-32 @sm:max-w-[min(16rem,40cqw)]'
 
 /**
- * Whether two columns of switches `widest` wide fit the side panel of a chart
- * of `chartWidth`. Without their shares, the two switches fit the cap of one
+ * The least width of a chart whose side panel fits two columns of switches
+ * `widest` wide. Without their shares, the two switches fit the cap of one
  * name, as one switch without a share column did. With the shares, they fit
- * the room that {@link PANEL_MAX_WIDTH} gives.
+ * the room that {@link PANEL_MAX_WIDTH} gives. The server and the fit read
+ * the same width, so they open the second column at one width.
  *
  * @param share - The width of the share column of a switch, or `0`.
+ * @returns The width, or `Infinity` when two columns never fit.
  * @internal
  */
-function twoColumnsFit(
-	widest: number,
-	share: number,
-	columnGap: number,
-	chartWidth: number,
-	rem: number,
-): boolean {
-	const nameMax = Math.min(PANEL_MAX.rem * rem, PANEL_MAX.share * chartWidth)
+function twoColumnsFrom(widest: number, share: number, columnGap: number, rem: number): number {
+	const names = 2 * (widest - share) + columnGap
 
-	return (
-		2 * (widest - share) + columnGap <= nameMax &&
-		2 * widest + columnGap <= chartWidth - PANEL_MAX.plotRoom
+	if (names > PANEL_MAX.rem * rem) return Number.POSITIVE_INFINITY
+
+	return Math.max(names / PANEL_MAX.share, 2 * widest + columnGap + PANEL_MAX.plotRoom)
+}
+
+/** The widths that open the second column of a side panel ({@link twoColumnsFrom}). @internal */
+type ColumnWidths = {
+	/** The width of the widest switch, with its whole name. */
+	widest: number
+	/** The width of the widest share. */
+	share: number
+}
+
+/**
+ * The {@link ColumnWidths} of `items` from the table of text widths.
+ *
+ * @returns The widths, or `null` when the table cannot give them
+ * ({@link entryWidths}).
+ * @internal
+ */
+function columnWidths(
+	items: readonly ChartLegendItem[],
+	detailRoom: readonly string[] = [],
+): ColumnWidths | null {
+	const widths = entryWidths(items, Number.POSITIVE_INFINITY, detailRoom)
+
+	if (widths === null) return null
+
+	const shares = items.map((item) =>
+		item.detail === undefined ? 0 : (detailWidth([item.detail, ...detailRoom]) ?? 0),
 	)
+
+	return { widest: Math.max(0, ...widths), share: Math.max(0, ...shares) }
+}
+
+/** The gap between the columns of a side panel (`gap-x-3`). @internal */
+const COLUMN_GAP = 12
+
+/** The gap between the rows of switches on a coarse pointer ({@link LEGEND_TOUCH_ROWS}). @internal */
+const TOUCH_ROW_GAP = 12
+
+/**
+ * The rules that give the side panel of a pie its grid from `@sm`, until the
+ * first fit. From `@sm`, the chart body is a size container where the frame
+ * sets its height (a ratio, a fill, or a fixed height), so a container query
+ * applies the grid of the height of the panel ({@link
+ * legendColumnRanges}). A query on the width of the chart opens the second
+ * column ({@link twoColumnsFrom}). Each range sets the rows of the switches
+ * and of the ghost, which gives the panel its width, and cuts the switches
+ * ({@link cutRules}). A coarse pointer puts a gap between the rows, so its
+ * ranges come after, under a media query.
+ *
+ * @param id - The value of the `data-legend-range` attribute of the column,
+ * and of the `data-legend-ghost` attribute of its ghost.
+ * @internal
+ */
+function columnRangeRules(
+	id: string,
+	count: number,
+	{ widest, share }: ColumnWidths,
+	more: (hidden: number) => string,
+): string {
+	const row = `[data-legend-range="${id}"]`
+
+	// The rules read a root font size of 16 px, as the table of text widths does.
+	const from = twoColumnsFrom(widest, share, COLUMN_GAP, 16)
+
+	const widths =
+		from === Number.POSITIVE_INFINITY
+			? [{ query: '', columns: 1 }]
+			: [
+					{ query: ` and (width < ${from}px)`, columns: 1 },
+					{ query: ` and (width >= ${from}px)`, columns: LEGEND_MAX_COLUMNS },
+				]
+
+	const grids = (gap: number) =>
+		widths
+			.map(({ query, columns }) => {
+				const ranges = legendColumnRanges(count, CHART_LEGEND_ROW_HEIGHT, gap, columns)
+
+				const body = ranges
+					.map((range, index) => {
+						const next = ranges[index + 1]
+
+						const height = [`(height >= ${range.from}px)`, next && `(height < ${next.from}px)`]
+							.filter(Boolean)
+							.join(' and ')
+
+						const ghostRows = Math.max(range.rows, Math.ceil(count / LEGEND_MAX_COLUMNS))
+
+						return `@container chart-body ${height}{[data-legend-ghost="${id}"]{--legend-ghost-rows:${ghostRows}}${row}{--legend-column-rows:${range.rows}}${cutRules(row, range.shown, count, more)}}`
+					})
+					.join('')
+
+				return `@container chart (width >= 24rem)${query}{${body}}`
+			})
+			.join('')
+
+	return `${grids(0)}@media (pointer: coarse){${grids(TOUCH_ROW_GAP)}}`
 }
 
 /**
  * The width of a switch with its whole name, also where the panel truncates
- * the name.
+ * the name, with its fraction ({@link layoutWidth}). A range reads the extent
+ * of the whole name, and the scale of an ancestor, such as of a dialog that
+ * opens, divides out.
  *
  * @internal
  */
 function fullSwitchWidth(control: HTMLElement): number {
+	const width = layoutWidth(control)
+
 	const label = control.querySelector<HTMLElement>('.truncate')
 
-	return label ? control.offsetWidth - label.clientWidth + label.scrollWidth : control.offsetWidth
+	if (!label) return width
+
+	const range = document.createRange()
+
+	range.selectNodeContents(label)
+
+	const scale = control.getBoundingClientRect().width / width || 1
+
+	return width - layoutWidth(label) + range.getBoundingClientRect().width / scale
 }
 
 /**
@@ -381,13 +513,17 @@ function fullSwitchWidth(control: HTMLElement): number {
  * holds it ({@link legendColumns}). Each control has the height of the first,
  * and the gap of the ghost sets the pitch of the rows. A second column opens
  * only where two columns of the widest switch fit the panel
- * ({@link twoColumnsFit}), so a column never truncates a name that one column
- * shows whole.
+ * ({@link twoColumnsFrom}), so a column never truncates a name that one column
+ * shows whole. The fit reads each size with its fraction, as the rules of the
+ * server read the table of text widths ({@link columnRangeRules}). The two
+ * grids thus agree.
  *
  * @internal
  */
 function columnFit(ghost: HTMLElement): LegendColumns {
 	const controls = [...ghost.querySelectorAll<HTMLElement>('button')]
+
+	const details = [...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')]
 
 	const style = getComputedStyle(ghost)
 
@@ -395,26 +531,24 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 
 	const columnGap = Number.parseFloat(style.columnGap) || 0
 
-	const widest = Math.max(0, ...controls.map(fullSwitchWidth))
-
-	const chartWidth = ghost.closest<HTMLElement>('[data-slot="chart"]')?.clientWidth ?? 0
+	const chart = ghost.closest<HTMLElement>('[data-slot="chart"]')
 
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
-	const share = Math.max(
-		0,
-		...[...ghost.querySelectorAll<HTMLElement>('[data-slot="chart-legend-detail"]')].map(
-			(detail) => detail.offsetWidth,
-		),
-	)
+	const widest = Math.max(0, ...controls.map(fullSwitchWidth))
 
-	const maxColumns = twoColumnsFit(widest, share, columnGap, chartWidth, rem)
-		? LEGEND_MAX_COLUMNS
-		: 1
+	const share = Math.max(0, ...details.map(layoutWidth))
+
+	const maxColumns =
+		chart && layoutWidth(chart) >= twoColumnsFrom(widest, share, columnGap, rem)
+			? LEGEND_MAX_COLUMNS
+			: 1
+
+	const panel = ghost.parentElement
 
 	return legendColumns(
 		controls.length,
-		ghost.parentElement?.clientHeight ?? 0,
+		panel ? layoutHeight(panel) : 0,
 		controls[0]?.offsetHeight ?? 0,
 		rowGap,
 		maxColumns,
@@ -432,6 +566,11 @@ function columnFit(ghost: HTMLElement): LegendColumns {
  */
 function layoutWidth(el: HTMLElement): number {
 	return Math.round((Number.parseFloat(getComputedStyle(el).width) || 0) * 64) / 64
+}
+
+/** The height of the layout box of `el`, as {@link layoutWidth} reads the width. @internal */
+function layoutHeight(el: HTMLElement): number {
+	return Math.round((Number.parseFloat(getComputedStyle(el).height) || 0) * 64) / 64
 }
 
 /**
@@ -1112,7 +1251,8 @@ function LegendGhost({
  * of the chart ({@link legendRangeRules}). The fit then puts the real chip in
  * its place. It takes no input and no focus (`inert`).
  *
- * @param className - Classes of the chip, such as a width from which it hides.
+ * @param className - Classes of the chip, such as a width from which it hides
+ *   until a rule cuts the legend.
  * @internal
  */
 function LegendMoreBeforeFit({ className }: { className?: string }) {
@@ -1583,7 +1723,7 @@ export function ChartLegend({
 
 	const rootProps = { ref, 'data-slot': 'chart-legend', inert, ...toolbarProps }
 
-	const beforeFit = bandBeforeFit({
+	const beforeFit = legendBeforeFit({
 		id: rangeId,
 		items: pageItems,
 		detailRoom,
@@ -1696,18 +1836,9 @@ type ChartLegendColumnProps = {
 	/** The rows of each column, from the fit. */
 	rows: number
 	/** The look of the row below `@sm` before the first fit, or `null` after it. */
-	beforeFit: BandBeforeFit | null
+	beforeFit: LegendBeforeFit | null
 	/** The series switches that fit, and the `+N` chip. */
 	children: ReactNode
-}
-
-/**
- * The style of a grid of `rows` rows whose entries fill a column, then the next.
- *
- * @internal
- */
-function columnRows(rows: number): CSSProperties {
-	return { gridTemplateRows: `repeat(${Math.max(1, rows)}, auto)` }
 }
 
 /**
@@ -1720,16 +1851,18 @@ function columnRows(rows: number): CSSProperties {
  * rest into the `+N` chip ({@link legendColumns}). Thus the legend never makes
  * the chart taller. The ghost holds every switch in the same count of
  * columns, and the columns share one width. The panel therefore takes the
- * width of the widest switch in each column, and no column truncates a name. The server markup
- * shows each switch in one column, and the panel clips the switches that do not
- * fit until the first fit.
+ * width of the widest switch in each column, and no column truncates a name.
+ * The rows of the switches and of the ghost are custom properties of the panel.
+ * Until the first fit, the rules of the server set them on the switches and on
+ * the ghost at the size of the chart ({@link columnRangeRules}), so the server
+ * paint has the grid and the width that the fit keeps.
  *
  * Below `@sm`, the panel is under the plot, at the full width. The switches are
  * a centered row in the flow, which wraps, and the panel takes their height.
  * The ghost is a row that packs from the inline start, as the ghost of a band
  * is, and the fit cuts the row to two rows. Thus the chart gets taller by the
  * height of the row, and the plot keeps its size. Until the first fit, the row
- * clips to two rows and takes the cut of a band ({@link bandBeforeFit}), so the
+ * clips to two rows and takes the cut of a band ({@link legendBeforeFit}), so the
  * server paint has the switches and the height that the fit keeps. The clip
  * then goes, so it cuts no hit area.
  *
@@ -1759,20 +1892,27 @@ function ChartLegendColumn({
 				'relative min-w-0 shrink-0 self-stretch @sm:max-w-(--legend-panel-max)',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
 			)}
-			style={{ '--legend-panel-max': PANEL_MAX_WIDTH } as CSSProperties}
+			style={
+				{
+					'--legend-panel-max': PANEL_MAX_WIDTH,
+					'--legend-ghost-rows': ghostRows,
+					'--legend-column-rows': Math.max(1, rows),
+				} as CSSProperties
+			}
 		>
 			<div
 				ref={ghostRef}
 				aria-hidden
 				inert
+				data-legend-ghost={beforeFit?.id}
 				className={cn(
 					'pointer-events-none invisible relative h-0 overflow-hidden',
+					'grid-rows-[repeat(var(--legend-ghost-rows),auto)]',
 					grid,
 					row,
 					'@max-sm:justify-start',
 					LEGEND_TOUCH_ROWS,
 				)}
-				style={columnRows(ghostRows)}
 			>
 				{ghost}
 			</div>
@@ -1784,13 +1924,14 @@ function ChartLegendColumn({
 				data-legend-range={beforeFit?.id}
 				className={cn(
 					'@sm:absolute @sm:inset-0 @sm:content-center @sm:justify-start @sm:overflow-hidden',
+					'grid-rows-[repeat(var(--legend-column-rows),auto)]',
 					grid,
 					row,
 					'@max-sm:justify-center',
 					beforeFit && '@max-sm:max-h-(--legend-wrap-height) @max-sm:overflow-clip',
 					LEGEND_TOUCH_ROWS,
 				)}
-				style={{ ...columnRows(rows), ...beforeFit?.style }}
+				style={beforeFit?.style}
 			>
 				{children}
 

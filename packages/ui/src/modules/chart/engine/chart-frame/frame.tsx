@@ -1108,6 +1108,7 @@ export function ChartFrame({
 													containerFill={containerFill}
 													capped={capped}
 													aspect={aspect}
+													height={height}
 												/>
 
 												{chrome.footer}
@@ -1175,18 +1176,24 @@ type ChartFigureProps = {
 	capped: boolean
 	/** The whole-chart `width / height`, carried as CSS `aspect-ratio`; unset reserves none. */
 	aspect?: number
+	/** The drawing height in px, which a `beside` body that does not stretch takes. */
+	height: number
 }
 
 /**
  * The classes of the body of a figure with a side legend: a column that turns
  * into a row from `@sm`. A `beside` row centers the plot and the panel as one
- * group.
+ * group. From `@sm`, a `sized` body is a size container (`chart-body`), so
+ * the server paint of the panel reads its height (`columnRangeRules`). A size
+ * container takes no height from its content, so a body that does not stretch
+ * takes the height of its plot ({@link bodyStyle}).
  *
  * @internal
  */
 function asideBodyClass(
 	placement: ChartLegendPlacement,
 	beside: boolean,
+	sized: boolean,
 	rail: boolean,
 	stretch: boolean,
 ): string {
@@ -1197,8 +1204,20 @@ function asideBodyClass(
 		rail ? 'gap-3 @sm:gap-4' : 'gap-2',
 		stretch ? '@sm:items-stretch' : '@sm:items-center',
 		beside && '@sm:justify-center',
+		sized && '@sm:[container:chart-body/size]',
+		sized && !stretch && '@sm:h-(--chart-body-height) @sm:flex-none',
 		legendBandRow(placement),
 	)
+}
+
+/**
+ * The style that gives a `sized` body that does not stretch the `height` of its
+ * plot ({@link asideBodyClass}).
+ *
+ * @internal
+ */
+function bodyStyle(sized: boolean, stretch: boolean, height: number): CSSProperties | undefined {
+	return sized && !stretch ? ({ '--chart-body-height': `${height}px` } as CSSProperties) : undefined
 }
 
 /**
@@ -1240,6 +1259,7 @@ function ChartFigure({
 	containerFill,
 	capped,
 	aspect,
+	height,
 }: ChartFigureProps) {
 	// A height-measured or capped frame stretches the side legend and plot to one
 	// height. The plot then fills its column, or its box centers in the column and
@@ -1250,6 +1270,13 @@ function ChartFigure({
 	// Only a side panel makes a group with the plot. A top or a bottom legend
 	// keeps the ratio on the figure at each width.
 	const group = aside && beside
+
+	// The body of a group is a size container where its height does not come
+	// from the plot: the figure holds a ratio or fills its container, or the
+	// plot has a fixed height that the body takes. A plot that reserves its
+	// height from its own width, as a pie with callouts does, sets the height
+	// of the body, so that body is no size container.
+	const sized = group && (aspect !== undefined || containerFill || !stretch)
 
 	// The plot-and-legend arrangement, filling the height the header leaves. A side
 	// rail bands beside the plot in a row once the container has room (`@sm`, the
@@ -1263,7 +1290,8 @@ function ChartFigure({
 	const body = (
 		<div
 			data-slot="chart-body"
-			className={aside ? asideBodyClass(legendPlacement, beside, rail, stretch) : 'contents'}
+			className={aside ? asideBodyClass(legendPlacement, beside, sized, rail, stretch) : 'contents'}
+			style={bodyStyle(sized, stretch, height)}
 		>
 			{legendPlacement === 'top' && legend}
 

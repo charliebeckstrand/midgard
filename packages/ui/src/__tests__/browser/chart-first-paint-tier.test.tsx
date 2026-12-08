@@ -4,6 +4,7 @@ import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
+import { legendPlaces, sideLegendPlaces } from '../helpers/chart-legend'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 const DATA = [
@@ -225,34 +226,6 @@ describe('chart first paint legend rows (real browser)', () => {
 	)
 })
 
-/** The drawn box of each legend switch and of the `+N` chip in `container`, by its label. */
-function legendPlaces(container: HTMLElement): Map<string, string> {
-	const legend = getSlot(container, 'chart-legend')
-
-	const origin = legend.getBoundingClientRect()
-
-	const places = new Map<string, string>()
-
-	const controls = legend.querySelectorAll<HTMLElement>(
-		'[data-slot="chart-legend-item"], [data-slot="chart-legend-more"]',
-	)
-
-	for (const control of controls) {
-		if (!drawn(control)) continue
-
-		const box = control.getBoundingClientRect()
-
-		const name = control.dataset.slot === 'chart-legend-more' ? '+N' : (control.textContent ?? '')
-
-		places.set(
-			name,
-			[box.x - origin.x, box.y - origin.y, box.width].map((value) => value.toFixed(1)).join(' '),
-		)
-	}
-
-	return places
-}
-
 /**
  * The server paint cuts a stacked legend where the fit cuts it. The table of
  * text widths gives the width of each switch, and a container query shows
@@ -336,4 +309,122 @@ describe('chart first paint legend cut (real browser)', () => {
 			)
 		}
 	})
+})
+
+/** The countries of a pie whose side legend fills one or two columns by the size of the chart. */
+const COUNTRIES = [
+	'Germany',
+	'France',
+	'Italy',
+	'Spain',
+	'Poland',
+	'Sweden',
+	'Norway',
+	'Finland',
+	'Denmark',
+	'Austria',
+	'Belgium',
+	'Ireland',
+	'Portugal',
+	'Greece',
+	'Hungary',
+]
+
+/** A pie whose side legend lists each of the {@link COUNTRIES} with its share. */
+function countryPie(
+	size: { height?: number; aspectRatio?: false; labels?: { callouts: true } } = {},
+) {
+	return (
+		<PieChart
+			aria-label="Countries"
+			data={COUNTRIES.map((country, index) => ({ country, share: 40 - index }))}
+			series={[{ xKey: 'country', yKey: 'share' }]}
+			legend="right"
+			{...size}
+		/>
+	)
+}
+
+/**
+ * From `@sm`, the side legend of a pie is a column beside the plot. The server
+ * cannot measure the height of the panel, so the chart body is a size
+ * container, and a container query gives the panel its grid at the size of the
+ * chart: the rows that fit its height, a second column where the width of the
+ * chart holds two, and the `+N` chip. Hydration then moves no switch, and the
+ * panel and the plot keep their boxes. A pie with callouts sizes its body to
+ * its content, so its body is no size container: its plot keeps a height, and
+ * no rule shows the chip. The coarse half is in
+ * `coarse/chart-first-paint-tier.test.tsx`.
+ */
+describe('chart first paint side legend columns (real browser)', () => {
+	it.for([
+		...[384, 400, 432, 464, 496, 528, 560, 640, 720, 900].map((width) => ({
+			name: 'ratio',
+			chart: countryPie(),
+			width,
+			height: undefined,
+		})),
+		...[400, 480, 640].map((width) => ({
+			name: 'fixed height',
+			chart: countryPie({ height: 200 }),
+			width,
+			height: undefined,
+		})),
+		...[400, 480, 640].map((width) => ({
+			name: 'fill',
+			chart: countryPie({ aspectRatio: false }),
+			width,
+			height: 240,
+		})),
+	])(
+		'places the $name side legend at $width px before and after hydration',
+		async ({ chart, width, height }, { signal }) => {
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			if (height !== undefined) container.style.height = `${height}px`
+
+			await document.fonts.ready
+
+			signal.throwIfAborted()
+
+			const before = sideLegendPlaces(container)
+
+			const { onRecoverableError } = hydrate(container, chart)
+
+			await frames()
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(before).toEqual(sideLegendPlaces(container))
+		},
+	)
+
+	it.for([400, 640])(
+		'keeps the plot of a pie with callouts and a side legend at %i px',
+		async (width, { signal }) => {
+			const chart = countryPie({ labels: { callouts: true } })
+
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			signal.throwIfAborted()
+
+			const plot = () => getSlot(container, 'chart-plot').getBoundingClientRect().height
+
+			expect(plot()).toBeGreaterThan(0)
+
+			expect(legendPlaces(container).has('+N')).toBe(false)
+
+			hydrate(container, chart)
+
+			await frames()
+
+			expect(plot()).toBeGreaterThan(0)
+		},
+	)
 })
