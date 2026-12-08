@@ -7,7 +7,6 @@ import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import type { PlotPaint } from '../../../../plot/color/paint'
 import { fillClass, inkClass, labelInk, paintSlot, rawColor } from '../../../../plot/color/paint'
-import { TrackTile, textureClass, textureStyle } from '../../../../plot/pattern-defs'
 import * as m from '../../../../primitives/motion/motion-elements'
 import { k } from '../../../../recipes/kata/chart'
 import { rangeKeys } from '../../../../utilities/range-keys'
@@ -15,6 +14,7 @@ import type { BarMark, BarValueLabel } from '../chart-geometry/bar'
 import { BAR_GROW, BAR_SHRINK, barGrow, barGrowDelay, cellReveal, cellSteps } from '../chart-motion'
 import type { ChartOrientation } from '../chart-orientation'
 import { seriesGroupClass } from '../chart-series'
+import { ChartTrackTile, textureClass, textureStyle } from '../chart-texture-defs'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import type { ChartMarkEntry } from '../use-chart-entry'
@@ -466,7 +466,7 @@ export function ChartBarTrack({ d }: { d: string }) {
 	return (
 		<g data-slot="chart-bar-track" pointerEvents="none" className={k.barTrack.area}>
 			<defs>
-				<TrackTile id={id} />
+				<ChartTrackTile id={id} />
 			</defs>
 
 			<path d={d} fill={`url(#${id})`} />
