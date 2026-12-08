@@ -33,7 +33,7 @@ ENV pnpm_config_ignore_scripts=true
 RUN pnpm install --frozen-lockfile
 COPY --from=prune /app/out/full/ ./
 # `turbo prune` copies the workspaces, not the shared configs at the root.
-COPY tsconfig.base.json postcss.config.mjs .browserslistrc ./
+COPY tsconfig.base.json ./
 RUN pnpm turbo run docs:build --filter=ui
 RUN pnpm --filter ui docs:build-server
 
