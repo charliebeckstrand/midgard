@@ -247,7 +247,7 @@ function barEntry(
 	const style = { transitionDelay: `${delay}s` }
 
 	if (cells !== undefined) {
-		const { transition, from } = k.entry.cellGrow
+		const { transition, from } = k.entry.cellReveal
 
 		const vertical = positive ? from.up : from.down
 
@@ -261,15 +261,7 @@ function barEntry(
 
 	const { transition, from } = k.entry.barGrow
 
-	return { className: cn(transition, from[orientation], barOrigin(orientation, positive)), style }
-}
-
-/** The baseline end of a bar, which its grow scales from. @internal */
-function barOrigin(orientation: ChartOrientation, positive: boolean): string {
-	if (orientation === 'vertical') return positive ? 'origin-bottom' : 'origin-top'
-
-	// biome-ignore lint/plugin/no-physical-side: the drawing keeps its physical axis, so a bar grows from its physical baseline end
-	return positive ? 'origin-left' : 'origin-right'
+	return { className: cn(transition, from[orientation]), style }
 }
 
 /**

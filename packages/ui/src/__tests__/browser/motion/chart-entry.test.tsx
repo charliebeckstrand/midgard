@@ -62,8 +62,25 @@ describe('chart entry window', () => {
 		expect(entries(group, 'scale')).toEqual([])
 	})
 
-	it('grows each bar from its baseline end', () => {
-		const { container } = renderUI(BARS)
+	// The baseline end is the bottom of a positive vertical bar, the top of a
+	// negative one, the left of a positive horizontal bar, and the right of a
+	// negative one.
+	it.each([
+		['a positive vertical', 'vertical', 1, 'bottom'],
+		['a negative vertical', 'vertical', -1, 'top'],
+		['a positive horizontal', 'horizontal', 1, 'left'],
+		['a negative horizontal', 'horizontal', -1, 'right'],
+	] as const)('grows %s bar from its baseline end', (_, orientation, sign, end) => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Sales"
+				data={DATA.map((row) => ({ ...row, north: sign * row.north }))}
+				series={[SERIES[0]]}
+				orientation={orientation}
+				width={400}
+				animate
+			/>,
+		)
 
 		const bar = container.querySelector('[data-slot="chart-bar"]')
 
@@ -71,21 +88,25 @@ describe('chart entry window', () => {
 
 		const [grow] = entries(bar, 'scale')
 
-		grow?.pause()
+		if (!grow) throw new Error('expected the bar to grow through CSS')
 
-		if (grow) grow.currentTime = 200
+		grow.pause()
+
+		grow.currentTime = 200
 
 		const mid = bar.getBoundingClientRect()
 
-		grow?.finish()
+		grow.finish()
 
 		const rest = bar.getBoundingClientRect()
 
-		expect(mid.height).toBeGreaterThan(0)
+		const length = orientation === 'vertical' ? 'height' : 'width'
 
-		expect(mid.height).toBeLessThan(rest.height)
+		expect(mid[length]).toBeGreaterThan(0)
 
-		expect(mid.bottom).toBeCloseTo(rest.bottom, 0)
+		expect(mid[length]).toBeLessThan(rest[length])
+
+		expect(mid[end]).toBeCloseTo(rest[end], 0)
 	})
 
 	it('closes the window on a data change during the entry, so Motion enters the new generation', async () => {

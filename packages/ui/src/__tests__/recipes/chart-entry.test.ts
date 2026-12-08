@@ -54,7 +54,7 @@ function motionTiming({ duration, ease, delay }: Timing): string {
 describe('chart entry classes', () => {
 	it.each([
 		['barGrow', k.entry.barGrow.transition, BAR_GROW],
-		['cellGrow', k.entry.cellGrow.transition, BAR_GROW],
+		['cellReveal', k.entry.cellReveal.transition, BAR_GROW],
 		['lineDraw', k.entry.lineDraw, LINE_DRAW],
 		['lineWipe', k.entry.lineWipe, LINE_DRAW],
 		['areaFade', k.entry.areaFade, AREA_FADE],
@@ -68,7 +68,7 @@ describe('chart entry classes', () => {
 	it('lists each property that an entry moves in ENTRY_PROPERTIES', () => {
 		const transitions = [
 			k.entry.barGrow.transition,
-			k.entry.cellGrow.transition,
+			k.entry.cellReveal.transition,
 			k.entry.lineDraw,
 			k.entry.lineWipe,
 			k.entry.areaFade,

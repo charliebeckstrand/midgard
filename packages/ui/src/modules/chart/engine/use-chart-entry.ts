@@ -3,6 +3,7 @@
 import type { RefCallback } from 'react'
 import { use, useCallback, useEffect, useRef, useState } from 'react'
 import { createContext } from '../../../core/create-context'
+import { dataAttr } from '../../../core/data-attr'
 import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
@@ -57,7 +58,7 @@ export type ChartEntryWindow = {
 	/** The entry of the marks that mount in the group now. */
 	entry: ChartMarkEntry
 	/** The props of the group element: its ref, and the window attribute while the window is open. */
-	props: { ref: RefCallback<Element>; 'data-entry'?: '' }
+	props: { ref: RefCallback<Element>; 'data-entry': '' | undefined }
 }
 
 /**
@@ -131,11 +132,9 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		return whenEntered(group.current, () => setEntry('motion'))
 	}, [entry])
 
-	if (!opens) return { entry: 'motion', props: { ref } }
+	const mounts = opens ? entry : 'motion'
 
-	if (entry === 'css') return { entry, props: { ref, 'data-entry': '' } }
-
-	return { entry, props: { ref } }
+	return { entry: mounts, props: { ref, 'data-entry': dataAttr(mounts === 'css') } }
 }
 
 /**

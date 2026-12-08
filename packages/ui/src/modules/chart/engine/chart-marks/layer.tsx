@@ -44,11 +44,10 @@ export type ChartGenerationProps = {
  * The first generation holds the entry window of the content
  * ({@link useChartEntryWindow}). A mark that reads the entry
  * ({@link ChartMarkEntryContext}) enters through CSS in a chart that the client
- * mounts, and rests in a chart that the server painted. The
- * reveal plays when the content first mounts. Later geometry changes animate
- * in place on stable keys and never replay it: that is the resize path. A
- * genuine data change replays it out-then-in. The group is a `m.g` (or a
- * `m.div`) keyed by
+ * mounts, and rests in a chart that the server painted. The reveal plays when
+ * the content first mounts. Later geometry changes animate in place on stable
+ * keys and never replay it: that is the resize path. A genuine data change
+ * replays it out-then-in. The group is a `m.g` (or a `m.div`) keyed by
  * {@link ChartGenerationProps.dataKey}, in an `AnimatePresence mode="wait"`. The
  * outgoing generation runs its reverse reveal fully before the incoming
  * generation reveals the new data. Each child's `exit` target is the `initial`
@@ -60,8 +59,8 @@ export type ChartGenerationProps = {
  * reduced motion, and a key that followed the preference would swap when the
  * client reads the real setting, and replay the reveal of a server-rendered
  * chart. The CSS entry obeys the preference through `motion-safe:`, and a
- * later reveal through the surrounding {@link MotionRoot}. The group shows the current generation as
- * `data-generation`, for tests and debugging. Static content renders a plain
+ * later reveal through the surrounding {@link MotionRoot}. The group shows the
+ * current generation as `data-generation`, for tests and debugging. Static content renders a plain
  * group.
  *
  * @internal
