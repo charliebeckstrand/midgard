@@ -6,7 +6,7 @@
  * Left and Right in a right-to-left layout first.
  */
 
-import type { KanbanBoard, KanbanColumnBase } from './kanban-board'
+import type { SortableBoard, SortableContainer } from '../../../primitives/sortable/sortable-board'
 
 /** A key that moves the focus between cards. */
 export type KanbanNavigationKey =
@@ -52,7 +52,7 @@ export function liftedStep(key: string): KanbanStep | null {
  * and the row in it that is nearest to `itemIndex`. An empty column does not
  * take the focus, so the search goes past it.
  */
-function crossColumnTarget<T, C extends KanbanColumnBase<T>>(
+function crossColumnTarget<T, C extends SortableContainer<T>>(
 	columns: readonly C[],
 	columnIndex: number,
 	itemIndex: number,
@@ -75,24 +75,24 @@ function crossColumnTarget<T, C extends KanbanColumnBase<T>>(
  *
  * @returns The key of the card, or `null` when no card is in that direction.
  */
-export function neighborCard<T, C extends KanbanColumnBase<T>>(
-	board: KanbanBoard<T, C>,
+export function neighborCard<T, C extends SortableContainer<T>>(
+	board: SortableBoard<T, C>,
 	cardId: string,
 	key: KanbanNavigationKey,
 ): string | null {
 	const place = board.places.get(cardId)
 
-	const items = place && board.columns[place.columnIndex]?.items
+	const items = place && board.containers[place.containerIndex]?.items
 
 	if (!place || !items) return null
 
-	const target = neighborItem(board.columns, place.columnIndex, place.itemIndex, items, key)
+	const target = neighborItem(board.containers, place.containerIndex, place.itemIndex, items, key)
 
 	return target === undefined ? null : board.getKey(target)
 }
 
 /** The item that `key` reaches in `items`, or in another column for Left and Right. */
-function neighborItem<T, C extends KanbanColumnBase<T>>(
+function neighborItem<T, C extends SortableContainer<T>>(
 	columns: readonly C[],
 	columnIndex: number,
 	itemIndex: number,

@@ -8,16 +8,23 @@ import { useKeyboardLifted } from '../../hooks/use-keyboard-lifted'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
+import type {
+	BoardMove,
+	SortableBoard,
+	SortableContainer,
+} from '../../primitives/sortable/sortable-board'
+import {
+	currentSlot,
+	describeItem,
+	describeMove,
+	describeReturn,
+	indexBoard,
+} from '../../primitives/sortable/sortable-board'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { querySlot } from '../../utilities/query-slot'
 import type { KanbanCardMoves, KanbanCardTarget } from './context'
-import { describeCard, describeMove, describeReturn } from './engine/kanban-announcements'
-import type { KanbanBoard, KanbanColumnBase } from './engine/kanban-board'
-import { indexBoard } from './engine/kanban-board'
-import type { KanbanMove } from './engine/kanban-move'
 import { moveToColumn, stepAcrossColumns, stepInColumn } from './engine/kanban-move'
 import { isNavigationKey, liftedStep, neighborCard } from './engine/kanban-navigation'
-import { currentSlot } from './engine/kanban-slot'
 import { kanbanNames } from './kanban-names'
 
 /**
@@ -26,8 +33,8 @@ import { kanbanNames } from './kanban-names'
  *
  * @internal
  */
-function focusNeighbor<T, C extends KanbanColumnBase<T>>(
-	board: KanbanBoard<T, C>,
+function focusNeighbor<T, C extends SortableContainer<T>>(
+	board: SortableBoard<T, C>,
 	cardId: string,
 	key: string,
 	event: KeyboardEvent,
@@ -53,7 +60,7 @@ function focusNeighbor<T, C extends KanbanColumnBase<T>>(
 type KanbanLiftedActions<C> = {
 	drop: () => void
 	cancel: () => void
-	commit: ((move: KanbanMove<C>) => void) | undefined
+	commit: ((move: BoardMove<C>) => void) | undefined
 }
 
 /**
@@ -62,8 +69,8 @@ type KanbanLiftedActions<C> = {
  *
  * @internal
  */
-function carryCard<T, C extends KanbanColumnBase<T>>(
-	board: KanbanBoard<T, C>,
+function carryCard<T, C extends SortableContainer<T>>(
+	board: SortableBoard<T, C>,
 	cardId: string,
 	key: string,
 	event: KeyboardEvent,
@@ -104,7 +111,7 @@ function carryCard<T, C extends KanbanColumnBase<T>>(
  * `keydown`/`blur` handlers. The handlers keep their identity: `onCardKeyDown`
  * reads the lift and the columns of the last commit through a ref.
  */
-export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
+export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 	columns,
 	getKey,
 	onReorder,
@@ -165,7 +172,7 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 		const names = kanbanNames(containerRef)
 
 		// The card's name, its 1-based position, and its column, for announcements.
-		const describe = () => describeCard(intl, names, cardId, currentSlot(board, cardId))
+		const describe = () => describeItem(intl, names, cardId, currentSlot(board, cardId))
 
 		if (event.key === ' ') {
 			event.preventDefault()
@@ -212,7 +219,7 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 			commit:
 				onReorder &&
 				((move) => {
-					onReorder(move.columns)
+					onReorder(move.containers)
 
 					markMoved()
 
@@ -232,13 +239,13 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 		const from = board.places.get(cardId)
 
 		return {
-			cardName: names.card(cardId),
+			cardName: names.item(cardId),
 			up: stepInColumn(board, cardId, -1) !== null,
 			down: stepInColumn(board, cardId, 1) !== null,
-			columns: board.columns.flatMap((column, index) =>
-				index === from?.columnIndex
+			columns: board.containers.flatMap((column, index) =>
+				index === from?.containerIndex
 					? []
-					: [{ id: column.id, name: names.column(column.id), position: index + 1 }],
+					: [{ id: column.id, name: names.container(column.id), position: index + 1 }],
 			),
 		}
 	})
@@ -258,9 +265,9 @@ export function useKanbanKeyboard<T, C extends KanbanColumnBase<T>>({
 
 		if (!move) return
 
-		onReorder(move.columns)
+		onReorder(move.containers)
 
-		const names = { ...kanbanNames(containerRef), card: () => cardName }
+		const names = { ...kanbanNames(containerRef), item: () => cardName }
 
 		announce(describeMove(intl, names, cardId, move.slot), { assertive: true })
 
