@@ -1,4 +1,5 @@
 import type { Active, DragEndEvent, DragOverEvent, DragStartEvent, Over } from '@dnd-kit/core'
+import { closestCenter, closestCorners } from '@dnd-kit/core'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { intlEn } from '../../primitives/intl/intl-catalog'
@@ -168,6 +169,28 @@ describe('useSortableContainers: drop in the same container', () => {
 		api.end(activeId, overId)
 
 		expect(onReorder).not.toHaveBeenCalled()
+	})
+})
+
+describe('useSortableContainers: collision detection', () => {
+	it('finds the container under the pointer with closestCorners by default', () => {
+		const { board } = setup()
+
+		expect(board.dndContextProps.collisionDetection).toBe(closestCorners)
+	})
+
+	it('takes the collision detection of the caller', () => {
+		const { result } = renderHook(() =>
+			useSortableContainers<Card, Column>({
+				containers: baseColumns,
+				getKey: (item) => item.id,
+				onReorder: () => {},
+				names,
+				collisionDetection: closestCenter,
+			}),
+		)
+
+		expect(result.current.dndContextProps.collisionDetection).toBe(closestCenter)
 	})
 })
 
