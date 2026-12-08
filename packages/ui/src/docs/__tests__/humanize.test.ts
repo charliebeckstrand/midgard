@@ -27,6 +27,14 @@ describe('humanize', () => {
 		expect(humanize('alertdialog')).toBe('alertdialog')
 	})
 
+	// `constructor` and `toString` are keys of each object by inheritance, and
+	// not words of the table.
+	it('capitalizes a word that has the name of an inherited key', () => {
+		expect(humanize('constructor')).toBe('Constructor')
+
+		expect(humanize('new-constructor')).toBe('New constructor')
+	})
+
 	it('reads a value that is not an identifier as written', () => {
 		expect(humanize('MM/DD/YYYY')).toBe('MM/DD/YYYY')
 
