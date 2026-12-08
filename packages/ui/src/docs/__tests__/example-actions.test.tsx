@@ -10,7 +10,7 @@ import AlertControlled from '../pages/components/alert/controlled.tsx'
 const FILE = 'components/tabs/actions.tsx'
 
 /** No element after the Actions, for the tests that do not move the focus. */
-const NO_NEXT = { current: null }
+const NO_FOCUS = { current: null }
 
 /** Waits for the Actions to tell their listeners, which they do one time for each task. */
 const settle = () => act(() => Promise.resolve())
@@ -23,7 +23,7 @@ describe('ExampleActions', () => {
 	it('shows nothing until a call, then each call newest first, and Clear empties it', async () => {
 		onTestFinished(() => clearActions(FILE))
 
-		const { container } = render(<ExampleActions files={[FILE]} next={NO_NEXT} />)
+		const { container } = render(<ExampleActions files={[FILE]} returnFocusTo={NO_FOCUS} />)
 
 		expect(container).toBeEmptyDOMElement()
 
@@ -52,7 +52,7 @@ describe('ExampleActions', () => {
 	})
 
 	it('shows None before the first call when always, with Clear hidden', () => {
-		render(<ExampleActions files={[FILE]} always next={NO_NEXT} />)
+		render(<ExampleActions files={[FILE]} always returnFocusTo={NO_FOCUS} />)
 
 		expect(screen.getByRole('log', { name: 'Actions' })).toHaveTextContent('None')
 
@@ -62,7 +62,7 @@ describe('ExampleActions', () => {
 	it('shows only the calls of its own file', async () => {
 		onTestFinished(() => clearActions('other.tsx'))
 
-		const { container } = render(<ExampleActions files={[FILE]} next={NO_NEXT} />)
+		const { container } = render(<ExampleActions files={[FILE]} returnFocusTo={NO_FOCUS} />)
 
 		bindComponentEvents('other.tsx')('Tabs', 'onValueChange', (_value: string) => {})('Payment')
 
@@ -78,7 +78,7 @@ describe('ExampleActions', () => {
 			clearActions('components/tabs/parts.tsx')
 		})
 
-		render(<ExampleActions files={[FILE, 'components/tabs/parts.tsx']} next={NO_NEXT} />)
+		render(<ExampleActions files={[FILE, 'components/tabs/parts.tsx']} returnFocusTo={NO_FOCUS} />)
 
 		bindComponentEvents(FILE)('Tabs', 'onValueChange', (_value: string) => {})('Payment')
 

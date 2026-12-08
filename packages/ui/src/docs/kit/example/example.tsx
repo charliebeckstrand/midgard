@@ -854,7 +854,7 @@ export function ExampleFrame(
 							</>
 						)}
 					</div>
-					<ExampleActions files={meta.files} always={showActions} next={showCodeRef} />
+					<ExampleActions files={meta.files} always={showActions} returnFocusTo={showCodeRef} />
 					<ShowCode meta={meta} print={print} triggerRef={showCodeRef} />
 				</div>
 				{/* A window splitter across the end border. It is the tab stop, and the

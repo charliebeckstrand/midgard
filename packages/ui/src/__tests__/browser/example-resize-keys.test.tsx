@@ -138,11 +138,11 @@ describe('ExampleFrame resize keys (real browser)', () => {
 
 		screen.getByRole('button', { name: 'Instance' }).focus()
 
+		const splitter = screen.getByRole('separator', { name: 'Resize example width' })
+
 		await userEvent.click(getSlot(container, 'example-resize'))
 
-		expect(document.activeElement).toBe(
-			screen.getByRole('separator', { name: 'Resize example width' }),
-		)
+		expect(document.activeElement).toBe(splitter)
 
 		const start = frame.getBoundingClientRect().width
 
@@ -153,7 +153,7 @@ describe('ExampleFrame resize keys (real browser)', () => {
 		// The press focuses the splitter without the ring, and the key still shows the size.
 		await nextPaint()
 
-		expect(document.activeElement?.getAttribute('aria-valuetext')).toMatch(/^\d+ pixels$/)
+		expect(splitter.getAttribute('aria-valuetext')).toMatch(/^\d+ pixels$/)
 
 		expect(getSlot(container, 'example-size')).toBeVisible()
 	})

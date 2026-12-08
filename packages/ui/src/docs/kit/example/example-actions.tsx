@@ -41,19 +41,19 @@ const messages = defineMessages({
  * keyboard can scroll it.
  *
  * A clear empties the log, so Clear goes from view: the Actions unmount, or
- * Clear becomes invisible. When Clear has the focus, the focus moves to `next`,
+ * Clear becomes invisible. When Clear has the focus, the focus moves to `returnFocusTo`,
  * so it does not go to the `<body>`.
  */
 export function ExampleActions({
 	files,
 	always = false,
-	next,
+	returnFocusTo,
 }: {
 	files: readonly string[]
 	/** Shows the Actions before the first call, with `None` in the log. */
 	always?: boolean
 	/** The element after the Actions in the Tab order, which gets the focus of Clear after a clear. */
-	next: RefObject<HTMLElement | null>
+	returnFocusTo: RefObject<HTMLElement | null>
 }) {
 	const intl = useIntl()
 
@@ -81,7 +81,8 @@ export function ExampleActions({
 					size="sm"
 					className={cn('-me-2', actions.length === 0 && 'invisible')}
 					onClick={(event) => {
-						if (event.currentTarget === document.activeElement) focusFromInput(next.current)
+						if (event.currentTarget === document.activeElement)
+							focusFromInput(returnFocusTo.current)
 
 						for (const file of files) clearActions(file)
 					}}
