@@ -8,7 +8,7 @@ import type { PinSide } from './overrides'
  * each column's distance from the inline end. The sides are logical, as a
  * {@link PinSide} is. Measured from the
  * rendered header (see {@link frozenOffsets}) for the grids whose column widths
- * the engine's size model does not set.
+ * the sizing state does not set.
  *
  * @internal
  */
@@ -48,7 +48,7 @@ function headerRowCells(container: HTMLElement): HTMLElement[] | null {
  * These are the cells a measured offset sums, and the exact set whose width
  * change moves one.
  *
- * @param side - A column's frozen edge, read from the engine.
+ * @param side - A column's frozen edge, read from the column layout.
  * @internal
  */
 export function frozenHeaderCells<T>(
@@ -76,10 +76,10 @@ export function frozenHeaderCells<T>(
 /**
  * The sticky offsets the frozen cells resolve to. Each left-frozen column starts
  * after the ones ahead of it, and each right-frozen column after the ones behind
- * it. Summed from the cells' rendered widths rather than the engine's column
- * sizes. Those sizes are the rendered widths only under the fixed layout a
+ * it. Summed from the cells' rendered widths rather than the sized widths of
+ * the columns. Those sizes are the rendered widths only under the fixed layout a
  * resizable grid sets. An auto-layout grid sizes its columns to their content.
- * Summing the engine's sizes there spreads the frozen columns apart, and lets
+ * Summing the sized widths there spreads the frozen columns apart, and lets
  * the scrolling columns show through the gaps.
  *
  * @internal

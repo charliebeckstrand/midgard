@@ -129,9 +129,10 @@ export function IndexRail({
 			aria-hidden
 			data-slot="index-rail"
 			// The gap is the `sm` gap of a flex row, and the end margin reaches into the padding of the sidebar.
+			// The rail is as wide as a mark also when it shows no mark, so that the room does not change.
 			className={cn(
 				'flex flex-col justify-center',
-				(parts.icons || parts.letters) && 'density-ms-[1,1.5,2,2.5,3] -me-4',
+				(parts.icons || parts.letters) && 'density-ms-[1,1.5,2,2.5,3] -me-4 w-7',
 			)}
 		>
 			{entries.length > 0 && (

@@ -54,15 +54,17 @@ const pickerGrid = [
  * to the day (`touch.flush`). On a coarse pointer, each day fills its square
  * cell, so the hit areas tile the grid.
  *
- * The grid has six rows of a fixed height, the rows of a month that spans six
- * weeks. Thus each month, and the grid with no days that the server renders
- * before the calendar reads the clock, has the same box.
+ * The grid has one row of a fixed height for each week of the month, so a
+ * month of six weeks adds a row. The grid with no days, which the server
+ * renders before the calendar reads the clock, has the five rows of most
+ * months, as the skeleton does.
  *
  * The grid is a stacking context, so a marked day can go under the other days
  * while its mark travels and stay over the surface of the calendar.
  */
 const days = [
-	'group/days col-span-7 grid grid-cols-7 grid-rows-[repeat(6,var(--ui-calendar-day))]',
+	'group/days col-span-7 grid grid-cols-7 auto-rows-(--ui-calendar-day)',
+	'empty:h-[calc(5*var(--ui-calendar-day))]',
 	travel.group,
 	touch.flush.x,
 	touch.flush.y,

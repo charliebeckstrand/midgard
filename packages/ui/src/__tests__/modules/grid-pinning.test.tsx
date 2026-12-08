@@ -6,7 +6,7 @@ import { fireEvent, renderUI, screen } from '../helpers'
 
 /**
  * Column pinning chrome in jsdom: the sticky classes and the inline offset styles
- * the cells carry. The offsets come from the engine's size model (deterministic
+ * the cells carry. The offsets come from the sized widths (deterministic
  * from each column's width), so they assert here even though jsdom paints no
  * sticky layout: the real frozen behavior is covered by the browser suite.
  */
@@ -92,7 +92,7 @@ describe('Grid column pinning', () => {
 				columns={columns}
 				rows={rows}
 				getKey={getKey}
-				// Controlled widths stand auto-fit down and fix the engine sizes the
+				// Controlled widths stand auto-fit down and fix the sized widths the
 				// offsets sum from.
 				columnSizing={{ value: { name: 120, email: 200, status: 100 } }}
 			/>,
@@ -339,7 +339,7 @@ describe('Grid column pinning', () => {
 			{ id: 'email', title: 'Email', cell: (row) => row.email },
 		]
 
-		// Saved widths take the fixed layout, whose offsets sum the engine widths. jsdom
+		// Saved widths take the fixed layout, whose offsets sum the sized widths. jsdom
 		// lays out nothing, so the measured offsets of the automatic layout are zero.
 		const { container } = renderUI(
 			<Grid

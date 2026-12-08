@@ -1284,9 +1284,12 @@ describe('the choice of the rail', () => {
 		release(track)
 	})
 
-	/** Whether the rail takes its room in the end padding of the sidebar. */
-	const takesRoom = (container: HTMLElement) =>
-		container.querySelector('[data-slot="index-rail"]')?.classList.contains('-me-4')
+	/** Whether the rail takes its room, as wide as a mark, in the end padding of the sidebar. */
+	const takesRoom = (container: HTMLElement) => {
+		const rail = container.querySelector('[data-slot="index-rail"]')
+
+		return rail?.classList.contains('-me-4') && rail.classList.contains('w-7')
+	}
 
 	it('shows no rail, and the body keeps the padding of the sidebar', () => {
 		localStorage.setItem('docs-rail', 'none')

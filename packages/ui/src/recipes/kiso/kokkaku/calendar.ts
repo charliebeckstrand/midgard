@@ -1,6 +1,7 @@
 /**
  * Kokkaku skeleton: calendar. The silhouette has the structure of the real
- * month grid, so it has the height of the real calendar at each width step.
+ * month grid, so it has the height of a calendar that shows a month of five
+ * weeks at each width step.
  *
  * `row` is the height of the header row: the height of a button, because the
  * row holds buttons. `day` is the height of each day row: the height of a

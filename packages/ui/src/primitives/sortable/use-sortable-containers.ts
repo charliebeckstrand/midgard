@@ -1,0 +1,414 @@
+'use client'
+
+import type {
+	Announcements,
+	CollisionDetection,
+	DragEndEvent,
+	DragOverEvent,
+	DragStartEvent,
+	UniqueIdentifier,
+} from '@dnd-kit/core'
+import { closestCorners } from '@dnd-kit/core'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAnimationFrame } from '../../hooks/use-animation-frame'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { useIntl } from '../intl/context'
+import type { IntlShape } from '../intl/types'
+import type { BoardNames, SortableContainer } from './sortable-board'
+import {
+	currentSlot,
+	describeMove,
+	describeReturn,
+	dragOverMove,
+	dropMove,
+	indexBoard,
+	namedSlot,
+	overSlot,
+	reuseContainerIds,
+	targetContainerIndex,
+} from './sortable-board'
+import { sortableDroppedText, sortablePickedUpText } from './sortable-messages'
+import { useSortableContext } from './use-sortable-context'
+
+/**
+ * The dnd-kit announcements of a pointer drag on a board. Each names the item,
+ * its position, and its container, in the language of `intl`.
+ *
+ * @param intl - The intl of the reader.
+ * @param containers - The containers of the last commit. dnd-kit reads each
+ * announcement before the board renders the move of that step.
+ * @param startContainers - The containers at the drag start. A cancel puts the
+ * item back there.
+ * @param getKey - The key of an item.
+ * @param names - The names of the items and the containers.
+ * @internal
+ */
+export function boardAnnouncements<T>(
+	intl: IntlShape,
+	containers: () => readonly SortableContainer<T>[],
+	startContainers: () => readonly SortableContainer<T>[],
+	getKey: (item: T) => string,
+	names: BoardNames,
+): Announcements {
+	const id = (value: UniqueIdentifier) => String(value)
+
+	const board = () => indexBoard(containers(), getKey)
+
+	return {
+		onDragStart: ({ active }) => {
+			const itemId = id(active.id)
+
+			const slot = currentSlot(board(), itemId)
+
+			return sortablePickedUpText(intl, names.item(itemId), slot && namedSlot(names, slot))
+		},
+		onDragOver: ({ active, over }) => {
+			if (!over) return undefined
+
+			const itemId = id(active.id)
+
+			const slot = overSlot(board(), itemId, id(over.id))
+
+			return slot ? describeMove(intl, names, itemId, slot) : undefined
+		},
+		onDragEnd: ({ active, over }) => {
+			const itemId = id(active.id)
+
+			const now = board()
+
+			const from = currentSlot(now, itemId)
+
+			// A drop commits the slot under the pointer only in the container that
+			// holds the item. The drag-over before it moved the item into that
+			// container.
+			const to = over ? overSlot(now, itemId, id(over.id)) : from
+
+			const slot = to?.containerId === from?.containerId ? to : from
+
+			return sortableDroppedText(intl, names.item(itemId), slot && namedSlot(names, slot))
+		},
+		onDragCancel: ({ active }) => {
+			const itemId = id(active.id)
+
+			const slot = currentSlot(indexBoard(startContainers(), getKey), itemId)
+
+			return describeReturn(intl, names, itemId, slot)
+		},
+	}
+}
+
+/**
+ * Options for {@link useSortableContainers}: the containers, the key
+ * extractor, the reorder report, the drag state, and the names for the
+ * announcements.
+ *
+ * @internal
+ */
+export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
+	/** Ordered containers. Each has a stable `id` and an `items` array. */
+	containers: C[]
+	/** Stable key extractor for items. */
+	getKey: (item: T) => string
+	/** Called with the next containers whenever an item moves. Omit for read-only. */
+	onReorder?: (next: C[]) => void
+	/**
+	 * Disable the pointer drag. A drag that runs when the board turns disabled,
+	 * or when a lock scope locks it, ends as a cancel at its drop.
+	 * @defaultValue false
+	 */
+	disabled?: boolean
+	/**
+	 * The names of the items and the containers for the announcements. The hook
+	 * reads them at drag time, so each call can read the DOM of that moment.
+	 */
+	names: BoardNames
+	/**
+	 * The collision detection of the board.
+	 *
+	 * @defaultValue `closestCorners`, which finds the container under the
+	 * pointer when the containers are side by side.
+	 */
+	collisionDetection?: CollisionDetection
+	/** Called when a pointer drag begins, with the item that it moves. */
+	onDragStart?: (item: T) => void
+	/**
+	 * Called with the item that was dragged when a drag concludes: a drop
+	 * (whether or not it moved the item) or a cancel. Fires after any
+	 * {@link onReorder}, so the two together bracket the interaction.
+	 */
+	onDragEnd?: (item: T) => void
+}
+
+/**
+ * A reorder hook over @dnd-kit for more than one container. An item moves
+ * within its container and across the containers of a board. It builds on
+ * {@link useSortableContext} with no keyboard sensor, because the owner lifts
+ * an item with `useKeyboardLifted`. It announces each drag step by the name of
+ * the item, its position, and its container, in the language of the reader
+ * (see {@link boardAnnouncements}).
+ *
+ * @remarks
+ * A cross-container drag reports the move into the new container on
+ * drag-over. The drop then commits the slot that the preview shows, which is
+ * the slot of the item under the pointer, in the same way as a drop in the
+ * same container. A drop at the slot where the item came into the container
+ * reports nothing more. A cancel after a cross-container move reports the
+ * containers from the drag start, so the item goes back.
+ *
+ * After a cross-container move, the hook ignores an over in the container
+ * that the item left. It does this until the frame after the moved containers
+ * commit. Until then, the collision check can read the container rects from
+ * before the move. Thus a drag near the edge of two containers does not flip
+ * the item between them.
+ *
+ * @returns `activeId`, the key of the item that the drag moves (or `null`).
+ * `dropContainerId`, the container that the drop goes to when it is not the
+ * container of the drag start (or `null`). `containerItemIds`, the item keys of each container for
+ * its `<SortableContext>`. `commits`, which is true while a move can commit.
+ * `dndContextProps`, which spreads onto `<DndContext>`.
+ *
+ * @internal
+ */
+export function useSortableContainers<T, C extends SortableContainer<T>>({
+	containers,
+	getKey,
+	onReorder,
+	disabled = false,
+	names,
+	collisionDetection = closestCorners,
+	onDragStart,
+	onDragEnd,
+}: SortableContainersOptions<T, C>) {
+	const interactive = !disabled && !!onReorder
+
+	const [activeId, setActiveId] = useState<string | null>(null)
+
+	// The container that holds the item at the drag start.
+	const [originContainerId, setOriginContainerId] = useState<string | null>(null)
+
+	// A container whose item ids do not change keeps its array. The array is the
+	// `items` of the container's `SortableContext`, so a new array renders each
+	// item of the container. A move then renders no item in a container that it
+	// does not touch.
+	const [containerItemIds, setContainerItemIds] = useState(() =>
+		reuseContainerIds({}, containers, getKey),
+	)
+
+	const [prevContainers, setPrevContainers] = useState(containers)
+
+	if (prevContainers !== containers) {
+		setPrevContainers(containers)
+
+		setContainerItemIds((prev) => reuseContainerIds(prev, containers, getKey))
+	}
+
+	// The index of the board, for `dragOver`, which fires per pointer move.
+	const board = useMemo(() => indexBoard(containers, getKey), [containers, getKey])
+
+	// The id of the container that holds an item, or that a drag target names.
+	const getTarget = (id: string) => containers[targetContainerIndex(board, id)]?.id
+
+	const getHolder = (itemId: string) => {
+		const place = board.places.get(itemId)
+
+		return place ? containers[place.containerIndex]?.id : undefined
+	}
+
+	// The live move on drag-over puts the item in the container that the drop
+	// goes to. That container shows the drop, unless the drag started in it.
+	const holderId = activeId === null ? null : (getHolder(activeId) ?? null)
+
+	const dropContainerId = holderId === originContainerId ? null : holderId
+
+	// The containers at the drag start. A cancel reports them again after a
+	// cross-container move. `null` when no move occurred.
+	const originContainers = useRef<C[] | null>(null)
+
+	const startContainers = useRef<C[]>(containers)
+
+	// The item picked up at the drag start, held so `onDragEnd` fires with it
+	// from both a drop and a cancel.
+	const draggedItem = useRef<T | null>(null)
+
+	// The last cross-container move, until the frame after its containers
+	// commit. `from` is the container that the item left. `containers` are the
+	// containers before the move. `null` when no move waits for that frame.
+	const freshMove = useRef<{ from: string; containers: C[] } | null>(null)
+
+	const settleFrame = useAnimationFrame()
+
+	const clearFreshMove = () => {
+		settleFrame.clear()
+
+		freshMove.current = null
+	}
+
+	// The board measures the moved containers when they commit. An over in the
+	// container that the item left is the pointer again from the next frame.
+	useEffect(() => {
+		const fresh = freshMove.current
+
+		if (fresh === null || fresh.containers === containers) return
+
+		settleFrame.set(() => {
+			freshMove.current = null
+		})
+	}, [containers, settleFrame])
+
+	const handleDragStart = useStableEvent((event: DragStartEvent) => {
+		const itemId = String(event.active.id)
+
+		clearFreshMove()
+
+		startContainers.current = containers
+
+		originContainers.current = null
+
+		setActiveId(itemId)
+
+		setOriginContainerId(getHolder(itemId) ?? null)
+
+		const place = board.places.get(itemId)
+
+		const item = place && containers[place.containerIndex]?.items[place.itemIndex]
+
+		draggedItem.current = item ?? null
+
+		if (item !== undefined) onDragStart?.(item)
+	})
+
+	const handleDragOver = useStableEvent((event: DragOverEvent) => {
+		const fresh = freshMove.current
+
+		const { active, over } = event
+
+		if (!onReorder || !over) return
+
+		const overId = String(over.id)
+
+		// The collision check can read the rects from before the last move. An
+		// over in the container that the item left then moves the item back.
+		if (fresh !== null && getTarget(overId) === fresh.from) return
+
+		const itemId = String(active.id)
+
+		const from = getHolder(itemId)
+
+		const move = dragOverMove(board, itemId, overId)
+
+		if (!move) return
+
+		onReorder(move.containers)
+
+		if (originContainers.current === null) originContainers.current = startContainers.current
+
+		if (from === undefined) return
+
+		settleFrame.clear()
+
+		freshMove.current = { from, containers }
+	})
+
+	// The drop and the cancel end the drag the same way. It gives the
+	// containers from the drag start, or `null` when no move occurred, and the
+	// item that the drag carried.
+	const endDrag = () => {
+		clearFreshMove()
+
+		setActiveId(null)
+
+		setOriginContainerId(null)
+
+		const origin = originContainers.current
+
+		const dragged = draggedItem.current
+
+		originContainers.current = null
+
+		draggedItem.current = null
+
+		return { origin, dragged }
+	}
+
+	const handleDragEnd = useStableEvent((event: DragEndEvent) => {
+		const { dragged } = endDrag()
+
+		const { active, over } = event
+
+		if (onReorder && over) {
+			// The item is in the container under the pointer by now: drag-over moved
+			// it there on a cross-container drag. The preview shows the item at the
+			// slot of the item under the pointer, so the drop commits that slot.
+			const move = dropMove(board, String(active.id), String(over.id))
+
+			if (move) onReorder(move.containers)
+		}
+
+		if (dragged !== null) onDragEnd?.(dragged)
+	})
+
+	const handleDragCancel = useStableEvent(() => {
+		const { origin, dragged } = endDrag()
+
+		if (origin) onReorder?.(origin)
+
+		if (dragged !== null) onDragEnd?.(dragged)
+	})
+
+	// Read at drag time, so the announcements keep one identity. dnd-kit reads
+	// each announcement before the board renders the move of that step.
+	const readContainers = useStableEvent(() => containers)
+
+	const readStartContainers = useStableEvent(() => startContainers.current)
+
+	const readKey = useStableEvent(getKey)
+
+	const itemName = useStableEvent((itemId: string) => names.item(itemId))
+
+	const containerName = useStableEvent((containerId: string) => names.container(containerId))
+
+	const intl = useIntl()
+
+	const announcements = useMemo(
+		() =>
+			boardAnnouncements(intl, readContainers, readStartContainers, readKey, {
+				item: itemName,
+				container: containerName,
+			}),
+		[intl, readContainers, readStartContainers, readKey, itemName, containerName],
+	)
+
+	// A move stops while the board is disabled or locked, such as a `Form` while
+	// a submit runs: the live moves of a pointer drag stop, and its drop is a
+	// cancel. A drag that started before stays wired to its end and its cancel,
+	// so it still ends, and the cancel reverts.
+	const { commits, contextProps } = useSortableContext({
+		keyboard: 'lift',
+		announcements,
+		dragging: activeId !== null,
+		interactive,
+	})
+
+	const dndContextProps = useMemo(
+		() => ({
+			...contextProps,
+			collisionDetection,
+			onDragStart: interactive ? handleDragStart : undefined,
+			onDragOver: commits ? handleDragOver : undefined,
+			onDragEnd: handleDragEnd,
+			onDragCancel: handleDragCancel,
+		}),
+		[
+			contextProps,
+			collisionDetection,
+			interactive,
+			commits,
+			handleDragStart,
+			handleDragOver,
+			handleDragEnd,
+			handleDragCancel,
+		],
+	)
+
+	return { activeId, dropContainerId, containerItemIds, commits, dndContextProps }
+}

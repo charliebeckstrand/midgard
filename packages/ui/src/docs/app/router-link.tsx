@@ -104,10 +104,14 @@ export function RouterLink({
 					event.preventDefault()
 
 					// A click on the link of the current page replaces the entry, so the
-					// back button does not stay on the same page.
+					// back button does not stay on the same page. The hash of the address
+					// counts only when the link has a hash. Thus a page link replaces the
+					// entry also while the address names an element of the page.
 					const { pathname, search, hash } = window.location
 
-					const current = href.startsWith('#') ? hash : pathname + search + hash
+					const addressHash = href.includes('#') ? hash : ''
+
+					const current = href.startsWith('#') ? hash : pathname + search + addressHash
 
 					// A page keeps `?debug` while the address holds it (`debug/debug.ts`).
 					navigate(keepDebug(href, search), {

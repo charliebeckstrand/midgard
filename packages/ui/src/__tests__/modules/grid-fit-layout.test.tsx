@@ -11,7 +11,7 @@ import { serverMarkup } from '../helpers/hydrate'
 
 /**
  * A grid whose widths the browser sizes keeps the automatic table layout, with no
- * width that the engine computed, on the server and in each render. The browser sizes
+ * width that the grid computed, on the server and in each render. The browser sizes
  * the columns of the first paint from their content, and hydration keeps that layout.
  * A server paint thus shows the final widths.
  *
@@ -37,7 +37,7 @@ describe('grid automatic layout', () => {
 
 		expect(table?.getAttribute('data-grid-fit-layout')).toBe('fill')
 
-		// No width of the engine: the browser sizes the table and each column.
+		// No width of the grid: the browser sizes the table and each column.
 		expect(table?.style.width).toBe('')
 
 		for (const col of doc.querySelectorAll<HTMLElement>('colgroup col')) {

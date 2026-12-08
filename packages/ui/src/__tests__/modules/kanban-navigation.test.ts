@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { indexBoard } from '../../modules/kanban/engine/kanban-board'
 import {
 	isNavigationKey,
 	liftedStep,
 	neighborCard,
 } from '../../modules/kanban/engine/kanban-navigation'
+import { indexBoard } from '../../primitives/sortable/sortable-board'
 
 type Card = { id: string }
 

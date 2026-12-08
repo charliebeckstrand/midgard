@@ -82,12 +82,16 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 	'modules/grid/grid-column-resize-handle.tsx': ['modules/grid/grid-column-resize-handle.tsx'],
 }
 
-/** A one-axis press whose element does not hold the page, with the reason. */
+/** A press whose element does not hold the page, with the reason. */
 const HOLD_EXEMPT: Record<string, string> = {
+	'components/signature-pad/use-signature-pad-drawing.ts':
+		'A signature is a stroke along both axes, and the canvas takes `touch-none`.',
 	'components/lightbox/use-lightbox-track.ts':
 		'The Lightbox is a modal overlay, and no page scrolls under it.',
 	'components/lightbox/use-lightbox-scrub.ts':
 		'The Lightbox is a modal overlay, and no page scrolls under it.',
+	'modules/map/map-zoom-overview.tsx':
+		'The inset aims the view along both axes, and takes `touch-none`.',
 }
 
 describe('touch-axis boundary', () => {

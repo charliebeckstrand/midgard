@@ -13,9 +13,8 @@ import { isContentSized, measureColumns } from './engine/grid-sizing/measure'
 import type { ColumnSizerEnv, ColumnSizingWrite, GridColumnSizer } from './engine/grid-sizing/sizer'
 import { createColumnSizer } from './engine/grid-sizing/sizer'
 import { sameNumberMap } from './engine/grid-table/equality'
-import type { EngineTable } from './engine/grid-table/features'
 import { appendsKeys } from './engine/grid-table/state'
-import type { GridColumn } from './types'
+import type { GridColumn, GridColumnSizingState } from './types'
 
 /** Options for {@link useGridColumnSizing}. @internal */
 type GridColumnSizingOptions<T> = {
@@ -26,8 +25,10 @@ type GridColumnSizingOptions<T> = {
 	 * `onValueChange`. A content-sized column still sizes to its content.
 	 */
 	controlled: boolean
-	/** The engine. The hook reads and writes it only from its callbacks and effects. */
-	table: EngineTable<T>
+	/** Writes the sizing state of the grid, clamped to the floors. */
+	writeSizing: (update: (prev: GridColumnSizingState) => GridColumnSizingState) => void
+	/** Whether a drag-resize is in flight now. */
+	hasDrag: () => boolean
 	/** Visible columns in render order. */
 	columns: GridColumn<T>[]
 	/** Grid wrapper whose width the columns fill (and which holds the rendered cells). */
@@ -37,8 +38,7 @@ type GridColumnSizingOptions<T> = {
 	 * already holds (see `hashKeys`). A page turn or filter that changes the
 	 * visible rows re-measures, since new content can be wider. A sort reorders
 	 * the same rows, so it keeps the fingerprint and re-measures nothing. This
-	 * hook therefore never forces the engine's Row-per-datum model just to
-	 * fingerprint a measurement.
+	 * hook therefore never walks the rows just to fingerprint a measurement.
 	 */
 	rowsSignature: string
 	/**
@@ -81,7 +81,7 @@ type GridColumnSizingOptions<T> = {
 	 */
 	initialSizing?: Record<string, number>
 	/**
-	 * The hook sets it true around its automatic `setColumnSizing` writes. The
+	 * The hook sets it true around its automatic writes of the sizing state. The
 	 * table hook can then tell a content fit from a user resize, and keep the fit
 	 * off the consumer's `columnSizing.onValueChange`. Owned by the caller.
 	 */
@@ -112,10 +112,10 @@ type GridColumnSizingResult = {
 	 */
 	syncWidths: () => void
 	/**
-	 * Ends a drag-resize, from the last drag state of the engine. A drag that moved
+	 * Ends a drag-resize, from the travel (px) of its last move. A drag that moved
 	 * takes control.
 	 */
-	endDrag: (drag: { deltaOffset: number | null }) => void
+	endDrag: (travel: number) => void
 	fitRenderedRows: () => void
 	/** Whether the sizer is in `manual` mode: a user width change holds the columns. */
 	manual: boolean
@@ -247,7 +247,8 @@ function flagged(ref: RefObject<boolean>, write: () => void): void {
 export function useGridColumnSizing<T>({
 	resizable,
 	controlled,
-	table,
+	writeSizing,
+	hasDrag,
 	columns,
 	containerRef,
 	rowsSignature,
@@ -348,7 +349,7 @@ export function useGridColumnSizing<T>({
 
 			setContentSizing((prev) => (sizingMoved(prev, content) ? { ...prev, ...content } : prev))
 
-			const apply = () => table.setColumnSizing((prev) => nextSizing(prev, owned))
+			const apply = () => writeSizing((prev) => nextSizing(prev, owned))
 
 			if (controlled && write.persist === 'none') return
 
@@ -362,7 +363,7 @@ export function useGridColumnSizing<T>({
 
 			if (write.persist === 'clear') clearPreference()
 		},
-		[table, columns, controlled, autoSizingRef, clearPreference, setContentSizing],
+		[writeSizing, columns, controlled, autoSizingRef, clearPreference, setContentSizing],
 	)
 
 	// Copies the widths of the automatic layout into the sizing state. The browser
@@ -416,7 +417,7 @@ export function useGridColumnSizing<T>({
 			if (!env) return
 
 			// A drag-resize owns the widths while it's in flight; don't fight it.
-			if (table.atoms.columnResizing.get().isResizingColumn) return
+			if (hasDrag()) return
 
 			if (auto) {
 				sizer.observe(env, replace)
@@ -434,7 +435,7 @@ export function useGridColumnSizing<T>({
 
 			commit(write)
 		},
-		[automatic, auto, readEnv, table, sizer, commit, publishFloors, copyLayout],
+		[automatic, auto, readEnv, hasDrag, sizer, commit, publishFloors, copyLayout],
 	)
 
 	// Runs one auto-size action. The actions run under a controlled binding too:
@@ -485,8 +486,8 @@ export function useGridColumnSizing<T>({
 	// ends the drag, so the commit that ends the drag also lays out the mode that
 	// follows it.
 	const endDrag = useCallback(
-		(drag: { deltaOffset: number | null }) => {
-			if (drag.deltaOffset) takeControl()
+		(travel: number) => {
+			if (travel) takeControl()
 		},
 		[takeControl],
 	)

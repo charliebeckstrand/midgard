@@ -1,25 +1,11 @@
 'use client'
 
-// The engine boundary. TanStack keeps one core table for the life of the grid,
-// and its rows, columns, and headers also keep their identity. Their reads are
-// live. The React Compiler caches a value on the identity of its inputs, so a
-// compiled read of one of these objects goes stale. This module is the only
-// grid module that reads the table during render, and it reads the table object
-// of the render. `useTable` gives a new table object when its options or its
-// state change, so a compiled read of that object stays current. It gives the
-// grid values and actions only. A value is immutable, and a new value comes with
-// each change. An action reads or writes the engine when it runs, and the render
-// code calls it only from an event or an effect.
+// The column and row views of the grid. The hook gives the grid values and
+// actions only. A value is immutable, and a new value comes with each change,
+// so a read of it stays current when the React Compiler caches it. An action
+// writes the state of the grid when it runs, and the render code calls it only
+// from an event or an effect.
 
-import type {
-	ColumnOrderState,
-	ColumnSizingState,
-	ColumnVisibilityState,
-	OnChangeFn,
-	PaginationState,
-	columnResizingState,
-} from '@tanstack/react-table'
-import { functionalUpdate, stateSlicesEqual, useTable } from '@tanstack/react-table'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
@@ -27,8 +13,11 @@ import { useControllable, useControllableBinding } from '../../hooks/use-control
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useLocale } from '../../providers/locale/context'
+import { sameFieldElements, sameFields } from '../../utilities/same-elements'
 import type { GridSortState } from './context'
 import { isDataColumn } from './engine/grid-column/data'
+import { columnLayout } from './engine/grid-column/layout'
+import { clampSizingToFloors, columnSize, columnWidths } from './engine/grid-column/width'
 import { compileColumnFilters } from './engine/grid-filter/filter'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import type { GridGroup, GridLeaf, GroupExpansion } from './engine/grid-group/tree'
@@ -38,45 +27,24 @@ import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import type { GridSettleStore } from './engine/grid-sizing/settle'
 import { createSettleStore } from './engine/grid-sizing/settle'
 import { hiddenSelectionCount, viewLeaves } from './engine/grid-table/client-view'
-import type {
-	EngineColumn,
-	EngineData,
-	EngineOptions,
-	EngineTable,
-	GridFeatures,
-} from './engine/grid-table/features'
-import { gridFeatures } from './engine/grid-table/features'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import {
 	buildColumnFilters,
 	columnFilterActions,
 	filterableIds,
 } from './engine/grid-table/filter-view'
-import {
-	buildState,
-	clampSizingToFloors,
-	resizeOptions,
-	toColumnDefs,
-	toGridColumns,
-} from './engine/grid-table/options'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import { buildPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { toColumnPinningState } from './engine/grid-table/pinning-view'
 import type { GridColumnResize, GridColumnResizeActions } from './engine/grid-table/resize-view'
-import {
-	buildColumnResize,
-	columnResizeActions,
-	columnWidths,
-	resizingColumn,
-} from './engine/grid-table/resize-view'
+import { buildColumnResize, nudgedWidth, startColumnDrag } from './engine/grid-table/resize-view'
 import {
 	DEFAULT_PAGINATION_STATE,
 	EMPTY_COLUMN_FILTERS,
 	EMPTY_COLUMN_ORDER,
 	EMPTY_SIZING,
 	EMPTY_VISIBILITY,
-	IDLE_SIZING_INFO,
 	hashKeys,
 	resolveClientView,
 	resolveTransformModes,
@@ -88,6 +56,7 @@ import type {
 	GridColumnSizing,
 	GridColumnSizingState,
 	GridPaginationOptions,
+	GridPaginationState,
 	GridSearch,
 } from './types'
 import { useGridClientView } from './use-grid-client-view'
@@ -99,32 +68,18 @@ import { useGroupTree } from './use-grid-group-tree'
 import { useGridPinningView } from './use-grid-pinning-view'
 import { useGridRowModel } from './use-grid-row-model'
 
-/** The rows of the engine: none, as it holds column state only. @internal */
-const NO_ENGINE_ROWS: never[] = []
-
-/**
- * The previous state when the next state is equal to it, else the next state.
- * An equal write therefore reports no change through `onValueChange`. The
- * compare is the one that TanStack Table applies to its own state writes.
- *
- * @internal
- */
-function keepSame<S>(prev: S | undefined, next: S): S | undefined {
-	return stateSlicesEqual(prev, next) ? prev : next
-}
-
 /** Parameters for {@link useGridTable}. @internal */
 type GridTableParams<T> = {
 	rows: readonly T[]
-	/** The full column set; the engine resolves which render (and in what order) from the order/visibility/pinning state below. */
+	/** The full column set; the column layout resolves which render (and in what order) from the order/visibility/pinning state below. */
 	columns: GridColumn<T>[]
 	getKey: (row: T, index: number) => string | number
 	/** Selected row keys. An export takes the selected rows when there are any (see `rowsForExport`). */
 	selection?: Set<string | number>
-	/** Display order of the column ids; feeds the engine's `columnOrder`. Columns absent from it append in definition order. */
+	/** Display order of the column ids; feeds the column layout. Columns absent from it append in definition order. */
 	columnOrder?: (string | number)[]
-	/** Hidden-column map (`{ id: false }`) feeding the engine's `columnVisibility`. */
-	columnVisibility?: ColumnVisibilityState
+	/** Hidden-column map (`{ id: false }`) feeding the column layout. */
+	columnVisibility?: Readonly<Record<string, boolean>>
 	sort?: GridSortState[]
 	sortManual?: boolean
 	/** The single column id the rows are grouped by, or `null`/absent for no grouping. */
@@ -168,9 +123,9 @@ type GridTableParams<T> = {
 /** Result of {@link useGridTable}: values and actions only. @internal */
 type GridTableResult<T> = {
 	/**
-	 * Columns to render in resolved display order: the engine's visible leaf
-	 * columns (order + visibility + pinning applied), mapped back to their source
-	 * {@link GridColumn}. The header, body `<colgroup>`, and menus all read this.
+	 * Columns to render in resolved display order: the visible columns of the
+	 * column layout (order + visibility + pinning applied). The header, body
+	 * `<colgroup>`, and menus all read this.
 	 */
 	visibleColumns: GridColumn<T>[]
 	/** Rows to render: the leaves of the groups, else the client view, else the supplied `rows`. */
@@ -253,78 +208,27 @@ type GridTableResult<T> = {
 }
 
 /**
- * The engine's drag state, held by the grid and updated at once.
+ * The column that a drag resizes, held by the grid. A write applies at once to
+ * the live state, so a press in the same frame as the start of a drag sees it
+ * and starts no second drag. The render reads the state of the last commit.
  *
- * @remarks
- * Each drag move writes the drag state through an updater, and the end of the
- * drag reads the last state (`onEnd`) in the event that ends it. React can
- * defer an updater of the engine's own state to the next render. The end then
- * reads the state of an earlier move, or of no move. Held here, each drag
- * update applies at once, before the next update or the end reads it. The
- * React Compiler changes which renders React defers.
- *
- * @param onEnd - Called with the last drag state when a drag ends, in the
- * event that ends it.
- * @returns The drag state and the handler that the engine writes it through.
+ * @returns The column, or `null` with no drag, its writer, and a reader of the live state.
  * @internal
  */
-function useEagerSizingInfo(
-	onEnd: (last: columnResizingState) => void,
-): [columnResizingState, OnChangeFn<columnResizingState>] {
-	const [drag, setDrag] = useState(IDLE_SIZING_INFO)
+function useColumnDrag(): [string | null, (column: string | null) => void, () => boolean] {
+	const [resizing, setResizing] = useState<string | null>(null)
 
-	const dragRef = useRef(drag)
+	const resizingRef = useRef(resizing)
 
-	const onChange = useCallback<OnChangeFn<columnResizingState>>(
-		(updater) => {
-			const prev = dragRef.current
+	const write = useCallback((column: string | null) => {
+		resizingRef.current = column
 
-			const next = functionalUpdate(updater, prev)
+		setResizing(column)
+	}, [])
 
-			dragRef.current = next
+	const hasDrag = useCallback(() => resizingRef.current !== null, [])
 
-			setDrag(next)
-
-			if (prev.isResizingColumn && !next.isResizingColumn) onEnd(prev)
-		},
-		[onEnd],
-	)
-
-	return [drag, onChange]
-}
-
-/**
- * The visible columns and their widths. The engine resolves the visible leaf
- * columns from the order, visibility, and pinning state, frozen left, then
- * center, then frozen right. It memoizes each section on that state, so each
- * array keeps its identity until the state changes. The widths come from the
- * sizing state that the grid owns (see {@link columnWidths}).
- *
- * @internal
- */
-function useColumnLayout<T>(
-	table: EngineTable<T>,
-	resizable: boolean,
-	sizingState: ColumnSizingState,
-) {
-	// The engine reads no sizing state for a grid that does not resize.
-	const sizing = resizable ? sizingState : EMPTY_SIZING
-
-	const left = table.getStartVisibleLeafColumns()
-
-	const center = table.getCenterVisibleLeafColumns()
-
-	const right = table.getEndVisibleLeafColumns()
-
-	const leaves = useMemo(() => [...left, ...center, ...right], [left, center, right])
-
-	// Mapped back to their source `GridColumn`. The header, the body `<colgroup>`,
-	// and the menus all read this.
-	const visibleColumns = useMemo(() => toGridColumns(leaves), [leaves])
-
-	const widths = useMemo(() => columnWidths(leaves, sizing), [leaves, sizing])
-
-	return { left, right, leaves, visibleColumns, widths }
+	return [resizing, write, hasDrag]
 }
 
 /**
@@ -335,8 +239,6 @@ function useColumnLayout<T>(
  */
 function useResizeView<T>(args: {
 	resizable: boolean
-	table: EngineTable<T>
-	leaves: readonly EngineColumn<T>[]
 	visibleColumns: GridColumn<T>[]
 	widths: ReadonlyMap<string, number>
 	/** The published floors, for the bounds. */
@@ -344,6 +246,12 @@ function useResizeView<T>(args: {
 	/** The live floors, for a nudge. */
 	columnFloors: ReadonlyMap<string, number>
 	resizing: string | null
+	/** Writes the column that a drag resizes (see `useColumnDrag`). */
+	setResizing: (column: string | null) => void
+	/** Whether a drag is in flight now. */
+	hasDrag: () => boolean
+	/** Writes the sizing state, clamped to the floors. */
+	writeSizing: (update: (prev: GridColumnSizingState) => GridColumnSizingState) => void
 	/** The mode of the automatic layout while the grid renders it (see `useGridColumnSizing`). */
 	fit: GridFitMode | null
 	/** The least widths of the automatic layout (see `useGridColumnSizing`). */
@@ -351,13 +259,16 @@ function useResizeView<T>(args: {
 	/** Whether the sizer is in `manual` mode (see `useGridColumnSizing`). */
 	manual: boolean
 	/** The widths of a controlled binding, or `undefined`. */
-	bound: ColumnSizingState | undefined
+	bound: GridColumnSizingState | undefined
 	sizer: Pick<GridColumnResizeActions, 'autoSizeColumn' | 'autoSizeAll' | 'resetWidths'> & {
 		takeControl: () => void
 		syncWidths: () => void
+		endDrag: (travel: number) => void
 	}
 }): { resize: GridColumnResize | null; settle: GridSettleStore } {
-	const { resizable, table, leaves, visibleColumns, widths, floors, columnFloors, resizing } = args
+	const { resizable, visibleColumns, widths, floors, columnFloors, resizing } = args
+
+	const { setResizing, hasDrag, writeSizing } = args
 
 	const { fit, least } = args
 
@@ -367,37 +278,93 @@ function useResizeView<T>(args: {
 
 	const { autoSizeColumn, autoSizeAll, resetWidths, takeControl, syncWidths } = args.sizer
 
-	const actions = useMemo<GridColumnResizeActions>(() => {
-		const engine = columnResizeActions(table, columnFloors)
+	// The end of a drag reads the columns of the commit that it ends in, not the
+	// columns at the press: the columns can change while the drag runs.
+	const endDrag = useStableEvent(args.sizer.endDrag)
 
-		return {
-			// A drag starts from the widths on the screen, so the engine reads them first.
+	// Starts a drag from the widths of the newest commit. A stable event reads the
+	// props of that commit, so it reads the widths that `syncWidths` copies.
+	const startDrag = useStableEvent((id: string, at: number, rtl: boolean) => {
+		// One drag at a time. While a pen or a mouse drags, the press of a palm is
+		// also a primary press. It starts no drag and does not take the drag that runs.
+		if (hasDrag()) return null
+
+		const col = visibleColumns.find((visible) => String(visible.id) === id)
+
+		const start = widths.get(id)
+
+		// Only data columns resize.
+		if (!col || !isDataColumn(col) || start === undefined) return null
+
+		return startColumnDrag({
+			column: id,
+			start,
+			at,
+			sign: rtl ? -1 : 1,
+			setResizing,
+			setWidth: (width) => writeSizing((prev) => ({ ...prev, [id]: width })),
+			onEnd: endDrag,
+		})
+	})
+
+	// The size of a visible column, for a nudge.
+	const visibleColumnSize = useStableEvent((id: string) => {
+		const col = visibleColumns.find((visible) => String(visible.id) === id)
+
+		return col && columnSize(col)
+	})
+
+	const actions = useMemo<GridColumnResizeActions>(
+		() => ({
+			// A drag starts from the widths on the screen, so the grid copies them first.
 			startResize: (id, at, rtl) => {
 				syncWidths()
 
-				return engine.startResize(id, at, rtl)
+				return startDrag(String(id), at, rtl)
 			},
 			// A keyboard nudge takes manual control just like a drag: hold every column
 			// so the nudge stays confined to its own column and survives the autosizer's
 			// later triggers (a page turn, a container resize) instead of being lost.
+			// The width steps from the sizing state when the write applies, so two
+			// presses in one frame see each other's width.
 			nudge: (id, delta) => {
 				syncWidths()
 
-				engine.nudge(id, delta)
+				const key = String(id)
+
+				const size = visibleColumnSize(key)
+
+				if (!size) return
+
+				writeSizing((prev) => ({
+					...prev,
+					[key]: nudgedWidth(size, prev[key], delta, columnFloors.get(key)),
+				}))
 
 				takeControl()
 			},
 			autoSizeColumn,
 			autoSizeAll,
 			resetWidths,
-		}
-	}, [table, columnFloors, takeControl, syncWidths, autoSizeColumn, autoSizeAll, resetWidths])
+		}),
+		[
+			startDrag,
+			visibleColumnSize,
+			writeSizing,
+			columnFloors,
+			takeControl,
+			syncWidths,
+			autoSizeColumn,
+			autoSizeAll,
+			resetWidths,
+		],
+	)
 
 	const resize = useMemo(
 		() =>
 			resizable
 				? buildColumnResize({
-						columns: leaves,
+						columns: visibleColumns,
 						widths,
 						floors,
 						resizing,
@@ -407,7 +374,7 @@ function useResizeView<T>(args: {
 						actions,
 					})
 				: null,
-		[resizable, leaves, widths, floors, resizing, fit, least, customized, actions],
+		[resizable, visibleColumns, widths, floors, resizing, fit, least, customized, actions],
 	)
 
 	// The settle width of each column. The store calls the listeners of a column
@@ -512,25 +479,22 @@ function useSizingPreference(config: GridColumnSizing | undefined) {
 }
 
 /**
- * Builds the {@link https://tanstack.com/table | TanStack Table} instance that
- * holds the column state of a {@link Grid}, and the row views of the grid. It
- * adapts the grid's `GridColumn[]` to TanStack `ColumnDef[]`.
+ * Builds the column layout, the column sizing, and the row views of a
+ * {@link Grid}.
  *
- * @remarks The engine holds the column state (order, visibility, pinning,
- * sizing, and the drag of a resize). It resolves the visible columns, and it
- * runs the pointer gesture of a resize. It takes no rows. The grid holds the
- * state of the row transforms (the search, the column filters, and the page),
- * and it filters, sorts, groups, and pages its rows itself (see
+ * @remarks The column layout resolves the visible columns from the order,
+ * visibility, and pinning state (see `columnLayout`). The grid holds the sizing
+ * and the drag of a resize, and it runs the pointer gesture of a resize (see
+ * `startColumnDrag`). The grid holds the state of the row transforms (the
+ * search, the column filters, and the page), and it filters, sorts, groups, and
+ * pages its rows itself (see
  * {@link useGridClientView} and `orderGroups`). Each transform is opt-in, and
  * pagination and filtering each run server-side (`manual`, the consumer
  * transforms `rows`) or client-side. A plain grid renders straight from `rows`.
  *
- * This hook is the engine boundary (see the note at the top of this module).
- * The grid owns every piece of table state, and the engine calculates from it.
- * The result carries no engine object: each field is a value or an action. Each
- * value is a `useMemo` over state the grid owns, or over a result that the
- * engine memoizes on that state. A dependency list therefore names what the
- * value reads.
+ * The grid owns every piece of table state. The result is values and actions
+ * only (see the note at the top of this module). Each value is a `useMemo` over
+ * state the grid owns. A dependency list therefore names what the value reads.
  *
  * @typeParam T - Shape of a single row.
  * @internal
@@ -562,10 +526,6 @@ export function useGridTable<T>({
 	density,
 	grandTotal = false,
 }: GridTableParams<T>): GridTableResult<T> {
-	// The smart comparator reads the sort direction from the engine when it runs,
-	// so a direction flip does not rebuild the column definitions.
-	const columnDefs = useMemo(() => toColumnDefs(columns), [columns])
-
 	const paginated = paginationConfig != null
 
 	// Server mode is implied once a total is supplied; otherwise the grid slices.
@@ -579,8 +539,12 @@ export function useGridTable<T>({
 	// The footer writes the page through an updater over the resolved page. A
 	// write that gives an equal page keeps the page, so it reports no change.
 	const writePagination = useCallback(
-		(update: (prev: PaginationState) => PaginationState) =>
-			setPaginationState((prev) => keepSame(prev, update(prev))),
+		(update: (prev: GridPaginationState) => GridPaginationState) =>
+			setPaginationState((prev) => {
+				const next = update(prev)
+
+				return sameFields(next, prev) ? prev : next
+			}),
 		[setPaginationState],
 	)
 
@@ -597,7 +561,7 @@ export function useGridTable<T>({
 	}, [paginated, pageControlled, setPaginationState])
 
 	// Held true by the autosizer around its own writes (see `useGridColumnSizing`),
-	// so the content fit updates the engine's sizing state without surfacing through
+	// so the content fit updates the sizing state without surfacing through
 	// the consumer's `onValueChange`: that binding reflects user/consumer intent
 	// (a drag, a keyboard nudge, a controlled write), not the internal auto-fit.
 	const autoSizingRef = useRef(false)
@@ -618,7 +582,7 @@ export function useGridTable<T>({
 
 	// The widths of the content-sized columns, which the autosizer writes here and not
 	// to `columnSizing`: they are no preference. Laid over the sizing state, so the
-	// engine reads them under a controlled binding too.
+	// widths read them under a controlled binding too.
 	const [contentSizing, setContentSizing] = useState<GridColumnSizingState>(EMPTY_SIZING)
 
 	const ownSizing = columnSizingState ?? EMPTY_SIZING
@@ -642,25 +606,17 @@ export function useGridTable<T>({
 	// Per-column hard floors the autosizer measures (a single-word header's full
 	// width, a multi-word one's icons). The autosizer writes each measurement into
 	// this one map, and the sizing clamp and a keyboard nudge read it when they
-	// run. Holding it here, above the engine, lets `onColumnSizingChange` catch a
-	// drag below the floor before it lands. The resize bounds read the copy that
-	// the autosizer publishes.
+	// run. Holding it here lets `writeSizing` catch a drag below the floor before
+	// it lands. The resize bounds read the copy that the autosizer publishes.
 	const [columnFloors] = useState(() => new Map<string, number>())
 
-	// The end of a drag reaches the autosizer in the event that ends it (see
-	// `useGridColumnSizing`). The autosizer takes the engine, and the engine takes this
-	// handler, so a ref gives the handler the `endDrag` of the autosizer. A drag ends in
-	// an event, after the commit that writes the ref.
-	const endDragRef = useRef<(last: columnResizingState) => void>(() => {})
+	const [resizing, setResizing, hasDrag] = useColumnDrag()
 
-	const onDragEnd = useCallback((last: columnResizingState) => endDragRef.current(last), [])
-
-	const [columnSizingInfo, onColumnSizingInfoChange] = useEagerSizingInfo(onDragEnd)
-
-	const onColumnSizingChange = useCallback<OnChangeFn<ColumnSizingState>>(
-		(updater) =>
+	// Each write of the sizing state: a drag, a nudge, and the autosizer.
+	const writeSizing = useCallback(
+		(update: (prev: GridColumnSizingState) => GridColumnSizingState) =>
 			setColumnSizingState((prev) =>
-				clampSizingToFloors(functionalUpdate(updater, prev ?? EMPTY_SIZING), columnFloors, prev),
+				clampSizingToFloors(update(prev ?? EMPTY_SIZING), columnFloors, prev),
 			),
 		[setColumnSizingState, columnFloors],
 	)
@@ -691,7 +647,11 @@ export function useGridTable<T>({
 
 	const writeColumnFilters = useCallback(
 		(update: (prev: GridColumnFilterState[]) => GridColumnFilterState[]) => {
-			setColumnFiltersState((prev) => keepSame(prev, update(prev)))
+			setColumnFiltersState((prev) => {
+				const next = update(prev)
+
+				return sameFieldElements(next, prev) ? prev : next
+			})
 
 			resetPage()
 		},
@@ -720,20 +680,16 @@ export function useGridTable<T>({
 		columnManual: columnFiltersConfig?.manual,
 	})
 
-	// Frozen columns, keyed off each column's `locked` or `pinned` flag. The engine pulls them
-	// to their edge via `columnPinning`, so these id lists drive the sticky order.
+	// Frozen columns, keyed off each column's `locked` or `pinned` flag. The column layout
+	// pulls them to their edge, so these id lists drive the sticky order.
 	const { state: columnPinning, hasPinned } = useMemo(
 		() => toColumnPinningState(columns),
 		[columns],
 	)
 
-	// Engine column-order state: the display order as string ids (columns absent
-	// from it append in definition order). Visibility defaults to all-visible.
-	const engineColumnOrder = useMemo<ColumnOrderState>(() => columnOrder.map(String), [columnOrder])
-
 	// The column filters that the client view applies. A grid with no filterable
 	// column applies none, so its filter state hides no row. This block comes
-	// before the engine options. The React Compiler reads a plain call after
+	// before the column layout. The React Compiler reads a plain call after
 	// a memo as a possible change to the inputs of the memo, so it would skip this
 	// hook if the block came later (see `react-compiler-skips.test.ts`).
 	const appliedColumnFilters = hasColumnFilters ? resolvedColumnFilters : EMPTY_COLUMN_FILTERS
@@ -754,63 +710,35 @@ export function useGridTable<T>({
 		columnFilters: appliedColumnFilters,
 	})
 
-	// The engine options, as one value. The engine copies the table into a new
-	// table object each time the options change, so a render that changes no
-	// input keeps the options and skips that copy.
-	const options = useMemo<EngineOptions<T>>(
-		() => ({
-			features: gridFeatures,
-			// The engine holds column state only, so it takes no rows.
-			data: NO_ENGINE_ROWS as EngineData<T>[],
-			columns: columnDefs,
-			state: buildState({
-				resizable,
-				sizing: resolvedSizing,
-				sizingInfo: columnSizingInfo,
-				columnPinning,
-				columnOrder: engineColumnOrder,
-				columnVisibility,
+	// The visible columns in display order: frozen start, then the columns that
+	// scroll, then frozen end. The header, the body `<colgroup>`, and the menus
+	// all read them.
+	const layout = useMemo(
+		() =>
+			columnLayout({
+				columns,
+				order: columnOrder.map(String),
+				visibility: columnVisibility,
+				pinning: columnPinning,
 			}),
-			...resizeOptions<T>({ resizable, onColumnSizingChange, onColumnSizingInfoChange }),
-		}),
-		[
-			columnDefs,
-			resizable,
-			resolvedSizing,
-			columnSizingInfo,
-			columnPinning,
-			engineColumnOrder,
-			columnVisibility,
-			onColumnSizingChange,
-			onColumnSizingInfoChange,
-		],
+		[columns, columnOrder, columnVisibility, columnPinning],
 	)
 
-	// The table of this render. Its identity changes with its options and its
-	// state, so the render reads below read it.
-	const table = useTable<GridFeatures, EngineData<T>>(options)
+	const visibleColumns = layout.columns
 
-	// The engine: a table object that keeps one identity. Its methods act on the
-	// one core table, so an action or an effect reads it when it runs. Its
-	// `options` and `state` fields are those of the first render, so no code
-	// reads them. `engine-handle-boundary.test.ts` holds that only an action or
-	// an effect reads it.
-	const [engine] = useState(() => table)
-
-	const { left, right, leaves, visibleColumns, widths } = useColumnLayout(
-		table,
-		resizable,
-		resolvedSizing,
+	// The widths come from the sizing state that the grid owns. A grid that does
+	// not resize reads no sizing state.
+	const widths = useMemo(
+		() => columnWidths(visibleColumns, resizable ? resolvedSizing : EMPTY_SIZING),
+		[visibleColumns, resizable, resolvedSizing],
 	)
-
-	const resizing = resizingColumn(resizable, columnSizingInfo)
 
 	// A search that only marks its matches prunes no row.
 	const searchQuery = globalConfigured && !globalHighlights ? resolvedGlobalFilter : ''
 
-	// The grid filters, sorts, and pages its rows itself, and the engine builds
-	// no row model. The row views that the body reads (the groups, the manual
-	// display list, and `renderRows`/`rowKeys`) derive from this view.
+	// The grid filters, sorts, and pages its rows itself. The row views that the
+	// body reads (the groups, the manual display list, and `renderRows`/`rowKeys`)
+	// derive from this view.
 	const clientView = useGridClientView({
 		rows,
 		sort,
@@ -883,7 +811,8 @@ export function useGridTable<T>({
 	} = useGridColumnSizing<T>({
 		resizable,
 		controlled: sizingControlled,
-		table: engine,
+		writeSizing,
+		hasDrag,
 		// Fit distributes width across the *visible* data columns, not the hidden ones.
 		columns: visibleColumns,
 		containerRef,
@@ -906,19 +835,16 @@ export function useGridTable<T>({
 		setContentSizing,
 	})
 
-	useLayoutEffect(() => {
-		endDragRef.current = endDrag
-	}, [endDrag])
-
 	const { resize, settle } = useResizeView({
 		resizable,
-		table: engine,
-		leaves,
 		visibleColumns,
 		widths,
 		floors,
 		columnFloors,
 		resizing,
+		setResizing,
+		hasDrag,
+		writeSizing,
 		fit,
 		least,
 		manual: manualWidths,
@@ -929,12 +855,12 @@ export function useGridTable<T>({
 			resetWidths,
 			takeControl,
 			syncWidths,
+			endDrag,
 		},
 	})
 
 	useColumnResizeLifecycle(
-		resizable,
-		columnSizingInfo.isResizingColumn,
+		resizing,
 		columnSizingConfig?.onResizeStart,
 		columnSizingConfig?.onResizeEnd,
 	)
@@ -970,8 +896,8 @@ export function useGridTable<T>({
 		columnPinning,
 		visibleColumns,
 		containerRef,
-		left,
-		right,
+		left: layout.start,
+		right: layout.end,
 		widths,
 	})
 

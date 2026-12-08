@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../../core/cn'
 import { usePrefersReducedMotion } from '../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../primitives/motion/motion-elements'
@@ -15,6 +16,7 @@ import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
 import { useChartTier } from './context'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 
 /**
  * Selective value labels for a line-bearing chart: direct labels at the points
@@ -153,6 +155,7 @@ type ChartLabelTextProps = Pick<
 	ComponentProps<'text'>,
 	'x' | 'y' | 'textAnchor' | 'dominantBaseline' | 'fill' | 'className' | 'children'
 > & {
+	'data-slot': string
 	/** Whether the label fades in and out with {@link LABEL_FADE}. */
 	animate: boolean
 	/** Whether a reduced-motion preference draws the label at rest. */
@@ -161,14 +164,42 @@ type ChartLabelTextProps = Pick<
 
 /**
  * The text of a value label: an `m.text` that fades under `animate`, else a
- * plain `text`. The point labels and the bar labels draw with it.
+ * plain `text`. The point labels and the bar labels draw with it. A first
+ * label mounts at rest, and the CSS of its entry window fades it in.
  *
  * @internal
  */
-export function ChartLabelText({ animate, still, ...props }: ChartLabelTextProps) {
-	if (!animate) return <text {...props} />
+export function ChartLabelText({
+	'data-slot': slot,
+	animate,
+	still,
+	className,
+	x,
+	y,
+	textAnchor,
+	dominantBaseline,
+	fill,
+	children,
+}: ChartLabelTextProps) {
+	// Named, not spread, so the label carries no consumer ref past the exit ref.
+	const text = { 'data-slot': slot, x, y, textAnchor, dominantBaseline, fill, children }
 
-	return <m.text {...props} {...(still ? LABEL_FADE_STILL : LABEL_FADE)} />
+	const entry = useChartMarkEntry()
+
+	const label = useRef<SVGTextElement>(null)
+
+	if (!animate) return <text className={className} {...text} />
+
+	return (
+		<m.text
+			ref={label}
+			className={cn(className, entry === 'css' && k.entry.labelFade)}
+			{...text}
+			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
+			variants={{ exit: () => handOffExit(label.current, LABEL_FADE.exit) }}
+			exit="exit"
+		/>
+	)
 }
 
 /**

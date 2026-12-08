@@ -41,7 +41,7 @@ describe('grid resize handle: right-click (real browser)', () => {
 		return { container, separator, nameHeader }
 	}
 
-	// Auto-fit sizes the columns on mount; wait for the engine width so the drag
+	// Auto-fit sizes the columns on mount; wait for the sized width so the drag
 	// starts on a settled target.
 	async function settled() {
 		await frames()

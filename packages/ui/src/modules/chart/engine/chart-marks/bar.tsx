@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { memo, useId, useMemo } from 'react'
+import { memo, useId, useMemo, useRef } from 'react'
 import { cn } from '../../../../core/cn'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import * as m from '../../../../primitives/motion/motion-elements'
@@ -16,6 +16,8 @@ import { TrackTile, textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
+import type { ChartMarkEntry } from '../use-chart-entry'
+import { handOffExit, mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
@@ -228,6 +230,39 @@ type AnimatedBarProps = {
 }
 
 /**
+ * The CSS entry of a first bar ({@link ChartMarkEntry}): the grow of a plain bar,
+ * or the clip of a cell bar, from its baseline end, with the stagger of its
+ * series. A cell bar opens in whole cells.
+ *
+ * @internal
+ */
+function barEntry(
+	orientation: ChartOrientation,
+	positive: boolean,
+	cells: number | undefined,
+	delay: number,
+) {
+	const style = { transitionDelay: `${delay}s` }
+
+	if (cells !== undefined) {
+		const { transition, from } = k.entry.cellReveal
+
+		const vertical = positive ? from.up : from.down
+
+		const horizontal = positive ? from.right : from.left
+
+		return {
+			className: cn(transition, orientation === 'vertical' ? vertical : horizontal),
+			style: { ...style, transitionTimingFunction: `steps(${Math.max(1, cells)}, jump-start)` },
+		}
+	}
+
+	const { transition, from } = k.entry.barGrow
+
+	return { className: cn(transition, from[orientation]), style }
+}
+
+/**
  * One grown bar. It reads its own lit state ({@link useChartMarkLit}), so the
  * layer above it reads no emphasis, and an emphasis change renders only the
  * bars that dim or light up. The path element is a memo on the dim class and
@@ -250,6 +285,10 @@ const AnimatedBar = memo(function AnimatedBar({
 }: AnimatedBarProps) {
 	const dim = !useChartMarkLit(series, datum)
 
+	const entry = useChartMarkEntry()
+
+	const bar = useRef<SVGPathElement>(null)
+
 	return useMemo(() => {
 		// A scale would squash each cell, so a cell bar opens a clip in whole cells.
 		const grow =
@@ -259,25 +298,36 @@ const AnimatedBar = memo(function AnimatedBar({
 
 		const steps = cells === undefined ? undefined : { ease: cellSteps(cells) }
 
+		const cssEntry = entry === 'css' ? barEntry(orientation, positive, cells, delay) : null
+
 		return (
 			<m.path
+				ref={bar}
 				data-slot="chart-bar"
 				d={d}
 				fill={paint && rawColor(paint)}
-				className={barClass(paint, dim, textureActive, tile)}
-				// The server cannot read the preference, so it renders the bar at rest.
-				// A bar at its zero scale is invisible until the motion features load.
-				initial={still ? false : grow.initial}
+				className={cn(barClass(paint, dim, textureActive, tile), cssEntry?.className)}
+				// A first bar mounts at rest: the server cannot read the preference, and
+				// a bar at its zero scale is invisible until the motion features load.
+				// The CSS of its entry window grows it.
+				initial={mountsAtRest(entry, still) ? false : grow.initial}
 				animate={grow.animate}
 				// The bar shrinks back to the same baseline end it grew from (the
 				// reveal in reverse) when a data change swaps the marks generation, or a
 				// toggle hides its series.
-				exit={still ? undefined : { ...grow.initial, transition: { ...BAR_SHRINK, ...steps } }}
-				style={{ ...grow.style, ...textureStyle(tile) }}
+				variants={{
+					exit: () =>
+						handOffExit(bar.current, {
+							...grow.initial,
+							transition: { ...BAR_SHRINK, ...steps },
+						}),
+				}}
+				exit={still ? undefined : 'exit'}
+				style={{ ...grow.style, ...textureStyle(tile), ...cssEntry?.style }}
 				transition={{ ...BAR_GROW, ...steps, delay }}
 			/>
 		)
-	}, [d, paint, dim, textureActive, tile, still, orientation, positive, cells, delay])
+	}, [d, paint, dim, textureActive, tile, still, entry, orientation, positive, cells, delay])
 })
 
 /**

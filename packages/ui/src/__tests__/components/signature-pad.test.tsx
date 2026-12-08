@@ -1,4 +1,3 @@
-import type { PointerEvent as ReactPointerEvent } from 'react'
 import { act, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
@@ -121,6 +120,83 @@ describe('SignaturePad', () => {
 		expect(onChange).toHaveBeenCalledWith(null)
 	})
 
+	// The ink of a stroke that Escape cancels is already on the canvas, so the
+	// value takes it, and the pointer draws no more.
+	it('commits a stroke that Escape cancels, and draws no more after it', () => {
+		const onValueChange = vi.fn()
+
+		const context = makeCanvasContext()
+
+		const { container } = renderUI(<SignaturePad onValueChange={onValueChange} />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		fireEvent.keyDown(canvas, { key: 'Escape' })
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('data:,stroke')
+
+		fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 20, clientY: 20 })
+
+		expect(context.lineTo).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['the context menu of a mouse', () => fireEvent.contextMenu(window)],
+		[
+			'the loss of the capture',
+			(canvas: HTMLElement) => fireEvent.lostPointerCapture(canvas, { pointerId: 1 }),
+		],
+	])('commits a stroke that %s cancels', (_name, cancel) => {
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(<SignaturePad onValueChange={onValueChange} />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(
+			makeCanvasContext() as unknown as CanvasRenderingContext2D,
+		)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, {
+			pointerId: 1,
+			button: 0,
+			isPrimary: true,
+			pointerType: 'mouse',
+		})
+
+		cancel(canvas)
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('data:,stroke')
+	})
+
+	it('commits a stroke that runs when the pad unmounts', () => {
+		const onValueChange = vi.fn()
+
+		const { container, unmount } = renderUI(<SignaturePad onValueChange={onValueChange} />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(
+			makeCanvasContext() as unknown as CanvasRenderingContext2D,
+		)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		unmount()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith('data:,stroke')
+	})
+
 	it('names the clear action with the label option', () => {
 		const { container } = renderUI(
 			<SignaturePad value="data:image/png;base64,AAAA" clearable={{ label: 'Clear name' }} />,
@@ -230,9 +306,7 @@ describe('SignaturePad', () => {
 
 describe('getCanvasPoint', () => {
 	it('returns null when the canvas is missing', () => {
-		const event = { clientX: 10, clientY: 20 } as ReactPointerEvent
-
-		expect(getCanvasPoint(null, event)).toBeNull()
+		expect(getCanvasPoint(null, { x: 10, y: 20 })).toBeNull()
 	})
 
 	it('returns a canvas-relative point when the canvas is provided', () => {
@@ -240,9 +314,7 @@ describe('getCanvasPoint', () => {
 
 		canvas.getBoundingClientRect = () => DOMRect.fromRect({ x: 5, y: 10, width: 100, height: 100 })
 
-		const event = { clientX: 25, clientY: 30 } as ReactPointerEvent
-
-		expect(getCanvasPoint(canvas, event)).toEqual({ x: 20, y: 20 })
+		expect(getCanvasPoint(canvas, { x: 25, y: 30 })).toEqual({ x: 20, y: 20 })
 	})
 })
 

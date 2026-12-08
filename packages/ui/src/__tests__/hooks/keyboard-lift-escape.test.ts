@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useListKeyboard } from '../../components/list/use-list-keyboard'
 import * as announcer from '../../core/announcer'
-import type { KanbanColumnBase } from '../../modules/kanban/engine/kanban-board'
+import type { KanbanColumnBase } from '../../modules/kanban/types'
 import { useKanbanKeyboard } from '../../modules/kanban/use-kanban-keyboard'
 import { makeKeyEvent } from '../helpers'
 

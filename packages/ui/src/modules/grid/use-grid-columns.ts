@@ -24,7 +24,7 @@ type GridColumnsOptions<T> = {
 	groups?: GridColumnGroup[]
 	/** Commits the groups that a header drag writes (see {@link settleGroupedReorder}). */
 	setGroups?: (next: GridColumnGroup[]) => void
-	/** The ids of the collapsed groups, whose members beyond the anchor hide from the engine. */
+	/** The ids of the collapsed groups, whose members beyond the anchor hide from the column layout. */
 	collapsed?: ReadonlySet<string | number>
 }
 
@@ -37,7 +37,7 @@ type GridColumnsResult = {
 	/** The ids that collapsed groups hide, kept apart from the user-hidden set. */
 	collapsedHidden: ReadonlySet<string | number>
 	/**
-	 * Hidden-column map for the engine's `columnVisibility` state (`{ id: false }`);
+	 * Hidden-column map for the column layout (`{ id: false }`);
 	 * pinned, non-data, and `hideable: false` columns are never marked hidden, so
 	 * they always show.
 	 */
@@ -54,10 +54,10 @@ type GridColumnsResult = {
 /**
  * Owns the data table's column slice: the controllable `columnOrder` (bound to
  * the top-level `columnOrder` prop) and `hiddenColumns`. The slice also holds
- * the `columnVisibility` map that feeds the engine, the `reorderColumns`
+ * the `columnVisibility` map that feeds the column layout, the `reorderColumns`
  * header-drag committer, and the `managerItems` shape consumed by the
- * column-manager dialog. The engine owns
- * the actual resolution (order + visibility + pinning) and produces the rendered
+ * column-manager dialog. The column layout (see `columnLayout`) owns the
+ * actual resolution (order + visibility + pinning) and produces the rendered
  * visible-column list; this hook only supplies its state. The column-manager's
  * enablement and toolbar-button gates live with the menu actions, not here.
  *
@@ -136,7 +136,7 @@ export function useGridColumns<T>({
 		[setColumnOrder, columnOrder, groups, setGroups, isOrderable],
 	)
 
-	// The engine's `columnVisibility` state: only orderable ids are marked hidden,
+	// The visibility map of the column layout: only orderable ids are marked hidden,
 	// so non-data and frozen columns always show, and an id absent from the map
 	// defaults to visible. Collapsed-group members hide here too, kept apart from
 	// the manager's user-hidden set so collapsing a group doesn't uncheck them.

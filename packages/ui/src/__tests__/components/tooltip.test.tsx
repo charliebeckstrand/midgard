@@ -17,7 +17,8 @@ import type { TooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipIntent } from '../../components/tooltip/use-tooltip-intent'
 import { useTooltipState } from '../../components/tooltip/use-tooltip-state'
 import { useTooltipTriggerValue } from '../../components/tooltip/use-tooltip-trigger-value'
-import { notifyOverlaySignal } from '../../primitives/overlay/overlay-signal'
+import { Overlay } from '../../primitives/overlay/overlay'
+import { registerLayer } from '../../utilities/layer-stack'
 import {
 	act,
 	attach,
@@ -30,6 +31,11 @@ import {
 	setupUser,
 	waitFor,
 } from '../helpers'
+
+/** Opens a surface on the layer stack, which sends the overlay signal. Returns its close. */
+function openSurface(): () => void {
+	return registerLayer({ node: () => null })
+}
 
 /** Shares a tooltip value through both contexts, as `<Tooltip>` does. */
 function Shared({ value, children }: { value: TooltipContextValue; children: ReactNode }) {
@@ -89,12 +95,36 @@ describe('Tooltip', () => {
 		let close = noop
 
 		act(() => {
-			close = notifyOverlaySignal()
+			close = openSurface()
 		})
 
 		expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument()
 
 		act(() => close())
+	})
+
+	it('closes when an overlay opens on the layer stack', async () => {
+		const user = setupUser()
+
+		// A non-modal overlay takes no focus, so only the signal closes the tooltip.
+		const dialog = (open: boolean) => (
+			<>
+				{tip()}
+				<Overlay open={open} onOpenChange={noop} modal={false}>
+					Body
+				</Overlay>
+			</>
+		)
+
+		const { rerender } = renderUI(dialog(false))
+
+		await user.tab()
+
+		expect(screen.getByText('Tooltip text')).toBeInTheDocument()
+
+		rerender(dialog(true))
+
+		await waitFor(() => expect(screen.queryByText('Tooltip text')).not.toBeInTheDocument())
 	})
 
 	it('reports both ends of the open state, whatever drove them', async () => {
@@ -115,7 +145,7 @@ describe('Tooltip', () => {
 		let close = noop
 
 		act(() => {
-			close = notifyOverlaySignal()
+			close = openSurface()
 		})
 
 		await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false))

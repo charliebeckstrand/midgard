@@ -23,7 +23,7 @@
  * rung, because a float is routinely raised *from inside* a panel. A tooltip that renders under the panel it describes
  * is worse than no tooltip. A float whose anchor is under an open overlay
  * would then paint over that overlay, so `useFloatingPosition` hides it while the
- * overlay is open (`utilities/overlay-layers`).
+ * overlay is open (`utilities/layer-stack`).
  *
  * `lens` is a surface that magnifies the content beneath it: the PDF viewer's
  * hover loupe. It clears `float` because everything on that rung *describes*

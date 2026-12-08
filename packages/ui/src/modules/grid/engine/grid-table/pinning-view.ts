@@ -1,5 +1,5 @@
-import type { ColumnPinningState } from '@tanstack/react-table'
 import type { GridColumn } from '../../types'
+import type { ColumnPinningState } from '../grid-column/layout'
 import { isNewRowAddColumn } from '../grid-new-row-column'
 import type { FrozenColumn, FrozenLayout } from '../grid-pin/layout'
 import type { FrozenOffsetStore } from '../grid-pin/offsets'
@@ -30,10 +30,10 @@ export type GridColumnPinning = {
 }
 
 /**
- * Derives the engine's `columnPinning` state from each column's effective frozen
+ * Derives the {@link ColumnPinningState} of the column layout from each column's effective frozen
  * edge, plus whether any column is frozen at all. That edge is
  * {@link frozenSide}: its `locked` side, else its `pinned` side, `true` being
- * left. The left edge goes in the `start` section of the engine, and the right
+ * left. The left edge goes in the `start` section of the layout, and the right
  * edge goes in the `end` section.
  *
  * @remarks The selection column always leads the left edge, ahead of every

@@ -59,6 +59,15 @@ function barScale(bar: SVGPathElement | undefined): number {
 	return scale ? Number(scale[1]) : 1
 }
 
+/**
+ * Waits for the CSS entry of a fresh chart to end. A mark that its CSS entry
+ * shows mounts at rest in Motion, so only the close of the entry window tells
+ * that the entry ended.
+ */
+const entered = vi.defineHelper(async (container: HTMLElement) => {
+	await waitFor(() => expect(container.querySelector('[data-entry]')).toBeNull(), SETTLE)
+})
+
 /** Waits for each bar of a fresh chart to stand at its full height. */
 const grown = vi.defineHelper(async (container: HTMLElement, count: number) => {
 	await waitFor(() => {
@@ -68,6 +77,8 @@ const grown = vi.defineHelper(async (container: HTMLElement, count: number) => {
 
 		expect(nodes.every((bar) => barScale(bar) === 1)).toBe(true)
 	}, SETTLE)
+
+	await entered(container)
 })
 
 /**
@@ -131,6 +142,8 @@ describe('chart series exit (real Motion)', () => {
 			expect(strokes().every((line) => drawn(line) === 1)).toBe(true)
 		}, SETTLE)
 
+		await entered(container)
+
 		const leaving = await sampleMotionFrames(
 			strokes,
 			(lines) => lines.length === 3 && drawn(lines[1]) < 1 && drawn(lines[1]) > 0,
@@ -165,6 +178,8 @@ describe('chart series exit (real Motion)', () => {
 
 			expect(strokes().every((line) => drawn(line) === 1)).toBe(true)
 		}, SETTLE)
+
+		await entered(container)
 
 		const line = present<SVGPathElement>(strokes()[1], 'the South stroke')
 

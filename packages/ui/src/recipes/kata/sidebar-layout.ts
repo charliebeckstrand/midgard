@@ -155,7 +155,15 @@ const content = [
 // sticks in the inline layout only. In the drawer layout, the navbar
 // is above the scroller, and the header scrolls with the content. Each layout
 // renders its own header, so a header in a nested layout does not stick.
-const header = [flex.row, 'shrink-0', space.shell.bottom]
+//
+// The bottom 4 px of the gap below the header is a margin, not padding
+// (`space.shell.header`). An outset focus ring (`sen.focus.ring`) goes 4 px
+// out of its element, so the ring of the first element of the body is in
+// that margin. The layer and the fill of a header with `stickyHeader` paint in
+// its border box only, so they do not cover the ring in either layout. The
+// scroll padding of the scroller counts the margin (`useLayoutBars`), so an
+// element that scrolls into view stops with its ring in the margin too.
+const header = [flex.row, 'shrink-0', space.shell.header]
 
 // The body grows into the free height of the content region, so the footer
 // sits at the bottom of a short page. It scrolls with the content.

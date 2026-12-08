@@ -8,8 +8,8 @@ import {
 import type { GridColumn } from '../../modules/grid/types'
 
 /**
- * The frozen-column measurement the sticky offsets read where the engine's size
- * model does not set the rendered widths (an auto-layout grid). jsdom paints no
+ * The frozen-column measurement the sticky offsets read where the sizing state
+ * does not set the rendered widths (an auto-layout grid). jsdom paints no
  * layout, so the header cells' widths are stubbed; the scan and the accumulation
  * are what these assert, and the browser suite covers the real geometry.
  */

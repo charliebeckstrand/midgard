@@ -31,9 +31,7 @@ import { useCurrentPage } from './use-current-page.ts'
 import { useSectionsOpen } from './use-sections-open.ts'
 
 /** The pages of each section, in the order of `pages`, which the plugin gives by section and then by name. */
-export function groupSections(
-	pages: readonly PageLink[],
-): { section: string; links: PageLink[] }[] {
+function groupSections(pages: readonly PageLink[]): { section: string; links: PageLink[] }[] {
 	return [...new Set(pages.map((page) => page.category))].map((section) => ({
 		section,
 		links: pages.filter((page) => page.category === section),
@@ -60,10 +58,13 @@ const PageItem = memo(function PageItem({ page }: { page: PageLink }) {
  * sidebar closes it on a press, but a pick in the search, from its button or
  * from its key, and a move through the history also navigate, also to a tab or
  * a hash of the same page. The copy of the sidebar in the page has no
- * offcanvas, so the hook does nothing there. A hidden copy runs no effect, so
- * a copy that shows again does not close for a navigation while it was hidden.
+ * offcanvas, so the component does nothing there. A hidden copy runs no
+ * effect, so a copy that shows again does not close for a navigation while it
+ * was hidden.
+ * It is a component of its own, so a change of the location that keeps the
+ * page, such as a hash, renders only this component, not the sidebar.
  */
-function useCloseOnNavigation() {
+function CloseOnNavigation() {
 	const offcanvas = use(OffcanvasContext)
 
 	const { key } = useLocation()
@@ -83,6 +84,8 @@ function useCloseOnNavigation() {
 
 		shown.current = key
 	}, [offcanvas, key])
+
+	return null
 }
 
 /**
@@ -92,14 +95,14 @@ function useCloseOnNavigation() {
  * ({@link useRailMode}). The title of a section opens and closes the
  * section ({@link useSectionsOpen}). The shell renders again on each change of
  * the router state, and the props do not change, so the sidebar memoizes. It
- * renders again on a navigation, because the current page opens its section.
+ * renders again on a navigation to another page, because the current page
+ * opens its section ({@link useCurrentPage}). A navigation inside the page
+ * renders only {@link CloseOnNavigation}.
  */
 export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonly PageLink[] }) {
 	const bodyRef = useRef<HTMLDivElement>(null)
 
 	const intl = useIntl()
-
-	useCloseOnNavigation()
 
 	const sections = useMemo(() => groupSections(pages), [pages])
 
@@ -111,6 +114,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 
 	return (
 		<Sidebar aria-label={intl.formatMessage(appMessages.pages)}>
+			<CloseOnNavigation />
 			{/* Hides each section that the root marks as closed, until the stored state applies. */}
 			<style>{sectionRules(folders) + RAIL_RULES}</style>
 			<SidebarHeader>

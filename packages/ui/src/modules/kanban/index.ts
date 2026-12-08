@@ -1,4 +1,3 @@
-export type { KanbanColumnBase } from './engine/kanban-board'
 export { Kanban, type KanbanProps } from './kanban'
 export { KanbanCard, type KanbanCardProps } from './kanban-card'
 export { KanbanCardHandle, type KanbanCardHandleProps } from './kanban-card-handle'
@@ -11,3 +10,4 @@ export {
 } from './kanban-column-body'
 export { KanbanColumnHeader, type KanbanColumnHeaderProps } from './kanban-column-header'
 export { KanbanColumnTitle, type KanbanColumnTitleProps } from './kanban-column-title'
+export type { KanbanColumnBase } from './types'

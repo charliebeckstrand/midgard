@@ -1,15 +1,15 @@
 'use client'
 
-// The frozen-column view of the grid. It reads no engine table, and
+// The frozen-column view of the grid. It reads no table, and
 // `useGridTable` calls it (see `use-grid-table.ts`). It calls
 // `useGridPinnedOffsets` through the module of that hook, so a test can
 // replace the measurement.
 
-import type { ColumnPinningState } from '@tanstack/react-table'
 import type { RefObject } from 'react'
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
+import type { ColumnPinningState } from './engine/grid-column/layout'
 import type { FrozenLayout } from './engine/grid-pin/layout'
 import {
 	EMPTY_FROZEN_LAYOUT,
@@ -20,7 +20,6 @@ import {
 import type { FrozenOffsets } from './engine/grid-pin/measure'
 import { createFrozenOffsetStore, writeFrozenOffsets } from './engine/grid-pin/offsets'
 import { fitKeptWidth } from './engine/grid-sizing/sizer'
-import type { EngineColumn } from './engine/grid-table/features'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { buildColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumn } from './types'
@@ -51,14 +50,14 @@ export function useGridPinningView<T>(args: {
 	resizable: boolean
 	/**
 	 * Whether the grid renders the fit layout, where the browser sizes the columns
-	 * (see `useGridColumnSizing`). The engine widths then do not apply.
+	 * (see `useGridColumnSizing`). The sized widths then do not apply.
 	 */
 	fitting: boolean
 	columnPinning: ColumnPinningState
 	visibleColumns: GridColumn<T>[]
 	containerRef: RefObject<HTMLElement | null> | undefined
-	left: readonly EngineColumn<T>[]
-	right: readonly EngineColumn<T>[]
+	left: readonly GridColumn<T>[]
+	right: readonly GridColumn<T>[]
 	widths: ReadonlyMap<string, number>
 }): GridColumnPinning | null {
 	const { hasPinned, left, right, containerRef } = args
@@ -76,12 +75,12 @@ export function useGridPinningView<T>(args: {
 	)
 
 	const sections = {
-		left: left.map((column) => column.id),
-		right: right.map((column) => column.id),
+		left: left.map((col) => String(col.id)),
+		right: right.map((col) => String(col.id)),
 	}
 
 	// The first render has no measurement yet, so the store starts at the layout of
-	// the engine's widths, which is the layout of that render.
+	// the sized widths, which is the layout of that render.
 	const [offsets] = useState(() =>
 		createFrozenOffsetStore(hasPinned ? frozenLayout(sections, widths, null) : EMPTY_FROZEN_LAYOUT),
 	)
@@ -100,7 +99,7 @@ export function useGridPinningView<T>(args: {
 
 	const measured = useGridPinnedOffsets({
 		frozen: hasPinned,
-		engineSized: args.resizable && !args.fitting,
+		sized: args.resizable && !args.fitting,
 		pinning: args.columnPinning,
 		columns: args.visibleColumns,
 		containerRef,

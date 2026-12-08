@@ -64,7 +64,7 @@ export function ApiTable({ api }: { api: BarrelApi }) {
 
 	const named = componentOfHash(location.hash)
 
-	const target = named !== undefined && named in api ? named : undefined
+	const target = named !== undefined && Object.hasOwn(api, named) ? named : undefined
 
 	// A table that mounts with its chunk loaded, as after a move to a new page,
 	// starts with the entry of the hash open. So the page has its full height in

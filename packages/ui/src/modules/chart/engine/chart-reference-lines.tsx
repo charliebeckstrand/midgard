@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { cn } from '../../../core/cn'
 import { dataAttr } from '../../../core/data-attr'
@@ -36,6 +36,12 @@ import {
 import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
 import type { CartesianChart } from './use-chart-cartesian'
+import {
+	ChartMarkEntryContext,
+	mountsAtRest,
+	useChartEntryWindow,
+	useChartMarkEntry,
+} from './use-chart-entry'
 import type { ReferenceLabelParts } from './use-chart-reference-label-width'
 import {
 	LABEL_PART_SPACE,
@@ -535,10 +541,14 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
 	// The server cannot read the preference, so it renders the rule at its value.
 	const still = usePrefersReducedMotion()
 
+	const entry = useChartMarkEntry()
+
 	return rise ? (
 		<m.g
 			{...rise}
-			initial={still ? false : rise.initial}
+			{...(entry === 'css' ? ruleEntry(rise) : null)}
+			// A first rule mounts at its value, and the CSS of its entry window plays its rise.
+			initial={mountsAtRest(entry, still) ? false : rise.initial}
 			// `MotionConfig reducedMotion` does not skip opacity, so a reduced-motion
 			// preference drops the exit, and the rule leaves at once.
 			exit={still ? undefined : { ...rise.initial, opacity: 0, transition: REFERENCE_FALL }}
@@ -549,6 +559,23 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
 	) : (
 		children
 	)
+}
+
+/**
+ * The CSS entry of a first rule: the rise from its offset to its value, which
+ * the rule gives as `--chart-rise`. @internal
+ */
+function ruleEntry(rise: NonNullable<ReferenceRuleProps['rise']>) {
+	const { transition, from } = k.entry.referenceRise
+
+	const vertical = 'y' in rise.initial
+
+	const offset = vertical ? rise.initial.y : rise.initial.x
+
+	return {
+		className: cn(transition, vertical ? from.vertical : from.horizontal),
+		style: { '--chart-rise': `${offset}px` } as CSSProperties,
+	}
 }
 
 /**
@@ -939,6 +966,9 @@ export function ChartReferenceLines({
 	texts,
 	onExitComplete,
 }: ChartReferenceLinesProps) {
+	// The rules enter apart from the marks, so the group holds its own window.
+	const { entry, props: entryProps } = useChartEntryWindow(animate)
+
 	if (!reference || reference.length === 0) return null
 
 	const { orientation } = chart
@@ -1005,7 +1035,7 @@ export function ChartReferenceLines({
 	// rule toggled off leaves its presence as it last drew, and plays its exit there.
 	// A label falls with its rule, so the exit of the rules lands both.
 	const group = (
-		<g data-slot="chart-reference-lines">
+		<g data-slot="chart-reference-lines" {...entryProps}>
 			<RulePresence
 				animate={animate}
 				onExitComplete={
@@ -1034,7 +1064,13 @@ export function ChartReferenceLines({
 		</g>
 	)
 
-	return animate ? <MotionRoot>{group}</MotionRoot> : group
+	return animate ? (
+		<ChartMarkEntryContext value={entry}>
+			<MotionRoot>{group}</MotionRoot>
+		</ChartMarkEntryContext>
+	) : (
+		group
+	)
 }
 
 /** Props for {@link ChartReferenceList}. @internal */

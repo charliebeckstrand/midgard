@@ -107,7 +107,7 @@ describe('measureColumns', () => {
 		expect(reads.mock.contexts).not.toContain(container.querySelector('th[data-nested]'))
 	})
 
-	// The engine `minSize` takes a declared width below the default as the floor,
+	// The `minSize` of a column takes a declared width below the default as the floor,
 	// so the measured floor must take the same bound. Otherwise a manual pass
 	// raises the held width of a narrow column. The header has no content leaf,
 	// so the pass makes no `Range`, as in the case above.

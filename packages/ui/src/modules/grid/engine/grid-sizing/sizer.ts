@@ -3,9 +3,8 @@ import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
 import { DEFAULT_CONTENT_MAX } from '../grid-constants'
 import { sameNumberMap } from '../grid-table/equality'
-import { parsePxWidth } from '../grid-table/resize-view'
 import type { ColumnMeasurement } from './measure'
-import { columnMinWidth, isContentSized } from './measure'
+import { columnMinWidth, isContentSized, parsePxWidth } from './measure'
 
 /**
  * Who owns the column widths.
@@ -331,7 +330,7 @@ export function createColumnSizer({
 	}
 
 	// Each content-sized column takes its content width, and none of the spare width.
-	// A column that no pass has measured yet keeps its engine width.
+	// A column that no pass has measured yet keeps its sized width.
 	function contentWidths<T>(cols: readonly GridColumn<T>[]): Record<string, number> {
 		const content: Record<string, number> = {}
 

@@ -1,4 +1,4 @@
-import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal.ts'
+import { subscribeOverlaySignal } from '../../utilities/layer-stack.ts'
 
 // The readings of the viewport: the heights that place a surface fixed to an
 // edge. On a phone they change as the toolbars of the browser collapse, and a
@@ -35,7 +35,7 @@ function createProbe(): HTMLElement {
 }
 
 /** The heights of the viewport now, measured with `probe`. */
-export function readViewport(probe: HTMLElement): ViewportReading {
+function readViewport(probe: HTMLElement): ViewportReading {
 	const visual = window.visualViewport
 
 	const [svh, dvh, lvh, safe] = Array.from(probe.children, (child) => {
@@ -73,9 +73,10 @@ export function formatViewport({
 
 /**
  * Writes a reading at the start, for each resize of the window or of the
- * visual viewport, one time for each frame, and when an overlay opens or
- * closes. It returns the function that stops. The probe stays in the page
- * while it runs, so a reading lays out only what a resize changed.
+ * visual viewport, one time for each frame, when an overlay opens, and when
+ * the last open overlay closes. It returns the function that stops. The probe
+ * stays in the page while it runs, so a reading lays out only what a resize
+ * changed.
  */
 export function watchViewport(): () => void {
 	const probe = document.body.appendChild(createProbe())
@@ -99,10 +100,15 @@ export function watchViewport(): () => void {
 
 	window.visualViewport?.addEventListener('resize', resize)
 
+	// The same function for each signal. The signal keeps these functions in a
+	// set, so the last close writes one line, not one line for each overlay
+	// that opened.
+	const close = () => log('overlay closes')
+
 	const unsubscribe = subscribeOverlaySignal(() => {
 		log('overlay opens')
 
-		return () => log('overlay closes')
+		return close
 	})
 
 	return () => {

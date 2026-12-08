@@ -159,7 +159,9 @@ export function formatLiteral(value: Literal): string {
 
 /** The English text of the option `value`: `bottom-start` gives "Bottom start", and `xs` gives "Extra small". */
 export function formatValue(value: string): string {
-	return SIZE_NAMES[value] ?? humanize(value)
+	const name = Object.hasOwn(SIZE_NAMES, value) ? SIZE_NAMES[value] : undefined
+
+	return name ?? humanize(value)
 }
 
 /** The label of the field of `prop` in the language of the reader, such as "Ubicación" for `placement`. */

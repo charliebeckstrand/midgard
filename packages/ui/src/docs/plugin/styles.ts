@@ -191,7 +191,11 @@ export async function inlinePage(
 	const style = `<style data-precedence="default" data-href="critical">${css}</style>`
 
 	for (const { file, html } of files) {
-		writeFileSync(file, html.replace('</head>', `${style}</head>`))
+		// A function gives the text as it is: a string reads `$&` and `$'` as patterns.
+		writeFileSync(
+			file,
+			html.replace('</head>', () => `${style}</head>`),
+		)
 	}
 }
 
