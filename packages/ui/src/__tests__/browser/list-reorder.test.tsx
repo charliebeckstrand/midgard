@@ -198,6 +198,42 @@ describe('List pointer reorder (real browser)', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 	})
 
+	// A list that turns disabled during a drag, such as a list of a form that
+	// starts to save, ends the drag as a cancel at its drop.
+	it('reports nothing when the list turns disabled during the drag', async () => {
+		const onReorder = vi.fn()
+
+		const view = (disabled: boolean) => (
+			<List items={items} getKey={(item) => item.id} onReorder={onReorder} disabled={disabled}>
+				{(item) => <ListItem>{item.label}</ListItem>}
+			</List>
+		)
+
+		const { container, rerender } = renderUI(view(false))
+
+		const list = getSlot(container, 'list')
+
+		const [first, second] = allBySlot(list, 'list-item')
+
+		if (!first || !second) throw new Error('expected rows')
+
+		const held = await dragDown(first, second)
+
+		await expect.poll(() => shownOrder(list)).toEqual(['b', 'a', 'c'])
+
+		rerender(view(true))
+
+		await frames()
+
+		await held.release()
+
+		await frames()
+
+		expect(onReorder).not.toHaveBeenCalled()
+
+		expect(shownOrder(getSlot(container, 'list'))).toEqual(['a', 'b', 'c'])
+	})
+
 	it('marks the dragged row and its handle with data-dragging, and sets no aria-pressed', async () => {
 		const { first, second } = renderList({ href: true })
 

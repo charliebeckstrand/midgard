@@ -169,8 +169,8 @@ export function List<T>({
 	const interactive = !disabled && onReorder !== undefined
 
 	// Whether an item can move now. A lock, such as a `Form` while a submit runs,
-	// stops a move as `disabled` does: it ends a lift and a drag, and the drag puts
-	// the items back. The lock changes no render, so the grips stay.
+	// stops a move as `disabled` does: it ends a lift, and a drag ends as a cancel
+	// at its drop. The lock changes no render, so the grips stay.
 	const locked = useControlLock()
 
 	const moving = interactive && !locked
@@ -227,7 +227,7 @@ export function List<T>({
 	const railRef = useScrollRegion({ label: ariaLabel })
 
 	// dnd-kit loads in a chunk of its own, so a read-only list does not load it.
-	const dnd = useListDnd(interactive)
+	const dnd = useListDnd(onReorder !== undefined)
 
 	// The root changes when the parts arrive, so the focus keep reads it from state.
 	const [listRoot, setListRoot] = useState<HTMLUListElement | null>(null)
@@ -367,7 +367,9 @@ export function List<T>({
 		style,
 	}
 
-	const list = interactive ? (
+	// The parts stay mounted while the list is disabled, so dnd-kit reads the
+	// cancel of a drag that runs when the list turns disabled.
+	const list = (
 		<>
 			{dnd && onReorderIds ? (
 				<dnd.Group
@@ -384,12 +386,12 @@ export function List<T>({
 			) : (
 				<ul {...ulProps}>{rows}</ul>
 			)}
-			<div hidden id={describedBy}>
-				<IntlMessage message={sortableMessages.liftInstructions} />
-			</div>
+			{interactive ? (
+				<div hidden id={describedBy}>
+					<IntlMessage message={sortableMessages.liftInstructions} />
+				</div>
+			) : null}
 		</>
-	) : (
-		<ul {...ulProps}>{rows}</ul>
 	)
 
 	return (

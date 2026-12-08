@@ -43,11 +43,12 @@ export function ListHandle({ children, className, onPointerDown, ...props }: Lis
 			data-dragging={dataAttr(dragging)}
 			data-disabled={dataAttr(disabled)}
 			className={cn(k().handle, className)}
-			// The drag start is the activation of the handle, so a consumer's
-			// preventDefault() does not cancel it (CONVENTIONS.md §3.9).
+			// The consumer handler runs first. dnd-kit starts no drag from a press
+			// whose default is prevented, so a consumer's preventDefault() cancels
+			// the drag start.
 			onPointerDown={
 				interactive && !locked && startDrag
-					? composeEventHandlers(onPointerDown, startDrag, { checkForDefaultPrevented: false })
+					? composeEventHandlers(onPointerDown, startDrag)
 					: onPointerDown
 			}
 		>
