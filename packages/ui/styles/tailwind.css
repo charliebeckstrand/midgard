@@ -346,7 +346,7 @@
 /* Offcanvas `layout`: a part that shows in one layout only (`block`, `hidden`, and `flex` are lines above). */
 @source inline('{sm,md,lg,xl,2xl}:inline-flex');
 /* SidebarLayout `layout`: the root, the peek, the content, and its header. */
-@source inline('{sm,md,lg,xl,2xl}:bg-{white,zinc-100,transparent}');
+@source inline('{sm,md,lg,xl,2xl}:bg-{white,zinc-100,transparent,(--surface-fill)}');
 @source inline('{sm,md,lg,xl,2xl}:sidebar-offcanvas:{block,hidden,ms-0,ms-2}');
 @source inline('{sm,md,lg,xl,2xl}:{my-0,my-2,me-0,me-2,rounded-lg,shadow-none,shadow-xs}');
 @source inline('{sm,md,lg,xl,2xl}:forced-colors:{outline-solid,outline-1,outline-none,outline-0}');
@@ -357,5 +357,4 @@
 @source inline('{sm,md,lg,xl,2xl}:density-pt-[2,4,6,8,10]');
 @source inline('{sm,md,lg,xl,2xl}:not-has-[[data-slot=header]]:density-pt-[0,0,0,0,0]');
 @source inline('{sm,md,lg,xl,2xl}:not-has-[[data-slot=header]]:density-pt-[2,4,6,8,10]');
-@source inline('{sm,md,lg,xl,2xl}:{static,sticky}');
-@source inline('{sm,md,lg,xl,2xl}:{z-auto,z-20,bg-transparent,bg-(--surface-fill)}');
+@source inline('{sm,md,lg,xl,2xl}:{static,sticky,z-auto,z-20}');
