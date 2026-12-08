@@ -6,7 +6,11 @@ import type { AccessibleName } from '../../types/accessible-name'
 import { clamp } from '../../utilities/clamp'
 import { SparklineAnimatedMarks } from './sparkline-animated-marks'
 import { AREA_FILL_OPACITY, SPARKLINE_METRICS } from './sparkline-constants'
-import { type SparklineGeometry, sparklineGeometry } from './sparkline-geometry'
+import {
+	type SparklineGeometry,
+	type SparklineGeometryOptions,
+	sparklineGeometry,
+} from './sparkline-geometry'
 
 /**
  * The range of `strokeWidth`. The `@minimum` and `@maximum` tags of the prop
@@ -29,9 +33,9 @@ export type SparklineProps = AccessibleName &
 		/**
 		 * The series to plot, oldest to newest. An empty array renders an empty box.
 		 *
-		 * @remarks To change the series, pass a new array. An app that compiles
-		 * with the React Compiler memoizes the projection on the identity of this
-		 * array, so a series changed in place can go on drawing the old values.
+		 * @remarks The projection is memoized on the identity of this array. To
+		 * change the series, pass a new array. A series changed in place keeps its
+		 * identity, so the sparkline goes on drawing the old values.
 		 */
 		data: number[]
 		/**
@@ -108,6 +112,30 @@ export type SparklineProps = AccessibleName &
 		 */
 		max?: number
 	}
+
+/** The last projection of each series, with the key of the box that it took. @internal */
+const PROJECTIONS = new WeakMap<number[], { box: string; geometry: SparklineGeometry }>()
+
+/**
+ * The geometry of `data`, projected again only when the series or the box
+ * changes. A Grid cell holds one sparkline per row, so a grid render would
+ * otherwise pay the projection once per visible row. A static leaf calls no
+ * hook, so the memo is a cache on the identity of the array, not `useMemo`.
+ * @internal
+ */
+function projectSparkline(data: number[], options: SparklineGeometryOptions): SparklineGeometry {
+	const box = `${options.width} ${options.height} ${options.padding} ${options.min} ${options.max}`
+
+	const last = PROJECTIONS.get(data)
+
+	if (last?.box === box) return last.geometry
+
+	const geometry = sparklineGeometry(data, options)
+
+	PROJECTIONS.set(data, { box, geometry })
+
+	return geometry
+}
 
 /** Shared shape for the static and animated mark renderers. @internal */
 export type SparklineMarksProps = {
@@ -192,9 +220,9 @@ function SparklineMarks({
  * renderer), but usable anywhere. In a Grid cell it takes the step of the
  * cells, unless it has an explicit `size`. The accessible name is required by
  * {@link SparklineProps}; summarize the trend (e.g. `aria-label="Revenue, up
- * over 7 days"`) rather than naming the component. Static leaf: renders in
- * React Server Components. Pass `animate` to reveal the marks on mount through
- * Framer Motion; only those marks are a client part.
+ * over 7 days"`) rather than naming the component. It is a static leaf, so it
+ * renders in React Server Components. Pass `animate` to reveal the marks on
+ * mount through Framer Motion; only those marks are a client part.
  */
 export function Sparkline({
 	data,
@@ -228,7 +256,7 @@ export function Sparkline({
 
 	const padding = Math.max(strokeWidth / 2, marker ? SPARKLINE_METRICS.pointRadius : 0) + 1
 
-	const geometry = sparklineGeometry(data, {
+	const geometry = projectSparkline(data, {
 		width: boxWidth,
 		height: boxHeight,
 		padding,
