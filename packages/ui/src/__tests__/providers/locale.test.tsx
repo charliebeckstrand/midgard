@@ -1,13 +1,13 @@
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Listbox, ListboxOption } from '../../components/listbox'
 import type { IntlShape } from '../../primitives/intl'
 import { defineMessages, useIntl } from '../../primitives/intl'
 import { LocaleProvider, resolveRequestLocale, useLocale } from '../../providers/locale'
 import { localeChoice, matchLocale } from '../../providers/locale/locale-choice'
 import { writeChoice } from '../../utilities/stored-choice'
-import { act, attach, clearCookies, deferred, renderUI, screen } from '../helpers'
+import { act, attach, clearCookies, deferred, renderUI, screen, unmountAtCleanup } from '../helpers'
 
 // The English locales, with the default first.
 const LOCALES = ['en-US', 'en-GB', 'en-CA', 'en-AU'] as const
@@ -525,15 +525,15 @@ describe('LocaleProvider catalog loads', () => {
 
 		// The hydration suspends, so it goes into an `act` that the case awaits.
 		await act(async () => {
-			const root = hydrateRoot(
-				container,
-				<LocaleProvider locale="es-ES" catalogs={{ es: loader }}>
-					<AppText />
-				</LocaleProvider>,
-				{ onRecoverableError },
+			unmountAtCleanup(
+				hydrateRoot(
+					container,
+					<LocaleProvider locale="es-ES" catalogs={{ es: loader }}>
+						<AppText />
+					</LocaleProvider>,
+					{ onRecoverableError },
+				),
 			)
-
-			onTestFinished(() => act(() => root.unmount()))
 		})
 
 		expect(loader).toHaveBeenCalledOnce()

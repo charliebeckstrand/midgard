@@ -16,9 +16,8 @@ describe('a load that a case does not wait for', { shuffle: false }, () => {
 		return useLazyModule(slow, true)?.loaded ? 'loaded' : 'waiting'
 	}
 
-	// A root of `hydrate()` stays mounted until the case finishes, after each
-	// `afterEach`. The load then renders in it, and the console guard fails the
-	// case on a render outside `act`.
+	// The root of `hydrate()` unmounts in the cleanup, before the wait of
+	// `index.ts`. The load still ends in this case, and not in the next one.
 	it('ends in its case, in act', () => {
 		const { container } = hydrateServerRender(<Reader />)
 
