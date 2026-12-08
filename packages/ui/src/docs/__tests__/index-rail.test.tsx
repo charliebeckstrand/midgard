@@ -640,6 +640,29 @@ describe('IndexRail', () => {
 		expect(bubble()).toBe(false)
 	})
 
+	// Escape and a context menu end the gesture at the entry that it selected last.
+	it.each([
+		['Escape', () => fireEvent.keyDown(window, { key: 'Escape' })],
+		['a context menu', () => fireEvent.contextMenu(window)],
+	])('ends the gesture of a mouse on %s', (_name, cancel) => {
+		const { track, selected } = renderSidebar()
+
+		press(track, inBand(1), 'mouse')
+
+		cancel()
+
+		fireEvent.pointerMove(track, {
+			clientY: inBand(4),
+			pointerId: 1,
+			pointerType: 'mouse',
+			buttons: 1,
+		})
+
+		expect(selected()).toBe('components/A')
+
+		release(track)
+	})
+
 	/** The marks of the open components and of the open modules. */
 	const LETTERS = ['A', 'B', 'C', 'E', 'L', 'U'].map((letter) => `components/${letter}`)
 

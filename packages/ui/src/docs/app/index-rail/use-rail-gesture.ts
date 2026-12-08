@@ -1,10 +1,11 @@
 import { calcGeneratorDuration, spring } from 'motion'
 import type { PointerEvent } from 'react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
 import type { AxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
 import { createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
+import { claimEscape } from '../../../utilities/layer-stack.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
 import type { Band, RailEntry } from './model.ts'
 import { bandAt, toKey } from './model.ts'
@@ -206,8 +207,17 @@ export function useRailGesture(
 		setAt((band.top + band.bottom) / 2 - track.getBoundingClientRect().top)
 	}
 
-	const end = (event: PointerEvent<HTMLDivElement>) => {
-		if (!press.owns(event)) return
+	// Releases the claim of Escape and the context-menu listener of a gesture.
+	const releaseRef = useRef<(() => void) | undefined>(undefined)
+
+	// A rail that leaves the page during a gesture releases its claim of Escape.
+	useLayoutEffect(() => () => releaseRef.current?.(), [])
+
+	// Ends the gesture, and keeps the entry that it selected last.
+	const finish = () => {
+		releaseRef.current?.()
+
+		releaseRef.current = undefined
 
 		press.release()
 
@@ -218,6 +228,10 @@ export function useRailGesture(
 		cursor.end()
 
 		setBubble(false)
+	}
+
+	const end = (event: PointerEvent<HTMLDivElement>) => {
+		if (press.owns(event)) finish()
 	}
 
 	// Follows a press that moves. A finger or a pen slides only once it drags
@@ -287,6 +301,20 @@ export function useRailGesture(
 			track.setPointerCapture(event.pointerId)
 
 			cursor.start()
+
+			// Escape and a context menu end the gesture at the entry that it selected
+			// last. The claim keeps the Escape press from a dialog around the rail.
+			const view = track.ownerDocument.defaultView ?? window
+
+			view.addEventListener('contextmenu', finish, true)
+
+			const releaseEscape = claimEscape({ view, onEscape: finish })
+
+			releaseRef.current = () => {
+				view.removeEventListener('contextmenu', finish, true)
+
+				releaseEscape()
+			}
 
 			select(event.clientY)
 		},

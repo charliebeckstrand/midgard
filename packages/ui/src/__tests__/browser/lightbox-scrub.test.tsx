@@ -116,6 +116,42 @@ describe('Lightbox thumbnail scrub (real browser)', () => {
 		expect(document.querySelector('style[data-drag-cursor]')).toBeNull()
 	})
 
+	it.each([
+		['Escape', () => userEvent.keyboard('{Escape}')],
+		[
+			'a context menu',
+			async () => {
+				window.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+			},
+		],
+	])(
+		'ends a scrub on %s at the photo that it showed last, and keeps the lightbox open',
+		async (_name, cancel) => {
+			await open(['teal', 'tomato', 'gold', 'navy', 'plum'])
+
+			await press(SELECTOR)
+
+			await hoverThumbnail(2)
+
+			expect(centerAlt()).toBe('gold field')
+
+			await cancel()
+
+			await frames()
+
+			expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+			expect(document.querySelector('style[data-drag-cursor]')).toBeNull()
+
+			// The scrub ended, so the held mouse shows no other photo.
+			await hoverThumbnail(3)
+
+			expect(centerAlt()).toBe('gold field')
+
+			await commands.releasePointer()
+		},
+	)
+
 	it('holds the scroll of the row during the scrub, and centers the current thumbnail at the lift', async () => {
 		await open(Array.from({ length: 16 }, (_, index) => `hsl(${index * 22} 60% 50%)`))
 
