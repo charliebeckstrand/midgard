@@ -1,9 +1,9 @@
 'use client'
 
-import type { TransitionEvent } from 'react'
-import { use, useEffect, useState } from 'react'
+import type { RefCallback } from 'react'
+import { use, useCallback, useEffect, useRef, useState } from 'react'
 import { createContext } from '../../../core/create-context'
-import { usePrefersReducedMotionReader } from '../../../hooks/use-prefers-reduced-motion'
+import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
  * Whether the chart mounted after hydration. The frame reads it one time, at
@@ -44,27 +44,35 @@ export const [ChartMarkEntryContext, useChartMarkEntry] = createContext<ChartMar
 	{ default: 'motion' },
 )
 
-/** The state of an entry window: `open` and `run` are the window, and `rest` and `done` are not. @internal */
-type WindowState = 'open' | 'run' | 'rest' | 'done'
+/** The state of an entry window: `open` is the window, and `rest` and `done` are not. @internal */
+type WindowState = 'open' | 'rest' | 'done'
+
+/**
+ * The CSS properties that the entry of a mark moves (`k.entry`).
+ * `chart-entry.test.ts` holds the list equal to the classes.
+ *
+ * @internal
+ */
+export const ENTRY_PROPERTIES = ['scale', 'clip-path', 'stroke-dasharray', 'opacity', 'translate']
 
 /** What {@link useChartEntryWindow} gives its group. @internal */
 export type ChartEntryWindow = {
 	/** The entry of the marks that mount in the group now. */
 	entry: ChartMarkEntry
-	/** The props of the group element: the window attribute and its transition handlers. */
-	props: {
-		'data-entry'?: 'open' | 'run'
-		onTransitionRun?: (event: TransitionEvent) => void
-		onTransitionEnd?: (event: TransitionEvent) => void
-		onTransitionCancel?: (event: TransitionEvent) => void
-	}
+	/** The props of the group element: its ref, and the window attribute while the window is open. */
+	props: { ref: RefCallback<Element>; 'data-entry'?: '' }
 }
 
-/** Whether a CSS transition still runs in the subtree of `group`. @internal */
-function hasTransition(group: Element): boolean {
-	return group
-		.getAnimations({ subtree: true })
-		.some((animation) => animation instanceof CSSTransition)
+/**
+ * Whether a mark mounts at rest: a first mark, which the CSS of its window
+ * enters or which the server painted, or any mark under reduced motion.
+ *
+ * @param entry - The entry of the mark ({@link useChartMarkEntry}).
+ * @param still - Whether the reader asks for reduced motion.
+ * @internal
+ */
+export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
+	return still || entry !== 'motion'
 }
 
 /**
@@ -72,12 +80,11 @@ function hasTransition(group: Element): boolean {
  * CSS entry of each first mark reads (`k.entry`).
  *
  * A group that mounts in a chart that the client mounted ({@link ChartEntryContext})
- * opens the window: `data-entry="open"`. Its first marks mount in the window,
- * so their `@starting-style` applies, and they enter. The first
- * `transitionrun` moves the window to `run`, which keeps the transitions and
- * drops the `@starting-style`. When no CSS transition runs in the group, the
- * window closes. The marks then carry no CSS transition, so Motion alone moves
- * them on a later change.
+ * opens the window. Its first marks mount in the window, so their
+ * `@starting-style` applies, and they enter. When their entry transitions
+ * have landed ({@link whenLanded}), the window closes. The marks then carry no
+ * CSS transition, so Motion alone moves them on a later change. Under reduced
+ * motion, no transition runs, so the window closes at once.
  *
  * A browser with no `@starting-style`, which the supported floor allows,
  * opens no window, so Motion enters the marks.
@@ -97,6 +104,13 @@ function hasTransition(group: Element): boolean {
 export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 	const enters = use(ChartEntryContext)
 
+	const group = useRef<Element>(null)
+
+	// A callback, so that each kind of group element takes it.
+	const ref = useCallback((node: Element | null) => {
+		group.current = node
+	}, [])
+
 	const [state, setState] = useState<WindowState>(() => {
 		if (!opens) return 'done'
 
@@ -108,30 +122,19 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 		return typeof window.CSSStartingStyleRule === 'function' ? 'open' : 'done'
 	})
 
-	const reducedMotion = usePrefersReducedMotionReader()
-
-	// The first marks mounted at rest. A mark that mounts after them enters
-	// through Motion. Under reduced motion no entry runs, so no transition
-	// closes the window, and it closes at once.
+	// The first marks mounted at rest, or their entry has landed. A mark that
+	// mounts after them enters through Motion.
 	useEffect(() => {
-		if (state === 'rest' || (state === 'open' && reducedMotion())) setState('done')
-	}, [state, reducedMotion])
+		if (state === 'rest') setState('done')
 
-	if (!opens || state === 'done') return { entry: 'motion', props: {} }
+		if (state !== 'open') return
 
-	if (state === 'rest') return { entry: 'rest', props: {} }
+		return whenLanded(group.current, ENTRY_PROPERTIES, () => setState('done'))
+	}, [state])
 
-	const close = (event: TransitionEvent) => {
-		if (!hasTransition(event.currentTarget)) setState('done')
-	}
+	if (!opens || state === 'done') return { entry: 'motion', props: { ref } }
 
-	return {
-		entry: 'enter',
-		props: {
-			'data-entry': state,
-			onTransitionRun: state === 'open' ? () => setState('run') : undefined,
-			onTransitionEnd: close,
-			onTransitionCancel: close,
-		},
-	}
+	if (state === 'rest') return { entry: 'rest', props: { ref } }
+
+	return { entry: 'enter', props: { ref, 'data-entry': '' } }
 }

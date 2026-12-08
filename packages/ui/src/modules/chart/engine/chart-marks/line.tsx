@@ -31,7 +31,7 @@ import { textureClass, textureStyle } from '../chart-pattern-defs'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartMarkEntry } from '../use-chart-entry'
-import { useChartMarkEntry } from '../use-chart-entry'
+import { mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartLineMarks}. @internal */
@@ -199,7 +199,7 @@ function LineDraw({
 	entry,
 }: Pick<LineSegmentProps, 'd' | 'paint' | 'still' | 'entry'>) {
 	// A first stroke mounts whole, and the CSS of its entry window draws it.
-	const style = useStrokeDraw(still || entry !== 'motion')
+	const style = useStrokeDraw(mountsAtRest(entry, still))
 
 	const segment = segmentProps(paint, false)
 
@@ -250,7 +250,7 @@ const LineSeriesBody = memo(function LineSeriesBody({
 	entry,
 }: LineSeriesBodyProps) {
 	// A first mark mounts at rest, and the CSS of its entry window enters it.
-	const rest = still || entry !== 'motion'
+	const rest = mountsAtRest(entry, still)
 
 	const enter = entry === 'enter'
 
@@ -426,7 +426,7 @@ export function ChartLineMarks({
 							// The server renders the wipe open, or the dashed line is clipped away
 							// until the motion features load. The CSS of the entry window opens a
 							// first wipe.
-							initial={still || entry !== 'motion' ? false : { scaleX: 0 }}
+							initial={mountsAtRest(entry, still) ? false : { scaleX: 0 }}
 							animate={{ scaleX: 1 }}
 							exit={{ scaleX: 0, transition: LINE_UNDRAW }}
 							transition={LINE_DRAW}

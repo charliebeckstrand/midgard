@@ -15,7 +15,7 @@ import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { PlotRect } from './chart-orientation'
 import { useChartTier } from './context'
-import { useChartMarkEntry } from './use-chart-entry'
+import { mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 
 /**
  * Selective value labels for a line-bearing chart: direct labels at the points
@@ -176,7 +176,7 @@ export function ChartLabelText({ animate, still, className, ...props }: ChartLab
 		<m.text
 			className={cn(className, entry === 'enter' && k.entry.label)}
 			{...props}
-			{...(still || entry !== 'motion' ? LABEL_FADE_STILL : LABEL_FADE)}
+			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
 		/>
 	)
 }

@@ -13,7 +13,7 @@ import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
 import type { ChartReferenceCallout, ChartReferenceLine } from './chart-reference'
 import { isCallout } from './chart-reference'
 import { seriesGroupClass } from './chart-series'
-import { useChartMarkEntry } from './use-chart-entry'
+import { mountsAtRest, useChartMarkEntry } from './use-chart-entry'
 
 /** Props for {@link ChartCallouts}. @internal */
 export type ChartCalloutsProps = {
@@ -140,7 +140,7 @@ function CalloutFade({ className, still, ...props }: CalloutFadeProps) {
 		<m.div
 			{...props}
 			className={cn(className, entry === 'enter' && k.entry.label)}
-			{...(still || entry !== 'motion' ? LABEL_FADE_STILL : LABEL_FADE)}
+			{...(mountsAtRest(entry, still) ? LABEL_FADE_STILL : LABEL_FADE)}
 		/>
 	)
 }

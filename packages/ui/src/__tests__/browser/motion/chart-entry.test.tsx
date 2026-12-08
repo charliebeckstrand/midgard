@@ -124,6 +124,39 @@ describe('chart entry window', () => {
 		expect(entries(marks(container), 'scale')).toEqual([])
 	})
 
+	// y is down the screen, so a rise is positive; x is across it, so a
+	// rightward slide is negative.
+	it.each([
+		['an above-baseline', 50, 'vertical', 1],
+		['a below-baseline', -20, 'vertical', -1],
+		['an above-baseline', 50, 'horizontal', -1],
+		['a below-baseline', -20, 'horizontal', 1],
+	] as const)(
+		'rises %s rule from the baseline under %s orientation',
+		(_, value, orientation, sign) => {
+			const { container } = renderUI(
+				<BarChart
+					aria-label="Sales"
+					data={[
+						{ quarter: 'Q1', north: 40 },
+						{ quarter: 'Q2', north: -40 },
+					]}
+					series={[SERIES[0]]}
+					width={400}
+					orientation={orientation}
+					reference={[{ value }]}
+					animate
+				/>,
+			)
+
+			const rise = getSlot(container, 'chart-reference-line').querySelector<SVGGElement>('g')
+
+			expect(Math.sign(Number.parseFloat(rise?.style.getPropertyValue('--chart-rise') ?? ''))).toBe(
+				sign,
+			)
+		},
+	)
+
 	it('rests the bars of a chart that the server painted', async () => {
 		const { container } = hydrateServerRender(BARS)
 

@@ -17,7 +17,7 @@ import { seriesGroupClass } from '../chart-series'
 import { ChartLabelText } from '../chart-value-labels'
 import { useChartMarkEmphasis, useChartMarkLit } from '../context'
 import type { ChartMarkEntry } from '../use-chart-entry'
-import { useChartMarkEntry } from '../use-chart-entry'
+import { mountsAtRest, useChartMarkEntry } from '../use-chart-entry'
 import type { ChartTexture } from '../use-chart-texture'
 
 /** Props for {@link ChartBarMarks}. @internal */
@@ -316,7 +316,7 @@ const AnimatedBar = memo(function AnimatedBar({
 				// A first bar mounts at rest: the server cannot read the preference, and
 				// a bar at its zero scale is invisible until the motion features load.
 				// The CSS of its entry window grows it.
-				initial={still || entry !== 'motion' ? false : grow.initial}
+				initial={mountsAtRest(entry, still) ? false : grow.initial}
 				animate={grow.animate}
 				// The bar shrinks back to the same baseline end it grew from (the
 				// reveal in reverse) when a data change swaps the marks generation, or a

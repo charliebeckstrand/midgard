@@ -7,7 +7,7 @@ import { LineChart } from '../../modules/chart/line-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { getSlot, renderUI, stubMatchMedia } from '../helpers'
+import { renderUI, stubMatchMedia } from '../helpers'
 
 /**
  * A reduced-motion reader gets the line, scatter, pie and sparkline marks at
@@ -85,13 +85,12 @@ describe('animated line marks under reduced motion', () => {
 
 		stubMatchMedia(() => false)
 
-		const { container } = renderUI(chart())
+		renderUI(chart())
 
-		expect(initials.get('chart-point')?.at(-1)).toBe(false)
+		// Motion reads `initial` at the mount alone, so the first render decides.
+		expect(initials.get('chart-point')?.at(0)).toBe(false)
 
-		expect(drawn.get('chart-line')?.at(-1)).toBe(1)
-
-		expect(getSlot(container, 'chart-marks')).toHaveAttribute('data-entry')
+		expect(drawn.get('chart-line')?.at(0)).toBe(1)
 	})
 })
 

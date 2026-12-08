@@ -36,7 +36,12 @@ import {
 import { seriesGroupClass } from './chart-series'
 import { useChartEmphasis, useChartTier } from './context'
 import type { CartesianChart } from './use-chart-cartesian'
-import { ChartMarkEntryContext, useChartEntryWindow, useChartMarkEntry } from './use-chart-entry'
+import {
+	ChartMarkEntryContext,
+	mountsAtRest,
+	useChartEntryWindow,
+	useChartMarkEntry,
+} from './use-chart-entry'
 import type { ReferenceLabelParts } from './use-chart-reference-label-width'
 import {
 	LABEL_PART_SPACE,
@@ -543,7 +548,7 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
 			{...rise}
 			{...(entry === 'enter' ? riseEntry(rise) : null)}
 			// A first rule mounts at its value, and the CSS of its entry window rises it.
-			initial={still || entry !== 'motion' ? false : rise.initial}
+			initial={mountsAtRest(entry, still) ? false : rise.initial}
 			// `MotionConfig reducedMotion` does not skip opacity, so a reduced-motion
 			// preference drops the exit, and the rule leaves at once.
 			exit={still ? undefined : { ...rise.initial, opacity: 0, transition: REFERENCE_FALL }}
