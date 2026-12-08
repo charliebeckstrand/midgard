@@ -6,7 +6,6 @@ import {
 	referenceRise,
 	seriesDataKey,
 } from '../../modules/chart/engine/chart-motion'
-import { pointDelay } from '../../modules/map/engine/map-motion'
 
 // One orientation predicate drives every value-axis mount reveal, so the bar
 // grow and the reference rise always agree on which screen axis is the value
@@ -83,16 +82,10 @@ describe('the shared mark stagger', () => {
 	})
 
 	it('spans at most the beat over a long run, in order', () => {
-		const run = Array.from({ length: 40 }, (_, index) => pointDelay(index, 40))
+		const run = Array.from({ length: 40 }, (_, index) => barGrowDelay(index, 40))
 
 		expect(run.at(-1)).toBeCloseTo(0.6)
 
 		expect(run.every((delay, index) => index === 0 || delay > (run[index - 1] ?? 0))).toBe(true)
-	})
-
-	it('gives the chart bars and the map dots the same delays', () => {
-		for (const index of [0, 5, 12]) {
-			expect(pointDelay(index, 20)).toBe(barGrowDelay(index, 20))
-		}
 	})
 })

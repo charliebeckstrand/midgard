@@ -38,7 +38,6 @@ import {
 import { dotReach } from './engine/map-geometry/mark'
 import type { MapHoverTarget } from './engine/map-hover/target'
 import { mapMarkDimmed } from './engine/map-hover/target'
-import { pointDelay } from './engine/map-motion'
 import type { MapEntryDot, MapStopRow } from './engine/map-overlay/entry'
 import { stopName } from './engine/map-overlay/readout'
 import { pickedStops } from './engine/map-overlay/selection'
@@ -172,7 +171,7 @@ const MapPointsDots = memo(function MapPointsDots({
 				const radius = radii[index] ?? POINT_RADIUS
 
 				// One delay for the pair: the count fades in with the dot it sits in.
-				const delay = pointDelay(index, groups.length)
+				const delay = k.motion.mark.stagger.delay(index, groups.length)
 
 				const ground = grounds[index] ?? null
 
@@ -567,7 +566,7 @@ function MapPointsShared({
 	}
 
 	// One delay for the set: the ring and the count fade in with the disc.
-	const delay = pointDelay(index, count)
+	const delay = k.motion.mark.stagger.delay(index, count)
 
 	return (
 		<g

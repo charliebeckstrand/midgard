@@ -6,7 +6,6 @@ import { k } from '../../recipes/kata/map'
 import { ownGround } from './engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, POINT_RADIUS, POINT_SWATCH } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
-import { pointDelay } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPointShape } from './engine/types'
@@ -177,7 +176,7 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 					scale={unitsPerPixel}
 					className={cn(...k.series[slot].stroke)}
 					animate={animate}
-					delay={pointDelay(order.index, order.count)}
+					delay={k.motion.mark.stagger.delay(order.index, order.count)}
 				/>
 
 				<circle

@@ -29,17 +29,6 @@ export const ROUTE_DRAW = mark.draw
 export const POINT_POP = mark.pop
 
 /**
- * The delay of the pop of the dot at `index` in a run of `count` dots: the
- * shared stagger of the mark family (`mark.stagger.delay`). The set reveals in
- * sequence and in one beat, the same as a run of chart bars.
- *
- * @internal
- */
-export function pointDelay(index: number, count: number): number {
-	return mark.stagger.delay(index, count)
-}
-
-/**
  * A geofence's wash, held until its boundary has drawn. The outline traces the
  * zone, then the fill settles inside it, so the shape reads before the color
  * does. The region fade's tempo, because the wash is the same kind of fill-in.
