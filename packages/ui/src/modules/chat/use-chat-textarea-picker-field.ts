@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { ChatCitation } from './engine/chat-content/types'
 import type { TriggerChoice } from './engine/chat-draft/trigger'

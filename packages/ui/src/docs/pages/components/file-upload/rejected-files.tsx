@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Description, Field, Label, Message } from 'ui/fieldset'
-import { type FileRejection, FileUploadInput } from 'ui/file-upload'
+import type { FileRejection } from 'ui/file-upload'
+import { FileUploadInput } from 'ui/file-upload'
 
 function RejectionMessage({ reason }: { reason: FileRejection['reason'] }) {
 	switch (reason) {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Dialog, DialogBody, type DialogHeight, DialogPanel } from '../../../components/dialog'
+import type { DialogHeight } from '../../../components/dialog'
+import { Dialog, DialogBody, DialogPanel } from '../../../components/dialog'
 import { frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { hasIntermediate, sampleTravel } from '../helpers/sample'

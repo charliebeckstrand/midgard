@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 import { useReducedMotionSetting } from '../primitives/motion/context'
-import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../utilities/media-query'
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../utilities/media-query'
 import { useMediaQuery } from './use-media-query'
 
 /**

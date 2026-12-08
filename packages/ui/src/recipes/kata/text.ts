@@ -18,8 +18,10 @@
  * follows the density of its scope. `xs` is for a subordinate line set under a
  * `sm` one, such as the trailing readout of a legend entry under its label.
  */
-import { defineScale, type ScaleStep } from '../../core/density'
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, kokkaku } from '../kiso'
 
 const { palette, text } = iro

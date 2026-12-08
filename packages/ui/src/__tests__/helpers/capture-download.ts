@@ -1,4 +1,5 @@
-import { type MockInstance, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { vi } from 'vitest'
 
 /** The spies over one browser download, and the blobs the code handed to it. */
 export type CapturedDownload = {

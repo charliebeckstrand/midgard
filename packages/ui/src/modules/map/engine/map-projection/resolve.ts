@@ -6,16 +6,8 @@
  * the pass.
  */
 
-import {
-	type GeoPermissibleObjects,
-	type GeoProjection,
-	geoAlbers,
-	geoAlbersUsa,
-	geoEqualEarth,
-	geoIdentity,
-	geoMercator,
-	geoPath,
-} from 'd3-geo'
+import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo'
+import { geoAlbers, geoAlbersUsa, geoEqualEarth, geoIdentity, geoMercator, geoPath } from 'd3-geo'
 import { REGION_PATH_DIGITS, REGION_PATH_ROUNDING } from '../map-constants'
 import type { MapFeature, MapProjection } from '../types'
 

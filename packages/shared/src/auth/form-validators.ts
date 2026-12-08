@@ -1,4 +1,5 @@
-import { defineMessages, type IntlShape, type MessageSet } from 'ui/primitives/intl'
+import type { IntlShape, MessageSet } from 'ui/primitives/intl'
+import { defineMessages } from 'ui/primitives/intl'
 
 /** The values of each validation message, by key. @internal */
 type Values = {

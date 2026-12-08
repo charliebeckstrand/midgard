@@ -54,11 +54,11 @@ import {
 	TimelineTitle,
 } from '../../../components/timeline'
 import { Tree, TreeItem, TreeSkeleton } from '../../../components/tree'
+import type { ChartSeries } from '../../../modules/chart'
 import {
 	AreaChart,
 	BarChart,
 	BubbleChart,
-	type ChartSeries,
 	ChoroplethChart,
 	ComboChart,
 	DonutChart,
@@ -68,7 +68,8 @@ import {
 	ScatterChart,
 	SeatChart,
 } from '../../../modules/chart'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { MapPlat, MapPoint, MapRoute } from '../../../modules/map'
 import { bySlot, noop } from '../../helpers'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../../helpers/map-geography'

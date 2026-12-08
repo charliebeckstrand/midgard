@@ -1,6 +1,7 @@
 'use client'
 
-import { type MouseEvent, use } from 'react'
+import type { MouseEvent } from 'react'
+import { use } from 'react'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { OffcanvasContext } from './context'
 

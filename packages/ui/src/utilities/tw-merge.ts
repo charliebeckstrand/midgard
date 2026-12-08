@@ -1,11 +1,11 @@
-import {
-	type ClassValidator,
-	type ExperimentalParseClassNameParam,
-	type ExperimentalParsedClassName,
-	extendTailwindMerge,
-	validators,
+import type {
+	ClassValidator,
+	ExperimentalParseClassNameParam,
+	ExperimentalParsedClassName,
 } from 'tailwind-merge'
-import { type UtilityEntry, utilityTable } from '../core/density/utility-table'
+import { extendTailwindMerge, validators } from 'tailwind-merge'
+import type { UtilityEntry } from '../core/density/utility-table'
+import { utilityTable } from '../core/density/utility-table'
 
 /** A stepped utility, such as `density-px`. */
 type SteppedGroup = `density-${keyof typeof utilityTable}`

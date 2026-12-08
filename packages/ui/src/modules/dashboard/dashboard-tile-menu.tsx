@@ -12,7 +12,8 @@ import {
 	EllipsisVertical,
 } from 'lucide-react'
 import { IconButton } from '../../components/icon-button'
-import { MenuMove, type MenuMoveItem } from '../../components/menu/menu-move'
+import type { MenuMoveItem } from '../../components/menu/menu-move'
+import { MenuMove } from '../../components/menu/menu-move'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'

@@ -3,7 +3,8 @@
 import type { ChangeEvent } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
-import { PasswordInput, type PasswordInputProps } from '../password-input'
+import type { PasswordInputProps } from '../password-input'
+import { PasswordInput } from '../password-input'
 import { usePasswordConfirm } from './context'
 import { usePasswordConfirmField } from './use-password-confirm-field'
 

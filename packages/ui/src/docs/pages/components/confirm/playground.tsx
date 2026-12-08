@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Confirm, type ConfirmProps } from 'ui/confirm'
+import type { ConfirmProps } from 'ui/confirm'
+import { Confirm } from 'ui/confirm'
 
 export default function ConfirmPlayground(props: ConfirmProps) {
 	const [open, setOpen] = useState(false)

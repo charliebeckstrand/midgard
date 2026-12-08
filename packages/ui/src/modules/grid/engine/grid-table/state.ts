@@ -1,8 +1,8 @@
 import type {
 	ColumnFiltersState,
 	ColumnVisibilityState,
-	columnResizingState,
 	PaginationState,
+	columnResizingState,
 } from '@tanstack/react-table'
 import type { GridColumnFilterState, GridColumnSizingState, GridPaginationState } from '../../types'
 import { DEFAULT_PAGE_SIZE } from '../grid-constants'

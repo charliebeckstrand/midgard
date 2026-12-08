@@ -1,5 +1,7 @@
 // @vitest-environment node
-import clsx, { type ClassValue } from 'clsx'
+
+import type { ClassValue } from 'clsx'
+import clsx from 'clsx'
 import { describe, expect, it } from 'vitest'
 import { kokkaku } from '../../recipes/kiso'
 import { dan } from '../../recipes/kiso/dan'

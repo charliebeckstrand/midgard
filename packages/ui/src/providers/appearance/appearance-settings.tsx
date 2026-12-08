@@ -1,7 +1,8 @@
 'use client'
 
 import { Settings2 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import type { ButtonProps } from '../../components/button'
 import { IconButton } from '../../components/icon-button'
 import type { TabContentsProps } from '../../components/tabs'

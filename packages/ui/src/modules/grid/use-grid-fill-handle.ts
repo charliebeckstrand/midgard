@@ -1,6 +1,7 @@
 'use client'
 
-import { type MouseEvent, useMemo } from 'react'
+import type { MouseEvent } from 'react'
+import { useMemo } from 'react'
 import { createEmitter } from '../../utilities/emitter'
 
 /**

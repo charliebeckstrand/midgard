@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Alert } from '../../components/alert'
 import { cn } from '../../core/cn'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'

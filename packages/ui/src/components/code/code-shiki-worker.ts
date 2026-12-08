@@ -1,9 +1,5 @@
-import {
-	highlightShiki,
-	type ShikiReply,
-	type ShikiRequest,
-	warmShikiPair,
-} from './code-shiki-highlighter'
+import type { ShikiReply, ShikiRequest } from './code-shiki-highlighter'
+import { highlightShiki, warmShikiPair } from './code-shiki-highlighter'
 
 // The entry of the Shiki worker, which `code-shiki-port.ts` starts. Each
 // request runs on this thread, so a tokenization never blocks the page.

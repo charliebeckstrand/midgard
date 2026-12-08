@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type CSSProperties,
-	Suspense,
-	use,
-	useEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, ComponentProps } from 'react'
+import { Suspense, use, useEffect, useRef, useState } from 'react'
 import type { BundledLanguage, BundledTheme } from 'shiki'
 import { highlightCode, highlightsOnServer } from '#code-highlight'
 import { announce } from '../../core/announcer'
@@ -18,7 +11,8 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../primitives/intl/types'
-import { type CodeBlockVariants, k } from '../../recipes/kata/code'
+import type { CodeBlockVariants } from '../../recipes/kata/code'
+import { k } from '../../recipes/kata/code'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { CopyButton } from '../copy-button'
 import { DEFAULT_LANG, DEFAULT_THEME, trimBlankLines } from './code-shiki'

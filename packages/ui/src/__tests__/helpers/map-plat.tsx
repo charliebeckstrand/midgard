@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { MapPlat, type MapPlatProps } from '../../modules/map'
+import type { MapPlatProps } from '../../modules/map'
+import { MapPlat } from '../../modules/map'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from './map-geography'
 
 /**

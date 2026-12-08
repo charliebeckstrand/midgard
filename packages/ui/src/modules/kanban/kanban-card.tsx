@@ -1,15 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	memo,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from 'react'
+import type { ComponentProps } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useKeyedValue } from '../../hooks/use-keyed-value'

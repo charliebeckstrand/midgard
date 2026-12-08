@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { type Election, findElection } from '../elections/registry'
+import type { Election } from '../elections/registry'
+import { findElection } from '../elections/registry'
 import {
+	NO_FILTER,
 	activeFilters,
 	electionDays,
 	filterElections,
 	levelFilterOptions,
-	NO_FILTER,
 	openingDay,
 	statusGroups,
 } from '../utilities/levels'

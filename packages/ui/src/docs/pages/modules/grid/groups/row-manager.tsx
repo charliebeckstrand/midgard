@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridRowGroup } from 'ui/modules/grid'
+import type { GridRowGroup } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { regions } from '../../../../data/commerce.ts'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'

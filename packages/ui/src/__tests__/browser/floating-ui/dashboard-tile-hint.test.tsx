@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { getSlot, renderUI, screen } from '../../helpers'
 import { tooltipAfterHover } from '../helpers/tooltip'
 

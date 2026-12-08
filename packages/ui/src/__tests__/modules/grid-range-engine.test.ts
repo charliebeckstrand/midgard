@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { describeRange, describeWrite } from '../../modules/grid/engine/grid-announcements'
 import { RANGE_FIGURES_DEFAULT, rangeFigures } from '../../modules/grid/engine/grid-range/figures'
 import {
-	filledCorners,
 	fillLine,
 	fillPlan,
+	filledCorners,
 	handleFill,
 	rangeFillSource,
 } from '../../modules/grid/engine/grid-range/fill'
@@ -16,9 +16,9 @@ import {
 	pastePlacement,
 } from '../../modules/grid/engine/grid-range/paste'
 import {
+	RANGE_EDGE,
 	edgeScrollStep,
 	inRangeRect,
-	RANGE_EDGE,
 	rangeCells,
 	rangeRect,
 } from '../../modules/grid/engine/grid-range/range'

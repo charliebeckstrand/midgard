@@ -1,6 +1,7 @@
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/icon-button'
-import { Icon, type IconProps } from '../icon'
+import type { IconProps } from '../icon'
+import { Icon } from '../icon'
 
 type IconButtonSwapProps = {
 	icon: IconProps['icon']

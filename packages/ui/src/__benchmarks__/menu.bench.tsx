@@ -52,7 +52,7 @@ import {
 	MenuTrigger,
 } from '../components/menu'
 import { compareBenches } from './compare'
-import { comboboxOptions, MENU_ROWS } from './fixtures'
+import { MENU_ROWS, comboboxOptions } from './fixtures'
 import { mountBench, mountBenches, rerenderBench, sharedTree } from './harness'
 
 /** Rows per section in the sectioned composition, and children per submenu. */

@@ -1,4 +1,5 @@
-import { Listbox, type ListboxProps } from '../listbox'
+import type { ListboxProps } from '../listbox'
+import { Listbox } from '../listbox'
 
 /**
  * Props for {@link Select}: {@link ListboxProps} narrowed to its non-`multiple`

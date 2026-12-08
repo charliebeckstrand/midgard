@@ -1,9 +1,11 @@
 import { Mail } from 'lucide-react'
 import { useState } from 'react'
-import { Grid, type GridContextMenuOptions } from 'ui/modules/grid'
+import type { GridContextMenuOptions } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 
 // A builder gets the right-clicked cell and the default items, and returns
 // the items of the menu. This one adds an item that names the row, before Copy.

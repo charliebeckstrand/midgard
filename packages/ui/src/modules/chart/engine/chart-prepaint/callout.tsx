@@ -5,7 +5,8 @@ import { CalloutBadge } from '../chart-callouts'
 import type { PlacedCallout } from '../chart-geometry/callout'
 import type { ChartReferenceCallout } from '../chart-reference'
 import { seriesGroupClass } from '../chart-series'
-import { cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { cssLength } from './engine'
 
 /**
  * A callout badge of the prepaint. The badge keeps its size, so the fit places

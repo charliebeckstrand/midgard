@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { COLUMN_RESIZE_STEP } from '../../../modules/grid/engine/grid-constants'
 import { fireEvent, present, renderUI, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'

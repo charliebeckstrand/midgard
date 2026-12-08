@@ -8,7 +8,8 @@ import {
 	buildRovingCellActivate,
 } from './engine/grid-row/bridges'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
-import { type GridIndexRefs, useGridIndexWrite } from './use-grid-index'
+import type { GridIndexRefs } from './use-grid-index'
+import { useGridIndexWrite } from './use-grid-index'
 
 /**
  * Stabilizes a consumer event callback (`onRowClick`, `onCellClick`, and their

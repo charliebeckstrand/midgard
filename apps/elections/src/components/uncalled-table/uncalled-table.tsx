@@ -1,6 +1,6 @@
 'use client'
 
-import { lazy, Suspense, useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import type { GridSortState } from 'ui/modules/grid'
@@ -8,7 +8,8 @@ import { Placeholder } from 'ui/placeholder'
 import { Flex } from 'ui/structure/flex'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import { entryStep, type RaceEntry } from '../../utilities/results'
+import type { RaceEntry } from '../../utilities/results'
+import { entryStep } from '../../utilities/results'
 import { CollapseCaret } from '../collapse-caret'
 
 /** The table loads when it first opens, because the Grid is a large part of the code of the page. */

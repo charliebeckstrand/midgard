@@ -1,13 +1,9 @@
 'use client'
 
-import {
-	mutationOptions,
-	type QueryClient,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from '@tanstack/react-query'
-import { type Seed, seededQuery } from 'shared/queries'
+import type { QueryClient } from '@tanstack/react-query'
+import { mutationOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
 import {
 	createPlace,
 	createTrip,

@@ -1,6 +1,7 @@
 'use client'
 
-import { Component, type ErrorInfo, type ReactNode, Suspense } from 'react'
+import type { ErrorInfo, ReactNode } from 'react'
+import { Component, Suspense } from 'react'
 import { Button } from '../../components/button'
 import { Text } from '../../components/text'
 import { useIntl } from '../../primitives/intl/context'

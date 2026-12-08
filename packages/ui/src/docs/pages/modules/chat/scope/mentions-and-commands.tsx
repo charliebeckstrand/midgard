@@ -1,14 +1,7 @@
 import { useMemo } from 'react'
 import { foldText } from 'ui/core'
-import {
-	type ChatCitation,
-	ChatPrompt,
-	type ChatPromptSource,
-	ChatTranscript,
-	type ChatTransport,
-	useChatDraft,
-	useChatSend,
-} from 'ui/modules/chat'
+import type { ChatCitation, ChatPromptSource, ChatTransport } from 'ui/modules/chat'
+import { ChatPrompt, ChatTranscript, useChatDraft, useChatSend } from 'ui/modules/chat'
 import { Stack } from 'ui/structure/stack'
 
 const DATASETS = [

@@ -2,13 +2,10 @@
 
 import { useMemo, useRef } from 'react'
 import type { GridGroup } from './engine/grid-group/tree'
-import {
-	type GridGroupedWindowItem,
-	getGroupKey,
-	groupedWindowItems,
-	groupRowKeys,
-} from './engine/grid-items/items'
-import { type GridWindowRowProps, itemAriaRowIndex } from './engine/grid-row/shell'
+import type { GridGroupedWindowItem } from './engine/grid-items/items'
+import { getGroupKey, groupRowKeys, groupedWindowItems } from './engine/grid-items/items'
+import type { GridWindowRowProps } from './engine/grid-row/shell'
+import { itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridGroupBy } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
@@ -17,18 +14,10 @@ import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridTotalRow } from './grid-total-row'
 import { GridWindowBody } from './grid-window-body'
 import { useGroupedCursorOrder } from './use-grid-cursor-order'
-import {
-	type GridItemWindowOptions,
-	type GridWindowView,
-	NO_WINDOW_RECORD,
-	useGridItemWindow,
-} from './use-grid-item-window'
-import {
-	type GridMotionChange,
-	type GridMotionFlips,
-	type GridMotionSource,
-	useGridWindowMotion,
-} from './use-grid-window-motion'
+import type { GridItemWindowOptions, GridWindowView } from './use-grid-item-window'
+import { NO_WINDOW_RECORD, useGridItemWindow } from './use-grid-item-window'
+import type { GridMotionChange, GridMotionFlips, GridMotionSource } from './use-grid-window-motion'
+import { useGridWindowMotion } from './use-grid-window-motion'
 
 /** The expansion of the groups at one render: the group ids and whether each is open. @internal */
 type GroupExpansion = { ids: string[]; open: boolean[] }

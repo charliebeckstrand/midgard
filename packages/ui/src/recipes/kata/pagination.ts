@@ -1,5 +1,6 @@
 import { defineScale } from '../../core/density'
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, hannou, iro, kokkaku, narabi, sen } from '../kiso'
 
 const { cursor, fg } = hannou

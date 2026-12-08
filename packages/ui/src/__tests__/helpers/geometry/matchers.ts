@@ -1,9 +1,8 @@
 import type { MatcherResult } from 'vitest'
+import type { BoxSource, EdgeValues } from './box'
 import {
-	type BoxSource,
-	describeSource,
 	EDGES,
-	type EdgeValues,
+	describeSource,
 	edgeDelta,
 	formatBox,
 	formatLength,

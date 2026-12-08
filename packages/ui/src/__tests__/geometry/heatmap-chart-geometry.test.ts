@@ -6,13 +6,12 @@ import {
 	PLOT_TOP_PAD,
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
+import type { HeatmapCell, HeatmapGrid } from '../../modules/chart/engine/chart-geometry/heatmap'
 import {
 	CELL_RING_WIDTH,
 	cellAt,
 	cellIndex,
 	cellRing,
-	type HeatmapCell,
-	type HeatmapGrid,
 	heatmapCells,
 	heatmapPlane,
 } from '../../modules/chart/engine/chart-geometry/heatmap'

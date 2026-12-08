@@ -6,9 +6,9 @@ import type { Photo, Place, PlaceCategory, PlaceDraft, Trip, Visit, VisitDraft }
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'
 import { placeDraft } from '../../utilities/places-visits'
+import type { LocationValues } from './location-form'
 import {
 	emptyLocation,
-	type LocationValues,
 	locationValidators,
 	required,
 	toLocationDraft,

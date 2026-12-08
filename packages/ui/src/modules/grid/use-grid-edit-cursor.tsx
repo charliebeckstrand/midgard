@@ -1,24 +1,17 @@
 'use client'
 
-import {
-	type KeyboardEvent,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { GridEditingSessionContext, type GridNavStore, GridNewRowContext } from './context'
-import { type Coord, type GridNewRowPosition, NEW_ROW_INDEX } from './engine/grid-cursor/position'
+import type { GridNavStore } from './context'
+import { GridEditingSessionContext, GridNewRowContext } from './context'
+import type { Coord, GridNewRowPosition } from './engine/grid-cursor/position'
+import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
 import type { GridPasteCell } from './engine/grid-edit/commit'
+import type { EditorKind, GridKeyPress } from './engine/grid-edit/utilities'
 import {
 	cellRefAt,
-	type EditorKind,
 	fieldValue,
-	type GridKeyPress,
 	inferEditorKind,
 	isColumnEditable,
 	readKeyPress,
@@ -27,12 +20,8 @@ import {
 } from './engine/grid-edit/utilities'
 import { resolveNewRow } from './engine/grid-new-row'
 import { resolveNewRowAddWidth, withNewRowAddColumn } from './engine/grid-new-row-column'
-import {
-	fillPlan,
-	type GridFillDirection,
-	type GridFillRect,
-	rangeFillSource,
-} from './engine/grid-range/fill'
+import type { GridFillDirection, GridFillRect } from './engine/grid-range/fill'
+import { fillPlan, rangeFillSource } from './engine/grid-range/fill'
 import { pasteOverflow, pastePlacement } from './engine/grid-range/paste'
 import type { GridRangeCells, GridRowStep } from './engine/grid-range/range'
 import { parseTsv } from './engine/grid-range/tsv'

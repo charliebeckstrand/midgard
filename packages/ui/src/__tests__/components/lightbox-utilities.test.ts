@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
-	dismisses,
 	dismissFrame,
+	dismisses,
 	parseMatrix,
 	placeBeside,
 	swipeStep,

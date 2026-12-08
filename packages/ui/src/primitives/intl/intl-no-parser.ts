@@ -5,6 +5,8 @@
 // and the guards stay, and `parse` throws. The list holds each value that the
 // `no-parser` entry exports.
 export {
+	SKELETON_TYPE,
+	TYPE,
 	_Parser,
 	createLiteralElement,
 	createNumberElement,
@@ -21,6 +23,4 @@ export {
 	isTagElement,
 	isTimeElement,
 	parse,
-	SKELETON_TYPE,
-	TYPE,
 } from '@formatjs/icu-messageformat-parser/no-parser.js'

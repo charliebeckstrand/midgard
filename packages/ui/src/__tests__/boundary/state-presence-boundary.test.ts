@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { type ESTree, parseAst, Visitor } from 'vite'
+import type { ESTree } from 'vite'
+import { Visitor, parseAst } from 'vite'
 import { describe, expect } from 'vitest'
 import { it } from '../../docs/__tests__/helpers/extractor.ts'
 import type { ComponentApi } from '../../docs/plugin/api.ts'

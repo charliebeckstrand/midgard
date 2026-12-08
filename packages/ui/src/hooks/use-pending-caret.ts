@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, type RefCallback, useLayoutEffect, useRef } from 'react'
+import type { Ref, RefCallback } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 /**
  * Caret-preserving plumbing for formatted text inputs. Spread the returned

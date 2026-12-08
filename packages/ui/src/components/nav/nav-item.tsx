@@ -10,7 +10,8 @@ import { k } from '../../recipes/kata/nav'
 import { hasContent } from '../../utilities/children'
 import { Button } from '../button'
 import { Icon } from '../icon'
-import { type NavItemProps, useNavItem } from './use-nav-item'
+import type { NavItemProps } from './use-nav-item'
+import { useNavItem } from './use-nav-item'
 
 /**
  * Removes `K` from each arm of the union `T`. A plain `Omit` on a union keeps

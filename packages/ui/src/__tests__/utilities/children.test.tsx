@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { Fragment, isValidElement, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment, isValidElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import {
 	flattenFragments,

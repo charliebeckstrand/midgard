@@ -20,14 +20,14 @@
 
 import { clamp } from '../../../utilities/clamp'
 import { moveItem } from '../../../utilities/move-item'
+import type { DashboardCell } from './dashboard-layout'
 import {
+	ROW_SUBDIVISION,
 	bottom,
-	type DashboardCell,
 	fits,
 	moveCell,
 	overlapArea,
 	patchCells,
-	ROW_SUBDIVISION,
 	readingOrder,
 	shiftCells,
 	swapCells,

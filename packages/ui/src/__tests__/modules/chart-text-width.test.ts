@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { ChartTextStyle } from '../../modules/chart/engine/chart-text-width'
 import {
-	type ChartTextStyle,
 	ELLIPSIS,
 	estimateTextFit,
 	tableTextFit,

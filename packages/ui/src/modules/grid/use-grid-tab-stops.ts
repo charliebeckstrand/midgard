@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect } from 'react'
+import type { RefObject } from 'react'
+import { useEffect } from 'react'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import {
@@ -8,9 +9,9 @@ import {
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
 import {
-	entryScope,
 	GRID_CELL,
 	GRID_CELL_ATTR,
+	entryScope,
 	pinControls,
 	unpinControls,
 } from './engine/grid-cell-controls'

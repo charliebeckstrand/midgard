@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ControlContext, type ControlContextValue } from '../../components/control/context'
+import type { ControlContextValue } from '../../components/control/context'
+import { ControlContext } from '../../components/control/context'
 import { useControlProps } from '../../components/control/use-control-props'
 
 function withControl(value: ControlContextValue | undefined) {

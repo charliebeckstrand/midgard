@@ -1,4 +1,5 @@
-import { Tab, type TabProps } from '../tabs'
+import type { TabProps } from '../tabs'
+import { Tab } from '../tabs'
 
 /**
  * Props for {@link SegmentItem}: a required `value` plus `className`/`children`/`disabled`/`lockable`

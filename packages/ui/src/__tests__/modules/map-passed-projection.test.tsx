@@ -1,9 +1,11 @@
 import { geoMercator } from 'd3-geo'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { MapPlat, MapPoints, type MapProjection } from '../../modules/map'
+import type { MapProjection } from '../../modules/map'
+import { MapPlat, MapPoints } from '../../modules/map'
 import { act, bySlot, mockDomGeometry, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * A passed d3 instance belongs to the consumer, so the map keeps its canonical

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { sen } from '../../recipes/kiso/sen'
 import { contrastMore } from '../../recipes/kiso/sen/tone'
-import { contrastRatio, WCAG_NON_TEXT } from '../../utilities/contrast'
+import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import { SURFACE, tinted } from '../helpers/contrast'
 
 /**

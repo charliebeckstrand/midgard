@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react'
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useSignaturePadCanvasSizing } from '../../components/signature-pad/use-signature-pad-canvas-sizing'
 import { attach, makeCanvasContext } from '../helpers'

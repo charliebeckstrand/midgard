@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { coord } from '../../modules/chart/engine/chart-coords'
+import type { PieSlice } from '../../modules/chart/engine/chart-geometry/pie'
 import {
 	CALLOUT_CHAR_WIDTH,
 	CALLOUT_LEADER,
 	CALLOUT_NUB,
 	CALLOUT_TEXT_GAP,
-	type PieSlice,
 	pieCalloutFit,
 	pieCallouts,
 	pieCentroidRadius,

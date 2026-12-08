@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type SyntheticEvent,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useReducer,
-	useRef,
-	useState,
-} from 'react'
+import type { SyntheticEvent } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormActions, FormStateValue, FormStore } from '../../primitives/form/context'
 import type { FormFieldTargets } from '../../primitives/form/form-field-targets'

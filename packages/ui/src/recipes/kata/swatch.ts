@@ -19,8 +19,10 @@
  * around a `square` or `circle`. Either mirrors a dashed reference rule in a
  * legend.
  */
-import { defineScale, type ScaleStep } from '../../core/density'
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, omote, sen, zu } from '../kiso'
 
 export type { SeriesSlot } from '../kiso'

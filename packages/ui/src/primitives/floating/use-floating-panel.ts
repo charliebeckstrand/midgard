@@ -1,18 +1,10 @@
 'use client'
 
 import { useMemo } from 'react'
-import {
-	type FloatingHeightSnap,
-	type FloatingPlacement,
-	type FloatingSides,
-	firstPlacement,
-	panelMiddleware,
-} from './floating-middleware'
-import {
-	type FloatingPositionOptions,
-	type FloatingPositionResult,
-	useFloatingPosition,
-} from './use-floating-position'
+import type { FloatingHeightSnap, FloatingPlacement, FloatingSides } from './floating-middleware'
+import { firstPlacement, panelMiddleware } from './floating-middleware'
+import type { FloatingPositionOptions, FloatingPositionResult } from './use-floating-position'
+import { useFloatingPosition } from './use-floating-position'
 
 /**
  * Options for {@link useFloatingPanel}: the placement, the offset, the side rule, the fit, and the options of the position engine.

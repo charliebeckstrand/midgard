@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { ElectionDrawer } from '@/components/election-drawer'
-import { drawerSeed, type SearchParams } from '@/server/drawer'
-import { type ElectionParams, readElection } from '@/server/params'
+import type { SearchParams } from '@/server/drawer'
+import { drawerSeed } from '@/server/drawer'
+import type { ElectionParams } from '@/server/params'
+import { readElection } from '@/server/params'
 import { electionResults } from '@/server/results'
 import { pageTitle } from '@/utilities/trail'
 

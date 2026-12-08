@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-import { type Mark, Node } from 'prosemirror-model'
+import type { Mark } from 'prosemirror-model'
+import { Node } from 'prosemirror-model'
 import { TextSelection } from 'prosemirror-state'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'

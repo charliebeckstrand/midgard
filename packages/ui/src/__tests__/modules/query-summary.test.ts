@@ -2,11 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { setOperators } from '../../modules/query/engine/query-operators'
-import {
-	formatQuerySummary,
-	type QuerySummaryToken,
-	summarizeQuery,
-} from '../../modules/query/engine/query-summary'
+import type { QuerySummaryToken } from '../../modules/query/engine/query-summary'
+import { formatQuerySummary, summarizeQuery } from '../../modules/query/engine/query-summary'
 import type { QueryField, QueryNode, QueryRule } from '../../modules/query/engine/types'
 import { localeIntl } from '../../primitives/intl/intl-catalog'
 

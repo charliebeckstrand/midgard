@@ -7,7 +7,8 @@
 import type { ChartColorSlot } from '../../../recipes/kata/chart'
 import { parseNumeric } from '../../../utilities/parse-numeric'
 import type { ChartValueAxisId } from './chart-axes/schema'
-import { type ChartPaint, rawColor, textClass } from './chart-color/paint'
+import type { ChartPaint } from './chart-color/paint'
+import { rawColor, textClass } from './chart-color/paint'
 import type { ChartReadout, DataKey } from './types'
 
 /** The em-dash a readout shows where a datum is non-finite. @internal */

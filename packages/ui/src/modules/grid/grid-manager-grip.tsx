@@ -2,7 +2,8 @@
 
 import { GripVertical } from 'lucide-react'
 import { Icon } from '../../components/icon'
-import { SortableGrip, type SortableGripBindings } from '../../primitives/sortable/sortable-grip'
+import type { SortableGripBindings } from '../../primitives/sortable/sortable-grip'
+import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { k } from '../../recipes/kata/grid-group'
 
 /**

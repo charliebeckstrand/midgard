@@ -21,7 +21,7 @@ import { GridGroupManager } from '../../modules/grid/grid-group-manager'
 import type { GridColumnGroup } from '../../modules/grid/grid-group-types'
 import type { GridColumnManagerItem } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { reactHost, settle, WINDOW } from './harness'
+import { WINDOW, reactHost, settle } from './harness'
 import { readRenders, resetRenders } from './render-count'
 
 const GROUPS = 8

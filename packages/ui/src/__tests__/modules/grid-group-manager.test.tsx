@@ -2,21 +2,22 @@ import '../setup/grid-modules'
 import type { Active, ClientRect, DroppableContainer, Over, UniqueIdentifier } from '@dnd-kit/core'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridColumnGroup } from '../../modules/grid'
+import type { GridColumn, GridColumnGroup } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import type { ZoneMap } from '../../modules/grid/engine/grid-zone/map'
 import {
+	GROUP_PREFIX,
+	UNGROUPED,
 	addGroupTo,
 	assignColumn,
 	buildManagerZones,
 	findZoneId,
-	GROUP_PREFIX,
 	isGroupDragId,
 	moveBetweenZones,
 	patchGroupIn,
 	removeGroupFrom,
 	reorderGroups,
 	settleDragEnd,
-	UNGROUPED,
-	type ZoneMap,
 	zoneDropId,
 	zoneMapToStores,
 } from '../../modules/grid/engine/grid-zone/map'

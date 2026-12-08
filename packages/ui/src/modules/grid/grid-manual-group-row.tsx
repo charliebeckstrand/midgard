@@ -1,5 +1,6 @@
 'use client'
-import { memo, type ReactElement } from 'react'
+import type { ReactElement } from 'react'
+import { memo } from 'react'
 import { TableCell, TableRow } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'

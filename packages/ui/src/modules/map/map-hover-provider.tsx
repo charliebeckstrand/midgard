@@ -1,27 +1,15 @@
 'use client'
 
-import {
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useHoverAcrossScroll } from '../../hooks/use-hover-across-scroll'
 import { createValueStore } from '../../utilities/emitter'
 import { samePoint } from '../chart/engine/context'
-import {
-	type MapHoverActions,
-	MapHoverActionsContext,
-	type MapHoverState,
-	MapHoverStateContext,
-	MapPointedMarkContext,
-	type MapPointedStore,
-} from './context'
+import type { MapHoverActions, MapHoverState, MapPointedStore } from './context'
+import { MapHoverActionsContext, MapHoverStateContext, MapPointedMarkContext } from './context'
 import { targetAt } from './engine/map-hover/anchor'
-import { type MapHoverTarget, sameMark, sameTarget } from './engine/map-hover/target'
+import type { MapHoverTarget } from './engine/map-hover/target'
+import { sameMark, sameTarget } from './engine/map-hover/target'
 import { useMapRegionPreload } from './use-map-region-preload'
 
 /** Props for {@link MapHoverProvider}. @internal */

@@ -1,4 +1,5 @@
-import { type RefObject, useCallback, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useMemo } from 'react'
 import type { CalendarHandle } from '../calendar'
 import { dayOptionId } from '../calendar/calendar-utilities'
 import { clampDate } from './date-picker-utilities'

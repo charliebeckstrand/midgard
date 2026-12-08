@@ -3,12 +3,12 @@
 import { useMemo } from 'react'
 import { resolveOption } from '../../../utilities/resolve-option'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
-import { barProjection, type DrawnSeries } from '../engine/chart-cartesian/series'
+import type { DrawnSeries } from '../engine/chart-cartesian/series'
+import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
+import type { BarMark, BarValueLabels } from '../engine/chart-geometry/bar'
 import {
-	type BarMark,
-	type BarValueLabels,
 	barBoxes,
 	barMarks,
 	barTracks,
@@ -19,8 +19,8 @@ import {
 	stackedBarSnaps,
 	valueLabelBoxes,
 } from '../engine/chart-geometry/bar'
+import type { CellGrid } from '../engine/chart-geometry/cell'
 import {
-	type CellGrid,
 	cellBarMarks,
 	cellGrid,
 	cellTracks,
@@ -30,11 +30,11 @@ import {
 import { barMarkAt } from '../engine/chart-hit-test'
 import type { CartesianLayout } from '../engine/chart-layout'
 import {
-	barLabelInk,
 	ChartBarCellTrack,
 	ChartBarMarks,
 	ChartBarTrack,
 	ChartBarValueLabels,
+	barLabelInk,
 } from '../engine/chart-marks/bar'
 import type { ChartOrientation } from '../engine/chart-orientation'
 import { annotationFrame } from '../engine/chart-plot-text'
@@ -44,7 +44,8 @@ import { labelPart } from '../engine/chart-prepaint/label'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
-import { type CartesianChart, useChartCartesian } from '../engine/use-chart-cartesian'
+import type { CartesianChart } from '../engine/use-chart-cartesian'
+import { useChartCartesian } from '../engine/use-chart-cartesian'
 
 /** The cell grid of a {@link BarChart} with `cells`. */
 export type BarChartCellsOptions = {

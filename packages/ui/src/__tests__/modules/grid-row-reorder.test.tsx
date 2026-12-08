@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn, type GridProps } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { createGroup, createRule } from '../../modules/query'
 import { act, fireEvent, renderUI, screen } from '../helpers'
 

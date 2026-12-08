@@ -1,6 +1,7 @@
 'use client'
 
-import { FloatingFocusManager, type FloatingRootContext } from '@floating-ui/react'
+import type { FloatingRootContext } from '@floating-ui/react'
+import { FloatingFocusManager } from '@floating-ui/react'
 import { useIsPresent } from 'motion/react'
 import type { ReactElement } from 'react'
 import { liveLayers } from '../../utilities/live-layer'

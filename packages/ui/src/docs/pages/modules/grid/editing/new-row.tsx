@@ -2,16 +2,13 @@ import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import {
-	Grid,
-	type GridCellRefusal,
-	type GridColumn,
-	type GridEditableConfig,
-} from 'ui/modules/grid'
+import type { GridCellRefusal, GridColumn, GridEditableConfig } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { isRole } from '../../../../data/people.ts'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
+import type { Person } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 export type AddControl = 'button' | 'custom' | 'none'
 

@@ -1,11 +1,14 @@
 'use client'
 
 import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
-import { type RefCallback, useEffect, useRef, useState } from 'react'
+import type { RefCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MotionHeightHost } from '../primitives/motion/context'
-import { type BorderBox, measureBox } from '../utilities/measure-box'
+import type { BorderBox } from '../utilities/measure-box'
+import { measureBox } from '../utilities/measure-box'
 import { travelHeight } from './travel-height'
-import { dockExtent, type PanelCeiling } from './use-panel-resize'
+import type { PanelCeiling } from './use-panel-resize'
+import { dockExtent } from './use-panel-resize'
 import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
 
 /**

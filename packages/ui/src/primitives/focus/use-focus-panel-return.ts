@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefCallback, useCallback, useLayoutEffect, useRef } from 'react'
+import type { RefCallback } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusDropped } from './focus-dropped'
 import { focusFromInput } from './focus-from-input'

@@ -30,12 +30,8 @@
  * decides which side such a code counts for.
  */
 
-import {
-	featureBounds,
-	type MapRegionIndex,
-	regionAt,
-	regionsMeeting,
-} from '../map-geometry/locate'
+import type { MapRegionIndex } from '../map-geometry/locate'
+import { featureBounds, regionAt, regionsMeeting } from '../map-geometry/locate'
 import { finiteCentroid } from '../map-geometry/mark'
 import { rewindFeatures } from '../map-geometry/winding'
 import type { MapFeature, MapFeatureCollection } from '../types'

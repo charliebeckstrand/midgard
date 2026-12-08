@@ -1,24 +1,15 @@
 'use client'
 
-import {
-	type RefObject,
-	useLayoutEffect,
-	useReducer,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { useIdlePreload } from '../../hooks/use-idle-preload'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { createEmitter } from '../../utilities/emitter'
 import { createLazyModule } from '../../utilities/lazy-module'
-import {
-	createEarlyInput,
-	type WysiwygSource as Source,
-	type WysiwygEarlyInput,
-} from './wysiwyg-early-input'
+import type { WysiwygSource as Source, WysiwygEarlyInput } from './wysiwyg-early-input'
+import { createEarlyInput } from './wysiwyg-early-input'
 import type * as Engine from './wysiwyg-editor'
 import type { WysiwygEditor, WysiwygEditorProps } from './wysiwyg-editor'
 

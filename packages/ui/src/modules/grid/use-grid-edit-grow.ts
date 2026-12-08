@@ -1,25 +1,10 @@
 'use client'
 
-import {
-	flip,
-	getOverflowAncestors,
-	type Middleware,
-	type MiddlewareState,
-	offset,
-	type Padding,
-	shift,
-	size,
-} from '@floating-ui/react'
+import type { Middleware, MiddlewareState, Padding } from '@floating-ui/react'
+import { flip, getOverflowAncestors, offset, shift, size } from '@floating-ui/react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type CSSProperties,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useFloatingPosition } from '../../primitives/floating/use-floating-position'
 import { cellChrome } from './engine/grid-sizing/measure'
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Badge } from 'ui/badge'
+import type { KanbanProps } from 'ui/modules/kanban'
 import {
 	Kanban,
 	KanbanCard,
@@ -9,11 +10,11 @@ import {
 	KanbanColumnBody,
 	KanbanColumnHeader,
 	KanbanColumnTitle,
-	type KanbanProps,
 } from 'ui/modules/kanban'
 import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
-import { type Column, columns as initialColumns, type Load } from './loads.ts'
+import type { Column, Load } from './loads.ts'
+import { columns as initialColumns } from './loads.ts'
 
 export default function KanbanPlayground(props: KanbanProps<Load, Column>) {
 	const { formatNumber } = useIntl()

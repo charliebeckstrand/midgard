@@ -10,10 +10,10 @@ import { horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { intlEn } from '../../primitives/intl/intl-catalog'
+import type { SortableListOptions } from '../../primitives/sortable/use-sortable-list'
 import {
 	restrictToHorizontalAxis,
 	restrictToVerticalAxis,
-	type SortableListOptions,
 	sortableAnnouncements,
 	useSortableList,
 } from '../../primitives/sortable/use-sortable-list'

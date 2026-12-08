@@ -1,14 +1,15 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate, cancelFrame, easeOut, frame } from 'motion'
-import { type RefObject, useRef } from 'react'
+import type { AnimationPlaybackControls } from 'motion'
+import { animate, cancelFrame, easeOut, frame } from 'motion'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/lightbox'
+import type { LightboxBox, LightboxFrame } from './lightbox-utilities'
 import {
 	frameTransforms,
 	getOverlap,
-	type LightboxBox,
-	type LightboxFrame,
 	mixFrames,
 	paintedFrame,
 	raisedFrame,

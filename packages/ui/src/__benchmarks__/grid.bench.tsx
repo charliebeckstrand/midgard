@@ -10,7 +10,8 @@ import { Grid } from '../modules/grid'
 import type { GridSortState } from '../modules/grid/engine/grid-sort/state'
 import type { GridColumn } from '../modules/grid/types'
 import { compareBenches } from './compare'
-import { type Shipment, shipmentColumns, shipmentKey, shipments } from './fixtures'
+import type { Shipment } from './fixtures'
+import { shipmentColumns, shipmentKey, shipments } from './fixtures'
 import { mountBench, mountBenches, rerenderBench } from './harness'
 
 // A ui column renders nothing without a `cell`, so each column renders its

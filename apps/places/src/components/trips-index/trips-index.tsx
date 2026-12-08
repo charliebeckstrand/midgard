@@ -3,8 +3,9 @@
 import { useMemo } from 'react'
 import type { GridColumn } from 'ui/modules/grid'
 import type { Place, Trip } from '../../types'
-import { actionsColumn, CountCell, IndexSheet, locationColumns } from '../index-sheet'
-import { type TripActions, tripMenuItems } from '../place-menu'
+import { CountCell, IndexSheet, actionsColumn, locationColumns } from '../index-sheet'
+import type { TripActions } from '../place-menu'
+import { tripMenuItems } from '../place-menu'
 import { DaySpan } from '../summary-drawer'
 
 /** Props for {@link TripsIndex}. */

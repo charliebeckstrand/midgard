@@ -1,10 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import {
-	PdfViewer,
-	type PdfViewerHighlight,
-	type PdfViewerPage,
-} from '../../../components/pdf-viewer'
+import type { PdfViewerHighlight, PdfViewerPage } from '../../../components/pdf-viewer'
+import { PdfViewer } from '../../../components/pdf-viewer'
 import { bySlot, fireEvent, getSlot, noop, present, renderUI, screen, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 

@@ -1,4 +1,4 @@
-import type { GridToolbarButtonOptions, GridToolSurfaces } from '../types'
+import type { GridToolSurfaces, GridToolbarButtonOptions } from '../types'
 
 /**
  * A tool's {@link GridToolSurfaces}, resolved against the defaults. `toolbar`

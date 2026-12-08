@@ -1,6 +1,8 @@
-import { type FormEvent, useState } from 'react'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { CurrencyInput, type CurrencyInputProps } from '../../components/currency-input'
+import type { CurrencyInputProps } from '../../components/currency-input'
+import { CurrencyInput } from '../../components/currency-input'
 import { Form } from '../../modules/form'
 import { fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 

@@ -1,4 +1,5 @@
-import { type ChatMessageData, ChatTranscript } from 'ui/modules/chat'
+import type { ChatMessageData } from 'ui/modules/chat'
+import { ChatTranscript } from 'ui/modules/chat'
 
 const messages: ChatMessageData[] = [
 	{ id: '1', sender: 'user', content: 'Which shipments are late on the north routes?' },

@@ -4,12 +4,8 @@
  * slot, and each move gives the slot that the card lands in.
  */
 
-import {
-	type KanbanBoard,
-	type KanbanColumnBase,
-	type KanbanPlace,
-	targetColumnIndex,
-} from './kanban-board'
+import type { KanbanBoard, KanbanColumnBase, KanbanPlace } from './kanban-board'
+import { targetColumnIndex } from './kanban-board'
 
 /**
  * The place of a card: its column, its 1-based position, and the number of

@@ -5,8 +5,8 @@ import {
 	LABEL_GAP,
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
+import type { BarMark } from '../../modules/chart/engine/chart-geometry/bar'
 import {
-	type BarMark,
 	barMarks,
 	barTracks,
 	barValueHeadroom,

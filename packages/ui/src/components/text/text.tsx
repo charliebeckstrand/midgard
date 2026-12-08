@@ -1,7 +1,9 @@
 import type { ElementType } from 'react'
 import { cn } from '../../core/cn'
-import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
-import { k, type TextVariants } from '../../recipes/kata/text'
+import type { PolymorphicStaticProps } from '../../primitives/polymorphic'
+import { PolymorphicStatic } from '../../primitives/polymorphic'
+import type { TextVariants } from '../../recipes/kata/text'
+import { k } from '../../recipes/kata/text'
 
 /** Props for {@link Text}: the `tone`/`color`/`pulse`/`size` recipe axes, the polymorphic `as`/`href`/`render` surface, and the chosen element's native attributes. */
 export type TextProps = TextVariants & {

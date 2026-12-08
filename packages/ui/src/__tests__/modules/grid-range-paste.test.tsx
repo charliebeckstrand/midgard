@@ -1,11 +1,12 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
-import { Grid, type GridColumn, type GridEditableConfig, type GridProps } from '../../modules/grid'
+import type { GridColumn, GridEditableConfig, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import {
+	FIRST_WRITE_MS,
 	act,
 	applyChanges,
-	FIRST_WRITE_MS,
 	fireEvent,
 	getSlot,
 	gridCells,

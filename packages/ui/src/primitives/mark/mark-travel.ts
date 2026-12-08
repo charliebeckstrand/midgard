@@ -2,16 +2,8 @@ import { dissolveMark, shownColor } from './mark-dissolve'
 import { takeInput } from './mark-input'
 import { carriesRing, rideRing } from './mark-ring'
 import { splitInk } from './mark-split'
-import {
-	type Box,
-	isEmpty,
-	type MarkCorners,
-	type MarkMotion,
-	measureCorners,
-	runTravel,
-	sameBox,
-	type TravelFrame,
-} from './mark-springs'
+import type { Box, MarkCorners, MarkMotion, TravelFrame } from './mark-springs'
+import { isEmpty, measureCorners, runTravel, sameBox } from './mark-springs'
 
 /**
  * What a mark that leaves gives to the next mark of its scope: its item, the

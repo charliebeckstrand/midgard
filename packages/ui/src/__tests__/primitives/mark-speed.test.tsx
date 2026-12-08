@@ -2,7 +2,8 @@ import { animateValue } from 'motion'
 import { describe, expect, it, vi } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import { MarkSpeedContext } from '../../primitives/mark/context'
-import { type Box, runTravel, type TravelRoute } from '../../primitives/mark/mark-springs'
+import type { Box, TravelRoute } from '../../primitives/mark/mark-springs'
+import { runTravel } from '../../primitives/mark/mark-springs'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 /** A travel of a row of 160 by 40 px down by 120 px. */

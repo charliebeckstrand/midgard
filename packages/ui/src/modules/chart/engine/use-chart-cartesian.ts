@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useCallback, useMemo } from 'react'
+import type { Ref } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
 import type { PlotFrameRef } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
@@ -9,22 +10,25 @@ import { useLocale } from '../../../providers/locale/context'
 import { getOrCompute } from '../../../utilities/get-or-compute'
 import { once } from '../../../utilities/once'
 import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
-import { type ChartValueAxisId, resolveAxes } from './chart-axes/schema'
+import type { ChartValueAxisId } from './chart-axes/schema'
+import { resolveAxes } from './chart-axes/schema'
+import type { ResolvedValueAxes } from './chart-cartesian/axes'
 import {
 	axisReadoutFormat,
 	axisScales,
 	buildCategoryReferences,
 	buildReferences,
-	type ResolvedValueAxes,
 	resolveValueAxes,
 } from './chart-cartesian/axes'
 import { resolveCategories } from './chart-cartesian/categories'
+import type {
+	CalloutRoom,
+	CartesianBox,
+	CartesianDrawing,
+	CartesianSource,
+} from './chart-cartesian/drawing'
 import {
 	bandCutWidth,
-	type CalloutRoom,
-	type CartesianBox,
-	type CartesianDrawing,
-	type CartesianSource,
 	calloutRoomAt,
 	cartesianDrawing,
 	fitBandLabels,
@@ -47,16 +51,18 @@ import {
 } from './chart-constants'
 import { chartFrameSizing } from './chart-frame/sizing'
 import type { CalloutInput } from './chart-geometry/callout'
-import { gutterLabelRoom, type labelFit } from './chart-label-fit'
-import { markReach, type VisibleValues } from './chart-layout'
+import type { labelFit } from './chart-label-fit'
+import { gutterLabelRoom } from './chart-label-fit'
+import type { VisibleValues } from './chart-layout'
+import { markReach } from './chart-layout'
 import type { ChartLegendItem, ChartLegendReference } from './chart-legend/legend'
-import { legendVisible, type ResolvedLegend, resolveLegend } from './chart-legend/schema'
+import type { ResolvedLegend } from './chart-legend/schema'
+import { legendVisible, resolveLegend } from './chart-legend/schema'
 import { seriesDataKey } from './chart-motion'
 import type { ChartOrientation } from './chart-orientation'
 import { usePrepaint } from './chart-prepaint/use-prepaint'
+import type { ChartReferenceCallout, ChartReferenceLine } from './chart-reference'
 import {
-	type ChartReferenceCallout,
-	type ChartReferenceLine,
 	categoryRows,
 	isCallout,
 	legendEntryRules,
@@ -67,7 +73,8 @@ import {
 	ruleNotes,
 } from './chart-reference'
 import type { ValueHeadroom } from './chart-scale'
-import { chartReadout, type SeriesMeta, selectedIndices } from './chart-series'
+import type { SeriesMeta } from './chart-series'
+import { chartReadout, selectedIndices } from './chart-series'
 import { TICK_TEXT_STYLE } from './chart-text-width'
 import type { ChartPolicy, ChartTier } from './chart-tier'
 import { parseInstant } from './chart-time'
@@ -79,15 +86,14 @@ import type {
 	ChartReadoutSource,
 	ChartSeries,
 } from './types'
-import { type ChartFrameBox, type FrameAt, useChartFrameSizing } from './use-chart-frame-sizing'
+import type { ChartFrameBox, FrameAt } from './use-chart-frame-sizing'
+import { useChartFrameSizing } from './use-chart-frame-sizing'
 import { useLandedHidden } from './use-chart-landed-hidden'
-import {
-	type ReferenceLabelCut,
-	type ReferenceLabelWidth,
-	useReferenceLabelWidth,
-} from './use-chart-reference-label-width'
+import type { ReferenceLabelCut, ReferenceLabelWidth } from './use-chart-reference-label-width'
+import { useReferenceLabelWidth } from './use-chart-reference-label-width'
 import { useChartTextWidth } from './use-chart-text-width'
-import { type ChartTexture, useChartTexture } from './use-chart-texture'
+import type { ChartTexture } from './use-chart-texture'
+import { useChartTexture } from './use-chart-texture'
 import { useChartToggle } from './use-chart-toggle'
 
 /**

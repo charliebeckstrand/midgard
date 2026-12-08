@@ -1,25 +1,24 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
+import type { LightboxBox, LightboxFrame } from '../../components/lightbox/lightbox-utilities'
 import {
+	REST_VIEW,
+	ZOOM_MAX,
 	constrainView,
 	frameTransforms,
 	getOverlap,
-	type LightboxBox,
-	type LightboxFrame,
 	mixFrames,
 	paintedFrame,
 	panView,
-	REST_VIEW,
 	raisedFrame,
 	restingFrame,
 	slotRadius,
-	ZOOM_MAX,
 	zoomView,
 } from '../../components/lightbox/lightbox-utilities'
 import {
-	isTouchFollowOnTap,
 	TOUCH_MULTI_TAP_DISTANCE,
 	TOUCH_MULTI_TAP_WINDOW,
+	isTouchFollowOnTap,
 } from '../../primitives/touch/use-touch-tap'
 import { FLOAT } from '../helpers/geometry/tolerance'
 

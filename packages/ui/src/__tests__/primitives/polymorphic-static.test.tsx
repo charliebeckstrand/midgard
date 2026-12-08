@@ -1,4 +1,5 @@
-import { type ComponentProps, createRef } from 'react'
+import type { ComponentProps } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
 import { bySlot, getSlot, renderUI } from '../helpers'

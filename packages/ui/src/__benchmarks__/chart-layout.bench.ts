@@ -2,12 +2,14 @@
 
 import { lineGeometry } from '../modules/chart/engine/chart-geometry/line'
 import { thinMarksAt } from '../modules/chart/engine/chart-hit-test'
+import type {
+	CartesianLayoutInput,
+	LayoutFrame,
+	VisibleValues,
+} from '../modules/chart/engine/chart-layout'
 import {
 	buildValueTicks,
-	type CartesianLayoutInput,
 	horizontalLayout,
-	type LayoutFrame,
-	type VisibleValues,
 	verticalLayout,
 } from '../modules/chart/engine/chart-layout'
 import { bandScale, linearScale } from '../modules/chart/engine/chart-scale'

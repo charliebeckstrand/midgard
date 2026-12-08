@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import type { StoredChoice } from '../utilities/stored-choice'
 import {
 	readChoice,
 	restoreChoiceCookie,
-	type StoredChoice,
 	subscribeChoices,
 	writeChoice,
 } from '../utilities/stored-choice'

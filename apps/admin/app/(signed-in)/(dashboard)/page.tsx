@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from '@heroicons/react/20/solid'
 import { bifrost, requireGateway } from 'auth'
-import { type ReactNode, Suspense } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense } from 'react'
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
 import { Icon } from 'ui/icon'

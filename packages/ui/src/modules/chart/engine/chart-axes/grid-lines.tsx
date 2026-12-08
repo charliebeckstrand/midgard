@@ -1,6 +1,7 @@
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
-import { type ChartOrientation, type PlotRect, valueRule } from '../chart-orientation'
+import type { ChartOrientation, PlotRect } from '../chart-orientation'
+import { valueRule } from '../chart-orientation'
 
 /** Props for {@link ChartGridLines}. @internal */
 export type ChartGridLinesProps = {

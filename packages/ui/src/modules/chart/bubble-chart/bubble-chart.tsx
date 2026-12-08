@@ -2,7 +2,8 @@
 
 import type { AccessibleName } from '../../../types/accessible-name'
 import type { BubbleChartSeries } from '../engine/types'
-import { ScatterChart, type ScatterChartProps } from '../scatter-chart'
+import type { ScatterChartProps } from '../scatter-chart'
+import { ScatterChart } from '../scatter-chart'
 
 /**
  * Props for {@link BubbleChart}: the {@link ScatterChartProps} with the size

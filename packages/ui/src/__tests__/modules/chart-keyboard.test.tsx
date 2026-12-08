@@ -17,11 +17,11 @@ import { PieChart } from '../../modules/chart/pie-chart'
 import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { SeatChart } from '../../modules/chart/seat-chart/seat-chart'
 import {
+	FIRST_WRITE_MS,
 	act,
 	allBySlot,
 	bySlot,
 	expectAnnouncement,
-	FIRST_WRITE_MS,
 	fireEvent,
 	getSlot,
 	liveRegion,

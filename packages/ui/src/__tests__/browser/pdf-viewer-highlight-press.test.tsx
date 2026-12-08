@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { PdfViewer, type PdfViewerHighlight, type PdfViewerPage } from '../../components/pdf-viewer'
+import type { PdfViewerHighlight, PdfViewerPage } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { renderUI, screen } from '../helpers'
 import { press } from './helpers/drag'
 

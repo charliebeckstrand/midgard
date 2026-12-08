@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { readScrollMargin } from '../../utilities/scroll-margin'
 import { stickyEdgeInsets } from './engine/grid-sticky-insets'
 

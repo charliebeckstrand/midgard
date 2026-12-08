@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { type HeadingLevel, k, type scale } from '../../recipes/kata/heading'
+import type { HeadingLevel, scale } from '../../recipes/kata/heading'
+import { k } from '../../recipes/kata/heading'
 
 export type { HeadingLevel }
 

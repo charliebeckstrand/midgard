@@ -8,7 +8,8 @@
  * order.
  */
 
-import { type DashboardCell, patchCells } from './dashboard-layout'
+import type { DashboardCell } from './dashboard-layout'
+import { patchCells } from './dashboard-layout'
 
 /** Whether two cells share a column. */
 function sharesColumn(a: DashboardCell, b: DashboardCell): boolean {

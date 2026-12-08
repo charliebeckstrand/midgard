@@ -1,7 +1,9 @@
-import { type Contest, ELECTIONS, type Election } from '../elections/registry'
+import type { Contest, Election } from '../elections/registry'
+import { ELECTIONS } from '../elections/registry'
 import type { NationalRace } from '../types'
 import type { ElectionRaces } from '../utilities/race-search'
-import { type RaceCall, type RaceEntry, readEntries } from '../utilities/results'
+import type { RaceCall, RaceEntry } from '../utilities/results'
+import { readEntries } from '../utilities/results'
 import { nationalRace, race } from './races'
 
 /** The results of one contest: its national race and the race of each region. */

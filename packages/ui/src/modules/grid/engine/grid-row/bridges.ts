@@ -1,13 +1,13 @@
 import type { KeyboardEvent, RefObject } from 'react'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
-import {
-	cellContext,
-	type GridCellClick,
-	type GridCellClickContext,
-	type GridCellRovingActivate,
-	type GridRowClick,
+import type {
+	GridCellClick,
+	GridCellClickContext,
+	GridCellRovingActivate,
+	GridRowClick,
 } from './cell'
+import { cellContext } from './cell'
 
 /**
  * Activates the row under the cursor on Enter/Space. The originating event is

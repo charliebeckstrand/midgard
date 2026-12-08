@@ -5,10 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
-import {
-	type SortableContextOptions,
-	useSortableContext,
-} from '../../primitives/sortable/use-sortable-context'
+import type { SortableContextOptions } from '../../primitives/sortable/use-sortable-context'
+import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
 
 const announcements: Announcements = {
 	onDragStart: () => undefined,

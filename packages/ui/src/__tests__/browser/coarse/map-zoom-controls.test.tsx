@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { MapPlat, type MapZoomControlsPlacement } from '../../../modules/map'
+import type { MapZoomControlsPlacement } from '../../../modules/map'
+import { MapPlat } from '../../../modules/map'
 import { getSlot, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { FIXTURE_GEOJSON } from '../../helpers/map-geography'

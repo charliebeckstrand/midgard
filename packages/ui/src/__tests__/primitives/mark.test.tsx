@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { animateValue, MotionGlobalConfig } from 'motion'
+import { MotionGlobalConfig, animateValue } from 'motion'
 import { createRef } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Segment, SegmentControl, SegmentItem } from '../../components/segment'

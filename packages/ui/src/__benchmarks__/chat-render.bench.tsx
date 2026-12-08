@@ -1,10 +1,6 @@
 import { BarChart } from '../modules/chart'
-import {
-	type ChatCitation,
-	ChatCitationProvider,
-	ChatEmbedProvider,
-	ChatTranscript,
-} from '../modules/chat'
+import type { ChatCitation } from '../modules/chat'
+import { ChatCitationProvider, ChatEmbedProvider, ChatTranscript } from '../modules/chat'
 import type { ChatPart } from '../modules/chat/engine/chat-content/types'
 import type { ChatMessageData } from '../modules/chat/engine/types'
 import type { ChatEmbedRenderer } from '../modules/chat/types'

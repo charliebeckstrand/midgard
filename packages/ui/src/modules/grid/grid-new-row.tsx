@@ -1,28 +1,23 @@
 'use client'
 
-import {
-	type ComponentProps,
-	type CSSProperties,
-	type MouseEvent,
-	type ReactNode,
-	useLayoutEffect,
-	useRef,
-} from 'react'
+import type { CSSProperties, ComponentProps, MouseEvent, ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { TableCell } from '../../components/table'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/grid'
-import { type GridNewRowSession, useGridNewRowSession } from './context'
+import type { GridNewRowSession } from './context'
+import { useGridNewRowSession } from './context'
 import { GRID_CELL_PROPS } from './engine/grid-cell-controls'
 import { isDataColumn } from './engine/grid-column/data'
 import { NEW_ROW_INDEX } from './engine/grid-cursor/position'
-import { isColumnEditable, NEW_ROW_KEY } from './engine/grid-edit/utilities'
+import { NEW_ROW_KEY, isColumnEditable } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import {
+	NEW_ROW_ADD_COLUMN_ID,
 	isNewRowAddColumn,
 	measureNewRowAddCell,
-	NEW_ROW_ADD_COLUMN_ID,
 } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import { fitCellProps } from './engine/grid-sizing/fit-styles'
@@ -31,7 +26,7 @@ import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridAddRowButton } from './grid-add-row-button'
 import { GridCellEditor } from './grid-cell-editor'
 import type { GridNewRowAdd, GridNewRowAddContext } from './grid-editing-types'
-import { focusGridOnPress, GridNavCell } from './grid-nav-cell'
+import { GridNavCell, focusGridOnPress } from './grid-nav-cell'
 import type { GridColumn } from './types'
 import { stackStickyHead, useGridStickyHead } from './use-grid-sticky-head'
 

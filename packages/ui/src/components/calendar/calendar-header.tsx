@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEventHandler, memo, type RefObject } from 'react'
+import type { KeyboardEventHandler, RefObject } from 'react'
+import { memo } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/calendar'

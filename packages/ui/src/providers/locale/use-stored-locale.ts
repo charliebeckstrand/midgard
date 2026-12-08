@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { noopSubscribe } from '../../utilities/noop'
 import { readChoice, restoreChoiceCookie, subscribeChoices } from '../../utilities/stored-choice'
-import { localeChoice, resolveLocaleChoice, SYSTEM_LOCALE, subscribeLocale } from './locale-choice'
+import { SYSTEM_LOCALE, localeChoice, resolveLocaleChoice, subscribeLocale } from './locale-choice'
 
 /**
  * The stored locale choice over `locales`, and the locale that it resolves to.

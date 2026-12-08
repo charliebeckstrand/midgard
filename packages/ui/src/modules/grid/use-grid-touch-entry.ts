@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, type TouchEvent, useMemo, useRef } from 'react'
+import type { PointerEvent, TouchEvent } from 'react'
+import { useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTouchTap } from '../../primitives/touch/use-touch-tap'

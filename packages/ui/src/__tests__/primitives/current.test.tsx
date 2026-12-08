@@ -1,9 +1,10 @@
 import { renderHook } from '@testing-library/react'
-import { type ReactNode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { SharedCurrentValue } from '../../primitives/current/context'
 import {
 	CurrentContext,
-	type SharedCurrentValue,
 	useCurrent,
 	useCurrentContents,
 	useCurrentPanelActive,

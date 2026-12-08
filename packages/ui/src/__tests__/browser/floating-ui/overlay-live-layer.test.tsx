@@ -5,12 +5,8 @@ import { Button } from '../../../components/button'
 import { ColorPicker } from '../../../components/color'
 import { DatePicker } from '../../../components/date-picker'
 import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../../components/dialog'
-import {
-	Toast,
-	ToastProvider,
-	type useToast as UseToast,
-	useToast,
-} from '../../../components/toast'
+import type { useToast as UseToast } from '../../../components/toast'
+import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import { act, getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**

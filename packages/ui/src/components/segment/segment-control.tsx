@@ -1,4 +1,5 @@
-import { TabList, type TabListProps } from '../tabs'
+import type { TabListProps } from '../tabs'
+import { TabList } from '../tabs'
 
 /** Props for {@link SegmentControl}: identical to {@link TabListProps}. */
 export type SegmentControlProps = TabListProps

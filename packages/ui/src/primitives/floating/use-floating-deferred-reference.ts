@@ -1,7 +1,8 @@
 'use client'
 
 import { isTypeableElement } from '@floating-ui/react/utils'
-import { type Ref, type RefCallback, useCallback, useLayoutEffect, useRef } from 'react'
+import type { Ref, RefCallback } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useFloatingReference } from './use-floating-reference'
 
 /**

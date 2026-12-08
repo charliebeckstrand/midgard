@@ -1,7 +1,8 @@
 import type { Contest } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import type { CountyResult } from '../types'
-import { newestUpdate, partyCounties, type RaceEntry } from '../utilities/results'
+import type { RaceEntry } from '../utilities/results'
+import { newestUpdate, partyCounties } from '../utilities/results'
 import { race } from './races'
 import type { ContestResult } from './results'
 

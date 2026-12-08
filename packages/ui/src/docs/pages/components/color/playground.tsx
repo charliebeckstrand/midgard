@@ -1,4 +1,5 @@
-import { ColorPicker, type ColorPickerProps } from 'ui/color'
+import type { ColorPickerProps } from 'ui/color'
+import { ColorPicker } from 'ui/color'
 import { Field, Label } from 'ui/fieldset'
 
 export default function ColorPlayground(props: ColorPickerProps & { format?: 'hex' }) {

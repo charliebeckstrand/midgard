@@ -1,18 +1,8 @@
 'use client'
 
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type MouseEvent,
-	type ReactElement,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -35,7 +25,7 @@ import { MenuPointerLevel } from './menu-pointer-level'
 import { MenuViewport } from './menu-viewport'
 import { snapMenuHeight } from './menu-viewport-utilities'
 import { MenuLabel } from './slots'
-import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
+import { MENUITEM_SELECTOR, firstMenuRow } from './use-menu-root'
 import { useMenuRowPointer } from './use-menu-row-pointer'
 
 /** The slots of a menu panel. */

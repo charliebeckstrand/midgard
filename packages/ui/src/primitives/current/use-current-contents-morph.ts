@@ -1,11 +1,13 @@
 'use client'
 
 import type { AnimationPlaybackControls } from 'motion'
-import { type RefObject, useEffect } from 'react'
+import type { RefObject } from 'react'
+import { useEffect } from 'react'
 import { travelHeight } from '../../hooks/travel-height'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
-import { type BorderBox, measureBox } from '../../utilities/measure-box'
+import type { BorderBox } from '../../utilities/measure-box'
+import { measureBox } from '../../utilities/measure-box'
 import { useMotionHeightHost } from '../motion/context'
 import type { CurrentAnimation } from './context'
 

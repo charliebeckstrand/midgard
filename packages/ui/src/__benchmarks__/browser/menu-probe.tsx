@@ -21,7 +21,7 @@
  */
 
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from '../../components/menu'
-import { comboboxOptions, MENU_ROWS } from '../fixtures'
+import { MENU_ROWS, comboboxOptions } from '../fixtures'
 import { reactHost, settle } from './harness'
 
 export { MENU_ROWS }

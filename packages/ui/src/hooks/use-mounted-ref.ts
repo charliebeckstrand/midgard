@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 
 /**
  * Gives a ref that reads `true` while the effects of the component are mounted.

@@ -1,4 +1,5 @@
-import { AspectRatio, type AspectRatioProps } from 'ui/aspect-ratio'
+import type { AspectRatioProps } from 'ui/aspect-ratio'
+import { AspectRatio } from 'ui/aspect-ratio'
 import { Card } from 'ui/card'
 import { Code } from 'ui/code'
 

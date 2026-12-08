@@ -1,7 +1,5 @@
-import {
-	type PublicKeyCredentialCreationOptionsJSON,
-	startRegistration,
-} from '@simplewebauthn/browser'
+import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser'
+import { startRegistration } from '@simplewebauthn/browser'
 import type { Schema, SignInProvider } from 'auth'
 import { bifrost, unwrap } from 'shared/auth'
 import { downloadBlob } from 'ui/core'

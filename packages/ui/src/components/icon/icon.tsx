@@ -1,9 +1,11 @@
 import type { LucideIcon } from 'lucide-react'
-import { type CSSProperties, cloneElement, isValidElement, type ReactElement } from 'react'
+import type { CSSProperties, ReactElement } from 'react'
+import { cloneElement, isValidElement } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { Glyph } from '../../primitives/glyph/glyph'
-import { k, mirror as mirrorClass, type scale } from '../../recipes/kata/icon'
+import type { scale } from '../../recipes/kata/icon'
+import { k, mirror as mirrorClass } from '../../recipes/kata/icon'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 

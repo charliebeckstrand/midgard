@@ -1,6 +1,8 @@
-import { type RefObject, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { type ConfirmFunction, useConfirm } from '../../components/confirm'
+import type { ConfirmFunction } from '../../components/confirm'
+import { useConfirm } from '../../components/confirm'
 import { UIProvider } from '../../providers/ui'
 import { act, attach, deferred, fireEvent, renderUI, screen, waitFor } from '../helpers'
 

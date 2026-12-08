@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbox'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { bySlot, present, renderUI, screen, waitFor } from '../../helpers'
 
 /**

@@ -14,7 +14,7 @@ import {
 	scatterCharts,
 } from './charts'
 import { makeDatedTrend, makePoints, makeTrend } from './fixtures'
-import { mountBenches, WINDOW } from './harness'
+import { WINDOW, mountBenches } from './harness'
 
 compareBenches('mount · line · 100 × 1 series', (bench) => {
 	mountBenches(bench, lineCharts(1), makeTrend(100, 1))

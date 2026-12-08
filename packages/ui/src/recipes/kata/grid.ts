@@ -6,7 +6,8 @@
  * classes with no call. The `resize.metrics` and `row.group.reveal.pad` classes
  * are stepped.
  */
-import { mode, type PaletteColor } from '../../core/recipe'
+import type { PaletteColor } from '../../core/recipe'
+import { mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, narabi, omote, sen, ugoki } from '../kiso'
 
 const { busy, cursor, disabled, fg, grab, turn } = hannou

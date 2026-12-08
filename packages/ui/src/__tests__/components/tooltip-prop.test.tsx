@@ -1,4 +1,5 @@
-import { type ComponentProps, createRef } from 'react'
+import type { ComponentProps } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Avatar } from '../../components/avatar'
 import { Badge } from '../../components/badge'

@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { useSliderPress } from '../use-slider-press'
 import { crossesOtherThumb, snapValue } from './range-utilities'

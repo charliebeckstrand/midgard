@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ChatMessage, type ChatToolPart } from '../../modules/chat'
+import type { ChatToolPart } from '../../modules/chat'
+import { ChatMessage } from '../../modules/chat'
 import { getSlot, renderUI } from '../helpers'
 
 const step: ChatToolPart = {

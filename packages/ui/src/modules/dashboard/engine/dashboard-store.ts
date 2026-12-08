@@ -11,11 +11,10 @@
 import { createEmitter } from '../../../utilities/emitter'
 import { sameElements } from '../../../utilities/same-elements'
 import type { QueryGroup } from '../../query/engine/types'
-import { type DashboardDragKind, type DashboardDragTravel, dragTravel } from './dashboard-drag'
+import type { DashboardDragKind, DashboardDragTravel } from './dashboard-drag'
+import { dragTravel } from './dashboard-drag'
+import type { DashboardCell, DashboardLayoutItem, DashboardTileDemands } from './dashboard-layout'
 import {
-	type DashboardCell,
-	type DashboardLayoutItem,
-	type DashboardTileDemands,
 	placeEntries,
 	readingOrder,
 	resolveLayout,
@@ -23,8 +22,10 @@ import {
 	sameGeometry,
 	usableDemands,
 } from './dashboard-layout'
-import { type DashboardProjection, PROJECTION_HOLD, projectLayout } from './dashboard-responsive'
-import { type DashboardSelection, liveSelections } from './dashboard-scope'
+import type { DashboardProjection } from './dashboard-responsive'
+import { PROJECTION_HOLD, projectLayout } from './dashboard-responsive'
+import type { DashboardSelection } from './dashboard-scope'
+import { liveSelections } from './dashboard-scope'
 
 /**
  * One live gesture, and the snapshot that it simulates from. The `settle` phase

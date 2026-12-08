@@ -2,7 +2,8 @@
 
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import { type ComponentType, useState } from 'react'
+import type { ComponentType } from 'react'
+import { useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
@@ -15,30 +16,21 @@ import type { Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
 import type { CountyResult, Race } from '../../types'
-import {
-	type DrawerStep,
-	districtName,
-	drawerHref,
-	type RaceView,
-	statePath,
-} from '../../utilities/elections-url'
+import type { DrawerStep, RaceView } from '../../utilities/elections-url'
+import { districtName, drawerHref, statePath } from '../../utilities/elections-url'
 import { delegation } from '../../utilities/race-math'
-import {
-	entryKey,
-	matchesSearch,
-	type OfficeRaces,
-	type RaceEntry,
-	stateRaces,
-	stepEntry,
-} from '../../utilities/results'
+import type { OfficeRaces, RaceEntry } from '../../utilities/results'
+import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
-import { type CountyMapSeed, RaceDetail, usePreloadCountyMap } from '../race-detail'
+import type { CountyMapSeed } from '../race-detail'
+import { RaceDetail, usePreloadCountyMap } from '../race-detail'
 import type { CountyMapProps } from '../race-detail/county-map'
 import { useBackToSearch } from '../race-search'
 import { DelegationSummary, RaceSummary } from '../race-summary'
-import { type DrawerView, ResultDrawer, type TrailCrumb } from '../result-drawer'
+import type { DrawerView, TrailCrumb } from '../result-drawer'
+import { ResultDrawer } from '../result-drawer'
 import { useElectionRaces } from './context'
 
 /**

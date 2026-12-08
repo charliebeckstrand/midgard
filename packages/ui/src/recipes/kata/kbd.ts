@@ -1,4 +1,5 @@
-import { defineScale, type ScaleStep } from '../../core/density'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
 import { defineKata } from '../../core/recipe'
 import { dan, narabi, shaku } from '../kiso'
 

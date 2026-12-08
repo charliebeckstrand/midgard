@@ -1,12 +1,13 @@
 'use client'
 
-import { type MouseEvent, type RefObject, useEffect, useRef } from 'react'
+import type { MouseEvent, RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { clamp } from '../../utilities/clamp'
 import type { PressOwner } from '../../utilities/primary-press'
 import { GRID_ROLE } from './engine/grid-constants'
 import type { Coord } from './engine/grid-cursor/position'
-import { edgeScrollStep, RANGE_EDGE } from './engine/grid-range/range'
+import { RANGE_EDGE, edgeScrollStep } from './engine/grid-range/range'
 import { stickyEdgeInsets } from './engine/grid-sticky-insets'
 
 /**

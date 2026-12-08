@@ -1,7 +1,8 @@
 'use client'
 
 import type { ComponentProps, ElementType } from 'react'
-import { type LinkProps, useLink } from '../link/context'
+import type { LinkProps } from '../link/context'
+import { useLink } from '../link/context'
 import { PolymorphicStatic } from './polymorphic-static'
 import type { PolymorphicRenderProps } from './types'
 

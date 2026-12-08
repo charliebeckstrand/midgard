@@ -1,7 +1,9 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridSortState } from '../../modules/grid'
-import { createGroup, createRule, type QueryField } from '../../modules/query'
+import type { GridColumn, GridSortState } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
+import type { QueryField } from '../../modules/query'
+import { createGroup, createRule } from '../../modules/query'
 import { act, fireEvent, present, renderUI, screen, setupUser, stubClipboard } from '../helpers'
 
 describe('Grid context menus', () => {

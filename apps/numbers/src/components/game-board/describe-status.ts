@@ -1,12 +1,5 @@
-import {
-	countPlaced,
-	type Game,
-	getOutcome,
-	isEnded,
-	type Outcome,
-	SLOTS,
-	type Status,
-} from '../../utilities/game'
+import type { Game, Outcome, Status } from '../../utilities/game'
+import { SLOTS, countPlaced, getOutcome, isEnded } from '../../utilities/game'
 
 /** The text that a screen reader speaks for the result against the CPU. */
 const OUTCOMES: Record<Outcome, string> = { win: 'You win', loss: 'The CPU wins', tie: 'A tie' }

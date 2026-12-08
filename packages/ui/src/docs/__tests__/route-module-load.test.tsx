@@ -1,13 +1,12 @@
 import { render, waitFor } from '@testing-library/react'
+import type { UNSAFE_AssetsManifest, UNSAFE_RouteModules } from 'react-router'
 import {
-	createMemoryRouter,
 	Outlet,
 	PrefetchPageLinks,
 	RouterProvider,
-	type UNSAFE_AssetsManifest,
-	UNSAFE_createClientRoutes,
 	UNSAFE_FrameworkContext,
-	type UNSAFE_RouteModules,
+	UNSAFE_createClientRoutes,
+	createMemoryRouter,
 } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 

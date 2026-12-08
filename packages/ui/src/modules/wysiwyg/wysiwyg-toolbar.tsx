@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, Fragment, memo } from 'react'
+import type { ComponentProps } from 'react'
+import { Fragment, memo } from 'react'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '../../components/toolbar'
 import { cn } from '../../core/cn'
 import { keepFocusOnPress } from '../../primitives/focus/focus-press'
@@ -8,9 +9,9 @@ import { useIntl } from '../../primitives/intl/context'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
 import { WysiwygActionButton } from './wysiwyg-action-button'
+import type { WysiwygActionGroup } from './wysiwyg-actions'
 import {
 	WYSIWYG_ACTIONS,
-	type WysiwygActionGroup,
 	wysiwygActions,
 	wysiwygGroupMessages,
 	wysiwygMessages,

@@ -8,13 +8,11 @@ import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
 import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
-import { type BarMark, barBoxes, barMarks } from '../engine/chart-geometry/bar'
+import type { BarMark } from '../engine/chart-geometry/bar'
+import { barBoxes, barMarks } from '../engine/chart-geometry/bar'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
-import {
-	buildLineSeries,
-	type ChartLineSeries,
-	type LineInterpolation,
-} from '../engine/chart-geometry/line'
+import type { ChartLineSeries, LineInterpolation } from '../engine/chart-geometry/line'
+import { buildLineSeries } from '../engine/chart-geometry/line'
 import { barMarkAt, washMarkAt } from '../engine/chart-hit-test'
 import { ChartBarMarks } from '../engine/chart-marks/bar'
 import { ChartLineMarks } from '../engine/chart-marks/line'

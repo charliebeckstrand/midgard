@@ -24,17 +24,13 @@
  * {@link prefixed}).
  */
 
-import clsx, { type ClassValue } from 'clsx'
+import type { ClassValue } from 'clsx'
+import clsx from 'clsx'
 import { isRecord } from '../../../utilities/is-record'
-import {
-	atBreakpoint,
-	BREAKPOINTS,
-	type Breakpoint,
-	type Responsive,
-	valueAt,
-} from '../../../utilities/responsive'
+import type { Breakpoint, Responsive } from '../../../utilities/responsive'
+import { BREAKPOINTS, atBreakpoint, valueAt } from '../../../utilities/responsive'
 import { twMerge } from '../../../utilities/tw-merge'
-import { axisKey, defineRecipe, MEMO_CAP, RESERVED } from './recipe'
+import { MEMO_CAP, RESERVED, axisKey, defineRecipe } from './recipe'
 import type { CompoundRule, ComputedProps, RecipeConfig, ResolvedConfig } from './types'
 
 /** The default of each prop of a unit. */

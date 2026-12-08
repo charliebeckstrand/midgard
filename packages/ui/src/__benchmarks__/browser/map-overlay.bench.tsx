@@ -28,8 +28,10 @@
 
 import { MapGeofence, MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import { compareBenches } from '../compare'
-import { HEIGHT, reactSubject, type Subject, WIDTH } from './charts'
-import { benches, host, mountBenches, type Prepared, settle, WINDOW } from './harness'
+import type { Subject } from './charts'
+import { HEIGHT, WIDTH, reactSubject } from './charts'
+import type { Prepared } from './harness'
+import { WINDOW, benches, host, mountBenches, settle } from './harness'
 import { COVERAGE_AREA, LATTICE_DOTS, statesAtlas } from './map-fixtures'
 
 function overlayMaps(): Subject<typeof LATTICE_DOTS>[] {

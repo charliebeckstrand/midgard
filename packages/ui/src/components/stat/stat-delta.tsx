@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { k, type StatDeltaVariants } from '../../recipes/kata/stat'
+import type { StatDeltaVariants } from '../../recipes/kata/stat'
+import { k } from '../../recipes/kata/stat'
 
 /** Props for {@link StatDelta}: the `trend` variant plus `<div>` attributes. */
 export type StatDeltaProps = StatDeltaVariants & ComponentProps<'div'>

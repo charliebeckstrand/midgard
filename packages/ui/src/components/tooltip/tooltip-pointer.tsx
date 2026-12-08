@@ -5,7 +5,8 @@ import type { ScaleStep } from '../../core/density/scale'
 import type { scale } from '../../recipes/kata/tooltip'
 import { TooltipContext } from './context'
 import { TooltipBody } from './tooltip-body'
-import { type TooltipPointerOptions, useTooltipPointer } from './use-tooltip-pointer'
+import type { TooltipPointerOptions } from './use-tooltip-pointer'
+import { useTooltipPointer } from './use-tooltip-pointer'
 
 /** Props for {@link TooltipPointer}. @internal */
 export type TooltipPointerProps = TooltipPointerOptions & {

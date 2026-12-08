@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PivotTable, type PivotTableProps } from '../../components/pivot-table'
+import type { PivotTableProps } from '../../components/pivot-table'
+import { PivotTable } from '../../components/pivot-table'
 import { LocaleProvider } from '../../providers/locale'
 import { bySlot, present, renderUI, screen, within } from '../helpers'
 

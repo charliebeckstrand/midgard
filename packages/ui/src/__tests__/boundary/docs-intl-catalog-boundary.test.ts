@@ -4,12 +4,12 @@ import { join } from 'node:path'
 import { CATALOG_LOCALES } from 'ui/providers/locale'
 import { describe, expect } from 'vitest'
 import {
+	TRANSLATIONS_MODULE,
 	argumentErrors,
 	catalogText,
 	readCatalog,
 	readLanguages,
 	readTranslations,
-	TRANSLATIONS_MODULE,
 	translationsText,
 } from '../../../scripts/intl/catalog.ts'
 import {

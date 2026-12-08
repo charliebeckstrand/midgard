@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridGroupHeaderRow } from '../../modules/grid'
+import type { GridColumn, GridGroupHeaderRow } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../../modules/grid/engine/grid-constants'
 import { bySlot, renderUI, screen, setupUser } from '../helpers'
 

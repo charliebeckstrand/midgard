@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { LineChart } from '../../../modules/chart/line-chart'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { bySlot, getSlot, renderUI, screen } from '../../helpers'
 
 /**

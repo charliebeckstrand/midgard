@@ -1,19 +1,12 @@
-import { Fragment, type ReactElement, type ReactNode, useEffect } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { Fragment, useEffect } from 'react'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import {
-	Dashboard,
-	type DashboardLayoutItem,
-	DashboardTile,
-	DashboardTiles,
-	useDashboardRows,
-} from '../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile, DashboardTiles, useDashboardRows } from '../../modules/dashboard'
 import type { Mount } from '../../primitives/mount'
 import { attach, getSlot, renderUI, screen } from '../helpers'
-import {
-	type ControlledObserver,
-	installControlledObserver,
-	serverHtml,
-} from '../helpers/controlled-intersection'
+import type { ControlledObserver } from '../helpers/controlled-intersection'
+import { installControlledObserver, serverHtml } from '../helpers/controlled-intersection'
 import { hydrate } from '../helpers/hydrate'
 
 let observer: ControlledObserver

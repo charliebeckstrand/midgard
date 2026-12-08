@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { SettledCell } from '../../modules/grid/engine/grid-edit/transition'
 import {
 	askedExitRow,
 	crossRowEntry,
@@ -9,9 +10,8 @@ import {
 	readControlledCell,
 	readInitialCell,
 	readSettled,
-	type SettledCell,
-	settledAt,
 	settleOn,
+	settledAt,
 	writeRowsPlan,
 } from '../../modules/grid/engine/grid-edit/transition'
 import type { GridEditSource } from '../../modules/grid/grid-data-types'

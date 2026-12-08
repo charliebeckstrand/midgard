@@ -2,7 +2,8 @@
 
 import { use, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
-import { createFixedStore, type ReadableStore } from '../../utilities/emitter'
+import type { ReadableStore } from '../../utilities/emitter'
+import { createFixedStore } from '../../utilities/emitter'
 
 const glass = createContext<boolean>('Glass', { default: false })
 

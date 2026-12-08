@@ -1,13 +1,16 @@
 'use client'
 
-import { Fragment, type MouseEvent, type ReactNode, type Ref, useEffect, useRef } from 'react'
-import { Button, type ButtonProps } from 'ui/button'
+import type { MouseEvent, ReactNode, Ref } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
+import type { ButtonProps } from 'ui/button'
+import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { canPlace, findGap, type Game, type Status } from '../../utilities/game'
+import type { Game, Status } from '../../utilities/game'
+import { canPlace, findGap } from '../../utilities/game'
 
 /** Props for {@link GameBoardSlots}. */
 export type GameBoardSlotsProps = {

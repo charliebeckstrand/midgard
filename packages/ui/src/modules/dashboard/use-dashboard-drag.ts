@@ -1,14 +1,16 @@
 'use client'
 
 import type { Announcements, DndContextProps, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
-import { type RefObject, useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
-import { type DashboardCommit, endGesture, measureGesture, startGesture } from './dashboard-gesture'
+import type { DashboardCommit } from './dashboard-gesture'
+import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
+import type { DashboardStackPlace } from './engine/dashboard-announcements'
 import {
-	type DashboardStackPlace,
 	describeDragAtStart,
 	describeDragCancel,
 	describeDragEnd,
@@ -20,13 +22,10 @@ import {
 	describeStackMove,
 	describeStackStart,
 } from './engine/dashboard-announcements'
-import {
-	type DashboardOffset,
-	dragPreview,
-	stackPreview,
-	travelOffset,
-} from './engine/dashboard-drag'
-import { type DashboardCell, ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
+import type { DashboardOffset } from './engine/dashboard-drag'
+import { dragPreview, stackPreview, travelOffset } from './engine/dashboard-drag'
+import type { DashboardCell } from './engine/dashboard-layout'
+import { ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardGestureEndEvent, DashboardGestureStartEvent } from './types'
 

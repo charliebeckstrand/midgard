@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react'
 import type { User } from 'auth'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRunRecorder } from '../hooks/use-run-recorder'
-import { createGame, drawNumber, placeNumber, playCpu, SLOTS } from '../utilities/game'
+import { SLOTS, createGame, drawNumber, placeNumber, playCpu } from '../utilities/game'
 
 const { mutate } = vi.hoisted(() => ({ mutate: vi.fn() }))
 

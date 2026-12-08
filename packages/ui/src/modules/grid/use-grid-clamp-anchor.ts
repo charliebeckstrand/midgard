@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect } from 'react'
+import type { RefObject } from 'react'
+import { useEffect } from 'react'
 
 /**
  * Clears the native scroll anchor of the grid scroller after a clamp at the

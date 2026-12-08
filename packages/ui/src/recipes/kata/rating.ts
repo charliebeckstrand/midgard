@@ -17,7 +17,8 @@
  */
 
 import { defineScale } from '../../core/density'
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, kokkaku, narabi, sen, ugoki, zu } from '../kiso'
 import { hidden } from '../kumi/check'
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Menu, MenuContent } from '../menu'
 import { ContextMenuList } from './context-menu-list'
 import { resolveContextMenuEntries } from './context-menu-merge'

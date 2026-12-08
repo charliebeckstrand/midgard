@@ -6,7 +6,8 @@ import { useOffcanvas } from '../../hooks/use-offcanvas'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { resolveOption } from '../../utilities/resolve-option'
-import { adaptive, mapResponsive, type Responsive } from '../../utilities/responsive'
+import type { Responsive } from '../../utilities/responsive'
+import { adaptive, mapResponsive } from '../../utilities/responsive'
 import type { PdfViewerProps } from './pdf-viewer'
 import { resolveDownloadName } from './pdf-viewer-utilities'
 import type {
@@ -20,15 +21,15 @@ import type {
 	PdfViewerZoom,
 } from './types'
 import { usePdfViewerDocument, usePdfViewerDocumentFocus } from './use-pdf-viewer-document'
+import type { MagnifierChoice, ResolvedMagnifier } from './use-pdf-viewer-magnifier'
 import {
 	currentMagnifierChoice,
-	type MagnifierChoice,
-	type ResolvedMagnifier,
 	resolveMagnifier,
 	resolveMagnifierChoice,
 } from './use-pdf-viewer-magnifier'
 import { usePdfViewerPageRotation } from './use-pdf-viewer-page-rotation'
-import { type PageScaleResult, usePdfViewerPageScale } from './use-pdf-viewer-page-scale'
+import type { PageScaleResult } from './use-pdf-viewer-page-scale'
+import { usePdfViewerPageScale } from './use-pdf-viewer-page-scale'
 import { usePdfViewerPageSize } from './use-pdf-viewer-page-size'
 import { usePdfViewerPageText } from './use-pdf-viewer-page-text'
 import { usePdfViewerPagination } from './use-pdf-viewer-pagination'

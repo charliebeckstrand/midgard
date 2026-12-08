@@ -1,4 +1,4 @@
-import { _resetIOSDetectionForTests, Virtualizer } from '@tanstack/virtual-core'
+import { Virtualizer, _resetIOSDetectionForTests } from '@tanstack/virtual-core'
 import { useCallback, useRef, useState } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'

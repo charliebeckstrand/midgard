@@ -1,4 +1,5 @@
-import { type FormatSpec, resolveFormat } from './format'
+import type { FormatSpec } from './format'
+import { resolveFormat } from './format'
 import { getOrCompute } from './get-or-compute'
 
 /**

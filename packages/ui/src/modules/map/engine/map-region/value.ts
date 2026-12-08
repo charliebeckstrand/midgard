@@ -9,7 +9,8 @@
  * the heatmap share one scale.
  */
 
-import { type Binning, resolveBinScale, valueExtent } from '../../../../utilities/color-scale'
+import type { Binning } from '../../../../utilities/color-scale'
+import { resolveBinScale, valueExtent } from '../../../../utilities/color-scale'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import type { DataKey } from '../types'
 import type { MapCategoryMeta } from './category'

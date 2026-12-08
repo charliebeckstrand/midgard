@@ -1,4 +1,5 @@
-import { type MessageDescriptor, useIntl } from 'ui/primitives/intl'
+import type { MessageDescriptor } from 'ui/primitives/intl'
+import { useIntl } from 'ui/primitives/intl'
 import { motionModes, sidebarModes, themeModes, useAppearance } from 'ui/providers/appearance'
 import { densityLevels } from 'ui/providers/density'
 import { Text } from 'ui/text'

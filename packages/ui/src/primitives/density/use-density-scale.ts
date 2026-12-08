@@ -1,6 +1,7 @@
 'use client'
 
-import { type Scale, snapStep } from '../../core/density/scale'
+import type { Scale } from '../../core/density/scale'
+import { snapStep } from '../../core/density/scale'
 import type { DensityStep, InnerStep } from '../../core/density/steps'
 import { useDensityScope } from './context'
 

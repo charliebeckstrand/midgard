@@ -3,8 +3,8 @@ import type {
 	ColumnPinningState,
 	ColumnSizingState,
 	ColumnVisibilityState,
-	columnResizingState,
 	OnChangeFn,
+	columnResizingState,
 } from '@tanstack/react-table'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
@@ -13,7 +13,7 @@ import {
 	EXPANDER_COLUMN_SIZE,
 	SELECT_COLUMN_SIZE,
 } from '../grid-constants'
-import { isNewRowAddColumn, NEW_ROW_ADD_COLUMN_SIZE } from '../grid-new-row-column'
+import { NEW_ROW_ADD_COLUMN_SIZE, isNewRowAddColumn } from '../grid-new-row-column'
 import { columnMinWidth } from '../grid-sizing/measure'
 import type { EngineColumn, EngineColumnDef, EngineOptions } from './features'
 import { parsePxWidth } from './resize-view'

@@ -1,21 +1,16 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type KeyboardEvent,
-	type ReactNode,
-	useCallback,
-	useMemo,
-	useRef,
-} from 'react'
+import type { ComponentProps, KeyboardEvent, ReactNode } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { MarkScope } from '../../primitives/mark'
 import type { Mount } from '../../primitives/mount'
-import { k, type scale } from '../../recipes/kata/tree'
+import type { scale } from '../../recipes/kata/tree'
+import { k } from '../../recipes/kata/tree'
 import { Box } from '../../structure/box'
 import type { AccessibleName } from '../../types/accessible-name'
 import { TreeContext } from './context'

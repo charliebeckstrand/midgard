@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { type ReactNode, type SyntheticEvent, useLayoutEffect, useState } from 'react'
+import type { ReactNode, SyntheticEvent } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
@@ -16,14 +17,13 @@ import { useInputValue } from '../../components/input/use-input-value'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../components/popover'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { Tab, TabList, Tabs } from '../../components/tabs'
+import type { FormHelpers, SubmitOutcome } from '../../modules/form'
 import {
 	Form,
 	FormErrorSummary,
 	FormFilters,
 	FormFiltersField,
-	type FormHelpers,
 	FormSubmit,
-	type SubmitOutcome,
 	useFormActions,
 	useFormField,
 	useFormSelector,

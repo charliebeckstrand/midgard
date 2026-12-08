@@ -1,4 +1,5 @@
-import { FORM_RULE, type WithFormRule } from './form-validate'
+import type { WithFormRule } from './form-validate'
+import { FORM_RULE } from './form-validate'
 import type { Validators } from './types'
 
 /**

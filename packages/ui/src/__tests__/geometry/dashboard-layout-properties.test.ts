@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { fc, test } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
+import type {
+	DashboardCell,
+	DashboardLayoutItem,
+	DashboardTileDemands,
+} from '../../modules/dashboard/engine/dashboard-layout'
 import {
 	clampSpan,
-	type DashboardCell,
-	type DashboardLayoutItem,
-	type DashboardTileDemands,
 	fits,
 	mergeLayout,
 	placeEntries,

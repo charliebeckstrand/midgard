@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { QueryBuilder, QueryChips, type QueryGroup } from 'ui/modules/query'
+import type { QueryGroup } from 'ui/modules/query'
+import { QueryBuilder, QueryChips } from 'ui/modules/query'
 import { Stack } from 'ui/structure/stack'
 import { fields, filters } from './data.ts'
 

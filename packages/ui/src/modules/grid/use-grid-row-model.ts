@@ -1,8 +1,10 @@
 'use client'
 import { useMemo } from 'react'
-import { type GridGroup, type GridLeaf, toRowLeaf } from './engine/grid-group/tree'
+import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
+import { toRowLeaf } from './engine/grid-group/tree'
 import { materializeSort } from './engine/grid-sort/utilities'
-import { buildLeaves, type ClientView } from './engine/grid-table/client-view'
+import type { ClientView } from './engine/grid-table/client-view'
+import { buildLeaves } from './engine/grid-table/client-view'
 
 /**
  * Derives the flat row views the body reads: the manual display list, and the

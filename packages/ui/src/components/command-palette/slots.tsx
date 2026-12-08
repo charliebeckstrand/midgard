@@ -1,12 +1,15 @@
 'use client'
 
-import { type ComponentProps, useEffect, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useEffect, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
-import { type A11yRelation, useA11yScope } from '../../hooks/a11y/use-a11y-scope'
+import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
+import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { k } from '../../recipes/kata/command-palette'
 import { createSlot } from '../../utilities/create-slot'
-import { Kbd, type KbdProps } from '../kbd'
+import type { KbdProps } from '../kbd'
+import { Kbd } from '../kbd'
 
 /** The slots of a result row. */
 const row = k.item()

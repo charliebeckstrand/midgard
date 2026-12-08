@@ -3,16 +3,16 @@
 import { useMemo } from 'react'
 import type { QueryGroup } from '../query/engine/types'
 import { useDashboardActions, useDashboardTileId } from './context'
+import type { DashboardSelectOptions, DashboardSelection } from './engine/dashboard-scope'
 import {
 	clearSelection,
-	type DashboardSelection,
-	type DashboardSelectOptions,
 	isScopeActive,
 	scopeQuery,
-	selectedValues,
 	selectValue,
+	selectedValues,
 } from './engine/dashboard-scope'
-import { type DashboardView, internList } from './engine/dashboard-store'
+import type { DashboardView } from './engine/dashboard-store'
+import { internList } from './engine/dashboard-store'
 import { useDashboardStore } from './use-dashboard-store'
 
 /** What {@link useDashboardScope} returns. */

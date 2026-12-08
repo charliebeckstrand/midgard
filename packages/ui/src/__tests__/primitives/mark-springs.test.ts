@@ -1,12 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	type Box,
-	paced,
-	STILL,
-	type TravelRoute,
-	travelFrame,
-} from '../../primitives/mark/mark-springs'
+import type { Box, TravelRoute } from '../../primitives/mark/mark-springs'
+import { STILL, paced, travelFrame } from '../../primitives/mark/mark-springs'
 import { k } from '../../recipes/kata/mark'
 
 const SPRING = { type: 'spring', stiffness: 600, damping: 38 } as const

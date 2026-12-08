@@ -1,5 +1,6 @@
 import { onTestFinished } from 'vitest'
-import { type DensityStep, writeRootDensity } from '../../../core/density'
+import type { DensityStep } from '../../../core/density'
+import { writeRootDensity } from '../../../core/density'
 
 /**
  * Adds the class `name` to the root element for the current test. The class goes off when the

@@ -7,24 +7,20 @@ import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useIntl } from '../../primitives/intl/context'
 import { MotionRoot } from '../../primitives/motion'
 import * as m from '../../primitives/motion/motion-elements'
-import { k, type ProgressGaugeVariants } from '../../recipes/kata/progress'
+import type { ProgressGaugeVariants } from '../../recipes/kata/progress'
+import { k } from '../../recipes/kata/progress'
 import type { AccessibleName } from '../../types/accessible-name'
 import { hasContent } from '../../utilities/children'
 import { clamp } from '../../utilities/clamp'
 import { pct } from '../../utilities/pct'
 import {
-	GAUGE_STEP_GAP,
 	GAUGE_STEPS,
+	GAUGE_STEP_GAP,
 	GAUGE_STROKE_WIDTH,
 	GAUGE_VIEW_BOX,
 } from './progress-gauge-constants'
-import {
-	type ProgressStepConfig,
-	resolveSteps,
-	stepLevel,
-	stepShare,
-	stepTransition,
-} from './progress-steps'
+import type { ProgressStepConfig } from './progress-steps'
+import { resolveSteps, stepLevel, stepShare, stepTransition } from './progress-steps'
 import { useProgressStepStart } from './use-progress-step-start'
 
 type ProgressColor = keyof typeof k.color

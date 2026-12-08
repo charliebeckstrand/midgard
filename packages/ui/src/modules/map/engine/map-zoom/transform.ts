@@ -9,7 +9,8 @@
 
 import { clamp } from '../../../../utilities/clamp'
 import { MAP_ZOOM_FIT } from '../map-constants'
-import { clientToFrame, type MapClientBox } from '../map-projection/frame'
+import type { MapClientBox } from '../map-projection/frame'
+import { clientToFrame } from '../map-projection/frame'
 import type { MapPoint2D } from '../types'
 
 /**

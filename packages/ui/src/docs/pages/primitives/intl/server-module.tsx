@@ -1,4 +1,5 @@
-import { defineMessages, type IntlCatalogs, IntlMessage } from 'ui/primitives/intl'
+import type { IntlCatalogs } from 'ui/primitives/intl'
+import { IntlMessage, defineMessages } from 'ui/primitives/intl'
 import { LocaleProvider } from 'ui/providers/locale'
 import { Text } from 'ui/text'
 import es from './lang/es.json'

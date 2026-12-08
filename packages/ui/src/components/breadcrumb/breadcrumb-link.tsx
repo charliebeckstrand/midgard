@@ -1,5 +1,6 @@
 import { cn } from '../../core/cn'
-import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
+import type { PolymorphicStaticProps } from '../../primitives/polymorphic'
+import { PolymorphicStatic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/breadcrumb'
 
 /** Props for {@link BreadcrumbLink}: the `current` flag plus the polymorphic `span`/anchor surface. */

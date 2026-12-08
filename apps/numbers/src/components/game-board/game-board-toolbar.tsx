@@ -6,8 +6,10 @@ import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Odometer } from 'ui/odometer'
 import { Flex } from 'ui/structure/flex'
-import { Text, type TextProps } from 'ui/text'
-import { type Game, isEnded, type Status } from '../../utilities/game'
+import type { TextProps } from 'ui/text'
+import { Text } from 'ui/text'
+import type { Game, Status } from '../../utilities/game'
+import { isEnded } from '../../utilities/game'
 
 /** The tone of the readout at each step: full while a number waits, red on a bust, and muted else. */
 const TONES: Record<Status, TextProps['tone']> = {

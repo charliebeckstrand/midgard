@@ -7,7 +7,8 @@ import type { ValueScale } from '../chart-scale'
 import type { ChartTexture } from '../use-chart-texture'
 import type { FittedPart } from './engine'
 import { PlacedBox } from './placed-box'
-import { type PointPart, pointPart } from './point'
+import type { PointPart } from './point'
+import { pointPart } from './point'
 
 /**
  * The washes and the strokes of one line series in the prepaint. They scale

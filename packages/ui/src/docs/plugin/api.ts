@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { Piscina } from 'piscina'
-import type { __String, Node, TypeReferenceNode } from 'typescript/unstable/ast'
+import type { Node, TypeReferenceNode, __String } from 'typescript/unstable/ast'
 import type {
 	Checker,
 	NodeHandle,
@@ -10,9 +10,11 @@ import type {
 	Type,
 } from 'typescript/unstable/sync'
 import { densitySteps, isDensityStep } from '../../core/density/steps.ts'
-import { type DensityLevel, levelToStep } from '../../providers/density/context.ts'
+import type { DensityLevel } from '../../providers/density/context.ts'
+import { levelToStep } from '../../providers/density/context.ts'
 import { finiteOrUndefined } from '../../utilities/parse-numeric.ts'
-import { BREAKPOINTS, type Breakpoint } from '../../utilities/responsive.ts'
+import type { Breakpoint } from '../../utilities/responsive.ts'
+import { BREAKPOINTS } from '../../utilities/responsive.ts'
 
 // The API data of the docs comes from the TypeScript 7 API, which is
 // `typescript/unstable/sync`. Its name says that a minor release can change

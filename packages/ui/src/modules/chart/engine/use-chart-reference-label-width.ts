@@ -1,17 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useMemo } from 'react'
+import type { Ref } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/chart'
 import { TICK_CHAR_WIDTH } from './chart-constants'
-import {
-	type ChartReferenceLine,
-	type ChartReferenceValue,
-	isCategoryReference,
-	type ReferenceFormat,
-} from './chart-reference'
-import { type ChartTextStyle, ELLIPSIS, graphemeEnds } from './chart-text-width'
+import type { ChartReferenceLine, ChartReferenceValue, ReferenceFormat } from './chart-reference'
+import { isCategoryReference } from './chart-reference'
+import type { ChartTextStyle } from './chart-text-width'
+import { ELLIPSIS, graphemeEnds } from './chart-text-width'
 import { useChartTextWidth } from './use-chart-text-width'
 
 /** The two parts of a rule's standing label. @internal */

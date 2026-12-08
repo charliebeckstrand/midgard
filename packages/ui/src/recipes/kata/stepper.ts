@@ -14,7 +14,8 @@
  *
  * `interactive` is true when the steps are buttons.
  */
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
 
 const { cursor, disabled } = hannou

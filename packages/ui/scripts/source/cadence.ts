@@ -1,3 +1,4 @@
+import type { Node, SourceFile, Statement } from 'typescript/unstable/ast'
 import {
 	isAwaitExpression,
 	isBlock,
@@ -12,9 +13,6 @@ import {
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isSourceFile,
-	type Node,
-	type SourceFile,
-	type Statement,
 } from 'typescript/unstable/ast'
 
 // The cadence rules of STE.md set the spacing and the shape of authored text.

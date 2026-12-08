@@ -1,13 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
-import { afterEach, beforeEach, type Mock, vi } from 'vitest'
-import {
-	Dashboard,
-	type DashboardLayoutBinding,
-	type DashboardLayoutItem,
-	type DashboardProps,
-	DashboardTile,
+import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { Mock } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+import type {
+	DashboardLayoutBinding,
+	DashboardLayoutItem,
+	DashboardProps,
 } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { useDashboardStoreContext } from '../../modules/dashboard/context'
 import type { DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import { pointerSensorDetached } from './dnd-kit'

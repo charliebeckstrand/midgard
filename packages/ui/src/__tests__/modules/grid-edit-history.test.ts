@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { GridHistoryCell, GridHistoryRead } from '../../modules/grid/engine/grid-edit/history'
 import {
 	EMPTY_HISTORY,
-	type GridHistoryCell,
-	type GridHistoryRead,
 	historyStep,
 	historyValue,
 	recordHistory,

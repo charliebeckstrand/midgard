@@ -1,15 +1,11 @@
 'use client'
 
-import { DndContext, type DndContextProps } from '@dnd-kit/core'
+import type { DndContextProps } from '@dnd-kit/core'
+import { DndContext } from '@dnd-kit/core'
+import type { CSSProperties, ComponentProps, ReactElement, ReactNode, Ref, RefObject } from 'react'
 import {
-	type ComponentProps,
-	type CSSProperties,
 	cloneElement,
 	isValidElement,
-	type ReactElement,
-	type ReactNode,
-	type Ref,
-	type RefObject,
 	useCallback,
 	useId,
 	useLayoutEffect,
@@ -30,8 +26,8 @@ import { k } from '../../recipes/kata/dashboard'
 import type { AccessibleName } from '../../types/accessible-name'
 import { flattenFragments, isElementOfType } from '../../utilities/children'
 import type { QueryGroup } from '../query/engine/types'
+import type { DashboardActions } from './context'
 import {
-	type DashboardActions,
 	DashboardActionsContext,
 	DashboardStoreContext,
 	DashboardTileRankContext,
@@ -40,20 +36,24 @@ import {
 import { firstPaintRules } from './dashboard-first-paint'
 import type { DashboardCommit } from './dashboard-gesture'
 import { DashboardPlaceholder } from './dashboard-placeholder'
-import { DashboardTile, type DashboardTileProps, DEFAULT_MIN_WIDTH } from './dashboard-tile'
+import type { DashboardTileProps } from './dashboard-tile'
+import { DEFAULT_MIN_WIDTH, DashboardTile } from './dashboard-tile'
 import { DashboardTiles, findWidget } from './dashboard-tiles'
+import type {
+	DashboardCell,
+	DashboardLayoutItem,
+	DashboardTileDemands,
+} from './engine/dashboard-layout'
 import {
-	type DashboardCell,
-	type DashboardLayoutItem,
-	type DashboardTileDemands,
 	DEFAULT_COLUMNS,
-	mergeLayout,
 	ROW_SUBDIVISION,
+	mergeLayout,
 	sortByOrder,
 	usableDemands,
 } from './engine/dashboard-layout'
 import type { DashboardSelection } from './engine/dashboard-scope'
-import { createDashboardStore, type DashboardStore } from './engine/dashboard-store'
+import type { DashboardStore } from './engine/dashboard-store'
+import { createDashboardStore } from './engine/dashboard-store'
 import type {
 	DashboardFilterBinding,
 	DashboardGestureEndEvent,

@@ -1,4 +1,5 @@
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { useFocusReturn } from '../../../primitives/focus/use-focus-return'
 import { act, renderUI, screen } from '../../helpers'

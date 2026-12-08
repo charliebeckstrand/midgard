@@ -1,5 +1,6 @@
 import { workerData } from 'piscina'
-import { type CriticalCssData, inlinePage } from './styles.ts'
+import type { CriticalCssData } from './styles.ts'
+import { inlinePage } from './styles.ts'
 
 // A thread of the pool of `inlineCriticalCss` (`styles.ts`). Node runs this
 // file with the types removed, so the file and each file that it imports

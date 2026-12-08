@@ -34,8 +34,8 @@ import {
 	Font,
 	FontFuncs,
 	Buffer as GlyphBuffer,
-	shape,
 	Variation,
+	shape,
 } from 'harfbuzzjs'
 
 /**

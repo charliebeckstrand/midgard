@@ -1,7 +1,8 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { usePrefersReducedMotion } from '../../../../hooks/use-prefers-reduced-motion'
 import { MotionRoot } from '../../../../primitives/motion'
 import * as m from '../../../../primitives/motion/motion-elements'

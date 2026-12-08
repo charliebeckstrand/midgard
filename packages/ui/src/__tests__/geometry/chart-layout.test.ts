@@ -16,20 +16,21 @@ import {
 	TICK_CHAR_WIDTH,
 	X_AXIS_HEIGHT,
 } from '../../modules/chart/engine/chart-constants'
-import { type ChartLabelAxes, rowClears } from '../../modules/chart/engine/chart-label-fit'
+import type { ChartLabelAxes } from '../../modules/chart/engine/chart-label-fit'
+import { rowClears } from '../../modules/chart/engine/chart-label-fit'
+import type { CartesianLayoutInput, LayoutFrame } from '../../modules/chart/engine/chart-layout'
 import {
 	axisTitleAt,
 	buildValueTicks,
-	type CartesianLayoutInput,
 	horizontalLayout,
-	type LayoutFrame,
 	markReach,
 	tickLabelWidth,
 	valueAxisRange,
 	verticalLayout,
 } from '../../modules/chart/engine/chart-layout'
-import { tickGap, type ValueHeadroom } from '../../modules/chart/engine/chart-scale'
-import { chartPolicy, MIN_TICK_GAP, policyPlotHeight } from '../../modules/chart/engine/chart-tier'
+import type { ValueHeadroom } from '../../modules/chart/engine/chart-scale'
+import { tickGap } from '../../modules/chart/engine/chart-scale'
+import { MIN_TICK_GAP, chartPolicy, policyPlotHeight } from '../../modules/chart/engine/chart-tier'
 
 /**
  * A band scale and a value scale divide the plot span, so a case checks an edge

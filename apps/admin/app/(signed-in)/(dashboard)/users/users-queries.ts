@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from 'auth'
-import { type Seed, seededQuery } from 'shared/queries'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
 import { fetchUsers, setUserActive } from './users-api'
 
 /**

@@ -1,4 +1,5 @@
-import { createElement, type ElementType } from 'react'
+import type { ElementType } from 'react'
+import { createElement } from 'react'
 
 type Motion = typeof import('motion/react-m')
 

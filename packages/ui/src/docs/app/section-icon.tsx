@@ -1,8 +1,8 @@
+import type { LucideIcon } from 'lucide-react'
 import {
 	Blocks,
 	GapHorizontal,
 	LayoutDashboard,
-	type LucideIcon,
 	Shapes,
 	SquareDashed,
 	Workflow,

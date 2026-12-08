@@ -1,7 +1,8 @@
 'use client'
 
 import { Download, SlidersHorizontal } from 'lucide-react'
-import { type ReactElement, type ReactNode, useRef, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { LoadingSpinner } from '../../components/loading'

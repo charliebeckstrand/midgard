@@ -1,7 +1,8 @@
 'use client'
 
 import { Copy, EllipsisVertical } from 'lucide-react'
-import { cloneElement, type ReactElement, useMemo, useRef } from 'react'
+import type { ReactElement } from 'react'
+import { cloneElement, useMemo, useRef } from 'react'
 import { Button } from '../../components/button'
 import { ContextMenu, ContextMenuList } from '../../components/context-menu'
 import { resolveContextMenuEntries } from '../../components/context-menu/context-menu-merge'

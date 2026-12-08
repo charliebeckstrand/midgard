@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { createContext } from '../../../core/create-context'
 import { useChartHoverStore } from '../engine/context'
 

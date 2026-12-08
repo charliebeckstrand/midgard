@@ -2,11 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	confirmTotp,
-	type Factors,
-	startTotpSetup,
-} from '../../app/(signed-in)/account/account-api'
+import type { Factors } from '../../app/(signed-in)/account/account-api'
+import { confirmTotp, startTotpSetup } from '../../app/(signed-in)/account/account-api'
 import { TwoStep } from '../../app/(signed-in)/account/two-step'
 
 vi.mock('../../app/(signed-in)/account/account-api', () => ({

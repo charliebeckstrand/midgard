@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { PdfViewer, type PdfViewerPage } from '../../components/pdf-viewer'
+import type { PdfViewerPage } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import {
 	allBySlot,

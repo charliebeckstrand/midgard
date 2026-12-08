@@ -1,17 +1,10 @@
 'use client'
 
-import {
-	type ElementProps,
-	type FloatingRootContext,
-	safePolygon,
-	useClick,
-	useFocus,
-	useHover,
-	useInteractions,
-} from '@floating-ui/react'
+import type { ElementProps, FloatingRootContext } from '@floating-ui/react'
+import { safePolygon, useClick, useFocus, useHover, useInteractions } from '@floating-ui/react'
 import { contains } from '@floating-ui/react/utils'
+import type { FocusEvent as ReactFocusEvent } from 'react'
 import {
-	type FocusEvent as ReactFocusEvent,
 	useCallback,
 	useEffect,
 	useId,
@@ -26,16 +19,12 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { subscribeOverlaySignal } from '../../primitives/overlay/overlay-signal'
 import { noop, noopSubscribe } from '../../utilities/noop'
-import { type TooltipContextValue, useTooltipGroup } from './context'
+import type { TooltipContextValue } from './context'
+import { useTooltipGroup } from './context'
 import type { TooltipBaseProps } from './tooltip'
 import { isReferenceDisabled, observeReferenceDisabled } from './tooltip-reference-disabled'
-import {
-	hoverOpens,
-	isTooltipOpen,
-	lastInputWasTouch,
-	reopensOnEnable,
-	type TooltipIntent,
-} from './use-tooltip-intent'
+import type { TooltipIntent } from './use-tooltip-intent'
+import { hoverOpens, isTooltipOpen, lastInputWasTouch, reopensOnEnable } from './use-tooltip-intent'
 
 /** Options for {@link useTooltipState}. @internal */
 export type TooltipStateOptions = Pick<

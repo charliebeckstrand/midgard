@@ -1,5 +1,6 @@
 import { closeHistory } from 'prosemirror-history'
-import { type EditorState, TextSelection, type Transaction } from 'prosemirror-state'
+import type { EditorState, Transaction } from 'prosemirror-state'
+import { TextSelection } from 'prosemirror-state'
 import type { WysiwygBlock, WysiwygBlockRange } from '../types'
 import { LEAF } from './wysiwyg-dom'
 import { schema } from './wysiwyg-schema'

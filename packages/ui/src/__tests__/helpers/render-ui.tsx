@@ -1,4 +1,5 @@
-import { type RenderOptions, type RenderResult, render } from '@testing-library/react'
+import type { RenderOptions, RenderResult } from '@testing-library/react'
+import { render } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { GlassContext } from '../../primitives/glass/context'
 

@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useRef } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/color-panel'
@@ -8,7 +9,8 @@ import { clamp } from '../../utilities/clamp'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { colorMessages } from './color-messages'
 import { useColorPanelContext } from './context'
-import { type DragPosition, inDisabledFieldset, useColorDrag } from './use-color-drag'
+import type { DragPosition } from './use-color-drag'
+import { inDisabledFieldset, useColorDrag } from './use-color-drag'
 
 /**
  * The 2D saturation × brightness field. X maps to saturation, Y (inverted) to

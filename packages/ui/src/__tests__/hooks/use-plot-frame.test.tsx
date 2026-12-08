@@ -1,8 +1,10 @@
 import { memo } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type FrameSizing, usePlotFrame } from '../../hooks/use-plot-frame'
+import type { FrameSizing } from '../../hooks/use-plot-frame'
+import { usePlotFrame } from '../../hooks/use-plot-frame'
 import { act, mockDomGeometry, renderUI, screen } from '../helpers'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 // The frame's expensive subtree: memoized on the resolved size, so it re-renders
 // only when a dimension it draws from changes, the render a resize should avoid.

@@ -1,11 +1,11 @@
 import { Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
+import type { FormFiltersProps } from 'ui/modules/form'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
 	FormFiltersField,
-	type FormFiltersProps,
 	FormFiltersRow,
 } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'

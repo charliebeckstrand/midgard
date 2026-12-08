@@ -1,5 +1,6 @@
 import { describe, expect, vi } from 'vitest'
-import { HeatmapChart, type HeatmapChartSeries } from '../../modules/chart'
+import type { HeatmapChartSeries } from '../../modules/chart'
+import { HeatmapChart } from '../../modules/chart'
 import { GUTTER_GAP } from '../../modules/chart/engine/chart-constants'
 import { ChartFullscreenContext } from '../../modules/chart/engine/context'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'

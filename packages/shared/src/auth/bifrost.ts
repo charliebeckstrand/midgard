@@ -1,5 +1,6 @@
 import type { Paths } from 'auth'
-import createClient, { type Client } from 'openapi-fetch'
+import type { Client } from 'openapi-fetch'
+import createClient from 'openapi-fetch'
 import { fetchWithSecondStep } from './second-step-request'
 
 /**

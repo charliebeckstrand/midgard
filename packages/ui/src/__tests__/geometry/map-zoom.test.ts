@@ -14,13 +14,13 @@ import {
 	zoomKeyFactor,
 } from '../../modules/map/engine/map-zoom/gesture'
 import { mapZoomSettings } from '../../modules/map/engine/map-zoom/input'
+import type { MapTransform } from '../../modules/map/engine/map-zoom/transform'
 import {
+	MAP_FIT_TRANSFORM,
+	NO_ROOM,
 	applyTransform,
 	centerTransform,
 	constrainTransform,
-	MAP_FIT_TRANSFORM,
-	type MapTransform,
-	NO_ROOM,
 	overlayRoom,
 	panTransform,
 	sameTransform,

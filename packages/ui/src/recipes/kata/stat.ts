@@ -1,5 +1,7 @@
-import { defineScale, type ScaleStep } from '../../core/density'
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { ScaleStep } from '../../core/density'
+import { defineScale } from '../../core/density'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, iro, kokkaku, narabi } from '../kiso'
 
 const { text } = iro

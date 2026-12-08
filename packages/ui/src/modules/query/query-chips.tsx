@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, type HTMLAttributes, type ReactNode, useCallback, useId, useRef } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
+import { Fragment, useCallback, useId, useRef } from 'react'
 import { BadgeRemovable } from '../../components/badge/badge-removable'
 import { Button } from '../../components/button'
 import { announce } from '../../core/announcer'
@@ -14,10 +15,9 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/query-chips'
 import { combinatorLabel } from './engine/query-messages'
+import type { QuerySummaryRuleToken, QuerySummaryToken } from './engine/query-summary'
 import {
 	formatQuerySummary,
-	type QuerySummaryRuleToken,
-	type QuerySummaryToken,
 	renderToken,
 	spacedBefore,
 	summarizeQuery,

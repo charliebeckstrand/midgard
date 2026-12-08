@@ -2,13 +2,8 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { BarChart } from '../../modules/chart'
-import {
-	type ChatCitation,
-	ChatCitationProvider,
-	type ChatCitationTrigger,
-	ChatMessage,
-	toCategorySelection,
-} from '../../modules/chat'
+import type { ChatCitation, ChatCitationTrigger } from '../../modules/chat'
+import { ChatCitationProvider, ChatMessage, toCategorySelection } from '../../modules/chat'
 import { renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 

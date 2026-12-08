@@ -1,37 +1,35 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate } from 'motion'
-import { type MouseEvent, type PointerEvent, type RefObject, useRef } from 'react'
+import type { AnimationPlaybackControls } from 'motion'
+import { animate } from 'motion'
+import type { MouseEvent, PointerEvent, RefObject } from 'react'
+import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import {
-	type AxisGate,
-	type AxisIntent,
-	createAxisGate,
-} from '../../primitives/touch/touch-axis-intent'
+import type { AxisGate, AxisIntent } from '../../primitives/touch/touch-axis-intent'
+import { createAxisGate } from '../../primitives/touch/touch-axis-intent'
 import { isTouchFollowOnTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/lightbox'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import type { Size } from '../../utilities/size'
+import type { LightboxPoint, LightboxSample, LightboxTap } from './lightbox-utilities'
 import {
-	dismisses,
-	dismissFrame,
-	type LightboxPoint,
-	type LightboxSample,
-	type LightboxTap,
-	parseMatrix,
 	RESTING_TRANSFORM,
-	recordSample,
-	releaseSpeed,
 	SWIPE_EDGE_RESISTANCE,
 	SWIPE_THRESHOLD,
+	dismissFrame,
+	dismisses,
+	parseMatrix,
+	recordSample,
+	releaseSpeed,
 	swipeStep,
 } from './lightbox-utilities'
-import { type LightboxZoom, useLightboxZoom } from './use-lightbox-zoom'
+import type { LightboxZoom } from './use-lightbox-zoom'
+import { useLightboxZoom } from './use-lightbox-zoom'
 
 /** Options for {@link useLightboxTrack}. @internal */
 export type LightboxTrackOptions = {

@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import type { DragControls } from 'motion/react'
 import { describe, expect, it, vi } from 'vitest'
 import * as announcer from '../../core/announcer'
-import { type ReorderDragOptions, useReorderDrag } from '../../hooks/use-reorder-drag'
+import type { ReorderDragOptions } from '../../hooks/use-reorder-drag'
+import { useReorderDrag } from '../../hooks/use-reorder-drag'
 
 const rule = () => document.head.querySelector('style[data-drag-cursor]')
 

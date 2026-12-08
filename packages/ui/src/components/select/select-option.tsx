@@ -1,12 +1,14 @@
+import type {
+	ListboxDescriptionProps as SelectDescriptionProps,
+	ListboxLabelProps as SelectLabelProps,
+	ListboxOptionProps as SelectOptionProps,
+	ListboxTextProps as SelectTextProps,
+} from '../listbox'
 import {
 	ListboxDescription as SelectDescription,
-	type ListboxDescriptionProps as SelectDescriptionProps,
 	ListboxLabel as SelectLabel,
-	type ListboxLabelProps as SelectLabelProps,
 	ListboxOption as SelectOption,
-	type ListboxOptionProps as SelectOptionProps,
 	ListboxText as SelectText,
-	type ListboxTextProps as SelectTextProps,
 } from '../listbox'
 
 export {

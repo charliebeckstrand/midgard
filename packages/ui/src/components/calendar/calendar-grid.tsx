@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEventHandler, memo, type RefObject } from 'react'
+import type { KeyboardEventHandler, RefObject } from 'react'
+import { memo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { MarkScope } from '../../primitives/mark'
 import { k } from '../../recipes/kata/calendar'

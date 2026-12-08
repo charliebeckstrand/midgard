@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { Example } from '../kit/example/index.ts'
 import Components from '../pages/primitives/mark/components.tsx'
 import Form from '../pages/primitives/skeleton/form.tsx'
-import SwitchLocales, { type LocalePreset } from '../pages/providers/locale/switch-locales.tsx'
+import type { LocalePreset } from '../pages/providers/locale/switch-locales.tsx'
+import SwitchLocales from '../pages/providers/locale/switch-locales.tsx'
 
 const header = (container: HTMLElement) => {
 	const slot = container.querySelector<HTMLElement>('[data-slot="example-header"]')

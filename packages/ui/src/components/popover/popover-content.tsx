@@ -1,14 +1,16 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, type ReactNode, useLayoutEffect, useRef } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import * as m from '../../primitives/motion/motion-elements'
-import { k, type scale } from '../../recipes/kata/popover'
+import type { scale } from '../../recipes/kata/popover'
+import { k } from '../../recipes/kata/popover'
 import { Box } from '../../structure/box'
 import { usePopoverContext, usePopoverPosition } from './context'
 

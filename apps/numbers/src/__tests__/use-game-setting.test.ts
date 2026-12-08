@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { createElement as h, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement as h } from 'react'
 import { writeCookie } from 'ui/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameSettingsProvider } from '../components/game-settings'
 import { useGameSetting } from '../hooks/use-game-setting'
-import { type GameSettings, SETTINGS } from '../utilities/settings'
+import type { GameSettings } from '../utilities/settings'
+import { SETTINGS } from '../utilities/settings'
 
 afterEach(() => {
 	cleanup()

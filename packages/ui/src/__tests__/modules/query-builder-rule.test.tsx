@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { describeNode } from '../../modules/query/engine/query-announcements'
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import type { QueryField, QueryRule } from '../../modules/query/engine/types'
-import {
-	type QueryBuilderActions,
-	QueryBuilderProvider,
-	type QueryBuilderStateValue,
+import type {
+	QueryBuilderActions,
+	QueryBuilderStateValue,
 } from '../../modules/query/query-builder/context'
+import { QueryBuilderProvider } from '../../modules/query/query-builder/context'
 import { createQueryMove } from '../../modules/query/query-builder/query-builder-move'
 import { QueryBuilderRule } from '../../modules/query/query-builder/query-builder-rule'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder/query-builder-rule-value'

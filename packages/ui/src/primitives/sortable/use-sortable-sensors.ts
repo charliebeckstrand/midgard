@@ -1,22 +1,20 @@
 'use client'
 
-import {
-	type KeyboardCoordinateGetter,
-	KeyboardSensor,
-	type KeyboardSensorOptions,
-	type KeyboardSensorProps,
-	PointerSensor,
-	type PointerSensorOptions,
-	type PointerSensorProps,
-	type SensorProps,
-	useSensor,
-	useSensors,
+import type {
+	KeyboardCoordinateGetter,
+	KeyboardSensorOptions,
+	KeyboardSensorProps,
+	PointerSensorOptions,
+	PointerSensorProps,
+	SensorProps,
 } from '@dnd-kit/core'
+import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { type PointerEvent as ReactPointerEvent, useMemo } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useMemo } from 'react'
 import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { matchesMediaQuery, REDUCED_MOTION_QUERY } from '../../utilities/media-query'
+import { REDUCED_MOTION_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { useReducedMotionSetting } from '../motion/context'
 

@@ -6,7 +6,8 @@
  * axes and the responsive `layout` axis. The `handle` drag grip and the
  * `motion` are extras.
  */
-import { defineKata, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata } from '../../core/recipe'
 import { dan, narabi, shaku, ugoki } from '../kiso'
 import { grip, panel } from '../kumi/panel'
 

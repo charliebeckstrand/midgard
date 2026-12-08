@@ -1,6 +1,7 @@
 'use client'
 
-import { type SyntheticEvent, useCallback, useMemo, useState } from 'react'
+import type { SyntheticEvent } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Size } from '../../utilities/size'
 import type { PdfViewerPage } from './types'
 

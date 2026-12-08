@@ -1,4 +1,5 @@
-import { ChartAxis, type ChartAxisTick, ChartAxisTitles } from '../engine/chart-axes/axis'
+import type { ChartAxisTick } from '../engine/chart-axes/axis'
+import { ChartAxis, ChartAxisTitles } from '../engine/chart-axes/axis'
 import { ChartGridLines } from '../engine/chart-axes/grid-lines'
 import type { ChartAxisTitlePlacement } from '../engine/chart-layout'
 import type { PlotRect } from '../engine/chart-orientation'

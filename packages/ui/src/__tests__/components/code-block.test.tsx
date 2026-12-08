@@ -1,4 +1,5 @@
-import { act, Profiler, type ReactElement, useLayoutEffect } from 'react'
+import type { ReactElement } from 'react'
+import { Profiler, act, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'

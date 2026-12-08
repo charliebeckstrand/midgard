@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, type ReactNode, useCallback, useMemo } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'

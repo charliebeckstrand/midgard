@@ -1,15 +1,11 @@
 'use client'
 
-import {
-	type FocusEvent as ReactFocusEvent,
-	type KeyboardEvent as ReactKeyboardEvent,
-	type RefObject,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useReducer,
-	useState,
+import type {
+	FocusEvent as ReactFocusEvent,
+	KeyboardEvent as ReactKeyboardEvent,
+	RefObject,
 } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useReducer, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useControllable } from '../../hooks/use-controllable'
 import { useMediaQuery } from '../../hooks/use-media-query'
@@ -17,27 +13,28 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import { PHONE_QUERY } from '../../utilities/media-query'
 import type { GridEditingSession, GridSettleControls } from './context'
-import { describeHeld, type GridPasteOutcome } from './engine/grid-announcements'
+import type { GridPasteOutcome } from './engine/grid-announcements'
+import { describeHeld } from './engine/grid-announcements'
 import { EMPTY_SET } from './engine/grid-constants'
 import type { Coord } from './engine/grid-cursor/position'
-import { findRefusal, type GridFillCell, type GridPasteCell } from './engine/grid-edit/commit'
+import type { GridFillCell, GridPasteCell } from './engine/grid-edit/commit'
+import { findRefusal } from './engine/grid-edit/commit'
 import { columnInUse, firstEditorCell } from './engine/grid-edit/focus'
 import type { GridHistoryStep } from './engine/grid-edit/history'
 import { createEditSession } from './engine/grid-edit/session'
+import type { CrossRowEntry } from './engine/grid-edit/transition'
 import {
-	type CrossRowEntry,
 	crossRowEntry,
 	initialSessionRow,
 	moveSessionRow,
 	readInitialCell,
 } from './engine/grid-edit/transition'
+import type { GridActiveEdit, GridDraftKey } from './engine/grid-edit/utilities'
 import {
+	NEW_ROW_KEY,
 	createDraftStore,
-	type GridActiveEdit,
-	type GridDraftKey,
 	isCellEditing,
 	isColumnEditable,
-	NEW_ROW_KEY,
 	pointsAt,
 	sameCell,
 } from './engine/grid-edit/utilities'
@@ -56,8 +53,10 @@ import { useGridEditLeave } from './use-grid-edit-leave'
 import { useGridEditSweep } from './use-grid-edit-sweep'
 import { useGridEditWrites } from './use-grid-edit-writes'
 import { useGridEditingWarnings } from './use-grid-editing-warnings'
-import { type GridNewRowApi, useGridNewRow } from './use-grid-new-row'
-import { type GridPasteLine, useGridPasteRows } from './use-grid-paste-rows'
+import type { GridNewRowApi } from './use-grid-new-row'
+import { useGridNewRow } from './use-grid-new-row'
+import type { GridPasteLine } from './use-grid-paste-rows'
+import { useGridPasteRows } from './use-grid-paste-rows'
 
 /** The editing layer's surface, consumed by {@link useGridEditCursor}. @internal */
 export type GridEditingApi = {

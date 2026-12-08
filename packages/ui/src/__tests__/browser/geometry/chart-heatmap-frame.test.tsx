@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { HeatmapChart, type HeatmapChartSeries } from '../../../modules/chart/heatmap-chart'
+import type { HeatmapChartSeries } from '../../../modules/chart/heatmap-chart'
+import { HeatmapChart } from '../../../modules/chart/heatmap-chart'
 import { frames, getSlot, renderUI, waitFor } from '../../helpers'
 
 /**

@@ -5,7 +5,8 @@
  */
 
 import { thrownFailure } from './failure'
-import { type MapRouteAnswer, refusedFailure, routeAnswer } from './result'
+import type { MapRouteAnswer } from './result'
+import { refusedFailure, routeAnswer } from './result'
 
 /** The travel profile a routing request asks for. @internal */
 export type MapRouteProfile = 'driving' | 'walking' | 'cycling'

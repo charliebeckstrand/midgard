@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import {
-	Grid,
-	type GridColumn,
-	type GridColumnGroup,
-	type GridEditableConfig,
-} from '../../../modules/grid'
+import type { GridColumn, GridColumnGroup, GridEditableConfig } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import {
 	ariaTarget,
 	deferred,

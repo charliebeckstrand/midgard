@@ -1,10 +1,12 @@
 import '../setup/grid-modules'
 import { useState } from 'react'
 import { describe, expect, onTestFinished, vi } from 'vitest'
-import { Grid, type GridColumn, type GridRangeState } from '../../modules/grid'
+import type { GridColumn, GridRangeState } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { GRID_RANGE_ANNOUNCE_MS } from '../../modules/grid/engine/grid-constants'
-import { act, FIRST_WRITE_MS, fireEvent, gridCells, liveRegion, renderUI, screen } from '../helpers'
-import { type FakeClock, it } from '../helpers/fake-clock'
+import { FIRST_WRITE_MS, act, fireEvent, gridCells, liveRegion, renderUI, screen } from '../helpers'
+import type { FakeClock } from '../helpers/fake-clock'
+import { it } from '../helpers/fake-clock'
 
 type Row = { id: number; name: string; role: string; note: string }
 

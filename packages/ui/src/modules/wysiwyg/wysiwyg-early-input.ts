@@ -4,7 +4,7 @@ import { createEmitter } from '../../utilities/emitter'
 import { isComposing } from '../../utilities/is-composing'
 import { LEAF } from './engine/wysiwyg-dom'
 import type { WysiwygToggleAction } from './types'
-import { formatAction, WYSIWYG_SHORTCUTS } from './wysiwyg-actions'
+import { WYSIWYG_SHORTCUTS, formatAction } from './wysiwyg-actions'
 import type { WysiwygEditor } from './wysiwyg-editor'
 
 /**

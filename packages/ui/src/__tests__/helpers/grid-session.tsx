@@ -1,6 +1,8 @@
 import type { RenderResult } from '@testing-library/react'
-import { type Mock, vi } from 'vitest'
-import { Grid, type GridColumn, type GridEditableConfig } from '../../modules/grid'
+import type { Mock } from 'vitest'
+import { vi } from 'vitest'
+import type { GridColumn, GridEditableConfig } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { renderUI } from './render-ui'
 import { allBySlot } from './slot-queries'
 

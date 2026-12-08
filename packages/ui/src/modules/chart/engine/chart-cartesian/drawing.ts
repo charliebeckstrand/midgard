@@ -9,27 +9,20 @@
 
 import type { ChartCartesianAxesOptions } from '../chart-axes/schema'
 import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../chart-constants'
-import {
-	type ChartLabelAxes,
-	type ChartLabelShown,
-	gutterLabelRoom,
-	type labelFit,
-	labelLayout,
-	type labelSurvivor,
-} from '../chart-label-fit'
-import {
-	type CartesianLayout,
-	type CartesianLayoutInput,
-	horizontalLayout,
-	verticalLayout,
-} from '../chart-layout'
+import type { ChartLabelAxes, ChartLabelShown, labelFit, labelSurvivor } from '../chart-label-fit'
+import { gutterLabelRoom, labelLayout } from '../chart-label-fit'
+import type { CartesianLayout, CartesianLayoutInput } from '../chart-layout'
+import { horizontalLayout, verticalLayout } from '../chart-layout'
 import type { ChartOrientation } from '../chart-orientation'
 import type { ValueHeadroom } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
-import { type ChartTextMeasure, TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
+import type { ChartTextMeasure } from '../chart-text-width'
+import { TICK_TEXT_STYLE, tableTextWidth } from '../chart-text-width'
 import type { ChartPolicy, ChartTier } from '../chart-tier'
-import { buildCategoryGrid, buildGrid, type ResolvedValueAxes } from './axes'
-import { type DrawnSeries, drawnSeries } from './series'
+import type { ResolvedValueAxes } from './axes'
+import { buildCategoryGrid, buildGrid } from './axes'
+import type { DrawnSeries } from './series'
+import { drawnSeries } from './series'
 
 /**
  * What the box of a drawing decides about the chart, apart from the layout.

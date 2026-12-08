@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import { createContext } from '../../../core/create-context'
 import type { Orientation } from '../../../types/orientation'
 import type { Responsive } from '../../../utilities/responsive'

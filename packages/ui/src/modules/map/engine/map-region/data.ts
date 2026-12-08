@@ -7,7 +7,8 @@
  */
 
 import type { Binning } from '../../../../utilities/color-scale'
-import { isRangeLegend, type MapLegendInput, type MapRangeLegendInput } from '../map-legend/plan'
+import type { MapLegendInput, MapRangeLegendInput } from '../map-legend/plan'
+import { isRangeLegend } from '../map-legend/plan'
 import type { DataKey, MapCategory } from '../types'
 
 /**

@@ -11,15 +11,10 @@
 
 import type { Bench } from 'vitest'
 import type { Shipment } from '../fixtures'
-import {
-	GRID_HEIGHT,
-	GRID_WIDTH,
-	grids,
-	type MountedGrid,
-	type MountOptions,
-	painted,
-} from './grids'
-import { host, type Prepared } from './harness'
+import type { MountOptions, MountedGrid } from './grids'
+import { GRID_HEIGHT, GRID_WIDTH, grids, painted } from './grids'
+import type { Prepared } from './harness'
+import { host } from './harness'
 
 /** The fixed box that each grid draws into, so each scenario paints the same viewport. */
 const BOX = { width: GRID_WIDTH, height: GRID_HEIGHT }

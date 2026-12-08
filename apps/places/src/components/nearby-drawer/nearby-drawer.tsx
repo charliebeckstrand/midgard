@@ -1,22 +1,20 @@
 'use client'
 
-import { type ReactNode, useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { Heading } from 'ui/heading'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import type { FormatNumber, MapRecord, Place, PlaceCategory } from '../../types'
 import { isTrip, recordCount, sortTrips } from '../../utilities/places-trips'
-import { type PlaceOrder, sortPlaces } from '../../utilities/places-visits'
-import {
-	type PlaceActions,
-	PlaceMenu,
-	placeMenuItems,
-	type TripActions,
-	tripMenuItems,
-	type VisitActions,
-} from '../place-menu'
-import { PlaceDetails, PlaceList, type PlaceListProps, type TripLink } from '../place-summary'
-import { SummaryDrawer, type SummaryFrame } from '../summary-drawer'
+import type { PlaceOrder } from '../../utilities/places-visits'
+import { sortPlaces } from '../../utilities/places-visits'
+import type { PlaceActions, TripActions, VisitActions } from '../place-menu'
+import { PlaceMenu, placeMenuItems, tripMenuItems } from '../place-menu'
+import type { PlaceListProps, TripLink } from '../place-summary'
+import { PlaceDetails, PlaceList } from '../place-summary'
+import type { SummaryFrame } from '../summary-drawer'
+import { SummaryDrawer } from '../summary-drawer'
 import { TripDetails, TripList } from '../trip-summary'
 
 /** Props for {@link NearbyDrawer}. See {@link SummaryFrame} for the frame. */

@@ -1,4 +1,5 @@
-import { Listbox, ListboxLabel, ListboxOption, type ListboxProps } from 'ui/listbox'
+import type { ListboxProps } from 'ui/listbox'
+import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { tagWords } from './tags.ts'
 
 const tags = Object.values(tagWords)

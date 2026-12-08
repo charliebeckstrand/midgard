@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Grid, type GridColumn, type GridToolbarButtonOptions } from '../../../modules/grid'
+import type { GridColumn, GridToolbarButtonOptions } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { renderUI, screen, waitFor } from '../../helpers'
 
 /**

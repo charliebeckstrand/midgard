@@ -10,10 +10,11 @@
  */
 
 import { compareBenches } from '../compare'
-import { type Shipment, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { shipments } from '../fixtures'
 import { mountGridBenches, prepareGrids, viewportMarkers } from './grid-harness'
 import { PAGE_SIZE, painted } from './grids'
-import { benches, WINDOW } from './harness'
+import { WINDOW, benches } from './harness'
 
 const PAGINATED = { paginated: true }
 

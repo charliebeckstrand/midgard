@@ -1,7 +1,8 @@
 import { bifrost, requireGateway } from 'auth'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { type ReactNode, Suspense } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense } from 'react'
 import { Badge } from 'ui/badge'
 import {
 	Breadcrumb,

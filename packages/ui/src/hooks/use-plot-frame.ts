@@ -1,8 +1,7 @@
 'use client'
 
+import type { RefCallback, RefObject } from 'react'
 import {
-	type RefCallback,
-	type RefObject,
 	startTransition,
 	useCallback,
 	useEffect,

@@ -1,4 +1,4 @@
-import { getTabbableElements, getTabStops } from '../../utilities/tabbable'
+import { getTabStops, getTabbableElements } from '../../utilities/tabbable'
 import { focusFromInput } from './focus-from-input'
 
 /**

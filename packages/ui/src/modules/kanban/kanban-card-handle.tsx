@@ -1,7 +1,8 @@
 'use client'
 
 import { GripVertical } from 'lucide-react'
-import { type HTMLAttributes, type ReactNode, useEffect, useId } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
+import { useEffect, useId } from 'react'
 import { Icon } from '../../components/icon'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'

@@ -1,5 +1,6 @@
 import { Button } from 'ui/button'
-import { Toast, type ToastProps, ToastProvider, useToast } from 'ui/toast'
+import type { ToastProps } from 'ui/toast'
+import { Toast, ToastProvider, useToast } from 'ui/toast'
 
 function ShowToast() {
 	const { toast } = useToast()

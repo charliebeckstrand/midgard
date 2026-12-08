@@ -11,27 +11,17 @@
 // each change. An action reads or writes the engine when it runs, and the render
 // code calls it only from an event or an effect.
 
-import {
-	type ColumnOrderState,
-	type ColumnSizingState,
-	type ColumnVisibilityState,
-	type columnResizingState,
-	functionalUpdate,
-	type OnChangeFn,
-	type PaginationState,
-	stateSlicesEqual,
-	useTable,
+import type {
+	ColumnOrderState,
+	ColumnSizingState,
+	ColumnVisibilityState,
+	OnChangeFn,
+	PaginationState,
+	columnResizingState,
 } from '@tanstack/react-table'
-import {
-	type Dispatch,
-	type RefObject,
-	type SetStateAction,
-	useCallback,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import { functionalUpdate, stateSlicesEqual, useTable } from '@tanstack/react-table'
+import type { Dispatch, RefObject, SetStateAction } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
 import { useControllable, useControllableBinding } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
@@ -45,22 +35,22 @@ import type { GridGroup, GridLeaf, GroupExpansion } from './engine/grid-group/tr
 import { getGroupKey } from './engine/grid-items/items'
 import { isManualPagination } from './engine/grid-pagination-utilities'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
-import { createSettleStore, type GridSettleStore } from './engine/grid-sizing/settle'
+import type { GridSettleStore } from './engine/grid-sizing/settle'
+import { createSettleStore } from './engine/grid-sizing/settle'
 import { hiddenSelectionCount, viewLeaves } from './engine/grid-table/client-view'
-import {
-	type EngineColumn,
-	type EngineData,
-	type EngineOptions,
-	type EngineTable,
-	type GridFeatures,
-	gridFeatures,
+import type {
+	EngineColumn,
+	EngineData,
+	EngineOptions,
+	EngineTable,
+	GridFeatures,
 } from './engine/grid-table/features'
+import { gridFeatures } from './engine/grid-table/features'
+import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import {
 	buildColumnFilters,
 	columnFilterActions,
 	filterableIds,
-	type GridColumnFilter,
-	type GridGlobalFilterView,
 } from './engine/grid-table/filter-view'
 import {
 	buildState,
@@ -69,14 +59,15 @@ import {
 	toColumnDefs,
 	toGridColumns,
 } from './engine/grid-table/options'
-import { buildPaginationView, type GridPaginationView } from './engine/grid-table/pagination-view'
-import { type GridColumnPinning, toColumnPinningState } from './engine/grid-table/pinning-view'
+import type { GridPaginationView } from './engine/grid-table/pagination-view'
+import { buildPaginationView } from './engine/grid-table/pagination-view'
+import type { GridColumnPinning } from './engine/grid-table/pinning-view'
+import { toColumnPinningState } from './engine/grid-table/pinning-view'
+import type { GridColumnResize, GridColumnResizeActions } from './engine/grid-table/resize-view'
 import {
 	buildColumnResize,
 	columnResizeActions,
 	columnWidths,
-	type GridColumnResize,
-	type GridColumnResizeActions,
 	resizingColumn,
 } from './engine/grid-table/resize-view'
 import {
@@ -85,8 +76,8 @@ import {
 	EMPTY_COLUMN_ORDER,
 	EMPTY_SIZING,
 	EMPTY_VISIBILITY,
-	hashKeys,
 	IDLE_SIZING_INFO,
+	hashKeys,
 	resolveClientView,
 	resolveTransformModes,
 } from './engine/grid-table/state'

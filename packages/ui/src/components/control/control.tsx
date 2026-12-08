@@ -8,7 +8,8 @@ import { useIdScope } from '../../hooks/use-id-scope'
 import type { scale } from '../../recipes/kata/control'
 import { k } from '../../recipes/kata/fieldset'
 import { Box } from '../../structure/box'
-import { ControlContext, type ControlSeverity, type ControlVariant } from './context'
+import type { ControlSeverity, ControlVariant } from './context'
+import { ControlContext } from './context'
 import { useControlFieldContext } from './use-control-field-context'
 
 /** Props for {@link Control}; the shared form-field state broadcast to control-aware descendants. */

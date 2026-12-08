@@ -2,12 +2,10 @@
 
 import { useState } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
-import {
-	type CrossRowEntry,
-	readControlledCell,
-	type SettledCell,
-} from './engine/grid-edit/transition'
-import { type GridActiveEdit, sameCell } from './engine/grid-edit/utilities'
+import type { CrossRowEntry, SettledCell } from './engine/grid-edit/transition'
+import { readControlledCell } from './engine/grid-edit/transition'
+import type { GridActiveEdit } from './engine/grid-edit/utilities'
+import { sameCell } from './engine/grid-edit/utilities'
 import type { GridEditSource } from './grid-data-types'
 import type { GridEditableConfig } from './grid-editing-types'
 

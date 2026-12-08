@@ -10,7 +10,8 @@ import {
 	TableHeader,
 	TableRow,
 } from '../../../components/table'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { present, renderUI } from '../../helpers'
 
 /**

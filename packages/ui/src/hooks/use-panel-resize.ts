@@ -1,21 +1,18 @@
 'use client'
 
-import {
-	type PointerEvent as ReactPointerEvent,
-	useEffect,
-	useEffectEvent,
-	useRef,
-	useState,
-} from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { dataAttr } from '../core/data-attr'
 import type { SplitterGrowth } from '../primitives/splitter/splitter'
-import { type AxisGate, createAxisGate } from '../primitives/touch/touch-axis-intent'
+import type { AxisGate } from '../primitives/touch/touch-axis-intent'
+import { createAxisGate } from '../primitives/touch/touch-axis-intent'
 import { TOUCH_TAP_THRESHOLD } from '../primitives/touch/use-touch-tap'
 import { clamp } from '../utilities/clamp'
 import { holdTextSelection } from '../utilities/hold-text-selection'
 import { pct } from '../utilities/pct'
 import { isPrimaryPress } from '../utilities/primary-press'
-import { type DragCursor, useDragCursor } from './use-drag-cursor'
+import type { DragCursor } from './use-drag-cursor'
+import { useDragCursor } from './use-drag-cursor'
 
 /** How far one arrow press moves the edge, in percent of the screen. */
 const STEP = 10

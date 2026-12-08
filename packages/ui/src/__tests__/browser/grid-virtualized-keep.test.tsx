@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridColumn, type GridProps } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /**

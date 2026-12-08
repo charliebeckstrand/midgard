@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { CurrentRoot } from '../../primitives/current/current-root'
 import { partitionByType } from '../../utilities/children'
 import { NavContents } from './nav-content'

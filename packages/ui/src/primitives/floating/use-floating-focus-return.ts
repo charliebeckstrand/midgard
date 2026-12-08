@@ -1,7 +1,8 @@
 'use client'
 
 import type { FloatingRootContext, OpenChangeReason } from '@floating-ui/react'
-import { type RefObject, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { focusDropped } from '../focus/focus-dropped'
 import { returnFocus, returnPath } from '../focus/focus-return'
 

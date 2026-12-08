@@ -1,4 +1,5 @@
-import { type FocusEvent, type FocusEventHandler, useLayoutEffect, useRef, useState } from 'react'
+import type { FocusEvent, FocusEventHandler } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 /**
  * Keeps the focus of a button that disables while it holds the focus. A press

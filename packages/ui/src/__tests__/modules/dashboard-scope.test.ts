@@ -1,14 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { DashboardSelection } from '../../modules/dashboard/engine/dashboard-scope'
 import {
 	clearSelection,
-	type DashboardSelection,
 	isScopeActive,
 	liveSelections,
 	scopeQuery,
 	scopeRows,
-	selectedValues,
 	selectValue,
+	selectedValues,
 } from '../../modules/dashboard/engine/dashboard-scope'
 import { formatQuerySummary } from '../../modules/query/engine/query-summary'
 import type { QueryField, QueryGroup } from '../../modules/query/engine/types'

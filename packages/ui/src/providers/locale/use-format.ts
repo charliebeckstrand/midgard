@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { type FormatSpec, resolveFormat } from '../../utilities/format'
+import type { FormatSpec } from '../../utilities/format'
+import { resolveFormat } from '../../utilities/format'
 import { useLocale } from './context'
 
 /**

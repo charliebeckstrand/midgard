@@ -10,9 +10,10 @@ import { pointPop } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPointShape } from './engine/types'
-import { dotHitProps, MapDot, MapDotClip } from './map-dot'
+import { MapDot, MapDotClip, dotHitProps } from './map-dot'
 import { MapDotHalo } from './map-halo'
-import { type MapOverlayProps, useMapOverlay } from './use-map-overlay'
+import type { MapOverlayProps } from './use-map-overlay'
+import { useMapOverlay } from './use-map-overlay'
 
 /** Props for {@link MapPoint}. */
 export type MapPointProps = MapOverlayProps & {

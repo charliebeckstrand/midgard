@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { createContext } from 'ui/core'
 
 /** The state of the search of an election, which the header and the Drawer share. */

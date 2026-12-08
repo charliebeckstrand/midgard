@@ -1,19 +1,14 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { MotionRoot } from '../motion'
 import type { Mount } from '../mount'
-import {
-	type CurrentAnimation,
-	CurrentContentsContext,
-	type CurrentContentsState,
-	type CurrentDirection,
-	STILL_CURRENT_CONTENTS,
-	useCurrent,
-} from './context'
+import type { CurrentAnimation, CurrentContentsState, CurrentDirection } from './context'
+import { CurrentContentsContext, STILL_CURRENT_CONTENTS, useCurrent } from './context'
 import { useCurrentContentsMorph } from './use-current-contents-morph'
 
 /** Props for {@link CurrentContents}: the `slotPrefix` stamp, the switch `animate` style, and the inactive-panel `mount` policy, over `<div>` attributes. @internal */

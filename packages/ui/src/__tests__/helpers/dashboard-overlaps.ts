@@ -1,4 +1,5 @@
-import { collides, type DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
+import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
+import { collides } from '../../modules/dashboard/engine/dashboard-layout'
 
 /**
  * Each pair of cells that overlap, as the `collides` of the engine reads them.

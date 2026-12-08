@@ -1,8 +1,8 @@
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
 import { locatePlace } from '../../components/place-form-drawer/location-form'
+import type { PlaceValues } from '../../components/place-form-drawer/place-form'
 import {
-	type PlaceValues,
 	placeValidators,
 	targetValues,
 	toPlaceDraft,

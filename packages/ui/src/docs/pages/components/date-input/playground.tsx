@@ -1,4 +1,5 @@
-import { DateInput, type DateInputProps } from 'ui/date-input'
+import type { DateInputProps } from 'ui/date-input'
+import { DateInput } from 'ui/date-input'
 import { LocaleProvider } from 'ui/providers/locale'
 
 // The playground shows the field in `en-US`, the locale of the default format.

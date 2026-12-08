@@ -3,7 +3,8 @@ import { Field, Label } from 'ui/fieldset'
 import { DashboardLayout } from 'ui/layouts'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
-import { type OrderStatus, orderStatuses, orders } from '../../../data/commerce.ts'
+import type { OrderStatus } from '../../../data/commerce.ts'
+import { orderStatuses, orders } from '../../../data/commerce.ts'
 
 const statuses = ['completed', 'processing', 'pending'] as const
 

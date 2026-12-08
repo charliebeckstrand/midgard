@@ -4,11 +4,8 @@ import { useMemo } from 'react'
 import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
-import {
-	buildLineSeries,
-	type ChartLineSeries,
-	type LineInterpolation,
-} from '../engine/chart-geometry/line'
+import type { ChartLineSeries, LineInterpolation } from '../engine/chart-geometry/line'
+import { buildLineSeries } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'

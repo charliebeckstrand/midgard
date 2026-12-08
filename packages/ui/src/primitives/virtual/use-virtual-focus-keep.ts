@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 
 /** The key by which a windowed list names one of its items. @internal */

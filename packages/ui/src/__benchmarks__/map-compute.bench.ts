@@ -16,11 +16,11 @@ import { regionCategoryIndexes, resolveCategories } from '../modules/map/engine/
 import { rowsByRegion } from '../modules/map/engine/map-region/data'
 import { regionValueJoin, resolveValueBins } from '../modules/map/engine/map-region/value'
 import {
+	VALUE_RAMP,
 	countiesAtlas,
 	makeValues,
 	makeZones,
 	statesAtlas,
-	VALUE_RAMP,
 } from './browser/map-fixtures'
 import { compareBenches } from './compare'
 

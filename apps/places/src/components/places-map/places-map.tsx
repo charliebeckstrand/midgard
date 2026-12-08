@@ -1,22 +1,23 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import {
-	type MapCategory,
-	type MapFeatureCollection,
-	type MapOverlaySelection,
-	MapPlat,
-	MapPoints,
-	type MapProjection,
+import type {
+	MapCategory,
+	MapFeatureCollection,
+	MapOverlaySelection,
+	MapProjection,
 } from 'ui/modules/map'
+import { MapPlat, MapPoints } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { RECORD_KIND_META } from '../../constants'
 import type { FormatNumber, Place, Trip } from '../../types'
 import type { PlaceVisitFilter } from '../../utilities/places-filter'
 import { centeredProjection, regionFrame, regionName } from '../../utilities/places-geography'
 import { drawnRecords, isTrip } from '../../utilities/places-trips'
-import { type PlaceSelection, selectedIds } from '../../utilities/places-url'
-import { type PlaceView, viewAtlas, viewFrame, viewRegion } from '../../utilities/places-view'
+import type { PlaceSelection } from '../../utilities/places-url'
+import { selectedIds } from '../../utilities/places-url'
+import type { PlaceView } from '../../utilities/places-view'
+import { viewAtlas, viewFrame, viewRegion } from '../../utilities/places-view'
 import { isSingleTap, recordStops } from './places-map-utilities'
 
 /**

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { LocaleProvider, type LocaleProviderProps } from 'ui/providers/locale'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import type { LocaleProviderProps } from 'ui/providers/locale'
+import { LocaleProvider } from 'ui/providers/locale'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bifrost } from '../auth/bifrost'
 import { VerifyEmailPage } from '../auth/verify-email-page'

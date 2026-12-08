@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import type { GridEditingSession } from './context'
-import { COMMIT_REFUSED, fieldValue, type GridDraftKey } from './engine/grid-edit/utilities'
+import type { GridDraftKey } from './engine/grid-edit/utilities'
+import { COMMIT_REFUSED, fieldValue } from './engine/grid-edit/utilities'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumn } from './types'
 

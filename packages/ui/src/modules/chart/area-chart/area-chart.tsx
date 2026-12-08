@@ -5,14 +5,15 @@ import type { CartesianDrawing } from '../engine/chart-cartesian/drawing'
 import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import type { ChartCrosshairOptions } from '../engine/chart-crosshair'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
-import { type StackedAreaGeometry, stackedAreas } from '../engine/chart-geometry/area'
+import type { StackedAreaGeometry } from '../engine/chart-geometry/area'
+import { stackedAreas } from '../engine/chart-geometry/area'
 import { valueLabelHeadroom } from '../engine/chart-geometry/label'
-import {
-	type ChartLineSeries,
-	type LineInterpolation,
-	type LineSeriesGeometry,
-	lineGeometry,
+import type {
+	ChartLineSeries,
+	LineInterpolation,
+	LineSeriesGeometry,
 } from '../engine/chart-geometry/line'
+import { lineGeometry } from '../engine/chart-geometry/line'
 import { washMarkAt } from '../engine/chart-hit-test'
 import { ChartLineMarks } from '../engine/chart-marks/line'
 import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'

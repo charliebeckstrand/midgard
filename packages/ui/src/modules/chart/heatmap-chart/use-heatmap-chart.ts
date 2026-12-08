@@ -1,43 +1,29 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, useCallback, useMemo, useState } from 'react'
+import type { Ref } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useHydrated } from '../../../hooks/use-hydrated'
-import {
-	type FrameSizing,
-	type PlotFrameRef,
-	resolveFrameSizing,
-	usePlotFrame,
-} from '../../../hooks/use-plot-frame'
+import type { FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
+import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { clamp } from '../../../utilities/clamp'
-import {
-	type BinScale,
-	type ColorBin,
-	resolveBinScale,
-	valueExtent,
-} from '../../../utilities/color-scale'
+import type { BinScale, ColorBin } from '../../../utilities/color-scale'
+import { resolveBinScale, valueExtent } from '../../../utilities/color-scale'
 import { readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import type { ChartAxisTick } from '../engine/chart-axes/axis'
 import { LABEL_CHAR_WIDTH, TICK_CHAR_WIDTH } from '../engine/chart-constants'
-import {
-	type ChartAspectRatio,
-	chartAspectRatio,
-	chartFrameSizing,
-} from '../engine/chart-frame/sizing'
-import {
-	cellAt,
-	type HeatmapCell,
-	type HeatmapText,
-	heatmapCells,
-	heatmapPlane,
-} from '../engine/chart-geometry/heatmap'
+import type { ChartAspectRatio } from '../engine/chart-frame/sizing'
+import { chartAspectRatio, chartFrameSizing } from '../engine/chart-frame/sizing'
+import type { HeatmapCell, HeatmapText } from '../engine/chart-geometry/heatmap'
+import { cellAt, heatmapCells, heatmapPlane } from '../engine/chart-geometry/heatmap'
 import { gutterLabelRoom } from '../engine/chart-label-fit'
 import type { PlotRect } from '../engine/chart-orientation'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
-import { type HeatmapContent, heatmapScenes } from '../engine/chart-prepaint/heatmap'
+import type { HeatmapContent } from '../engine/chart-prepaint/heatmap'
+import { heatmapScenes } from '../engine/chart-prepaint/heatmap'
 import type { ScenePart } from '../engine/chart-prepaint/prepaint'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import type { BandScale } from '../engine/chart-scale'
@@ -45,23 +31,23 @@ import { readoutCell, readoutRow } from '../engine/chart-series'
 import { TICK_TEXT_STYLE } from '../engine/chart-text-width'
 import {
 	COMPACT_WIDTH,
-	chartPolicy,
-	findStepWidth,
 	SPARK_HEIGHT,
 	SPARK_WIDTH,
+	chartPolicy,
+	findStepWidth,
 } from '../engine/chart-tier'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartReadout, ChartReadoutSource } from '../engine/types'
-import { type ChartFrameBox, ladderBox } from '../engine/use-chart-frame-sizing'
+import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
+import { ladderBox } from '../engine/use-chart-frame-sizing'
 import type { ChartFocusTargets } from '../engine/use-chart-keyboard'
 import { useChartTextWidth } from '../engine/use-chart-text-width'
-import {
-	type HeatmapChartAxesOptions,
-	type HeatmapChartProps,
-	type HeatmapMatrix,
-	resolveMatrix,
-	sameHeatmapSeries,
+import type {
+	HeatmapChartAxesOptions,
+	HeatmapChartProps,
+	HeatmapMatrix,
 } from './heatmap-chart-schema'
+import { resolveMatrix, sameHeatmapSeries } from './heatmap-chart-schema'
 
 /**
  * The widest default ratio, 4. A box at the compact width then stands at the

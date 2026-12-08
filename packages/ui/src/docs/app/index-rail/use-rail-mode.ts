@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useStoredChoice } from '../../../hooks/use-stored-choice.ts'
 import { readChoice, subscribeChoices } from '../../../utilities/stored-choice.ts'
-import { RAIL_CHOICE, type RailMode, retireRailRootClass } from './mode.ts'
+import type { RailMode } from './mode.ts'
+import { RAIL_CHOICE, retireRailRootClass } from './mode.ts'
 
 /**
  * The stored choice of the rail. The server render and the hydration render
