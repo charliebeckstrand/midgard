@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { LineChart } from '../../../modules/chart/line-chart'
-import { act, frames, getSlot, renderUI, waitFor } from '../../helpers'
+import { act, allBySlot, frames, getSlot, renderUI, waitFor } from '../../helpers'
 import { legendItem } from '../../helpers/chart-legend'
 import { hydrateServerRender } from '../../helpers/hydrate'
 import { budget } from '../helpers/wall-clock'
@@ -529,12 +529,63 @@ describe('chart exit during the entry', () => {
 		expect(node.isConnected).toBe(true)
 
 		// The exit moves from the halfway value toward its end. Without the
-		// handoff, the mark jumps to its rest value first, twice the halfway value.
+		// handoff, the entry transition holds the mark, and Motion does not move it.
 		expect(measure(node, property)).toBeLessThanOrEqual(halfway * 1.2)
 
 		expect(measure(node, property)).toBeGreaterThan(halfway * 0.5)
 
 		// Motion alone moves the mark: no CSS transition lags its exit.
 		expect(entries(node, property)).toEqual([])
+	})
+
+	it('grows a point back to full size when its series shows again in its exit', async () => {
+		const { container } = renderUI(
+			<LineChart
+				aria-label="Points"
+				data={DATA}
+				series={[...SERIES]}
+				width={400}
+				legend="bottom"
+				points
+				animate
+			/>,
+		)
+
+		const points = allBySlot(container, 'chart-point')
+
+		const north = points[0]
+
+		const south = points.at(-1)
+
+		if (!north || !south) throw new Error('expected a point of each series')
+
+		// Hold the pop of North in its delay, at no size.
+		for (const pop of entries(north, 'scale')) pop.pause()
+
+		await act(async () => {
+			legendItem(container, 'North').click()
+
+			await frames(2)
+		})
+
+		// The exit has taken the pop of North.
+		await waitFor(() => expect(entries(north, 'scale')).toEqual([]), SETTLE)
+
+		expect(north.isConnected).toBe(true)
+
+		await act(async () => {
+			legendItem(container, 'North').click()
+		})
+
+		await waitFor(() => expect(south.getBoundingClientRect().width).toBeGreaterThan(0), SETTLE)
+
+		await waitFor(
+			() =>
+				expect(north.getBoundingClientRect().width).toBeCloseTo(
+					south.getBoundingClientRect().width,
+					0,
+				),
+			SETTLE,
+		)
 	})
 })

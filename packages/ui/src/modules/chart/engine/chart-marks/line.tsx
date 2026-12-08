@@ -124,8 +124,14 @@ const DASH_EXIT = { opacity: 0, transition: LINE_UNDRAW }
 /** The pop of a point marker. @internal */
 const POINT_HIDDEN = { r: 0, opacity: 0 }
 
-/** @internal */
-const POINT_SHOWN = { r: MARKER_RADIUS, opacity: 1 }
+/**
+ * The shown point. It names `scale` too: an exit that takes the CSS pop holds
+ * its scale ({@link handOffExit}), so a point that shows again in its exit
+ * grows back to full size.
+ *
+ * @internal
+ */
+const POINT_SHOWN = { r: MARKER_RADIUS, opacity: 1, scale: 1 }
 
 /** @internal */
 const POINT_EXIT = { r: 0, opacity: 0, transition: POINT_UNPOP }

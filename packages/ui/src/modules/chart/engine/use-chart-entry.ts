@@ -78,12 +78,13 @@ function handOffValue(node: HTMLElement | SVGElement, property: string, value: s
 		return { pathLength: share }
 	}
 
+	// A point scales on both axes, and a bar on one.
 	if (property === 'scale') {
 		const [x = 1, y = x] = value === 'none' ? [] : numbers
 
 		node.style.setProperty('transform', `scaleX(${x}) scaleY(${y})`)
 
-		return { scaleX: x, scaleY: y }
+		return x === y ? { scale: x } : { scaleX: x, scaleY: y }
 	}
 
 	return {}
@@ -113,7 +114,7 @@ export function handOffExit(
 ) {
 	const running =
 		node
-			?.getAnimations()
+			?.getAnimations?.()
 			.filter(
 				(animation): animation is CSSTransition =>
 					animation instanceof CSSTransition &&
