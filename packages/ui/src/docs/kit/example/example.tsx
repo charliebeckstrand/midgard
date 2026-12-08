@@ -1,6 +1,6 @@
 import { useComposedRefs } from 'motion/react'
-import type { FocusEvent, PointerEvent, ReactNode } from 'react'
-import { Fragment, useEffect, useLayoutEffect, useState } from 'react'
+import type { FocusEvent, PointerEvent, ReactNode, Ref } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CodeBlock, primeCodeBlock } from 'ui/code'
 import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { cn, createContext, dataAttr } from 'ui/core'
@@ -172,8 +172,16 @@ function Code({
 	)
 }
 
-/** "Show code" and the code of an example, under the instance. */
-function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCode) => string }) {
+/** "Show code" and the code of an example, under the instance. `triggerRef` gets the "Show code" button. */
+function ShowCode({
+	meta,
+	print,
+	triggerRef,
+}: {
+	meta: ExampleMeta
+	print?: (code: ExampleCode) => string
+	triggerRef: Ref<HTMLButtonElement>
+}) {
 	const intl = useIntl()
 
 	// The code that the block shows is highlighted before "Show code" opens. The
@@ -202,6 +210,7 @@ function ShowCode({ meta, print }: { meta: ExampleMeta; print?: (code: ExampleCo
 		<Collapse animate="slide" open={open} onOpenChange={(next) => change(() => next)}>
 			<div className="border-t border-zinc-200 dark:border-zinc-800">
 				<CollapseTrigger
+					ref={triggerRef}
 					className="flex px-4 py-2 text-sm focus-visible:-outline-offset-2 not-aria-expanded:rounded-es-[calc(var(--radius-lg)-1px)]"
 					onPointerEnter={warm}
 					onPointerDown={warm}
@@ -753,6 +762,8 @@ export function ExampleFrame(
 
 	// A splitter that has the keyboard focus. The size shows while it has the
 	// focus, as it shows during a drag, so a keyboard reader sees the size too.
+	// A press focuses the splitter without the ring, so a key on the splitter
+	// also sets the keyboard focus, and the arrow keys after a drag show the size.
 	const [keyFocus, setKeyFocus] = useState(false)
 
 	const { size, readout } = useFrameReadout(area, { pressed, resizing }, keyFocus)
@@ -761,10 +772,14 @@ export function ExampleFrame(
 
 	const instance = <Fragment key={remounter.key}>{children}</Fragment>
 
+	// "Show code" comes after the Actions in the Tab order, so it gets the focus of Clear.
+	const showCodeRef = useRef<HTMLButtonElement>(null)
+
 	const splitterFocus = {
 		onFocus: (event: FocusEvent<HTMLElement>) =>
 			setKeyFocus(event.currentTarget.matches(':focus-visible')),
 		onBlur: () => setKeyFocus(false),
+		onKeyDown: () => setKeyFocus(true),
 	}
 
 	return (
@@ -839,8 +854,8 @@ export function ExampleFrame(
 							</>
 						)}
 					</div>
-					<ExampleActions files={meta.files} always={showActions} />
-					<ShowCode meta={meta} print={print} />
+					<ExampleActions files={meta.files} always={showActions} next={showCodeRef} />
+					<ShowCode meta={meta} print={print} triggerRef={showCodeRef} />
 				</div>
 				{/* A window splitter across the end border. It is the tab stop, and the
 				    arrow keys resize the frame, so a keyboard reader can resize it too

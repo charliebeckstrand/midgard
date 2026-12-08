@@ -149,5 +149,12 @@ describe('ExampleFrame resize keys (real browser)', () => {
 		await userEvent.keyboard('{ArrowLeft}')
 
 		expect(frame.getBoundingClientRect().width).toBeLessThan(start)
+
+		// The press focuses the splitter without the ring, and the key still shows the size.
+		await nextPaint()
+
+		expect(document.activeElement?.getAttribute('aria-valuetext')).toMatch(/^\d+ pixels$/)
+
+		expect(getSlot(container, 'example-size')).toBeVisible()
 	})
 })

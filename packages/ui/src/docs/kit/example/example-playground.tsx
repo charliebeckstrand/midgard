@@ -275,8 +275,10 @@ function resolveValues(fields: readonly Field[], picked: Values, start: Start): 
 }
 
 /**
- * A prop as a JSX attribute. A string with a quote in it goes in braces, and
- * so does a value for each breakpoint.
+ * A prop as a JSX attribute. A string with a quote or an ampersand in it goes
+ * in braces, and so does a value for each breakpoint. JSX reads a character
+ * reference, such as `&amp;`, in a quoted string, so the code would not give
+ * the string of the instance.
  */
 function attribute(name: string, value: Value): string {
 	if (typeof value === 'object') {
@@ -291,7 +293,7 @@ function attribute(name: string, value: Value): string {
 
 	if (typeof value !== 'string') return `${name}={${value}}`
 
-	return value.includes('"') ? `${name}={${JSON.stringify(value)}}` : `${name}="${value}"`
+	return /["&]/.test(value) ? `${name}={${JSON.stringify(value)}}` : `${name}="${value}"`
 }
 
 /**
