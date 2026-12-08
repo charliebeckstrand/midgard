@@ -245,21 +245,24 @@ describe('usePanelResize', () => {
 		it.each([
 			[
 				'Escape',
+				'touch',
 				() =>
 					window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })),
 			],
-			['the context menu of a mouse', () => window.dispatchEvent(new MouseEvent('contextmenu'))],
+			[
+				'the context menu of a mouse',
+				'mouse',
+				() => window.dispatchEvent(new MouseEvent('contextmenu')),
+			],
 		])(
-			'puts back the state before the press on %s, and keeps the key from the panel',
-			(name, cancel) => {
+			'puts back the state before the press on %s, and lets Escape go after the gesture ends',
+			(_name, pointerType, cancel) => {
 				const { result, panel } = renderAttached()
-
-				const mouse = name !== 'Escape'
 
 				act(() => {
 					result.current.handleProps.onPointerDown(
 						makePointerEvent({
-							pointerType: mouse ? 'mouse' : 'touch',
+							pointerType,
 							clientX: 400,
 							clientY: 400,
 							timeStamp: 0,

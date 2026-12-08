@@ -354,18 +354,23 @@ export function usePanelResize({
 	// on this screen, which only the layout knows.
 	const [share, setShare] = useState<Share>({ value: 0, min: 0, max: 100 })
 
-	// The panel goes back to the size that its variant states, and a gesture in
-	// flight ends. Otherwise the late release settles a size on the panel again.
-	function reset() {
+	/** Ends the gesture in flight, and releases its listeners and its claim. */
+	function end() {
+		grabRef.current = null
+
 		stop.current?.abort()
 
 		stop.current = null
 
-		grabRef.current = null
-
 		setGesture(null)
 
 		setMoved(false)
+	}
+
+	// The panel goes back to the size that its variant states, and a gesture in
+	// flight ends. Otherwise the late release settles a size on the panel again.
+	function reset() {
+		end()
 
 		setSize(null)
 
@@ -376,8 +381,8 @@ export function usePanelResize({
 	// which is what the consumer asked for and what a reader coming back expects.
 	// The reset rides the close, so the panel slides out at the size it was left at.
 	//
-	// A close can come while a pointer still holds the bar: Escape, or the owner
-	// closing the panel. The close ends that gesture too.
+	// A close can come while a pointer still holds the bar, when the owner closes
+	// the panel. The close ends that gesture too.
 	const resetOnClose = useEffectEvent(reset)
 
 	useEffect(() => {
@@ -488,21 +493,6 @@ export function usePanelResize({
 		return grab !== null && grab.pointer === event.pointerId ? grab : null
 	}
 
-	/** Ends the gesture of `grab`, and gives it. */
-	function end(grab: Grab): Grab {
-		grabRef.current = null
-
-		stop.current?.abort()
-
-		stop.current = null
-
-		setGesture(null)
-
-		setMoved(false)
-
-		return grab
-	}
-
 	/**
 	 * Ends the gesture in flight, and gives what it grabbed. Gives `null` when no
 	 * gesture is in flight, or when the event comes from another pointer.
@@ -510,7 +500,9 @@ export function usePanelResize({
 	function finish(event: globalThis.PointerEvent): Grab | null {
 		const grab = held(event)
 
-		return grab === null ? null : end(grab)
+		if (grab !== null) end()
+
+		return grab
 	}
 
 	/**
@@ -555,14 +547,6 @@ export function usePanelResize({
 		if (grab !== null) restore(grab)
 	}
 
-	// Escape and the context menu of a mouse cancel the gesture in flight, and
-	// the panel goes back to the state that it had before the press.
-	function abandon() {
-		const grab = grabRef.current
-
-		if (grab !== null) restore(end(grab))
-	}
-
 	function track(event: globalThis.PointerEvent) {
 		const grab = held(event)
 
@@ -601,7 +585,7 @@ export function usePanelResize({
 
 		const viewport = dockExtent(panel, axis)
 
-		grabRef.current = {
+		const grab: Grab = {
 			pointer: event.pointerId,
 			slop: event.pointerType === 'touch' ? TOUCH_TAP_THRESHOLD : 0,
 			at: getCoordinate(event),
@@ -612,6 +596,8 @@ export function usePanelResize({
 			viewport,
 			gate: pans ? createAxisGate(event, axis === 'width' ? 'horizontal' : 'vertical') : undefined,
 		}
+
+		grabRef.current = grab
 
 		// The size the panel already has, taken before the press changes anything.
 		//
@@ -652,15 +638,22 @@ export function usePanelResize({
 		// lets it do. An OS gesture or a pen that leaves its range also cancels it.
 		window.addEventListener('pointercancel', cancel, { signal })
 
-		// Escape cancels the drag, and the claim keeps the Escape press from the
-		// panel, which stays open. The end of the gesture releases the claim.
-		const releaseEnds = claimPressEnd({
-			element: panel,
-			mouse: event.pointerType === 'mouse',
-			onEnd: abandon,
-		})
+		// Escape and the context menu of a mouse cancel the drag, and the panel goes
+		// back to the state that it had before the press. The claim keeps the Escape
+		// press from the panel, which stays open, and the end of the gesture
+		// releases the claim.
+		signal.addEventListener(
+			'abort',
+			claimPressEnd({
+				element: panel,
+				mouse: event.pointerType === 'mouse',
+				onEnd: () => {
+					end()
 
-		signal.addEventListener('abort', releaseEnds)
+					restore(grab)
+				},
+			}),
+		)
 
 		stop.current = controller
 	}
