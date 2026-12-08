@@ -22,8 +22,9 @@
  */
 
 import { compareBenches } from '../compare'
-import { reactHost, WINDOW } from './harness'
-import { type Move, Probe } from './tooltip-probe'
+import { WINDOW, reactHost } from './harness'
+import type { Move } from './tooltip-probe'
+import { Probe } from './tooltip-probe'
 
 // A persistent open tooltip for the steady-state reposition bar: built once, its
 // anchor driven each iteration so nothing mounts or unmounts in the timed run.

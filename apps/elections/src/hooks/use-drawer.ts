@@ -2,7 +2,8 @@
 
 import { useSearchParams } from 'next/navigation'
 import type { Election } from '../elections/registry'
-import { type DrawerStep, drawerHref, readDrawerStep } from '../utilities/elections-url'
+import type { DrawerStep } from '../utilities/elections-url'
+import { drawerHref, readDrawerStep } from '../utilities/elections-url'
 import { addressLeads, currentAddress, useAddress, writeAddress } from './use-address'
 
 /**

@@ -1,7 +1,8 @@
 import { ColumnPicker, ColumnPickerLayout } from 'ui/column-picker'
 import { Heading } from 'ui/heading'
 import { Text } from 'ui/text'
-import { getChildren, getKey, getLabel, levels, type Place, places } from './depots.ts'
+import type { Place } from './depots.ts'
+import { getChildren, getKey, getLabel, levels, places } from './depots.ts'
 import { useSelection } from './use-selection.ts'
 
 const labels = new Map<string, string>()

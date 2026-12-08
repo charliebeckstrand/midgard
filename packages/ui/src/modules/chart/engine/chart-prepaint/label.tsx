@@ -6,7 +6,8 @@ import { ReferenceLabelGlyphs } from '../chart-reference-lines'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
 import type { ReferenceLabelParts } from '../use-chart-reference-label-width'
-import { cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { cssLength } from './engine'
 
 /**
  * A text of the plot in the prepaint: a point value label, a bar value, or a

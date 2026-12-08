@@ -1,10 +1,12 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useLayoutEffect } from 'react'
+import type { ComponentProps } from 'react'
+import { useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { useTruncation } from '../../hooks/use-truncation'
-import { type ListRevealLine, useListItemReveal } from './context'
+import type { ListRevealLine } from './context'
+import { useListItemReveal } from './context'
 import type { CutLines } from './use-list-item-reveal-state'
 
 /**

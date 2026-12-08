@@ -1,12 +1,10 @@
 // @vitest-environment node
-import { type ColumnSizingState, constructTable } from '@tanstack/react-table'
+import type { ColumnSizingState } from '@tanstack/react-table'
+import { constructTable } from '@tanstack/react-table'
 import { storeReactivityBindings } from '@tanstack/table-core/store-reactivity-bindings'
 import { describe, expect, it } from 'vitest'
-import {
-	type EngineColumnDef,
-	type GridFeatures,
-	gridFeatures,
-} from '../../modules/grid/engine/grid-table/features'
+import type { EngineColumnDef, GridFeatures } from '../../modules/grid/engine/grid-table/features'
+import { gridFeatures } from '../../modules/grid/engine/grid-table/features'
 import { columnWidth, columnWidths } from '../../modules/grid/engine/grid-table/resize-view'
 
 /**

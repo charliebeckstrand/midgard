@@ -1,5 +1,6 @@
 import { Label } from 'ui/fieldset'
-import { Switch, SwitchField, type SwitchProps } from 'ui/switch'
+import type { SwitchProps } from 'ui/switch'
+import { Switch, SwitchField } from 'ui/switch'
 
 export default function SwitchPlayground(props: SwitchProps) {
 	return (

@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useLayoutEffect, useRef } from 'react'
+import type { ComponentProps } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { Landmark } from '../landmark/landmark'
 import { LayoutBarsContext } from './context'

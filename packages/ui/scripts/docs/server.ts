@@ -40,21 +40,23 @@
  */
 
 import { stat } from 'node:fs/promises'
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { railRootClasses } from '../../src/docs/app/index-rail/mode.ts'
 import { requestLocale } from '../../src/docs/app/language.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
 import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
-import { type RootMarks, rootMarks } from '../../src/server/root-marks.ts'
+import type { RootMarks } from '../../src/server/root-marks.ts'
+import { rootMarks } from '../../src/server/root-marks.ts'
 import {
 	CLIENT_DIR,
+	NO_MARKS,
 	cacheHeaders,
 	contentType,
 	isFallback,
 	listen,
 	marksKey,
-	NO_MARKS,
 	pickEncoding,
 	readBody,
 	resolveFile,

@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { createEmitter } from '../../utilities/emitter'
 import { TooltipGroupContext } from './context'

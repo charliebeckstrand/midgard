@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { renderUI, stubMatchMedia } from '../helpers'
 import { keyboardSensorAttached } from '../helpers/dnd-kit'
-import { lift, SortableHarness } from '../helpers/sortable-harness'
+import { SortableHarness, lift } from '../helpers/sortable-harness'
 
 /**
  * Under reduced motion, the sortable reflow must not carry the default

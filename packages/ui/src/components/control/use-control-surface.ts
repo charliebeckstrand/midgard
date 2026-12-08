@@ -1,7 +1,8 @@
 'use client'
 
 import { useGlass } from '../../primitives/glass/context'
-import { type ControlVariant, useControl } from './context'
+import type { ControlVariant } from './context'
+import { useControl } from './context'
 
 /**
  * The surface of a control: the variant of the enclosing Control. Without one,

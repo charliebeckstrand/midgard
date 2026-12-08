@@ -26,7 +26,8 @@ import {
 	GEOFENCE_CIRCLE_STEPS,
 	POINT_HIT_RADIUS,
 } from './map-constants'
-import { areaReach, type MapAreaRing, ringsNear } from './map-geometry/mark'
+import type { MapAreaRing } from './map-geometry/mark'
+import { areaReach, ringsNear } from './map-geometry/mark'
 import type { MapSpareResolver } from './map-overlay/spare'
 import type { LngLat } from './types'
 

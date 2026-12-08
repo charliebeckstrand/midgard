@@ -2,10 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { PdfViewerHighlightsContext } from './context'
-import {
-	type PdfViewerHighlightsOptions,
-	usePdfViewerHighlights,
-} from './use-pdf-viewer-highlights'
+import type { PdfViewerHighlightsOptions } from './use-pdf-viewer-highlights'
+import { usePdfViewerHighlights } from './use-pdf-viewer-highlights'
 
 /** Props for {@link PdfViewerHighlightsProvider}: the hook's own options, plus the subtree it scopes. @internal */
 type PdfViewerHighlightsProviderProps = PdfViewerHighlightsOptions & { children: ReactNode }

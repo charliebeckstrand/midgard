@@ -1,6 +1,7 @@
 'use client'
 
-import { type ComponentProps, type Ref, useCallback, useId } from 'react'
+import type { ComponentProps, Ref } from 'react'
+import { useCallback, useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -13,7 +14,8 @@ import { resolveOption } from '../../utilities/resolve-option'
 import { Button } from '../button'
 import { useControl } from '../control/context'
 import type { ClearableOptions } from '../input/input-clearable'
-import { type SignaturePadHandle, useSignaturePadState } from './use-signature-pad-state'
+import type { SignaturePadHandle } from './use-signature-pad-state'
+import { useSignaturePadState } from './use-signature-pad-state'
 
 const messages = defineMessages({
 	placeholder: {

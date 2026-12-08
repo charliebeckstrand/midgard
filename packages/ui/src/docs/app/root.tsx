@@ -1,5 +1,6 @@
 import pages from 'virtual:docs/pages'
-import { type ReactNode, startTransition, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { Links, Meta, Outlet, Scripts, useLocation, useNavigate } from 'react-router'
 import { loadShiki } from 'ui/code'
 import { announce } from 'ui/core'

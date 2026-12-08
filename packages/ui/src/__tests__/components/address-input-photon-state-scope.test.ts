@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { createPhotonProvider } from '../../components/address-input'
-import { OREGON, type PhotonFetch, place, requestedUrls, stubState } from '../helpers/photon'
+import type { PhotonFetch } from '../helpers/photon'
+import { OREGON, place, requestedUrls, stubState } from '../helpers/photon'
 
 /** Photon gives Alaska an extent from -180 to 180, because the state crosses the antimeridian. */
 const ALASKA = {

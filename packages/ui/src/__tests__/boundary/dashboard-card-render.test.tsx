@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { k } from '../../recipes/kata/dashboard'
 import { fireEvent, renderUI, screen, tick } from '../helpers'
 import {
-	carryTile,
 	SALES_LAYOUT,
 	SalesBoard,
+	carryTile,
 	settlePointerDrags,
 	stubCanvasWidth,
 } from '../helpers/dashboard-board'

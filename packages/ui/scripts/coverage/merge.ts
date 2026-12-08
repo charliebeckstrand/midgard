@@ -24,9 +24,10 @@
  * Codecov reads this report (`.github/workflows/ci.yml`).
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import libCoverage, { type CoverageMapData, type FileCoverageData } from 'istanbul-lib-coverage'
+import type { CoverageMapData, FileCoverageData } from 'istanbul-lib-coverage'
+import libCoverage from 'istanbul-lib-coverage'
 import libReport from 'istanbul-lib-report'
 import reports from 'istanbul-reports'
 import { parseAst } from 'vite'

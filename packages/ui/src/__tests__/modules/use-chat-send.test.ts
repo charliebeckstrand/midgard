@@ -1,17 +1,15 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type ChatActionPart,
-	type ChatAgUiEvent,
-	type ChatCitation,
-	type ChatMessageData,
-	type ChatPart,
-	type ChatToolPart,
-	type ChatTransport,
-	fromAgUiEvents,
-	toAgUiToolMessage,
-	useChatSend,
+import type {
+	ChatActionPart,
+	ChatAgUiEvent,
+	ChatCitation,
+	ChatMessageData,
+	ChatPart,
+	ChatToolPart,
+	ChatTransport,
 } from '../../modules/chat'
+import { fromAgUiEvents, toAgUiToolMessage, useChatSend } from '../../modules/chat'
 import { deferred } from '../helpers'
 
 /** A transport that yields the given chunks in order: cumulative prose, or blocks. */

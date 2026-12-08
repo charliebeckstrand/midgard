@@ -10,9 +10,11 @@
  * (continuous range/bin color) would join as `chart-color/range`.
  */
 
-import { type ChartColorSlot, k } from '../../../../recipes/kata/chart'
+import type { ChartColorSlot } from '../../../../recipes/kata/chart'
+import { k } from '../../../../recipes/kata/chart'
 import type { ChartSeries } from '../types'
-import { type ChartColor, type ChartPaint, resolvePaint } from './paint'
+import type { ChartColor, ChartPaint } from './paint'
+import { resolvePaint } from './paint'
 
 /**
  * A series' color: a named palette slot or a raw CSS color. The

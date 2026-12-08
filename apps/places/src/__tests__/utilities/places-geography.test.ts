@@ -4,8 +4,8 @@ import states from 'us-atlas/states-10m.json'
 import { describe, expect, it, vi } from 'vitest'
 import type { Place } from '../../types'
 import { atlasBounded } from '../../utilities/places-atlas'
+import type { BoundedRegion } from '../../utilities/places-geography'
 import {
-	type BoundedRegion,
 	boundRegions,
 	centeredProjection,
 	decodeRegions,

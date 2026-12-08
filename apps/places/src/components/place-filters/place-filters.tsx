@@ -17,12 +17,10 @@ import {
 import { Swatch } from 'ui/swatch'
 import { RECORD_KIND_META } from '../../constants'
 import { flags } from '../../flags'
-import { type PlaceCategory, RECORD_KINDS, type RecordKind } from '../../types'
-import {
-	hasActiveFilter,
-	type PlaceFilterValue,
-	type PlaceVisitFilter,
-} from '../../utilities/places-filter'
+import type { PlaceCategory, RecordKind } from '../../types'
+import { RECORD_KINDS } from '../../types'
+import type { PlaceFilterValue, PlaceVisitFilter } from '../../utilities/places-filter'
+import { hasActiveFilter } from '../../utilities/places-filter'
 import { CategoryPicker } from '../category-picker'
 
 /**

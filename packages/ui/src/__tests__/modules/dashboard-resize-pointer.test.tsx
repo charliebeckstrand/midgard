@@ -1,14 +1,14 @@
 import { act } from '@testing-library/react'
-import { createRef, type Ref } from 'react'
+import type { Ref } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Dashboard,
-	type DashboardGestureEndEvent,
-	type DashboardGestureStartEvent,
-	type DashboardHandle,
-	type DashboardLayoutItem,
-	DashboardTile,
+import type {
+	DashboardGestureEndEvent,
+	DashboardGestureStartEvent,
+	DashboardHandle,
+	DashboardLayoutItem,
 } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { ControlScope } from '../../primitives/control/context'
 import { fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 import { stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'

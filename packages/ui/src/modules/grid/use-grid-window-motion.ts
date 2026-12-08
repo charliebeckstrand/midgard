@@ -1,9 +1,11 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import type { GridRowMotion } from './engine/grid-items/items'
-import { type GridWindowRecord, type GridWindowView, gridWindowView } from './use-grid-item-window'
+import type { GridWindowRecord, GridWindowView } from './use-grid-item-window'
+import { gridWindowView } from './use-grid-item-window'
 
 /**
  * What one toggle does to the motion of the rows.

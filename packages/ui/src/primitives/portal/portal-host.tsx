@@ -1,7 +1,8 @@
 'use client'
 
 import type { ReactNode, Ref } from 'react'
-import { BreakpointFrameContext, type BreakpointFrameContextValue } from '../breakpoint/context'
+import type { BreakpointFrameContextValue } from '../breakpoint/context'
+import { BreakpointFrameContext } from '../breakpoint/context'
 import { useDensityScope } from '../density/context'
 import { useDirectionScope } from '../direction/context'
 

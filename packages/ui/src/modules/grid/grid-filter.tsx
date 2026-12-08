@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, startTransition, useState } from 'react'
+import type { KeyboardEvent } from 'react'
+import { startTransition, useState } from 'react'
 import { SearchInput } from '../../components/search-input'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'

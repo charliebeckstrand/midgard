@@ -7,10 +7,12 @@ import {
 	LEGIBLE_CHARS,
 	TICK_CHAR_WIDTH,
 } from '../../modules/chart/engine/chart-constants'
+import type {
+	ChartLabelAxes,
+	ChartLabelAxis,
+	ChartLabelShown,
+} from '../../modules/chart/engine/chart-label-fit'
 import {
-	type ChartLabelAxes,
-	type ChartLabelAxis,
-	type ChartLabelShown,
 	clearTicks,
 	fitTicks,
 	gutterLabelRoom,
@@ -22,9 +24,9 @@ import {
 } from '../../modules/chart/engine/chart-label-fit'
 import {
 	ELLIPSIS,
+	TICK_TEXT_STYLE,
 	estimateTextFit,
 	graphemeEnds,
-	TICK_TEXT_STYLE,
 	tableTextFit,
 } from '../../modules/chart/engine/chart-text-width'
 

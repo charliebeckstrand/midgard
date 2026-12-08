@@ -2,7 +2,8 @@
 
 import { SparkSide } from '../engine/chart-frame/frame'
 import type { PrepaintSource } from '../engine/chart-prepaint/engine'
-import { HeldPrepaint, type ScenePart } from '../engine/chart-prepaint/prepaint'
+import type { ScenePart } from '../engine/chart-prepaint/prepaint'
+import { HeldPrepaint } from '../engine/chart-prepaint/prepaint'
 import { NO_TEXTURE } from '../engine/use-chart-texture'
 import type { HeatmapSides } from './use-heatmap-chart'
 

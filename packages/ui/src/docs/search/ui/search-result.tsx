@@ -1,11 +1,13 @@
-import { Braces, type LucideIcon, PanelTop } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { Braces, PanelTop } from 'lucide-react'
 import {
 	CommandPaletteDescription,
 	CommandPaletteItem,
 	CommandPaletteLabel,
 	CommandPaletteText,
 } from 'ui/command-palette'
-import { defineMessages, type MessageDescriptor, useIntl } from 'ui/primitives/intl'
+import type { MessageDescriptor } from 'ui/primitives/intl'
+import { defineMessages, useIntl } from 'ui/primitives/intl'
 import type { VirtualOptionMeta } from 'ui/primitives/virtual'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'

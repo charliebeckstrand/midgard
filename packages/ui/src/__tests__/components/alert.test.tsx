@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Alert, type AlertProps } from '../../components/alert'
+import type { AlertProps } from '../../components/alert'
+import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import {

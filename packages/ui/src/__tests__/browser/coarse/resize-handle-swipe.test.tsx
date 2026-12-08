@@ -3,7 +3,8 @@ import { commands } from 'vitest/browser'
 import { ResizableGroup, ResizableHandle, ResizablePanel } from '../../../components/resizable'
 import { Textarea } from '../../../components/textarea'
 import { Dashboard, DashboardTile } from '../../../modules/dashboard'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { frames, getSlot, renderUI, screen } from '../../helpers'
 
 /**

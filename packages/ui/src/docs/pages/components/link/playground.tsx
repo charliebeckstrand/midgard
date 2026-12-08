@@ -1,4 +1,5 @@
-import { Link, type LinkProps } from 'ui/link'
+import type { LinkProps } from 'ui/link'
+import { Link } from 'ui/link'
 
 export default function LinkPlayground(props: LinkProps) {
 	return (

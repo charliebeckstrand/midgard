@@ -1,13 +1,15 @@
 'use client'
 
-import { type ComponentProps, type MouseEvent, type ReactNode, useId } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import { useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { inertLinkProps } from '../../primitives/link/link-inert'
 import { usePanelState } from '../../primitives/panel/context'
-import { Polymorphic, type PolymorphicProps } from '../../primitives/polymorphic'
+import type { PolymorphicProps } from '../../primitives/polymorphic'
+import { Polymorphic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/command-palette'
 
 type CommandPaletteItemBaseProps = {

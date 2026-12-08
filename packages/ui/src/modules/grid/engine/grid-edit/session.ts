@@ -4,7 +4,8 @@ import type { GridActiveEditStore } from '../../context'
 import { EMPTY_SET } from '../grid-constants'
 import type { FocusOrigin } from './focus'
 import type { CellRequest, SessionRow } from './transition'
-import { type GridActiveEdit, isCellEditing, pointsAt, sameCell } from './utilities'
+import type { GridActiveEdit } from './utilities'
+import { isCellEditing, pointsAt, sameCell } from './utilities'
 
 /** The open state that a commit sweep saw: the editable rows and the held cell. @internal */
 export type SweptState = { rows: ReadonlySet<string | number>; cell: GridActiveEdit | null }

@@ -74,7 +74,7 @@ A gate holds each home:
 | A horizontal arrow key that steps through the reading order, which swaps in RTL | `logicalArrowKey` in `hooks/a11y/logical-arrow.ts`; `useA11yRoving` applies it | `logical-arrow-boundary.test.ts` |
 | The cursor for the span of a drag | `hooks/use-drag-cursor.ts` (`useDragCursor`, `useDragCursorHold`, `holdDragCursor`) | `drag-cursor-boundary.test.ts` |
 | A keyboard reorder: the APG lift. dnd-kit moves an item only for the pointer, so each `useSortableContext` call passes `keyboard: 'lift'` | `useKeyboardLifted` in `hooks/use-keyboard-lifted.ts` | `drag-keyboard-boundary.test.ts` |
-| The Escape that cancels a live gesture, which holds the top of the dismiss stack | `claimEscape` in `utilities/dismiss-layers.ts` | `drag-keyboard-boundary.test.ts` |
+| The Escape that cancels a live gesture, which holds the top of the layer stack | `claimEscape` in `utilities/layer-stack.ts` | `drag-keyboard-boundary.test.ts` |
 | The stacking of a `Mark` while it travels: its item goes under the other items, or its ring goes over them | `kasane.travel` in `recipes/kiso/kasane/travel.ts` | `mark-travel-stacking-boundary.test.ts` |
 | The grab cursors of a surface that the reader drags | `hannou.grab` in `recipes/kiso/hannou/cursor.ts` | `grab-cursor-boundary.test.ts` |
 | The stop of the scroll chain on the block axis, for a scroller of an overlay or of chrome only (§5.17) | `narabi.overscroll` in `recipes/kiso/narabi/overscroll.ts` | `overscroll-boundary.test.ts` |

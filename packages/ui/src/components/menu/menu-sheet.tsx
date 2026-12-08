@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -17,7 +18,7 @@ import {
 	DrawerTitle,
 } from '../drawer'
 import { useMenuActions, useMenuState } from './context'
-import { firstMenuRow, MENUITEM_SELECTOR } from './use-menu-root'
+import { MENUITEM_SELECTOR, firstMenuRow } from './use-menu-root'
 
 /** Props for {@link MenuSheet}. */
 type MenuSheetProps = {

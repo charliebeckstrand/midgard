@@ -1,11 +1,10 @@
 import type { Token, Tokens } from 'marked'
 import { decodeEntities } from '../../../../components/markdown/markdown-entities'
 import { lex } from '../../../../components/markdown/markdown-lex'
+import type { MarkdownRange, RangeWalk } from '../../../../components/markdown/markdown-ranges'
 import {
 	atomRange,
-	type MarkdownRange,
 	overlapping,
-	type RangeWalk,
 	rangeWalk,
 	textLines,
 	within,

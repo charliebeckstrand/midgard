@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-	ChoroplethChart,
-	type ChoroplethChartProps,
-	type ChoroplethChartSeries,
-} from '../../modules/chart'
+import type { ChoroplethChartProps, ChoroplethChartSeries } from '../../modules/chart'
+import { ChoroplethChart } from '../../modules/chart'
 import { binEmphasisId } from '../../modules/map'
 import { LocaleProvider } from '../../providers/locale'
 import { formatFraction } from '../../utilities/format-number'

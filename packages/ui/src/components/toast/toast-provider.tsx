@@ -1,15 +1,12 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { hasContent } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
 import { randomId } from '../../utilities/random-id'
-import {
-	ToastContext,
-	type ToastContextValue,
-	ToastViewportContext,
-	type ToastViewportContextValue,
-} from './context'
+import type { ToastContextValue, ToastViewportContextValue } from './context'
+import { ToastContext, ToastViewportContext } from './context'
 import type { ToastData, ToastDismissReason, ToastInput } from './types'
 import { useToastQueue } from './use-toast-queue'
 import { useToastTimer } from './use-toast-timer'

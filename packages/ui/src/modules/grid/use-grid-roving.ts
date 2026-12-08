@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, type RefObject, useCallback, useRef } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useCallback, useRef } from 'react'
 import type { TableElementProps } from '../../components/table'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { queryItems, seatTabStop, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'

@@ -1,11 +1,10 @@
 import { act } from '@testing-library/react'
+import type { ComponentType, ReactNode } from 'react'
 import {
-	type ComponentType,
-	createRef,
 	Profiler,
-	type ReactNode,
 	StrictMode,
 	Suspense,
+	createRef,
 	use,
 	useCallback,
 	useEffect,
@@ -14,16 +13,20 @@ import {
 	useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { hydrateRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { afterEach, describe, expect, type MockInstance, onTestFinished, vi } from 'vitest'
+import type { MockInstance } from 'vitest'
+import { afterEach, describe, expect, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
+import type {
+	DashboardHandle,
+	DashboardLayoutItem,
+	DashboardProps,
+	DashboardSelection,
+} from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardHandle,
-	type DashboardLayoutItem,
-	type DashboardProps,
-	type DashboardSelection,
 	DashboardTile,
 	useDashboardRows,
 	useDashboardScope,
@@ -49,16 +52,16 @@ import {
 	tick,
 	within,
 } from '../helpers'
+import type { TileCarry } from '../helpers/dashboard-board'
 import {
 	ControlledDashboard,
-	carryTile,
-	pressSplitter,
 	SALES_LAYOUT,
 	SalesBoard,
 	StoreProbe,
+	carryTile,
+	pressSplitter,
 	settlePointerDrags,
 	stubCanvasWidth,
-	type TileCarry,
 	useControlledLayout,
 } from '../helpers/dashboard-board'
 import { pointerSensorDetached } from '../helpers/dnd-kit'

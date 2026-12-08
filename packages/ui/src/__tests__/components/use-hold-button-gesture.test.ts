@@ -2,10 +2,8 @@ import { act, renderHook } from '@testing-library/react'
 import { animate } from 'motion'
 import { useEffect, useState } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
-import {
-	type HoldGestureOptions,
-	useHoldButtonGesture,
-} from '../../components/hold-button/use-hold-button-gesture'
+import type { HoldGestureOptions } from '../../components/hold-button/use-hold-button-gesture'
+import { useHoldButtonGesture } from '../../components/hold-button/use-hold-button-gesture'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { stubMatchMedia } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'

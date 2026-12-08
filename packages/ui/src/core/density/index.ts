@@ -1,17 +1,17 @@
 export {
-	defineScale,
 	type Ramp,
 	type RampSteps,
-	rampValue,
 	type Scale,
 	type ScaleStep,
+	defineScale,
+	rampValue,
 	snapStep,
 } from './scale'
 export {
 	type DensityStep,
-	densitySteps,
 	type InnerStep,
 	type MarkedStep,
+	densitySteps,
 	readRootDensity,
 	rootDensityClasses,
 	stepDown,

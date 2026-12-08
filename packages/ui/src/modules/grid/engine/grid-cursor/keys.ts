@@ -4,7 +4,8 @@ import { isActivationKey } from '../../../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
 import { readKeyPress, shortcutLetter } from '../grid-edit/utilities'
 import type { GridCursorRow } from './order'
-import { bodySpan, type Coord, type CursorBounds, fromPosition, toPosition } from './position'
+import type { Coord, CursorBounds } from './position'
+import { bodySpan, fromPosition, toPosition } from './position'
 
 /**
  * Resolves a movement key to the cursor's next coord (unclamped), or `null` when

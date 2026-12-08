@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react'
 import { useRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * Renders the hook over a ref that holds `element`. `callback` is a prop, so

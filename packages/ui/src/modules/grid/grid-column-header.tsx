@@ -1,16 +1,8 @@
 'use client'
 
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
-import {
-	memo,
-	type ReactNode,
-	type PointerEvent as ReactPointerEvent,
-	use,
-	useCallback,
-	useId,
-	useMemo,
-	useRef,
-} from 'react'
+import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react'
+import { memo, use, useCallback, useId, useMemo, useRef } from 'react'
 import { TableHeader } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -28,7 +20,8 @@ import { gridMessages } from './engine/grid-messages'
 import { pinnedHeaderProps } from './engine/grid-pin/styles'
 import { columnShiftStyle } from './engine/grid-reorder-compute'
 import { fitHeaderProps } from './engine/grid-sizing/fit-styles'
-import { ariaSortValue, type GridSortState } from './engine/grid-sort/state'
+import type { GridSortState } from './engine/grid-sort/state'
+import { ariaSortValue } from './engine/grid-sort/state'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
 import { showsFilterButton } from './engine/grid-table/filter-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
@@ -261,7 +254,7 @@ export const GridColumnHeader = memo(function GridColumnHeader({
 	const canResize = resizeActions !== null && interactive
 
 	// This column's frozen edge, or `undefined` when it scrolls. A pinned header
-	// leads its title with an unpin button; a locked one shows no indicator (its
+	// follows its title with an unpin button; a locked one shows no indicator (its
 	// frozen edge reads from the boundary border).
 	const pinnedSide = pinning?.column(column.id)?.side
 

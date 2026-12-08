@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
-import { parseImports, REACT_SPECIFIER, resolveSource } from '../helpers/source-imports'
+import { REACT_SPECIFIER, parseImports, resolveSource } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // The engine of each module is a pure core. This gate holds the invariant once

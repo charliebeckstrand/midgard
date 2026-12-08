@@ -4,7 +4,8 @@ import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { act, getSlot, mockDomGeometry } from '../helpers'
 import { hydrateServerRender } from '../helpers/hydrate'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * The end of the prepaint of a chart that the server drew. The first width of

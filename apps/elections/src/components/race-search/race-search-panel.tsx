@@ -13,12 +13,8 @@ import {
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import {
-	type ElectionRaces,
-	electionsSearchGroups,
-	type SearchRow,
-	searchGroups,
-} from '../../utilities/race-search'
+import type { ElectionRaces, SearchRow } from '../../utilities/race-search'
+import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import { useElectionRaces } from '../election-drawer/context'
 import { useRaceSearch } from './context'
 

@@ -1,16 +1,12 @@
 import { act } from '@testing-library/react'
-import { createRef, type ReactElement, type ReactNode, useEffect, useState } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { createRef, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import type { JsonValue } from '../../components/json-tree'
 import { Form, FormReset } from '../../modules/form'
-import {
-	createGroup,
-	createRule,
-	QueryBuilder,
-	type QueryField,
-	type QueryGroup,
-} from '../../modules/query'
+import type { QueryField, QueryGroup } from '../../modules/query'
+import { QueryBuilder, createGroup, createRule } from '../../modules/query'
 import { findBuiltInOperator } from '../../modules/query/engine/query-operators'
 import { QueryBuilderRuleValue } from '../../modules/query/query-builder'
 import { ControlScope } from '../../primitives/control/context'

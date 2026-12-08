@@ -1,9 +1,5 @@
-import {
-	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardProps,
-	DashboardTile,
-} from 'ui/modules/dashboard'
+import type { DashboardLayoutItem, DashboardProps } from 'ui/modules/dashboard'
+import { Dashboard, DashboardTile } from 'ui/modules/dashboard'
 import {
 	FilterHint,
 	Kpi,

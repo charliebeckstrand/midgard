@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import {
 	EMPTY_PLOT,
+	LABEL_RULES,
 	findLines,
 	findOccupants,
-	LABEL_RULES,
 	occupy,
 	plotOccupancy,
 } from '../../modules/chart/engine/chart-geometry/occupancy'

@@ -1,14 +1,11 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { measureContentBox } from '../../utilities/measure-box'
-import {
-	configureStroke,
-	copyDrawing,
-	type DrawingCopy,
-	resolveStrokeColor,
-} from './signature-pad-utilities'
+import type { DrawingCopy } from './signature-pad-utilities'
+import { configureStroke, copyDrawing, resolveStrokeColor } from './signature-pad-utilities'
 
 type CanvasSizingOptions = {
 	containerRef: RefObject<HTMLDivElement | null>

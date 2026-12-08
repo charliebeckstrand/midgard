@@ -1,11 +1,14 @@
 'use client'
 
-import { type AnimationPlaybackControls, animate } from 'motion'
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import type { AnimationPlaybackControls } from 'motion'
+import { animate } from 'motion'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/dashboard'
 import type { DashboardOffset } from './engine/dashboard-drag'
-import { type DashboardCell, inlineSign, ROW_SUBDIVISION } from './engine/dashboard-layout'
+import type { DashboardCell } from './engine/dashboard-layout'
+import { ROW_SUBDIVISION, inlineSign } from './engine/dashboard-layout'
 
 /** Options for {@link useDashboardFlip}. @internal */
 export type DashboardFlipOptions = {

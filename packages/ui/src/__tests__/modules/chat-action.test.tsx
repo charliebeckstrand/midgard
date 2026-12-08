@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Fieldset } from '../../components/fieldset'
-import { ChatMessage, type ChatMessageProps } from '../../modules/chat'
+import type { ChatMessageProps } from '../../modules/chat'
+import { ChatMessage } from '../../modules/chat'
 import type { ChatActionPart } from '../../modules/chat/engine/chat-content/types'
 import { renderUI, screen, setupUser, within } from '../helpers'
 

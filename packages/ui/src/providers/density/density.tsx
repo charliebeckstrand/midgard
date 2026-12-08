@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { type DensityLevel, levelToStep } from './context'
+import type { DensityLevel } from './context'
+import { levelToStep } from './context'
 
 /** Props for {@link DensityProvider}: the friendly `density` level to broadcast, and `children`. */
 export type DensityProviderProps = {

@@ -1,5 +1,6 @@
 import { cn } from '../../core/cn'
-import { type AccordionVariants, k } from '../../recipes/kata/accordion'
+import type { AccordionVariants } from '../../recipes/kata/accordion'
+import { k } from '../../recipes/kata/accordion'
 import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'
 

@@ -4,13 +4,13 @@ import type { DragControls } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../core/announcer'
 import { useIntl } from '../primitives/intl/context'
+import type { SortableSlot } from '../primitives/sortable/sortable-messages'
 import {
-	type SortableSlot,
 	sortableDroppedText,
 	sortablePickedUpText,
 	sortableReturnedText,
 } from '../primitives/sortable/sortable-messages'
-import { claimEscape } from '../utilities/dismiss-layers'
+import { claimEscape } from '../utilities/layer-stack'
 import { sameElements } from '../utilities/same-elements'
 import { useDragCursor } from './use-drag-cursor'
 

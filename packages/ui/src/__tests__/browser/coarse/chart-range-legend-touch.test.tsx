@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
-import { HeatmapChart, type HeatmapChartSeries } from '../../../modules/chart'
+import type { HeatmapChartSeries } from '../../../modules/chart'
+import { HeatmapChart } from '../../../modules/chart'
 import { getSlot, renderUI, screen } from '../../helpers'
 
 /**

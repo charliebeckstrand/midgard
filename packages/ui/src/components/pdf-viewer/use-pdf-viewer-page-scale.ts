@@ -1,6 +1,7 @@
 'use client'
 
-import { type CSSProperties, useMemo } from 'react'
+import type { CSSProperties } from 'react'
+import { useMemo } from 'react'
 import type { Size } from '../../utilities/size'
 import type { PdfViewerFit } from './types'
 import { isRotationTransposed } from './use-pdf-viewer-page-rotation'

@@ -1,7 +1,8 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Pin } from 'lucide-react'
-import { type ReactElement, type ReactNode, useRef } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { useRef } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
@@ -205,7 +206,8 @@ function GridColumnHeaderTitle({
 }
 
 /**
- * Pinned column header: an unpin button leading its title. A locked column shows
+ * Pinned column header: its title, then an unpin button. The button is a host
+ * with a `TouchTarget`, so it takes the hit area floor. A locked column shows
  * no indicator here, because its frozen edge is marked by the boundary border. A
  * scrolling column renders its title alone. Both bypass this.
  *
@@ -224,15 +226,17 @@ export function GridPinnedHeaderLabel({
 
 	return (
 		<span className={cn(k.head.pinned.label)}>
+			{label}
 			<button
 				type="button"
 				className={cn(k.head.pinned.button)}
 				aria-label={intl.formatMessage(gridMessages.unpinColumn, { column: columnLabel(column) })}
 				onClick={() => pinColumn(column.id, false)}
 			>
-				<Icon icon={Pin} />
+				<TouchTarget>
+					<Icon icon={Pin} />
+				</TouchTarget>
 			</button>
-			{label}
 		</span>
 	)
 }

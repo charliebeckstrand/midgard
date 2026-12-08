@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { Profiler } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import type { GridSortState } from '../../modules/grid/engine/grid-sort/state'
 import { renderUI } from '../helpers'
 

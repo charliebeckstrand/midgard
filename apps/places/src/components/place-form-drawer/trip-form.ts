@@ -4,10 +4,10 @@ import type { PlaceCategory, Trip, TripDraft, TripStop, VisitDraft } from '../..
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'
 import {
+	NO_POSITION,
 	addressLine,
 	hasPosition,
 	locationLine,
-	NO_POSITION,
 	recordMatch,
 	required,
 	toLocationDraft,

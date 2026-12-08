@@ -2,8 +2,10 @@ import type { ComponentType } from 'react'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import type { ExampleMeta } from '../../plugin/examples.ts'
 import { humanize } from '../humanize.ts'
-import { type ExampleStateProp, PLAYGROUND, STATE_IDS } from '../names.ts'
-import { ExampleFrame, type FrameOptions, getMeta } from './example.tsx'
+import type { ExampleStateProp } from '../names.ts'
+import { PLAYGROUND, STATE_IDS } from '../names.ts'
+import type { FrameOptions } from './example.tsx'
+import { ExampleFrame, getMeta } from './example.tsx'
 import { printCode } from './example-playground.tsx'
 
 /** Each key of each member of the union `T`, where `keyof T` gives only the keys that each member has. */

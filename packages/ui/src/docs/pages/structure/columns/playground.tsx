@@ -1,5 +1,6 @@
 import { Card } from 'ui/card'
-import { Columns, type ColumnsProps } from 'ui/structure/columns'
+import type { ColumnsProps } from 'ui/structure/columns'
+import { Columns } from 'ui/structure/columns'
 
 export default function ColumnsPlayground(props: ColumnsProps) {
 	return (

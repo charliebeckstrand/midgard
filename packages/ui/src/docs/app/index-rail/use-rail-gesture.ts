@@ -1,10 +1,13 @@
 import { calcGeneratorDuration, spring } from 'motion'
-import { type PointerEvent, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
+import { useRef, useState } from 'react'
 import { useTimeout } from 'ui/hooks'
 import { useDragCursorHold } from '../../../hooks/use-drag-cursor.ts'
-import { type AxisGate, createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
+import type { AxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
+import { createAxisGate } from '../../../primitives/touch/touch-axis-intent.ts'
 import { createPressOwner } from '../../../utilities/primary-press.ts'
-import { type Band, bandAt, type RailEntry, toKey } from './model.ts'
+import type { Band, RailEntry } from './model.ts'
+import { bandAt, toKey } from './model.ts'
 import { DOT_SPRING } from './rail-section.tsx'
 
 /**

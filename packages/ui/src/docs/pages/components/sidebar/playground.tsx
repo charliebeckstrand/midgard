@@ -1,6 +1,7 @@
 import { Aperture, ChartBar, House, Inbox, Users } from 'lucide-react'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
+import type { SidebarProps } from 'ui/sidebar'
 import {
 	Sidebar,
 	SidebarBody,
@@ -8,7 +9,6 @@ import {
 	SidebarItem,
 	SidebarLabel,
 	SidebarList,
-	type SidebarProps,
 	useSidebarMini,
 } from 'ui/sidebar'
 import { Flex } from 'ui/structure/flex'

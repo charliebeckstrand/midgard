@@ -1,10 +1,6 @@
 import { Card } from 'ui/card'
-import {
-	ResizableGroup,
-	type ResizableGroupProps,
-	ResizableHandle,
-	ResizablePanel,
-} from 'ui/resizable'
+import type { ResizableGroupProps } from 'ui/resizable'
+import { ResizableGroup, ResizableHandle, ResizablePanel } from 'ui/resizable'
 
 export default function ResizablePlayground(props: ResizableGroupProps) {
 	return (

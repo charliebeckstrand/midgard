@@ -5,7 +5,8 @@ import path from 'node:path'
 import { parseAst } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { printCode } from '../kit/example/example-playground.tsx'
-import { attachMeta, type Highlight, loadCodes } from '../plugin/examples.ts'
+import type { Highlight } from '../plugin/examples.ts'
+import { attachMeta, loadCodes } from '../plugin/examples.ts'
 
 // "Show code" shows a playground with an attribute for each prop in the place
 // of its `{...props}` spread. The code that only the spread uses goes with

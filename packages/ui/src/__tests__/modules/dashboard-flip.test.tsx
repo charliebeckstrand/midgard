@@ -1,7 +1,9 @@
 import { act } from '@testing-library/react'
 import { animate } from 'motion'
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
-import { type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
+import type { Mock } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { DashboardTile } from '../../modules/dashboard'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { fireEvent, nonEmpty, present, renderUI, screen, stubMatchMedia, tick } from '../helpers'
 import {

@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type ChatCitation,
-	ChatPrompt,
-	type ChatPromptItem,
-	type ChatPromptSource,
-} from '../../modules/chat'
+import type { ChatCitation, ChatPromptItem, ChatPromptSource } from '../../modules/chat'
+import { ChatPrompt } from '../../modules/chat'
 import {
 	deferred,
 	expectAnnouncement,

@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
-import { Stepper, type StepperProps, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
+import type { StepperProps } from 'ui/stepper'
+import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
 import { steps } from './steps.ts'
 
 export default function StepperPlayground(props: StepperProps) {

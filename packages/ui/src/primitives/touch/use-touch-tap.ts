@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, type TouchEvent, useRef } from 'react'
+import type { PointerEvent, TouchEvent } from 'react'
+import { useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { isPrimaryPress } from '../../utilities/primary-press'
 

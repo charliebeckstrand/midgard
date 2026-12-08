@@ -1,7 +1,5 @@
-import {
-	ensureDocumentLoad,
-	type PdfLoadReport,
-} from '../../components/pdf-viewer/pdf-viewer-document-cache'
+import type { PdfLoadReport } from '../../components/pdf-viewer/pdf-viewer-document-cache'
+import { ensureDocumentLoad } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { tick } from './frames'
 
 /**

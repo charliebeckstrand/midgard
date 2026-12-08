@@ -1,18 +1,16 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import { type ESTree, Visitor } from 'vite'
+import type { ESTree } from 'vite'
+import { Visitor } from 'vite'
 import type { CatalogEntry } from '../../../scripts/intl/catalog.ts'
 import { getOrCompute } from '../../utilities/get-or-compute.ts'
-import {
-	buildFields,
-	type Field,
-	type Free,
-	readPlaygroundProps,
-} from '../kit/example/example-playground-fields.ts'
+import type { Field, Free } from '../kit/example/example-playground-fields.ts'
+import { buildFields, readPlaygroundProps } from '../kit/example/example-playground-fields.ts'
 import { humanize, isWord } from '../kit/humanize.ts'
 import { formatValue, toPropId } from '../kit/names.ts'
 import type { BarrelApi, Literal, PropApi } from './api.ts'
-import { type Parser, readExample } from './examples.ts'
+import type { Parser } from './examples.ts'
+import { readExample } from './examples.ts'
 import { findRouteFiles } from './pages.ts'
 
 /** Reads the API data of the barrel `src/<barrel>`, as an `ApiExtractor` does. */

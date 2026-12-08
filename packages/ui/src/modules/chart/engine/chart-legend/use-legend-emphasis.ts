@@ -1,6 +1,7 @@
 'use client'
 
-import { type PointerEvent, type RefObject, useRef, useState } from 'react'
+import type { PointerEvent, RefObject } from 'react'
+import { useRef, useState } from 'react'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 
 /** The emphasis handlers that {@link useLegendEmphasis} gives each switch. @internal */

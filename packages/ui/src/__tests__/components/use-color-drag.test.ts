@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { type DragPosition, useColorDrag } from '../../components/color/use-color-drag'
+import type { DragPosition } from '../../components/color/use-color-drag'
+import { useColorDrag } from '../../components/color/use-color-drag'
 import { makePointerEvent } from '../helpers'
 
 /**

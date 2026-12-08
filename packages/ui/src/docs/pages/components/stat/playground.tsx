@@ -1,5 +1,6 @@
 import { useIntl } from 'ui/primitives/intl'
-import { Stat, StatLabel, StatValue, type StatValueProps } from 'ui/stat'
+import type { StatValueProps } from 'ui/stat'
+import { Stat, StatLabel, StatValue } from 'ui/stat'
 
 export default function StatPlayground(props: StatValueProps) {
 	const intl = useIntl()

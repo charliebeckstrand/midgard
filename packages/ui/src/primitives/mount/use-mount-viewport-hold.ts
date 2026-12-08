@@ -4,7 +4,8 @@ import { useInView } from 'motion/react'
 import type { RefObject } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import type { Mount } from './mount'
-import { type MountHoldState, useMountHold } from './use-mount'
+import type { MountHoldState } from './use-mount'
+import { useMountHold } from './use-mount'
 
 /** What {@link useMountViewportHold} gives the box that it gates. @internal */
 export type MountViewportHold = {

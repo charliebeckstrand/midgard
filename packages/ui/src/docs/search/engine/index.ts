@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch'
 import type { SearchEntry } from '../types.ts'
-import { FIELD_BOOST, KIND_BOOST, maxEdits, type SearchField } from './config.ts'
+import type { SearchField } from './config.ts'
+import { FIELD_BOOST, KIND_BOOST, maxEdits } from './config.ts'
 import { rank } from './rank.ts'
 import { processTerm, tokenizeQuery, tokenizeText } from './tokenize.ts'
 

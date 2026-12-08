@@ -1,16 +1,17 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type { CellGrid } from '../../modules/chart/engine/chart-geometry/cell'
 import {
-	type CellGrid,
+	MIN_CELL_PITCH,
 	cellBarMarks,
 	cellCount,
 	cellGrid,
 	cellTracks,
-	MIN_CELL_PITCH,
 	markEndSnaps,
 	stackedCellBarMarks,
 } from '../../modules/chart/engine/chart-geometry/cell'
-import { bandScale, type ValueScale } from '../../modules/chart/engine/chart-scale'
+import type { ValueScale } from '../../modules/chart/engine/chart-scale'
+import { bandScale } from '../../modules/chart/engine/chart-scale'
 
 /** A vertical linear scale over `domain`, mapped onto `range` (bottom, top). */
 function scale(

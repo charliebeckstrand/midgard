@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type Ref, type RefCallback, useCallback } from 'react'
+import type { Ref, RefCallback } from 'react'
+import { useCallback } from 'react'
 
 /**
  * Compose a floating element's `setReference` with the refs a trigger owns

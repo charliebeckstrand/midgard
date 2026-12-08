@@ -2,20 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { sendVerificationEmail } from 'shared/auth'
-import { type Seed, seededQuery } from 'shared/queries'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
+import type { Factors, Identity, Passkey, Provider } from './account-api'
 import {
 	addPasskey,
 	confirmTotp,
 	deleteAccount,
 	downloadAccount,
-	type Factors,
 	fetchFactors,
 	fetchIdentities,
 	fetchPasskeys,
 	generateRecoveryCodes,
-	type Identity,
-	type Passkey,
-	type Provider,
 	removePasskey,
 	removeTotp,
 	startTotpSetup,

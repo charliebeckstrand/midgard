@@ -40,11 +40,10 @@ import { columnLabel } from './engine/grid-column/label'
 import type { GridExportAction } from './engine/grid-export/types'
 import type { GridGroupByContextValue } from './engine/grid-group/resolve'
 import { gridMessages } from './engine/grid-messages'
+import type { PinMenuChoice, PinSide } from './engine/grid-pin/overrides'
 import {
 	isLocked,
 	normalizeFreeze,
-	type PinMenuChoice,
-	type PinSide,
 	physicalSide,
 	pinMenuChoices,
 } from './engine/grid-pin/overrides'

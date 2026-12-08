@@ -8,7 +8,7 @@
  */
 
 import { compareBenches } from '../compare'
-import { mountBenches, WINDOW } from './harness'
+import { WINDOW, mountBenches } from './harness'
 import { countiesAtlas, makeValues, makeZones, statesAtlas } from './map-fixtures'
 import { choroplethMaps, zoneMaps } from './maps'
 

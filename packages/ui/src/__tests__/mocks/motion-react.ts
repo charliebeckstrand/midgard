@@ -1,12 +1,11 @@
 import type { MotionValue } from 'motion/react'
+import type { ComponentType, ReactNode } from 'react'
 import {
 	Children,
-	type ComponentType,
 	createContext,
 	createElement,
 	forwardRef,
 	isValidElement,
-	type ReactNode,
 	use,
 	useEffect,
 	useRef,

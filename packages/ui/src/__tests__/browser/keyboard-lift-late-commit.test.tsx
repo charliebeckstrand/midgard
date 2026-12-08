@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { List, ListItem } from '../../components/list'
-import { Dashboard, type DashboardLayoutItem, DashboardTile } from '../../modules/dashboard'
+import type { DashboardLayoutItem } from '../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { readingOrder } from '../../modules/dashboard/engine/dashboard-layout'
 import {
 	Kanban,

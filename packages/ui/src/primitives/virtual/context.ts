@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useRef, useState } from 'react'
 import { createContext } from '../../core/create-context'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'

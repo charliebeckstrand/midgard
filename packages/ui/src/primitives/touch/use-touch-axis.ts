@@ -1,13 +1,16 @@
 'use client'
 
-import { type PointerEvent, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { type DragCursor, useDragCursorHold } from '../../hooks/use-drag-cursor'
+import type { PointerEvent } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import type { DragCursor } from '../../hooks/use-drag-cursor'
+import { useDragCursorHold } from '../../hooks/use-drag-cursor'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { Orientation } from '../../types/orientation'
-import { claimEscape } from '../../utilities/dismiss-layers'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
+import { claimEscape } from '../../utilities/layer-stack'
 import { createPressOwner } from '../../utilities/primary-press'
-import { type AxisGate, type AxisPoint, createAxisGate, holdTouchScroll } from './touch-axis-intent'
+import type { AxisGate, AxisPoint } from './touch-axis-intent'
+import { createAxisGate, holdTouchScroll } from './touch-axis-intent'
 
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for

@@ -2,26 +2,19 @@
 
 import type { FloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs } from 'motion/react'
-import {
-	type ComponentProps,
-	type CSSProperties,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useEffectEvent,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from 'react'
+import type { CSSProperties, ComponentProps, ReactNode } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { DensityStep } from '../../core/density/steps'
 import { k } from '../../recipes/kata/popover'
 import { Density } from '../density/context'
 import { focusArrival } from '../focus/focus-arrival'
-import { FocusManager, type FocusManagerMode } from '../focus/focus-manager'
+import type { FocusManagerMode } from '../focus/focus-manager'
+import { FocusManager } from '../focus/focus-manager'
 import { PortalSurfaceContext } from '../portal/context'
-import { Portal, type PortalProps } from '../portal/portal'
+import type { PortalProps } from '../portal/portal'
+import { Portal } from '../portal/portal'
 
 /**
  * The focus options of a {@link FloatingSurface}.

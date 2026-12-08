@@ -8,7 +8,8 @@
  */
 
 import type { ChartAxisTick } from '../chart-axes/axis'
-import { type HeatmapGrid, type HeatmapPlane, heatmapCells } from '../chart-geometry/heatmap'
+import type { HeatmapGrid, HeatmapPlane } from '../chart-geometry/heatmap'
+import { heatmapCells } from '../chart-geometry/heatmap'
 import { xAxisParts, yAxisParts } from './cartesian'
 import { cellPart } from './cell'
 import type { PrepaintSource } from './engine'

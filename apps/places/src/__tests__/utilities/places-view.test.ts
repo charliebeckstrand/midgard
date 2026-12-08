@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import type { PlaceView } from '../../utilities/places-view'
 import {
+	UNITED_STATES,
+	UNITED_STATES_VIEW,
+	WORLD,
 	buildRegions,
 	drillInto,
 	getCountry,
@@ -9,12 +13,9 @@ import {
 	initialView,
 	knownCountry,
 	openingRegion,
-	type PlaceView,
 	pickerRegions,
 	regionsHolding,
 	stateLabel,
-	UNITED_STATES,
-	UNITED_STATES_VIEW,
 	viewAtlas,
 	viewCrumbs,
 	viewFor,
@@ -22,7 +23,6 @@ import {
 	viewKey,
 	viewMark,
 	viewRegion,
-	WORLD,
 } from '../../utilities/places-view'
 import { place } from '../fixtures'
 

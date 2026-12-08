@@ -1,18 +1,12 @@
 'use client'
 
-import {
-	type FrameReserve,
-	type FrameSizing,
-	type PlotFrameRef,
-	resolveFrameSizing,
-	usePlotFrame,
-} from '../../../hooks/use-plot-frame'
+import type { FrameReserve, FrameSizing, PlotFrameRef } from '../../../hooks/use-plot-frame'
+import { resolveFrameSizing, usePlotFrame } from '../../../hooks/use-plot-frame'
 import { chartFrameLayout } from './chart-frame/sizing'
-import { legendAside, legendBands, type ResolvedLegend } from './chart-legend/schema'
+import type { ResolvedLegend } from './chart-legend/schema'
+import { legendAside, legendBands } from './chart-legend/schema'
+import type { ChartChrome, ChartPolicy, ChartTier } from './chart-tier'
 import {
-	type ChartChrome,
-	type ChartPolicy,
-	type ChartTier,
 	chartChromeReserve,
 	chartPolicy,
 	findStepWidth,

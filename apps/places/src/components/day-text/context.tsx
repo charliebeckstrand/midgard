@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react'
 import { createContext } from 'ui/core'
 import { useDateFormat } from 'ui/providers/locale'
-import { type DayTexts, spanKey } from '../../utilities/day-text'
+import type { DayTexts } from '../../utilities/day-text'
+import { spanKey } from '../../utilities/day-text'
 import { DAY_FORMAT } from '../../utilities/places-filter'
 
 const [DayTextsContext, useDayTextsContext] = createContext<DayTexts>('DayTexts', {

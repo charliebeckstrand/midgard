@@ -1,8 +1,10 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useOffcanvas } from '../../hooks/use-offcanvas'
-import { OFFCANVAS_LAYOUT, type OffcanvasLayout } from '../../utilities/offcanvas-layout'
+import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
+import { OFFCANVAS_LAYOUT } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'
 import { MountHold } from '../mount'
 import { useMountHold } from '../mount/use-mount'

@@ -6,13 +6,10 @@ import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
-import {
-	RaceSearch,
-	RaceSearchProvider,
-	type RaceSearchState,
-	useRaceSearch,
-} from '../components/race-search'
-import { type Election, findContest, findElection } from '../elections/registry'
+import type { RaceSearchState } from '../components/race-search'
+import { RaceSearch, RaceSearchProvider, useRaceSearch } from '../components/race-search'
+import type { Election } from '../elections/registry'
+import { findContest, findElection } from '../elections/registry'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { readEntries } from '../utilities/results'

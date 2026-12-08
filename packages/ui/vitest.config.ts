@@ -5,7 +5,7 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import { walkSource } from './scripts/source/walk.ts'
 import { docblockEnvironment, docsTestDir } from './src/__tests__/helpers/walk-source.ts'
 import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
-import { assertions, budgets, CI, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
+import { CI, assertions, budgets, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
 
 // The test files that open with `// @vitest-environment node`: the `pure`
 // project runs exactly these, and `unit` and `docs` exclude them. The scan skips

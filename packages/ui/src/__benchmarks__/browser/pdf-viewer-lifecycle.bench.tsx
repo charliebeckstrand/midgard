@@ -44,7 +44,7 @@ import {
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import type { PdfViewerPage } from '../../components/pdf-viewer/types'
 import { compareBenches } from '../compare'
-import { reactHost, WINDOW } from './harness'
+import { WINDOW, reactHost } from './harness'
 
 /** How many pages the document carries: the scale the highlights plan measured against. */
 const PAGE_COUNT = 14

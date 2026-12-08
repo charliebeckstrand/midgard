@@ -1,10 +1,12 @@
 'use client'
 
-import { type PointerEvent, useMemo, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
 import { holdTextSelection } from '../../utilities/hold-text-selection'
-import { createPressOwner, type isPrimaryPress } from '../../utilities/primary-press'
+import type { isPrimaryPress } from '../../utilities/primary-press'
+import { createPressOwner } from '../../utilities/primary-press'
 import { TOUCH_TAP_THRESHOLD } from './use-touch-tap'
 
 /** The press that a hold times: its pointer, the viewport point where it landed, and its target. @internal */

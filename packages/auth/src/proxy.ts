@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import { clientIpSecret } from './env'
 import { isApiRoute, isAuthRoute, isGuestRoute } from './routes'
 import { sessionCookie } from './session-cookie'

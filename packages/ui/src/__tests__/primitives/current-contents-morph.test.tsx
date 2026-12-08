@@ -1,12 +1,14 @@
 import { animateValue } from 'motion'
-import { createRef, type Ref } from 'react'
+import type { Ref } from 'react'
+import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CurrentContext } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import { act, getSlot, renderUI } from '../helpers'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * The morph's pin arithmetic, over notifications a browser cannot stage.

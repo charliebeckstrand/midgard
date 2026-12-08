@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, startTransition, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { startTransition, useRef, useState } from 'react'
 import { useResizeObserver } from './use-resize-observer'
 
 /** What {@link useMeasuredWidth} resolves: the box to attach, and the width to lay out by. @internal */

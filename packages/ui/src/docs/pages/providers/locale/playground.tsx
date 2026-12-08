@@ -1,6 +1,7 @@
 import { CurrencyInput } from 'ui/currency-input'
 import { Field, Label } from 'ui/fieldset'
-import { LocaleProvider, type LocaleProviderProps } from 'ui/providers/locale'
+import type { LocaleProviderProps } from 'ui/providers/locale'
+import { LocaleProvider } from 'ui/providers/locale'
 
 export default function LocalePlayground(props: LocaleProviderProps) {
 	return (

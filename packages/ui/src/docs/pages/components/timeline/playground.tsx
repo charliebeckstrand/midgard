@@ -1,8 +1,8 @@
+import type { TimelineProps } from 'ui/timeline'
 import {
 	Timeline,
 	TimelineDescription,
 	TimelineItem,
-	type TimelineProps,
 	TimelineTimestamp,
 	TimelineTitle,
 } from 'ui/timeline'

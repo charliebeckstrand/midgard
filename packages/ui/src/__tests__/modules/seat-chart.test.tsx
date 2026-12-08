@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { MARK_GAP } from '../../modules/chart/engine/chart-constants'
 import { seatExtent, seatFit, seatLayout } from '../../modules/chart/engine/chart-geometry/seat'
-import { SeatChart, type SeatChartProps } from '../../modules/chart/seat-chart'
+import type { SeatChartProps } from '../../modules/chart/seat-chart'
+import { SeatChart } from '../../modules/chart/seat-chart'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 

@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 import { getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { press } from '../helpers/drag'
-import { fieldPhotos, Gallery, liveCount, viewerTweens } from '../helpers/lightbox'
+import { Gallery, fieldPhotos, liveCount, viewerTweens } from '../helpers/lightbox'
 import { waitForNoTween } from '../helpers/motion-frame'
 import { pause } from '../helpers/wall-clock'
 

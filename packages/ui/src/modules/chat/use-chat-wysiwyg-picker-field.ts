@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { WysiwygBlock, WysiwygHandle } from '../wysiwyg/types'
 import type { ChatCitation } from './engine/chat-content/types'

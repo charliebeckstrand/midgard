@@ -8,16 +8,14 @@
 import { compactTickFormat, readoutFormat, tickFormat } from '../../../../utilities/format-number'
 import type { ChartCartesianAxesOptions, ChartValueAxisId } from '../chart-axes/schema'
 import type { CartesianLayout, ChartValueAxisInput } from '../chart-layout'
-import {
-	type ChartReferenceLine,
-	categoryRows,
-	isCallout,
-	isCategoryReference,
-} from '../chart-reference'
-import { type BandScale, bandBoundaries, type ValueScale } from '../chart-scale'
+import type { ChartReferenceLine } from '../chart-reference'
+import { categoryRows, isCallout, isCategoryReference } from '../chart-reference'
+import type { BandScale, ValueScale } from '../chart-scale'
+import { bandBoundaries } from '../chart-scale'
 import type { SeriesMeta } from '../chart-series'
 import type { CartesianChartProps } from '../types'
-import { type StackMode, stackEdges } from './stack'
+import type { StackMode } from './stack'
+import { stackEdges } from './stack'
 
 /**
  * The spacing of each value axis: its `scale`, else linear. A stacked chart

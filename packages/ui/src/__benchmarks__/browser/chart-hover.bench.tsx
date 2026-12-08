@@ -10,7 +10,7 @@
 import { compareBenches } from '../compare'
 import { lineCharts, scatterCharts } from './charts'
 import { makePoints, makeTrend } from './fixtures'
-import { benches, prepareSweep, SWEEP, WINDOW } from './harness'
+import { SWEEP, WINDOW, benches, prepareSweep } from './harness'
 
 /** The plot-covering element that the chart listens on. */
 function hoverTarget(host: HTMLElement): Element {

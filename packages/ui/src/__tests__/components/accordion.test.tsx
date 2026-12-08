@@ -1,13 +1,12 @@
 import { createRef, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { AccordionProps, AccordionTriggerProps } from '../../components/accordion'
 import * as accordionBarrel from '../../components/accordion'
 import {
 	Accordion,
 	AccordionItem,
 	AccordionPanel,
-	type AccordionProps,
 	AccordionTrigger,
-	type AccordionTriggerProps,
 } from '../../components/accordion'
 import { useAccordionItem } from '../../components/accordion/context'
 import type { Mount } from '../../primitives/mount'

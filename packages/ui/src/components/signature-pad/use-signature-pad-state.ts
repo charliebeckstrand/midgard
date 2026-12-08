@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type PointerEvent as ReactPointerEvent,
-	type Ref,
-	useCallback,
-	useEffect,
-	useImperativeHandle,
-	useRef,
-	useState,
-} from 'react'
+import type { PointerEvent as ReactPointerEvent, Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'

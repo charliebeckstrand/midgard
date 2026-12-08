@@ -1,6 +1,7 @@
 import type { Mark, MarkType, Node } from 'prosemirror-model'
 import { schema } from '../wysiwyg-schema'
-import { markdownDoc, type WysiwygDocMark } from './doc'
+import type { WysiwygDocMark } from './doc'
+import { markdownDoc } from './doc'
 import { destination, escapeText, keepReferences } from './escape'
 
 /**

@@ -1,6 +1,7 @@
 'use client'
 
-import { animate, type ValueAnimationTransition } from 'motion'
+import type { ValueAnimationTransition } from 'motion'
+import { animate } from 'motion'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useTimeout } from '../../hooks/use-timeout'

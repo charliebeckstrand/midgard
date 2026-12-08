@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { DatePicker } from '../../../components/date-picker'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { renderUI, screen, waitFor } from '../../helpers'
 import { gridCell } from '../../helpers/grid-cells'
 

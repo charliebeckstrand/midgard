@@ -1,11 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	Grid,
-	type GridColumn,
-	type GridGroupHeaderRow,
-	type GridSortState,
-} from '../../modules/grid'
+import type { GridColumn, GridGroupHeaderRow, GridSortState } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 type Row = { id: number; name: string; locked?: boolean }

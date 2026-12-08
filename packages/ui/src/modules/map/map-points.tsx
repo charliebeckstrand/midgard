@@ -1,10 +1,9 @@
 'use client'
 
+import type { MouseEvent, ReactNode } from 'react'
 import {
 	Fragment,
-	type MouseEvent,
 	memo,
-	type ReactNode,
 	startTransition,
 	useCallback,
 	useEffect,
@@ -15,7 +14,8 @@ import {
 } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
-import { k, type MapSeriesColor } from '../../recipes/kata/map'
+import type { MapSeriesColor } from '../../recipes/kata/map'
+import { k } from '../../recipes/kata/map'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { rangeKeys } from '../../utilities/range-keys'
 import { resolveOption } from '../../utilities/resolve-option'
@@ -23,17 +23,19 @@ import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
 import { useMapPlat, useMapPointed, useMapZoomScale } from './context'
 import { clusterAnchor, clusterSpan } from './engine/map-cluster/geo'
-import { type MapGround, type MapGroundDot, setGrounds } from './engine/map-cluster/ground'
+import type { MapGround, MapGroundDot } from './engine/map-cluster/ground'
+import { setGrounds } from './engine/map-cluster/ground'
 import { clusterGap, groupsByMember } from './engine/map-cluster/group'
 import type { MapClusterRadius } from './engine/map-cluster/radius'
-import {
-	groupSets,
-	type MapClusterInput,
-	type MapPointGrouping,
-	type MapSetCluster,
-	type MapSharedCluster,
+import type {
+	MapClusterInput,
+	MapPointGrouping,
+	MapSetCluster,
+	MapSharedCluster,
 } from './engine/map-cluster/sets'
-import { clusterTree, type MapClusterNode } from './engine/map-cluster/tree'
+import { groupSets } from './engine/map-cluster/sets'
+import type { MapClusterNode } from './engine/map-cluster/tree'
+import { clusterTree } from './engine/map-cluster/tree'
 import {
 	MAP_FIT_INSET,
 	MAP_PREPAINT_NARROWEST,
@@ -43,7 +45,8 @@ import {
 	POINT_SWATCH,
 } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
-import { type MapHoverTarget, mapMarkDimmed } from './engine/map-hover/target'
+import type { MapHoverTarget } from './engine/map-hover/target'
+import { mapMarkDimmed } from './engine/map-hover/target'
 import { POINT_REVEAL_SETTLE, pointPop } from './engine/map-motion'
 import type { MapEntryDot, MapStopRow } from './engine/map-overlay/entry'
 import { stopName } from './engine/map-overlay/readout'
@@ -57,9 +60,10 @@ import type {
 	MapPointShape,
 	MapProjector,
 } from './engine/types'
-import { dotClip, dotHitProps, MapDot, MapDotClip, MapDotCount, MapDotRing } from './map-dot'
+import { MapDot, MapDotClip, MapDotCount, MapDotRing, dotClip, dotHitProps } from './map-dot'
 import { MapDotHalo } from './map-halo'
-import { type MapOverlay, type MapOverlayProps, useMapOverlay } from './use-map-overlay'
+import type { MapOverlay, MapOverlayProps } from './use-map-overlay'
+import { useMapOverlay } from './use-map-overlay'
 
 /** One dot of a {@link MapPoints}. */
 export type MapPointDatum = {

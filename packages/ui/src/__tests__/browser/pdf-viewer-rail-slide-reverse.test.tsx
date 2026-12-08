@@ -1,6 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { PdfViewer, type PdfViewerPage } from '../../components/pdf-viewer'
+import type { PdfViewerPage } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
 import { getSlot, renderUI, screen, waitFor } from '../helpers'
 
 const pages: PdfViewerPage[] = Array.from({ length: 4 }, (_, index) => ({

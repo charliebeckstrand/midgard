@@ -2,13 +2,8 @@ import { LEAF, markDOM, textblockTypes } from './engine/wysiwyg-dom'
 import type { WysiwygDocNode } from './engine/wysiwyg-markdown/doc'
 import type { WysiwygAction } from './types'
 import { wysiwygActions } from './wysiwyg-actions'
-import {
-	readBlock,
-	readSelection,
-	textBlocks,
-	type WysiwygEarlyPoint,
-	type WysiwygEarlySelection,
-} from './wysiwyg-early-input'
+import type { WysiwygEarlyPoint, WysiwygEarlySelection } from './wysiwyg-early-input'
+import { readBlock, readSelection, textBlocks } from './wysiwyg-early-input'
 
 /** The mark of each mark action, by its type in the schema. @internal */
 const ACTION_MARKS: Partial<Record<WysiwygAction, string>> = {

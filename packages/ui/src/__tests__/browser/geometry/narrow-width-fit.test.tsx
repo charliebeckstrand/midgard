@@ -16,7 +16,8 @@ import {
 } from '../../../components/pagination'
 import { Tab, TabList, Tabs } from '../../../components/tabs'
 import { ChatMessage } from '../../../modules/chat'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { bySlot, getSlot, present, renderUI, screen, within } from '../../helpers'
 
 /**

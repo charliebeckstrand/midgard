@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useStableValue } from '../../../hooks/use-stable-value'
 import { useLocale } from '../../../providers/locale/context'
 import { k } from '../../../recipes/kata/chart'
@@ -27,16 +28,16 @@ import { useChartTextWidth } from '../engine/use-chart-text-width'
 import { useChartTexture } from '../engine/use-chart-texture'
 import { useChartToggle } from '../engine/use-chart-toggle'
 import {
-	buildCallouts,
 	CALLOUT_FRAME,
 	CALLOUT_TEXT_STYLE,
+	SectorChartCallouts,
+	buildCallouts,
 	calloutNameRoom,
 	calloutParts,
 	calloutShares,
 	calloutsShown,
 	resolveCallouts,
 	resolveFit,
-	SectorChartCallouts,
 } from './sector-chart-callouts'
 import {
 	donutCenterStyle,

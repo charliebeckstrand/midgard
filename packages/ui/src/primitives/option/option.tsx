@@ -1,7 +1,8 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import { type ComponentProps, memo, use, useCallback, useId } from 'react'
+import type { ComponentProps } from 'react'
+import { memo, use, useCallback, useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'

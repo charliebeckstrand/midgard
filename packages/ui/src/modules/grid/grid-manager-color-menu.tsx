@@ -13,7 +13,8 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 } from '../../components/menu'
-import { colors, extendedColors, type PaletteColor } from '../../core/recipe/colors'
+import type { PaletteColor } from '../../core/recipe/colors'
+import { colors, extendedColors } from '../../core/recipe/colors'
 import { useIntl } from '../../primitives/intl/context'
 import { gridMessages } from './engine/grid-messages'
 

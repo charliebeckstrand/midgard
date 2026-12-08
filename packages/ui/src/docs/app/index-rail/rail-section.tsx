@@ -4,7 +4,8 @@ import { Icon } from 'ui/icon'
 import * as m from '../../../primitives/motion/motion-elements.ts'
 import { sen, ugoki } from '../../../recipes/kiso/index.ts'
 import { sectionIcon, sectionTint } from '../section-icon.tsx'
-import { DOT, MIN_DOT, type RailGroup, toKey } from './model.ts'
+import type { RailGroup } from './model.ts'
+import { DOT, MIN_DOT, toKey } from './model.ts'
 
 /**
  * The line that the letters of an open section draw together at rest, in the

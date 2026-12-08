@@ -1,12 +1,7 @@
 'use client'
 
-import {
-	type ComponentProps,
-	isValidElement,
-	type MouseEvent,
-	type MouseEventHandler,
-	type ReactNode,
-} from 'react'
+import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from 'react'
+import { isValidElement } from 'react'
 import { Button } from '../../../components/button'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'

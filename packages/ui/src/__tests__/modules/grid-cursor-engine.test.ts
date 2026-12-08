@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { followCell, reseat } from '../../modules/grid/engine/grid-cursor/follow'
 import { groupKeyAction, keyTarget, stopAction } from '../../modules/grid/engine/grid-cursor/keys'
+import type { GridCursorRow } from '../../modules/grid/engine/grid-cursor/order'
 import {
-	type GridCursorRow,
 	indexOrder,
 	rowAtPlace,
 	rowPlace,
@@ -11,14 +11,16 @@ import {
 	seatedRow,
 	shownRowCount,
 } from '../../modules/grid/engine/grid-cursor/order'
+import type {
+	CursorBounds,
+	GridNewRowPosition,
+} from '../../modules/grid/engine/grid-cursor/position'
 import {
-	type CursorBounds,
+	HEADER_ROW_INDEX,
+	NEW_ROW_INDEX,
 	clampCoord,
 	clampRow,
 	fromPosition,
-	type GridNewRowPosition,
-	HEADER_ROW_INDEX,
-	NEW_ROW_INDEX,
 	seedCoord,
 	toPosition,
 } from '../../modules/grid/engine/grid-cursor/position'

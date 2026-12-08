@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { useIntl } from 'ui/primitives/intl'
-import { SignaturePad, type SignaturePadHandle } from 'ui/signature-pad'
+import type { SignaturePadHandle } from 'ui/signature-pad'
+import { SignaturePad } from 'ui/signature-pad'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 

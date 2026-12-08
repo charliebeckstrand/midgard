@@ -1,11 +1,11 @@
 import { Button } from 'ui/button'
+import type { DrawerPanelProps } from 'ui/drawer'
 import {
 	Drawer,
 	DrawerBody,
 	DrawerDescription,
 	DrawerHeader,
 	DrawerPanel,
-	type DrawerPanelProps,
 	DrawerTitle,
 	DrawerTrigger,
 } from 'ui/drawer'

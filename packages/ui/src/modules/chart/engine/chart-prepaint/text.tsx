@@ -1,7 +1,8 @@
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/chart'
 import type { Vec } from '../chart-orientation'
-import { cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { cssLength } from './engine'
 
 /** The alignment of a label on its point: the `text-anchor` and the `dominant-baseline`. @internal */
 export type TextAlign = {

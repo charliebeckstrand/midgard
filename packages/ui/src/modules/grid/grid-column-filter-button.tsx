@@ -2,8 +2,8 @@
 
 import { ListFilter, ListFilterPlus } from 'lucide-react'
 import {
-	lazy,
 	Suspense,
+	lazy,
 	useEffect,
 	useEffectEvent,
 	useLayoutEffect,

@@ -1,7 +1,8 @@
 import { foldText } from '../../../../core/fold-text'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { GridColumn } from '../../types'
-import { filterRowIndices, type RowTest } from '../grid-filter/filter'
+import type { RowTest } from '../grid-filter/filter'
+import { filterRowIndices } from '../grid-filter/filter'
 
 /**
  * The text that joins the cells of a row in its haystack. A query that holds

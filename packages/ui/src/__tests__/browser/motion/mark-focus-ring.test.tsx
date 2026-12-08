@@ -1,4 +1,5 @@
-import { type ReactElement, StrictMode } from 'react'
+import type { ReactElement } from 'react'
+import { StrictMode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Segment, SegmentControl, SegmentItem } from '../../../components/segment'

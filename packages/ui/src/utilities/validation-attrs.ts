@@ -1,5 +1,6 @@
 import type { Severity } from '../core/severity'
-import { type InvalidAttrs, invalidAttrs } from './invalid-attrs'
+import type { InvalidAttrs } from './invalid-attrs'
+import { invalidAttrs } from './invalid-attrs'
 
 const WARNING = Object.freeze({ 'data-warning': '' } as const)
 

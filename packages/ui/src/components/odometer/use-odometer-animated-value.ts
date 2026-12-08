@@ -1,7 +1,8 @@
 'use client'
 
 import { animate } from 'motion'
-import { type MotionValue, useMotionValue } from 'motion/react'
+import type { MotionValue } from 'motion/react'
+import { useMotionValue } from 'motion/react'
 import { useEffect, useEffectEvent } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 

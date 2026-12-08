@@ -8,11 +8,8 @@ import * as m from '../../../primitives/motion/motion-elements'
 import { rangeKeys } from '../../../utilities/range-keys'
 import type { ChartPaint } from '../engine/chart-color/paint'
 import { MARKER_RADIUS } from '../engine/chart-constants'
-import {
-	type ChartScatterSeries,
-	type ScatterMark,
-	scatterDiscLayers,
-} from '../engine/chart-geometry/scatter'
+import type { ChartScatterSeries, ScatterMark } from '../engine/chart-geometry/scatter'
+import { scatterDiscLayers } from '../engine/chart-geometry/scatter'
 import { POINT_POP, POINT_UNPOP } from '../engine/chart-motion'
 import { discProps } from '../engine/chart-prepaint/disc'
 import { seriesGroupClass } from '../engine/chart-series'

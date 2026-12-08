@@ -1,9 +1,11 @@
-import { type ReactElement, useState } from 'react'
+import type { ReactElement } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { JsonTree } from '../../components/json-tree'
 import { flatTreeMoveTarget } from '../../components/json-tree/json-tree-keyboard'
 import { JsonTreeNodeRow } from '../../components/json-tree/json-tree-node-row'
-import { type FlatNode, flattenTree } from '../../components/json-tree/json-tree-utilities'
+import type { FlatNode } from '../../components/json-tree/json-tree-utilities'
+import { flattenTree } from '../../components/json-tree/json-tree-utilities'
 import { ariaTarget, bySlot, fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 
 describe('JsonTree', () => {

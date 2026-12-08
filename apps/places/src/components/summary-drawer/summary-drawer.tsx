@@ -1,6 +1,7 @@
 'use client'
 
-import { type ReactNode, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
@@ -8,7 +9,8 @@ import { Stack } from 'ui/structure/stack'
 import type { FormatNumber, Located } from '../../types'
 import type { PlacePanelStep } from '../../utilities/places-url'
 import { groupName } from '../../utilities/places-view'
-import { PlaceTrail, type PlaceTrailStep } from '../place-trail'
+import type { PlaceTrailStep } from '../place-trail'
+import { PlaceTrail } from '../place-trail'
 
 /**
  * The list the drawer shows, and the name of the group's own step over it.

@@ -5,13 +5,8 @@ import {
 	wrappingInputRule,
 } from 'prosemirror-inputrules'
 import type { Mark, MarkType, Node as ProseMirrorNode } from 'prosemirror-model'
-import {
-	type Command,
-	type EditorState,
-	type Plugin,
-	TextSelection,
-	type Transaction,
-} from 'prosemirror-state'
+import type { Command, EditorState, Plugin, Transaction } from 'prosemirror-state'
+import { TextSelection } from 'prosemirror-state'
 import { markdownDoc } from './wysiwyg-markdown/doc'
 import { DELIMITERS } from './wysiwyg-markdown/inline'
 import { schema } from './wysiwyg-schema'

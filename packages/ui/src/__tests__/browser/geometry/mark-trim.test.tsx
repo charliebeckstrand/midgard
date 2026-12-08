@@ -3,7 +3,7 @@ import { Button } from '../../../components/button'
 import { Code } from '../../../components/code'
 import { Kbd } from '../../../components/kbd'
 import { densitySteps } from '../../../core/density'
-import { markInlineTrim, ROOT_NO_INLINE_TRIM_CLASS } from '../../../core/text-trim/root'
+import { ROOT_NO_INLINE_TRIM_CLASS, markInlineTrim } from '../../../core/text-trim/root'
 import { bySlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 

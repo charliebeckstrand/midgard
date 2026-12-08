@@ -1,7 +1,8 @@
 'use client'
 
 import { PresenceContext } from 'motion/react'
-import { type ContextType, type ReactNode, use, useMemo } from 'react'
+import type { ContextType, ReactNode } from 'react'
+import { use, useMemo } from 'react'
 
 /** The value of the presence context of Motion. */
 type Presence = NonNullable<ContextType<typeof PresenceContext>>

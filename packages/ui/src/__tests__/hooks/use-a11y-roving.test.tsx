@@ -1,6 +1,8 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import {
 	clearVirtualActive,
 	clearVirtualActiveIndexed,
@@ -10,7 +12,6 @@ import {
 	setVirtualActive,
 	setVirtualActiveIndexed,
 	useA11yRoving,
-	type VirtualItemSource,
 } from '../../hooks/a11y/use-a11y-roving'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import { attach, makeKeyEvent, mockDomGeometry, present, stubMatchMedia } from '../helpers'

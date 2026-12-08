@@ -1,14 +1,17 @@
-import { Fragment, type ReactNode, StrictMode, useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment, StrictMode, useCallback, useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import type {
+	DashboardLayoutItem,
+	DashboardSpec,
+	DashboardSpecTile,
+	DashboardTilesProps,
+} from '../../modules/dashboard'
 import {
 	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardSpec,
-	type DashboardSpecTile,
 	DashboardTile,
 	DashboardTiles,
-	type DashboardTilesProps,
 	DashboardWidgetProvider,
 	duplicateSpecTile,
 } from '../../modules/dashboard'

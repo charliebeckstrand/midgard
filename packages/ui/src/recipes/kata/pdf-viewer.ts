@@ -9,7 +9,8 @@
  * - The `viewport`, with its `page` frame, the magnifier `lens`, the
  *   `highlights` layer with each `region`, and the `search` layer with each `hit`.
  */
-import { colors, defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { colors, defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, narabi, omote, sen, sou, ugoki } from '../kiso'
 
 const { cursor } = hannou

@@ -1,19 +1,19 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { LABEL_ROOM } from '../../modules/chart/engine/chart-constants'
-import {
-	LABEL_HEIGHT,
-	type LabelBox,
-	type LabelLine,
-	type PlacedReferenceLabel,
-	referenceLabels,
-	type ValueLabelSeries,
-	valueLabels,
+import type {
+	LabelBox,
+	LabelLine,
+	PlacedReferenceLabel,
+	ValueLabelSeries,
 } from '../../modules/chart/engine/chart-geometry/label'
 import {
-	type OccupantKind,
-	plotOccupancy,
-} from '../../modules/chart/engine/chart-geometry/occupancy'
+	LABEL_HEIGHT,
+	referenceLabels,
+	valueLabels,
+} from '../../modules/chart/engine/chart-geometry/label'
+import type { OccupantKind } from '../../modules/chart/engine/chart-geometry/occupancy'
+import { plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
 
 /** The plot box of the tests: 200 units wide and 100 units high. A label is 7 units wide for each character. */
 const PLOT = { x: 0, y: 0, width: 200, height: 100 }

@@ -1,4 +1,5 @@
-import { type ChartLegendPlacement, PieChart } from 'ui/modules/chart'
+import type { ChartLegendPlacement } from 'ui/modules/chart'
+import { PieChart } from 'ui/modules/chart'
 import { sources } from '../data.ts'
 
 export default function LegendPlacement({ placement }: { placement: ChartLegendPlacement }) {

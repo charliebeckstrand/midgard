@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { deriveStatus, type PasswordConfirmRole, type Status } from './password-confirm-utilities'
+import type { PasswordConfirmRole, Status } from './password-confirm-utilities'
+import { deriveStatus } from './password-confirm-utilities'
 
 type PasswordConfirmStateOptions = {
 	/**

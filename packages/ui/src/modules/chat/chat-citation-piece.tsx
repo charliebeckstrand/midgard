@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type MouseEvent,
-	type PointerEvent,
-	type ReactNode,
-	useEffect,
-	useId,
-} from 'react'
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import { useEffect, useId } from 'react'
 import type { MarkdownRangePiece } from '../../components/markdown/markdown-ranges'
 import { useMarkdownRangeText } from '../../components/markdown/use-markdown-range-text'
 import { dataAttr } from '../../core/data-attr'
@@ -251,7 +244,7 @@ export function ChatCitationPiece({ piece: { range, index }, children }: ChatCit
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') {
 						// With nothing to clear, Escape goes on to the surface that holds the
-						// chat, such as a dialog. `useEscapeLayer` ignores a press whose
+						// chat, such as a dialog. The layer stack ignores a press whose
 						// default is prevented.
 						if (actions.clear()) {
 							event.preventDefault()

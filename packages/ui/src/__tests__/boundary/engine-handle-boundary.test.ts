@@ -1,9 +1,13 @@
 import { join } from 'node:path'
+import type {
+	CallExpression,
+	Expression,
+	FunctionDeclaration,
+	Identifier,
+	Node,
+	SourceFile,
+} from 'typescript/unstable/ast'
 import {
-	type CallExpression,
-	type Expression,
-	type FunctionDeclaration,
-	type Identifier,
 	isArrayLiteralExpression,
 	isBindingElement,
 	isCallExpression,
@@ -16,12 +20,11 @@ import {
 	isPropertyAssignment,
 	isShorthandPropertyAssignment,
 	isVariableDeclaration,
-	type Node,
-	type SourceFile,
 } from 'typescript/unstable/ast'
 import type { Checker, Project, Symbol as TsSymbol } from 'typescript/unstable/sync'
 import { afterAll, describe, expect, it } from 'vitest'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isFunctionLike } from '../helpers/ts-ast'
 import { srcDir, uiRoot } from '../helpers/walk-source'
 

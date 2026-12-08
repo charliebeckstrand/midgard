@@ -13,15 +13,15 @@
  * `menu-open.bench.tsx` measures the open itself. It shares the {@link Dropdown}
  * below rather than declaring a second one, and mounts it closed.
  *
- * The probes stay mounted for the whole run, so the document carries one
- * escape-layer listener and one outside-press listener per probe. Measured
+ * The probes stay mounted for the whole run, so the layer stack holds one layer,
+ * and the document one outside-press listener, for each probe. Measured
  * against a run holding one probe alone, that costs the 8-row rung about 7%
  * and the 64-row rung nothing, and no rung's standing moves. Every rung pays
  * the same set, so the report stays symmetric.
  */
 
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from '../../components/menu'
-import { comboboxOptions, MENU_ROWS } from '../fixtures'
+import { MENU_ROWS, comboboxOptions } from '../fixtures'
 import { reactHost, settle } from './harness'
 
 export { MENU_ROWS }

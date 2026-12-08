@@ -4,12 +4,8 @@ import { useCallback, useMemo } from 'react'
 import { useA11yControl } from '../../hooks/a11y/use-a11y-control'
 import { useMountedRef } from '../../hooks/use-mounted-ref'
 import { useControlDisabled, useControlLock } from '../../primitives/control/context'
-import {
-	type ControlContextValue,
-	type ControlSeverity,
-	type ControlVariant,
-	useControl,
-} from './context'
+import type { ControlContextValue, ControlSeverity, ControlVariant } from './context'
+import { useControl } from './context'
 
 /**
  * The axes a field wrapper can layer over the inherited cascade. Every other

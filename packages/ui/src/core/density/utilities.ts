@@ -72,14 +72,10 @@
  */
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
-import {
-	type DensityStep,
-	densitySteps,
-	rootDensityClasses,
-	slotStep,
-	valuesByStep,
-} from './steps.ts'
-import { type UtilityEntry, type UtilityValue, utilityTable } from './utility-table.ts'
+import type { DensityStep } from './steps.ts'
+import { densitySteps, rootDensityClasses, slotStep, valuesByStep } from './steps.ts'
+import type { UtilityEntry, UtilityValue } from './utility-table.ts'
+import { utilityTable } from './utility-table.ts'
 
 /** A CSS rule in the object form of the plugin API. */
 type CssInJs = { [key: string]: string | CssInJs }

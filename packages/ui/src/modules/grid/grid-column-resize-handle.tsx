@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -10,11 +11,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useTimeout } from '../../hooks/use-timeout'
 import { useIntl } from '../../primitives/intl/context'
 import { Splitter } from '../../primitives/splitter/splitter'
-import {
-	type AxisGate,
-	createAxisGate,
-	holdTouchScroll,
-} from '../../primitives/touch/touch-axis-intent'
+import type { AxisGate } from '../../primitives/touch/touch-axis-intent'
+import { createAxisGate, holdTouchScroll } from '../../primitives/touch/touch-axis-intent'
 import { useTouchTap } from '../../primitives/touch/use-touch-tap'
 import { k } from '../../recipes/kata/grid'
 import { holdTextSelection } from '../../utilities/hold-text-selection'

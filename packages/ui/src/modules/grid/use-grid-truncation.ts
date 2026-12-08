@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefCallback, type RefObject, useEffect } from 'react'
+import type { RefCallback, RefObject } from 'react'
+import { useEffect } from 'react'
 import { useTruncation } from '../../hooks/use-truncation'
 
 /**

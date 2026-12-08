@@ -8,7 +8,7 @@ import {
 	resolveExportSurfaces,
 	trackPending,
 } from './engine/grid-export/resolve'
-import type { GridExportAction, GridExportable, GridExportRows } from './engine/grid-export/types'
+import type { GridExportAction, GridExportRows, GridExportable } from './engine/grid-export/types'
 import type { GridColumn, GridToolbarButtonOptions } from './types'
 
 /** A surface offering no export actions. A fixed identity, so an off surface never re-renders its menu. @internal */

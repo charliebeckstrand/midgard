@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { createPhotonProvider } from '../../components/address-input'
-import { requestedUrls, SHERWOOD, stubPostcode } from '../helpers/photon'
+import { SHERWOOD, requestedUrls, stubPostcode } from '../helpers/photon'
 
 // A Photon that ignores `countrycode` can answer the code lookup with a code
 // in another country. The provider must read the code only in the region.

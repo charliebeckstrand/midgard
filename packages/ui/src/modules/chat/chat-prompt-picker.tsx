@@ -1,6 +1,7 @@
 'use client'
 
-import { memo, type Ref, type RefObject, useLayoutEffect } from 'react'
+import type { Ref, RefObject } from 'react'
+import { memo, useLayoutEffect } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useFloatingUi } from '../../primitives/floating/use-floating-ui'

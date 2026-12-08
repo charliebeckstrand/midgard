@@ -1,5 +1,6 @@
 import { ColumnPicker } from 'ui/column-picker'
-import { getChildren, getKey, getLabel, levels, type Place, places } from './depots.ts'
+import type { Place } from './depots.ts'
+import { getChildren, getKey, getLabel, levels, places } from './depots.ts'
 import { useSelection } from './use-selection.ts'
 
 export default function Narrow() {

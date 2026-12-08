@@ -1,7 +1,8 @@
 'use client'
 
 import { Maximize2 } from 'lucide-react'
-import { type ReactNode, type RefObject, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useState } from 'react'
 import { Button } from '../../components/button'
 import {
 	Dialog,

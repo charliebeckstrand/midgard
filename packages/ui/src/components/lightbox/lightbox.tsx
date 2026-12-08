@@ -1,12 +1,14 @@
 'use client'
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { Overlay } from '../../primitives/overlay/overlay'
 import { resolveOption } from '../../utilities/resolve-option'
-import { LightboxContext, type LightboxContextValue } from './context'
+import type { LightboxContextValue } from './context'
+import { LightboxContext } from './context'
 import { LightboxStage } from './lightbox-stage'
 import { getThumbnail, viewablePhotos } from './lightbox-utilities'
 import type {

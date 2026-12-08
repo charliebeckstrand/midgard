@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input.ts'
 import { getTabbableElements } from '../../../utilities/tabbable.ts'
 import { clearActions } from './example-action-log.ts'

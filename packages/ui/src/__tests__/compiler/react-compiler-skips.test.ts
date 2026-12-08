@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { transformSync, traverse, types } from '@babel/core'
-import reactCompiler, { type LoggerEvent, OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
+import type { LoggerEvent } from 'babel-plugin-react-compiler'
+import reactCompiler, { OPT_OUT_DIRECTIVES } from 'babel-plugin-react-compiler'
 import { describe, expect, inject, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
 import { changedFiles } from '../helpers/changed-files'

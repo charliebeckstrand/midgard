@@ -21,9 +21,10 @@ import { createRoot } from 'react-dom/client'
 import { Grid } from '../../modules/grid'
 import type { GridColumn } from '../../modules/grid/types'
 import { compareBenches } from '../compare'
-import { SHIPMENT_FIELDS, type Shipment, shipmentKey, shipments } from '../fixtures'
+import type { Shipment } from '../fixtures'
+import { SHIPMENT_FIELDS, shipmentKey, shipments } from '../fixtures'
 import { GRID_HEIGHT, GRID_WIDTH, painted } from './grids'
-import { frame, host, WINDOW } from './harness'
+import { WINDOW, frame, host } from './harness'
 
 // A `field` makes each column editable, so the editable grid can fill.
 const COLUMNS: GridColumn<Shipment>[] = SHIPMENT_FIELDS.map(([id, title]) => ({

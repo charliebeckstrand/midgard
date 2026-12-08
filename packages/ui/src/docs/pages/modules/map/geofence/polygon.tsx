@@ -1,4 +1,5 @@
-import { type LngLat, MapGeofence, MapPlat, MapPoints } from 'ui/modules/map'
+import type { LngLat } from 'ui/modules/map'
+import { MapGeofence, MapPlat, MapPoints } from 'ui/modules/map'
 import { cities } from '../../../../data/places.ts'
 import { stateFrame } from '../data.ts'
 

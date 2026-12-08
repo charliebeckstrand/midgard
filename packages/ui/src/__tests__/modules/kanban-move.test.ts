@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { indexBoard } from '../../modules/kanban/engine/kanban-board'
+import type { KanbanMove } from '../../modules/kanban/engine/kanban-move'
 import {
 	dragOverMove,
 	dropMove,
-	type KanbanMove,
 	moveCard,
 	moveToColumn,
 	stepAcrossColumns,

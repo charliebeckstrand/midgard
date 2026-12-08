@@ -8,7 +8,8 @@ import { VirtualOptions } from 'ui/primitives/virtual'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
 import { localizeEntry } from './localize.ts'
-import { type SearchOption, SearchResult } from './search-result.tsx'
+import type { SearchOption } from './search-result.tsx'
+import { SearchResult } from './search-result.tsx'
 
 // The palette of the search, with the entries in it. The shell loads this
 // module in idle time after the hydration (`search-provider.tsx`), so the

@@ -1,7 +1,15 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import type {
+	EntityName,
+	JSDoc,
+	JSDocComment,
+	JSDocLink,
+	JSDocLinkCode,
+	JSDocLinkPlain,
+	Node,
+} from 'typescript/unstable/ast'
 import {
-	type EntityName,
 	isIdentifier,
 	isJSDocLink,
 	isJSDocLinkCode,
@@ -11,16 +19,11 @@ import {
 	isMetaProperty,
 	isPropertyAccessExpression,
 	isQualifiedName,
-	type JSDoc,
-	type JSDocComment,
-	type JSDocLink,
-	type JSDocLinkCode,
-	type JSDocLinkPlain,
-	type Node,
 } from 'typescript/unstable/ast'
 import { afterAll, describe, expect, it } from 'vitest'
 import { extractComments } from '../../../scripts/source/prose'
-import { startTypeScript, type TypeScriptServer } from '../../../scripts/source/ts-server'
+import type { TypeScriptServer } from '../../../scripts/source/ts-server'
+import { startTypeScript } from '../../../scripts/source/ts-server'
 import { isSourceFile } from '../../../scripts/source/walk'
 import { docComments } from '../helpers/ts-ast'
 import { srcDir, srcRelative, uiRoot } from '../helpers/walk-source'

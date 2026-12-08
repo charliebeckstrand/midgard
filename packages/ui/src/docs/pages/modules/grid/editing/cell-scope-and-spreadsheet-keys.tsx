@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Grid, type GridCellRef, type GridEditableConfig } from 'ui/modules/grid'
+import type { GridCellRef, GridEditableConfig } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { PointerHint } from '../../../../kit/pointer-hint.tsx'
-import { applyChanges, EditHelp, initialPeople, type Person, personColumns } from './people.tsx'
+import type { Person } from './people.tsx'
+import { EditHelp, applyChanges, initialPeople, personColumns } from './people.tsx'
 
 // The cell that the session edits, by its column and the person of its row. A sort
 // moves the rows, so the place of a row does not name it.

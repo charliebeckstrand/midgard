@@ -17,13 +17,13 @@ import {
 	waitFor,
 } from '../helpers'
 import { it } from '../helpers/fake-clock'
+import type { PhotonFetch } from '../helpers/photon'
 import {
-	makeFeature,
 	OREGON,
-	type PhotonFetch,
+	SHERWOOD,
+	makeFeature,
 	place,
 	requestedUrls,
-	SHERWOOD,
 	stubEmptyFetch,
 	stubFeatures,
 	stubPostcode,

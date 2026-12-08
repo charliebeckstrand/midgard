@@ -2,11 +2,12 @@ import { afterEach, describe, expect, vi } from 'vitest'
 import { HoldButton } from '../../components/hold-button'
 import { Menu, MenuContent, MenuItem } from '../../components/menu'
 import {
-	holdTextSelection,
 	TEXT_SELECTION_RELEASE_DELAY,
+	holdTextSelection,
 } from '../../utilities/hold-text-selection'
 import { act, fireEvent, renderUI, screen } from '../helpers'
-import { type FakeClock, it, onFakeClock } from '../helpers/fake-clock'
+import type { FakeClock } from '../helpers/fake-clock'
+import { it, onFakeClock } from '../helpers/fake-clock'
 import { stubAnimate } from '../helpers/stub-animate'
 
 /**

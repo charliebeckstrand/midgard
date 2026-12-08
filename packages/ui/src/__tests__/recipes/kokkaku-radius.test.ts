@@ -1,5 +1,7 @@
 // @vitest-environment node
-import clsx, { type ClassValue } from 'clsx'
+
+import type { ClassValue } from 'clsx'
+import clsx from 'clsx'
 import { describe, expect, it } from 'vitest'
 import { k as button } from '../../recipes/kata/button'
 import { k as chart } from '../../recipes/kata/chart'

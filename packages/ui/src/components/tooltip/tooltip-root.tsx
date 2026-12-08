@@ -1,9 +1,11 @@
 'use client'
 
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useLazyModule } from '../../hooks/use-lazy-module'
 import { noop, noopSubscribe } from '../../utilities/noop'
-import { TooltipContext, type TooltipContextValue, TooltipTriggerContext } from './context'
+import type { TooltipContextValue } from './context'
+import { TooltipContext, TooltipTriggerContext } from './context'
 import type { TooltipBaseProps, TooltipProps } from './tooltip'
 import { tooltipBody } from './tooltip-body-loader'
 import { isTooltipOpen, useTooltipIntent } from './use-tooltip-intent'

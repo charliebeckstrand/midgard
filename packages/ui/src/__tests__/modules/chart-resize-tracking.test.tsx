@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { act, bySlot, mockDomGeometry, renderUI } from '../helpers'
-import { type ResizeObserverStub, stubResizeObserver } from '../helpers/stub-resize-observer'
+import type { ResizeObserverStub } from '../helpers/stub-resize-observer'
+import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 /**
  * The frame's equality guard, which is a mechanism rather than a measurement.

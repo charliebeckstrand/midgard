@@ -19,25 +19,19 @@ import {
 	PLOT_TOP_PAD,
 	X_AXIS_HEIGHT,
 } from '../engine/chart-constants'
+import type { ScatterDatum, ScatterDrawing } from '../engine/chart-geometry/scatter'
 import {
 	anchorEndTicks,
 	bubbleCeiling,
 	diameterRange,
-	type ScatterDatum,
-	type ScatterDrawing,
 	scatterData,
 	scatterDrawn,
 	scatterMarks,
 	sizePeak,
 	sizeRadius,
 } from '../engine/chart-geometry/scatter'
-import {
-	type ChartLabelAxes,
-	clearTicks,
-	labelLayout,
-	type rowClears,
-	showsLabels,
-} from '../engine/chart-label-fit'
+import type { ChartLabelAxes, rowClears } from '../engine/chart-label-fit'
+import { clearTicks, labelLayout, showsLabels } from '../engine/chart-label-fit'
 import {
 	axisTitles,
 	buildValueTicks,
@@ -47,10 +41,12 @@ import {
 	valueAxisRange,
 } from '../engine/chart-layout'
 import type { ChartLegendItem } from '../engine/chart-legend/legend'
-import { legendVisible, type ResolvedLegend } from '../engine/chart-legend/schema'
+import type { ResolvedLegend } from '../engine/chart-legend/schema'
+import { legendVisible } from '../engine/chart-legend/schema'
 import type { PlotRect } from '../engine/chart-orientation'
 import { tickGap, valueScale } from '../engine/chart-scale'
-import { type ChartPolicy, tickHeight, valueTickTarget } from '../engine/chart-tier'
+import type { ChartPolicy } from '../engine/chart-tier'
+import { tickHeight, valueTickTarget } from '../engine/chart-tier'
 import type { ScatterChartSeries } from '../engine/types'
 
 /** One series resolved to everything the frame parts read. @internal */

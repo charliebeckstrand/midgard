@@ -1,19 +1,12 @@
 'use client'
 
-import {
-	type MouseEvent,
-	type PointerEvent,
-	useCallback,
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useRef,
-	useSyncExternalStore,
-} from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { cn } from '../../core/cn'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
-import { k, type MapSeriesColor } from '../../recipes/kata/map'
+import type { MapSeriesColor } from '../../recipes/kata/map'
+import { k } from '../../recipes/kata/map'
 import { clickPress } from '../chart/engine/chart-press'
 import type { ChartPress } from '../chart/engine/types'
 import { useMapHoverActions, useMapPlat, useMapPointed, useMapZoomScale } from './context'

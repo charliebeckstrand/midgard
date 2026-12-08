@@ -1,11 +1,12 @@
 import { act, render } from '@testing-library/react'
-import { createRef, type Ref, useState } from 'react'
+import type { Ref } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	type SignaturePadHandle,
-	type SignaturePadStateOptions,
-	useSignaturePadState,
+import type {
+	SignaturePadHandle,
+	SignaturePadStateOptions,
 } from '../../components/signature-pad/use-signature-pad-state'
+import { useSignaturePadState } from '../../components/signature-pad/use-signature-pad-state'
 import { makeCanvasContext, makePointerEvent } from '../helpers'
 
 function attachCanvasMocks(

@@ -9,7 +9,7 @@
  */
 
 import { compareBenches } from '../compare'
-import { benches, prepare, WINDOW } from './harness'
+import { WINDOW, benches, prepare } from './harness'
 import { countiesAtlas, makeZones, statesAtlas } from './map-fixtures'
 import { selectionMaps } from './maps'
 

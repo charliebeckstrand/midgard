@@ -1,7 +1,8 @@
 import { foldText } from 'ui/core'
 import type { MapCategory } from 'ui/modules/map'
 import type { Contest } from '../elections/registry'
-import { stateOfKey, type UsState } from '../elections/us-states'
+import type { UsState } from '../elections/us-states'
+import { stateOfKey } from '../elections/us-states'
 import type {
 	Candidate,
 	CountyResult,
@@ -10,8 +11,10 @@ import type {
 	PartySlot,
 	RegionRace,
 } from '../types'
-import { type DrawerStep, districtName, districtOfKey } from './elections-url'
-import { type Delegation, delegation, isCalled, lead } from './race-math'
+import type { DrawerStep } from './elections-url'
+import { districtName, districtOfKey } from './elections-url'
+import type { Delegation } from './race-math'
+import { delegation, isCalled, lead } from './race-math'
 
 /**
  * The races of a contest as the screens read them: each race with its office,

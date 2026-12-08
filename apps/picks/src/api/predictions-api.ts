@@ -1,5 +1,6 @@
 import { unwrap } from 'shared/auth'
-import { createMimirClient, type paths } from 'shared/mimir'
+import type { paths } from 'shared/mimir'
+import { createMimirClient } from 'shared/mimir'
 import type { SeasonPicks, TeamPicks, WeekPicks } from '../types'
 
 /**

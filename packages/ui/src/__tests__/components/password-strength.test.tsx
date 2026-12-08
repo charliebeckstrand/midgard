@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Description, Field, Label } from '../../components/fieldset'
 import { PasswordInput } from '../../components/password-input'
-import { defaultPasswordRules, PasswordStrength } from '../../components/password-strength'
+import { PasswordStrength, defaultPasswordRules } from '../../components/password-strength'
 import { allBySlot, renderUI, screen } from '../helpers'
 
 describe('PasswordStrength', () => {

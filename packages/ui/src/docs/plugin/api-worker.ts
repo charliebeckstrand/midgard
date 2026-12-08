@@ -1,5 +1,6 @@
 import { workerData } from 'piscina'
-import { type ApiTask, type BarrelApi, createApiExtractor } from './api.ts'
+import type { ApiTask, BarrelApi } from './api.ts'
+import { createApiExtractor } from './api.ts'
 
 // The thread of `createApiWorker` (`api.ts`). Node runs this file with the
 // types removed, so the file and each file that it imports must use only the

@@ -1,16 +1,15 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { ChatPanel, ChatPanelBody } from './chat-panel'
-import { ChatCitationContext, type ChatCitationScope, useChatCitations } from './context'
+import type { ChatCitationScope } from './context'
+import { ChatCitationContext, useChatCitations } from './context'
 import type { ChatCitation } from './engine/chat-content/types'
 import type { ChatCitationTargets } from './types'
-import {
-	type ChatCitationTrigger,
-	toCitationMode,
-	useChatCitationTrigger,
-} from './use-chat-citation-trigger'
+import type { ChatCitationTrigger } from './use-chat-citation-trigger'
+import { toCitationMode, useChatCitationTrigger } from './use-chat-citation-trigger'
 
 /**
  * The props of {@link ChatCitationProvider} that select in a view beside the

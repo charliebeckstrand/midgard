@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { present, renderUI, waitFor } from '../../helpers'
 
 // The ink of a glyph and the edge of the value text can miss by a hairline, up to this much.
@@ -7,12 +8,14 @@ const GLYPH_SLACK = 1.5
 
 /**
  * Leading header-affordance alignment against a real layout engine. The reorder
- * grip and the pin button precede the column title, but their visible glyph must
- * sit over the column's cell values, not a step to their right. Lucide glyphs
- * are optically inset within their box, so a box flush to the cell padding still
- * reads misaligned; the recipe pulls each affordance left by that inset. The gap
- * between glyph ink and the value only resolves in a browser, where `getBBox`
- * and the screen CTM give the glyph's true on-screen position.
+ * grip precedes the column title, but its visible glyph must sit over the
+ * column's cell values, not a step to their right. Lucide glyphs are optically
+ * inset within their box, so a box flush to the cell padding still reads
+ * misaligned; the recipe pulls the grip left by that inset. The gap between
+ * glyph ink and the value only resolves in a browser, where `getBBox` and the
+ * screen CTM give the glyph's true on-screen position. The pin button of a
+ * pinned column comes after the title, so the title leads, and it aligns with
+ * the cell values.
  */
 describe('grid header affordance alignment (real browser)', () => {
 	type Person = { id: number; name: string; email: string }
@@ -94,8 +97,18 @@ describe('grid header affordance alignment (real browser)', () => {
 		},
 	)
 
+	/** The leading edge of the title of a header: its left in LTR, and its right in RTL. */
+	function title(container: HTMLElement, columnId: string, dir: Dir): number {
+		const span = present(
+			container.querySelector(`th[data-grid-col="${columnId}"] [data-grid-content]`),
+			'the header title',
+		)
+
+		return span.getBoundingClientRect()[dir === 'ltr' ? 'left' : 'right']
+	}
+
 	it.each(['ltr', 'rtl'] as const)(
-		'aligns a pinned column pin button with the column cell values (%s)',
+		'aligns the title of a pinned column with the column cell values (%s)',
 		async (dir) => {
 			const pinned: GridColumn<Person>[] = [
 				{ id: 'name', title: 'Name', cell: (row) => row.name, pinned: 'left' },
@@ -112,7 +125,7 @@ describe('grid header affordance alignment (real browser)', () => {
 				expect(container.querySelector('td[data-grid-col="name"]')).not.toBeNull(),
 			)
 
-			expect(ink(container, 'name', dir)).toBeNear(value(container, 'name', dir), GLYPH_SLACK)
+			expect(title(container, 'name', dir)).toBeNear(value(container, 'name', dir), GLYPH_SLACK)
 		},
 	)
 })

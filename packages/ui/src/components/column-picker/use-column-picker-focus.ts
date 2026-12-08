@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { ROW_SELECTOR } from './column-picker-constants'
 

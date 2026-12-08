@@ -2,12 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import {
-	addPasskey,
-	type Factors,
-	type Identity,
-	type Passkey,
-} from '../../app/(signed-in)/account/account-api'
+import type { Factors, Identity, Passkey } from '../../app/(signed-in)/account/account-api'
+import { addPasskey } from '../../app/(signed-in)/account/account-api'
 import {
 	accountKeys,
 	useAddPasskey,

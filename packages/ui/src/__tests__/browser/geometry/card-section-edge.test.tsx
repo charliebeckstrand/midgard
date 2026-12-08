@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Card, CardBody, CardFooter, CardHeader, type CardProps } from '../../../components/card'
+import type { CardProps } from '../../../components/card'
+import { Card, CardBody, CardFooter, CardHeader } from '../../../components/card'
 import { getSlot, present, renderUI } from '../../helpers'
 
 /**

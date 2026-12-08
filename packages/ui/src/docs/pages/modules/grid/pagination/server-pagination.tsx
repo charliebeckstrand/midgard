@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Grid, type GridPaginationState } from 'ui/modules/grid'
+import type { GridPaginationState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { manyPeople, serverColumns } from '../data.tsx'
 
 export default function ServerPagination() {

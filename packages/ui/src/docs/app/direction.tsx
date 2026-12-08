@@ -1,6 +1,7 @@
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { defineMessages, type MessageDescriptor, useIntl } from 'ui/primitives/intl'
+import type { MessageDescriptor } from 'ui/primitives/intl'
+import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { intlMessages } from '../../primitives/intl/intl-messages.ts'
 
 // The direction of the docs: a setting that lays out the whole site left to

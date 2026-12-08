@@ -6,8 +6,10 @@ import { DateTime } from 'ui/date-time'
 import { Link } from 'ui/link'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { type Election, electionPath } from '../../elections/registry'
-import { ELECTION_DAY_FORMAT, type ElectionDays, electionDayInstant } from '../../utilities/levels'
+import type { Election } from '../../elections/registry'
+import { electionPath } from '../../elections/registry'
+import type { ElectionDays } from '../../utilities/levels'
+import { ELECTION_DAY_FORMAT, electionDayInstant } from '../../utilities/levels'
 
 /**
  * The day of an election in a `<time>`, such as `November 3, 2026`. A day in

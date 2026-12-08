@@ -2,12 +2,8 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel } from '../../../components/dialog'
-import {
-	type ChatCitation,
-	ChatPrompt,
-	type ChatPromptItem,
-	type ChatPromptSource,
-} from '../../../modules/chat'
+import type { ChatCitation, ChatPromptItem, ChatPromptSource } from '../../../modules/chat'
+import { ChatPrompt } from '../../../modules/chat'
 import { getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { editable } from '../helpers/wysiwyg'
 

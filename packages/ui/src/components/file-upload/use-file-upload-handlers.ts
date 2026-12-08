@@ -1,19 +1,14 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import {
-	type ChangeEvent,
-	type DragEvent,
-	type RefCallback,
-	useCallback,
-	useRef,
-	useState,
-} from 'react'
+import type { ChangeEvent, DragEvent, RefCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useIntl } from '../../primitives/intl/context'
-import { describeSelection, type FileRejection, partitionFiles } from './file-upload-utilities'
+import type { FileRejection } from './file-upload-utilities'
+import { describeSelection, partitionFiles } from './file-upload-utilities'
 import type { FileUploadBaseProps } from './types'
 
 /**

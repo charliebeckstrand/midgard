@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { type Location, NavigationType, useLocation, useNavigationType } from 'react-router'
+import type { Location } from 'react-router'
+import { NavigationType, useLocation, useNavigationType } from 'react-router'
 import { focusAnchor } from '../kit/pending-anchor.ts'
 
 /**

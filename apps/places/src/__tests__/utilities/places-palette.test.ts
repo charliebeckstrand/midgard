@@ -1,11 +1,7 @@
 import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import {
-	commandScore,
-	matchCommands,
-	type PaletteCommand,
-	type PaletteSource,
-} from '../../utilities/places-palette'
+import type { PaletteCommand, PaletteSource } from '../../utilities/places-palette'
+import { commandScore, matchCommands } from '../../utilities/places-palette'
 
 function command(label: string, fields: Partial<PaletteCommand> = {}): PaletteCommand {
 	return { id: label, label, icon: createElement('span'), run: () => {}, ...fields }

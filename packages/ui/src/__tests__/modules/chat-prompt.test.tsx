@@ -1,7 +1,8 @@
 import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Switch } from '../../components/switch'
-import { type ChatCitation, ChatPrompt, useChatDraft } from '../../modules/chat'
+import type { ChatCitation } from '../../modules/chat'
+import { ChatPrompt, useChatDraft } from '../../modules/chat'
 import {
 	act,
 	bySlot,

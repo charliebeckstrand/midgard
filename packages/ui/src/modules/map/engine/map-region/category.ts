@@ -11,7 +11,8 @@
  */
 
 import { cn } from '../../../../core/cn'
-import { k, type MapSeriesColor } from '../../../../recipes/kata/map'
+import type { MapSeriesColor } from '../../../../recipes/kata/map'
+import { k } from '../../../../recipes/kata/map'
 import { paletteSlot } from '../../../chart/engine/chart-color/palette'
 import type { DataKey, MapCategory, MapSwatchKey } from '../types'
 

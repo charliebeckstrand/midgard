@@ -1,9 +1,11 @@
 import { Info } from 'lucide-react'
 import { useHasHover } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 
 /**
  * The info button after the title of the Role column. It sits in the `suffix`

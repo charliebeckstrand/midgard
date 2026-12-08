@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { k, type StatusDotVariants } from '../../recipes/kata/status'
+import type { StatusDotVariants } from '../../recipes/kata/status'
+import { k } from '../../recipes/kata/status'
 import { Swatch } from '../swatch'
 
 /** Props for {@link StatusDot}: recipe variants (`variant`, `status`, `size`, `pulse`) plus an optional accessible `label` and `<span>` attributes. */

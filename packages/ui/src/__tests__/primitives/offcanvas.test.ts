@@ -1,5 +1,6 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react'
-import { createElement, type MouseEvent, use } from 'react'
+import type { MouseEvent } from 'react'
+import { createElement, use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { OffcanvasContext, useOffcanvasClose } from '../../primitives/offcanvas'
 

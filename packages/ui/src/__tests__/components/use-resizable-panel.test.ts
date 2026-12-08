@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { createRef, type RefObject } from 'react'
+import type { RefObject } from 'react'
+import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PanelConfig, ResizableDrag } from '../../components/resizable/types'
 import { useResizablePanel } from '../../components/resizable/use-resizable-panel'

@@ -17,8 +17,9 @@
  */
 
 import { compareBenches } from '../compare'
-import { reactHost, WINDOW } from './harness'
-import { type Move, Probe, type Track } from './tooltip-probe'
+import { WINDOW, reactHost } from './harness'
+import type { Move, Track } from './tooltip-probe'
+import { Probe } from './tooltip-probe'
 
 /** Moves per iteration: enough that any per-move observer work accumulates. */
 const MOVES = 8

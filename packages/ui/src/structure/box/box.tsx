@@ -1,6 +1,7 @@
 import { cn } from '../../core/cn'
 import type { DensityStep } from '../../core/density/steps'
-import { PolymorphicStatic, type PolymorphicStaticProps } from '../../primitives/polymorphic'
+import type { PolymorphicStaticProps } from '../../primitives/polymorphic'
+import { PolymorphicStatic } from '../../primitives/polymorphic'
 import { k } from '../../recipes/kata/box'
 import type { BoxBg, BoxOutline, BoxRadius, ResponsiveBoxPadding } from './variants'
 

@@ -1,15 +1,13 @@
 'use client'
 
-import { type MouseEvent, type RefObject, useRef } from 'react'
+import type { MouseEvent, RefObject } from 'react'
+import { useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { isPrimaryPress, type PressOwner } from '../../utilities/primary-press'
+import type { PressOwner } from '../../utilities/primary-press'
+import { isPrimaryPress } from '../../utilities/primary-press'
 import type { Coord } from './engine/grid-cursor/position'
-import {
-	filledCorners,
-	type GridFillDirection,
-	type GridFillRect,
-	handleFill,
-} from './engine/grid-range/fill'
+import type { GridFillDirection, GridFillRect } from './engine/grid-range/fill'
+import { filledCorners, handleFill } from './engine/grid-range/fill'
 import type { GridRowDistance, GridRowStep } from './engine/grid-range/range'
 import { useGridRangeDrag } from './use-grid-range-drag'
 

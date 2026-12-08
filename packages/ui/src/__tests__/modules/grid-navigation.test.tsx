@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { Profiler } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Grid, type GridCellClickContext, type GridColumn } from '../../modules/grid'
+import type { GridCellClickContext, GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, renderUI, screen } from '../helpers'
 
 type Row = { id: number; name: string; role: string }

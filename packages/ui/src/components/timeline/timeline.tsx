@@ -1,7 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useMemo } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { k } from '../../recipes/kata/timeline'

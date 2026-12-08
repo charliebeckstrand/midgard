@@ -21,10 +21,12 @@
  * takes a menu of its own, so the rove rungs keep their own cursor.
  */
 
-import { type Bench, vi } from 'vitest'
+import type { Bench } from 'vitest'
+import { vi } from 'vitest'
 import { compareBenches } from '../compare'
 import { WINDOW } from './harness'
-import { keyTarget, MENU_ROWS, openDropdown, type Probe, pressKey } from './menu-probe'
+import type { Probe } from './menu-probe'
+import { MENU_ROWS, keyTarget, openDropdown, pressKey } from './menu-probe'
 
 /** One row count, mounted both ways, so the pair prices the walk at that size. */
 type Rung = { count: number; uncapped: Probe; capped: Probe }

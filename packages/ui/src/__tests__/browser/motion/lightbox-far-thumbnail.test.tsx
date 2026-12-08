@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { present, renderUI } from '../../helpers'
-import { fieldPhotos, Gallery } from '../helpers/lightbox'
+import { Gallery, fieldPhotos } from '../helpers/lightbox'
 import { holdTweens, waitForNoTween } from '../helpers/motion-frame'
 
 /**

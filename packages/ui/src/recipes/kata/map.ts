@@ -12,7 +12,8 @@
  * - The skeleton.
  */
 import { mode } from '../../core/recipe'
-import { dan, hannou, kokkaku, narabi, omote, type SeriesSlot, sen, ugoki, zu } from '../kiso'
+import type { SeriesSlot } from '../kiso'
+import { dan, hannou, kokkaku, narabi, omote, sen, ugoki, zu } from '../kiso'
 
 const { palette, ink, touch } = zu
 

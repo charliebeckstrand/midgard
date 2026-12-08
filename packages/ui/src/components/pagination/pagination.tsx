@@ -5,7 +5,8 @@ import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useIntl } from '../../primitives/intl/context'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
-import { k, type scale } from '../../recipes/kata/pagination'
+import type { scale } from '../../recipes/kata/pagination'
+import { k } from '../../recipes/kata/pagination'
 import { paginationMessages } from './pagination-messages'
 
 /** Props for {@link Pagination}: the density `size` step atop native `<nav>` attributes. */

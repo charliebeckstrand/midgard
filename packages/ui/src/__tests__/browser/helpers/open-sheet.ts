@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react'
 import { frames, getSlot, renderUI } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
-import { drag, type HeldDrag } from './drag'
+import type { HeldDrag } from './drag'
+import { drag } from './drag'
 
 /** An open sheet with a resize grip, from {@link openSheet}. */
 export type OpenSheet = {

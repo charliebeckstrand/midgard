@@ -1,14 +1,15 @@
 'use client'
 
-import { type ComponentProps, useEffect, useState } from 'react'
+import type { ComponentProps } from 'react'
+import { useEffect, useState } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { k } from '../../recipes/kata/current'
 import * as m from '../motion/motion-elements'
 import { MountHold } from '../mount'
 import { useMountHold } from '../mount/use-mount'
+import type { CurrentDirection } from './context'
 import {
-	type CurrentDirection,
 	CurrentPanelActiveContext,
 	useCurrent,
 	useCurrentContents,

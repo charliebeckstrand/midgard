@@ -347,8 +347,8 @@ function PdfViewerHighlightLayer() {
 		// holds the viewer, such as a dialog that closes on Escape.
 		if (event.key === 'Escape' && anyActive) {
 			// While a region holds focus, Escape belongs to the selection. `preventDefault` is
-			// what says so: `useEscapeLayer` (which every dismissable surface in the package
-			// reads Escape through) ignores a press whose default is already prevented.
+			// what says so: the layer stack, which routes Escape to every dismissable surface of
+			// the package, ignores a press whose default is already prevented.
 			// `stopPropagation` alone would not do it, because that listener sits on
 			// `document`, the same node React's own root listener is attached to.
 			event.preventDefault()

@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
@@ -8,7 +9,8 @@ import { DatePicker } from '../../../components/date-picker'
 import { Listbox } from '../../../components/listbox'
 import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
-import { ChatPrompt, type ChatPromptSource } from '../../../modules/chat'
+import type { ChatPromptSource } from '../../../modules/chat'
+import { ChatPrompt } from '../../../modules/chat'
 import { getSlot, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**

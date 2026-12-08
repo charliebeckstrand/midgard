@@ -22,37 +22,24 @@ import {
 	X_AXIS_HEIGHT,
 } from './chart-constants'
 import { hasIsolatedPoint } from './chart-geometry/line'
+import type { ChartLabelAxes, ChartLabelFit, ChartLabelKind, labelLayout } from './chart-label-fit'
 import {
-	type ChartLabelAxes,
-	type ChartLabelFit,
-	type ChartLabelKind,
 	clearTicks,
 	fitTicks,
 	gutterLabelRoom,
 	labelFit,
-	type labelLayout,
 	rowLabels,
 	showsLabels,
 } from './chart-label-fit'
-import { bandExtent, type PlotRect, valueExtent } from './chart-orientation'
-import {
-	type BandScale,
-	bandScale,
-	tickGap,
-	type ValueHeadroom,
-	type ValueScale,
-	valueScale,
-} from './chart-scale'
+import type { PlotRect } from './chart-orientation'
+import { bandExtent, valueExtent } from './chart-orientation'
+import type { BandScale, ValueHeadroom, ValueScale } from './chart-scale'
+import { bandScale, tickGap, valueScale } from './chart-scale'
 import { categoryStops } from './chart-snap'
-import {
-	type ChartTextCut,
-	type ChartTextMeasure,
-	estimateTextFit,
-	type TextWidth,
-	TICK_TEXT_STYLE,
-	tableTextWidth,
-} from './chart-text-width'
-import { type ChartPolicy, tickHeight, valueTickTarget } from './chart-tier'
+import type { ChartTextCut, ChartTextMeasure, TextWidth } from './chart-text-width'
+import { TICK_TEXT_STYLE, estimateTextFit, tableTextWidth } from './chart-text-width'
+import type { ChartPolicy } from './chart-tier'
+import { tickHeight, valueTickTarget } from './chart-tier'
 import { timeTicks } from './chart-time'
 
 /**

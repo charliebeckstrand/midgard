@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { BarChart, type BarChartProps } from '../../modules/chart/bar-chart'
+import type { BarChartProps } from '../../modules/chart/bar-chart'
+import { BarChart } from '../../modules/chart/bar-chart'
 import { allBySlot, frames, present, renderUI, waitFor } from '../helpers'
 import { CHART_RECEDE } from '../helpers/recede'
 

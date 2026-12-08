@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useCallback, useId, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useControllableBinding } from '../../hooks/use-controllable'
@@ -18,7 +19,8 @@ import {
 	resolveGroupingGates,
 	resolveGroupingMode,
 } from './engine/grid-group/resolve'
-import { applyPinOverrides, type PinSide, toPinOverrides } from './engine/grid-pin/overrides'
+import type { PinSide } from './engine/grid-pin/overrides'
+import { applyPinOverrides, toPinOverrides } from './engine/grid-pin/overrides'
 import {
 	resolveInfiniteScroll,
 	resolveSortable,

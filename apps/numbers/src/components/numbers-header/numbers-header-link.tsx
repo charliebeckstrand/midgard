@@ -1,6 +1,7 @@
 'use client'
 
-import { Link, type LinkProps } from 'ui/link'
+import type { LinkProps } from 'ui/link'
+import { Link } from 'ui/link'
 import { useNewRunClick } from '../../hooks/use-new-run-click'
 
 /**

@@ -3,7 +3,8 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameBoardSlots } from '../components/game-board/game-board-slots'
-import { type Game, SLOTS } from '../utilities/game'
+import type { Game } from '../utilities/game'
+import { SLOTS } from '../utilities/game'
 
 /** A game with 342 and 385 in the first two slots, and 358 drawn: a bust, with the gap after the first slot. */
 const bust: Game = {

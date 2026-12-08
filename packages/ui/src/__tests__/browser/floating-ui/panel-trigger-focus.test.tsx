@@ -1,10 +1,5 @@
-import {
-	type ComponentType,
-	type ReactElement,
-	type ReactNode,
-	type RefObject,
-	useRef,
-} from 'react'
+import type { ComponentType, ReactElement, ReactNode, RefObject } from 'react'
+import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'

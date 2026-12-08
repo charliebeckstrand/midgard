@@ -1,4 +1,5 @@
-import { Component, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Component } from 'react'
 
 /**
  * An error boundary for a test. It shows "Failed" in place of its children

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { QueryBuilder, type QueryField } from '../../modules/query'
+import type { QueryField } from '../../modules/query'
+import { QueryBuilder } from '../../modules/query'
 import { renderUI, screen } from '../helpers'
 
 /**

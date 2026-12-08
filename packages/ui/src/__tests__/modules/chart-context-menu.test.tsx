@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
+import type {
+	ChartContextMenuTarget,
+	ChartHeaderActionsProps,
+	ChoroplethChartSeries,
+	HeatmapChartSeries,
+} from '../../modules/chart'
 import {
 	BarChart,
-	type ChartContextMenuTarget,
 	ChartHeaderActions,
-	type ChartHeaderActionsProps,
 	ChoroplethChart,
-	type ChoroplethChartSeries,
 	HeatmapChart,
-	type HeatmapChartSeries,
 	PieChart,
 } from '../../modules/chart'
 import { readoutToCsv } from '../../modules/chart/engine/chart-export'

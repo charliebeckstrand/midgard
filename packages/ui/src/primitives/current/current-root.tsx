@@ -1,15 +1,11 @@
 'use client'
 
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
-import {
-	CurrentContext,
-	type CurrentContextValue,
-	type CurrentStore,
-	CurrentStoreContext,
-	type SharedCurrentValue,
-} from './context'
+import type { CurrentContextValue, CurrentStore, SharedCurrentValue } from './context'
+import { CurrentContext, CurrentStoreContext } from './context'
 
 /** Props for {@link CurrentRoot}: the controlled or uncontrolled current value of a root. @internal */
 export type CurrentRootProps = {

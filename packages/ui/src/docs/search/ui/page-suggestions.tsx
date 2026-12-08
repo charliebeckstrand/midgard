@@ -5,16 +5,12 @@ import { useId, useMemo } from 'react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { List, ListItem, ListLabel } from 'ui/list'
-import { defineMessages, IntlMessage, useIntl } from 'ui/primitives/intl'
+import { IntlMessage, defineMessages, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { sectionLabel } from '../../app/app-messages.ts'
-import {
-	createSearchIndex,
-	type Matchable,
-	type SearchIndex,
-	toPathQueries,
-} from '../engine/index.ts'
+import type { Matchable, SearchIndex } from '../engine/index.ts'
+import { createSearchIndex, toPathQueries } from '../engine/index.ts'
 import { useSearch } from './context.ts'
 import { findSection, localizeEntry } from './localize.ts'
 import { ResultIcon, ResultLabel } from './search-result.tsx'

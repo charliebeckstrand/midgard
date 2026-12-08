@@ -1,5 +1,6 @@
 import type { Page, Request } from 'playwright'
-import { describe, inject, it, type TestContext } from 'vitest'
+import type { TestContext } from 'vitest'
+import { describe, inject, it } from 'vitest'
 import { launchChromium } from './helpers/chromium'
 import { waitForIdleLoads } from './helpers/idle-loads'
 import { loadBuildPage, openBuildTab, shardPaths } from './helpers/page-sweep'

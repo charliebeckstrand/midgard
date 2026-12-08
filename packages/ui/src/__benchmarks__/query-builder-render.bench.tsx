@@ -9,7 +9,7 @@ import { QueryBuilder } from '../modules/query'
 import { mapNode } from '../modules/query/engine/query-tree'
 import type { QueryGroup } from '../modules/query/engine/types'
 import { compareBenches } from './compare'
-import { collectRuleIds, makeQueryTree, QUERY_FIELDS } from './fixtures'
+import { QUERY_FIELDS, collectRuleIds, makeQueryTree } from './fixtures'
 import { mountBenches, rerenderBench } from './harness'
 
 const shallowWide = makeQueryTree(1, 10)

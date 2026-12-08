@@ -1,6 +1,7 @@
 'use client'
 
-import { type ChangeEvent, type KeyboardEvent, useRef } from 'react'
+import type { ChangeEvent, KeyboardEvent } from 'react'
+import { useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
@@ -11,7 +12,8 @@ import { pct } from '../../utilities/pct'
 import { colorMessages } from './color-messages'
 import { hsvaToHex } from './color-utilities'
 import { useColorPanelContext } from './context'
-import { type DragPosition, useColorDrag } from './use-color-drag'
+import type { DragPosition } from './use-color-drag'
+import { useColorDrag } from './use-color-drag'
 
 type ColorSliderProps = {
 	/** `hue` rides the `0-360` wheel; `alpha` rides the `0-1` transparency track. */

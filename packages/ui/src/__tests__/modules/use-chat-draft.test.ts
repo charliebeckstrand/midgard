@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { type ChatCitation, useChatDraft } from '../../modules/chat'
+import type { ChatCitation } from '../../modules/chat'
+import { useChatDraft } from '../../modules/chat'
 
 const QUOTE = '@Late stops'
 

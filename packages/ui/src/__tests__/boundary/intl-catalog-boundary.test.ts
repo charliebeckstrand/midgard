@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+	TRANSLATIONS_MODULE,
 	argumentErrors,
 	catalogText,
 	extractCatalog,
@@ -12,7 +13,6 @@ import {
 	parseValueMessage,
 	readCatalog,
 	readTranslations,
-	TRANSLATIONS_MODULE,
 	translationsText,
 } from '../../../scripts/intl/catalog'
 import { CATALOG_SOURCE, LANG_DIR, SOURCE_CATALOG } from '../../../scripts/intl/extract'

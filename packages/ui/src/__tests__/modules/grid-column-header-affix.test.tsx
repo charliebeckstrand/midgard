@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn } from '../../modules/grid'
+import type { GridColumn } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { renderUI, screen } from '../helpers'
 
 // The `prefix` and the `suffix` of a column go before and after the title,

@@ -1,12 +1,8 @@
 import type { Node, Slice } from 'prosemirror-model'
-import { type EditorState, Plugin, PluginKey, type Transaction } from 'prosemirror-state'
-import {
-	AddMarkStep,
-	AddNodeMarkStep,
-	ReplaceAroundStep,
-	ReplaceStep,
-	type Step,
-} from 'prosemirror-transform'
+import type { EditorState, Transaction } from 'prosemirror-state'
+import { Plugin, PluginKey } from 'prosemirror-state'
+import type { Step } from 'prosemirror-transform'
+import { AddMarkStep, AddNodeMarkStep, ReplaceAroundStep, ReplaceStep } from 'prosemirror-transform'
 import { schema } from './wysiwyg-schema'
 
 /** The span of a range in a doc: from its first piece to the end of its last piece. @internal */

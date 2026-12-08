@@ -1,4 +1,5 @@
-import { Collapse, CollapsePanel, type CollapseProps, CollapseTrigger } from 'ui/collapse'
+import type { CollapseProps } from 'ui/collapse'
+import { Collapse, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { Text } from 'ui/text'
 
 export default function CollapsePlayground(props: CollapseProps) {

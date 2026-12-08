@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
-import { createElement as h, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { createElement as h } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
 import { GameBoardFooter } from '../components/game-board/game-board-footer'
-import { createGame, playCpu, SLOTS } from '../utilities/game'
+import { SLOTS, createGame, playCpu } from '../utilities/game'
 
 /** The share menu of the bar uses the toasts of `UIProvider`. */
 const wrapper = ({ children }: { children: ReactNode }) => h(UIProvider, null, children)

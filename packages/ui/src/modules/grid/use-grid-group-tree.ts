@@ -1,16 +1,12 @@
 'use client'
-import { type Dispatch, type SetStateAction, useCallback, useMemo } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
 import type { GridSortState } from './context'
 import { columnAccessor } from './engine/grid-column/accessor'
 import { groupMembers, orderGroups } from './engine/grid-group/client'
-import {
-	ALL_GROUPS_OPEN,
-	expandGroups,
-	type GridGroup,
-	type GroupExpansion,
-	toggleGroupExpanded,
-} from './engine/grid-group/tree'
+import type { GridGroup, GroupExpansion } from './engine/grid-group/tree'
+import { ALL_GROUPS_OPEN, expandGroups, toggleGroupExpanded } from './engine/grid-group/tree'
 import type { ClientView } from './engine/grid-table/client-view'
 import type { GridColumn } from './types'
 

@@ -1,9 +1,11 @@
 'use client'
 
-import { type RefObject, type UIEvent, useEffect, useRef, useState } from 'react'
+import type { RefObject, UIEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import { type ChatPinEvent, INITIAL_PIN, transitionPin } from './engine/chat-transcript-pin'
+import type { ChatPinEvent } from './engine/chat-transcript-pin'
+import { INITIAL_PIN, transitionPin } from './engine/chat-transcript-pin'
 
 /**
  * How near the end, in pixels, the transcript counts as at its end. It is the

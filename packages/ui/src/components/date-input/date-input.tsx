@@ -2,7 +2,8 @@
 
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
@@ -18,11 +19,12 @@ import { useControlLabelRef } from '../control/use-control-label-ref'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import { Icon } from '../icon'
-import { Input, type InputProps } from '../input'
+import type { InputProps } from '../input'
+import { Input } from '../input'
 import type { ClearableOptions } from '../input/input-clearable'
 import { dateInputMessages } from './date-input-messages'
+import type { DateInputFormat } from './date-input-utilities'
 import {
-	type DateInputFormat,
 	dateInputSeparator,
 	formatDateValue,
 	maskDateText,

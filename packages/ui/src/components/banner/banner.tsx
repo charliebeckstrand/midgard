@@ -1,5 +1,6 @@
 import { cn } from '../../core/cn'
-import { Alert, type AlertProps } from '../alert'
+import type { AlertProps } from '../alert'
+import { Alert } from '../alert'
 
 /**
  * A sticky banner covers the content that scrolls under it. The soft fill is a

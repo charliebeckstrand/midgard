@@ -1,13 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
-import {
-	Dashboard,
-	type DashboardLayoutItem,
-	type DashboardSelection,
-	DashboardTile,
-} from 'ui/modules/dashboard'
-import { QueryBuilder, type QueryGroup, QuerySummary } from 'ui/modules/query'
+import type { DashboardLayoutItem, DashboardSelection } from 'ui/modules/dashboard'
+import { Dashboard, DashboardTile } from 'ui/modules/dashboard'
+import type { QueryGroup } from 'ui/modules/query'
+import { QueryBuilder, QuerySummary } from 'ui/modules/query'
 import { Flex } from 'ui/structure/flex'
 import { Spacer } from 'ui/structure/spacer'
 import { Stack } from 'ui/structure/stack'

@@ -3,7 +3,8 @@ import { act, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Description, Field, Label, Message } from '../../components/fieldset'
-import { SignaturePad, type SignaturePadHandle } from '../../components/signature-pad'
+import type { SignaturePadHandle } from '../../components/signature-pad'
+import { SignaturePad } from '../../components/signature-pad'
 import {
 	configureStroke,
 	drawSnapshot,

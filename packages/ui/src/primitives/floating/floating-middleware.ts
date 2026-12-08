@@ -1,15 +1,5 @@
-import {
-	autoPlacement,
-	flip,
-	hide,
-	type Middleware,
-	offset,
-	type Placement,
-	type ReferenceType,
-	type Side,
-	shift,
-	size,
-} from '@floating-ui/react'
+import type { Middleware, Placement, ReferenceType, Side } from '@floating-ui/react'
+import { autoPlacement, flip, hide, offset, shift, size } from '@floating-ui/react'
 import { isUnderStickyBar } from '../../utilities/sticky-cover'
 import { fitWidthToText } from './floating-fit-text'
 

@@ -1,4 +1,5 @@
-import { AnimatePresence, domAnimation, type FeatureBundle, LazyMotion } from 'motion/react'
+import type { FeatureBundle } from 'motion/react'
+import { AnimatePresence, LazyMotion, domAnimation } from 'motion/react'
 import * as m from 'motion/react-m'
 import { describe, expect, it } from 'vitest'
 import { bySlot, deferred, present, renderUI, waitFor } from '../../helpers'

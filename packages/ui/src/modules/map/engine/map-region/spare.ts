@@ -28,10 +28,13 @@ import {
 	POINT_RADIUS,
 } from '../map-constants'
 import type { StaticMapGeometry } from '../map-geometry/cache'
-import { areaReach, boxNear, type MapFrameBox } from '../map-geometry/mark'
-import { bufferBounds, drawRings, frameAffine, type MapDrawnRings } from '../map-geometry/projected'
+import type { MapFrameBox } from '../map-geometry/mark'
+import { areaReach, boxNear } from '../map-geometry/mark'
+import type { MapDrawnRings } from '../map-geometry/projected'
+import { bufferBounds, drawRings, frameAffine } from '../map-geometry/projected'
 import type { MapSpareResolver } from '../map-overlay/spare'
-import { invertTransform, MAP_FIT_TRANSFORM, type MapTransform } from '../map-zoom/transform'
+import type { MapTransform } from '../map-zoom/transform'
+import { MAP_FIT_TRANSFORM, invertTransform } from '../map-zoom/transform'
 import type { MapPoint2D } from '../types'
 
 /**

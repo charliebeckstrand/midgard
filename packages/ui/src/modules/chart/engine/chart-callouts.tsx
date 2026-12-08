@@ -9,7 +9,8 @@ import { k } from '../../../recipes/kata/chart'
 import type { PlacedCallout } from './chart-geometry/callout'
 import { ChartGeneration } from './chart-marks/layer'
 import { LABEL_FADE, LABEL_FADE_STILL } from './chart-motion'
-import { type ChartReferenceCallout, type ChartReferenceLine, isCallout } from './chart-reference'
+import type { ChartReferenceCallout, ChartReferenceLine } from './chart-reference'
+import { isCallout } from './chart-reference'
 import { seriesGroupClass } from './chart-series'
 
 /** Props for {@link ChartCallouts}. @internal */

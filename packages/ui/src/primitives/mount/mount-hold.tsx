@@ -1,6 +1,7 @@
 'use client'
 
-import { Activity, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Activity } from 'react'
 import { MountKeepValues } from './mount-keep-values'
 import type { MountHoldState } from './use-mount'
 

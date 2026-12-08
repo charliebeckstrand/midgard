@@ -5,7 +5,8 @@
 
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
 import { ownerUnit } from '../grid-cell-controls'
-import { type EditableColumn, type GridActiveEdit, inGrid, isColumnEditable } from './utilities'
+import type { EditableColumn, GridActiveEdit } from './utilities'
+import { inGrid, isColumnEditable } from './utilities'
 
 /**
  * Reseats focus on the grid's single tab stop, `grid`, when focus sits in this

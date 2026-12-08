@@ -2,7 +2,8 @@
 
 import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/core'
 import { GripVertical } from 'lucide-react'
-import { type ChangeEventHandler, type CSSProperties, memo, type ReactNode, useId } from 'react'
+import type { CSSProperties, ChangeEventHandler, ReactNode } from 'react'
+import { memo, useId } from 'react'
 import { Checkbox } from '../../components/checkbox'
 import { Icon } from '../../components/icon'
 import { cn } from '../../core/cn'

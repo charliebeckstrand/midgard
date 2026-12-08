@@ -1,7 +1,8 @@
 'use client'
 
 import type { LegendBandBreakpoint } from '../engine/chart-legend/band'
-import { RangeArrow, RangeLegend, type RangeScale } from '../engine/chart-legend/range-legend'
+import type { RangeScale } from '../engine/chart-legend/range-legend'
+import { RangeArrow, RangeLegend } from '../engine/chart-legend/range-legend'
 import type { ChartOrientation } from '../engine/chart-orientation'
 import { useHeatmapFocus, useHoveredCell } from './context'
 

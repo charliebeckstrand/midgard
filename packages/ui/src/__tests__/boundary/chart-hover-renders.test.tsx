@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ChoroplethChart, HeatmapChart, type HeatmapChartSeries } from '../../modules/chart'
+import type { HeatmapChartSeries } from '../../modules/chart'
+import { ChoroplethChart, HeatmapChart } from '../../modules/chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { ChartAxis } from '../../modules/chart/engine/chart-axes/axis'
 import { ChartContextMenu } from '../../modules/chart/engine/chart-context-menu'

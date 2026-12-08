@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 
 /** Options for {@link useColumnPickerInitialScroll}. @internal */
 type ColumnPickerInitialScrollOptions = {

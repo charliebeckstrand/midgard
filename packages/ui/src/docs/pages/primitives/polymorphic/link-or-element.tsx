@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import { Icon } from 'ui/icon'
-import { Polymorphic, type PolymorphicProps } from 'ui/primitives/polymorphic'
+import type { PolymorphicProps } from 'ui/primitives/polymorphic'
+import { Polymorphic } from 'ui/primitives/polymorphic'
 import { Text } from 'ui/text'
 import { person } from '../../../data/people.ts'
 import { taskStatuses, tasks } from '../../../data/tasks.ts'

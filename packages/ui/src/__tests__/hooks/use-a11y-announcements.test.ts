@@ -2,10 +2,8 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as announcer from '../../core/announcer'
-import {
-	type A11yAnnouncementsOptions,
-	useA11yAnnouncements,
-} from '../../hooks/a11y/use-a11y-announcements'
+import type { A11yAnnouncementsOptions } from '../../hooks/a11y/use-a11y-announcements'
+import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 
 /**
  * Renders the hook with a first message. The returned function renders again

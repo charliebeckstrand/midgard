@@ -1,7 +1,8 @@
 import { clamp } from '../../../../utilities/clamp'
 import { sameElements } from '../../../../utilities/same-elements'
 import type { GridCursorRow, SeatedRow } from './order'
-import { type Coord, chromeRow } from './position'
+import type { Coord } from './position'
+import { chromeRow } from './position'
 
 /**
  * Finds the cursor's place again in a new order. The same row is found by key.

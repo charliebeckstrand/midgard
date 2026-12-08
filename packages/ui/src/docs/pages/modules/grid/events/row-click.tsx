@@ -1,10 +1,12 @@
 import { Pencil } from 'lucide-react'
 import { IconButton } from 'ui/icon-button'
 import { JsonTree } from 'ui/json-tree'
-import { Grid, type GridColumn } from 'ui/modules/grid'
+import type { GridColumn } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 import { useClickInspector } from './use-click-inspector.ts'
 
 const actionColumns: GridColumn<Person>[] = [

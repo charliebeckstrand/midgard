@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { measureContentBox } from '../../utilities/measure-box'
 
 /**

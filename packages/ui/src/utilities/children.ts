@@ -1,12 +1,5 @@
-import {
-	Children,
-	cloneElement,
-	Fragment,
-	isValidElement,
-	type JSXElementConstructor,
-	type ReactElement,
-	type ReactNode,
-} from 'react'
+import type { JSXElementConstructor, ReactElement, ReactNode } from 'react'
+import { Children, Fragment, cloneElement, isValidElement } from 'react'
 
 /** One child from {@link flattenFragments}, with its key for the flat list. @internal */
 export type FlatChild = { node: ReactNode; key: string }

@@ -1,4 +1,5 @@
-import { Profiler, type ProfilerOnRenderCallback } from 'react'
+import type { ProfilerOnRenderCallback } from 'react'
+import { Profiler } from 'react'
 import { describe, expect, it } from 'vitest'
 import { MapDot } from '../../../modules/map/map-dot'
 import { MotionRoot } from '../../../primitives/motion'

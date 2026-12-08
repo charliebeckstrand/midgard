@@ -1,4 +1,5 @@
-import { Textarea, type TextareaProps } from 'ui/textarea'
+import type { TextareaProps } from 'ui/textarea'
+import { Textarea } from 'ui/textarea'
 import { drafts } from './drafts.ts'
 
 export default function TextareaPlayground(props: TextareaProps) {

@@ -1,6 +1,7 @@
 import { Badge } from 'ui/badge'
 import { Flex } from 'ui/structure/flex'
-import { formatRecord, isGraded, type Tally } from '../../utilities/grade'
+import type { Tally } from '../../utilities/grade'
+import { formatRecord, isGraded } from '../../utilities/grade'
 
 /**
  * The record of a week, or of a season, in large type, and its points out of

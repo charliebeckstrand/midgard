@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSetting, parseSetting, readSettings, SETTINGS } from '../utilities/settings'
+import { SETTINGS, formatSetting, parseSetting, readSettings } from '../utilities/settings'
 
 describe('parseSetting', () => {
 	it('reads on and off', () => {

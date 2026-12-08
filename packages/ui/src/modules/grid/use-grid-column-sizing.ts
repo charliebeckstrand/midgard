@@ -1,27 +1,17 @@
 'use client'
 
-import {
-	type RefObject,
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { DensityStep } from '../../core/density/steps'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { rewatchResize } from '../../utilities/rewatch-resize'
 import { isDataColumn } from './engine/grid-column/data'
-import { type GridFitMode, headerCells } from './engine/grid-sizing/fit-layout'
+import type { GridFitMode } from './engine/grid-sizing/fit-layout'
+import { headerCells } from './engine/grid-sizing/fit-layout'
 import { isContentSized, measureColumns } from './engine/grid-sizing/measure'
-import {
-	type ColumnSizerEnv,
-	type ColumnSizingWrite,
-	createColumnSizer,
-	type GridColumnSizer,
-} from './engine/grid-sizing/sizer'
+import type { ColumnSizerEnv, ColumnSizingWrite, GridColumnSizer } from './engine/grid-sizing/sizer'
+import { createColumnSizer } from './engine/grid-sizing/sizer'
 import { sameNumberMap } from './engine/grid-table/equality'
 import type { EngineTable } from './engine/grid-table/features'
 import { appendsKeys } from './engine/grid-table/state'

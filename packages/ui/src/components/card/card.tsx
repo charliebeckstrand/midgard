@@ -1,7 +1,9 @@
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/card'
-import { Box, type BoxProps } from '../../structure/box'
+import type { scale } from '../../recipes/kata/card'
+import { k } from '../../recipes/kata/card'
+import type { BoxProps } from '../../structure/box'
+import { Box } from '../../structure/box'
 
 /** Props for {@link Card}: Box surface props (radius and padding follow the step) plus the `size` step. */
 export type CardProps = BoxProps<

@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'

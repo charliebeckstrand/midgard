@@ -1,20 +1,24 @@
 'use client'
 
-import { type RefObject, useMemo } from 'react'
-import { type FrameReserve, usePlotFrame } from '../../hooks/use-plot-frame'
+import type { RefObject } from 'react'
+import { useMemo } from 'react'
+import type { FrameReserve } from '../../hooks/use-plot-frame'
+import { usePlotFrame } from '../../hooks/use-plot-frame'
 import { DEFAULT_MAP_ASPECT, MAP_CANONICAL_WIDTH } from './engine/map-constants'
 import {
 	cachedCanonicalPaths,
 	cachedChromePaths,
 	staticMapGeometry,
 } from './engine/map-geometry/cache'
-import { EMPTY_CHROME, type MapChromePaths } from './engine/map-geometry/chrome'
+import type { MapChromePaths } from './engine/map-geometry/chrome'
+import { EMPTY_CHROME } from './engine/map-geometry/chrome'
 import { projectPoint } from './engine/map-geometry/mark'
 import type { MapSpareResolver } from './engine/map-overlay/spare'
 import { mapFrameSizing, projectionFallbackAspect } from './engine/map-projection/aspect'
 import { measuredMapFit } from './engine/map-projection/fit'
 import { regionSpare } from './engine/map-region/spare'
-import { applyTransform, type MapTransform } from './engine/map-zoom/transform'
+import type { MapTransform } from './engine/map-zoom/transform'
+import { applyTransform } from './engine/map-zoom/transform'
 import type {
 	LngLat,
 	MapAspectRatio,

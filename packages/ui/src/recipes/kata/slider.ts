@@ -1,5 +1,6 @@
 import type { ScaleStep } from '../../core/density'
-import { defineKata, mode, type VariantProps } from '../../core/recipe'
+import type { VariantProps } from '../../core/recipe'
+import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, kokkaku } from '../kiso'
 import { scale, slider } from '../kumi/slider'
 

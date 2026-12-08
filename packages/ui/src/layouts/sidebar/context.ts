@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, use } from 'react'
+import type { RefObject } from 'react'
+import { use } from 'react'
 import { createContext } from '../../core/create-context'
 import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import type { Responsive } from '../../utilities/responsive'

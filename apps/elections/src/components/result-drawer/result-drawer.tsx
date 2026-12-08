@@ -1,7 +1,8 @@
 'use client'
 
 import { ArrowLeft } from 'lucide-react'
-import { Fragment, type MouseEvent, type ReactNode, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import { Fragment, useState } from 'react'
 import {
 	Breadcrumb,
 	BreadcrumbItem,

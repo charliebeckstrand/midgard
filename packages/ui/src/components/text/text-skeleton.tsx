@@ -1,5 +1,7 @@
-import { k, type TextVariants } from '../../recipes/kata/text'
-import { createSkeleton, type SkeletonProps } from '../placeholder/placeholder-skeleton'
+import type { TextVariants } from '../../recipes/kata/text'
+import { k } from '../../recipes/kata/text'
+import type { SkeletonProps } from '../placeholder/placeholder-skeleton'
+import { createSkeleton } from '../placeholder/placeholder-skeleton'
 
 /** Props for {@link TextSkeleton}: the `size` of the text it stands in for, plus `className`. */
 export type TextSkeletonProps = SkeletonProps<NonNullable<TextVariants['size']>>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { defineMessages, type IntlCatalogs, useIntl } from 'ui/primitives/intl'
+import type { IntlCatalogs } from 'ui/primitives/intl'
+import { defineMessages, useIntl } from 'ui/primitives/intl'
 import { LocaleProvider } from 'ui/providers/locale'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'

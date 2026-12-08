@@ -2,7 +2,7 @@
 type CalendarPickerView = 'months' | 'years'
 
 import { clamp } from '../../utilities/clamp'
-import { isYearInRange, MAX_YEAR, MIN_YEAR } from './calendar-utilities'
+import { MAX_YEAR, MIN_YEAR, isYearInRange } from './calendar-utilities'
 
 /** The year in the range of the calendar that is nearest to `year`. @internal */
 function clampYear(year: number): number {

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useTimeout } from 'ui/hooks'
-import { Grid, type GridSortState } from 'ui/modules/grid'
+import type { GridSortState } from 'ui/modules/grid'
+import { Grid } from 'ui/modules/grid'
 import { useIntl } from 'ui/primitives/intl'
 import { personStatuses, roles } from '../../../../data/people.ts'
-import { columns, type Person, people } from '../data.tsx'
+import type { Person } from '../data.tsx'
+import { columns, people } from '../data.tsx'
 
 // The text of each column, as its cell shows it. Every column sorts.
 const sortText: Record<string, (row: Person) => string> = {

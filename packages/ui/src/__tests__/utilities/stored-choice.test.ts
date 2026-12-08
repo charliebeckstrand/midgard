@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { writeCookie } from '../../core/cookie'
+import type { StoredChoice } from '../../utilities/stored-choice'
 import {
 	parseChoice,
 	readChoice,
 	restoreChoiceCookie,
-	type StoredChoice,
 	writeChoice,
 } from '../../utilities/stored-choice'
 import { tick } from '../helpers/frames'

@@ -1,11 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useGridNavContext } from './context'
-import {
-	detailCursorRows,
-	type GridCursorRow,
-	groupedCursorRows,
-	sameOrder,
-} from './engine/grid-cursor/order'
+import type { GridCursorRow } from './engine/grid-cursor/order'
+import { detailCursorRows, groupedCursorRows, sameOrder } from './engine/grid-cursor/order'
 import type { GridGroup } from './engine/grid-group/tree'
 import { detailOpen } from './engine/grid-items/items'
 

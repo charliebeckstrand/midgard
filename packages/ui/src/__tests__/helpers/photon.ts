@@ -1,4 +1,5 @@
-import { expect, type Mock, vi } from 'vitest'
+import type { Mock } from 'vitest'
+import { expect, vi } from 'vitest'
 
 /**
  * The Photon fixtures and the `fetch` doubles that the address input suites

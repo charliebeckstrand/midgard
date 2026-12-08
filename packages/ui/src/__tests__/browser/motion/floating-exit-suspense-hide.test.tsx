@@ -1,4 +1,5 @@
-import { type ReactNode, Suspense, use, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Suspense, use, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'

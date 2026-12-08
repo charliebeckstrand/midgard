@@ -1,14 +1,7 @@
 'use client'
 
-import {
-	type MouseEvent,
-	type ReactNode,
-	type RefObject,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from 'react'
+import type { MouseEvent, ReactNode, RefObject } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { ContextMenuList } from '../../components/context-menu'
 import { Menu, MenuContent } from '../../components/menu'
 import { useMenuActions } from '../../components/menu/context'
@@ -24,8 +17,8 @@ import { describeResize } from './engine/grid-announcements'
 import { isDataColumn } from './engine/grid-column/data'
 import { columnLabel } from './engine/grid-column/label'
 import { COLUMN_RESIZE_PAGE_STEP, GRID_STATUS_DEBOUNCE_MS } from './engine/grid-constants'
+import type { GridMenuResolution } from './engine/grid-menu-targeting'
 import {
-	type GridMenuResolution,
 	openKeyboardMenu,
 	resolveTarget,
 	tryCellMenu,
@@ -38,15 +31,13 @@ import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridItemMoves } from './engine/grid-reorder-move'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
+import type { ColumnMenuArgs, ColumnMenuMove, ColumnMenuWidth } from './grid-context-menu-utilities'
 import {
 	COLUMN_MOVES,
-	type ColumnMenuArgs,
-	type ColumnMenuMove,
-	type ColumnMenuWidth,
+	ROW_MOVES,
 	cellMenuItems,
 	columnMenuItems,
 	fillItems,
-	ROW_MOVES,
 	rowMoveItems,
 } from './grid-context-menu-utilities'
 import type {

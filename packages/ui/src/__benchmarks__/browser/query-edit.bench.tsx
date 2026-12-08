@@ -16,7 +16,8 @@
 import { QueryBuilder } from '../../modules/query'
 import type { QueryField, QueryGroup, QueryRule } from '../../modules/query/engine/types'
 import { compareBenches } from '../compare'
-import { benches, type Prepared, reactHost, WINDOW } from './harness'
+import type { Prepared } from './harness'
+import { WINDOW, benches, reactHost } from './harness'
 
 const FIELDS: QueryField[] = [{ name: 'age', label: 'Age', type: 'number' }]
 

@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { requireSession, type Session } from 'auth'
+import type { Session } from 'auth'
+import { requireSession } from 'auth'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SignedInLayout from '../../app/(signed-in)/layout'

@@ -1,8 +1,10 @@
 'use client'
 
-import { closestCorners, DndContext, type DragStartEvent } from '@dnd-kit/core'
+import type { DragStartEvent } from '@dnd-kit/core'
+import { DndContext, closestCorners } from '@dnd-kit/core'
 import { useComposedRefs } from 'motion/react'
-import { type ComponentProps, useMemo, useRef } from 'react'
+import type { ComponentProps } from 'react'
+import { useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'

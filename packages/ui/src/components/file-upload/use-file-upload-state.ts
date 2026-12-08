@@ -1,12 +1,14 @@
 'use client'
 
-import { createElement, Fragment, type ReactNode, useCallback, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment, createElement, useCallback, useState } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { useControl } from '../control/context'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { FileUploadHiddenInputProps } from './file-upload-hidden-input'
-import { describeSelection, type FileRejection } from './file-upload-utilities'
+import type { FileRejection } from './file-upload-utilities'
+import { describeSelection } from './file-upload-utilities'
 import type { FileUploadBaseProps } from './types'
 import { useFileUploadHandlers } from './use-file-upload-handlers'
 

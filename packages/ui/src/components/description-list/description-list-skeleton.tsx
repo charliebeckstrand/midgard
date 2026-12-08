@@ -2,7 +2,8 @@ import { Fragment } from 'react'
 import { k } from '../../recipes/kata/description-list'
 import { rangeKeys } from '../../utilities/range-keys'
 import { Placeholder } from '../placeholder'
-import { DESCRIPTION_LIST_ORIENTATION, type DescriptionListVariants } from './description-list'
+import type { DescriptionListVariants } from './description-list'
+import { DESCRIPTION_LIST_ORIENTATION } from './description-list'
 
 /** Props for {@link DescriptionListSkeleton}: the pair count, and the `variant` and `orientation` of the list. */
 export type DescriptionListSkeletonProps = DescriptionListVariants & {

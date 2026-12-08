@@ -2,7 +2,8 @@
 
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { noopSubscribe } from '../../utilities/noop'
-import { type Mount, mountsInactive } from './mount'
+import type { Mount } from './mount'
+import { mountsInactive } from './mount'
 
 /** The hold state {@link useMountHold} resolves for one panel. */
 export type MountHoldState = {

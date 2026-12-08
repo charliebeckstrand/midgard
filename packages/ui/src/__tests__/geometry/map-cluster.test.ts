@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { clusterAnchor, clusterSpan } from '../../modules/map/engine/map-cluster/geo'
 import { clusterPoints, groupsByMember } from '../../modules/map/engine/map-cluster/group'
 import { clusterRadius } from '../../modules/map/engine/map-cluster/radius'
+import type { MapPointGrouping } from '../../modules/map/engine/map-cluster/sets'
 import {
 	createClusterStore,
 	groupSets,
-	type MapPointGrouping,
 	sameClusterEntries,
 } from '../../modules/map/engine/map-cluster/sets'
 import {
@@ -20,7 +20,8 @@ import {
 import { projectPoint } from '../../modules/map/engine/map-geometry/mark'
 import { geographyFeatures } from '../../modules/map/engine/map-geometry/topology'
 import { rewindFeatures } from '../../modules/map/engine/map-geometry/winding'
-import { type MapOverlayEntry, sameAnchors } from '../../modules/map/engine/map-overlay/entry'
+import type { MapOverlayEntry } from '../../modules/map/engine/map-overlay/entry'
+import { sameAnchors } from '../../modules/map/engine/map-overlay/entry'
 import type { LngLat, MapPoint2D } from '../../modules/map/engine/types'
 import { fitProjection } from '../helpers/map-fit'
 import { englishRadius, flatProjector } from '../helpers/map-flat'

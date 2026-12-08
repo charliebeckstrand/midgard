@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import type {
+	DrawingLength,
+	PrepaintSource,
+	PrepaintStep,
+} from '../../modules/chart/engine/chart-prepaint/engine'
 import {
-	cssLength,
-	type DrawingLength,
-	lengthAt,
 	PREPAINT_SEARCH_LIMIT,
-	type PrepaintSource,
-	type PrepaintStep,
+	cssLength,
+	lengthAt,
 	prepaintBreaks,
 	prepaintSteps,
 } from '../../modules/chart/engine/chart-prepaint/engine'

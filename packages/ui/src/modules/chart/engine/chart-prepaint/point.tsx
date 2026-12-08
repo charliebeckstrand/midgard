@@ -1,13 +1,15 @@
 'use client'
 
 import type { CSSProperties } from 'react'
-import { type ChartPaint, rawColor } from '../chart-color/paint'
+import type { ChartPaint } from '../chart-color/paint'
+import { rawColor } from '../chart-color/paint'
 import { MARKER_RADIUS, MARKER_RING_WIDTH } from '../chart-constants'
 import { markerClass } from '../chart-marks/line'
 import type { Vec } from '../chart-orientation'
 import { seriesGroupClass } from '../chart-series'
 import { useChartMarkEmphasis } from '../context'
-import { cssLength, type FittedPart } from './engine'
+import type { FittedPart } from './engine'
+import { cssLength } from './engine'
 
 /**
  * A point marker of the prepaint. The dot keeps its radius in px, so the fit

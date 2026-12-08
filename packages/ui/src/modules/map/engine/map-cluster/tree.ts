@@ -18,16 +18,8 @@
 
 import type { LngLat, MapPoint2D, MapProjector } from '../types'
 import { bucket, squared } from './grid'
-import {
-	insertQuad,
-	type MapQuad,
-	type MapQuadTree,
-	quadDistance,
-	quadTree,
-	rekeyQuad,
-	removeQuad,
-	walkQuads,
-} from './quad'
+import type { MapQuad, MapQuadTree } from './quad'
+import { insertQuad, quadDistance, quadTree, rekeyQuad, removeQuad, walkQuads } from './quad'
 import type { MapClusterRadius } from './radius'
 
 /**

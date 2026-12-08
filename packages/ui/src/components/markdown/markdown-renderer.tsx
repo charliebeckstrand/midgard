@@ -1,5 +1,6 @@
 import type { Token, Tokens } from 'marked'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { Fragment } from 'react'
 import type { BundledLanguage } from 'shiki'
 import { k } from '../../recipes/kata/markdown'
 import { clamp } from '../../utilities/clamp'
@@ -7,15 +8,12 @@ import { Code, CodeBlock } from '../code'
 import type { MarkdownRangeTexts } from './context'
 import { decodeEntities } from './markdown-entities'
 import { MarkdownRangeTextProvider } from './markdown-range-text-provider'
+import type { MarkdownRange, MarkdownRangePiece, RangeGroup, RangeWalk } from './markdown-ranges'
 import {
 	atomRange,
 	groupInline,
 	isRangeGroup,
-	type MarkdownRange,
-	type MarkdownRangePiece,
 	overlapping,
-	type RangeGroup,
-	type RangeWalk,
 	rangeWalk,
 	textLines,
 	within,

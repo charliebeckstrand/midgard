@@ -1,16 +1,12 @@
 'use client'
 
 import type { ColumnPinningState } from '@tanstack/react-table'
-import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { rewatchResize } from '../../utilities/rewatch-resize'
 import { pinSide } from './engine/grid-pin/layout'
-import {
-	type FrozenCell,
-	type FrozenOffsets,
-	frozenHeaderCells,
-	frozenOffsets,
-	sameFrozenOffsets,
-} from './engine/grid-pin/measure'
+import type { FrozenCell, FrozenOffsets } from './engine/grid-pin/measure'
+import { frozenHeaderCells, frozenOffsets, sameFrozenOffsets } from './engine/grid-pin/measure'
 import type { GridColumn } from './types'
 
 /** Options for {@link useGridPinnedOffsets}. @internal */

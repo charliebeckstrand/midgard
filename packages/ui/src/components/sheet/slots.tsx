@@ -1,7 +1,8 @@
 'use client'
 
 import type { PanelCloseProps } from '../../primitives/panel/panel-close'
-import { PanelTrigger, type PanelTriggerProps } from '../../primitives/panel/panel-trigger'
+import type { PanelTriggerProps } from '../../primitives/panel/panel-trigger'
+import { PanelTrigger } from '../../primitives/panel/panel-trigger'
 import { createPanel } from '../../primitives/panel/slots'
 import type {
 	PanelBodyProps,
@@ -11,11 +12,8 @@ import type {
 	PanelTitleProps,
 } from '../../primitives/panel/types'
 import { k } from '../../recipes/kata/sheet'
-import {
-	type ClosableHeaderProps,
-	createPanelClose,
-	createPanelHeader,
-} from '../button/button-close'
+import type { ClosableHeaderProps } from '../button/button-close'
+import { createPanelClose, createPanelHeader } from '../button/button-close'
 
 /** Props for {@link SheetTitle}: the heading `level` (default 2) plus the heading attributes. */
 export type SheetTitleProps = PanelTitleProps

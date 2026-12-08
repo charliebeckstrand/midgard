@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { freezeStyleTree, KEEP_ALL } from '../../../core/rasterize-element'
+import { KEEP_ALL, freezeStyleTree } from '../../../core/rasterize-element'
 import { attach, present, renderUI } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
 

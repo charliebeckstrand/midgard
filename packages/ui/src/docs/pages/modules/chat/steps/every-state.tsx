@@ -1,4 +1,5 @@
-import { type ChatMessageData, ChatTranscript } from 'ui/modules/chat'
+import type { ChatMessageData } from 'ui/modules/chat'
+import { ChatTranscript } from 'ui/modules/chat'
 import { useIntl } from 'ui/primitives/intl'
 
 export default function EveryState() {

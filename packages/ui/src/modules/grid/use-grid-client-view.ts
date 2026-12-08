@@ -10,12 +10,14 @@ import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
 import type { GridSortState } from './context'
 import { columnAccessor } from './engine/grid-column/accessor'
-import { type ColumnTests, filterRowIndices, type RowTest } from './engine/grid-filter/filter'
+import type { ColumnTests, RowTest } from './engine/grid-filter/filter'
+import { filterRowIndices } from './engine/grid-filter/filter'
 import { pageBounds, resolvePageCount, shownPageIndex } from './engine/grid-pagination-utilities'
 import { compileSearch } from './engine/grid-search/search'
-import { cachedSortOrder, materializeSort, type SmartSortField } from './engine/grid-sort/utilities'
+import type { SmartSortField } from './engine/grid-sort/utilities'
+import { cachedSortOrder, materializeSort } from './engine/grid-sort/utilities'
+import type { ClientView } from './engine/grid-table/client-view'
 import {
-	type ClientView,
 	identityOrder,
 	keepInOrder,
 	mirrorSignature,

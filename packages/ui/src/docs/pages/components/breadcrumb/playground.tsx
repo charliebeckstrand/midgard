@@ -1,9 +1,9 @@
+import type { BreadcrumbProps } from 'ui/breadcrumb'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
 	BreadcrumbLink,
 	BreadcrumbList,
-	type BreadcrumbProps,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
 

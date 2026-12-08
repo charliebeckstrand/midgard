@@ -1,7 +1,8 @@
 import '../setup/grid-modules'
 import { useMemo, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Grid, type GridColumn, type GridSortState } from '../../modules/grid'
+import type { GridColumn, GridSortState } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { fireEvent, present, renderUI, screen } from '../helpers'
 
 // The server-sort settle wash is projected from the `<table>` onto its data

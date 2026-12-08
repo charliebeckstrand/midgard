@@ -3,12 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { DEFAULT_CONTENT_MAX } from '../../modules/grid/engine/grid-constants'
 import type { ColumnMeasurement } from '../../modules/grid/engine/grid-sizing/measure'
-import {
-	type ColumnSizerEnv,
-	type ColumnSizingWrite,
-	contentWidth,
-	createColumnSizer,
-} from '../../modules/grid/engine/grid-sizing/sizer'
+import type { ColumnSizerEnv, ColumnSizingWrite } from '../../modules/grid/engine/grid-sizing/sizer'
+import { contentWidth, createColumnSizer } from '../../modules/grid/engine/grid-sizing/sizer'
 
 type Row = { id: number }
 

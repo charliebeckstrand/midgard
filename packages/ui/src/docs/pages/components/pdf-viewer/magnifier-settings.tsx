@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Code } from 'ui/code'
-import { PdfViewer, type PdfViewerMagnifierState } from 'ui/pdf-viewer'
+import type { PdfViewerMagnifierState } from 'ui/pdf-viewer'
+import { PdfViewer } from 'ui/pdf-viewer'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { pages } from './statement.ts'

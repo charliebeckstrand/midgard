@@ -1,5 +1,6 @@
 import { render, renderHook } from '@testing-library/react'
-import { createElement, createRef, type RefObject, useRef } from 'react'
+import type { RefObject } from 'react'
+import { createElement, createRef, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useTruncation } from '../../../hooks/use-truncation'
 import {

@@ -1,14 +1,11 @@
 'use client'
 
-import { type PointerEvent, type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
+import type { PointerEvent, ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import {
-	type MenuOpenSub,
-	MenuOpenSubContext,
-	MenuPointerContext,
-	type MenuPointerValue,
-} from './context'
+import type { MenuOpenSub, MenuPointerValue } from './context'
+import { MenuOpenSubContext, MenuPointerContext } from './context'
 import { MENUITEM_SELECTOR } from './use-menu-root'
 
 /**

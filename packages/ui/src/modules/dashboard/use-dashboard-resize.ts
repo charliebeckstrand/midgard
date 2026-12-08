@@ -1,12 +1,15 @@
 'use client'
 
-import { type RefObject, useCallback, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCallback, useRef } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
-import { type DashboardCommit, endGesture, measureGesture, startGesture } from './dashboard-gesture'
-import { type DashboardCell, ROW_SUBDIVISION } from './engine/dashboard-layout'
+import type { DashboardCommit } from './dashboard-gesture'
+import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
+import type { DashboardCell } from './engine/dashboard-layout'
+import { ROW_SUBDIVISION } from './engine/dashboard-layout'
+import type { DashboardResizeEdge } from './engine/dashboard-resize'
 import {
-	type DashboardResizeEdge,
 	drivesHeight,
 	drivesWidth,
 	resizeFloor,

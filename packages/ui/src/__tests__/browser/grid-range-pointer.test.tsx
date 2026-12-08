@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
-import { Grid, type GridColumn, type GridProps } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
+import { Grid } from '../../modules/grid'
 import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /** The selector of the cell of a column in the row with a key. */

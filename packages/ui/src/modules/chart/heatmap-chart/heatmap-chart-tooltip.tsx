@@ -1,6 +1,7 @@
 'use client'
 
-import { type RefObject, useMemo } from 'react'
+import type { RefObject } from 'react'
+import { useMemo } from 'react'
 import { TooltipPointer } from '../../../components/tooltip/tooltip-pointer'
 import { ChartReadoutCard, ChartReadoutRow, ReadoutSwatch } from '../engine/chart-readout-card'
 import { readoutCell } from '../engine/chart-series'

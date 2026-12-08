@@ -1,4 +1,5 @@
-import { Marked, type Token } from 'marked'
+import type { Token } from 'marked'
+import { Marked } from 'marked'
 
 // Module-scoped instance: keeps options local instead of mutating the shared
 // `marked` singleton a consuming app can also configure. GFM is on (tables,

@@ -1,7 +1,8 @@
 // No 'use client': the server half of the appearance (the stored choices and
 // `appearanceRootClasses`) takes these lists as plain values.
 
-import { FOCUS_PRESETS, type FocusPreset, type FocusTone } from '../../core/focus/root.ts'
+import type { FocusPreset, FocusTone } from '../../core/focus/root.ts'
+import { FOCUS_PRESETS } from '../../core/focus/root.ts'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages.ts'
 import type { MessageDescriptor } from '../../primitives/intl/types.ts'
 import type { MarkMotion } from '../../primitives/mark/mark-springs.ts'

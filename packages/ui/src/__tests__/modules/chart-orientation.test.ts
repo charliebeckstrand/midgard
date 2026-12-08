@@ -1,11 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import {
-	bandExtent,
-	type ChartOrientation,
-	project,
-	valueRule,
-} from '../../modules/chart/engine/chart-orientation'
+import type { ChartOrientation } from '../../modules/chart/engine/chart-orientation'
+import { bandExtent, project, valueRule } from '../../modules/chart/engine/chart-orientation'
 
 const PLOT = { x: 40, y: 8, width: 320, height: 180 }
 

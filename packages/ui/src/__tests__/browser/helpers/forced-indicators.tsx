@@ -21,7 +21,8 @@ import { Table, TableBody, TableCell, TableRow } from '../../../components/table
 import { Tree, TreeItem } from '../../../components/tree'
 import { LineChart } from '../../../modules/chart'
 import { ChatList, ChatListItem } from '../../../modules/chat'
-import { Grid, type GridColumn } from '../../../modules/grid'
+import type { GridColumn } from '../../../modules/grid'
+import { Grid } from '../../../modules/grid'
 import { frames, present, renderUI, waitFor } from '../../helpers'
 import { screenshotPixels } from './screenshot-pixels'
 

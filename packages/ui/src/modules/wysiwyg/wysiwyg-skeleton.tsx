@@ -1,7 +1,8 @@
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { k, type scale } from '../../recipes/kata/wysiwyg'
+import type { scale } from '../../recipes/kata/wysiwyg'
+import { k } from '../../recipes/kata/wysiwyg'
 
 /** Props for {@link WysiwygSkeleton}. */
 export type WysiwygSkeletonProps = {

@@ -1,7 +1,8 @@
 'use client'
 
 import { useClick, useInteractions } from '@floating-ui/react'
-import { type ComponentProps, type ReactNode, useId, useMemo, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'

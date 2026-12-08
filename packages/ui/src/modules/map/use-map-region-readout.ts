@@ -3,12 +3,10 @@
 import { useMemo } from 'react'
 import { useLocale } from '../../providers/locale/context'
 import { readoutFormat } from '../../utilities/format-number'
-import {
-	type MapCategoryMeta,
-	regionCategoryIndexes,
-	resolveCategories,
-} from './engine/map-region/category'
-import { type MapRegionData, rowsByRegion } from './engine/map-region/data'
+import type { MapCategoryMeta } from './engine/map-region/category'
+import { regionCategoryIndexes, resolveCategories } from './engine/map-region/category'
+import type { MapRegionData } from './engine/map-region/data'
+import { rowsByRegion } from './engine/map-region/data'
 import { defaultRegionLabel } from './engine/map-region/identity'
 import { regionValueJoin, resolveValueBins } from './engine/map-region/value'
 import type { MapFeature } from './engine/types'

@@ -1,18 +1,18 @@
 'use client'
 
-import {
-	type Announcements,
-	type ClientRect,
-	closestCenter,
-	type DragEndEvent,
-	type DragStartEvent,
-	type Modifier,
-	type UniqueIdentifier,
+import type {
+	Announcements,
+	ClientRect,
+	DragEndEvent,
+	DragStartEvent,
+	Modifier,
+	UniqueIdentifier,
 } from '@dnd-kit/core'
+import { closestCenter } from '@dnd-kit/core'
+import type { SortingStrategy } from '@dnd-kit/sortable'
 import {
 	arrayMove,
 	horizontalListSortingStrategy,
-	type SortingStrategy,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -23,8 +23,8 @@ import type { Orientation } from '../../types/orientation'
 import { sameElements } from '../../utilities/same-elements'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
+import type { SortableSlot } from './sortable-messages'
 import {
-	type SortableSlot,
 	sortableDroppedText,
 	sortableMessages,
 	sortableMovedText,

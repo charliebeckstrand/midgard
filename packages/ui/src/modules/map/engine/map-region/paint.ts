@@ -13,13 +13,8 @@
 import { cn } from '../../../../core/cn'
 import { k } from '../../../../recipes/kata/map'
 import { contrastRatio } from '../../../../utilities/contrast'
-import {
-	activeCategory,
-	categoryLegendId,
-	type MapCategoryMeta,
-	paintColor,
-	paintFill,
-} from './category'
+import type { MapCategoryMeta } from './category'
+import { activeCategory, categoryLegendId, paintColor, paintFill } from './category'
 
 /**
  * The color wash's transition classes under `animate`; static maps color without
