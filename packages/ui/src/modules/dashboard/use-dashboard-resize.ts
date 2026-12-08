@@ -74,9 +74,10 @@ export function resizeContext(store: DashboardStore, canvas: HTMLElement | null,
 }
 
 /**
- * The resize gestures of the dashboard: the start of a pointer drag on a
- * splitter, whose press calls its steps, and one arrow-key step on a focused splitter. The pure {@link resizePreview} decides
- * each preview, so a tile grows until it meets a neighbor or an edge. A pointer
+ * The resize gestures of the dashboard: `startResize` for the press of a
+ * splitter, and one arrow-key step on a focused splitter. The pure
+ * {@link resizePreview} decides each preview, so a tile grows until it meets a
+ * neighbor or an edge. A pointer
  * drag counts its travel in the canvas, so a scroll during the drag keeps the
  * edge under the pointer. The canvas does not get shorter during the drag, so a
  * shrink never clamps a scroll into more travel.
@@ -191,15 +192,13 @@ export function useDashboardResize({
 				endGesture(store, id, keep, { commit: commitCells, onEnd: reportResizeEnd })
 			}
 
-			const move = (next: AxisPoint) => {
-				pointer = next
-
-				update()
-			}
-
 			const resize: DashboardResize = {
 				move: (next) => {
-					if (live.current === resize) move(next)
+					if (live.current !== resize) return
+
+					pointer = next
+
+					update()
 				},
 				end: () => finish(true),
 				cancel: () => finish(false),

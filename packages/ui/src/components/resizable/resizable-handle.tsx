@@ -37,8 +37,13 @@ export type ResizableHandleProps = Omit<ComponentProps<'hr'>, 'children' | 'role
 	'aria-label'?: string
 }
 
-/** The drag is the activation of the handle, so a consumer cannot cancel it. @internal */
-const alwaysPress = { checkForDefaultPrevented: false }
+/**
+ * The drag is the activation of the handle, and its moves and its end keep its
+ * state true, so a consumer cannot cancel them.
+ *
+ * @internal
+ */
+const alwaysResize = { checkForDefaultPrevented: false }
 
 /** How far one arrow press moves the handle, in percent of the group. @internal */
 const STEP = 5
@@ -139,16 +144,14 @@ export function ResizableHandle({
 			// The group finds its handles by this anchor, so a consumer cannot replace it.
 			data-slot="resizable-handle"
 			data-dragging={dataAttr(isDragging)}
-			// The drag is the activation of the handle, and its moves and its end keep its
-			// state true, so a consumer cannot cancel them.
-			onPointerDown={composeEventHandlers(onPointerDown, press.onPointerDown, alwaysPress)}
-			onPointerMove={composeEventHandlers(onPointerMove, press.onPointerMove, alwaysPress)}
-			onPointerUp={composeEventHandlers(onPointerUp, press.onPointerUp, alwaysPress)}
-			onPointerCancel={composeEventHandlers(onPointerCancel, press.onPointerCancel, alwaysPress)}
+			onPointerDown={composeEventHandlers(onPointerDown, press.onPointerDown, alwaysResize)}
+			onPointerMove={composeEventHandlers(onPointerMove, press.onPointerMove, alwaysResize)}
+			onPointerUp={composeEventHandlers(onPointerUp, press.onPointerUp, alwaysResize)}
+			onPointerCancel={composeEventHandlers(onPointerCancel, press.onPointerCancel, alwaysResize)}
 			onLostPointerCapture={composeEventHandlers(
 				onLostPointerCapture,
 				press.onLostPointerCapture,
-				alwaysPress,
+				alwaysResize,
 			)}
 			step={STEP}
 			pageStep={PAGE_STEP}

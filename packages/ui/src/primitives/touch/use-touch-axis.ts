@@ -48,8 +48,11 @@ type TouchAxisActions = {
 	onEnd?: () => void
 }
 
-/** The element and the pointer of a press, which a cancel with no pointer event releases. */
-type Press = { element: HTMLElement; pointerId: number }
+/**
+ * A press that runs: its gate, and its element and pointer, which a cancel with
+ * no pointer event releases.
+ */
+type Press = { gate: AxisGate; element: HTMLElement; pointerId: number }
 
 /**
  * The press of a pointer on a track or a surface that drags: the one press
@@ -117,13 +120,10 @@ export function useTouchAxis(
 	// The pointer that drives the press. A palm that lands during a drag does nothing.
 	const [owner] = useState(createPressOwner)
 
-	// The gate of a press that runs, until its end.
-	const gateRef = useRef<AxisGate | null>(null)
-
 	// Whether the press acts: a mouse press, or a drag of a finger or a pen.
 	const actingRef = useRef(false)
 
-	// The element and the pointer of the press that runs.
+	// The press that runs, until its end.
 	const pressRef = useRef<Press | null>(null)
 
 	// The move that waits for the next frame, and the frame, when `coalesce` is on.
@@ -171,13 +171,11 @@ export function useTouchAxis(
 	function finish(canceled: boolean) {
 		const press = pressRef.current
 
-		if (gateRef.current === null || press === null) return
+		if (press === null) return
 
 		takePending()
 
 		const acted = actingRef.current
-
-		gateRef.current = null
 
 		pressRef.current = null
 
@@ -203,16 +201,17 @@ export function useTouchAxis(
 
 	const cancel = () => finish(true)
 
-	// A surface that leaves the page gets no release, and the page drops its
-	// capture. The press is canceled before the paint, so its owner, its cursor,
-	// and its value do not stay held.
-	const cancelOnUnmount = useEffectEvent(cancel)
+	// The effects below cancel the press before the paint, so its owner, its
+	// cursor, and its value do not stay held.
+	const cancelLatest = useEffectEvent(cancel)
 
-	useLayoutEffect(() => () => cancelOnUnmount(), [])
+	// A surface that leaves the page gets no release, and the page drops its capture.
+	useLayoutEffect(() => () => cancelLatest(), [])
 
-	// A surface that turns disabled cancels its press at once, not at its next event.
+	// A surface that turns disabled cancels its press at once, not at its next
+	// event. Thus no handler sees a press on a disabled surface.
 	useLayoutEffect(() => {
-		if (disabled) cancelOnUnmount()
+		if (disabled) cancelLatest()
 	}, [disabled])
 
 	/** Starts to act. A start that the surface refuses ends the press. */
@@ -262,23 +261,15 @@ export function useTouchAxis(
 			? createAxisGate(event, orientation)
 			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' }
 
-		gateRef.current = gate
-
-		pressRef.current = { element: event.currentTarget, pointerId: event.pointerId }
+		pressRef.current = { gate, element: event.currentTarget, pointerId: event.pointerId }
 
 		if (gate.read(gate.origin) === 'drag') start(gate.origin, 'press')
 	}
 
 	function onPointerMove(event: PointerEvent<HTMLElement>) {
-		const gate = gateRef.current
+		const gate = pressRef.current?.gate
 
-		if (gate === null || !owner.owns(event)) return
-
-		if (disabled) {
-			cancel()
-
-			return
-		}
+		if (gate === undefined || !owner.owns(event)) return
 
 		const point = { x: event.clientX, y: event.clientY }
 
@@ -303,15 +294,15 @@ export function useTouchAxis(
 
 	// The release of a tap acts at the point where the press landed.
 	function onPointerUp(event: PointerEvent<HTMLElement>) {
-		const gate = gateRef.current
+		const gate = pressRef.current?.gate
 
-		if (gate === null || !owner.owns(event)) return
+		if (gate === undefined || !owner.owns(event)) return
 
 		if (actingRef.current) {
 			const last = takePending()
 
 			if (last !== null) onMove(last)
-		} else if (!disabled) {
+		} else {
 			onStart(gate.origin, 'tap')
 		}
 
