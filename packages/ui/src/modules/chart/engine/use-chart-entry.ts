@@ -60,7 +60,7 @@ export type ChartEntryWindow = {
 }
 
 /** Whether a CSS transition still runs in the subtree of `group`. @internal */
-function running(group: Element): boolean {
+function hasTransition(group: Element): boolean {
 	return group
 		.getAnimations({ subtree: true })
 		.some((animation) => animation instanceof CSSTransition)
@@ -121,7 +121,7 @@ export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
 	if (state === 'rest') return { entry: 'rest', props: {} }
 
 	const close = (event: TransitionEvent) => {
-		if (!running(event.currentTarget)) setState('done')
+		if (!hasTransition(event.currentTarget)) setState('done')
 	}
 
 	return {

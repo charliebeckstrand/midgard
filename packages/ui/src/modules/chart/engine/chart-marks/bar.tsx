@@ -310,14 +310,14 @@ const AnimatedBar = memo(function AnimatedBar({
 
 		const steps = cells === undefined ? undefined : { ease: cellSteps(cells) }
 
-		const css = entry === 'enter' ? barEntry(orientation, positive, cells, delay) : null
+		const cssEntry = entry === 'enter' ? barEntry(orientation, positive, cells, delay) : null
 
 		return (
 			<m.path
 				data-slot="chart-bar"
 				d={d}
 				fill={paint && rawColor(paint)}
-				className={cn(barClass(paint, dim, textureActive, tile), css?.className)}
+				className={cn(barClass(paint, dim, textureActive, tile), cssEntry?.className)}
 				// A first bar mounts at rest: the server cannot read the preference, and
 				// a bar at its zero scale is invisible until the motion features load.
 				// The CSS of its entry window grows it.
@@ -327,7 +327,7 @@ const AnimatedBar = memo(function AnimatedBar({
 				// reveal in reverse) when a data change swaps the marks generation, or a
 				// toggle hides its series.
 				exit={still ? undefined : { ...grow.initial, transition: { ...BAR_SHRINK, ...steps } }}
-				style={{ ...grow.style, ...textureStyle(tile), ...css?.style }}
+				style={{ ...grow.style, ...textureStyle(tile), ...cssEntry?.style }}
 				transition={{ ...BAR_GROW, ...steps, delay }}
 			/>
 		)
