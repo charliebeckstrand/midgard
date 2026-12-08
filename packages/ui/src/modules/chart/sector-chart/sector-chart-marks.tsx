@@ -92,7 +92,7 @@ export function labelFade(entry: ChartMarkEntry, still: boolean, reflowed: boole
 	const mounts = reflowed ? 'motion' : entry
 
 	return {
-		className: cn(mounts === 'css' && k.entry.sliceFade),
+		className: cn(mounts === 'css' && k.entry.slice.fade),
 		style: mounts === 'css' ? { transitionDelay: `${sweepDelay(mid)}s` } : undefined,
 		initial: mountsAtRest(mounts, still) ? false : { opacity: 0 },
 		animate: { opacity: 1 },
@@ -512,7 +512,7 @@ export function SectorChartMarks({
 							fill="none"
 							stroke="#fff"
 							strokeWidth={radius + 4}
-							className={cn(entry === 'css' && k.entry.sliceSweep)}
+							className={cn(entry === 'css' && k.entry.slice.sweep)}
 							initial={mountsAtRest(entry, still) ? false : { pathLength: 0 }}
 							animate={{ pathLength: 1 }}
 							// The sweep runs backwards on a data change: the disc un-wipes to

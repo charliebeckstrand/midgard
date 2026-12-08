@@ -63,8 +63,8 @@ describe('chart entry classes', () => {
 		['pointPop', k.entry.pointPop, POINT_POP],
 		['labelFade', k.entry.labelFade, LABEL_FADE.transition],
 		['referenceRise', k.entry.referenceRise.transition, REFERENCE_RISE],
-		['sliceSweep', k.entry.sliceSweep, SLICE_SWEEP],
-		['sliceFade', k.entry.sliceFade, SLICE_FADE],
+		['slice.sweep', k.entry.slice.sweep, SLICE_SWEEP],
+		['slice.fade', k.entry.slice.fade, SLICE_FADE],
 	] as const)('times the %s entry as its Motion reveal', (_, classes, timing) => {
 		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
 	})
@@ -79,8 +79,8 @@ describe('chart entry classes', () => {
 			k.entry.pointPop,
 			k.entry.labelFade,
 			k.entry.referenceRise.transition,
-			k.entry.sliceSweep,
-			k.entry.sliceFade,
+			k.entry.slice.sweep,
+			k.entry.slice.fade,
 		]
 
 		expect(new Set(transitions.flatMap(cssProperties))).toEqual(new Set(ENTRY_PROPERTIES))
