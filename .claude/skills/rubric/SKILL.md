@@ -1,12 +1,12 @@
 ---
 name: rubric
-description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/assess`, `/audit`, and `.claude/review.md` cite it.
+description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it, and `/audit` and `.claude/review.md` cite it.
 user-invocable: false
 ---
 
 # Rubric
 
-This skill is the one definition of a defect for `/assess`, `/audit`, the `assessor`, `sweeper`, and `verifier` agents, and a review by [`.claude/review.md`](../../review.md).
+This skill is the one definition of a defect for `/audit`, the `sweeper` and `verifier` agents, and a review by [`.claude/review.md`](../../review.md).
 Each of them cites a section here, and none keeps its own copy.
 
 ## 1. Claim
@@ -126,7 +126,6 @@ When a defect matches one that the reader declined before, it is `low`, whatever
 | --- | --- |
 | `bug` | A user meets a wrong result, a failure, or a loss: on the screen, with a keyboard or a pointer, through assistive technology, or in the data. Each defect at `high` or `medium` is a `bug`. |
 | `correctness` | The code breaks its contract, and no user meets a wrong result. A stray on the polish list (§6.3) is `polish`, not `correctness`. Examples are a wrong ARIA attribute, a type that admits a value the code rejects, a TSDoc sentence that the code does not keep, and an extra render. |
-| `design` | The code works and breaks no rule, but a clearly better pattern does the same work. Only `/assess` uses this kind, and `assessor.md` §3.9 gives the conditions. |
 | `polish` | The behavior is correct, but the code strays from the scale or the conventions (§6.3). |
 
 6.2 A defect with reach `test-only` or `none` is `correctness` at most: `bug` needs reach `shipped`.
@@ -141,6 +140,6 @@ When a defect matches one that the reader declined before, it is `low`, whatever
 
 ## 7. Order
 
-7.1 Fix the defects in the order of their kind: `bug`, `correctness`, `design`, then `polish`.
+7.1 Fix the defects in the order of their kind: `bug`, `correctness`, then `polish`.
 
 7.2 In one kind, put the higher severity first, then the wider reach (`shipped`, `test-only`, then `none`), and then the defect that more users meet.
