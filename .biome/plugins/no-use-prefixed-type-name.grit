@@ -5,8 +5,9 @@ language js
 // but it labels a type.
 //
 // The plugin matches the name of a `type` alias, so a generic does not hide
-// it. It does not match an `interface`, because `no-interface` stops each one
-// in its reach. A name must start with
+// it. It does not match an `interface`, because `no-interface` stops each one.
+// That plugin keeps only an augmentation and a declaration file (`*.d.ts`),
+// which give the shape of other code. A name must start with
 // `Use` and an uppercase letter, so `User` and `Usage` pass. A mention in a
 // comment is not a violation.
 //
