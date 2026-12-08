@@ -4,9 +4,9 @@
  *
  * Usage, from the root of the repository:
  *
- *   node .claude/skills/testify/scripts/prove.mjs --out <dir> [--base <ref>]
+ *   node .claude/skills/testify/scripts/testify.mjs --out <dir> [--base <ref>]
  *     [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <seconds>]
- *   node .claude/skills/testify/scripts/prove.mjs --out <dir> --cleanup
+ *   node .claude/skills/testify/scripts/testify.mjs --out <dir> --cleanup
  *
  * The first call writes the plan to `<out>/state.json`, and ends. A later call
  * with the same `--out` continues the plan, and the other options have no
@@ -705,14 +705,14 @@ function main() {
 	const args = parseArgs(process.argv.slice(2))
 
 	if (!args.out) {
-		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --cleanup')
+		console.error('Usage: node testify.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --cleanup')
 		process.exit(1)
 	}
 
 	const statePath = join(resolve(args.out), 'state.json')
 
 	if (args.cleanup && !existsSync(statePath)) {
-		console.error(`prove: ${statePath} does not exist, so no plan started and nothing needs a cleanup.`)
+		console.error(`testify: ${statePath} does not exist, so no plan started and nothing needs a cleanup.`)
 		process.exit(1)
 	}
 
@@ -728,7 +728,7 @@ function main() {
 			state = JSON.parse(readFileSync(statePath, 'utf8'))
 		}
 	} catch (error) {
-		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
+		console.error(`testify: ${error.message}. Run with --cleanup to end the plan.`)
 		process.exit(1)
 	}
 
@@ -791,7 +791,7 @@ function main() {
 
 		if (error instanceof Interrupt) more(state)
 
-		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
+		console.error(`testify: ${error.message}. Run with --cleanup to end the plan.`)
 		process.exit(1)
 	}
 

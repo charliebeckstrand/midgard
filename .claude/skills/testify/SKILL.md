@@ -16,7 +16,7 @@ A refactor hunk, a dead branch, or a type can survive by right.
 1.1 Run the script from the root of the repository, with a Bash timeout of 600000 ms:
 
 ```sh
-node .claude/skills/testify/scripts/prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
+node .claude/skills/testify/scripts/testify.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>]
 ```
 
 | Option | Meaning | Default |

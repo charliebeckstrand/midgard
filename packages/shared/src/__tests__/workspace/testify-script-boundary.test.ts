@@ -34,9 +34,9 @@ type Script = {
 	) => { key: string; cls: string | null }[]
 }
 
-const PROVE = join(workspaceRoot, '.claude', 'skills', 'testify', 'scripts', 'prove.mjs')
+const TESTIFY = join(workspaceRoot, '.claude', 'skills', 'testify', 'scripts', 'testify.mjs')
 
-const script: Script = await import(pathToFileURL(PROVE).href)
+const script: Script = await import(pathToFileURL(TESTIFY).href)
 
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
 // and it writes the JSON report of vitest to the `--outputFile` path.
@@ -71,7 +71,7 @@ function makeRepo(): string {
 
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
-describe('testify prove.mjs', () => {
+describe('testify.mjs', () => {
 	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other variables that point git at the
 	// repository of the hook. With them, git in the temporary folder works on that repository:
 	// `git commit` there writes to it. `git rev-parse --local-env-vars` gives these variables, and
@@ -285,7 +285,7 @@ describe('testify prove.mjs', () => {
 		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
 
 		const run = (...args: string[]) =>
-			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
+			spawnSync('node', [TESTIFY, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
 
 		const status = () =>
 			execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
