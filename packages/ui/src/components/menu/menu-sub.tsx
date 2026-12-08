@@ -290,10 +290,11 @@ function MenuSubFloating({
 	// takes no input during the exit of the root.
 	const { open: rootOpen, menuId } = useMenuState()
 
-	const { close, getReference: getMenuReference } = useMenuActions()
+	const { close, triggerRef: menuTriggerRef } = useMenuActions()
 
 	// A submenu is a part of its menu. An outside press in the menu, or on the
-	// element that the menu opened from, closes the submenu. A press outside the
+	// trigger of a dropdown, closes the submenu. A context menu has no trigger,
+	// so a press on the element that it opened from closes the menu. A press outside the
 	// whole menu closes the menu, as a native menu does. The layer stack gives the
 	// press to the top layer only, so the submenu closes the menu itself. Escape
 	// still closes one level.
@@ -302,7 +303,7 @@ function MenuSubFloating({
 
 		const inMenu =
 			target instanceof Element &&
-			[document.getElementById(menuId), getMenuReference()].some(
+			[document.getElementById(menuId), menuTriggerRef.current].some(
 				(part) => part !== null && containsThroughPortals(part, target),
 			)
 

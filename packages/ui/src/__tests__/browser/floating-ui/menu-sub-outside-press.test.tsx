@@ -69,6 +69,14 @@ describe('an outside press with a submenu open (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 	})
 
+	it('closes the whole context menu on a press on the element that it opened from', async () => {
+		await openSubmenu()
+
+		press(screen.getByTestId('surface'))
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+	})
+
 	it('closes only the submenu on a press in the menu outside the submenu', async () => {
 		await openSubmenu()
 
