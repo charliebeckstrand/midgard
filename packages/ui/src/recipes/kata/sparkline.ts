@@ -17,10 +17,26 @@ export const k = defineKata(
 		base: ['inline-block', 'align-middle'],
 		slots: { svg: ['block', dan.size.sparkline.width, dan.size.sparkline.base] },
 	},
-	// `motion` is the shared data-viz mark-reveal family: the same timings the
-	// chart module draws with, so a sparkline and a chart animating side by side
-	// read as one.
-	{ color: zu.meter, motion: ugoki.mark, skeleton: kokkaku.sparkline },
+	{
+		color: zu.meter,
+		/**
+		 * The CSS entry of each mark, from the shared data-viz mark family: the same
+		 * entries and timings that a chart draws with, so a sparkline and a chart
+		 * that enter side by side read as one.
+		 */
+		entry: ugoki.mark.entry,
+		/** The data-viz mark family, whose stagger paces the grow of the bars. */
+		motion: ugoki.mark,
+		/**
+		 * The origin of the grow of a bar: the zero line, at the bottom of a bar
+		 * above it (`up`) or at the top of a bar below it (`down`).
+		 */
+		grow: {
+			up: '[transform-box:fill-box] origin-bottom',
+			down: '[transform-box:fill-box] origin-top',
+		},
+		skeleton: kokkaku.sparkline,
+	},
 )
 
 /** The size scale of {@link Sparkline}: the steps of its box. */

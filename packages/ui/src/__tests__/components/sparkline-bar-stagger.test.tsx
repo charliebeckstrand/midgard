@@ -1,34 +1,27 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Sparkline } from '../../components/sparkline'
 import { renderUI } from '../helpers'
 
 /**
  * The grow stagger of the animated sparkline bars follows the shared rule of
  * the mark family, as the chart bars do. A long run starts its last bar within
- * a beat, and a bar rises on the beat of its own slot. Motion writes the delay
- * into its own timeline, so jsdom cannot read it. The suite reads the
- * `transition` prop that each bar takes instead. It needs a module mock, so it
- * sits in `boundary/`.
+ * a beat, and a bar rises on the beat of its own slot. Each bar gives its
+ * delay to its CSS entry as `--mark-delay`.
  */
-const delays = vi.hoisted(() => [] as number[])
 
-vi.mock('motion/react-m', async (importActual) =>
-	(await import('../helpers/spy-motion')).spyMotion(await importActual(), (props, tag) => {
-		const animate = props.animate as { height?: number } | undefined
-
-		const transition = props.transition as { delay?: number } | undefined
-
-		if (tag === 'rect' && animate?.height !== undefined) delays.push(transition?.delay ?? 0)
-	}),
-)
-
-/** The grow delays of the bars of the last render of `data`. */
+/** The grow delays of the bars of `data`, in seconds. */
 function run(data: number[]) {
-	delays.length = 0
+	const { container, unmount } = renderUI(
+		<Sparkline aria-label="Daily totals" data={data} shape="bar" animate />,
+	)
 
-	renderUI(<Sparkline aria-label="Daily totals" data={data} shape="bar" animate />)
+	const delays = [...container.querySelectorAll('rect')].map((bar) =>
+		Number.parseFloat(bar.style.getPropertyValue('--mark-delay')),
+	)
 
-	return delays.slice(-data.filter(Number.isFinite).length)
+	unmount()
+
+	return delays
 }
 
 describe('the animated sparkline bar stagger', () => {

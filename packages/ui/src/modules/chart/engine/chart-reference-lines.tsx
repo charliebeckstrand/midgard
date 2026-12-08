@@ -567,7 +567,7 @@ function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; childr
  * the rule gives as `--chart-rise`. @internal
  */
 function ruleEntry(rise: NonNullable<ReferenceRuleProps['rise']>) {
-	const { transition, from } = k.entry.referenceRise
+	const { transition, from } = k.entry.reference.rise
 
 	const vertical = 'y' in rise.initial
 

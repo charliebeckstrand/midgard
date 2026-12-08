@@ -2,12 +2,11 @@
 
 import type { TargetAndTransition } from 'motion/react'
 import { visualElementStore } from 'motion/react'
-import type { RefCallback } from 'react'
-import { use, useCallback, useEffect, useRef, useState } from 'react'
+import { use, useEffect, useState } from 'react'
 import { createContext } from '../../../core/create-context'
-import { dataAttr } from '../../../core/data-attr'
+import type { EntryWindow } from '../../../hooks/use-entry-window'
+import { ENTRY_PROPERTIES, useEntryWindow } from '../../../hooks/use-entry-window'
 import { useHydrated } from '../../../hooks/use-hydrated'
-import { whenLanded } from '../../../utilities/transition-landed'
 
 /**
  * The entry of a group of marks that mounts now ({@link ChartMarkEntry}). The
@@ -75,14 +74,6 @@ export const [ChartMarkEntryContext, useChartMarkEntry] = createContext<ChartMar
 	'ChartMarkEntry',
 	{ default: 'motion' },
 )
-
-/**
- * The CSS properties that the entry of a mark moves (`k.entry`).
- * `chart-entry.test.ts` holds the list equal to the classes.
- *
- * @internal
- */
-export const ENTRY_PROPERTIES = ['scale', 'clip-path', 'stroke-dasharray', 'opacity', 'translate']
 
 /**
  * Hands one CSS entry value of a mark to Motion. It writes the value where
@@ -177,8 +168,8 @@ export function handOffExit(
 export type ChartEntryWindow = {
 	/** The entry of the marks that mount in the group now. */
 	entry: ChartMarkEntry
-	/** The props of the group element: its ref, and the window attribute while the window is open. */
-	props: { ref: RefCallback<Element>; 'data-entry': '' | undefined }
+	/** The props of the group element ({@link EntryWindow}). */
+	props: EntryWindow['props']
 }
 
 /**
@@ -194,29 +185,16 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
 }
 
 /**
- * The entry window of a group of marks: the `data-entry` attribute that the
- * CSS entry of each first mark reads (`k.entry`).
+ * The entry window of a group of marks ({@link useEntryWindow}), and the
+ * entry of the marks that mount in the group now.
  *
  * A group of the first drawing of a chart that the client mounted
- * ({@link ChartEntryContext}) opens the window. Its first marks mount in the window, so their
- * `@starting-style` applies, and they enter. When no entry transition runs in
- * the group ({@link whenLanded}), the window closes. A mark that mounts in the
- * open window enters too, and holds the window open. The marks then carry no
- * CSS transition, so Motion alone moves them on a later change. Under reduced
- * motion, no transition runs, so the window closes at once.
- *
- * A browser with no `@starting-style`, which the supported floor allows,
- * opens no window, so Motion enters the marks.
- *
- * A group that mounts after the first drawing, such as value labels that a
- * later prop turns on, opens no window, and Motion enters its marks.
- *
- * A server mark is in the page before its stylesheet, so a `@starting-style`
- * does not apply to it. A window that the server markup opened would still
- * enter the marks that hydration mounts, so a group in a chart that the server
- * painted opens no window. A `display: none` ancestor, such as a hidden
- * `Activity`, cancels the transitions, so the window closes, and the marks do
- * not enter again when they show.
+ * ({@link ChartEntryContext}) opens the window, so its first marks enter
+ * through CSS. A browser with no `@starting-style` opens no window, so Motion
+ * enters them. A group of the first drawing of a chart that the server
+ * painted opens no window, and its first marks rest. After the first marks,
+ * and in a group that mounts after the first drawing, such as value labels
+ * that a later prop turns on, Motion enters each mark.
  *
  * @param opens - Whether the group can open a window: `false` for a group
  * whose marks Motion enters, such as a new generation. Its first render
@@ -224,62 +202,25 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  * @internal
  */
 export function useChartEntryWindow(opens: boolean): ChartEntryWindow {
-	const mount = use(ChartEntryContext)
+	// The frame goes on to `motion` after its first drawing, so the first render decides.
+	const [mount] = useState(use(ChartEntryContext))
 
-	const group = useRef<Element>(null)
+	const { open, props } = useEntryWindow(opens && mount === 'css')
 
-	// A callback, so that each kind of group element takes it.
-	const ref = useCallback((node: Element | null) => {
-		group.current = node
-	}, [])
+	// The first marks of a chart that the server painted mounted at rest. A
+	// mark that mounts after them enters through Motion.
+	const [rests, setRests] = useState(opens && mount === 'rest')
 
-	// The window is open while the entry is `css`.
-	const [entry, setEntry] = useState<ChartMarkEntry>(() => {
-		if (!opens) return 'motion'
-
-		if (mount !== 'css') return mount
-
-		// A browser with no `@starting-style` runs no CSS entry, so Motion enters
-		// the marks. The client alone mounts such a group, so the hydration does
-		// not read it.
-		return typeof window.CSSStartingStyleRule === 'function' ? 'css' : 'motion'
-	})
-
-	// The first marks mounted at rest, or their entry has landed. A mark that
-	// mounts after them enters through Motion.
 	useEffect(() => {
-		if (entry === 'rest') setEntry('motion')
+		if (rests) setRests(false)
+	}, [rests])
 
-		if (entry !== 'css') return
-
-		return whenEntered(group.current, () => setEntry('motion'))
-	}, [entry])
-
-	const mounts = opens ? entry : 'motion'
-
-	return { entry: mounts, props: { ref, 'data-entry': dataAttr(mounts === 'css') } }
+	return { entry: chartMarkEntry(open, opens && rests), props }
 }
 
-/**
- * Calls `land` when no entry transition runs in `group`. A mark that mounts in
- * the open window, such as a series that a toggle shows again after its exit,
- * starts its entry after a read, so the function reads the group again each
- * time that the transitions land.
- *
- * @returns A function that cancels the call.
- */
-function whenEntered(group: Element | null, land: () => void): () => void {
-	let cancel = () => {}
+/** The entry of the marks that mount in a group now. */
+function chartMarkEntry(open: boolean, rests: boolean): ChartMarkEntry {
+	if (open) return 'css'
 
-	const read = () => {
-		let waited = false
-
-		cancel = whenLanded(group, ENTRY_PROPERTIES, () => (waited ? read() : land()))
-
-		waited = true
-	}
-
-	read()
-
-	return () => cancel()
+	return rests ? 'rest' : 'motion'
 }
