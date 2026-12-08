@@ -615,14 +615,18 @@ function writeTemplate(found: DemoText, file: string, message: string): string {
 	return `\`${parts.join('')}\``
 }
 
-/** A translation of a demo text as the source writes it in the place of `found`. */
+/**
+ * A translation of a demo text as the source writes it in the place of
+ * `found`. JSX reads a character reference, such as `&amp;`, in JSX text and
+ * in a quoted attribute, so a translation with an ampersand goes in braces.
+ */
 function writeText(found: DemoText, code: string, translation: string): string {
 	if (found.form === 'jsx') {
-		return /[{}<>]/.test(translation) ? `{${JSON.stringify(translation)}}` : translation
+		return /[{}<>&]/.test(translation) ? `{${JSON.stringify(translation)}}` : translation
 	}
 
 	if (found.form === 'attribute') {
-		return translation.includes('"') ? `{${JSON.stringify(translation)}}` : `"${translation}"`
+		return /["&]/.test(translation) ? `{${JSON.stringify(translation)}}` : `"${translation}"`
 	}
 
 	const quote = code[found.start] ?? "'"
