@@ -1,6 +1,5 @@
 'use client'
 
-import type { Modifier } from '@dnd-kit/core'
 import { DndContext } from '@dnd-kit/core'
 import { SortableContext } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -8,38 +7,24 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, PointerEvent } from 'react'
 import { useEffect, useMemo, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
+import { restrictToParentElement } from '../../primitives/sortable/sortable-bounds'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
-import { useSortableList } from '../../primitives/sortable/use-sortable-list'
+import {
+	restrictToHorizontalAxis,
+	restrictToVerticalAxis,
+	useSortableList,
+} from '../../primitives/sortable/use-sortable-list'
 import type { Orientation } from '../../types/orientation'
-import { clamp } from '../../utilities/clamp'
 import { ListItemContext, useListItemContext } from './context'
 
-/** The shift that keeps the span from `start` to `end` in the span from `min` to `max`. */
-const hold = (shift: number, start: number, end: number, min: number, max: number) =>
-	clamp(shift, min - start, max - end)
-
 /**
- * Holds a dragged row on the vertical axis, in the box of its list. The row
- * does not go over the content around the list.
+ * The modifiers of a vertical list. They hold a dragged row on its axis, in the
+ * box of its list, so the row does not go over the content around the list.
  */
-const holdInColumn: Modifier = ({ transform, draggingNodeRect: row, containerNodeRect: box }) => ({
-	...transform,
-	x: 0,
-	y: row && box ? hold(transform.y, row.top, row.bottom, box.top, box.bottom) : transform.y,
-})
-
-/** Holds a dragged row on the horizontal axis, in the box of its list. */
-const holdInRow: Modifier = ({ transform, draggingNodeRect: row, containerNodeRect: box }) => ({
-	...transform,
-	y: 0,
-	x: row && box ? hold(transform.x, row.left, row.right, box.left, box.right) : transform.x,
-})
-
-/** The modifiers of a vertical list. */
-const COLUMN_MODIFIERS = [holdInColumn]
+const COLUMN_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement]
 
 /** The modifiers of a horizontal list. */
-const ROW_MODIFIERS = [holdInRow]
+const ROW_MODIFIERS = [restrictToHorizontalAxis, restrictToParentElement]
 
 type ListDndGroupProps = ComponentProps<'ul'> & {
 	/** The keys of the rows, in their order. */
