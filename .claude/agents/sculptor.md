@@ -67,7 +67,13 @@ A unit with one caller, a parameter with one value, and a wrapper that adds no b
 A unit that already existed before the change is a candidate only when the change adds a part to it.
 
 3.5 Challenge each candidate before you propose it (CLAUDE.md §1.5).
-Make the strongest case for the current code: a second caller in the diff or on `main`, a rule, a test, a public export, a boundary between packages, or the cost of the cut.
+Make the strongest case for the current code, such as:
+
+- a second caller in the diff or on `main`;
+- a rule, a test, or a public export;
+- a boundary between packages;
+- the cost of the cut.
+
 When that case wins, move the candidate to "Kept".
 A cut must be clearly better, not only different.
 A cut that moves the same work to the call sites, so that each call site does more, is not better.
@@ -92,5 +98,5 @@ State each cut as a fact: do not write "consider" or "could".
 
 ### Kept
 
-- <each candidate that survived §3.5, with the case that kept it, or none>
+- <each candidate that §3.5 kept, with the case that kept it, or none>
 ```

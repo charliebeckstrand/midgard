@@ -65,7 +65,13 @@ Never read a file twice.
 A difference is a candidate when the change and a sibling express the same idea in two forms.
 
 3.5 Challenge each candidate before you propose it (CLAUDE.md §1.5).
-Make the strongest case for the form of the change: a real difference in meaning, a rule that requires it, a public export that a fix breaks, or a sibling that is the drift.
+Make the strongest case for the form of the change, such as:
+
+- a real difference in meaning;
+- a rule that requires the form;
+- a public export that a fix breaks;
+- a sibling that is the drift.
+
 When that case wins, move the candidate to "Kept".
 When the sibling is the drift, say so under "Kept", and do not propose a change outside the diff.
 A fix must be clearly better, not only different.
@@ -89,5 +95,5 @@ State each fix as a fact: do not write "consider" or "could".
 
 ### Kept
 
-- <each candidate that survived §3.5, with the case that kept it, or none>
+- <each candidate that §3.5 kept, with the case that kept it, or none>
 ```
