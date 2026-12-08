@@ -147,7 +147,7 @@ type LineBodyOptions = {
 	animated: boolean
 	/**
 	 * Mount the marks at rest, and remove them with no exit: the reader asks for
-	 * reduced motion, or the render is on the server or is the hydration render.
+	 * reduced motion.
 	 * The draw (`pathLength`), the pop (`r`), and the wash fade are no transform,
 	 * so the reduced-motion config of motion does not skip them.
 	 */

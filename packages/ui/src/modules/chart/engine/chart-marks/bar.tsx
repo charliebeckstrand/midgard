@@ -225,7 +225,7 @@ type AnimatedBarProps = {
 	tile: string | undefined
 	/**
 	 * Mount the bar at rest, and remove it with no exit: the reader asks for
-	 * reduced motion, or the render is on the server or is the hydration render.
+	 * reduced motion.
 	 */
 	still: boolean
 }
