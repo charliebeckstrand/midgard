@@ -33,7 +33,7 @@ const DIAGONAL = { transform: 'rotate(45)', d: `M0,0 V${TILE}` } satisfies Textu
 const TEXTURES: readonly Texture[] = [
 	DIAGONAL,
 	{ transform: 'rotate(-45)', d: `M0,0 V${TILE}` },
-	// The axis-aligned marks ride the tile's center line, not its edge, so a
+	// The axis-aligned motifs ride the tile's center line, not its edge, so a
 	// single line sits dead-center in the legend swatch (ChartLegendSwatch
 	// shifts the tile to suit); on a mark the phase is invisible and the hatch
 	// still tiles.
@@ -51,7 +51,7 @@ function textureFor(slot: ChartColorSlot): Texture {
 }
 
 /**
- * The ink of the mark over a tile's hue wash. White in both modes so it reads
+ * The ink of the motif over a tile's hue wash. White in both modes so it reads
  * as a streak across the 500/600 fills. `CanvasText` applies under forced
  * colors, where the wash drops to `Canvas` and the shape carries the identity.
  *
@@ -60,8 +60,8 @@ function textureFor(slot: ChartColorSlot): Texture {
 const LINE_INK = cn('stroke-white', 'forced-color-adjust-none', 'forced-colors:stroke-[CanvasText]')
 const DOT_INK = cn('fill-white', 'forced-color-adjust-none', 'forced-colors:fill-[CanvasText]')
 
-/** The tile's inner mark: a dot, or the (optionally dashed) hatch lines. @internal */
-function tileMark(texture: Texture): ReactNode {
+/** The tile's motif: a dot, or the (optionally dashed) hatch lines. @internal */
+function tileMotif(texture: Texture): ReactNode {
 	if ('dot' in texture) {
 		return <circle cx={TILE / 2} cy={TILE / 2} r={DOT} fillOpacity={0.7} className={DOT_INK} />
 	}
@@ -84,12 +84,12 @@ type ChartTextureTileProps = {
 	id: string
 	/** The slot whose hue and texture the tile draws. */
 	slot: ChartColorSlot
-	/** The offset of an unrotated tile, in `viewBox` units, to place its mark. */
+	/** The offset of an unrotated tile, in `viewBox` units, to place its motif. */
 	shift?: number
 }
 
 /**
- * One texture tile: the slot's hue wash under its mark, as a `<pattern>` that a
+ * One texture tile: the slot's hue wash under its motif, as a `<pattern>` that a
  * fill reads by `id`. A rotated tile turns the whole tiling and ignores
  * `shift`.
  *
@@ -107,7 +107,7 @@ export function ChartTextureTile({ id, slot, shift }: ChartTextureTileProps) {
 			patternTransform={texture.transform ?? (shift ? `translate(${shift} ${shift})` : undefined)}
 		>
 			{/* The hue wash reads as the series color normally, dropping to the
-			    system background under forced colors so the mark stays legible. */}
+			    system background under forced colors so the motif stays legible. */}
 			<rect
 				width={TILE}
 				height={TILE}
@@ -118,7 +118,7 @@ export function ChartTextureTile({ id, slot, shift }: ChartTextureTileProps) {
 				)}
 			/>
 
-			{tileMark(texture)}
+			{tileMotif(texture)}
 		</pattern>
 	)
 }
