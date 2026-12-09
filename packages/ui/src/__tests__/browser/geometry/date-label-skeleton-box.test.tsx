@@ -5,6 +5,7 @@ import { DatePicker } from '../../../components/date-picker'
 import { DateTime } from '../../../components/date-time'
 import { LocaleProvider } from '../../../providers/locale'
 import { attach, renderUI } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
 import { serverMarkup } from '../../helpers/hydrate'
 
 /**
@@ -91,7 +92,7 @@ function textWidth(node: Element): number {
 
 	range.selectNodeContents(node)
 
-	return Math.round(range.getBoundingClientRect().width)
+	return range.getBoundingClientRect().width
 }
 
 describe('skeleton of a DatePicker label in another locale (real browser)', () => {
@@ -122,6 +123,6 @@ describe('skeleton of a DatePicker label in another locale (real browser)', () =
 
 		if (!label) throw new Error('expected the label of the skeleton')
 
-		expect(Math.abs(textWidth(label) - textWidth(skeleton))).toBeLessThanOrEqual(1)
+		expect(textWidth(label)).toBeNear(textWidth(skeleton), PIXEL)
 	})
 })
