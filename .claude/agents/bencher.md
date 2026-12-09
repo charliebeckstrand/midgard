@@ -12,6 +12,8 @@ maxTurns: 30
 tools: Bash, Read, Write
 disallowedTools: Agent
 omitClaudeMd: true
+experimental:
+  cacheTtl: 1h
 ---
 
 # Bencher

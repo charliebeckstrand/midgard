@@ -12,6 +12,8 @@ maxTurns: 40
 tools: Bash, Read
 disallowedTools: Agent
 omitClaudeMd: true
+experimental:
+  cacheTtl: 1h
 skills:
   - testify
 ---
