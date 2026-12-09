@@ -11,9 +11,8 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  *
  * @remarks
  * Static leaf: renders in React Server Components. It reads no context and
- * calls no hook. It highlights
- * `code` on the thread of the render, with the highlighter that the client
- * `CodeBlock` uses on the server. It writes the markup into the server output.
+ * calls no hook. It highlights `code` on the thread of the render, with the
+ * highlighter that the client `CodeBlock` uses on the server. It writes the markup into the server output.
  * The client gets the markup in the payload of the page. Thus the client loads
  * no worker, no grammar, and no theme for the block, and nothing suspends when
  * the block hydrates. Only the scroll region and the CopyButton are client
