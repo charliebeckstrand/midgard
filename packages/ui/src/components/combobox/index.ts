@@ -4,13 +4,15 @@ export {
 	type ComboboxCreateOptionProps,
 } from './combobox-create-option'
 export {
-	ComboboxDescription,
-	type ComboboxDescriptionProps,
 	ComboboxLabel,
 	type ComboboxLabelProps,
 	ComboboxOption,
 	type ComboboxOptionProps,
+} from './combobox-option'
+export {
+	ComboboxDescription,
+	type ComboboxDescriptionProps,
 	ComboboxText,
 	type ComboboxTextProps,
-} from './combobox-option'
+} from './combobox-text'
 export { useComboboxDeferredQuery } from './use-combobox-query'
