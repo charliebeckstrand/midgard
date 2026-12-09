@@ -110,6 +110,10 @@ export function useSignaturePadState({
 	// runs the sync effect, and the effect wipes the stroke.
 	const [shown, setShown] = useState<string | null>(null)
 
+	// The value that the canvas holds: the last stroke that the pad emitted, or
+	// the value that the canvas painted once its image decoded.
+	const [painted, setPainted] = useState<string | null>(null)
+
 	const [empty, setEmpty] = useState(current == null)
 
 	const { forgetDrawing } = useSignaturePadCanvasSizing({
@@ -120,8 +124,8 @@ export function useSignaturePadState({
 		strokeWidth,
 	})
 
-	// Cancels the draw of a value that is still in decode. A later value or a
-	// clear calls it, so that the old value does not paint after it.
+	// Cancels the draw of a value that is still in decode. A later value, a
+	// stroke, or a clear calls it, so that the old value does not paint after it.
 	const cancelDraw = useRef<(() => void) | null>(null)
 
 	const cancelPendingDraw = useCallback(() => {
@@ -147,6 +151,8 @@ export function useSignaturePadState({
 
 		forgetDrawing()
 
+		setPainted(null)
+
 		if (!current) {
 			setEmpty(true)
 
@@ -155,7 +161,11 @@ export function useSignaturePadState({
 			return
 		}
 
-		cancelDraw.current = drawSnapshot(canvas, current, forgetDrawing)
+		cancelDraw.current = drawSnapshot(canvas, current, () => {
+			forgetDrawing()
+
+			setPainted(current)
+		})
 
 		setEmpty(false)
 
@@ -169,13 +179,17 @@ export function useSignaturePadState({
 	// outside a Form). A press that draws no stroke emits nothing.
 	const emit = useCallback(
 		(next: string | null) => {
+			cancelPendingDraw()
+
 			setShown(next)
+
+			setPainted(next)
 
 			setCurrent(next)
 
 			setTouched()
 		},
-		[setCurrent, setTouched],
+		[cancelPendingDraw, setCurrent, setTouched],
 	)
 
 	const press = useSignaturePadDrawing({
@@ -191,9 +205,8 @@ export function useSignaturePadState({
 		onInk: forgetDrawing,
 	})
 
+	// `emit` drops a decode that is still pending.
 	const clear = useCallback(() => {
-		cancelPendingDraw()
-
 		const canvas = canvasRef.current
 
 		if (canvas) {
@@ -207,7 +220,7 @@ export function useSignaturePadState({
 		setEmpty(true)
 
 		emit(null)
-	}, [cancelPendingDraw, forgetDrawing, emit])
+	}, [forgetDrawing, emit])
 
 	useImperativeHandle(
 		ref,
@@ -224,6 +237,9 @@ export function useSignaturePadState({
 		containerRef,
 		canvasRef,
 		empty,
+		// The value that the canvas does not hold yet. The pad shows it as an image
+		// under the canvas, from the server markup until the canvas paints it.
+		pendingValue: current === painted ? null : current,
 		disabled: control.disabled === true,
 		readOnly: control.readOnly === true,
 		describedBy: control['aria-describedby'],

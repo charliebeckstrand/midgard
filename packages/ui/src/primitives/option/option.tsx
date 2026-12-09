@@ -14,6 +14,8 @@ import { capitalizeFirst } from '../../utilities/capitalize-first'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import { Glyph } from '../glyph/glyph'
+import type { OptionLabelProps } from './option-text'
+import { OptionLabel } from './option-text'
 
 /**
  * Props for {@link Option}: selection state (`selected`, `disabled`), the
@@ -154,39 +156,6 @@ function OptionImpl({
  */
 export const Option = memo(OptionImpl)
 
-/** Props for {@link OptionLabel}. @internal */
-export type OptionLabelProps = ComponentProps<'span'>
-
-/** Primary label for a select-like option. @internal */
-export function OptionLabel({ className, ...props }: OptionLabelProps) {
-	return <span {...props} className={cn(slots.label, className)} />
-}
-
-/** Props for {@link OptionDescription}. @internal */
-export type OptionDescriptionProps = ComponentProps<'span'>
-
-/** Secondary description for a select-like option. @internal */
-export function OptionDescription({ className, children, ...props }: OptionDescriptionProps) {
-	return (
-		<span {...props} className={cn(slots.description, className)}>
-			<span className="flex-1 truncate">{children}</span>
-		</span>
-	)
-}
-
-/** Props for {@link OptionText}. @internal */
-export type OptionTextProps = ComponentProps<'span'>
-
-/**
- * Stacks an {@link OptionLabel} over an {@link OptionDescription}. Without it,
- * the description sits beside the label. It takes the free width of the row.
- *
- * @internal
- */
-export function OptionText({ className, ...props }: OptionTextProps) {
-	return <span {...props} className={cn(slots.text, className)} />
-}
-
 /**
  * Props for a select-like option produced by `createSelectOption`; `value` is
  * matched against the host's selection. The row `<div>` takes the rest, except
@@ -256,8 +225,9 @@ const [CapitalizeContext] = createContext('OptionCapitalize', { default: false }
  * `Option` owns the selected-state check icon. The icon takes its size
  * from the nearest density scope.
  *
- * @returns The bound `{ Option, Label, Text, Description }` set, each pre-wired with
- * the host's `data-slot` prefix and selection hook.
+ * @returns The bound `{ Option, Label }` pair, each pre-wired with the host's
+ * `data-slot` prefix and selection hook. The text parts of the host are static
+ * (`option-text.tsx`).
  * @remarks Pass the hook that `createContext` generates for the host context.
  * It throws outside a provider, so an orphan option fails at render with a
  * message that names the host. A raw `use(Context)` returns the missing-value
@@ -336,31 +306,10 @@ export function createSelectOption<
 		)
 	}
 
-	function Text({ className, ...props }: OptionTextProps) {
-		return <OptionText data-slot={`${config.slotPrefix}-text`} className={className} {...props} />
-	}
-
-	function Description({ className, ...props }: OptionDescriptionProps) {
-		return (
-			<OptionDescription
-				data-slot={`${config.slotPrefix}-description`}
-				className={className}
-				{...props}
-			/>
-		)
-	}
-
 	return {
 		/** A selectable option of the enclosing list, which carries the `value` that a press selects. */
 		Option: SelectOption,
 		/** The primary text of an option; renders a `<span>`. */
 		Label,
-		/**
-		 * A wrapper that stacks the label of an option over its description; renders a
-		 * `<span>`. Without it, the description sits beside the label.
-		 */
-		Text,
-		/** The secondary text of an option; renders a `<span>`. */
-		Description,
 	}
 }

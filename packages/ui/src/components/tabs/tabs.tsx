@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { CurrentRoot } from '../../primitives/current/current-root'
@@ -10,7 +10,6 @@ import { k } from '../../recipes/kata/tabs'
 import { Box } from '../../structure/box'
 import type { TabsOrientation, TabsVariant } from './context'
 import { TabsActivationContext, TabsContext, useTabsActivation } from './context'
-import { createTabsPanels } from './use-tabs-panels'
 
 /** Props for {@link Tabs}: selection state, the `variant`/`orientation` context broadcast to its list and panels, and the `size` scope, plus native `<div>` attributes (less `defaultValue`). */
 export type TabsProps = Omit<ComponentProps<'div'>, 'defaultValue'> & {
@@ -70,18 +69,14 @@ export function Tabs({
 
 	const baseId = useId()
 
-	// The registered panels. A store, so a registration after the mount does not
-	// change the context value (`use-tabs-panels.ts`).
-	const [panels] = useState(createTabsPanels)
-
 	// A Segment with automatic activation picks a value, as a set of radios
 	// does. An arrow key selects a radio, so manual activation keeps the tab
 	// roles.
 	const choice = activation === 'automatic'
 
 	const tabsContext = useMemo(
-		() => ({ variant, orientation: resolvedOrientation, baseId, panels, choice }),
-		[variant, resolvedOrientation, baseId, panels, choice],
+		() => ({ variant, orientation: resolvedOrientation, baseId, choice }),
+		[variant, resolvedOrientation, baseId, choice],
 	)
 
 	return (

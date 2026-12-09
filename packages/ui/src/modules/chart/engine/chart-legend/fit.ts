@@ -243,6 +243,8 @@ export function legendRanges(
 export type LegendColumnRange = LegendColumns & {
 	/** The least height of the panel, in px, that the range holds. */
 	from: number
+	/** The count of rows that `from` holds. */
+	fit: number
 }
 
 /**
@@ -275,7 +277,7 @@ export function legendColumnRanges(
 
 		if (previous?.rows === columns.rows && previous.shown === columns.shown) continue
 
-		ranges.push({ from, ...columns })
+		ranges.push({ from, fit: rows, ...columns })
 	}
 
 	return ranges

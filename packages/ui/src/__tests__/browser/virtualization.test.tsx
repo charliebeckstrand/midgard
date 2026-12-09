@@ -378,12 +378,14 @@ describe('useVirtualWindow under a max-height cap alone', () => {
 describe('VirtualOptions windowing', () => {
 	const items = Array.from({ length: 1_000 }, (_, index) => ({ id: index, label: `Item ${index}` }))
 
+	// Each option is as tall as the estimate, so a scroll to the offset of an index
+	// shows that index, whichever options measured first.
 	function Panel() {
 		return (
 			<div role="listbox" style={{ height: '200px', overflow: 'auto' }}>
 				<VirtualOptions items={items} estimateSize={32} getOptionId={(item) => `opt-${item.id}`}>
 					{(item, _index, meta) => (
-						<div role="option" tabIndex={-1} {...meta}>
+						<div role="option" tabIndex={-1} style={{ height: '32px' }} {...meta}>
 							{item.label}
 						</div>
 					)}

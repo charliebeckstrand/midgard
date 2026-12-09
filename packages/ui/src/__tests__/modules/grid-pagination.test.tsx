@@ -2,9 +2,10 @@ import '../setup/grid-modules'
 import type { ReactNode } from 'react'
 import { startTransition, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { ContentHeightContext } from '../../primitives/content/context'
+import { ContentHeightProvider } from '../../primitives/content'
 import { act, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid pagination', () => {
@@ -37,7 +38,7 @@ describe('Grid pagination', () => {
 
 	describe('in a box that can take the height of its content', () => {
 		const inBox = (grid: ReactNode) => (
-			<ContentHeightContext value={true}>{grid}</ContentHeightContext>
+			<ContentHeightProvider value={true}>{grid}</ContentHeightProvider>
 		)
 
 		const root = () => document.querySelector('[data-slot="grid"]')
@@ -70,6 +71,26 @@ describe('Grid pagination', () => {
 			expect(screen.getByText('Row 25')).toBeInTheDocument()
 
 			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+
+			expect(root()).not.toHaveAttribute('data-content-height')
+		})
+
+		// React context crosses a portal, but the box ends at one. A dialog that
+		// the box opens does not take the height of its content.
+		it('claims nothing in an overlay that the box opens', () => {
+			renderUI(
+				inBox(
+					<Dialog open onOpenChange={() => {}}>
+						<DialogPanel aria-label="Data">
+							<DialogBody>
+								<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />
+							</DialogBody>
+						</DialogPanel>
+					</Dialog>,
+				),
+			)
+
+			expect(screen.getByText('Row 25')).toBeInTheDocument()
 
 			expect(root()).not.toHaveAttribute('data-content-height')
 		})

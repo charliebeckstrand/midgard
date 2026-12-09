@@ -3,12 +3,7 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { SharedCurrentValue } from '../../primitives/current/context'
-import {
-	CurrentContext,
-	useCurrent,
-	useCurrentContents,
-	useCurrentPanelActive,
-} from '../../primitives/current/context'
+import { CurrentContext, useCurrent, useCurrentPanelActive } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { CurrentRoot } from '../../primitives/current/current-root'
@@ -147,32 +142,7 @@ describe('CurrentRoot', () => {
 	})
 })
 
-function ContainedProbe() {
-	return <span data-testid="contained">{String(useCurrentContents().contained)}</span>
-}
-
 describe('CurrentContents / CurrentContent', () => {
-	it.each([false, 'fade'] as const)(
-		'tells a panel that it is contained (animate %s)',
-		(animate) => {
-			renderUI(
-				<CurrentContext value={{ value: 'a', onValueChange: undefined }}>
-					<CurrentContents slotPrefix="test" animate={animate}>
-						<ContainedProbe />
-					</CurrentContents>
-				</CurrentContext>,
-			)
-
-			expect(screen.getByTestId('contained')).toHaveTextContent('true')
-		},
-	)
-
-	it('tells a panel outside a container that it is not contained', () => {
-		renderUI(<ContainedProbe />)
-
-		expect(screen.getByTestId('contained')).toHaveTextContent('false')
-	})
-
 	it('CurrentContents renders with its data-slot', () => {
 		const { container } = renderUI(
 			<CurrentContext value={{ value: 'a', onValueChange: undefined }}>

@@ -20,6 +20,7 @@ import { useLegendToolbar } from '../../../../plot/legend/use-legend-toolbar'
 import { plotMessages } from '../../../../plot/messages'
 import type { ContentReserve } from '../../../../plot/plot-box'
 import { contentHeight } from '../../../../plot/plot-box'
+import { SPARK_WIDTH } from '../../../../plot/tier'
 import type { FrameReserve } from '../../../../plot/use-plot-frame'
 import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
@@ -33,7 +34,7 @@ import type { ChartTextStyle } from '../chart-text-width'
 import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
 import { useChartActions, useChartLegendWidth, useChartPlotReserve } from '../context'
-import type { LegendColumns, LegendRange } from './fit'
+import type { LegendColumnRange, LegendColumns, LegendRange } from './fit'
 import {
 	LEGEND_MAX_COLUMNS,
 	OVERFLOW_CHIP_RESERVE,
@@ -353,18 +354,21 @@ function isColumnGrid(ghost: HTMLElement): boolean {
 	return getComputedStyle(ghost).display === 'grid'
 }
 
+/** The gap between the plot and the side panel of a pie (`gap-2` of the chart body). @internal */
+const PLOT_GAP = 8
+
 /**
  * The widths that cap the side panel of a pie from `@sm`. A name gets no wider
  * than `16rem` or 40% of the chart. The share after it holds its own room, so a
- * share does not take the width of a name. The panel leaves 168px for the plot
- * and the gap of the row: the spark width (`SPARK_WIDTH`, 160px) and the gap at
- * a root font size of 16px. The gap grows with the root font size, so the plot
+ * share does not take the width of a name. The panel leaves the plot the spark
+ * width ({@link SPARK_WIDTH}) and the gap of the row ({@link PLOT_GAP}) at a
+ * root font size of 16px. The gap grows with the root font size, so the plot
  * can be some px narrower than the spark width. The spark tier reads the box
  * that the plot and the panel share, so the plot does not strip to a
  * sparkline. Each cap is a function of the container alone.
  * {@link twoColumnsFrom} reads the same values.
  */
-const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
+const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: SPARK_WIDTH + PLOT_GAP } as const
 
 /** The CSS `max-width` of the side panel of a pie from `@sm` ({@link PANEL_MAX}). */
 const PANEL_MAX_WIDTH = `calc(100cqw - ${PANEL_MAX.plotRoom}px)`
@@ -456,9 +460,6 @@ const COLUMN_GAP = 12
 
 /** The gap between the rows of switches on a coarse pointer ({@link LEGEND_TOUCH_ROWS}). @internal */
 const TOUCH_ROW_GAP = 12
-
-/** The gap between the plot and the side panel of a pie (`gap-2` of the chart body). @internal */
-const PLOT_GAP = 8
 
 /**
  * The px of a switch, on each axis, that do not scale with the root font size.
@@ -621,10 +622,8 @@ function contentBodyRules(
  *
  * @internal
  */
-function rangeHeight(from: number, gap: number): string {
-	const rows = Math.round((from + gap) / (CHART_LEGEND_ROW_HEIGHT + gap))
-
-	return rem(from, rows * SWITCH_RING)
+function rangeHeight({ from, fit }: LegendColumnRange): string {
+	return rem(from, fit * SWITCH_RING)
 }
 
 /**
@@ -670,8 +669,8 @@ function columnRangeRules(
 						const next = ranges[index + 1]
 
 						const height = [
-							`(height >= ${rangeHeight(range.from, gap)})`,
-							next && `(height < ${rangeHeight(next.from, gap)})`,
+							`(height >= ${rangeHeight(range)})`,
+							next && `(height < ${rangeHeight(next)})`,
 						]
 							.filter(Boolean)
 							.join(' and ')

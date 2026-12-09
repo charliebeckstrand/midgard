@@ -181,11 +181,11 @@ describe('legendColumnRanges', () => {
 		// Five entries of 32 px in one column: the chip alone up to two rows, as
 		// the chip takes the last cell, then a cut until all five fit.
 		expect(legendColumnRanges(5, 32, 0, 1)).toEqual([
-			{ from: 0, rows: 1, shown: 0 },
-			{ from: 64, rows: 2, shown: 1 },
-			{ from: 96, rows: 3, shown: 2 },
-			{ from: 128, rows: 4, shown: 3 },
-			{ from: 160, rows: 5, shown: 5 },
+			{ from: 0, fit: 0, rows: 1, shown: 0 },
+			{ from: 64, fit: 2, rows: 2, shown: 1 },
+			{ from: 96, fit: 3, rows: 3, shown: 2 },
+			{ from: 128, fit: 4, rows: 4, shown: 3 },
+			{ from: 160, fit: 5, rows: 5, shown: 5 },
 		])
 	})
 
