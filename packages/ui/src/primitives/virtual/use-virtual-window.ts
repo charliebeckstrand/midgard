@@ -793,7 +793,8 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * paints the rows in view, and the first client render matches them. A window
  * anchored to its end is empty until then. The window is also empty while the
  * scroller measures zero. While the window is empty, `bottomSpacer` holds the height of every
- * row: `count` times a number estimate, or the sum of a function estimate. A
+ * row: `count` times a number estimate, the sum of a function estimate, or
+ * `count` rows at the `pitch` below. A
  * scroller that only `maxHeight` bounds thus grows to its cap, and the first
  * window can resolve. A caller that draws stand-in rows while the window is
  * empty, such as a skeleton, can leave this spacer out until rows render.
