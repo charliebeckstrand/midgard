@@ -10,17 +10,7 @@ import {
 } from '../../components/accordion'
 import { useAccordionItem } from '../../components/accordion/context'
 import type { Mount } from '../../primitives/mount'
-import {
-	act,
-	allBySlot,
-	ariaTarget,
-	bySlot,
-	fireEvent,
-	getSlot,
-	renderUI,
-	screen,
-	setupUser,
-} from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, getSlot, renderUI, screen, setupUser } from '../helpers'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 /**
@@ -833,13 +823,12 @@ describe('Accordion mount policy', () => {
 		expect(screen.getByText('Second body')).not.toBeVisible()
 	})
 
-	it('mount="always" references each closed panel via aria-controls', () => {
+	// A closed panel rests in a hidden Activity, which the server does not
+	// render. The client names it no more than the server, so the two agree.
+	it('mount="always" drops aria-controls from a closed header', () => {
 		renderUI(<Panels mount="always" />)
 
-		// Every panel is present, so each closed header can point at its panel.
-		const header = screen.getByRole('button', { name: 'Second' })
-
-		expect(ariaTarget(header, 'aria-controls')).toContainElement(screen.getByText('Second body'))
+		expect(screen.getByRole('button', { name: 'Second' })).not.toHaveAttribute('aria-controls')
 	})
 
 	// The server renders nothing for a hidden Activity, so a closed panel is not
@@ -858,16 +847,14 @@ describe('Accordion mount policy', () => {
 		expect(headers[1]).not.toHaveAttribute('aria-controls')
 	})
 
-	it('mount="always" hydrates with no mismatch, then references each closed panel', () => {
+	it('mount="always" hydrates with no mismatch, and a closed header names no panel after it', () => {
 		const { onRecoverableError, consoleError } = hydrateServerRender(<Panels mount="always" />)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(consoleError).not.toHaveBeenCalled()
 
-		const header = screen.getByRole('button', { name: 'Second' })
-
-		expect(ariaTarget(header, 'aria-controls')).toContainElement(screen.getByText('Second body'))
+		expect(screen.getByRole('button', { name: 'Second' })).not.toHaveAttribute('aria-controls')
 	})
 
 	it('mount="lazy" drops aria-controls from a closed header', async () => {

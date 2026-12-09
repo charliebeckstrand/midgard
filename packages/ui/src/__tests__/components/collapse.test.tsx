@@ -263,17 +263,12 @@ describe('Collapse', () => {
 			expect(screen.getByTestId('field')).not.toBeVisible()
 		})
 
-		it('mount="always" references the closed panel via aria-controls', () => {
+		// The closed panel rests in a hidden Activity, which the server does not
+		// render. The client names it no more than the server, so the two agree.
+		it('mount="always" drops aria-controls from the closed trigger', () => {
 			renderUI(<Panel mount="always" />)
 
-			// The panel is present from the start, so the closed trigger can point at it.
-			const controls = screen.getByText('Toggle').getAttribute('aria-controls')
-
-			expect(controls).toBeTruthy()
-
-			expect(document.getElementById(controls as string)).toContainElement(
-				screen.getByTestId('field'),
-			)
+			expect(screen.getByText('Toggle')).not.toHaveAttribute('aria-controls')
 		})
 
 		// The server renders nothing for a hidden Activity, so the closed panel is
@@ -286,20 +281,14 @@ describe('Collapse', () => {
 			expect(getSlot(markup, 'collapse-trigger')).not.toHaveAttribute('aria-controls')
 		})
 
-		it('mount="always" hydrates with no mismatch, then references the closed panel', () => {
+		it('mount="always" hydrates with no mismatch, and the closed trigger names no panel after it', () => {
 			const { onRecoverableError, consoleError } = hydrateServerRender(<Panel mount="always" />)
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
 			expect(consoleError).not.toHaveBeenCalled()
 
-			const controls = screen.getByText('Toggle').getAttribute('aria-controls')
-
-			expect(controls).toBeTruthy()
-
-			expect(document.getElementById(controls as string)).toContainElement(
-				screen.getByTestId('field'),
-			)
+			expect(screen.getByText('Toggle')).not.toHaveAttribute('aria-controls')
 		})
 
 		it('mount="lazy" drops aria-controls from the closed trigger', async () => {

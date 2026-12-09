@@ -11,19 +11,3 @@
  *   resets its state.
  */
 export type Mount = 'always' | 'lazy' | 'active'
-
-/**
- * Whether a policy keeps each inactive panel in the DOM: the question a trigger
- * asks before pointing `aria-controls` at a panel it doesn't render. Only
- * `always` can answer yes: `lazy` mounts panels as they are visited, which no
- * sibling trigger can observe, and `active` keeps just the one.
- *
- * @remarks
- * The answer is correct for the client DOM only. The server renders nothing for
- * a hidden `<Activity>`, so a resting panel is not in the server markup. A
- * trigger that can render on the server asks {@link useInactiveMounted}
- * instead.
- */
-export function mountsInactive(mount: Mount): boolean {
-	return mount === 'always'
-}

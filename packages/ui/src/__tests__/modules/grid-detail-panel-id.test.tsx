@@ -46,8 +46,8 @@ describe('Grid detail panel id', () => {
 
 		const ids = toggles.map((toggle) => toggle.getAttribute('aria-controls') ?? '')
 
-		// Two grids of two rows: four toggles, four distinct ids.
-		expect(new Set(ids).size).toBe(4)
+		// Two grids, each with one open row: two toggles, two distinct ids.
+		expect(new Set(ids).size).toBe(2)
 
 		for (const id of ids) expect(id).not.toMatch(/\s/)
 
@@ -57,11 +57,9 @@ describe('Grid detail panel id', () => {
 		expect(tables).toHaveLength(2)
 
 		for (const table of tables) {
-			for (const row of rows) {
-				expect(table.querySelector(`[aria-label="Details for row ${row.id}"]`)).toControl(
-					table.querySelector(`tr[data-detail-row="${row.id}"] section`),
-				)
-			}
+			expect(table.querySelector('[aria-label="Details for row a b"]')).toControl(
+				table.querySelector('tr[data-detail-row="a b"] section'),
+			)
 		}
 	})
 
@@ -89,17 +87,18 @@ describe('Grid detail panel id', () => {
 		expect(closed).toBeNull()
 	})
 
-	it('names the closed panel after hydration, with no mismatch', () => {
+	it('names no closed panel after hydration, with no mismatch', () => {
 		const { container, onRecoverableError } = hydrateServerRender(<ExpandableGrid />)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		const table = container.querySelector('table')
+		const [open, closed] = controls(container)
 
-		for (const row of rows) {
-			expect(table?.querySelector(`[aria-label="Details for row ${row.id}"]`)).toControl(
-				table?.querySelector(`tr[data-detail-row="${row.id}"] section`),
-			)
-		}
+		expect(container.querySelector('tr[data-detail-row="a b"] section')).toHaveAttribute(
+			'id',
+			open ?? '',
+		)
+
+		expect(closed).toBeNull()
 	})
 })
