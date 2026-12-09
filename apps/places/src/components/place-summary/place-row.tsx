@@ -43,6 +43,14 @@ function PlaceCategoryBadge({ category }: { category: PlaceCategory }) {
 }
 
 /**
+ * The height of the content of a place row in a windowed list: the name, the
+ * stars, and the day, with the gaps between them. A row with no rating has one
+ * line less, and sits in the middle of that height.
+ */
+export const PLACE_ROW_CONTENT =
+	'density-set-[18.5,19.5,20.5,21.5,22.5]/[--list-row-content-height]'
+
+/**
  * One place as a row of a list: its name, the lines under it, and its category
  * badge. A press opens the place.
  */

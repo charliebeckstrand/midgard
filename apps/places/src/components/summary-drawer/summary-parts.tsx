@@ -50,10 +50,12 @@ export function SummaryRow({
 		// the map rather than turning see-through to it. The content area
 		// is a button, so Tab reaches each row and Enter or Space opens it.
 		<ListItem as="button" type="button" onClick={onOpen}>
-			{/* The end slot sits in the middle of the name and the lines under it. */}
-			<Flex as="span" justify="between" align="center" gap="sm">
+			{/* The end slot sits in the middle of the name and the lines under it. In a
+			windowed list the row has a fixed height, and a row with fewer lines sits in
+			its middle. The name stays on one line, so no row is taller than that height. */}
+			<Flex as="span" justify="between" align="center" gap="sm" className="grow">
 				<Stack as="span" gap="sm" className="min-w-0 text-left">
-					<Text as="span" className="font-medium">
+					<Text as="span" className="truncate font-medium">
 						{name}
 					</Text>
 

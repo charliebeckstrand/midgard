@@ -166,6 +166,26 @@ describe('List: virtualize', () => {
 		expect(rows).toBeLessThan(many.length)
 	})
 
+	it('pads the rows below the server window at the row pitch of CSS', () => {
+		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
+
+		const markup = serverMarkup(
+			<div data-scroll-region>
+				<List items={many} getKey={(i) => i.id} virtualize>
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</div>,
+		)
+
+		const rest = many.length - allBySlot(markup, 'list-item').length
+
+		// The server cannot measure a row, so the padding is a CSS length that the
+		// rows give after hydration too.
+		expect(getSlot(markup, 'list').getAttribute('style')).toBe(
+			`padding-top:0;padding-bottom:calc(${rest} * calc(var(--list-row) + var(--list-row-gap, 0px)))`,
+		)
+	})
+
 	it('observes each ancestor from the parent of the list up to the child of the scroller', () => {
 		const observers = stubResizeObserver()
 

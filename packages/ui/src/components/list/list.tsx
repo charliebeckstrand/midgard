@@ -131,9 +131,14 @@ export type ListProps<T> = BaseListProps<T> &
  * `virtualize` renders only the rows in view, plus a few on each side, for a long
  * read-only vertical list. The list windows over the nearest ancestor with
  * `data-scroll-region`, such as the body of a drawer, a sheet, or a dialog, so
- * content above the list scrolls with it. Each row measures its own height, and
- * the list keeps the flex gap between rows. The padding of the list stands in
- * for the rows outside the window. Each row carries `aria-posinset` and
+ * content above the list scrolls with it. Each row has one height in CSS: by
+ * default the height of a row with one {@link ListLabel} line and one
+ * {@link ListDescription} line. For rows of other content, set the height of
+ * that content as the CSS property `--list-row-content-height` on the list,
+ * such as `[--list-row-content-height:4rem]`, and keep the content of each row
+ * inside it. The row adds its padding and its border. The padding of the list stands in for the
+ * rows outside the window, at the height of a row and the gap. A server render
+ * thus paints the scroll height that the list has after hydration. Each row carries `aria-posinset` and
  * `aria-setsize`, because a screen reader cannot count rows that are not in the
  * DOM. A focused row scrolls into view, so Tab reaches the rows past the window.
  * Where no scroll region holds the list, every row renders. Until the scroller
@@ -285,8 +290,10 @@ export function List<T>({
 		[items, effectiveGetKey],
 	)
 
+	const windowed = virtualize && !interactive && orientation === 'vertical'
+
 	const listWindow = useListWindow({
-		enabled: virtualize && !interactive && orientation === 'vertical',
+		enabled: windowed,
 		count: items.length,
 		getItemKey,
 		listRef: containerRef,
@@ -364,7 +371,7 @@ export function List<T>({
 		'data-slot': 'list',
 		'data-orientation': orientation,
 		'data-disabled': dataAttr(reorderDisabled),
-		className: cn(k({ variant, orientation }).base, className),
+		className: cn(k({ variant, orientation, windowed }).base, className),
 		style,
 	}
 

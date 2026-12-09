@@ -2,17 +2,25 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 
 /**
- * The first guess at the height of a row, in pixels: a label and one line of
- * description at the default density. Each row measures when it renders, so the
- * guess only places the rows that have not rendered yet.
+ * The first guess at the height of a row, in pixels, before a row renders. It
+ * sets the rows of the first window. The rows that render then give the guess.
  *
  * @internal
  */
 const ESTIMATED_ROW_HEIGHT = 64
+
+/**
+ * The height of a row and the gap after it, as CSS gives them (`kata/list.ts`).
+ * The spacers count the rows outside the window at this pitch, so a server
+ * render paints the scroll height that the rows give after hydration.
+ *
+ * @internal
+ */
+const ROW_PITCH = 'calc(var(--list-row) + var(--list-row-gap, 0px))'
 
 /** Rows the window renders outside the viewport on each side. @internal */
 const OVERSCAN = 6
@@ -51,9 +59,9 @@ export type ListWindow = {
 	 */
 	indexes: readonly number[] | null
 	/** The height of the rows above the window, which the list pads its top with. */
-	paddingTop: number
+	paddingTop: number | string
 	/** The height of the rows below the window, which the list pads its bottom with. */
-	paddingBottom: number
+	paddingBottom: number | string
 	/** Attach to each rendered row, so the window measures its real height. */
 	measureRef: (node: Element | null) => void
 }
@@ -156,6 +164,7 @@ export function useListWindow({
 		scrollMargin: frame?.scrollMargin ?? 0,
 		gap: frame?.gap ?? 0,
 		getItemKey,
+		pitch: ROW_PITCH,
 	})
 
 	// The window is a range of indexes. An empty window draws the first rows.
@@ -182,7 +191,7 @@ export function useListWindow({
 		return {
 			indexes,
 			paddingTop: 0,
-			paddingBottom: rest * (ESTIMATED_ROW_HEIGHT + (frame?.gap ?? 0)),
+			paddingBottom: pitchLength(rest, ROW_PITCH),
 			measureRef,
 		}
 	}

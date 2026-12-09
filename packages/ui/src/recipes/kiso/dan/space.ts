@@ -393,6 +393,16 @@ export const space = {
 			/** The inline padding of a plain list row: the `sm` stop of the padding scale. */
 			x: scale.px.sm,
 		},
+		/**
+		 * The block padding of a row of a windowed list, at both edges, as
+		 * `--list-row-padding`. The height of the row in CSS adds it.
+		 */
+		window: {
+			/** A row with the padding of a box (`box.base`). */
+			box: 'density-set-[3,4.5,6,7.5,9]/[--list-row-padding]',
+			/** A row with the block padding of a list row (`row.y`). */
+			plain: 'density-set-[1,2,3,4,5]/[--list-row-padding]',
+		},
 	},
 	row: {
 		/** The block padding of a list row and a segment item. */
