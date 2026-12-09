@@ -3,6 +3,8 @@ import { requestIdle } from '../../utilities/idle.ts'
 /**
  * The delay of the fallback in a browser with no `requestIdleCallback`, such as
  * Safari. The docs work starts at once there, with no deadline.
+ *
+ * @fallback requestidlecallback until floor
  */
 export const FALLBACK_DELAY_MS = 1
 

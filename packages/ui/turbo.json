@@ -38,7 +38,9 @@
 				"$TURBO_ROOT$/postcss.config.mjs",
 				"$TURBO_ROOT$/tsconfig.base.json",
 				"$TURBO_ROOT$/vitest.shared.mts",
-				"$TURBO_ROOT$/.biome/plugins/no-deep-main-file-import.grit"
+				"$TURBO_ROOT$/.biome/plugins/no-deep-main-file-import.grit",
+				"$TURBO_ROOT$/.biome/plugins/no-api-above-browser-floor.grit",
+				"$TURBO_ROOT$/.browserslistrc"
 			]
 		},
 		"test:browser": {

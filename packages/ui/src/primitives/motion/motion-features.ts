@@ -63,6 +63,7 @@ export function motionFeatures(set: MotionFeatureSet): FeatureBundle | LazyFeatu
  * `requestIdleCallback`. There, the load starts after a timeout of 1 ms.
  *
  * @returns A function that cancels the load if it has not started.
+ * @fallback requestidlecallback until floor
  * @internal
  */
 export function prefetchMotionFeatures(): () => void {

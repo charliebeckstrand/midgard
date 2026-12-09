@@ -174,6 +174,7 @@
 		"@vitest/utils": "5.1.1",
 		"axe-core": "^4.10.2",
 		"babel-plugin-react-compiler": "catalog:",
+		"browserslist": "^4.29.6",
 		"eruda": "3.4.3",
 		"fontkitten": "^1.0.3",
 		"harfbuzzjs": "^1.6.4",
@@ -194,6 +195,7 @@
 		"us-atlas": "catalog:",
 		"vite": "^8.3.2",
 		"vitest": "catalog:",
+		"web-features": "^3.49.0",
 		"world-atlas": "catalog:"
 	}
 }

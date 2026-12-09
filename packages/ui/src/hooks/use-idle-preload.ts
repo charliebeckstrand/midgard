@@ -7,6 +7,8 @@ import type { LazyModule } from '../utilities/lazy-module'
  * How long a browser without `requestIdleCallback` waits after the mount before
  * {@link useIdlePreload} loads. Safari does not have the call. The delay keeps
  * the load after the hydration and the first paint.
+ *
+ * @fallback requestidlecallback until floor
  * @internal
  */
 const IDLE_FALLBACK_MS = 1000

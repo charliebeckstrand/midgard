@@ -20,6 +20,9 @@ export const ROOT_NO_INLINE_TRIM_CLASS = 'no-inline-trim'
  * box is as tall as the cap height of its font, and a box with no trim is as
  * tall as the ascent and the descent, which are always more. The probe and a
  * block of `1cap` share one font size, so the test holds for each font.
+ *
+ * @fallback text-box until enhanced
+ * @fallback bug Safari 18.2 trims only a block container until enhanced
  */
 export function markInlineTrim(root: HTMLElement) {
 	if (!CSS.supports('text-box', TEXT_TRIM)) return

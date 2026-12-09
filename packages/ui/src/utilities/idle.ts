@@ -3,6 +3,7 @@
  * as Safari, calls it after `fallbackDelay` milliseconds, with no deadline.
  *
  * @returns The handle that {@link cancelIdle} takes.
+ * @fallback requestidlecallback until floor
  * @internal
  */
 export function requestIdle(

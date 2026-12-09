@@ -30,6 +30,8 @@ import { useIdle } from './use-idle.ts'
  *
  * A change is a function of the current state. Two changes before the load
  * each apply to the state that the one before them made, in their order.
+ *
+ * @fallback requestidlecallback until floor
  */
 export function useLoadThenOpen<T, M>({
 	initial,

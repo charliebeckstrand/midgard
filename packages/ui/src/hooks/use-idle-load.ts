@@ -56,6 +56,8 @@ export function getLazyModule<T>(load: () => Promise<T>): LazyModule<T> {
  *   return panel && <panel.Panel open={false} />
  * }
  * ```
+ *
+ * @fallback requestidlecallback until floor
  */
 export function useIdleLoad<T>(load: (() => Promise<T>) | null): T | undefined {
 	const lazy = load === null ? null : getLazyModule(load)
