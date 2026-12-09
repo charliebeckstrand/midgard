@@ -35,6 +35,9 @@ describe('Reveal crossfade (real Motion)', () => {
 
 		rerender(reveal(false))
 
+		// The fallback mounts at the hidden target, so it fades in.
+		expect(getComputedStyle(getLayer('p')).opacity).toBe('0')
+
 		// A fallback that first mounted in a hidden Activity stayed at opacity 0
 		// while the content faded out, so the box showed neither layer.
 		await waitFor(() => {

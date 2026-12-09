@@ -178,9 +178,9 @@ export function Reveal({
 
 	// Whether the fallback layer is in the tree. A reveal that mounts loaded
 	// mounts the fallback when `loading` first turns on. Motion does not
-	// animate a layer whose first mount was in a hidden Activity, so a fallback
-	// that mounted at rest would stay at the hidden target, and the box would
-	// show neither layer.
+	// animate a layer whose first mount was in a hidden Activity. A fallback
+	// that mounted at rest would thus stay at the hidden target. The box would
+	// then show neither layer.
 	const [fallbackMounted, setFallbackMounted] = useState(loading)
 
 	// A fallback that mounts after the reveal fades in from the hidden target.
