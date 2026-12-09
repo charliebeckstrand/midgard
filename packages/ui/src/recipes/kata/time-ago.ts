@@ -1,6 +1,7 @@
 /**
  * TimeAgo kata: the unit of the `<time>` that holds the relative text. The
- * `skeleton` line stands in for the text until the mount.
+ * `skeleton` line stands in for the text until the mount. A text of the server
+ * shows from the first paint, over a `sizer` that holds its width.
  */
 import { defineKata } from '../../core/recipe'
 import { kokkaku } from '../kiso'
@@ -16,7 +17,18 @@ export const k = defineKata(
 		 * the text.
 		 */
 		pending: { true: 'align-top', false: '' },
-		defaults: { pending: false },
+		/**
+		 * The `<time>` while it stacks the texts of the sizer under its text, in
+		 * one grid cell. The cell takes the width of the widest text.
+		 */
+		sized: { true: 'inline-grid', false: '' },
+		defaults: { pending: false, sized: false },
 	},
-	{ skeleton: kokkaku.timeAgo },
+	{
+		skeleton: kokkaku.timeAgo,
+		/** The text, and each text of the sizer, in the one cell of the grid. */
+		cell: 'col-start-1 row-start-1',
+		/** A text of the sizer: it holds the width and shows nothing. */
+		sizer: 'invisible',
+	},
 )
