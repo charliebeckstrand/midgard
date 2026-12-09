@@ -7,6 +7,7 @@ import { highlightCode, highlightsOnServer } from '#code-highlight'
 import { useHydrated } from '../../hooks/use-hydrated'
 import type { CodeBlockVariants } from '../../recipes/kata/code'
 import { getOrCompute } from '../../utilities/get-or-compute'
+import { setBounded } from '../../utilities/set-bounded'
 import { CodeBlockContent } from './code-block-content'
 import { CodeBlockFrame } from './code-block-frame'
 import type { ShikiHighlight } from './code-shiki-highlighter'
@@ -24,23 +25,9 @@ const MAX_CACHE_SIZE = 200
  */
 const highlightCache = new Map<string, ShikiHighlight>()
 
-/**
- * Stores one tokenized snippet, evicting the oldest insertion once the cache is
- * full. Insertion-ordered, not recency-ordered: a hit doesn't move its entry, so
- * a snippet re-read past 200 distinct others is re-tokenized. A write to a key
- * that the cache holds replaces the highlight in its place and evicts no entry.
- *
- * @internal
- */
-function cacheSet(key: string, value: ShikiHighlight) {
-	if (!highlightCache.has(key) && highlightCache.size >= MAX_CACHE_SIZE) {
-		const first = highlightCache.keys().next().value as string
-
-		highlightCache.delete(first)
-	}
-
-	highlightCache.set(key, value)
-}
+/** Stores one tokenized snippet in {@link highlightCache}, which holds 200 entries. */
+const cacheSet = (key: string, value: ShikiHighlight) =>
+	setBounded(highlightCache, key, value, MAX_CACHE_SIZE)
 
 /**
  * Props for {@link CodeBlock}. The root `<div>` also takes the `<div>`

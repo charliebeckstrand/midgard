@@ -1,5 +1,7 @@
+import { setBounded } from '../../utilities/set-bounded.ts'
 import type { ShikiHighlight } from './code-shiki-highlighter.ts'
 import { highlightShiki, warmShikiPair } from './code-shiki-highlighter.ts'
+import { snippetKey } from './code-snippet.ts'
 
 // The server side of the `#code-highlight` import of `CodeBlock`: each build
 // with no `browser` condition gets it. A server has no worker, so the
@@ -23,6 +25,17 @@ export const highlightsOnServer = true
  */
 const LINE_TIME_LIMIT = 500
 
+/** The count of snippets that {@link highlights} holds. */
+const MAX_CACHE_SIZE = 200
+
+/**
+ * The highlight of each snippet, pending or settled, by the key of the
+ * snippet. Process-wide, so it serves each request of the server, and two
+ * renders of one snippet share one tokenization. A highlight that fails
+ * removes its entry, so the next request tokenizes again.
+ */
+const highlights = new Map<string, Promise<ShikiHighlight>>()
+
 /**
  * Highlights `code` on the thread of the caller. It gives the markup of the
  * worker, so the client hydrates the server output with no mismatch.
@@ -36,13 +49,34 @@ const LINE_TIME_LIMIT = 500
  * frequent rules first, with no limit, so the first line of a cold grammar does
  * not hit the limit.
  *
+ * The server keeps the highlight of the last 200 snippets, as the client
+ * `CodeBlock` does, and a request for a snippet in flight gets the same
+ * promise. The server `CodeBlock` and `CodeBlockServer` both read this cache.
+ * A snippet that hit the limit keeps its markup with fewer colors until the
+ * cache removes it, and the thread does not pay the limit again.
+ *
  * @internal
  */
-export async function highlightCode(
-	code: string,
-	lang: string,
-	theme: string,
-): Promise<ShikiHighlight> {
+export function highlightCode(code: string, lang: string, theme: string): Promise<ShikiHighlight> {
+	const key = snippetKey(code, lang, theme)
+
+	const cached = highlights.get(key)
+
+	if (cached) return cached
+
+	const highlight = tokenize(code, lang, theme).catch((error: unknown) => {
+		if (highlights.get(key) === highlight) highlights.delete(key)
+
+		throw error
+	})
+
+	setBounded(highlights, key, highlight, MAX_CACHE_SIZE)
+
+	return highlight
+}
+
+/** Loads and warms the grammar and the theme, and highlights `code` with {@link LINE_TIME_LIMIT}. */
+async function tokenize(code: string, lang: string, theme: string): Promise<ShikiHighlight> {
 	await warmShikiPair(lang, theme)
 
 	return highlightShiki(code, lang, theme, LINE_TIME_LIMIT)

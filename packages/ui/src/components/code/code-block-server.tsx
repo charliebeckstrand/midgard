@@ -23,8 +23,10 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  * code first, and the markup when it is ready. When the highlight fails, the
  * block keeps the plain code.
  *
- * The block does not read or fill the cache of `primeCodeBlock`, which is a
- * cache of the client. A client component must not import this block, because
+ * The highlighter of the server keeps the markup of the last 200 snippets
+ * across requests, and the server `CodeBlock` reads the same cache. Two
+ * renders of one snippet thus tokenize it one time. The block does not read or
+ * fill the cache of `primeCodeBlock`, which is a cache of the client. A client component must not import this block, because
  * the highlighter of the server then goes into a browser chunk. A client
  * component renders `CodeBlock`.
  *
