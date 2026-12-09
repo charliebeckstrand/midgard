@@ -116,7 +116,7 @@ export function useSignaturePadState({
 
 	const [empty, setEmpty] = useState(current == null)
 
-	const { forgetDrawing } = useSignaturePadCanvasSizing({
+	const { forgetDrawing, whenSized } = useSignaturePadCanvasSizing({
 		containerRef,
 		canvasRef,
 		empty,
@@ -161,16 +161,28 @@ export function useSignaturePadState({
 			return
 		}
 
-		cancelDraw.current = drawSnapshot(canvas, current, () => {
-			forgetDrawing()
+		let cancelSnapshot = () => {}
 
-			setPainted(current)
+		// A hidden pad paints the value when it shows. Until then the value image
+		// shows it.
+		const cancelWait = whenSized(() => {
+			cancelSnapshot = drawSnapshot(canvas, current, () => {
+				forgetDrawing()
+
+				setPainted(current)
+			})
 		})
+
+		cancelDraw.current = () => {
+			cancelWait()
+
+			cancelSnapshot()
+		}
 
 		setEmpty(false)
 
 		setShown(current)
-	}, [current, shown, forgetDrawing, cancelPendingDraw])
+	}, [current, shown, forgetDrawing, whenSized, cancelPendingDraw])
 
 	// A stroke end records its snapshot as shown before it emits. The sync
 	// effect then skips a value that the pad drew, and wipes a value that the

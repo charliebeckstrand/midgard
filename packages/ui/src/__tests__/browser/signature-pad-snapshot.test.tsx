@@ -62,4 +62,30 @@ describe('SignaturePad snapshot (real browser)', () => {
 
 		expect(hasInk(canvas)).toBe(false)
 	})
+
+	it('paints a value that came while its container was hidden, once it shows', async () => {
+		const value = solidImage()
+
+		const { container } = renderUI(
+			<div data-testid="host" hidden>
+				<SignaturePad value={value} />
+			</div>,
+		)
+
+		const canvas = present<HTMLCanvasElement>(bySlot(container, 'signature-pad-canvas'), 'canvas')
+
+		// The decode ends while the canvas has no size.
+		for (let frame = 0; frame < 10; frame++) await nextPaint()
+
+		// The canvas waits, so the value image still shows the value.
+		expect(bySlot(container, 'signature-pad-value')).not.toBeNull()
+
+		container.querySelector<HTMLElement>('[data-testid="host"]')?.removeAttribute('hidden')
+
+		for (let frame = 0; frame < 10; frame++) await nextPaint()
+
+		expect(hasInk(canvas)).toBe(true)
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
 })

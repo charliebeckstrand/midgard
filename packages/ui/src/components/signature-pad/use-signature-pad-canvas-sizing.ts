@@ -36,6 +36,10 @@ type CanvasSizingOptions = {
  * `forgetDrawing` each time the drawing changes: a mark of a stroke, a clear,
  * or a value painted in.
  *
+ * A canvas in a hidden container has no size, so a paint into it is lost. The
+ * returned `whenSized` runs a paint at once when the canvas has a size, and
+ * otherwise at the first resize to a size.
+ *
  * The observer reads the newest resize callback, so the callback reads the
  * stroke styling directly. A separate effect re-applies styling when
  * `strokeColor` or `strokeWidth` change without a resize.
@@ -53,6 +57,33 @@ export function useSignaturePadCanvasSizing({
 	const forgetDrawing = useCallback(() => {
 		source.current = null
 	}, [])
+
+	// The paint that waits for the canvas to take a size.
+	const waiting = useRef<(() => void) | null>(null)
+
+	// Returns a function that drops the paint while it still waits.
+	const whenSized = useCallback(
+		(paint: () => void) => {
+			const canvas = canvasRef.current
+
+			const { width = 0, height = 0 } = canvas?.getBoundingClientRect() ?? {}
+
+			if (width > 0 && height > 0) {
+				waiting.current = null
+
+				paint()
+
+				return () => {}
+			}
+
+			waiting.current = paint
+
+			return () => {
+				if (waiting.current === paint) waiting.current = null
+			}
+		},
+		[canvasRef],
+	)
 
 	// `useResizeObserver` calls the newest `resize` through an effect event, so a
 	// new identity does not subscribe again.
@@ -94,6 +125,12 @@ export function useSignaturePadCanvasSizing({
 		if (drawing) {
 			context.drawImage(drawing.canvas, 0, 0, drawing.width, drawing.height)
 		}
+
+		const paint = waiting.current
+
+		waiting.current = null
+
+		paint?.()
 	}
 
 	// The resize callback runs `configureStroke` only on resize; this re-applies
@@ -111,5 +148,5 @@ export function useSignaturePadCanvasSizing({
 
 	useResizeObserver(containerRef, resize)
 
-	return { forgetDrawing }
+	return { forgetDrawing, whenSized }
 }
