@@ -6,8 +6,9 @@ import { renderUI } from '../../helpers'
 
 /**
  * The box of a `LightboxTrigger` with no size class, in a grid cell that
- * stretches it. The server paints the final box, so the load of the thumbnail does not move the layout. A photo
- * with a size takes its aspect ratio. A photo with none is square.
+ * stretches it. The server paints the final box, so the load of the
+ * thumbnail, or its failure, does not move the layout. A photo with a size
+ * takes its aspect ratio. A photo with none is square.
  *
  * Rides the real browser because jsdom lays nothing out.
  */
