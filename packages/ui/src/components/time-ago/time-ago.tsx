@@ -1,9 +1,10 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { useLocale } from '../../providers/locale/context'
 import { k } from '../../recipes/kata/time-ago'
+import type { TimeAgoText } from '../../server/time-ago-text'
 import { Placeholder } from '../placeholder'
 import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
@@ -12,12 +13,18 @@ import { useTimeAgoRelativeTime } from './use-time-ago-relative-time'
 /** Props for {@link TimeAgo}: the `value` to age plus `formatValue`/`locale`/`interval` overrides over the `<time>` surface. */
 export type TimeAgoProps = TooltipProp &
 	Omit<ComponentProps<'time'>, 'dateTime' | 'children' | 'title'> & {
-		/** The instant to age: a `Date`, an ISO string, or a timestamp in milliseconds, as on `DateTime`. */
-		value: Date | string | number
+		/**
+		 * The instant to age: a `Date`, an ISO string, or a timestamp in
+		 * milliseconds, as on `DateTime`. A `TimeAgoText` from `formatTimeAgoText`
+		 * in `ui/server` gives the text that the server wrote and the texts that
+		 * hold its width, so the first paint shows the text at its final width.
+		 */
+		value: Date | string | number | TimeAgoText
 		/**
 		 * Makes the text in place of the default `Intl.RelativeTimeFormat` output.
 		 * It gets the age in milliseconds (negative for the past), the current time,
-		 * and the parsed `value`.
+		 * and the parsed `value`. With a `TimeAgoText` value, give the same function
+		 * to `formatTimeAgoText`, and write the text from the age alone.
 		 */
 		formatValue?: (diffMs: number, now: Date, then: Date) => string
 		/**
@@ -37,6 +44,11 @@ export type TimeAgoProps = TooltipProp &
 		interval?: number | 'auto'
 	}
 
+/** Whether `value` is the text that a server wrote. */
+function isTimeAgoText(value: TimeAgoProps['value']): value is TimeAgoText {
+	return typeof value === 'object' && !(value instanceof Date)
+}
+
 /**
  * A relative time, such as "5 minutes ago", that updates itself. It renders a
  * `<time>` element. Formats via `Intl.RelativeTimeFormat`, and falls back to a
@@ -48,12 +60,14 @@ export type TimeAgoProps = TooltipProp &
  * only.
  *
  * @remarks
- * Client-only clock. The first render on both server and client puts a
- * skeleton line in the `<time>`, because only the browser of the reader knows
- * the current time. The line has the line height of the inherited text, so the
- * row keeps its height. Its width is an estimate, so the text after the mount
- * can be a little wider or narrower. The text then refreshes on the resolved
- * interval.
+ * Client-only clock. With a raw `value`, the first render on both server and
+ * client puts a skeleton line in the `<time>`, because only the browser of the
+ * reader knows the current time. The line has the line height of the inherited
+ * text, so the row keeps its height. Its width is an estimate, so the text
+ * after the mount can be a little wider or narrower. A `TimeAgoText` value
+ * from `formatTimeAgoText` shows the text of the server from the first paint,
+ * over the texts of its sizer, which hold the width. The text then refreshes
+ * on the resolved interval.
  *
  * Hydration is deterministic only when `value` is the same value on the server
  * and on the client, because `dateTime` comes from `value`. A `value` that render
@@ -71,26 +85,48 @@ export function TimeAgo({
 }: TimeAgoProps) {
 	const ambient = useLocale()
 
+	const server = isTimeAgoText(value) ? value : undefined
+
 	const { then, valid, pending, text } = useTimeAgoRelativeTime({
-		value,
+		value: isTimeAgoText(value) ? value.at : value,
 		formatValue,
 		locale: locale ?? ambient.locale,
 		interval,
+		serverText: server?.text,
 	})
 
 	// An invalid date has no machine-readable timestamp; renders a plain <span>
 	// rather than an empty <time> with no dateTime.
 	if (!valid) return <span data-slot="time-ago" className={className} {...props} />
 
+	// A text of the server stacks over its sizer, which holds the width of each
+	// text that the clock of the reader can write next.
+	let content: ReactNode = text
+
+	if (pending) {
+		content = <Placeholder as="span" className={k.skeleton.line} />
+	} else if (server) {
+		content = (
+			<>
+				{server.sizer.map((sizer) => (
+					<span key={sizer} aria-hidden className={cn(k.cell, k.sizer)}>
+						{sizer}
+					</span>
+				))}
+				<span className={cn(k.cell)}>{text}</span>
+			</>
+		)
+	}
+
 	return (
 		<Tooltip content={tooltip}>
 			<time
 				data-slot="time-ago"
 				dateTime={then.toISOString()}
-				className={cn(k({ pending }).base, className)}
+				className={cn(k({ pending, sized: server !== undefined }).base, className)}
 				{...props}
 			>
-				{pending ? <Placeholder as="span" className={k.skeleton.line} /> : text}
+				{content}
 			</time>
 		</Tooltip>
 	)

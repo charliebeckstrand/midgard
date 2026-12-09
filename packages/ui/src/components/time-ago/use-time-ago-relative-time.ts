@@ -2,63 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { clamp } from '../../utilities/clamp'
-import { getOrCompute } from '../../utilities/get-or-compute'
-import {
-	DAY,
-	HOUR,
-	MAX_TIMEOUT,
-	MINUTE,
-	MONTH,
-	SECOND,
-	WEEK,
-	YEAR,
-} from '../../utilities/time-units'
+import { DAY, HOUR, MAX_TIMEOUT, MINUTE, SECOND, WEEK } from '../../utilities/time-units'
 import { subscribeTick } from './time-ago-ticker'
-
-type Unit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
-
-// `Intl.RelativeTimeFormat` construction is expensive; the cache holds one instance per locale.
-const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>()
-
-function getFormatter(locale: string | undefined) {
-	return getOrCompute(
-		relativeTimeFormatCache,
-		locale ?? '',
-		() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
-	)
-}
-
-// Each unit's rollover is the rounded magnitude at which it becomes the next
-// unit up. Bucketing on the *rounded* value (not the raw lower edge) keeps a
-// value that rounds up from announcing "60 seconds"/"24 hours"/"7 days" ago.
-const UNIT_STEPS: readonly { unit: Unit; ms: number; rollover: number }[] = [
-	{ unit: 'second', ms: SECOND, rollover: 60 },
-	{ unit: 'minute', ms: MINUTE, rollover: 60 },
-	{ unit: 'hour', ms: HOUR, rollover: 24 },
-	{ unit: 'day', ms: DAY, rollover: 7 },
-	{ unit: 'week', ms: WEEK, rollover: Math.round(MONTH / WEEK) },
-	{ unit: 'month', ms: MONTH, rollover: 12 },
-	{ unit: 'year', ms: YEAR, rollover: Number.POSITIVE_INFINITY },
-]
-
-function pickUnit(absMs: number): { unit: Unit; value: number } {
-	for (const { unit, ms, rollover } of UNIT_STEPS) {
-		const value = absMs / ms
-
-		if (Math.round(value) < rollover) return { unit, value }
-	}
-
-	// Unreachable: the year step's rollover is Infinity; the loop always
-	// returns. The explicit fallback satisfies the type checker.
-	return { unit: 'year', value: absMs / YEAR }
-}
-
-// Default text: the rounded magnitude in the unit `pickUnit` chooses, signed by `diffMs`.
-function formatDefault(locale: string | undefined, diffMs: number): string {
-	const { unit, value } = pickUnit(Math.abs(diffMs))
-
-	return getFormatter(locale).format(Math.round(diffMs > 0 ? value : -value), unit)
-}
+import { formatTimeAgo } from './time-ago-units'
 
 function adaptiveInterval(absMs: number) {
 	if (absMs < MINUTE) return 5 * SECOND
@@ -105,6 +51,8 @@ type RelativeTimeOptions = {
 	 * {@link MAX_TIMEOUT}. `NaN` steps the same as `'auto'`.
 	 */
 	interval?: number | 'auto'
+	/** The text that the server wrote, which shows until the mount in place of the skeleton. */
+	serverText?: string
 }
 
 type RelativeTimeResult = {
@@ -115,7 +63,7 @@ type RelativeTimeResult = {
 	/**
 	 * Whether the text of a valid date waits for the clock of the reader. It is
 	 * `true` on the server and in the hydration render, and `false` after the
-	 * mount and for an invalid date.
+	 * mount, with a server text, and for an invalid date.
 	 */
 	pending: boolean
 	/** Formatted relative string; empty before mount or for an invalid date. */
@@ -141,6 +89,7 @@ export function useTimeAgoRelativeTime({
 	formatValue,
 	locale,
 	interval = 'auto',
+	serverText,
 }: RelativeTimeOptions): RelativeTimeResult {
 	// Client-only clock: null until mount. The first render (server and client)
 	// produces no relative text; hydration matches at unit boundaries.
@@ -169,9 +118,13 @@ export function useTimeAgoRelativeTime({
 
 	if (!valid) return { then, valid, pending: false, text: '' }
 
-	if (now === null) return { then, valid, pending: true, text: '' }
+	if (now === null) {
+		return serverText === undefined
+			? { then, valid, pending: true, text: '' }
+			: { then, valid, pending: false, text: serverText }
+	}
 
-	const text = formatValue ? formatValue(diffMs, now, then) : formatDefault(locale, diffMs)
+	const text = formatValue ? formatValue(diffMs, now, then) : formatTimeAgo(locale, diffMs)
 
 	return { then, valid, pending: false, text }
 }
