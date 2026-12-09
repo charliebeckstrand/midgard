@@ -87,6 +87,7 @@ const STATIC_COMPONENT_FILES = [
 	'pagination/pagination-gap.tsx',
 	'pagination/pagination-list.tsx',
 	'pagination/pagination-nav-button.tsx',
+	'pivot-table/pivot-table.tsx',
 	'placeholder/placeholder.tsx',
 	'segment/segment-control.tsx',
 	'segment/segment-item.tsx',

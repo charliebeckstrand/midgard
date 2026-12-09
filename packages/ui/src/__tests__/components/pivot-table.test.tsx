@@ -3,6 +3,7 @@ import type { PivotTableProps } from '../../components/pivot-table'
 import { PivotTable } from '../../components/pivot-table'
 import { LocaleProvider } from '../../providers/locale'
 import { bySlot, present, renderUI, screen, within } from '../helpers'
+import { hydrateServerRender } from '../helpers/hydrate'
 
 type Row = { lane: string; period: string; loads: number }
 
@@ -210,5 +211,23 @@ describe('PivotTable in a locale', () => {
 		expect(screen.getByRole('columnheader', { name: 'Suma' })).toBeInTheDocument()
 
 		expect(screen.getByRole('rowheader', { name: 'Suma' })).toBeInTheDocument()
+	})
+
+	it('writes the values in the locale on the server, and keeps the text at hydration', () => {
+		const { container, onRecoverableError, consoleError } = hydrateServerRender(
+			<LocaleProvider locale="de-DE">
+				<PivotTable
+					rows={[{ lane: 'A', period: 'Jan', loads: 1234.5 }]}
+					keys={{ row: 'lane', column: 'period', value: 'loads' }}
+					totals="both"
+				/>
+			</LocaleProvider>,
+		)
+
+		expect(within(container).getAllByText('1.234,5')).toHaveLength(4)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
 	})
 })

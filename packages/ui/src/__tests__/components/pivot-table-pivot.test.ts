@@ -6,6 +6,7 @@ import {
 	aggregateColumn,
 	aggregateRow,
 	groupValues,
+	pivot,
 	resolveAxis,
 } from '../../components/pivot-table/pivot-table-pivot'
 
@@ -140,5 +141,79 @@ describe('aggregateRow / aggregateColumn / aggregateAll', () => {
 
 	it('aggregateAll returns undefined for an empty groups map', () => {
 		expect(aggregateAll(new Map(), 'sum')).toBeUndefined()
+	})
+})
+
+describe('pivot', () => {
+	type Row = { region: string; quarter: string; revenue: number }
+
+	const data: Row[] = [
+		{ region: 'NA', quarter: 'Q1', revenue: 100 },
+		{ region: 'NA', quarter: 'Q2', revenue: 50 },
+		{ region: 'EU', quarter: 'Q1', revenue: 75 },
+		{ region: 'EU', quarter: 'Q2', revenue: 125 },
+	]
+
+	const keys = { row: 'region', column: 'quarter', value: 'revenue' } as const
+
+	it('derives the row and column axes from the data', () => {
+		const model = pivot(data, keys)
+
+		expect(model.rowKeys).toEqual(['NA', 'EU'])
+
+		expect(model.columnKeys).toEqual(['Q1', 'Q2'])
+	})
+
+	it('honors an explicit rowOrder and columnOrder', () => {
+		const model = pivot(data, keys, { rowOrder: ['EU', 'NA'], columnOrder: ['Q2', 'Q1'] })
+
+		expect(model.rowKeys).toEqual(['EU', 'NA'])
+
+		expect(model.columnKeys).toEqual(['Q2', 'Q1'])
+	})
+
+	it('aggregates cell values by sum by default, and has no entry for an empty group', () => {
+		const model = pivot([...data, { region: 'NA', quarter: 'Q1', revenue: 40 }], keys)
+
+		expect(model.cells.get('NA')?.get('Q1')).toBe(140)
+
+		expect(model.cells.get('NA')?.get('Q2')).toBe(50)
+
+		expect(model.cells.get('NA')?.get('Q3')).toBeUndefined()
+	})
+
+	it('computes row totals, column totals, and the grand total', () => {
+		const model = pivot(data, keys)
+
+		expect(model.rowTotals.get('NA')).toBe(150)
+
+		expect(model.columnTotals).toEqual([175, 175])
+
+		expect(model.grandTotal).toBe(350)
+	})
+
+	it('respects the aggregation option for cell, row, and grand totals', () => {
+		const model = pivot(data, keys, { aggregation: 'count' })
+
+		expect(model.cells.get('NA')?.get('Q1')).toBe(1)
+
+		expect(model.rowTotals.get('NA')).toBe(2)
+
+		expect(model.grandTotal).toBe(4)
+	})
+
+	it('reads the model of the same array and options again, and computes it again for other options', () => {
+		const rows = [...data]
+
+		const model = pivot(rows, { ...keys })
+
+		// Equal keys in a new object read the same model, as the memo of the hook did.
+		expect(pivot(rows, { ...keys })).toBe(model)
+
+		expect(pivot(rows, keys, { aggregation: 'max' })).not.toBe(model)
+
+		expect(pivot(rows, keys, { rowOrder: ['EU'] }).rowKeys).toEqual(['EU', 'NA'])
+
+		expect(pivot([...rows], keys)).not.toBe(model)
 	})
 })
