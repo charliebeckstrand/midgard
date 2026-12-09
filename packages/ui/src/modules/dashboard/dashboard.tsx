@@ -364,10 +364,9 @@ export type DashboardProps = AccessibleName &
  * the children of the board, and the widget kinds of a `DashboardWidgetProvider`
  * around the board. A tile that a component renders hides from that read, so it
  * takes its place only when it mounts, and in development it logs an error. A
- * tile with `fitContent`
- * takes the height of its content from the first paint. A tile whose widget
- * claims the height of its content takes it only after hydration, because the
- * widget claims in an effect.
+ * tile with `fitContent` takes the height of its content from the first paint.
+ * A tile whose widget claims the height of its content takes it only after
+ * hydration, because the widget claims in an effect.
  *
  * @example
  * ```tsx

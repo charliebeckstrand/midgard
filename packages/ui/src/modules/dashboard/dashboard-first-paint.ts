@@ -37,11 +37,12 @@ function px(value: number): string {
  *
  * The server cannot measure the container, so its markup holds each tile at its
  * cell of the saved layout. On a narrow container the store then paints a
- * re-pack. These rules paint that re-pack from the first frame: the canvas takes rows of auto
- * height, and each tile takes the paint of {@link shelfPaint}. Each rule
- * applies only while the canvas has no `data-measured`, and it takes
- * `!important` to pass the inline style. After the first measurement, the
- * inline style of the store takes over, with the same paint.
+ * re-pack. These rules paint that re-pack from the first frame: the canvas
+ * takes rows of auto height, and each tile takes the paint of
+ * {@link shelfPaint}. Each rule applies only while the canvas has no
+ * `data-measured`, and it takes `!important` to pass the inline style. After
+ * the first measurement, the inline style of the store takes over, with the
+ * same paint.
  *
  * @remarks
  * Only the tiles that the children declare get a rule, also a tile with no
