@@ -1,3 +1,5 @@
+/// <reference path="./pdfjs-worker.d.ts" />
+
 import type { PdfViewerPageSize } from '../components/pdf-viewer/types'
 
 /** Options of {@link readPdfPageSize}. */
