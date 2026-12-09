@@ -9,9 +9,9 @@ import { hydrate, serverMarkup } from '../../helpers/hydrate'
 /**
  * A grid that fills its tile shows pages of 10 rows at each width, so its
  * markup does not change with the re-pack. In the re-pack of a narrow board,
- * the tile grows to hold the page from the first paint, so the page has no
- * scroll region inside a scroll region and nothing moves at hydration. On a
- * wide board, the page scrolls in the tile. A real engine lays out the rows, so
+ * the tile grows to hold the 10 rows from the first paint, so the document has
+ * no scroll region inside a scroll region and nothing moves at hydration. On a
+ * wide board, the 10 rows scroll in the tile. A real engine lays out the rows, so
  * the case runs in a real browser.
  */
 describe('dashboard grid tile (real browser)', () => {

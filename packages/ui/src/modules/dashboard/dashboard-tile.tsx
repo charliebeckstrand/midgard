@@ -284,7 +284,7 @@ export type DashboardTileProps = {
  * its content, and the other tiles of its shelf stretch to the same height. A
  * widget can also claim the height of its content with `useContentHeightClaim`
  * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
- * shows pages of 10 rows at each width. Either way, the page has no scroll
+ * shows pages of 10 rows at each width. Either way, the document has no scroll
  * region inside a scroll region, and CSS sets the height from the first paint.
  *
  * The header row of the tile draws the controls of its widget when the app

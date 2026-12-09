@@ -29,9 +29,9 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * `maxHeight="fill"` in a box that can take the height of its content, such
 	 * as a dashboard tile. That grid shows pages of 10 rows at each width, so its
 	 * markup is the same on the server and after the re-pack. In the re-pack of
-	 * a narrow board, the tile grows to hold the page, so the page has no scroll
-	 * region inside a scroll region. On a wide board, the page scrolls in the
-	 * tile. Pass `false` to keep all the rows in the scroll region of the box.
+	 * a narrow board, the tile grows to hold the 10 rows, so the document has no
+	 * scroll region inside a scroll region. On a wide board, the 10 rows scroll
+	 * in the tile. Pass `false` to keep all the rows in the scroll region of the box.
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives
@@ -40,7 +40,7 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * grid on a page its own name, so that each nav also has its own name.
 	 *
 	 * @see {@link GridPaginationOptions}
-	 * @defaultValue no pages, except in a box that grows (see above)
+	 * @defaultValue no pages, except in a box that can take the height of its content (see above)
 	 */
 	pagination?: boolean | GridPaginationOptions
 }
