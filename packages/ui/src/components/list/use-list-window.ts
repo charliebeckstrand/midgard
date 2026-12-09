@@ -111,8 +111,9 @@ export function useListWindow({
 		}
 
 		// The rows that the first commit draws give the guess. This effect runs before
-		// the virtualizer computes its first window, so that window holds the rows
-		// that the scroller shows, and their measurement does not move it again.
+		// the virtualizer measures the scroller, so the window that it then computes
+		// holds the rows that the scroller shows, and their measurement does not move
+		// it again.
 		estimate.current = meanRowHeight(list) ?? estimate.current
 
 		const measure = () => {

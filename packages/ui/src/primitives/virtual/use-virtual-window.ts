@@ -210,7 +210,9 @@ let measuring = false
  * rows, and the first client render matches them. The window needs only an
  * upper bound of the height in view, because the rows past the real height
  * unmount out of view when the scroller measures. The height is that of a
- * tall screen, so it bounds each scroller at the top of the page. A window
+ * tall screen. A scroller that shows more of its height than this, such as a
+ * full-height list on a zoomed-out page, still gets its lower rows after
+ * hydration. A window
  * anchored to its end assumes no size, because its first rows are the last
  * rows. Its caller draws them until the scroller measures, as a chat
  * transcript does.

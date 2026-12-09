@@ -5,6 +5,7 @@ import { Grid } from '../../modules/grid'
 import {
 	DEFAULT_CONTENT_MAX,
 	DEFAULT_MIN_COLUMN_SIZE,
+	FIRST_ROW_ESTIMATE,
 } from '../../modules/grid/engine/grid-constants'
 import { fireEvent, renderUI, screen, setupUser } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
@@ -124,9 +125,9 @@ describe('grid automatic layout', () => {
 
 		const rendered = doc.querySelectorAll('tbody [data-grid-row]').length
 
-		// The window assumes a scroller size until the scroller measures, so the first rows
-		// paint from the server, and only the first rows.
-		expect(rendered).toBeGreaterThan(0)
+		// The window assumes the height of a tall screen until the scroller measures, so
+		// the server paints the rows that fill it, and only the first rows.
+		expect(rendered).toBeGreaterThan(1440 / FIRST_ROW_ESTIMATE)
 
 		expect(rendered).toBeLessThan(many.length)
 
