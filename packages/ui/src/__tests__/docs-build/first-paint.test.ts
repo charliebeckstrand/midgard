@@ -166,6 +166,45 @@ describe.concurrent('the tab row of the docs build', () => {
 	})
 })
 
+/** The scroll of the box of the docs, and the top of the element of the hash in the box. */
+type HashState = { scrollTop: number; top: number }
+
+/** Reads the {@link HashState} of the page. */
+const READ_HASH = `(() => {
+	const box = document.querySelector('[data-slot="sidebar-content"]').parentElement
+	const target = document.getElementById(location.hash.slice(1))
+	return {
+		scrollTop: box.scrollTop,
+		top: target.getBoundingClientRect().top - box.getBoundingClientRect().top,
+	}
+})()`
+
+// A reload in Chromium keeps the old scroll of the window and goes to no hash.
+// The element of the hash is the initial scroll target of the box of the docs
+// (`root.tsx`). Thus the server markup of a reload paints at the hash, and no
+// script scrolls the box (`useNavigationScroll`).
+describe('the hash of the docs build', () => {
+	it('paints at its element on a reload as on a load, before hydration', async (context) => {
+		const { expect } = context
+
+		const tab = await openTab(context, 1280)
+
+		await tab.route(MODULE_SCRIPT, (route) => route.abort())
+
+		await tab.goto(`${origin}/button#as-link`)
+
+		const loaded = await tab.evaluate<HashState>(READ_HASH)
+
+		await tab.reload()
+
+		// Each browser goes to the hash at a new load, and the reload paints the
+		// same scroll.
+		expect(loaded.scrollTop).toBeGreaterThan(0)
+
+		expect(await tab.evaluate<HashState>(READ_HASH)).toEqual(loaded)
+	})
+})
+
 /** The height of the document and of the viewport. */
 type DocumentState = { height: number; viewport: number }
 

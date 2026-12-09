@@ -5,7 +5,8 @@ import { focusAnchor } from '../kit/pending-anchor.ts'
 
 /**
  * Scrolls the box of the docs (the `scrollRef` of `SidebarLayout` in `root.tsx`). A load of a page,
- * also a reload, starts at the top or at the element of its hash. A navigation
+ * also a reload, starts at the top or at the element of its hash. A Chromium
+ * with no `scroll-initial-target` starts a reload at the top. A navigation
  * in the app to a new page starts at the top, and a tab of the same page keeps
  * the scroll. A hash scrolls to its element, also on a second link to the same
  * hash, because each navigation gives a new location. The ids of the docs are
@@ -61,11 +62,15 @@ export function useNavigationScroll(page: string) {
 		return () => box.removeEventListener('scroll', save)
 	}, [])
 
-	// The browser restores the scroll of the window, not of the box, so a load
-	// starts at the top. On a reload, Chromium restores the scroll and does not
-	// go to the hash, so the box scrolls to the element of the hash at hydration.
+	// At a load of the server HTML, the browser and the initial scroll target
+	// of the content (`root.tsx`) scroll the box to the element of the hash.
+	// That element is the target of the document. The dev server renders the
+	// page in the browser after the browser looked for the element. There, the
+	// element is not the target, and the box scrolls to it here.
 	useLayoutEffect(() => {
-		document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+		const target = document.getElementById(window.location.hash.slice(1))
+
+		if (target && !target.matches(':target')) target.scrollIntoView()
 	}, [])
 
 	useLayoutEffect(() => {
