@@ -315,9 +315,10 @@ export const k = defineKata(
 )
 
 /**
- * Recipe variant props for {@link StepperTitle}: its `interactive` axis, for consumers composing custom slots.
+ * The `interactive` axis of the step recipe, which the title of a step does not read.
  *
- * @deprecated The title has no variant. The list of an interactive row gives the title its hover and current colors.
+ * @deprecated The title has no variant. The list of an interactive row gives it the current color, and an enabled
+ * step button gives it the hover color.
  */
 export type StepperTitleVariants = {
 	/** Whether the step is a button. The title does not read it. @defaultValue false */
