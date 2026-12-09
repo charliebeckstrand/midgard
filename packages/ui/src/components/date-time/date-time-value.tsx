@@ -2,11 +2,20 @@
 
 import { useLocale } from '../../providers/locale/context'
 import { useDateFormat } from '../../providers/locale/use-date-format'
+import { getOrCompute } from '../../utilities/get-or-compute'
 import type { DateTimeProps } from './date-time'
 import { DateTimePending } from './date-time-pending'
 
 /** Props for {@link DateTimeValue}: the props of `DateTime` with a raw `value`. */
 type DateTimeValueProps = Omit<DateTimeProps, 'value'> & { value: Date | string | number }
+
+/**
+ * The formatter of each skeleton text, by its locale, its zone, and its
+ * options. A new `Intl.DateTimeFormat` costs much more than a call of `format`.
+ * A table can show a raw value in each row of the server render and of the
+ * hydration render, so this map keeps one formatter for each key.
+ */
+const pendingFormatters = new Map<string, Intl.DateTimeFormat>()
 
 /**
  * The text of `date` in `locale`, in the zone of the format, else `timeZone`,
@@ -18,10 +27,15 @@ function pendingText(
 	format: Intl.DateTimeFormatOptions,
 	timeZone: string | undefined,
 ): string {
-	return new Intl.DateTimeFormat(locale, {
-		...format,
-		timeZone: format.timeZone ?? timeZone,
-	}).format(date)
+	const zone = format.timeZone ?? timeZone
+
+	const key = JSON.stringify([locale, zone, format])
+
+	return getOrCompute(
+		pendingFormatters,
+		key,
+		() => new Intl.DateTimeFormat(locale, { ...format, timeZone: zone }),
+	).format(date)
 }
 
 /**

@@ -121,6 +121,28 @@ describe('DateTime', () => {
 		expect(time).toHaveAttribute('datetime', KICKOFF)
 	})
 
+	it('makes one formatter for the skeletons of many values in one format', () => {
+		// A format that no other test gives, so the cache of the skeleton text has
+		// no formatter for it yet.
+		const format = { month: 'long', day: 'numeric', era: 'short' } as const
+
+		const construct = vi.spyOn(Intl, 'DateTimeFormat')
+
+		const markup = serverMarkup(
+			<LocaleProvider locale="en-US">
+				<DateTime value="2026-01-05T12:00:00Z" format={format} />
+				<DateTime value="2026-02-05T12:00:00Z" format={format} />
+				<DateTime value="2026-03-05T12:00:00Z" format={format} />
+			</LocaleProvider>,
+		)
+
+		const calls = construct.mock.calls.filter(([, options]) => options?.era === 'short')
+
+		expect(markup.querySelectorAll('[data-slot="placeholder"]')).toHaveLength(3)
+
+		expect(calls).toHaveLength(1)
+	})
+
 	it('renders an empty span for an invalid value', () => {
 		renderUI(<DateTime value="not a date" data-testid="when" />)
 
