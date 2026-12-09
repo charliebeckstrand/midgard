@@ -321,9 +321,9 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * measure the container.
  * @param sizing - The frame's sizing policy, from `chartFrameSizing` or
  * `mapFrameSizing`.
- * @param sharedWidth - A side legend shares the width with the plot. The plot
- * then measures the width that remains, also with an explicit `width`, and the
- * width of the box that it shares (`containerWidth`).
+ * @param sharedWidth - A side legend shares the width with the plot. With an
+ * explicit `width`, the plot thus measures the width that remains. The plot
+ * also measures the width of the box that it shares (`containerWidth`).
  * @param scaled - The drawing scales with its box through its `viewBox`, so a
  * resize commits as a transition rather than before the paint. The frame is
  * then the exact box, not the box in whole px, so the measured drawing meets

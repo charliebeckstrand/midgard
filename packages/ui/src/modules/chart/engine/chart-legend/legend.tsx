@@ -1360,8 +1360,9 @@ export type ChartLegendProps = {
 	 * the frame). From `@sm`, the panel sits beside the plot. It takes the width
 	 * of its columns. A name is no wider than `min(16rem, 40cqw)`, and a longer
 	 * name truncates. The spark tier reads the box that the panel and the plot
-	 * share, so the legend cannot strip the plot to a sparkline. It takes the height of the
-	 * plot and adds none. The switches fill a column, then a second column.
+	 * share, so the legend cannot strip the plot to a sparkline. It takes the
+	 * height of the plot and adds none. The switches fill a column, then a second
+	 * column.
 	 * Below `@sm`, the panel is a centered row under the plot that wraps to two
 	 * rows. Either way, the switches that do not fit fold into a `+N` chip,
 	 * which opens the rest as a popover switchboard. It holds the series alone,
