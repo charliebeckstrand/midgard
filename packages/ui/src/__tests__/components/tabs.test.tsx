@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { Activity, createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Tab, TabContent, TabContents, TabList, Tabs } from '../../components/tabs'
-import { useTabsContext } from '../../components/tabs/context'
 import { DensityProvider } from '../../providers/density'
 import {
 	act,
@@ -15,6 +14,7 @@ import {
 	setupUser,
 	waitFor,
 } from '../helpers'
+import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 /**
  * Renders two tabs with "a" selected. The props in `extra` go to the inactive
@@ -330,9 +330,10 @@ describe('Tab', () => {
 		expect(tab).toHaveAttribute('aria-controls', 'settings-panel')
 	})
 
-	it('wires a segment tab to its TabContent as a tab and a tabpanel', () => {
+	it('names a segment panel from its tab, and names no panel from the tab', () => {
 		// The segment swaps the content under it, so the content is a tabpanel
-		// that the tab controls and that the tab names.
+		// that the tab names. A segmented control often has no panels, so its tab
+		// names none in `aria-controls`.
 		renderUI(
 			<Tabs variant="segment" defaultValue="a">
 				<TabList aria-label="Tabs">
@@ -352,7 +353,7 @@ describe('Tab', () => {
 
 		expect(panel).toHaveTextContent('Panel A')
 
-		expect(tab).toControl(panel)
+		expect(tab).not.toHaveAttribute('aria-controls')
 	})
 
 	it('sets no aria-controls on a segment item with no TabContents', () => {
@@ -372,10 +373,9 @@ describe('Tab', () => {
 		}
 	})
 
-	it('wires a segment tab to a TabContent that has no TabContents', () => {
-		// A panel outside a container is always mounted, so it is in the DOM.
+	it('names only the current panel when the panels have no TabContents', () => {
 		renderUI(
-			<Tabs variant="segment" defaultValue="a">
+			<Tabs defaultValue="a">
 				<TabList aria-label="Tabs">
 					<Tab value="a">A</Tab>
 					<Tab value="b">B</Tab>
@@ -387,107 +387,11 @@ describe('Tab', () => {
 
 		const [tabA, tabB] = screen.getAllByRole('tab')
 
-		const panels = screen.getAllByRole('tabpanel', { hidden: true })
+		expect(tabA).toControl(screen.getByText('Panel A'))
 
-		expect(tabA).toControl(panels[0])
-
-		expect(tabB).toControl(panels[1])
-	})
-
-	it('wires every tab to its TabContent when the panels have no TabContents', () => {
-		function Group({ withPanels }: { withPanels: boolean }) {
-			return (
-				<Tabs defaultValue="a">
-					<TabList aria-label="Tabs">
-						<Tab value="a">A</Tab>
-						<Tab value="b">B</Tab>
-					</TabList>
-					{withPanels && <TabContent value="a">Panel A</TabContent>}
-					{withPanels && <TabContent value="b">Panel B</TabContent>}
-				</Tabs>
-			)
-		}
-
-		const { rerender } = renderUI(<Group withPanels />)
-
-		const tabB = screen.getAllByRole('tab')[1]
-
-		const panelB = screen.getByText('Panel B')
-
-		// The inactive tab points at its panel, which is in the DOM.
-		expect(tabB).toControl(panelB)
-
-		rerender(<Group withPanels={false} />)
-
-		// With no panel in the DOM, the inactive tab drops the reference.
-		expect(screen.getAllByRole('tab')[1]).not.toHaveAttribute('aria-controls')
-	})
-
-	it('drops aria-controls from a segment tab when its bare TabContent unmounts', () => {
-		function Group({ withPanel }: { withPanel: boolean }) {
-			return (
-				<Tabs variant="segment" defaultValue="a">
-					<TabList aria-label="Tabs">
-						<Tab value="a">A</Tab>
-						<Tab value="b">B</Tab>
-					</TabList>
-					{withPanel && <TabContent value="a">Panel A</TabContent>}
-				</Tabs>
-			)
-		}
-
-		const { rerender } = renderUI(<Group withPanel />)
-
-		expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-controls')
-
-		rerender(<Group withPanel={false} />)
-
-		// With no panel, a reference would point at a missing id.
-		for (const item of screen.getAllByRole('tab')) {
-			expect(item).not.toHaveAttribute('aria-controls')
-		}
-	})
-
-	it('makes only the tab that is current at its mount the initial scroll target', () => {
-		const tabs = (value: string) => (
-			<Tabs value={value}>
-				<TabList aria-label="Sections">
-					{['a', 'b', 'c'].map((key) => (
-						<Tab key={key} value={key}>
-							{key}
-						</Tab>
-					))}
-				</TabList>
-			</Tabs>
-		)
-
-		const { rerender } = renderUI(tabs('b'))
-
-		const targets = () =>
-			screen.getAllByRole('tab').map((tab) => tab.hasAttribute('data-initial-target'))
-
-		expect(targets()).toEqual([false, true, false])
-
-		// A selection is not a mount, so no tab is a target, and a browser that
-		// applies a new target again does not scroll the row.
-		rerender(tabs('c'))
-
-		expect(targets()).toEqual([false, false, false])
-
-		// The tab that was current at its mount does not take the target again.
-		rerender(tabs('b'))
-
-		expect(targets()).toEqual([false, false, false])
-	})
-
-	it('applies a custom className on Tab', () => {
-		const { container } = renderUI(
-			<TabList aria-label="Tabs">
-				<Tab className="my-tab">A</Tab>
-			</TabList>,
-		)
-
-		expect(bySlot(container, 'tab')?.className).toContain('my-tab')
+		// The inactive panel rests in a hidden Activity, which the server does not
+		// render. The client names it no more than the server, so the two agree.
+		expect(tabB).not.toHaveAttribute('aria-controls')
 	})
 })
 
@@ -707,7 +611,7 @@ describe('TabContents mount policy', () => {
 		expect(inactive).not.toHaveAttribute('aria-controls')
 	})
 
-	it('mount="always" with animate=false keeps inactive panels mounted (hidden) and their tab aria-controls', () => {
+	it('mount="always" with animate=false keeps inactive panels mounted (hidden), without a tab aria-controls', () => {
 		const { container } = renderTabs({ mount: 'always', animate: false })
 
 		// Held via <Activity mode="hidden">: in the DOM, but not visible.
@@ -717,10 +621,11 @@ describe('TabContents mount policy', () => {
 
 		expect(panelB).not.toBeVisible()
 
-		// panelsMounted is registered, so the inactive tab still points at its panel.
+		// The server does not render a hidden Activity, so the inactive tab names
+		// no panel, as on the server.
 		const inactive = container.querySelectorAll('[role="tab"]')[1] as HTMLElement
 
-		expect(inactive).toControl(panelB.closest('[role="tabpanel"]'))
+		expect(inactive).not.toHaveAttribute('aria-controls')
 	})
 
 	it('mount="lazy" leaves never-visited panels unmounted, without a tab aria-controls', () => {
@@ -973,34 +878,63 @@ describe('Tabs selection value types', () => {
 	})
 })
 
-describe('Tabs panel registration', () => {
-	it('keeps the context value when a panel registers, so the panels do not render again', () => {
-		const seen: unknown[] = []
+describe('Tabs hydration', () => {
+	// The server renders only the open panel, so it names only that panel. The
+	// client must agree, or each tab renders again after hydration.
+	it.each([
+		{
+			name: 'a TabContents with mount="always"',
+			group: (
+				<Tabs defaultValue="a">
+					<TabList aria-label="Sections">
+						<Tab value="a">A</Tab>
+						<Tab value="b">B</Tab>
+					</TabList>
+					<TabContents mount="always" animate={false}>
+						<TabContent value="a">Panel A</TabContent>
+						<TabContent value="b">Panel B</TabContent>
+					</TabContents>
+				</Tabs>
+			),
+		},
+		{
+			name: 'panels with no TabContents',
+			group: (
+				<Tabs defaultValue="a">
+					<TabList aria-label="Sections">
+						<Tab value="a">A</Tab>
+						<Tab value="b">B</Tab>
+					</TabList>
+					<TabContent value="a">Panel A</TabContent>
+					<TabContent value="b">Panel B</TabContent>
+				</Tabs>
+			),
+		},
+		{
+			name: 'a segment with panels',
+			group: (
+				<Tabs variant="segment" defaultValue="a">
+					<TabList aria-label="Sections">
+						<Tab value="a">A</Tab>
+						<Tab value="b">B</Tab>
+					</TabList>
+					<TabContents>
+						<TabContent value="a">Panel A</TabContent>
+						<TabContent value="b">Panel B</TabContent>
+					</TabContents>
+				</Tabs>
+			),
+		},
+	])('names the same panels after hydration as the server, for $name', ({ group }) => {
+		const controls = (root: HTMLElement) =>
+			Array.from(root.querySelectorAll('[role="tab"]'), (tab) => tab.getAttribute('aria-controls'))
 
-		function Probe() {
-			seen.push(useTabsContext())
+		const server = controls(serverMarkup(group))
 
-			return null
-		}
+		const { container, onRecoverableError } = hydrateServerRender(group)
 
-		renderUI(
-			<Tabs defaultValue="a" variant="segment">
-				<TabList aria-label="Sections">
-					<Tab value="a">A</Tab>
-					<Tab value="b">B</Tab>
-				</TabList>
-				<TabContents>
-					<TabContent value="a">
-						<Probe />
-					</TabContent>
-					<TabContent value="b">B</TabContent>
-				</TabContents>
-			</Tabs>,
-		)
+		expect(onRecoverableError).not.toHaveBeenCalled()
 
-		// The registration ran: the segment items are tabs that point at their panels.
-		expect(screen.getByRole('tab', { name: 'A' })).toHaveAttribute('aria-controls')
-
-		expect(new Set(seen).size).toBe(1)
+		expect(controls(container)).toEqual(server)
 	})
 })

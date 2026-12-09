@@ -20,7 +20,6 @@ import { Button } from '../button'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { useTabsContext } from './context'
 import { useTabSelectScroll } from './use-tab-select-scroll'
-import { useTabsPanels } from './use-tabs-panels'
 
 /** Props for {@link Tab}. Selects via `value` (uncontrolled, against the Tabs root) or `current` (controlled); forwards the remaining `<button>` surface. */
 export type TabProps = {
@@ -81,8 +80,7 @@ export type TabProps = {
 /**
  * Resolves the tab/panel id pair of the tab: the auto-wired pair, or the pair
  * from an explicit `id`. An explicit-id panel stays mounted, so the tab always
- * names it. An auto-wired tab names its panel only while the disclosure finds
- * the panel present.
+ * names it. An auto-wired tab names its panel only while the panel is open.
  *
  * @internal
  */
@@ -108,10 +106,11 @@ function resolveIds(options: {
  * Single tab trigger: a headless `<Button>` carrying `role="tab"` (or
  * `role="radio"` with `aria-checked` in a group that picks a value), roving
  * `tabIndex`, and a `<Mark>` while selected. Its padding and text
- * follow the nearest density scope. In the `tab` variant it
+ * follow the nearest density scope. In the `tab` variant, the current tab
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
- * `value`. A `segment` tab does the same while the group renders a
- * `<TabContents>`, because a segmented control often has no panels. Clicking
+ * `value`. An inactive tab names no panel, because the server does not render
+ * an inactive panel. A `segment` tab names no panel, because a segmented
+ * control often has none. Clicking
  * sets the enclosing selection state. The tab that is current at its mount is
  * the initial scroll target of the viewport of the list
  * (`scroll-initial-target`), so the first layout puts it in view.
@@ -144,9 +143,6 @@ export function Tab({
 
 	const isSegment = tabsContext?.variant === 'segment'
 
-	// The registered panels, from the store of the group.
-	const { panelsMounted, panelsPresent } = useTabsPanels()
-
 	// An item of a group that picks a value is a radio.
 	const choice = tabsContext?.choice ?? false
 
@@ -154,21 +150,17 @@ export function Tab({
 
 	const current = currentProp ?? item.current
 
-	// Auto panels unmount when inactive unless an all-mounted TabContents or a
-	// TabContent outside a TabContents keeps them mounted (registered with the
-	// Tabs); then every tab references its panel. A segmented control often has
-	// no panels, so a segment tab also waits for a registered panel.
-	const panelMounted = current || panelsMounted
-
-	const panelsExpected = !isSegment || panelsPresent
-
 	// Derives a matched tab/panel id pair from the Tabs base id + value,
 	// auto-wiring <TabContent value>. An explicit `id` prop overrides this to
 	// link a panel the consumer renders.
 	const disclosure = useA11yDisclosure({
 		id: tabsContext?.baseId,
 		key: value,
-		present: panelMounted && panelsExpected,
+		// The panel of the current tab is open, and the server renders only an
+		// open panel: an inactive panel is unmounted, or rests in a hidden
+		// Activity. A segmented control often has no panels, so a segment tab
+		// names none.
+		present: current && !isSegment,
 	})
 
 	const { tabId, controlsId } = resolveIds({
