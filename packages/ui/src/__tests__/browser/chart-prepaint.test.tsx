@@ -205,6 +205,27 @@ const TEXT: Record<string, ReactElement> = {
 			labels={{ values: true }}
 		/>
 	),
+	// A stacked value sits inside its segment, so the thick bars give it room.
+	'stacked values': (
+		<BarChart
+			aria-label="Stacked values"
+			data={DATA.slice(0, 4)}
+			series={SERIES}
+			stacked
+			thick
+			labels={{ values: true }}
+		/>
+	),
+	'horizontal stacked values': (
+		<BarChart
+			aria-label="Horizontal stacked values"
+			data={DATA.slice(0, 4)}
+			series={SERIES}
+			orientation="horizontal"
+			stacked
+			labels={{ values: true }}
+		/>
+	),
 	'stacked callout': (
 		<BarChart
 			aria-label="Stacked callout"

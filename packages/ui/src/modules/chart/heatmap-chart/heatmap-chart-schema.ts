@@ -95,6 +95,10 @@ export type HeatmapChartAxis = {
 	 * the axis shows no labels. A format does not change the kind of an axis.
 	 * Thus, to keep hours in order, give the hours as numbers, and format them.
 	 *
+	 * A format that waits for hydration, such as one from `useDateFormat`,
+	 * gives an empty label until then. Thus the server paints no text that
+	 * hydration changes, as the date labels of a cartesian chart do.
+	 *
 	 * A new function pivots the grid again, so keep one function across
 	 * renders, for example with `useMemo`.
 	 */
