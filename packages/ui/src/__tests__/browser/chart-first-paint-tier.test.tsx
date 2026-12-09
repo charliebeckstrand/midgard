@@ -434,16 +434,21 @@ describe('chart first paint side legend columns (real browser)', () => {
 		},
 	)
 
-	it.for([640, 900])(
-		'gives each name of the callouts side legend its whole width at a root font size of 20 px at %i px',
-		async (width, { onTestFinished }) => {
+	it.for([
+		...[640, 900].map((width) => ({ name: 'ratio', chart: countryPie(), width })),
+		...[520, 560, 680, 900].map((width) => ({
+			name: 'callouts',
+			chart: countryPie({ labels: { callouts: true } }),
+			width,
+		})),
+	])(
+		'places the $name side legend at $width px at a root font size of 20 px, with each name whole',
+		async ({ chart, width }, { onTestFinished, signal }) => {
 			document.documentElement.style.fontSize = '20px'
 
 			onTestFinished(() => {
 				document.documentElement.style.fontSize = ''
 			})
-
-			const chart = countryPie({ labels: { callouts: true } })
 
 			const container = attach(serverMarkup(chart))
 
@@ -451,9 +456,15 @@ describe('chart first paint side legend columns (real browser)', () => {
 
 			await document.fonts.ready
 
+			signal.throwIfAborted()
+
+			const before = sideLegendPlaces(container)
+
 			hydrate(container, chart)
 
 			await frames()
+
+			expect(before).toEqual(sideLegendPlaces(container))
 
 			const names = [
 				...container.querySelectorAll<HTMLElement>('[data-slot="chart-legend-item"] .truncate'),
@@ -461,7 +472,16 @@ describe('chart first paint side legend columns (real browser)', () => {
 
 			expect(names.length).toBeGreaterThan(0)
 
-			expect(names.filter((name) => name.scrollWidth > name.clientWidth)).toEqual([])
+			// The extent of the text against the box of the name, with their fractions.
+			const cut = names.filter((name) => {
+				const range = document.createRange()
+
+				range.selectNodeContents(name)
+
+				return range.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.01
+			})
+
+			expect(cut).toEqual([])
 		},
 	)
 })

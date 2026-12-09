@@ -416,7 +416,7 @@ function twoColumnsQueryWidth(widest: number, share: number): string | null {
 
 	if (names > PANEL_MAX.rem * 16) return null
 
-	return `max(${rem(names / PANEL_MAX.share)}, ${rem(columns)} + ${PANEL_MAX.plotRoom}px)`
+	return `max(${rem(names, 2 * SWITCH_RING)} / ${PANEL_MAX.share}, ${rem(columns, 2 * SWITCH_RING)} + ${PANEL_MAX.plotRoom}px)`
 }
 
 /** The widths that open the second column of a side panel ({@link twoColumnsFrom}). @internal */
@@ -459,14 +459,22 @@ const TOUCH_ROW_GAP = 12
 const PLOT_GAP = 8
 
 /**
- * A size of the legend in `rem`, from its px at a root font size of 16 px, as
+ * The px of a switch, on each axis, that do not scale with the root font size.
+ * The padding of a `sm` button is a step of the spacing less 1 px on each side,
+ * for its ring. @internal
+ */
+const SWITCH_RING = 2
+
+/**
+ * A size of the legend as CSS, from its px at a root font size of 16 px, as
  * the table of text widths reads it. The text, the chrome, and the gaps of the
- * switches scale with the root font size, so the size does too.
+ * switches scale with the root font size, so the size is in `rem`, less the
+ * `ring` px that do not scale ({@link SWITCH_RING}).
  *
  * @internal
  */
-function rem(px: number): string {
-	return `${px / 16}rem`
+function rem(px: number, ring = 0): string {
+	return ring === 0 ? `${px / 16}rem` : `calc(${(px + ring) / 16}rem - ${ring}px)`
 }
 
 /**
@@ -536,7 +544,9 @@ function widestSwitch(
 
 		longest = name
 
-		terms.push(`${rem(base)} + min(${rem(name)}, ${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw)`)
+		terms.push(
+			`${rem(base, SWITCH_RING)} + min(${rem(name)}, ${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw)`,
+		)
 	}
 
 	return `max(${terms.join(', ')})`
@@ -589,7 +599,10 @@ function contentBodyRules(
 	const panel = `[data-legend-panel="${id}"]`
 
 	const sizes = (gap: number) => {
-		const all = rem(items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap)
+		const all = rem(
+			items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap,
+			items.length * SWITCH_RING,
+		)
 
 		const pick = (one: string, two: string) => lengthFrom('var(--legend-one-fit)', all, one, two)
 
@@ -597,6 +610,18 @@ function contentBodyRules(
 	}
 
 	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars}}${sizes(0)}@media (pointer: coarse){${sizes(TOUCH_ROW_GAP)}}}`
+}
+
+/**
+ * The height `from` of a range of rows ({@link legendColumnRanges}) as CSS, by
+ * the count of rows that it holds ({@link rem}).
+ *
+ * @internal
+ */
+function rangeHeight(from: number, gap: number): string {
+	const rows = Math.round((from + gap) / (CHART_LEGEND_ROW_HEIGHT + gap))
+
+	return rem(from, rows * SWITCH_RING)
 }
 
 /**
@@ -642,8 +667,8 @@ function columnRangeRules(
 						const next = ranges[index + 1]
 
 						const height = [
-							`(height >= ${rem(range.from)})`,
-							next && `(height < ${rem(next.from)})`,
+							`(height >= ${rangeHeight(range.from, gap)})`,
+							next && `(height < ${rangeHeight(next.from, gap)})`,
 						]
 							.filter(Boolean)
 							.join(' and ')
@@ -726,7 +751,7 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 	return legendColumns(
 		controls.length,
 		panel ? layoutHeight(panel) : 0,
-		controls[0]?.offsetHeight ?? 0,
+		controls[0] ? layoutHeight(controls[0]) : 0,
 		rowGap,
 		maxColumns,
 	)
