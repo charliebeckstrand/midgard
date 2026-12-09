@@ -18,11 +18,13 @@ import { activeCategory, categoryLegendId, paintColor, paintFill } from './categ
 
 /**
  * The color wash's transition classes under `animate`; static maps color without
- * one. The duration step is `REGION_FADE`'s. A legend toggle's hold
- * (`useMapToggle`) waits for these transitions to land. Under `animate={true}` every
- * region washes at once. Thus the reveal and a later toggle play on the same
- * tempo, and no region carries a timing of its own. Under `animate="sweep"` the reveal
- * alone delays each region, and a later toggle washes at once.
+ * one. The duration step is `REGION_FADE`'s. A region that mounts in the entry
+ * window of its layer washes in from the neutral ({@link k.entry.region.wash}).
+ * A legend toggle's hold (`useMapToggle`) waits for these transitions to land.
+ * Under `animate={true}` every region washes at once. Thus the reveal and a
+ * later toggle play on the same tempo, and no region carries a timing of its
+ * own. Under `animate="sweep"` the reveal alone delays each region, and a later
+ * toggle washes at once.
  */
 const WASH = 'transition-colors duration-400 ease-out motion-reduce:transition-none'
 
@@ -104,8 +106,7 @@ export function stripePatternId(base: string, index: number): string {
  * category. The toggle / emphasis key is the category's stable value
  * ({@link categoryLegendId}), not its index. A reorder or removal therefore
  * can't re-point a hidden or emphasized entry at a different category. The
- * neutral fill covers `null` and the pre-reveal beat, so the color (not the
- * geometry) animates on. A striped category fills from its pattern, which
+ * neutral fill covers `null`. A striped category fills from its pattern, which
  * `pattern` names.
  *
  * @internal
@@ -113,13 +114,12 @@ export function stripePatternId(base: string, index: number): string {
 function categoryPaint(
 	shown: MapCategoryMeta | null,
 	pattern: string | undefined,
-	revealed: boolean,
 	animate: boolean,
 	clickable: boolean,
 ): RegionPaint {
 	const active = shown !== null
 
-	const applied = active && revealed ? shown.paint : null
+	const applied = active ? shown.paint : null
 
 	// The neutral is the layer's own fallback rather than a paint's, so it stays
 	// beside the projection rather than inside it.
@@ -131,7 +131,11 @@ function categoryPaint(
 	// the bin color alone, and a striped region takes the slot ink.
 	const fillColor = applied?.kind === 'stripes' ? `url(#${pattern})` : color
 
-	const base = [...(fillClass ?? []), ...k.region.border, animate && WASH]
+	const base = [
+		...(fillClass ?? []),
+		...k.region.border,
+		...(animate ? [WASH, ...k.entry.region.wash] : []),
+	]
 
 	// The hover emphasis normally marks a region carrying data. On a clickable
 	// layer every region answers a click (a no-data one included), so it reads
@@ -163,7 +167,6 @@ export function resolveRegionPaints(
 	categories: MapCategoryMeta[],
 	patternBase: string,
 	hidden: ReadonlySet<string>,
-	revealed: boolean,
 	animate: boolean,
 	clickable: boolean,
 ): ResolvedRegionPaints {
@@ -172,12 +175,11 @@ export function resolveRegionPaints(
 			categoryPaint(
 				activeCategory(index, categories, hidden),
 				stripePatternId(patternBase, index),
-				revealed,
 				animate,
 				clickable,
 			),
 		),
-		none: categoryPaint(null, undefined, revealed, animate, clickable),
+		none: categoryPaint(null, undefined, animate, clickable),
 	}
 }
 

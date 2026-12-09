@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { MapGeofence, MapMarker, MapPlat, MapPoints, MapRoute } from '../../../modules/map'
 import { act, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
-import { hydrateServerRender } from '../../helpers/hydrate'
+import { attach } from '../../helpers/attach'
+import { hydrate, hydrateServerRender, serverMarkup } from '../../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../../helpers/map-geography'
+import { categoricalPlat } from '../../helpers/map-plat'
 import { budget } from '../helpers/wall-clock'
 
 /** Long enough for the entry to end. */
@@ -147,6 +149,60 @@ describe('map entry window (real browser)', () => {
 		)
 
 		expect(entries(set, 'scale')).toEqual([])
+	})
+
+	it('washes the colors of the regions in from the neutral, from east to west under sweep', async () => {
+		const { container } = renderUI(categoricalPlat({ animate: 'sweep' }))
+
+		const layer = getSlot(container, 'map-regions')
+
+		const washes = entries(layer, 'fill')
+
+		const region = (transition: CSSTransition) =>
+			transition.effect instanceof KeyframeEffect
+				? transition.effect.target?.getAttribute('data-region-index')
+				: null
+
+		// The matched regions wash; the no-data one is neutral from the start.
+		// Alpha is the most western region, so it washes last.
+		expect(washes.map(region).toSorted()).toEqual(['0', '1'])
+
+		const alpha = washes.find((transition) => region(transition) === '0')
+
+		const beta = washes.find((transition) => region(transition) === '1')
+
+		expect(delays(alpha ? [alpha] : [])).toEqual([300])
+
+		expect(delays(beta ? [beta] : [])).toEqual([160])
+
+		await waitFor(() => expect(layer).not.toHaveAttribute('data-entry'), SETTLE)
+
+		// The delays belong to the reveal. Left in place, they would hold back each
+		// later legend toggle by the place of the region.
+		const paths = [...layer.querySelectorAll<SVGPathElement>('[data-region-index]')]
+
+		expect(paths.map((path) => path.style.transitionDelay)).toEqual(['', '', ''])
+	})
+
+	it('paints the final colors of the regions on the server, and runs no wash after hydration', async () => {
+		const plat = categoricalPlat({ animate: 'sweep' })
+
+		const container = attach(serverMarkup(plat))
+
+		const alpha = present(container.querySelector('[data-region-index="0"]'), 'the Alpha region')
+
+		// The style of the server paint, before the client runs.
+		const painted = getComputedStyle(alpha).fill
+
+		hydrate(container, plat)
+
+		await frames()
+
+		expect(container.querySelector('[data-entry]')).toBeNull()
+
+		expect(entries(container, 'fill')).toEqual([])
+
+		expect(getComputedStyle(alpha).fill).toBe(painted)
 	})
 
 	it('shows the marks at rest in a browser with no @starting-style', () => {

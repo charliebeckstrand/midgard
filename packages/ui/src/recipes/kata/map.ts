@@ -493,6 +493,17 @@ export const k = {
 				'motion-safe:in-data-entry:starting:opacity-0',
 			],
 		},
+		/**
+		 * The neutral that the color of a region washes in from: {@link k.region.empty}.
+		 * The region keeps its own fill transition, which also crossfades a later
+		 * legend toggle, so this key holds only the from state.
+		 */
+		region: {
+			wash: [
+				'motion-safe:in-data-entry:starting:fill-zinc-200',
+				'motion-safe:dark:in-data-entry:starting:fill-zinc-800',
+			],
+		},
 		/** The fade of the wash of a geofence, after its boundary draws: `GEOFENCE_WASH`. */
 		geofence: {
 			wash: [
