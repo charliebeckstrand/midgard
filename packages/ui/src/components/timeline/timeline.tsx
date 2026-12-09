@@ -12,12 +12,12 @@ import { TimelineContext } from './context'
 /** Props for {@link Timeline}. */
 export type TimelineProps = ComponentProps<'ol'> & {
 	/**
-	 * Layout axis shared with descendant items via context.
+	 * Layout axis. The list projects it onto its items with CSS, and gives it to the markers via context.
 	 * @defaultValue 'vertical'
 	 */
 	orientation?: TimelineOrientation
 	/**
-	 * Marker/line treatment shared with descendant items; `<TimelineItem>` can override per row.
+	 * Marker/line treatment shared with the markers via context; `<TimelineItem>` can override per row.
 	 * @defaultValue 'solid'
 	 */
 	variant?: TimelineVariant
@@ -25,9 +25,11 @@ export type TimelineProps = ComponentProps<'ol'> & {
 
 /**
  * A sequence of events in order. It renders an `<ol>` of `<TimelineItem>` rows.
- * Lays out along `orientation`, vertical or horizontal. It propagates both
- * `orientation` and `variant` to its items via context, so markers and
- * connector lines stay consistent across the run.
+ * Lays out along `orientation`, vertical or horizontal. The list projects
+ * the layout of its orientation onto its items with CSS, so the items and
+ * their text parts render on the server. It gives `orientation` and `variant`
+ * to the markers via context, so the markers and the connector lines stay
+ * consistent across the run.
  *
  * The item spacing and the text take the step of the nearest density scope.
  * At `md` an item has `pb-8` below it, with a `text-lg` title.

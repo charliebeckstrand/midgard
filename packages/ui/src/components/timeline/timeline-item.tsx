@@ -1,12 +1,8 @@
-'use client'
-
 import type { ComponentProps } from 'react'
-import { useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/timeline'
 import type { TimelineVariant } from './context'
-import { TimelineContext, useTimeline } from './context'
 import type { TimelineMarkerConfig } from './timeline-marker'
 import { TimelineMarker } from './timeline-marker'
 
@@ -31,13 +27,16 @@ export type TimelineItemProps = Omit<ComponentProps<'li'>, 'color'> & {
 
 /**
  * A single `<li>` row within a `<Timeline>`. Renders its marker from
- * the marker keys. It carries `aria-current` when `current`, and
- * re-shares the resolved orientation and variant to descendants via context.
+ * the marker keys and its `variant`. It carries `aria-current` when `current`.
+ *
+ * @remarks Static leaf: renders in React Server Components. The list projects
+ * the layout of its orientation onto the item. The marker is the client part
+ * of the row.
  */
 export function TimelineItem(props: TimelineItemProps) {
 	const {
 		current,
-		variant: variantProp,
+		variant,
 		pulse,
 		lineBefore,
 		lineAfter,
@@ -54,24 +53,16 @@ export function TimelineItem(props: TimelineItemProps) {
 			? { pulse, lineBefore, lineAfter, status }
 			: { pulse, lineBefore, lineAfter, color }
 
-	const { orientation, variant: contextVariant } = useTimeline()
-
-	const variant = variantProp ?? contextVariant
-
-	const providerValue = useMemo(() => ({ orientation, variant }), [orientation, variant])
-
 	return (
 		<li
 			data-slot="timeline-item"
 			{...rest}
 			data-current={dataAttr(current)}
 			aria-current={current ? 'step' : undefined}
-			className={cn(k({ orientation }).item, className)}
+			className={cn(k().item, className)}
 		>
-			<TimelineContext value={providerValue}>
-				<TimelineMarker {...markerConfig} />
-				{children}
-			</TimelineContext>
+			<TimelineMarker {...markerConfig} variant={variant} />
+			{children}
 		</li>
 	)
 }

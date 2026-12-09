@@ -8,6 +8,7 @@ import type { StatusDotProps } from '../status'
 import { StatusDot } from '../status'
 import { statusMessages } from '../status/status-messages'
 import { Swatch } from '../swatch'
+import type { TimelineVariant } from './context'
 import { useTimeline } from './context'
 
 /**
@@ -49,9 +50,9 @@ export type TimelineMarkerConfig = {
 /**
  * Dot and connector lines for a timeline row. It renders a semantic, labeled
  * `<StatusDot>` when `status` is set, and a decorative `<Swatch>` dot in the
- * requested hue when `color` is set. Both are styled to the orientation and
- * variant from context. ARIA stays on the parent `<li>`; the marker itself is
- * decorative.
+ * requested hue when `color` is set. Both are styled to the orientation from
+ * context, and to the `variant` of the row or else of the context. ARIA stays
+ * on the parent `<li>`; the marker itself is decorative.
  *
  * @internal
  */
@@ -61,8 +62,11 @@ export function TimelineMarker({
 	pulse,
 	lineBefore,
 	lineAfter,
-}: TimelineMarkerConfig) {
-	const { orientation, variant } = useTimeline()
+	variant: variantProp,
+}: TimelineMarkerConfig & { variant?: TimelineVariant | undefined }) {
+	const { orientation, variant: contextVariant } = useTimeline()
+
+	const variant = variantProp ?? contextVariant
 
 	const intl = useIntl()
 

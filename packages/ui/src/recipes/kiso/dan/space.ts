@@ -503,10 +503,10 @@ export const space = {
 		x: scale.px.sm,
 	},
 	timeline: {
-		/** The bottom padding of a vertical timeline item. */
-		bottom: 'density-pb-[4,6,8,10,12]',
-		/** The top padding of a horizontal timeline item. */
-		top: 'density-pt-[4,6,8,10,12]',
+		/** The bottom padding of a vertical timeline item, which the list projects onto its items. */
+		bottom: '[&>li]:density-pb-[4,6,8,10,12]',
+		/** The top padding of a horizontal timeline item, which the list projects onto its items. */
+		top: '[&>li]:density-pt-[4,6,8,10,12]',
 	},
 	calendar: {
 		header: {
