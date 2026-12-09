@@ -24,7 +24,7 @@ export function DashboardPlaceholder() {
 			aria-hidden
 			// The canvas publishes the gutter, and the placeholder insets half of it on each side, as a tile does.
 			style={{
-				gridArea: projected ? shelfPaint(cell, true).gridArea : gridArea(cell),
+				gridArea: projected ? shelfPaint(cell).gridArea : gridArea(cell),
 				margin: 'calc(var(--dashboard-gap) / 2)',
 			}}
 			className={k().placeholder}

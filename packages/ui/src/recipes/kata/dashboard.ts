@@ -47,15 +47,31 @@ const canvas = {
 }
 
 /**
+ * The paint of a tile that takes the height of its content: at least that
+ * height, and no size containment. It passes the shelf paint of the re-pack, in
+ * the inline style and in the first paint rules. In the saved layout, each row
+ * of the board has a fixed height, so it changes nothing there.
+ */
+const fit = 'min-h-auto! contain-none!'
+
+/**
  * The positioned shell of a tile. The shell carries the grid area and the half-gap
  * inset; the card inside it carries the chrome. A lifted tile sits above the rest.
+ *
+ * A tile with `fitContent` takes the height of its content, and so does a tile
+ * whose widget stamps `data-content-height` on its root (`useContentHeightClaim`).
+ * The widget stamps it in render, so the first paint has the final height.
  *
  * A gliding tile (`data-gliding`) sits at z-index 20. It is over the chrome of the
  * later tiles at 10, and under the lifted tile at 30. A dropped tile has lost its
  * raise, so without it the later tiles paint over the glide.
  */
 const tile = {
-	base: ['relative min-h-0 min-w-0 data-gliding:z-20'],
+	base: [
+		'relative min-h-0 min-w-0 data-gliding:z-20',
+		'has-data-content-height:min-h-auto! has-data-content-height:contain-none!',
+	],
+	fit: { true: fit, false: '' },
 	lifted: { true: 'z-30', false: '' },
 }
 
@@ -352,7 +368,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { editable: false, lifted: false, dragging: false, floating: false },
+		defaults: { editable: false, fit: false, lifted: false, dragging: false, floating: false },
 	},
 	// Motion transition configs, applied imperatively (`animate()` in
 	// `use-dashboard-flip.ts`), never passed to `cn`.

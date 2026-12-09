@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import { Suspense, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import type { ContentHeightHost } from '../../primitives/content/context'
 import { ContentHeightContext } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
@@ -24,10 +23,10 @@ export type DashboardTileContentProps = {
 	/** What the tile shows while the content suspends or is held back. */
 	fallback: ReactNode
 	/**
-	 * The box that the widget can claim the height of its content from, or
-	 * `null` where the box keeps its size, as in the expand dialog.
+	 * Whether the box can take the height of its content, so a widget can claim
+	 * it. It is `false` where the box keeps its size, as in the expand dialog.
 	 */
-	host: ContentHeightHost | null
+	contentHeight: boolean
 	/** The widget. */
 	children?: ReactNode
 } & Pick<DashboardTileBoundaryProps, 'label' | 'onError'>
@@ -46,12 +45,12 @@ export function DashboardTileContent({
 	inert,
 	fallback,
 	onError,
-	host,
+	contentHeight,
 	children,
 }: DashboardTileContentProps) {
 	const body = (
 		<DashboardTileContext value={id}>
-			<ContentHeightContext value={host}>
+			<ContentHeightContext value={contentHeight}>
 				<DashboardTileBoundary label={label} onError={onError}>
 					<Suspense fallback={fallback}>{children}</Suspense>
 				</DashboardTileBoundary>

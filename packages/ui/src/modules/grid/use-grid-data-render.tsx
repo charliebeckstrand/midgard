@@ -126,6 +126,7 @@ export function useGridDataRender<T>(
 		onCellDoubleClick,
 		rowLabel,
 		maxHeight,
+		contentHeight = false,
 		loading = false,
 		rowLoading,
 		empty,
@@ -818,6 +819,8 @@ export function useGridDataRender<T>(
 						// Flags a body that shows a message in place of rows, so a container
 						// with a fixed height can let an empty grid take its own height.
 						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
+						// Asks the box around the grid for the height of its content.
+						data-content-height={dataAttr(contentHeight)}
 						className={gridWrapperClass(maxHeight === 'fill')}
 					>
 						<GridBusyStatus

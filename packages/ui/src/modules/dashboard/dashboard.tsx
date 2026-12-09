@@ -109,14 +109,6 @@ function flattenBoardChildren(children: ReactNode): ReactNode[] {
 	)
 }
 
-/** The tiles that the children of a board declare. */
-type DeclaredTiles = {
-	/** The demands of each tile, by id. */
-	demands: Map<string, DashboardTileDemands>
-	/** The ids of the tiles with `fitContent`. */
-	fits: Set<string>
-}
-
 /**
  * The tiles that the children declare: each `DashboardTile` child, also inside a
  * Fragment, and each spec tile of a `DashboardTiles` child. A spec tile reads
@@ -126,28 +118,18 @@ type DeclaredTiles = {
 function declaredTiles(
 	children: ReactNode,
 	widgets: DashboardWidgetRegistry['widgets'],
-): DeclaredTiles {
-	const declared: DeclaredTiles = { demands: new Map(), fits: new Set() }
+): Map<string, DashboardTileDemands> {
+	const declared = new Map<string, DashboardTileDemands>()
 
-	const add = (id: string, demands: DashboardTileDemands, fit: boolean | undefined) => {
-		declared.demands.set(id, usableDemands(demands))
-
-		if (fit === true) declared.fits.add(id)
+	const add = (id: string, demands: DashboardTileDemands) => {
+		declared.set(id, usableDemands(demands))
 	}
 
 	flattenBoardChildren(children).forEach((node, slot) => {
 		if (isElementOfType(node, DashboardTile)) {
-			const {
-				id,
-				ratio,
-				minWidth = DEFAULT_MIN_WIDTH,
-				fitContent,
-				defaultSize,
-				minSize,
-				maxSize,
-			} = node.props
+			const { id, ratio, minWidth = DEFAULT_MIN_WIDTH, defaultSize, minSize, maxSize } = node.props
 
-			add(id, { ratio, minWidth, defaultSize, minSize, maxSize, rank: [slot, 0, 0] }, fitContent)
+			add(id, { ratio, minWidth, defaultSize, minSize, maxSize, rank: [slot, 0, 0] })
 		}
 
 		if (isElementOfType(node, DashboardTiles)) {
@@ -157,18 +139,14 @@ function declaredTiles(
 				// The props that `DashboardTiles` gives the tile of this kind.
 				const minWidth = widget === undefined ? 0 : (widget.minWidth ?? DEFAULT_MIN_WIDTH)
 
-				add(
-					tile.id,
-					{
-						ratio: widget?.ratio,
-						minWidth,
-						defaultSize: tile.defaultSize ?? widget?.defaultSize,
-						minSize: widget?.minSize,
-						maxSize: widget?.maxSize,
-						rank: [slot, 0, index],
-					},
-					widget?.fitContent,
-				)
+				add(tile.id, {
+					ratio: widget?.ratio,
+					minWidth,
+					defaultSize: tile.defaultSize ?? widget?.defaultSize,
+					minSize: widget?.minSize,
+					maxSize: widget?.maxSize,
+					rank: [slot, 0, index],
+				})
 			})
 		}
 	})
@@ -364,9 +342,8 @@ export type DashboardProps = AccessibleName &
  * the children of the board, and the widget kinds of a `DashboardWidgetProvider`
  * around the board. A tile that a component renders hides from that read, so it
  * takes its place only when it mounts, and in development it logs an error. A
- * tile with `fitContent` takes the height of its content from the first paint.
- * A tile whose widget claims the height of its content takes it only after
- * hydration, because the widget claims in an effect.
+ * tile with `fitContent`, or a tile whose widget claims the height of its
+ * content, takes that height from the first paint.
  *
  * @example
  * ```tsx
@@ -429,7 +406,7 @@ export function Dashboard({
 			editing,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
-			declared: declared.demands,
+			declared,
 			width: 0,
 			gesture: null,
 			filter: filterValue,
@@ -440,7 +417,7 @@ export function Dashboard({
 	const [firstPaint] = useState(() =>
 		firstPaintRules(scope, {
 			cells: store.getInitialView().canonical,
-			...declared,
+			demands: declared,
 			columns,
 			gap: GAP,
 		}),

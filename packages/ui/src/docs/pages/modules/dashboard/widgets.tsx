@@ -218,8 +218,8 @@ export function Kpi({ value }: KpiProps) {
 	)
 }
 
-// The grid fills the tile and scrolls its rows under a sticky header. On a
-// narrow board, the grid shows pages of 10 rows, and the tile grows to hold them.
+// The grid fills the tile and shows pages of 10 rows under a sticky header. On a
+// wide board, the page scrolls in the tile. On a narrow board, the tile grows to hold it.
 export function Orders() {
 	const { formatNumber } = useIntl()
 

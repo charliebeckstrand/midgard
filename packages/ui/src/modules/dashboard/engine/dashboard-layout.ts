@@ -319,7 +319,7 @@ export function gridArea(cell: DashboardCell): string {
 export type DashboardShelfPaint = {
 	gridArea: string
 	minHeight: string
-	contain: 'size' | 'none'
+	contain: 'size'
 }
 
 /**
@@ -329,14 +329,14 @@ export type DashboardShelfPaint = {
  * shape takes at least the height of its row span, from the row unit that the
  * canvas publishes as `--dashboard-row`. Its content gives the shelf no height
  * (`contain: size`). Thus content that is taller than the tile scrolls in the
- * tile, and the shelf does not get taller. A tile that fits its content (`fit`) takes
- * at least the height of its content.
+ * tile, and the shelf does not get taller. The class of a tile that takes the
+ * height of its content passes the height and the containment (`kata/dashboard`).
  */
-export function shelfPaint(cell: DashboardCell, fit: boolean): DashboardShelfPaint {
+export function shelfPaint(cell: DashboardCell): DashboardShelfPaint {
 	return {
 		gridArea: `${cell.y + 1} / ${cell.x + 1} / auto / span ${cell.w}`,
-		minHeight: fit ? 'auto' : `calc(var(--dashboard-row) * ${cell.h})`,
-		contain: fit ? 'none' : 'size',
+		minHeight: `calc(var(--dashboard-row) * ${cell.h})`,
+		contain: 'size',
 	}
 }
 
