@@ -77,13 +77,14 @@ export type VirtualWindowOptions = {
 	keep?: readonly number[]
 	/**
 	 * Whether the window also renders the items of its first window. The first
-	 * window is the indices that the window rendered in the first commit that
-	 * held items. In a server render and in the hydration render, the window
-	 * that {@link FIRST_WINDOW_RECT} gives holds them. A caller that measures
-	 * the rendered items sets it for the commit of a measurement. The
-	 * measurement then sees the items at the start of the list, as the first
-	 * measurement did. Each item renders at its true position, as a kept item
-	 * does (see `keep`). Before the first window, it adds no item.
+	 * window is the items that a window at the scroll offset 0 renders, plus
+	 * the overscan. Its height is the larger of the scroller height now and the
+	 * height of the first commit that held items. In a server render and in the
+	 * hydration render, that height is {@link FIRST_WINDOW_RECT}. A caller that
+	 * measures the rendered items sets it for the commit of a measurement. The
+	 * measurement then sees the items at the start of the list, as a fresh
+	 * mount does. Each item renders at its true position, as a kept item does
+	 * (see `keep`). Before the first window, it adds no item.
 	 *
 	 * @defaultValue false
 	 */
@@ -512,17 +513,51 @@ function syncScrollHeight(instance: Virtualizer<HTMLElement, Element>): void {
 
 /**
  * The range extractor of a window that keeps items out of view. It gives the
- * range of `base`, plus each kept index in the list, in index order. `base` is
- * the default range when the caller gives none. @internal
+ * default range, plus each kept index in the list, in index order. @internal
  */
-function keepRange(
-	keep: readonly number[],
+function keepRange(keep: readonly number[]): (range: Range) => number[] {
+	return (range) => {
+		const indexes = new Set(defaultRangeExtractor(range))
+
+		for (const index of keep) if (index >= 0 && index < range.count) indexes.add(index)
+
+		return [...indexes].sort((a, b) => a - b)
+	}
+}
+
+/**
+ * The range extractor of a window that also keeps its first window (see
+ * `keepFirst`). It gives the range of `base`, each item that starts within
+ * `height` of the list start, and the overscan after them, in index order. The
+ * extractor runs after the virtualizer computes the item positions, so
+ * `measurementsCache` holds the positions of this range. @internal
+ */
+function firstRange(
+	instance: () => Virtualizer<HTMLElement, Element> | undefined,
+	height: number,
 	base: (range: Range) => number[] = defaultRangeExtractor,
 ): (range: Range) => number[] {
 	return (range) => {
 		const indexes = new Set(base(range))
 
-		for (const index of keep) if (index >= 0 && index < range.count) indexes.add(index)
+		const virtualizer = instance()
+
+		if (!virtualizer) return [...indexes]
+
+		const end =
+			virtualizer.options.scrollMargin + Math.max(height, virtualizer.scrollRect?.height ?? 0)
+
+		let last = -1
+
+		for (const item of virtualizer.measurementsCache) {
+			if (item.start >= end) break
+
+			last = item.index
+		}
+
+		const through = Math.min(last + range.overscan, range.count - 1)
+
+		for (let index = 0; index <= through; index++) indexes.add(index)
 
 		return [...indexes].sort((a, b) => a - b)
 	}
@@ -584,16 +619,22 @@ function useWindowVirtualizer(
 	// render that React discards does not change it.
 	const shown = useRef<WindowState | null>(null)
 
-	// The indices of the first window that held items (see `keepFirst`). It is
-	// written once, in a layout effect, so a render that React discards does not
-	// change it.
-	const first = useRef<readonly number[] | null>(null)
+	// The scroller height of the first commit that held items (see `keepFirst`).
+	// It is written once, in a layout effect, so a render that React discards
+	// does not change it.
+	const firstHeight = useRef<number | null>(null)
 
-	const firstKept = keepFirst ? first.current : null
+	// The virtualizer, for the extractor of the first window, which runs inside it.
+	const self = useRef<Virtualizer<HTMLElement, Element> | undefined>(undefined)
+
+	const height = keepFirst ? firstHeight.current : null
 
 	const rangeExtractor = useMemo(
-		() => (firstKept ? keepRange(firstKept, options.rangeExtractor) : options.rangeExtractor),
-		[firstKept, options.rangeExtractor],
+		() =>
+			height === null
+				? options.rangeExtractor
+				: firstRange(() => self.current, height, options.rangeExtractor),
+		[height, options.rangeExtractor],
 	)
 
 	const resolved: VirtualizerOptions<HTMLElement, Element> = {
@@ -657,6 +698,8 @@ function useWindowVirtualizer(
 		return virtualizer
 	})
 
+	self.current = instance
+
 	instance.setOptions(resolved)
 
 	if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
@@ -686,8 +729,8 @@ function useWindowVirtualizer(
 	useLayoutEffect(() => {
 		shown.current = rendered
 
-		if (first.current === null && virtualItems.length > 0) {
-			first.current = virtualItems.map((item) => item.index)
+		if (firstHeight.current === null && virtualItems.length > 0) {
+			firstHeight.current = instance.scrollRect?.height ?? 0
 		}
 	})
 

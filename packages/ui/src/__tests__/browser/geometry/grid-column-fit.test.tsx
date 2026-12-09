@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { cdp } from 'vitest/browser'
 import { Badge } from '../../../components/badge'
 import type { GridColumn } from '../../../modules/grid'
@@ -596,56 +596,113 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
 	})
 
-	it('reads the first window again when the structure changes after a scroll', async () => {
-		// The wide name is in the first window, and the rows in view after the
-		// scroll are narrow.
-		const people = Array.from({ length: 200 }, (_, index) => ({
+	// The wide name is in the first window, and the rows in view after a scroll
+	// to the middle are narrow.
+	const WIDE = 'Bartholomew Montgomery-Smythe'
+
+	type Person = { id: number; name: string; note: string }
+
+	const people = (count: number, wideAt: number): Person[] =>
+		Array.from({ length: count }, (_, index) => ({
 			id: index + 1,
-			name: index === 2 ? 'Bartholomew Montgomery-Smythe' : 'Ann Lee',
+			name: index === wideAt ? WIDE : 'Ann Lee',
 			note: 'A note that is wider than the frame on its own, so no spare width',
 		}))
 
-		type Person = (typeof people)[number]
+	const personColumns = (): GridColumn<Person>[] => [
+		{ id: 'name', title: 'Name', cell: (row) => row.name },
+		{ id: 'note', title: 'Note', cell: (row) => row.note },
+	]
 
-		const nameColumns = (): GridColumn<Person>[] => [
-			{ id: 'name', title: 'Name', cell: (row) => row.name },
-			{ id: 'note', title: 'Note', cell: (row) => row.note },
-		]
+	const personGrid = (cols: GridColumn<Person>[], list: Person[]) => (
+		<div style={{ width: '400px' }}>
+			<Grid columns={cols} rows={list} getKey={(row) => row.id} maxHeight="240px" virtualize />
+		</div>
+	)
 
-		const view = (cols: GridColumn<Person>[]) => (
-			<div style={{ width: '400px' }}>
-				<Grid columns={cols} rows={people} getKey={(row) => row.id} maxHeight="240px" virtualize />
-			</div>
-		)
+	/** The leaf of the wide name, while the window renders it. */
+	const wideLeaf = (container: HTMLElement) =>
+		[
+			...container.querySelectorAll<HTMLElement>('td[data-grid-col="name"] [data-grid-content]'),
+		].find((leaf) => leaf.textContent === WIDE)
 
-		const { container, rerender } = renderUI(view(nameColumns()))
-
-		const wide = () =>
-			[
-				...container.querySelectorAll<HTMLElement>('td[data-grid-col="name"] [data-grid-content]'),
-			].find((leaf) => leaf.textContent === 'Bartholomew Montgomery-Smythe')
-
-		await waitFor(() => expect(wide()).toBeDefined())
-
+	/** Scrolls to the middle, runs `refit`, and scrolls back to the wide name. */
+	async function scrollAway(container: HTMLElement, refit: () => Promise<void>) {
 		const scroll = getSlot(container, 'grid-scroll')
 
 		scroll.scrollTop = scroll.scrollHeight / 2
 
-		await waitFor(() => expect(wide()).toBeUndefined())
+		await waitFor(() => expect(wideLeaf(container)).toBeUndefined())
 
-		// New columns with the same ids are a change of the structure, so the pass
-		// reads the least widths again.
-		rerender(view(nameColumns()))
+		await refit()
 
 		await frames()
 
 		scroll.scrollTop = 0
 
-		await waitFor(() => expect(wide()).toBeDefined())
+		await waitFor(() => expect(wideLeaf(container)).toBeDefined())
 
-		const leaf = wide() as HTMLElement
+		const leaf = wideLeaf(container) as HTMLElement
 
 		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
+	}
+
+	it('reads the first window again when the structure changes after a scroll', async () => {
+		const list = people(200, 2)
+
+		const { container, rerender } = renderUI(personGrid(personColumns(), list))
+
+		await waitFor(() => expect(wideLeaf(container)).toBeDefined())
+
+		// New columns with the same ids are a change of the structure, so the pass
+		// reads the least widths again.
+		await scrollAway(container, async () => rerender(personGrid(personColumns(), list)))
+	})
+
+	it('reads the first window again when web fonts settle after a scroll', async () => {
+		let settle = () => {}
+
+		const ready = new Promise<FontFaceSet>((resolve) => {
+			settle = () => resolve(document.fonts)
+		})
+
+		const status = vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+
+		const pending = vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
+
+		onTestFinished(() => {
+			status.mockRestore()
+
+			pending.mockRestore()
+		})
+
+		const { container } = renderUI(personGrid(personColumns(), people(200, 2)))
+
+		await waitFor(() => expect(wideLeaf(container)).toBeDefined())
+
+		await scrollAway(container, async () => {
+			settle()
+
+			await ready
+		})
+	})
+
+	it('reads the rows of the full first window when the list grows after mount', async () => {
+		const columns = personColumns()
+
+		// Two rows at mount, so the first commit holds two rows. The wide name
+		// arrives in the viewport later.
+		const { container, rerender } = renderUI(personGrid(columns, people(2, -1)))
+
+		await waitFor(() => expect(container.querySelector('td[data-grid-col="name"]')).not.toBeNull())
+
+		const list = people(200, 5)
+
+		rerender(personGrid(columns, list))
+
+		await waitFor(() => expect(wideLeaf(container)).toBeDefined())
+
+		await scrollAway(container, async () => rerender(personGrid(personColumns(), list)))
 	})
 })
 
