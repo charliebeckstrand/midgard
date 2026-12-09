@@ -261,40 +261,6 @@ describe('createSelectOption', () => {
 		expect(screen.getByRole('option')).toHaveAttribute('aria-selected', 'true')
 	})
 
-	it('OptionDescription renders with its data-slot', () => {
-		const { container } = renderUI(
-			<TestContext>
-				<OptionDescription data-slot="test-description">My Desc</OptionDescription>
-			</TestContext>,
-		)
-
-		const description = bySlot(container, 'test-description')
-
-		expect(description).toBeInTheDocument()
-
-		expect(screen.getByText('My Desc')).toBeInTheDocument()
-	})
-
-	it('OptionText renders with its data-slot and holds the label over the description', () => {
-		const { container } = renderUI(
-			<TestContext>
-				<OptionText data-slot="test-text">
-					<Label>My Label</Label>
-
-					<OptionDescription data-slot="test-description">My Desc</OptionDescription>
-				</OptionText>
-			</TestContext>,
-		)
-
-		const text = bySlot(container, 'test-text')
-
-		expect(text).toContainElement(bySlot(container, 'test-label'))
-
-		expect(text).toContainElement(bySlot(container, 'test-description'))
-
-		expect(text).toHaveClass('flex-col')
-	})
-
 	it('Label capitalizes a string label when the host asks for it', () => {
 		renderUI(
 			<TestContext capitalize>
@@ -376,4 +342,40 @@ describe('createSelectOption', () => {
 			)
 		},
 	)
+})
+
+describe('OptionText and OptionDescription', () => {
+	it('OptionDescription renders with its data-slot', () => {
+		const { container } = renderUI(
+			<TestContext>
+				<OptionDescription data-slot="test-description">My Desc</OptionDescription>
+			</TestContext>,
+		)
+
+		const description = bySlot(container, 'test-description')
+
+		expect(description).toBeInTheDocument()
+
+		expect(screen.getByText('My Desc')).toBeInTheDocument()
+	})
+
+	it('OptionText renders with its data-slot and holds the label over the description', () => {
+		const { container } = renderUI(
+			<TestContext>
+				<OptionText data-slot="test-text">
+					<Label>My Label</Label>
+
+					<OptionDescription data-slot="test-description">My Desc</OptionDescription>
+				</OptionText>
+			</TestContext>,
+		)
+
+		const text = bySlot(container, 'test-text')
+
+		expect(text).toContainElement(bySlot(container, 'test-label'))
+
+		expect(text).toContainElement(bySlot(container, 'test-description'))
+
+		expect(text).toHaveClass('flex-col')
+	})
 })
