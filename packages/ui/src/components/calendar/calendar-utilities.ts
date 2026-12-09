@@ -305,16 +305,6 @@ export function getWeekdayStands(locale: string): string[] {
 	return getReferenceWeek(locale).map((day) => standDayText(day, WEEKDAY))
 }
 
-/**
- * The text that gives the skeleton of the month label its size, such as
- * `June 2025`. The code writes it without `Intl` (`standText`).
- *
- * @internal
- */
-export function getMonthStand(date: Date): string {
-	return standDayText(date, MONTH)
-}
-
 /** Short month labels (Jan through Dec), in calendar order, for the locale. */
 export function getMonthLabels(locale: string): string[] {
 	const formatter = new Intl.DateTimeFormat(locale, { ...GREGORIAN, month: 'short' })

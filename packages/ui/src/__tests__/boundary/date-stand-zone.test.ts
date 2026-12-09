@@ -1,9 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-	formatDayName,
-	getMonthStand,
-	getWeekdayStands,
-} from '../../components/calendar/calendar-utilities'
+import { formatDayName, getWeekdayStands } from '../../components/calendar/calendar-utilities'
 import { standDate } from '../../components/date-picker/date-picker-utilities'
 
 /**
@@ -32,10 +28,8 @@ describe('date skeleton text east of UTC', () => {
 		expect(standDate(new Date(2025, 5, 1))).toBe('6/1/2025')
 	})
 
-	it('names the local month and weekdays of a Calendar', () => {
+	it('names the local weekdays of a Calendar', () => {
 		inTokyo()
-
-		expect(getMonthStand(new Date(2025, 5, 1))).toBe('June 2025')
 
 		expect(getWeekdayStands('en-US')).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
 	})

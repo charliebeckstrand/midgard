@@ -8,14 +8,15 @@ import { serverMarkup } from '../../helpers/hydrate'
 
 /**
  * The server markup of a Calendar and of a DatePicker holds a skeleton of each
- * date label of `Intl`, which waits for hydration. The skeleton holds English
- * text without `Intl`, which in `en-US` is the text of the label. Thus the
+ * date label of `Intl`, which waits for hydration. The skeleton holds text with
+ * the size of the label: English text without `Intl`, which in `en-US` is the
+ * text of the label, or the month label of the locale of the Calendar. Thus the
  * header, the weekday row, and the trigger keep their boxes when the labels
  * replace the skeletons (CONVENTIONS §3.13).
  */
 const START = new Date(2026, 5, 15)
 
-const cases: { name: string; element: ReactElement; selectors: string[] }[] = [
+const cases: { name: string; element: ReactElement; selectors: string[]; locale?: string }[] = [
 	{
 		name: 'Calendar',
 		element: <Calendar value={START} />,
@@ -24,6 +25,13 @@ const cases: { name: string; element: ReactElement; selectors: string[] }[] = [
 			'[data-slot="calendar-header"] button[data-index="1"]',
 			'[aria-hidden="true"]',
 		],
+	},
+	{
+		// The month label `junio de 2026` is wider than the English `June 2026`.
+		name: 'Calendar in es-ES',
+		element: <Calendar value={START} />,
+		selectors: ['[data-slot="calendar-header"] button[data-index="1"]'],
+		locale: 'es-ES',
 	},
 	{
 		name: 'DatePicker',
@@ -49,8 +57,8 @@ function boxes(container: HTMLElement, selectors: string[]) {
 describe('skeleton of a date label (real browser)', () => {
 	it.each(cases)(
 		'$name keeps the boxes of its labels in the server markup',
-		({ element, selectors }) => {
-			const page = <LocaleProvider locale="en-US">{element}</LocaleProvider>
+		({ element, selectors, locale = 'en-US' }) => {
+			const page = <LocaleProvider locale={locale}>{element}</LocaleProvider>
 
 			const server = attach(serverMarkup(page))
 
