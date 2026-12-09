@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import type { LightboxPhoto } from '../../../components/lightbox'
@@ -20,11 +21,11 @@ const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 /** An image that the browser cannot decode, so its thumbnail fails to load. */
 const broken = 'data:image/png;base64,AAAA'
 
-function render(photo: LightboxPhoto) {
+function render(photo: LightboxPhoto, style?: CSSProperties) {
 	renderUI(
 		<div style={{ display: 'grid', width: 300 }}>
 			<Lightbox photos={[photo]}>
-				<LightboxTrigger />
+				<LightboxTrigger style={style} />
 			</Lightbox>
 		</div>,
 	)
@@ -37,8 +38,8 @@ function box(photo: LightboxPhoto) {
 }
 
 /** The still placeholder that a thumbnail that fails leaves, with its box. */
-async function failedBox(photo: LightboxPhoto) {
-	render({ ...photo, src: broken })
+async function failedBox(photo: LightboxPhoto, style?: CSSProperties) {
+	render({ ...photo, src: broken }, style)
 
 	// The button holds an image of the same name until the load fails.
 	await expect.element(page.getByRole('button', { name: photo.alt })).not.toBeInTheDocument()
@@ -87,5 +88,12 @@ describe('LightboxTrigger box', () => {
 		expect(width).toBe(300)
 
 		expect(height).toBe(200)
+	})
+	it('keeps the style of the trigger on the placeholder of a thumbnail that fails', async () => {
+		const { width, height } = await failedBox({ src, alt: 'Teal field' }, { width: 80 })
+
+		expect(width).toBe(80)
+
+		expect(height).toBe(80)
 	})
 })

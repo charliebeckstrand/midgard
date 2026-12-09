@@ -28,8 +28,9 @@ export type LightboxTriggerProps = {
  * when the viewer closes. The thumbnail is empty while its photo is up.
  *
  * The image fills the button with `object-fit: cover`. Without a size class,
- * the button takes the full width of its line and the aspect ratio of the
- * photo. A photo with no `width` and `height` gets a square box, because its
+ * the button takes the aspect ratio of the photo, and the full width of its
+ * line in a flex or grid parent that stretches it. A block parent does not
+ * stretch a button, so give the button a width there. A photo with no `width` and `height` gets a square box, because its
  * aspect ratio is not known before it loads. A size class on the button, such
  * as `aspect-video w-32`, crops the photo to that box. The alternative text of
  * the photo names the button.
