@@ -120,9 +120,8 @@ type DeclaredTiles = {
 /**
  * The tiles that the children declare: each `DashboardTile` child, also inside a
  * Fragment, and each spec tile of a `DashboardTiles` child. A spec tile reads
- * the widget of its kind in `widgets`. A component that renders a tile hides its
- * id and its demands from the board. The same limit keeps that component in its
- * own slot of the reading order.
+ * the widget of its kind in `widgets`. Each tile declares the demands that place
+ * it, with the rank that it registers (`DashboardTileRank`).
  */
 function declaredTiles(
 	children: ReactNode,
@@ -136,24 +135,43 @@ function declaredTiles(
 		if (fit === true) declared.fits.add(id)
 	}
 
-	for (const node of flattenBoardChildren(children)) {
+	flattenBoardChildren(children).forEach((node, slot) => {
 		if (isElementOfType(node, DashboardTile)) {
-			const { id, ratio, minWidth = DEFAULT_MIN_WIDTH, fitContent } = node.props
+			const {
+				id,
+				ratio,
+				minWidth = DEFAULT_MIN_WIDTH,
+				fitContent,
+				defaultSize,
+				minSize,
+				maxSize,
+			} = node.props
 
-			add(id, { ratio, minWidth }, fitContent)
+			add(id, { ratio, minWidth, defaultSize, minSize, maxSize, rank: [slot, 0, 0] }, fitContent)
 		}
 
 		if (isElementOfType(node, DashboardTiles)) {
-			for (const tile of node.props.tiles) {
+			node.props.tiles.forEach((tile, index) => {
 				const widget = findWidget(widgets, tile.widget)
 
 				// The props that `DashboardTiles` gives the tile of this kind.
 				const minWidth = widget === undefined ? 0 : (widget.minWidth ?? DEFAULT_MIN_WIDTH)
 
-				add(tile.id, { ratio: widget?.ratio, minWidth }, widget?.fitContent)
-			}
+				add(
+					tile.id,
+					{
+						ratio: widget?.ratio,
+						minWidth,
+						defaultSize: tile.defaultSize ?? widget?.defaultSize,
+						minSize: widget?.minSize,
+						maxSize: widget?.maxSize,
+						rank: [slot, 0, index],
+					},
+					widget?.fitContent,
+				)
+			})
 		}
-	}
+	})
 
 	return declared
 }
@@ -291,7 +309,9 @@ export type DashboardProps = AccessibleName &
 		 * only its own tiles, so a board with JSX tiles and spec tiles orders each group apart.
 		 *
 		 * The tiles with no layout entry take their new rows in markup order. That
-		 * order reads the children, then the `tiles` of each `DashboardTiles`. In one
+		 * order reads the children, then the `tiles` of each `DashboardTiles`. The
+		 * server paints each tile at its place only when the children hold it, so a
+		 * tile that a component renders logs an error in development. In one
 		 * component, each `DashboardTiles` and each `DashboardTile` takes its place when
 		 * it mounts, and the elements of one commit keep their markup order. An element
 		 * that mounts after the others of its component goes after them. A reload gives
@@ -340,13 +360,13 @@ export type DashboardProps = AccessibleName &
  * parent that sizes to its content, the board gets only the width that the
  * other content of that parent gives.
  *
- * The container queries read the demands of the tiles in the children of the
- * board, and the widget kinds of a `DashboardWidgetProvider` around the board.
- * A tile that a component renders and a tile with no saved entry take their
- * place in the re-pack only when the board measures. A tile with `fitContent`
- * takes the height of its content from the first paint. A tile whose widget
- * claims the height of its content takes it only after hydration, because the
- * widget claims in an effect.
+ * The server markup and the container queries read the demands of the tiles in
+ * the children of the board, and the widget kinds of a `DashboardWidgetProvider`
+ * around the board. A tile that a component renders hides from that read, so it
+ * takes its place only when it mounts, and in development it logs an error. A
+ * tile with `fitContent` takes the height of its content from the first paint.
+ * A tile whose widget claims the height of its content takes it only after
+ * hydration, because the widget claims in an effect.
  *
  * @example
  * ```tsx
@@ -402,15 +422,6 @@ export function Dashboard({
 
 	const scope = useId()
 
-	const [firstPaint] = useState(() =>
-		firstPaintRules(scope, {
-			layout: layoutValue ?? EMPTY_LAYOUT,
-			...declared,
-			columns,
-			gap: GAP,
-		}),
-	)
-
 	const [store] = useState(() =>
 		createDashboardStore({
 			columns,
@@ -418,12 +429,20 @@ export function Dashboard({
 			editing,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
-			// Until the first tile registers, as on the server, the store counts these tiles as on the board.
-			declared: new Set(declared.demands.keys()),
+			declared: declared.demands,
 			width: 0,
 			gesture: null,
 			filter: filterValue,
 			selections: selectionValue ?? EMPTY_SELECTIONS,
+		}),
+	)
+
+	const [firstPaint] = useState(() =>
+		firstPaintRules(scope, {
+			cells: store.getInitialView().canonical,
+			...declared,
+			columns,
+			gap: GAP,
 		}),
 	)
 

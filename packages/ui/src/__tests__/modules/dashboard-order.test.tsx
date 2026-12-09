@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Fragment, StrictMode, useCallback, useState } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
 	DashboardLayoutItem,
 	DashboardSpec,
@@ -16,7 +16,7 @@ import {
 	duplicateSpecTile,
 } from '../../modules/dashboard'
 import { allBySlot, fireEvent, renderUI, screen, within } from '../helpers'
-import { Counter } from '../helpers/dashboard-board'
+import { Counter, expectHiddenTiles } from '../helpers/dashboard-board'
 
 // The board reads, left to right and top to bottom: b, a, then c.
 const LAYOUT: DashboardLayoutItem[] = [
@@ -254,6 +254,8 @@ describe('Dashboard reading order', () => {
 	})
 
 	it('keeps a component that renders a tile in its own slot', () => {
+		expectHiddenTiles()
+
 		function Wrapped() {
 			return <DashboardTile id="a" title="A" />
 		}
@@ -387,7 +389,58 @@ describe('DashboardTiles reading order', () => {
 		expect(markupOrder(container)).toEqual(['B', 'A', 'C', 'New'])
 	})
 
+	it('renders the tiles with no entry on the server, at the rows and in the order that the mount keeps', () => {
+		const tiles: DashboardSpecTile[] = [
+			{ id: 's1', widget: 'note', defaultSize: { w: 12, h: 8 } },
+			{ id: 's2', widget: 'note' },
+		]
+
+		const board = (
+			<DashboardWidgetProvider widgets={widgets}>
+				<Dashboard aria-label="Board" layout={{ value: [{ id: 'e', x: 0, y: 0, w: 24, h: 10 }] }}>
+					<DashboardTile id="j1" defaultSize={{ w: 6, h: 4 }}>
+						<p>j1</p>
+					</DashboardTile>
+
+					<DashboardTiles tiles={tiles} />
+
+					<Fragment key="end">
+						<DashboardTile id="j2">
+							<p>j2</p>
+						</DashboardTile>
+					</Fragment>
+
+					<DashboardTile id="e">
+						<p>e</p>
+					</DashboardTile>
+				</Dashboard>
+			</DashboardWidgetProvider>
+		)
+
+		const html = renderToString(board)
+
+		const { container } = renderUI(board)
+
+		// Each tile with no entry takes a new row under e, in markup order. The JSX tiles trade
+		// their slots, so e takes the first one, and the DashboardTiles keeps its own.
+		const rows = [
+			['e', '1'],
+			['s1', '15'],
+			['s2', '23'],
+			['j1', '11'],
+			['j2', '41'],
+		]
+
+		expect(tileRows(container, 'p')).toEqual(rows)
+
+		expect(gridAreas(html)).toEqual(
+			allBySlot(container, 'dashboard-tile').map((tile) => tile.style.gridArea),
+		)
+	})
+
 	it('gives the spec tiles of a component the rows of their markup, before a JSX tile after them', () => {
+		expectHiddenTiles()
+
 		const tiles: DashboardSpecTile[] = ['s1', 's2', 's3'].map((id) => ({ id, widget: 'note' }))
 
 		function Group() {
@@ -420,6 +473,8 @@ describe('DashboardTiles reading order', () => {
 	})
 
 	it('gives the spec tiles of two DashboardTiles in one component the rows of their markup', () => {
+		expectHiddenTiles()
+
 		const first: DashboardSpecTile[] = ['a1', 'a2'].map((id) => ({ id, widget: 'note' }))
 
 		const second: DashboardSpecTile[] = ['b1', 'b2'].map((id) => ({ id, widget: 'note' }))
@@ -453,6 +508,8 @@ describe('DashboardTiles reading order', () => {
 	})
 
 	it('gives a copy in a component its spec place, before a JSX tile after the DashboardTiles', () => {
+		expectHiddenTiles()
+
 		function Board({ editing = false }: { editing?: boolean }) {
 			const [current, setCurrent] = useState<DashboardSpec>({
 				tiles: ['s1', 's2'].map((id) => ({ id, widget: 'note', title: id.toUpperCase() })),
@@ -505,10 +562,10 @@ describe('DashboardTiles reading order', () => {
 	}
 
 	// The first host puts the DashboardTiles directly in the board. Each other host puts it under
-	// a board child that is not a DashboardTiles.
-	const hosts: [string, (props: DashboardTilesProps) => ReactNode][] = [
-		['directly', (props) => <DashboardTiles {...props} />],
-		['in a component', (props) => <Wrapped {...props} />],
+	// a board child that is not a DashboardTiles, which hides its tiles from the board.
+	const hosts: [string, (props: DashboardTilesProps) => ReactNode, boolean][] = [
+		['directly', (props) => <DashboardTiles {...props} />, false],
+		['in a component', (props) => <Wrapped {...props} />, true],
 		[
 			'under an inner DashboardWidgetProvider',
 			(props) => (
@@ -516,10 +573,15 @@ describe('DashboardTiles reading order', () => {
 					<DashboardTiles {...props} />
 				</DashboardWidgetProvider>
 			),
+			true,
 		],
 	]
 
-	describe.each(hosts)('with the DashboardTiles %s', (_, host) => {
+	describe.each(hosts)('with the DashboardTiles %s', (_, host, hidden) => {
+		beforeEach(() => {
+			if (hidden) expectHiddenTiles()
+		})
+
 		function Board({ initial, editing = false }: { initial: DashboardSpec; editing?: boolean }) {
 			const [current, setCurrent] = useState(initial)
 

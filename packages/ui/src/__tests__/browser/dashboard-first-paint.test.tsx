@@ -5,7 +5,8 @@ import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { act, attach, frames, getSlot, unmountAtCleanup } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
-// The tiles of the docs playground: three stats on one row, two charts under them.
+// The tiles of the docs playground: three stats on one row, two charts under them. The board
+// also holds a notes tile with no entry, which takes a new row under them.
 const layout: DashboardLayoutItem[] = [
 	{ id: 'revenue', x: 0, y: 0, w: 8, h: 20 },
 	{ id: 'units', x: 8, y: 0, w: 8, h: 20 },
@@ -34,6 +35,9 @@ function board(fit: boolean) {
 			</DashboardTile>
 			<DashboardTile id="mix" title="Mix" ratio={16 / 9}>
 				Mix
+			</DashboardTile>
+			<DashboardTile id="notes" title="Notes" minWidth={200} defaultSize={{ w: 16, h: 12 }}>
+				Notes
 			</DashboardTile>
 		</Dashboard>
 	)
@@ -75,7 +79,8 @@ function tileBoxes(container: HTMLElement): Record<string, [number, number, numb
  * stack in a phone-wide box, shared shelves between, and the saved layout when
  * each tile fits. The hydrated board keeps that layout when its measurement lands.
  * A tile with `fitContent` takes the height of its content in the re-pack, on
- * the server and after hydration alike.
+ * the server and after hydration alike. A tile with no entry paints at its new
+ * row from the first paint too.
  */
 describe('dashboard first paint (real browser)', () => {
 	it.each([
