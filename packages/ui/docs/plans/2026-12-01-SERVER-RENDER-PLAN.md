@@ -62,7 +62,6 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 | F4 | `useResponsiveValue` (`hooks/use-responsive-value.ts`) | The server snapshot is the widest named breakpoint. Below it, the value flips after hydration. Stepper reads its orientation from it, so its markup changes. Dialog, Toast, and the offcanvas layouts already paint their layout from CSS. Their JS reads choose only the motion preset, the stack order, and the hidden Activity copy that runs. Below the breakpoint, PdfViewer swaps its rail, which CSS hides, for a sheet after hydration. Its frame changes come from the load of the PDF (U16). | Move the orientation of Stepper to a CSS variant (`@media` or `@container`). Read the breakpoint in JS only for behavior, at the event. | M | Stepper needs spike S2. |
 | F7 | `useHydrated` consumers (`hooks/use-hydrated.ts`) | The hook flips by design. A consumer is stable only when its placeholder has the size of its content. The color eyedropper removes its button after hydration where the browser has no EyeDropper. The locale date format swaps text. `useMountViewportHold` mounts content only after hydration (chat embed, dashboard tile content). | Review each consumer against rule 3. The eyedropper keeps its slot and shows a disabled state that has the same box. A date takes server text from `formatDateText`. A viewport hold reserves the size of its content. | M | One pull request for each consumer group. |
 | F8 | Virtual window (`primitives/virtual/use-virtual-window.ts`) | With no `initialRect`, the server paints an empty or short window, and the rows come in after mount. List, JsonTree, and the chat transcript pass none. The grid passes a fixed guess. | Derive `initialRect` from a size that the markup gives (`maxHeight` or an explicit height) and from a row height that CSS fixes, so the estimate is exact. Make the rule part of the primitive, not of each caller. | M to L | Spike S3. |
-| F13 | `Reveal` (`primitives/reveal/reveal.tsx`) | `settled` starts `false` and a layout effect sets it `true`, which adds a render after mount. | Seed `settled` from `!loading`. | S | |
 | F14 | `useApplePlatform` (`hooks/use-apple-platform.ts`) | The server snapshot is `true`. On another platform, the shortcut hints swap their text after hydration. | Give both key sets the same box, or read the platform on the server from a client hint in `ui/server`. | M | Spike S6. |
 | F15 | `useLazyModule` (`hooks/use-lazy-module.ts`) | The server snapshot is `null`. When the module is already in the browser at hydration, the gated UI swaps in after hydration. This matters for the grid region and Wysiwyg. | Prove which consumers paint the gated UI at mount. Those read the module through Suspense in both renders, as the grid editing chunk does. | S | Spike S7. |
 
@@ -76,8 +75,6 @@ Order them by the reach of the unit.
 |---|---|---|---|---|---|
 | U4 | DatePicker trigger and relative chips (`components/date-picker`) | The trigger and the chips paint pending text, then the real text. The chips wrap, so a change of width can change the row count and the height of the trigger. | Accept a server `DateText` for the trigger label and the chips, as DateTime does. | M | |
 | U5 | TimeAgo (`components/time-ago`) | The placeholder has a width of `10ch`, and the real text has another width, so the line reflows. | Reserve the width of the real text. A server function writes the text from the clock of the server into a hidden sizer, and the client swaps the text inside it. | M | Spike S9. |
-| U6 | Textarea `autoResize` (`components/textarea`) | Layout effects set the height after hydration, so a textarea with a value of many lines grows after the paint. | Use `field-sizing: content` behind `@supports`, with a minimum height from `rows`. Keep the JS fit only where the browser has no support. | M | Spike S10. The comment in `textarea.tsx` gives a reason against `field-sizing`; check it again. |
-| U7 | Toolbar separators (`components/toolbar/toolbar.tsx`) | A layout effect hides each separator that starts or ends a wrapped row. The removed width makes the items reflow. | Draw the separator with no inline size (a pseudo-element in the gap), so a hidden separator changes the paint and not the layout. | M | Spike S11. |
 | U11 | List (`components/list`) | The window measure can drop the window or change the estimate after mount. The lazy dnd-kit chunk mounts the `ul` again in its sortable context. | The window comes with F8. The chunk renders the same `ul`, with the same tag and classes. | M | Spike S3. |
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
 | U13 | Input clear button (`components/input`) | The clear button renders only when the state holds a value. A value that the browser restores has no clear button until the next input. | Always render the button, and show it with `:has(input:not(:placeholder-shown))`. Reserve its width. | S | |
@@ -140,8 +137,6 @@ It changes no shipped code.
 | S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
 | S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
-| S10 | `field-sizing: content` gives the same box as the JS fit in the supported browsers, and the reason in `textarea.tsx` no longer holds. | U6 |
-| S11 | A separator with no inline size keeps the look of the toolbar in each mode. | U7 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
 | S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
@@ -150,6 +145,17 @@ It changes no shipped code.
 | S18 | `scroll-initial-target` on `:target` works in a nested scroller at parse time. | D4 |
 | S19 | The critical CSS step finds the generated rules of a short class, and the cut in bytes of the sidebar. | D5 |
 | S20 | One page and one tab build in RSC mode with `ssr: false`, prerender, and the base path. The `buildEnd` steps run after the build. The Spanish HTML and `.rsc` files build and serve. A static `entry.ssr` works. The page chunk loses the API JSON. The HTML grows by less than an agreed limit. The frame before hydration equals the frame after. The inline payload scripts agree with `inline-script-boundary.test.ts`. | D8 |
+
+## Spikes that failed
+
+S11 failed, so U7 is not done.
+A toolbar separator takes the toolbar gap as a margin on each side, so its space is about four gaps.
+That space must belong to the separator, to the item before it, or to the item after it.
+On the separator, the separator can start a row, as it does now.
+On the item after it, that item is indented when it starts a row.
+With no space of its own, the separator has one gap, which changes the look.
+CSS also cannot find where a flex row wraps, so a script must still hide the rule at the end of a row.
+The toolbar keeps its row marks (`markRowEdges`).
 
 ## Already stable
 

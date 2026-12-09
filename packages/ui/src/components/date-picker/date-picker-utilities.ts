@@ -7,10 +7,11 @@ import {
 	startOfYear as calendarStartOfYear,
 } from '@internationalized/date'
 import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
+import type { DateText } from '../../server/date-text'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { resolveOption } from '../../utilities/resolve-option'
 import { clampDay, sameDay, stepDay } from '../calendar/calendar-utilities'
-import { standDayText } from '../date-time/date-time-stand'
+import { standDayText, toUtcDay } from '../date-time/date-time-stand'
 import type { DatePickerFooterOptions } from './date-picker'
 
 /** The buttons of the footer that `footer` gives as `true`. */
@@ -92,6 +93,32 @@ export function standRange(
 	const from = standDayText(start, options)
 
 	return sameDay(start, end) ? from : `${from} – ${standDayText(end, options)}`
+}
+
+/**
+ * The label that a server wrote for the span from `from` to `to`, from the
+ * `dateText` prop of a picker. A date is a span of one day. The server writes
+ * a day in UTC, so a text applies only when its `at` and its `to` are the UTC
+ * midnights of the two days. The label is then the same in the server render,
+ * in the hydration render, and after, so the first paint is final (CONVENTIONS
+ * §3.13). A span with no text gets its label from the browser.
+ *
+ * @param dateText - One `DateText`, or one for each span.
+ * @returns The text, or `undefined` when no text names the span.
+ * @internal
+ */
+export function serverLabel(
+	dateText: DateText | readonly DateText[] | undefined,
+	from: Date,
+	to: Date,
+): string | undefined {
+	if (dateText === undefined) return undefined
+
+	const start = toUtcDay(from).toISOString()
+
+	const end = toUtcDay(to).toISOString()
+
+	return [dateText].flat().find((text) => text.at === start && (text.to ?? text.at) === end)?.text
 }
 
 /**

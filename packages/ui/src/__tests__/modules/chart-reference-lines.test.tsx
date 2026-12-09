@@ -1672,6 +1672,18 @@ describe('reference rule breaks', () => {
 
 		expect(findBreaks(rule(container))).toEqual([])
 	})
+
+	it('cuts one hole length for a point marker beside the rule and for one on it', () => {
+		const breaksFor = (y: number) =>
+			ruleBreaks({ x: 0, y: 50 }, { x: 200, y: 50 }, [], [{ x: 100, y }])
+
+		// The hole does not narrow as the marker moves off the rule, so its ends
+		// follow the size of the plot as the marker does.
+		expect(breaksFor(53)).toEqual(breaksFor(50))
+
+		expect(breaksFor(50)).toHaveLength(1)
+	})
+
 	it('breaks a rule for a neighbor label that comes nearer than the gap', () => {
 		// A label of 40 units ends at the right side of a plot 200 units wide, on a rule at y 50.
 		const label: PlacedReferenceLabel = {

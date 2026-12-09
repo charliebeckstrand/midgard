@@ -10,7 +10,6 @@ import {
 	endOfMonth,
 	endOfYear,
 	formatRange,
-	standRange,
 	startOfDay,
 	startOfMonth,
 	startOfYear,
@@ -384,11 +383,16 @@ export function togglePresetValue(
 	return next.length === 0 ? undefined : next
 }
 
+/** The label of a custom span in the locale of the runtime, for a caller that gives none. */
+function formattedChip(span: DatePickerRelativeValue): Omit<RelativeChip, 'key'> {
+	return { label: formatRange(span.from, span.to) }
+}
+
 /**
  * Trigger chips for the committed value, in selection order: a matched preset's
- * label, or the formatted absolute range for a custom span. Before hydration
- * (`pending`), a custom span holds the text of its skeleton, because the text
- * of `Intl` waits for hydration, as in `Calendar`.
+ * label, or the label that `customChip` gives for a custom span. The state hook
+ * gives the text of the server, the skeleton before hydration, or the range in
+ * the locale of the reader.
  *
  * A preset chip keys on the preset id, so each key must occur once. A value can
  * hold one span more than once, for example from a shared link. The chips then
@@ -401,9 +405,7 @@ export function relativeChips(
 	presets: DatePickerRelativePreset[],
 	now: Date,
 	preferredIds?: ReadonlySet<string>,
-	locale?: string,
-	dateFormat?: Intl.DateTimeFormatOptions,
-	pending = false,
+	customChip: (span: DatePickerRelativeValue) => Omit<RelativeChip, 'key'> = formattedChip,
 ): RelativeChip[] {
 	if (value === undefined) return []
 
@@ -415,13 +417,7 @@ export function relativeChips(
 		const preset = matchRelativePreset(span, presets, now, preferredIds)
 
 		if (preset === null) {
-			const key = `custom-${index}`
-
-			chips.push(
-				pending
-					? { key, label: standRange(span.from, span.to, dateFormat), pending }
-					: { key, label: formatRange(span.from, span.to, locale, dateFormat) },
-			)
+			chips.push({ key: `custom-${index}`, ...customChip(span) })
 
 			return
 		}

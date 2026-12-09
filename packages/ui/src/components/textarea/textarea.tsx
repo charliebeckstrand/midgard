@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, ReactNode } from 'react'
+import type { CSSProperties, ComponentProps, ReactNode } from 'react'
 import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
@@ -78,10 +78,11 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
  * including the §7.3 value contract that `useInputValue` owns. `defaultValue`
  * reaches the element only while the textarea is uncontrolled, so a bound
  * textarea ignores it.
- * With `autoResize`, the textarea measures its content before paint, on each
- * input, and when its width changes. It does not use `field-sizing: content`,
- * because that property ignores `rows` and is not in each browser at the
- * floor. With `actions`, the frame stacks the field above a right-justified
+ * With `autoResize`, the textarea takes the height of its content through
+ * `field-sizing: content`, so the server paints the final height. A minimum
+ * height gives back the `rows` lines that the property ignores. A browser
+ * without the property measures the content before paint, on each input, and
+ * when the width changes. With `actions`, the frame stacks the field above a right-justified
  * actions row.
  * The actions row is a {@link ControlActions}: a press on a button in the
  * row, or on the empty part of the row, does not move the focus. Thus a press
@@ -150,6 +151,7 @@ export function Textarea({
 		variant: field.variant,
 		resize: axis,
 		actions: hasActions,
+		autoResize,
 	})
 
 	const textarea = (
@@ -158,6 +160,9 @@ export function Textarea({
 			ref={composedRef}
 			rows={rows}
 			{...props}
+			style={
+				autoResize ? ({ '--ui-textarea-rows': rows, ...props.style } as CSSProperties) : props.style
+			}
 			// The bound field state comes after the rest props (§3.9). Thus a stray
 			// `aria-invalid` or `id` cannot change the state of a bound field.
 			{...field.attrs}

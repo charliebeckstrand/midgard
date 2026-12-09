@@ -205,6 +205,27 @@ const TEXT: Record<string, ReactElement> = {
 			labels={{ values: true }}
 		/>
 	),
+	// A stacked value sits inside its segment, so the thick bars give it room.
+	'stacked values': (
+		<BarChart
+			aria-label="Stacked values"
+			data={DATA.slice(0, 4)}
+			series={SERIES}
+			stacked
+			thick
+			labels={{ values: true }}
+		/>
+	),
+	'horizontal stacked values': (
+		<BarChart
+			aria-label="Horizontal stacked values"
+			data={DATA.slice(0, 4)}
+			series={SERIES}
+			orientation="horizontal"
+			stacked
+			labels={{ values: true }}
+		/>
+	),
 	'stacked callout': (
 		<BarChart
 			aria-label="Stacked callout"
@@ -232,6 +253,27 @@ const TEXT: Record<string, ReactElement> = {
 			data={DATA}
 			series={[FIRST]}
 			labels={{ endpoints: true, extremes: true }}
+		/>
+	),
+	// A rule through the point markers breaks around each marker that it meets.
+	'references on points': (
+		<LineChart
+			aria-label="References on points"
+			data={DATA}
+			series={SERIES}
+			points
+			labels={{ references: true }}
+			reference={[{ value: 640, label: 'Target' }]}
+		/>
+	),
+	// The label of a category rule keeps the room under each line that it meets.
+	'category label': (
+		<LineChart
+			aria-label="Category label"
+			data={DATA}
+			series={SERIES}
+			points
+			reference={[{ category: 'Dec', label: 'Launch' }]}
 		/>
 	),
 	// The text of the animated case at rest: it tells the layout of the text from its motion.

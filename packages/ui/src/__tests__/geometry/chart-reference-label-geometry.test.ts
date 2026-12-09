@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { LABEL_ROOM } from '../../modules/chart/engine/chart-constants'
+import { LABEL_GAP, LABEL_ROOM } from '../../modules/chart/engine/chart-constants'
 import type {
 	LabelBox,
 	LabelLine,
@@ -14,6 +14,7 @@ import {
 } from '../../modules/chart/engine/chart-geometry/label'
 import type { OccupantKind } from '../../modules/chart/engine/chart-geometry/occupancy'
 import { plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 /** The plot box of the tests: 200 units wide and 100 units high. A label is 7 units wide for each character. */
 const PLOT = { x: 0, y: 0, width: 200, height: 100 }
@@ -29,6 +30,19 @@ function series(points: [number, number, number][]): ValueLabelSeries {
 
 /** The center of the first label in a horizontal chart that keeps the room from the top of the plot. */
 const OPEN_TOP = PLOT.y + LABEL_ROOM + LABEL_HEIGHT / 2
+
+/** A straight line across the plot at each height of `heights`. */
+function flatLines(heights: number[]) {
+	return plotOccupancy({
+		lines: heights.map((y) => ({
+			points: [
+				{ x: 0, y },
+				{ x: 200, y },
+			],
+			smooth: false,
+		})),
+	})
+}
 
 /** Two boxes share area. */
 function overlaps(a: LabelBox, b: LabelBox): boolean {
@@ -249,6 +263,92 @@ describe('referenceLabels', () => {
 		expect(crowded?.box.y0).toBe(20 + LABEL_ROOM)
 
 		expect(crowded?.anchor).toBe('middle')
+	})
+
+	it('keeps exactly the room under a rule or a line at a part of a pixel', () => {
+		// The spot follows the thing above it, so it moves as the plot resizes.
+		const [, underRule] = referenceLabels(
+			[
+				{ at: 20.3, width: 28 },
+				{ at: 100, width: 42, orientation: 'horizontal' },
+			],
+			'vertical',
+			PLOT,
+		)
+
+		expect(underRule?.box.y0).toBeNear(20.3 + LABEL_ROOM, FLOAT)
+
+		const [underLine] = referenceLabels(
+			[{ at: 100, width: 42 }],
+			'horizontal',
+			PLOT,
+			flatLines([15.7]),
+		)
+
+		expect(underLine?.box.y0).toBeNear(15.7 + LABEL_ROOM, FLOAT)
+	})
+
+	it('keeps the spot under a line at exactly the room over a free spot lower down', () => {
+		// A data mark at exactly the room does not crowd the label, so the label stays high.
+		const [, label] = referenceLabels(
+			[
+				{ at: 60, width: 28 },
+				{ at: 100, width: 42, orientation: 'horizontal' },
+			],
+			'vertical',
+			PLOT,
+			flatLines([15.7]),
+		)
+
+		expect(label?.box.y0).toBeNear(15.7 + LABEL_ROOM, FLOAT)
+	})
+
+	it('centers a label between two lines that are too near for the room', () => {
+		// Each space between the lines is 24 high: room for the label and the gap, not the room.
+		const [label] = referenceLabels(
+			[{ at: 100, width: 42 }],
+			'horizontal',
+			{ ...PLOT, height: 70 },
+			flatLines([5, 29, 53]),
+		)
+
+		expect(label?.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
+
+		for (const y of [5, 29, 53]) {
+			expect(
+				Math.min(Math.abs(y - (label?.box.y0 ?? 0)), Math.abs(y - (label?.box.y1 ?? 0))),
+			).toBeGreaterThan(LABEL_GAP)
+		}
+	})
+
+	it('keeps a label in another column from cutting the free space of a label', () => {
+		// The first label centers between the lines. Its box is outside the column of the second.
+		const labels = referenceLabels(
+			[
+				{ at: 30, width: 42 },
+				{ at: 150, width: 42 },
+			],
+			'horizontal',
+			{ ...PLOT, height: 40 },
+			flatLines([5, 29]),
+		)
+
+		for (const label of drawn(labels)) expect(label.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
+	})
+
+	it('keeps a label near the column, but past the gap, from cutting the free space of a label', () => {
+		// The first label ends 5 units short of the only spot of the second label.
+		const labels = referenceLabels(
+			[
+				{ at: 30, width: 42 },
+				{ at: 83, width: 42 },
+			],
+			'horizontal',
+			{ ...PLOT, width: 110, height: 40 },
+			flatLines([5, 29]),
+		)
+
+		for (const label of drawn(labels)) expect(label.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
 	})
 
 	it('crosses a rule where every spot does, rather than drop the label', () => {

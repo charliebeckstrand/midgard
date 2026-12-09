@@ -4,11 +4,11 @@
  * coordinates of one box size. The prepaint fits each coordinate across the
  * sizes of a step, and `ChartPrepaint` draws the fitted scene.
  *
- * The scene holds the chrome of the drawing, the marks of the chart, and the
- * text of the plot, in the order of the measured drawing: the gridlines, the
- * axes, the axis titles, the marks, the reference rules and their labels, the
- * point labels, and the callouts. The prepaint draws no pointer layer, which
- * comes with the measure.
+ * The scene has two layers, in the order of the measured drawing. The drawing
+ * holds the chrome and the marks: the gridlines, the axes, the axis titles,
+ * and the marks. The text over it holds the bar values, the reference rules
+ * and their labels, the point labels, and the callouts. The prepaint draws no
+ * pointer layer, which comes with the measure.
  */
 
 import { cn } from '../../../../core/cn'
@@ -44,7 +44,7 @@ import { textPart } from './text'
  * What the marks of a chart give the prepaint in a drawing: their parts, the
  * text that they place themselves, and what they put in the plot before the
  * frame places its text. The text of the marks, such as the bar values, draws
- * with the text of the frame, so a prepaint of the marks alone draws neither.
+ * in the text layer with the text of the frame ({@link cartesianScenes}).
  * With no `focusPoints`, the callouts sit past the snap points of the
  * drawing.
  *
@@ -392,55 +392,90 @@ function partsKey(parts: readonly ScenePart[]): string {
 	)
 }
 
+/** The drawing of a cartesian chart at one size, and its marks, or `null` where they have no prepaint. @internal */
+type SceneLayout = { drawing: PrepaintDrawing; drawn: PrepaintMarks | null }
+
 /**
- * The scene of a cartesian chart at each size, for the step search: the
- * chrome of the drawing, the marks that the chart gives it, and the text that
- * `text` places on them. The key of each size holds the decisions of the
- * drawing and the parts of the marks and of the text.
+ * The scene of one layer of a cartesian chart at each size, for the step
+ * search. `layer` gives the parts of the layer at a size, or `null` for none.
+ * The key of a size holds the decisions of the drawing and the parts of the
+ * layer.
  *
- * @param source - The drawing at each size, as the hook lays it out.
- * @param marks - The marks of the chart in a drawing, or `null` where its
- * marks have no prepaint.
- * @param text - The text of the plot on the marks, or `undefined` for none.
- * With none, the scene also drops the own text of the marks, such as bar values.
  * @internal
  */
-export function cartesianScene(
+function layerSource(
 	source: CartesianPrepaint,
-	marks: (drawing: CartesianDrawing) => PrepaintMarks | null,
-	text?: (drawing: PrepaintDrawing, marks: PrepaintMarks) => ScenePart[],
+	layoutAt: (width: number, height: number) => SceneLayout,
+	layer: (drawing: PrepaintDrawing, drawn: PrepaintMarks) => ScenePart[] | null,
 ): PrepaintSource<ScenePart> {
 	// The search reads a size again to fit the step that it found there.
-	const byKey = new Map<string, PrepaintFrame<ScenePart> | null>()
-
-	const build = (width: number, height: number) => {
-		const drawing = source.drawingAt(width, height)
-
-		const drawn = marks(drawing)
-
-		if (!drawn) return null
-
-		const parts = [
-			...drawn.parts,
-			...(text ? [...(drawn.text ?? []), ...text(drawing, drawn)] : []),
-		]
-
-		return {
-			key: drawingKey(drawing) + partsKey(parts),
-			scene: [...axisParts(drawing), ...parts],
-		}
-	}
+	const bySize = new Map<string, PrepaintFrame<ScenePart> | null>()
 
 	const sceneAt = (width: number, height: number) =>
-		getOrCompute(byKey, `${width}:${height}`, () => build(width, height))
+		getOrCompute(bySize, `${width}:${height}`, () => {
+			const { drawing, drawn } = layoutAt(width, height)
+
+			const scene = drawn && layer(drawing, drawn)
+
+			return scene && { key: drawingKey(drawing) + partsKey(scene), scene }
+		})
 
 	return {
 		heightAt: source.heightAt,
 		keyAt: (width) => {
 			const height = source.heightAt(width)
 
-			return sceneAt(width, height)?.key ?? drawingKey(source.drawingAt(width, height))
+			return sceneAt(width, height)?.key ?? drawingKey(layoutAt(width, height).drawing)
 		},
 		sceneAt,
+	}
+}
+
+/** The two layers of the prepaint of a cartesian chart ({@link cartesianScenes}). @internal */
+export type CartesianScenes = {
+	drawing: PrepaintSource<ScenePart>
+	text: PrepaintSource<ScenePart>
+}
+
+/**
+ * The scenes of a cartesian chart at each size, for the step search, as two
+ * layers that step apart. The drawing holds the chrome and the marks that the
+ * chart gives it. The text holds the own text of the marks, such as the bar
+ * values, and the text that `text` places on them. The text takes a new spot
+ * at more widths than the marks, and a step of the text draws only the text,
+ * so the drawing does not repeat at each of those widths. The two layers read
+ * one layout at each size.
+ *
+ * @param source - The drawing at each size, as the hook lays it out.
+ * @param marks - The marks of the chart in a drawing, or `null` where its
+ * marks have no prepaint.
+ * @param text - The text of the plot on the marks.
+ * @internal
+ */
+export function cartesianScenes(
+	source: CartesianPrepaint,
+	marks: (drawing: CartesianDrawing) => PrepaintMarks | null,
+	text: (drawing: PrepaintDrawing, marks: PrepaintMarks) => ScenePart[],
+): CartesianScenes {
+	const bySize = new Map<string, SceneLayout>()
+
+	const layoutAt = (width: number, height: number) =>
+		getOrCompute(bySize, `${width}:${height}`, () => {
+			const drawing = source.drawingAt(width, height)
+
+			return { drawing, drawn: marks(drawing) }
+		})
+
+	return {
+		drawing: layerSource(source, layoutAt, (drawing, drawn) => [
+			...axisParts(drawing),
+			...drawn.parts,
+		]),
+		text: layerSource(source, layoutAt, (drawing, drawn) => {
+			const parts = [...(drawn.text ?? []), ...text(drawing, drawn)]
+
+			// A size with no text draws no step of the text.
+			return parts.length > 0 ? parts : null
+		}),
 	}
 }

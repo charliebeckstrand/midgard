@@ -11,7 +11,7 @@ import type { HeatmapSides } from './use-heatmap-chart'
 function Layers({ scenes }: { scenes: PrepaintSource<ScenePart>[] }) {
 	// The layers of a side are fixed for the mount, so the place of each is its key.
 	return scenes.map((scene, index) => (
-		<HeldPrepaint key={String(index)} sources={[scene]} texture={NO_TEXTURE} />
+		<HeldPrepaint key={String(index)} source={scene} texture={NO_TEXTURE} />
 	))
 }
 

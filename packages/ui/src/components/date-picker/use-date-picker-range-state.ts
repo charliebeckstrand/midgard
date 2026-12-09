@@ -15,7 +15,7 @@ import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { datePickerMessages } from './date-picker-messages'
 import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
-import { formatRange, resolveFooter, standRange } from './date-picker-utilities'
+import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
@@ -79,6 +79,7 @@ export function useDatePickerRangeState({
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
+	dateText,
 }: DatePickerBaseProps & DatePickerRangeProps) {
 	// The trigger label reads the same ambient locale the Calendar beside it does.
 	const ambient = useLocale()
@@ -206,9 +207,12 @@ export function useDatePickerRangeState({
 			: null,
 	)
 
-	// The text of `Intl` waits for hydration, as in `Calendar`. Until then the
-	// trigger shows a skeleton of the label.
+	// The text of the server shows from the first paint. Other text of `Intl`
+	// waits for hydration, as in `Calendar`. Until then the trigger shows a
+	// skeleton of the label.
 	const hydrated = useHydrated()
+
+	const serverText = value ? serverLabel(dateText, value[0], value[1]) : undefined
 
 	const committedStart = value ? value[0] : null
 
@@ -220,8 +224,8 @@ export function useDatePickerRangeState({
 		returnFocusRef,
 		hasValue: value != null,
 		onClear: handleClear,
-		displayValue: rangeLabel(value, hydrated, ambient),
-		pending: value != null && !hydrated,
+		displayValue: serverText ?? rangeLabel(value, hydrated, ambient),
+		pending: value != null && serverText === undefined && !hydrated,
 		open,
 		onOpenChange,
 		onTriggerKeyDown,

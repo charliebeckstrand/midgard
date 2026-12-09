@@ -31,11 +31,30 @@ import {
 	selectedPresetIds,
 	togglePresetValue,
 } from './date-picker-relative-utilities'
-import { resolveFooter } from './date-picker-utilities'
+import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
 import type { FooterButton } from './use-date-picker-keyboard'
 
 /** The two surfaces of the relative popover: the preset list or the custom Start/End inputs. @internal */
 export type DatePickerRelativeMode = 'list' | 'custom'
+
+/**
+ * The chip of a custom span: the text of the server, else a skeleton before
+ * hydration, else the range in the locale of the reader.
+ *
+ * @internal
+ */
+function customChip(
+	span: DatePickerRelativeValue,
+	serverText: string | undefined,
+	pending: boolean,
+	ambient: ReturnType<typeof useLocale>,
+): Omit<RelativeChip, 'key'> {
+	if (serverText !== undefined) return { label: serverText }
+
+	return pending
+		? { label: standRange(span.from, span.to, ambient.dateFormat), pending }
+		: { label: formatRange(span.from, span.to, ambient.locale, ambient.dateFormat) }
+}
 
 /**
  * Relative state for {@link DatePicker}: a multi-select preset list plus a
@@ -79,6 +98,7 @@ export function useDatePickerRelativeState({
 	open: openProp,
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
+	dateText,
 }: DatePickerBaseProps & DatePickerRelativeProps & PickerResetOption) {
 	// Custom-range chip labels read the same ambient locale the Calendar does.
 	const ambient = useLocale()
@@ -333,13 +353,16 @@ export function useDatePickerRelativeState({
 
 	// --- Display derivations ---
 
-	// The day is null until hydration, and the text of `Intl` waits for it.
+	// The text of the server shows from the first paint. The day is null until
+	// hydration, and other text of `Intl` waits for it.
 	const pending = today === null
 
 	const chips = useMemo<RelativeChip[]>(
 		() =>
-			relativeChips(value, presets, now, pickedIds, ambient.locale, ambient.dateFormat, pending),
-		[value, presets, now, pickedIds, ambient.locale, ambient.dateFormat, pending],
+			relativeChips(value, presets, now, pickedIds, (span) =>
+				customChip(span, serverLabel(dateText, span.from, span.to), pending, ambient),
+			),
+		[value, presets, now, pickedIds, dateText, pending, ambient],
 	)
 
 	// Derived from the chips, so both readings resolve their labels once and cannot

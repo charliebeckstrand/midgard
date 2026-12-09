@@ -474,7 +474,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 	return (
 		<ChartFrame
 			{...label}
-			prepaint={prepaint && <HeldPrepaint sources={[prepaint]} texture={NO_TEXTURE} />}
+			prepaint={prepaint && <HeldPrepaint source={prepaint} texture={NO_TEXTURE} />}
 			fullscreen={<ScatterChart {...props} />}
 			ref={ref}
 			frame={frame}
