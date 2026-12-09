@@ -304,7 +304,7 @@ describe('referenceLabels', () => {
 	})
 
 	it('centers a label between two lines that are too near for the room', () => {
-		// Each window between the lines is 24 high: room for the label and the gap, not the room.
+		// Each space between the lines is 24 high: room for the label and the gap, not the room.
 		const [label] = referenceLabels(
 			[{ at: 100, width: 42 }],
 			'horizontal',
@@ -319,6 +319,21 @@ describe('referenceLabels', () => {
 				Math.min(Math.abs(y - (label?.box.y0 ?? 0)), Math.abs(y - (label?.box.y1 ?? 0))),
 			).toBeGreaterThan(LABEL_GAP)
 		}
+	})
+
+	it('keeps a label in another column from cutting the free space of a label', () => {
+		// The first label centers between the lines. Its box is outside the column of the second.
+		const labels = referenceLabels(
+			[
+				{ at: 30, width: 42 },
+				{ at: 150, width: 42 },
+			],
+			'horizontal',
+			{ ...PLOT, height: 40 },
+			flatLines([5, 29]),
+		)
+
+		for (const label of drawn(labels)) expect(label.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
 	})
 
 	it('crosses a rule where every spot does, rather than drop the label', () => {

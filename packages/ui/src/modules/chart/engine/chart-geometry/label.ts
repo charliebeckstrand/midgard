@@ -564,17 +564,16 @@ function referenceSpots(
 }
 
 /**
- * The heights, as the centers of a label, that a label across a rule can take,
- * from the top of the plot down: the top of the plot, the height that keeps
- * exactly {@link LABEL_ROOM} under the bottom of each thing, and the middle
- * of each window between the bottom of a thing (or the top of the plot) and
- * the next top (or the bottom of the plot). The cost of a spot
- * ({@link spotCost}) changes only where the clearance to a thing passes
- * {@link LABEL_GAP} or {@link LABEL_ROOM}. Thus a height under a thing at the
- * room is the most open height where a window has the room, and the middle
- * is the most open height where a window is too narrow for it. Each height is
- * an edge of a thing plus a fixed length, or the middle of two edges, so it
- * follows the size of the plot, as the prepaint fits it.
+ * The heights that a label across a rule can take, as label centers, from the
+ * top of the plot down. These are the top of the plot, and the height that
+ * keeps exactly {@link LABEL_ROOM} under the bottom of each thing. They are
+ * also the middle of each window between two things, or between a thing and
+ * an edge of the plot. The cost of a spot ({@link spotCost}) changes only
+ * where the clearance to a thing passes {@link LABEL_GAP} or
+ * {@link LABEL_ROOM}. Where a window has the room, the height under a thing
+ * is the most open height. Where a window is too narrow for the room, the
+ * middle is the most open height. Each height comes from the edges of things,
+ * so it follows the size of the plot, as the prepaint fits it.
  *
  * @internal
  */
@@ -603,8 +602,8 @@ type ThingEdges = { tops: number[]; bottoms: number[] }
 
 /**
  * The edges of each thing that a label in the column of `box` keeps room
- * from: the data marks of the column, the other rules, and the labels and the
- * edges of the plot.
+ * from: the data marks of the column, and the rules and the labels that come
+ * nearer to the column than {@link LABEL_ROOM}.
  *
  * @internal
  */
@@ -613,19 +612,14 @@ function thingEdges(box: LabelBox, scene: LabelScene): ThingEdges {
 
 	const spans = lines.flat()
 
+	// A rule or a label farther than the room along x cannot crowd the box.
+	const near = [...scene.rules, ...scene.labels].filter(
+		(thing) => Math.max(thing.x0 - box.x1, box.x0 - thing.x1) < LABEL_ROOM,
+	)
+
 	return {
-		tops: [
-			...lows,
-			...spans.map(([low]) => low),
-			...scene.rules.map((line) => line.y0),
-			...scene.labels.map((other) => other.y0),
-		],
-		bottoms: [
-			...highs,
-			...spans.map(([, high]) => high),
-			...scene.rules.map((line) => line.y1),
-			...scene.labels.map((other) => other.y1),
-		],
+		tops: [...lows, ...spans.map(([low]) => low), ...near.map((thing) => thing.y0)],
+		bottoms: [...highs, ...spans.map(([, high]) => high), ...near.map((thing) => thing.y1)],
 	}
 }
 
