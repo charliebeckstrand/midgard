@@ -7,11 +7,17 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormattedInput } from '../../hooks/use-formatted-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useLocale } from '../../providers/locale/context'
+import type { CurrencyText } from '../../server/currency-text'
 import { isComposing } from '../../utilities/is-composing'
 import type { InputProps } from '../input'
 import { Input } from '../input'
 import { useInputAffixText } from '../input/use-input-affix-text'
-import { formatEditing, isMeaningful, parseEditing } from './currency-input-utilities'
+import {
+	formatEditing,
+	isMeaningful,
+	parseEditing,
+	serverCurrencyText,
+} from './currency-input-utilities'
 import { useCurrencyInputFormatting } from './use-currency-input-formatting'
 
 /** Props for {@link CurrencyInput}: {@link InputProps} with a numeric value, a number-valued change callback, and `currency`/`locale`/`precision` formatting controls. */
@@ -47,6 +53,15 @@ export type CurrencyInputProps = Omit<
 	 * server, set `locale` or a `<LocaleProvider>`, so the two sides agree.
 	 */
 	locale?: string
+	/**
+	 * The affix that a server wrote for the field, from `formatCurrencyText` in
+	 * `ui/server`. While it is for the currency and the locale of the field, the
+	 * field shows its symbol in its slot from the first paint, and the browser
+	 * does not write the symbol again. Give it on a page that renders on a
+	 * server, such as `formatCurrencyText('USD', 'en-CA')` for a field with
+	 * `currency="USD"` and `locale="en-CA"`.
+	 */
+	currencyText?: CurrencyText
 	/** Override the number of fraction digits. When omitted, uses the currency's standard fraction digits. */
 	precision?: number
 }
@@ -67,6 +82,9 @@ export type CurrencyInputProps = Omit<
  * renders in the `prefix` or `suffix` slot per the locale's symbol position; a
  * caller-supplied `prefix`/`suffix` wins. The symbol describes the input
  * (`aria-describedby`), so a screen reader reads the currency with the value.
+ * A `currencyText` from `formatCurrencyText` in `ui/server` gives the symbol
+ * and its slot from the first paint, so a browser with other currency data
+ * does not change the affix at hydration.
  * `Enter` commits the buffer as blur does, and the field keeps focus. The
  * default action of `Enter` stays, so it submits an enclosing form. Group and
  * decimal separators are pinned to the resolved locale via Intl and digits to
@@ -99,6 +117,7 @@ export function CurrencyInput({
 	onValueChange,
 	currency,
 	locale,
+	currencyText,
 	precision,
 	prefix,
 	suffix,
@@ -131,12 +150,18 @@ export function CurrencyInput({
 		onReset: () => setEditingText(null),
 	})
 
-	const { displayFormatter, symbol, symbolIsPrefix, group, decimal, maxFractionDigits } =
-		useCurrencyInputFormatting({
-			currency: resolvedCurrency,
-			locale: resolvedLocale,
-			precision,
-		})
+	const formatting = useCurrencyInputFormatting({
+		currency: resolvedCurrency,
+		locale: resolvedLocale,
+		precision,
+	})
+
+	const { displayFormatter, group, decimal, maxFractionDigits } = formatting
+
+	// The affix of the server wins over the affix of the browser, so the
+	// hydration render writes the text of the server HTML.
+	const { symbol, symbolIsPrefix } =
+		serverCurrencyText(currencyText, resolvedCurrency, resolvedLocale) ?? formatting
 
 	const parse = (editing: string) => parseEditing(editing, group, decimal, maxFractionDigits)
 

@@ -1,8 +1,81 @@
+import type { CurrencyText } from '../../server/currency-text'
 import { digitsOnly } from '../../utilities/digits-only'
 import { getOrCompute } from '../../utilities/get-or-compute'
 
 export function escapeRegExp(text: string) {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** The parts of a currency format that the field reads from `Intl`. */
+export type CurrencyParts = {
+	/** The currency symbol, such as `$` or `US$`. */
+	symbol: string
+	/** Whether the locale writes the symbol before the number. */
+	symbolIsPrefix: boolean
+	group: string
+	decimal: string
+}
+
+/**
+ * Reads the symbol of a currency, its slot, and the separators of a locale
+ * from the currency style of `Intl`.
+ *
+ * @param currency - The ISO 4217 code.
+ * @param locale - The BCP 47 tag. `undefined` reads the default of the runtime.
+ */
+export function currencyParts(currency: string, locale: string | undefined): CurrencyParts {
+	// `numberingSystem: 'latn'` pins ASCII digits; the editing parser only
+	// recognizes 0-9. The sample keeps one fraction digit: a format with no
+	// fraction digits (JPY, `precision` 0) writes no decimal part. The fallback
+	// "." is the group of some locales (de-DE), and the editor then reads a
+	// group as the decimal. A large sample forces the group and the decimal
+	// parts into the output: formatToParts(0) writes neither, which would wire
+	// comma-decimal locales (de-DE: group '.', decimal ',') to the en-US
+	// fallbacks and make parseEditing strip the decimal comma as a group.
+	const parts = new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency,
+		numberingSystem: 'latn',
+		useGrouping: true,
+		minimumFractionDigits: 1,
+		maximumFractionDigits: 1,
+	}).formatToParts(1234567.8)
+
+	const currencyIndex = parts.findIndex((part) => part.type === 'currency')
+
+	const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.'
+
+	return {
+		symbol: parts[currencyIndex]?.value ?? '',
+		symbolIsPrefix: currencyIndex < parts.findIndex((part) => part.type === 'integer'),
+		// If a locale writes no group part, never fall back to the decimal
+		// char: parseEditing strips group chars before decimal substitution.
+		group: parts.find((part) => part.type === 'group')?.value ?? (decimal === ',' ? '.' : ','),
+		decimal,
+	}
+}
+
+/**
+ * The `currencyText` of a field when it is for the currency and the locale of
+ * the field. A tag or a code in another case is the same, so `en-us` and
+ * `eur` match `en-US` and `EUR`. A field with no locale reads the default of
+ * the runtime, which the server cannot know, so it matches no text.
+ *
+ * @param text - The `currencyText` of the field.
+ * @param currency - The resolved currency of the field.
+ * @param locale - The resolved locale of the field.
+ */
+export function serverCurrencyText(
+	text: CurrencyText | undefined,
+	currency: string,
+	locale: string | undefined,
+): CurrencyText | undefined {
+	if (text === undefined || locale === undefined) return undefined
+
+	const same =
+		text.currency === currency.toUpperCase() && text.locale === Intl.getCanonicalLocales(locale)[0]
+
+	return same ? text : undefined
 }
 
 // Editing regexes cache by separator (separators vary by locale).

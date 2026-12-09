@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { currencyParts } from './currency-input-utilities'
 
 type CurrencyFormattingOptions = {
 	/** ISO 4217 currency code. Defaults to `USD`. */
@@ -51,52 +52,15 @@ export function useCurrencyInputFormatting({
 		[locale, currency, precision],
 	)
 
-	// The separator sample keeps one fraction digit. A format with no fraction
-	// digits (JPY, `precision` 0) writes no decimal part. The fallback "." is
-	// the group of some locales (de-DE), and the editor then reads a group as
-	// the decimal.
-	const sampler = useMemo(
-		() =>
-			new Intl.NumberFormat(locale, {
-				style: 'currency',
-				currency,
-				numberingSystem: 'latn',
-				useGrouping: true,
-				minimumFractionDigits: 1,
-				maximumFractionDigits: 1,
-			}),
-		[locale, currency],
+	const { symbol, symbolIsPrefix, group, decimal } = useMemo(
+		() => currencyParts(currency, locale),
+		[currency, locale],
 	)
 
-	const { symbol, symbolIsPrefix, group, decimal, maxFractionDigits } = useMemo(() => {
-		// A large fractional sample forces group and decimal parts into the
-		// output: formatToParts(0) emits neither, which would wire comma-decimal
-		// locales (de-DE: group '.', decimal ',') to the en-US fallbacks and
-		// make parseEditing strip the user's decimal comma as a group separator.
-		const parts = sampler.formatToParts(1234567.8)
-
-		const currencyIndex = parts.findIndex((part) => part.type === 'currency')
-
-		const currencyPart = parts[currencyIndex]
-
-		const groupPart = parts.find((part) => part.type === 'group')
-
-		const decimalPart = parts.find((part) => part.type === 'decimal')
-
-		const integerIndex = parts.findIndex((part) => part.type === 'integer')
-
-		const options = formatter.resolvedOptions()
-
-		return {
-			symbol: currencyPart?.value ?? '',
-			symbolIsPrefix: currencyIndex < integerIndex,
-			// If a locale emits no group part, never fall back to the decimal
-			// char: parseEditing strips group chars before decimal substitution.
-			group: groupPart?.value ?? (decimalPart?.value === ',' ? '.' : ','),
-			decimal: decimalPart?.value ?? '.',
-			maxFractionDigits: options.maximumFractionDigits ?? 2,
-		}
-	}, [formatter, sampler])
+	const maxFractionDigits = useMemo(
+		() => formatter.resolvedOptions().maximumFractionDigits ?? 2,
+		[formatter],
+	)
 
 	// The display writes the number parts of the currency style. The affix
 	// shows the symbol, so the display drops the symbol and the literal text

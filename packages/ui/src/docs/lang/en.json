@@ -2507,6 +2507,10 @@
 		"defaultMessage": "GB29 NWBK 6016 1331 9268 19",
 		"description": "Text of a demo in the docs as placeholder, in components/mask-input/custom-format.tsx."
 	},
+	"docs.demo.51bfcbca9c67": {
+		"defaultMessage": "Order total",
+		"description": "Text of a demo in the docs, in components/currency-input/server-text.tsx."
+	},
 	"docs.demo.52102940fe58": {
 		"defaultMessage": "Snooze",
 		"description": "Text of a demo in the docs, in components/tooltip/in-a-group.tsx."

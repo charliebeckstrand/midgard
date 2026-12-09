@@ -5,6 +5,7 @@ import {
 	formatEditing,
 	isMeaningful,
 	parseEditing,
+	serverCurrencyText,
 } from '../../components/currency-input/currency-input-utilities'
 
 describe('escapeRegExp', () => {
@@ -301,5 +302,25 @@ describe('parseEditing', () => {
 		],
 	] as const)('%s', (_name, input, group, decimal, maxFractionDigits, expected) => {
 		expect(parseEditing(input, group, decimal, maxFractionDigits)).toBe(expected)
+	})
+})
+
+describe('serverCurrencyText', () => {
+	const text = { currency: 'USD', locale: 'en-CA', symbol: 'US$', symbolIsPrefix: true }
+
+	it('gives the text for the currency and the locale of the field, in any case', () => {
+		expect(serverCurrencyText(text, 'USD', 'en-CA')).toBe(text)
+
+		expect(serverCurrencyText(text, 'usd', 'en-ca')).toBe(text)
+	})
+
+	it('gives no text for another currency, another locale, or no locale', () => {
+		expect(serverCurrencyText(text, 'CAD', 'en-CA')).toBeUndefined()
+
+		expect(serverCurrencyText(text, 'USD', 'en-US')).toBeUndefined()
+
+		expect(serverCurrencyText(text, 'USD', undefined)).toBeUndefined()
+
+		expect(serverCurrencyText(undefined, 'USD', 'en-CA')).toBeUndefined()
 	})
 })

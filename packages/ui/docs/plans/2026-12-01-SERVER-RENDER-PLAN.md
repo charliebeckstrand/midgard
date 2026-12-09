@@ -72,7 +72,6 @@ Order them by the reach of the unit.
 | U5 | TimeAgo (`components/time-ago`) | The placeholder has a width of `10ch`, and the real text has another width, so the line reflows. | Reserve the width of the real text. A server function writes the text from the clock of the server into a hidden sizer, and the client swaps the text inside it. | M | Spike S9. |
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
 | U16 | PdfViewer frame (`components/pdf-viewer`) | A PDF whose aspect differs from the reserved size resizes the frame when the first page loads. | Add a function to `ui/server` that reads the size of the first page, so the markup gives the box. | L | Spike S12. |
-| U17 | Currency affix (`components/currency-input`) | The ICU data of the server and of the browser can give a different symbol, such as `US$` and `$`, so the width of the affix changes. | Write the affix on the server, as `formatDateText` writes a date. | M | Spike S13. |
 | U18 | Dialog open at the server (`primitives/panel/panel-surface.tsx`) | A panel that is open in the server render moves into its portal after hydration. | Render a panel that is open at the server in place, with no move. | M | Low priority. |
 
 ## Phase 3: grow the server tier
@@ -123,7 +122,6 @@ It changes no shipped code.
 |---|---|---|
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
-| S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
 | S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
 | S15 | `<details name>` with `interpolate-size` gives the behavior and the motion of Accordion, and keeps the API. | T11 |
 | S17 | A server grid with a delegated client cursor keeps roving, selection, and the editing chunk. | M10 |
