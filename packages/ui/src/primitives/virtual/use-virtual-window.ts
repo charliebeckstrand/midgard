@@ -660,11 +660,11 @@ type VirtualWindow = {
 	/**
 	 * The items currently in the viewport plus overscan, and each item that
 	 * `keep` holds out of view, in index order. The window is empty while the
-	 * virtualizer has no scroller size. That is before the scroller measures,
-	 * for a window that mounts after the hydration or that is anchored to its
-	 * end, and while the scroller measures zero,
-	 * such as under a `display: none` ancestor. A caller that holds items must not read an empty
-	 * window as no items.
+	 * virtualizer has no scroller size. A window that mounts after the hydration
+	 * has no size until the scroller measures. A window anchored to its end has
+	 * none either. The window is also empty while the scroller measures zero,
+	 * such as under a `display: none` ancestor. A caller that holds items must
+	 * not read an empty window as no items.
 	 */
 	virtualItems: VirtualItem[]
 	/**
@@ -890,8 +890,8 @@ export function useVirtualWindow({
 	// virtualizer drops undefined options rather than writing them over its
 	// defaults. The same rule keeps the start anchor and no follow on the uniform
 	// path, and a zero scroll margin and paddings where the caller gives none.
-	// Only a window that hydrates server markup takes the first window. The
-	// virtualizer keeps the size of its first window until the scroller measures,
+	// Only a window that hydrates server markup assumes `FIRST_WINDOW_RECT`. The
+	// virtualizer keeps the size that it read first until the scroller measures,
 	// so a later value of this flag changes nothing.
 	const hydrated = useHydrated()
 
