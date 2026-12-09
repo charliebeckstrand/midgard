@@ -8,10 +8,9 @@ import { utcWallDate } from '../../utilities/wall-date'
  * The code writes the text without `Intl`, so each JavaScript engine writes the
  * same text. The text of `Intl` comes from the date data of the engine, and two
  * engines can write different text for one format, such as a different word
- * between the day and the time. The skeleton is in the server markup and in
- * the hydration render, so text from `Intl` there can differ from the HTML of
- * the server. React then renders the tree again from the start, and each panel
- * in it plays its enter.
+ * between the day and the time. `DateTimePending` keeps the text of the server
+ * in the hydration render, so a skeleton can also hold the text of `Intl`, as
+ * the month label of `Calendar` does.
  *
  * The text only gives the skeleton a size, and it does not show. In a locale
  * that is not English, the size is an estimate.
