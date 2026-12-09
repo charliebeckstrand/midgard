@@ -49,7 +49,8 @@ type Gesture = {
 /**
  * The band of each mark of `entries` on `track`, in the order of the rail. A
  * mark that has no entry, as a letter of a section that closes, has no band.
- * A mark that the root hides has no box, and no band.
+ * A mark that a rule hides, by the root class or by the height of the rail,
+ * has no box, and no band.
  */
 function measure(track: HTMLElement, entries: readonly RailEntry[]): Band[] {
 	const keys = new Set(entries.map(toKey))

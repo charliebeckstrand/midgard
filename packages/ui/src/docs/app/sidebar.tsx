@@ -22,7 +22,7 @@ import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
 import { IndexRail } from './index-rail/index-rail.tsx'
-import { RAIL_PARTS, RAIL_RULES } from './index-rail/mode.ts'
+import { RAIL_RULES } from './index-rail/mode.ts'
 import { getInitial, toKey } from './index-rail/model.ts'
 import { useRailMode } from './index-rail/use-rail-mode.ts'
 import { SectionIcon } from './section-icon.tsx'
@@ -172,12 +172,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				<IndexRail
-					sections={sections}
-					isOpen={isOpen}
-					parts={RAIL_PARTS[railMode]}
-					bodyRef={bodyRef}
-				/>
+				<IndexRail sections={sections} isOpen={isOpen} mode={railMode} bodyRef={bodyRef} />
 			</Flex>
 		</Sidebar>
 	)

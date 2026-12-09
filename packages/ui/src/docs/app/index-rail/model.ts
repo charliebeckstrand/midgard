@@ -73,42 +73,61 @@ export const hasGap = (groups: readonly RailGroup[], index: number) =>
 	groups.slice(0, index).some((group) => group.letters.length > 0)
 
 /**
- * Whether a rail `room` rem high holds `groups`, with `icons` or without, and
- * each dot at its smallest. With icons, each section has the mark of its icon
- * (`ICON`). Without icons, each section has a gap (`GAP`) only if
- * {@link hasGap}. Before a measure, the rail holds the groups.
+ * The smallest height of a rail with `groups`, in rem, with `icons` or
+ * without, and each dot at its smallest. With icons, each section has the
+ * mark of its icon (`ICON`). Without icons, each section has a gap (`GAP`)
+ * only if {@link hasGap}.
  */
-function fits(groups: readonly RailGroup[], room: number | undefined, icons: boolean): boolean {
+function getHeight(groups: readonly RailGroup[], icons: boolean): number {
 	const marks = icons
 		? groups.length * ICON
 		: groups.filter((_, index) => hasGap(groups, index)).length * GAP
 
 	const dots = groups.reduce((sum, group) => sum + group.letters.length * MIN_DOT, 0)
 
-	const height = marks + dots
-
-	return room === undefined || room >= height
+	return marks + dots
 }
 
 /**
- * The groups that a rail `room` rem high holds with `parts`: each section with
- * the letters of each open section, or else the sections with no letters, or
- * else none. A rail without the icons has a gap for each section, and a gap is
- * not an entry ({@link getEntries}), so such a rail has no sections only.
+ * The groups of `sections` with `parts`: each section, with the letters of
+ * each open section when the rail has the letters. The rail draws each group,
+ * and the rules of its height hide the parts that do not fit ({@link getHeights}).
  */
 export function getGroups(
 	sections: readonly RailSection[],
 	isOpen: (section: string) => boolean,
-	room: number | undefined,
-	{ icons, letters }: RailParts,
+	{ letters }: RailParts,
 ): RailGroup[] {
-	const all = toGroups(sections, (section) => letters && isOpen(section))
+	return toGroups(sections, (section) => letters && isOpen(section))
+}
 
-	if (fits(all, room, icons)) return all
+/**
+ * The smallest heights of a rail, in rem: `letters` for each mark, and
+ * `sections` for the sections without their letters. A rail lower than
+ * `letters` shows the sections only, and a rail lower than `sections` shows no
+ * mark. A rail without the icons has a gap for each section, and a gap is not
+ * an entry ({@link getEntries}), so such a rail has no sections only, and its
+ * two heights are equal.
+ */
+export type RailHeights = { letters: number; sections: number }
 
-	const sectionsOnly = toGroups(sections, () => false)
+/** The smallest heights of a rail of `sections` with `parts` ({@link RailHeights}). */
+export function getHeights(
+	sections: readonly RailSection[],
+	isOpen: (section: string) => boolean,
+	parts: RailParts,
+): RailHeights {
+	const letters = getHeight(getGroups(sections, isOpen, parts), parts.icons)
 
-	return icons && fits(sectionsOnly, room, icons) ? sectionsOnly : []
+	return {
+		letters,
+		sections: parts.icons
+			? getHeight(
+					toGroups(sections, () => false),
+					true,
+				)
+			: letters,
+	}
 }
 
 /**
