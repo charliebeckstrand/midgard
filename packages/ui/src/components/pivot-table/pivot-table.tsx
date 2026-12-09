@@ -148,13 +148,11 @@ export function PivotTable<T>({
 							<TableHeader scope="row" className="font-medium whitespace-nowrap">
 								{rowKey}
 							</TableHeader>
-							{columnKeys.map((column) => {
-								return (
-									<TableCell key={column} className="text-end tabular-nums">
-										{show(rowCells?.get(column))}
-									</TableCell>
-								)
-							})}
+							{columnKeys.map((column) => (
+								<TableCell key={column} className="text-end tabular-nums">
+									{show(rowCells?.get(column))}
+								</TableCell>
+							))}
 							{showRowTotals && (
 								<TableCell className="text-end font-semibold tabular-nums">
 									{show(rowTotals.get(rowKey))}
