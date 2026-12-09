@@ -59,7 +59,6 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| F4 | `useResponsiveValue` (`hooks/use-responsive-value.ts`) | The server snapshot is the widest named breakpoint. Below it, the value flips after hydration. Stepper reads its orientation from it, so its markup changes. Dialog, Toast, and the offcanvas layouts already paint their layout from CSS. Their JS reads choose only the motion preset, the stack order, and the hidden Activity copy that runs. Below the breakpoint, PdfViewer swaps its rail, which CSS hides, for a sheet after hydration. Its frame changes come from the load of the PDF (U16). | Move the orientation of Stepper to a CSS variant (`@media` or `@container`). Read the breakpoint in JS only for behavior, at the event. | M | Stepper needs spike S2. |
 | F7 | Calendar month label (`components/calendar`) | The skeleton of the month label is English text. In another locale, the label has another width after hydration, such as `Juni 2026` in `de-DE`. The other consumers of `useHydrated` keep their boxes. | Size the skeleton with the text of the locale, or take the label from `formatDateText` on the server. | S | |
 
 ## Phase 2: shifts after hydration in units
@@ -84,7 +83,7 @@ None changes the layout.
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
 | T3 | Intl label as the only client reason | Pagination, the nav bar, the PivotTable total, the Timeline marker, and `QuerySummary` are client only to read a message. | Render the text with `IntlMessage`, and a client part for a translated attribute, as Breadcrumb does. | M | One pull request for each unit. |
-| T4 | Layout flags in context | `useNavBar`, the sidebar mini and list contexts, the Timeline orientation and variant, and the Stepper slots carry layout flags through context. | Make each a DOM projection: a `data-*` attribute on the root and a descendant selector in the kata. The parts then become static. | M | Timeline first: high confidence. Stepper needs spike S2. |
+| T4 | Layout flags in context | `useNavBar`, the sidebar mini and list contexts, and the Timeline orientation and variant carry layout flags through context. | Make each a DOM projection: a `data-*` attribute on the root and a descendant selector in the kata. The parts then become static. | M | Timeline first: high confidence. |
 | T7 | Static Link (`components/link`) | `Link` is client for the registered router and the tooltip. | A static link leaf through `PolymorphicStatic` for a link with no tooltip. | S | A new export: surface first. |
 | T8 | Alert (`components/alert`) | An alert with no close button is client for the close state and the announcer. | A static frame and content, with client parts for the close button and the announcer. | M | |
 | T9 | Button and IconButton (`components/button`) | The surface defaults, the headless state, the lock, and the link registry come through context. | Project the surface defaults as a `data-*` attribute with CSS, then add a static button leaf. The tooltip, the lock, and the held focus stay in a client wrapper. | L | Spike S14. |
@@ -122,7 +121,6 @@ It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
-| S2 | A Stepper can take its orientation and its slots from CSS and projections, and keep the keyboard axis right after hydration. | F4, T4 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |

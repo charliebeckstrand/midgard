@@ -6,15 +6,17 @@
  * `indicator.fill`, `indicator.glyph`, and `indicator.check` are the parts in
  * it. The `skeleton` form is an extra.
  *
- * `orientation` is a responsive axis of the row and of each part that changes
- * with it. Each value of an orientation table writes the same properties, so a
- * breakpoint replaces each one. The classes that both orientations share are in
- * the base of the part. Tailwind scans whole class literals, and
- * `ui/tailwind.css` lists each prefixed form in an `@source inline(...)` line.
+ * `orientation` is a responsive axis of the row only. Each value writes the
+ * same properties, so a breakpoint replaces each one. The row projects its
+ * axis onto its parts through custom properties (`stepAxis`), and each part
+ * reads them with static classes. Thus no part reads the orientation of the
+ * stepper, and a class that a consumer gives a part still wins. Tailwind scans
+ * whole class literals, and `ui/tailwind.css` lists each prefixed form in an
+ * `@source inline(...)` line.
  *
- * `interactive` is true when the steps are buttons.
+ * `interactive` is true when the steps are buttons. A title reads it from the
+ * list of an interactive row (`stepper-list`).
  */
-import type { VariantProps } from '../../core/recipe'
 import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
 
@@ -66,11 +68,24 @@ const edgeText = {
 /** The edge margin of the text of a step (`edgeText`), 0 on a step that is not at an edge. */
 const edgeMargin = 'mx-[var(--stepper-edge,0)]'
 
+/**
+ * The layout of the parts on each axis, as custom properties of the row. A horizontal step is a column of the
+ * indicator and the text (`--stepper-flow`), and its content column dissolves (`--stepper-content`). A vertical step
+ * is a row with the content column beside the indicator, and a vertical row has no rule (`--stepper-rule`). The vertical
+ * gap of a step reads `--ui-stepper-gap`, which the row sets at its density step.
+ */
+const stepAxis = {
+	horizontal:
+		'[--stepper-flow:column] [--stepper-content:contents] [--stepper-rule:block] [--stepper-step-min:--spacing(20)] [--stepper-step-w:--spacing(32)] [--stepper-item-w:auto] [--stepper-step-gap:--spacing(0.5)] [--stepper-step-y:0px] [--stepper-align:center] [--stepper-title-top:--spacing(2)]',
+	vertical:
+		'[--stepper-flow:row] [--stepper-content:flex] [--stepper-rule:none] [--stepper-step-min:auto] [--stepper-step-w:100%] [--stepper-item-w:100%] [--stepper-step-gap:var(--ui-stepper-gap)] [--stepper-step-y:--spacing(1)] [--stepper-align:start] [--stepper-title-top:0px]',
+}
+
 export const k = defineKata(
 	{
 		// The row is a stacking context, so a step can go under the other steps while
 		// its mark travels, and stay over the surface of the stepper.
-		base: ['flex w-full items-start', travel.group, dan.gap.scale.lg],
+		base: ['flex w-full items-start', travel.group, dan.gap.scale.lg, dan.gap.stepper],
 		responsive: {
 			orientation: {
 				// No inline padding: the first and the last step columns meet the edges of the row. A horizontal
@@ -80,20 +95,22 @@ export const k = defineKata(
 					'flex-row ps-0 pe-0 py-0 @container/stepper',
 					edgeText.horizontal,
 					wideText.horizontal,
+					stepAxis.horizontal,
 				],
 				vertical: [
 					'flex-col ps-0 pe-4 py-4 @container-normal/stepper',
 					edgeText.vertical,
 					wideText.vertical,
+					stepAxis.vertical,
 				],
 			},
 		},
 		slots: {
 			/**
-			 * A horizontal step is `w-32` where the row has the space, and shrinks to
-			 * `min-w-20` where it does not, so that a narrow row does not overlap its
-			 * steps. Its title and description then wrap in the narrower column. The
-			 * gap of a horizontal step keeps one size at each density step.
+			 * A horizontal step is 8rem wide where the row has the space, and shrinks to
+			 * 5rem where it does not, so that a narrow row does not overlap its steps
+			 * (`stepAxis`). Its title and description then wrap in the narrower column.
+			 * The gap of a horizontal step keeps one size at each density step.
 			 *
 			 * A step that is not a button is an item of the row for the stacking of its
 			 * mark (`kasane.travel`). A step button is not: its `li` is (`item`).
@@ -108,17 +125,12 @@ export const k = defineKata(
 					...disabled.base,
 					...cursor,
 					...border.color.subtle,
-					dan.gap.stepper,
+					'[flex-direction:var(--stepper-flow)] min-w-(--stepper-step-min) w-(--stepper-step-w)',
+					'gap-(--stepper-step-gap) py-(--stepper-step-y) [text-align:var(--stepper-align)]',
 				],
 				// A step that is not a button shows the default cursor, and goes under the
 				// other steps while its mark travels.
 				interactive: { true: '', false: ['cursor-default', travel.under] },
-				responsive: {
-					orientation: {
-						horizontal: 'flex-col min-w-20 w-32 gap-0.5 py-0 text-center',
-						vertical: 'flex-row min-w-auto w-full gap-(--ui-stepper-gap) py-1 text-start',
-					},
-				},
 			},
 			/**
 			 * The `li` around an interactive step button. It takes the place of the step
@@ -133,55 +145,47 @@ export const k = defineKata(
 			 * over a button that goes under, and take the hover and the press of it.
 			 */
 			item: {
-				base: ['flex first:pt-0', travel.under],
-				responsive: {
-					orientation: {
-						horizontal: 'min-w-20 w-auto py-0',
-						vertical: 'min-w-auto w-full py-1',
-					},
-				},
+				base: [
+					'flex first:pt-0',
+					'min-w-(--stepper-step-min) w-(--stepper-item-w) py-(--stepper-step-y)',
+					travel.under,
+				],
 				slots: {
 					/** The step button inside an `li`. The `li` holds the vertical padding of the step. */
 					button: 'py-0',
 				},
 			},
-			title: {
-				base: [
-					size.sm,
-					'font-semibold',
-					'leading-none',
-					...text.muted,
-					textWidth,
-					edgeMargin,
-					// An invalid step (`data-invalid`): the error color in each state. It has one more variant than each
-					// state class, so it wins by specificity.
-					...mode(
-						'group-data-invalid:group-data-[state]:text-red-600',
-						'dark:group-data-invalid:group-data-[state]:text-red-500',
-					),
-				],
-				interactive: {
-					true: [
-						...mode(
-							'group-data-[state=current]:text-zinc-950',
-							'dark:group-data-[state=current]:text-white',
-						),
-						// Brightens on hover like the dot, but from a more legible resting
-						// shade: the dot's dim shade would fail AA contrast as text.
-						...mode(
-							'group-enabled:group-hover:group-not-data-[state=current]:text-zinc-600',
-							'dark:group-enabled:group-hover:group-not-data-[state=current]:text-zinc-300',
-						),
-						// An invalid step keeps the error color on hover.
-						...mode(
-							'group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-600',
-							'dark:group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-500',
-						),
-					],
-					false: '',
-				},
-				responsive: { orientation: { horizontal: 'mt-2', vertical: 'mt-0' } },
-			},
+			title: [
+				size.sm,
+				'font-semibold',
+				'leading-none',
+				...text.muted,
+				textWidth,
+				edgeMargin,
+				'mt-(--stepper-title-top)',
+				// The current step of an interactive row (`stepper-list`). The `in-` variant adds no specificity.
+				...mode(
+					'in-data-[slot=stepper-list]:group-data-[state=current]:text-zinc-950',
+					'dark:in-data-[slot=stepper-list]:group-data-[state=current]:text-white',
+				),
+				// An invalid step (`data-invalid`): the error color in each state. It has one more variant than each
+				// state class, so it wins by specificity.
+				...mode(
+					'group-data-invalid:group-data-[state]:text-red-600',
+					'dark:group-data-invalid:group-data-[state]:text-red-500',
+				),
+				// A step button brightens on hover like the dot, but from a more legible resting shade: the dot's dim
+				// shade would fail AA contrast as text. A display-only step is an `li`, which is never enabled.
+				...mode(
+					'group-enabled:group-hover:group-not-data-[state=current]:text-zinc-600',
+					'dark:group-enabled:group-hover:group-not-data-[state=current]:text-zinc-300',
+				),
+				// An invalid step keeps the error color on hover.
+				...mode(
+					'group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-600',
+					'dark:group-enabled:group-hover:group-data-invalid:group-data-[state]:text-red-500',
+				),
+			],
 			/**
 			 * The negative margins run the rule under the steps on each side, out to
 			 * their indicators. With the `lg` gap of the row on each side, `min-w-20`
@@ -192,24 +196,19 @@ export const k = defineKata(
 			 * while its mark travels (`kasane.travel`), so the mark paints over the rule
 			 * that it crosses in each direction.
 			 */
-			separator: {
-				base: [
-					'shrink-0 -mx-12 mt-2.25 min-w-20 -z-2',
-					'flex-1',
-					'self-start border-t',
-					...border.color.default,
-				],
-				responsive: { orientation: { horizontal: 'block', vertical: 'hidden' } },
-			},
+			separator: [
+				'shrink-0 -mx-12 mt-2.25 min-w-20 -z-2',
+				'flex-1',
+				'self-start border-t',
+				...border.color.default,
+				'[display:var(--stepper-rule)]',
+			],
 			/**
 			 * The column of the title and the description beside the indicator of a
 			 * vertical step. In a horizontal step the column dissolves, so the title and
 			 * the description sit in the step like its direct children.
 			 */
-			content: {
-				base: ['flex-1 flex-col', dan.gap.scale.xs],
-				responsive: { orientation: { horizontal: 'contents', vertical: 'flex' } },
-			},
+			content: ['flex-1 flex-col', dan.gap.scale.xs, '[display:var(--stepper-content)]'],
 			/**
 			 * The marker of a step. It reads the `data-state` of its step: a completed
 			 * step fills green, so it does not read as the current step or an upcoming
@@ -313,9 +312,3 @@ export const k = defineKata(
 	},
 	{ skeleton: kokkaku.stepper },
 )
-
-/** Recipe variant props for {@link StepperTitle}: its `interactive` axis, for consumers composing custom slots. */
-export type StepperTitleVariants = {
-	/** Whether the step is a button, so that the title brightens on hover. @defaultValue false */
-	interactive?: VariantProps<typeof k>['interactive']
-}

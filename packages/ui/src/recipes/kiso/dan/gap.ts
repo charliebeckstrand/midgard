@@ -190,8 +190,9 @@ export const gap = {
 	dots: 'density-gap-[0.5,1,1.5,2,2.5]',
 	/**
 	 * The gap of a vertical step of a stepper, in `--ui-stepper-gap`: the `lg`
-	 * stop of `scale`. A plain utility reads it, so a breakpoint can replace it
-	 * with the plain gap of a horizontal step.
+	 * stop of `scale`. The row of the stepper sets it, and its vertical axis
+	 * gives it to the steps through a custom property, so a breakpoint can
+	 * replace it with the plain gap of a horizontal step.
 	 */
 	stepper: 'density-set-[2,3,4,5,6]/[--ui-stepper-gap]',
 	/** The gap of the stars of a rating, live and in its skeleton. */

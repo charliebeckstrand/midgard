@@ -1,4 +1,3 @@
-export type { StepperTitleVariants } from '../../recipes/kata/stepper'
 export type { StepState, StepperOrientation } from './context'
 export { Stepper, type StepperProps } from './stepper'
 export { StepperDescription, type StepperDescriptionProps } from './stepper-description'
