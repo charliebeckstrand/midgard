@@ -26,6 +26,7 @@ import {
 	screen,
 	setupUser,
 } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 type Item = { id: string; label: string }
@@ -144,6 +145,26 @@ describe('List: virtualize', () => {
 			{(item) => <ListItem>{item.label}</ListItem>}
 		</List>
 	)
+
+	it('renders the rows that fill a tall screen on the server', () => {
+		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
+
+		const markup = serverMarkup(
+			<div data-scroll-region>
+				<List items={many} getKey={(i) => i.id} virtualize>
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</div>,
+		)
+
+		const rows = allBySlot(markup, 'list-item').length
+
+		// The window assumes a tall scroller until the scroller measures, so the server
+		// paints the rows that fill it, not only the first twelve.
+		expect(rows).toBeGreaterThan(12)
+
+		expect(rows).toBeLessThan(many.length)
+	})
 
 	it('observes each ancestor from the parent of the list up to the child of the scroller', () => {
 		const observers = stubResizeObserver()

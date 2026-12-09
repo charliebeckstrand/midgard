@@ -56,9 +56,6 @@ type ColumnPickerColumnProps<T> = {
 /** Rows rendered outside the viewport on each side of a virtualized column. */
 const OVERSCAN = 8
 
-/** The size of the list before it measures, so that a server render paints the first rows of a long column. */
-const INITIAL_RECT = { width: 240, height: 480 }
-
 /** The text that a column shows in place of rows, or `null` when it has rows to show. */
 function columnMessage<T>(
 	config: ColumnPickerLevel<T>,
@@ -213,7 +210,6 @@ export function ColumnPickerColumn<T>({
 		getScrollElement,
 		estimateSize: rowHeight,
 		overscan: OVERSCAN,
-		initialRect: INITIAL_RECT,
 		keep,
 	})
 

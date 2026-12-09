@@ -65,15 +65,6 @@ export type VirtualWindowOptions = {
 	 */
 	scrollPaddingEnd?: number
 	/**
-	 * The size in pixels that the window assumes for the scroller until the
-	 * scroller measures. Without it, the window is empty until then, which
-	 * includes a server render. With it, a server render paints the first rows,
-	 * and the first client render matches them.
-	 *
-	 * @defaultValue `{ width: 0, height: 0 }`
-	 */
-	initialRect?: { width: number; height: number }
-	/**
 	 * The indices of the items that the window renders also when they are out of
 	 * view. A list keeps the row that holds focus, or the row that
 	 * `aria-activedescendant` names, so a scroll does not unmount it. Each kept
@@ -212,6 +203,21 @@ function measureLive(
  * @internal
  */
 let measuring = false
+
+/**
+ * The size in pixels that a window anchored to its start assumes for the
+ * scroller until the scroller measures. A server render thus paints the first
+ * rows, and the first client render matches them. The window needs only an
+ * upper bound of the height in view, because the rows past the real height
+ * unmount out of view when the scroller measures. The height is that of a
+ * tall screen, so it bounds each scroller at the top of the page. A window
+ * anchored to its end assumes no size, because its first rows are the last
+ * rows. Its caller draws them until the scroller measures, as a chat
+ * transcript does.
+ *
+ * @internal
+ */
+const FIRST_WINDOW_RECT = { width: 0, height: 1440 }
 
 /**
  * Returns the ref callback that measures each row in the commit that attaches
@@ -629,7 +635,7 @@ type VirtualWindow = {
 	 * The items currently in the viewport plus overscan, and each item that
 	 * `keep` holds out of view, in index order. The window is empty while the
 	 * virtualizer has no scroller size. That is before the scroller measures,
-	 * unless `initialRect` gives a size, and while the scroller measures zero,
+	 * for a window anchored to its end, and while the scroller measures zero,
 	 * such as under a `display: none` ancestor. A caller that holds items must not read an empty
 	 * window as no items.
 	 */
@@ -749,8 +755,11 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * margin, so the caller renders them as before. Each defaults to zero, and the
  * call is then the same as before.
  *
- * The window is empty while the scroller has no height: before it measures,
- * unless `initialRect` gives one, and while it measures zero. While the window is empty, `bottomSpacer` holds the height of every
+ * Until the scroller measures, a window anchored to its start assumes the
+ * height of a tall screen ({@link FIRST_WINDOW_RECT}). A server render thus
+ * paints the rows in view, and the first client render matches them. A window
+ * anchored to its end is empty until then. The window is also empty while the
+ * scroller measures zero. While the window is empty, `bottomSpacer` holds the height of every
  * row: `count` times a number estimate, or the sum of a function estimate. A
  * scroller that only `maxHeight` bounds thus grows to its cap, and the first
  * window can resolve. A caller that draws stand-in rows while the window is
@@ -793,7 +802,6 @@ export function useVirtualWindow({
 	gap,
 	scrollPaddingStart,
 	scrollPaddingEnd,
-	initialRect,
 	keep,
 	getItemKey,
 	anchorTo,
@@ -832,7 +840,7 @@ export function useVirtualWindow({
 				gap,
 				scrollPaddingStart,
 				scrollPaddingEnd,
-				initialRect,
+				initialRect: anchorTo === 'end' ? undefined : FIRST_WINDOW_RECT,
 				rangeExtractor,
 				getItemKey,
 				anchorTo,

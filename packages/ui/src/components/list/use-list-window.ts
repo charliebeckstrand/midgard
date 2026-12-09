@@ -21,10 +21,8 @@ const OVERSCAN = 6
  * Rows drawn while the window holds none: the first this many.
  *
  * @remarks
- * The window is empty until the scroller has measured. That is one commit in a
- * browser, before the paint, and every commit where nothing lays out: a server
- * render, jsdom, or a `display: none` ancestor. The rows from the top stand in
- * for it.
+ * The window is empty while the scroller measures zero, such as in jsdom or
+ * under a `display: none` ancestor. The rows from the top stand in for it.
  *
  * @internal
  */
