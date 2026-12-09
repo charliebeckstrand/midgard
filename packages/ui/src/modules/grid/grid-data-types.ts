@@ -1633,11 +1633,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * skeleton shows until that row measures. An explicit `estimateSize` skips
 	 * the measurement. The flat body assumes uniform row heights.
 	 *
-	 * Until a row measures, the window counts each row that it does not render at
-	 * the height that CSS gives a row of one line, or a row with a detail
-	 * expander. The server paint thus has the scroll height of those rows. A row
-	 * with taller content, such as a badge, changes the scroll height when it
-	 * measures, unless `estimateSize` gives its height.
+	 * Until a row measures, the window counts each row that it does not render.
+	 * Each row counts at the height that CSS gives a row of one line, or a row
+	 * with a detail expander. The server paint thus has the scroll height of
+	 * those rows. A row with taller content, such as a badge, changes the scroll
+	 * height when it measures, unless `estimateSize` gives its height.
 	 *
 	 * Without virtualization every row in `rows` renders to the DOM; past
 	 * ~500 rows initial render and column-state changes become slow. Enable

@@ -26,11 +26,11 @@ export type GridItemWindowOptions = {
 	 */
 	estimateSize: number
 	/**
-	 * The height that CSS gives a row, as a CSS length (`GRID_ROW_PITCH`, or
-	 * `GRID_EXPANDER_ROW_PITCH` with a detail expander), while no row has
-	 * measured and the consumer gave no `estimateSize`, else `undefined`. The
-	 * window then gives its spacers as CSS lengths of that height, so the server
-	 * paint has the scroll height that those rows give after hydration.
+	 * The height that CSS gives a row, as a CSS length: `GRID_ROW_PITCH`, or
+	 * `GRID_EXPANDER_ROW_PITCH` with a detail expander. It is `undefined` when a
+	 * row measures or the consumer gives `estimateSize`. The window gives its
+	 * spacers as CSS lengths of this height. Thus the server paint has the
+	 * scroll height that those rows give after hydration.
 	 */
 	pitch: string | undefined
 	overscan: number

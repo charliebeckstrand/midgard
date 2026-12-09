@@ -31,7 +31,7 @@ const BODIES: Record<string, Partial<GridProps<Row>>> = {
 }
 
 /** A windowed grid of rows of one line, at a density step. */
-function region(body: string, step: string, condensed: boolean) {
+function region(body: string, step: string, look: Partial<GridProps<Row>>) {
 	return (
 		<div data-density={step}>
 			<Grid
@@ -41,7 +41,7 @@ function region(body: string, step: string, condensed: boolean) {
 				getKey={(row) => row.id}
 				virtualize
 				maxHeight="320px"
-				condensed={condensed}
+				{...look}
 				{...BODIES[body]}
 			/>
 		</div>
@@ -56,9 +56,13 @@ function region(body: string, step: string, condensed: boolean) {
  */
 describe('Grid window first paint (real browser)', () => {
 	describe.each(Object.keys(BODIES))('%s', (body) => {
-		describe.each([false, true])('condensed %s', (condensed) => {
+		describe.each([
+			['plain', {}],
+			['condensed', { condensed: true }],
+			['outline', { outline: true }],
+		] as const)('%s', (_, look) => {
 			it.each(STEPS)('keeps the scroll height through hydration at %s', async (step) => {
-				const container = attach(serverMarkup(region(body, step, condensed)))
+				const container = attach(serverMarkup(region(body, step, look)))
 
 				const scroller = getSlot(container, 'grid-scroll')
 
@@ -67,7 +71,7 @@ describe('Grid window first paint (real browser)', () => {
 				const error = vi.spyOn(console, 'error')
 
 				act(() => {
-					unmountAtCleanup(hydrateRoot(container, region(body, step, condensed)))
+					unmountAtCleanup(hydrateRoot(container, region(body, step, look)))
 				})
 
 				// The rows measure, and the window gives its spacers in pixels.
