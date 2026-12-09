@@ -138,8 +138,6 @@ describe('DateTime', () => {
 
 		const calls = construct.mock.calls.filter(([, options]) => options?.era === 'short')
 
-		construct.mockRestore()
-
 		expect(markup.querySelectorAll('[data-slot="placeholder"]')).toHaveLength(3)
 
 		expect(calls).toHaveLength(1)

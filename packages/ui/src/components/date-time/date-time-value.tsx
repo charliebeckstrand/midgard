@@ -11,9 +11,9 @@ type DateTimeValueProps = Omit<DateTimeProps, 'value'> & { value: Date | string 
 
 /**
  * The formatter of each skeleton text, by its locale, its zone, and its
- * options. A new `Intl.DateTimeFormat` costs much more than a call of `format`,
- * and a table can show a raw value in each row in the server render and in the
- * hydration render, so the formatters are cached.
+ * options. A new `Intl.DateTimeFormat` costs much more than a call of `format`.
+ * A table can show a raw value in each row of the server render and of the
+ * hydration render, so this map keeps one formatter for each key.
  */
 const pendingFormatters = new Map<string, Intl.DateTimeFormat>()
 
