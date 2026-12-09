@@ -82,6 +82,16 @@ export type FloatingDisclosureResult = FloatingPositionResult & {
 	role: ElementProps
 }
 
+/** Whether `gate` lets the open state go to `next`. With no gate or no refs yet, it does. */
+function isAllowed(
+	gate: FloatingDisclosureGate | undefined,
+	refs: ExtendedRefs<ReferenceType> | null,
+	next: boolean,
+	reason?: OpenChangeReason,
+): boolean {
+	return !gate || !refs || gate(next, refs, reason)
+}
+
 /**
  * A floating panel beside its reference that opens and closes: the position
  * engine of `useFloatingPanel`, the dismiss and role interactions, the gate,
@@ -116,24 +126,27 @@ export function useFloatingDisclosure({
 	...panelOptions
 }: FloatingDisclosureOptions): FloatingDisclosureResult {
 	// Refs, not effect events. A caller can call `setOpen` during render, as an
-	// adjustment, and an effect event throws when render calls it. `gate` is also optional, and
-	// the gate tests it for presence, which an effect event cannot express.
+	// adjustment, and an effect event throws when render calls it. `gate` is
+	// also optional, and `isAllowed` tests it for presence, which an effect event
+	// cannot express.
 	const gateRef = useRef(gate)
 
 	const onOpenChangeRef = useRef(onOpenChange)
 
 	const refsRef = useRef<ExtendedRefs<ReferenceType> | null>(null)
 
-	const requestOpen = useCallback((next: boolean, event?: Event, reason?: OpenChangeReason) => {
-		if (gateRef.current && refsRef.current && !gateRef.current(next, refsRef.current, reason))
-			return
-
-		onOpenChangeRef.current?.(next, event, reason)
+	const setOpen = useCallback((next: boolean) => {
+		if (isAllowed(gateRef.current, refsRef.current, next)) onOpenChangeRef.current?.(next)
 	}, [])
 
-	const setOpen = useCallback((next: boolean) => requestOpen(next), [requestOpen])
+	const close = useCallback(() => setOpen(false), [setOpen])
 
-	const close = useCallback(() => requestOpen(false), [requestOpen])
+	// A plain closure, as in `useFloatingFocusReturnReason`: the engine calls the
+	// newest one, so a request from an interaction hook reads the gate and the
+	// owner of the current render.
+	const requestOpen = (next: boolean, event?: Event, reason?: OpenChangeReason) => {
+		if (isAllowed(gate, refsRef.current, next, reason)) onOpenChange?.(next, event, reason)
+	}
 
 	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(requestOpen)
 

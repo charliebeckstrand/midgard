@@ -80,11 +80,11 @@ describe('useFloatingDisclosure', () => {
 
 			act(() => result.current.setOpen(true))
 
-			expect(onOpenChange).toHaveBeenLastCalledWith(true, undefined, undefined)
+			expect(onOpenChange).toHaveBeenLastCalledWith(true)
 
 			act(() => result.current.close())
 
-			expect(onOpenChange).toHaveBeenLastCalledWith(false, undefined, undefined)
+			expect(onOpenChange).toHaveBeenLastCalledWith(false)
 		})
 
 		it('vetoes setOpen when the gate returns false', () => {
@@ -100,7 +100,7 @@ describe('useFloatingDisclosure', () => {
 
 			act(() => result.current.close())
 
-			expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false, undefined, undefined)
+			expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 		})
 
 		it('gives the gate the reason of a dismissal', () => {
@@ -132,7 +132,7 @@ describe('useFloatingDisclosure', () => {
 
 			expect(first).not.toHaveBeenCalled()
 
-			expect(second).toHaveBeenCalledExactlyOnceWith(true, undefined, undefined)
+			expect(second).toHaveBeenCalledExactlyOnceWith(true)
 		})
 	})
 
