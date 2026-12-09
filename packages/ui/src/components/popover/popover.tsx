@@ -2,8 +2,9 @@
 
 import { useClick, useInteractions } from '@floating-ui/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
+import { useControllableFlag } from '../../hooks/use-controllable'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { PopoverContext, PopoverPositionContext } from './context'
@@ -66,13 +67,21 @@ export function Popover({
 	// The panel reports its role, because only a named panel is a dialog.
 	const [dialog, setDialog] = useState(true)
 
-	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, getReference, dismiss } =
+	const [open, setOpenFlag] = useControllableFlag({
+		value: openProp,
+		defaultValue: defaultOpen,
+		onValueChange: onOpenChange,
+	})
+
+	const triggerRef = useRef<HTMLElement | null>(null)
+
+	const { setOpen, close, refs, floatingStyles, context, getReference, dismiss } =
 		useFloatingDisclosure({
-			open: openProp,
-			defaultOpen,
-			onOpenChange,
+			open,
+			onOpenChange: setOpenFlag,
 			placement,
 			offset: 8,
+			returnFocusTo: triggerRef,
 		})
 
 	const click = useClick(context)
@@ -100,7 +109,6 @@ export function Popover({
 			dialog,
 			setOpen,
 			close,
-			triggerRef,
 			refs.setReference,
 			refs.setFloating,
 			getReference,

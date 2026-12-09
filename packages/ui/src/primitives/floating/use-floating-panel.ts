@@ -54,9 +54,9 @@ export type FloatingPanelOptions = Omit<FloatingPositionOptions, 'placement' | '
  * anchors it with CSS where the browser can.
  *
  * Use this when you need to compose your own interaction hooks (hover, click,
- * clientPoint, etc.) against the returned `context`. For the common
- * dismiss+role pattern, prefer `useFloatingUi`. A panel that gives the focus
- * back at its close adds `useFloatingFocusReturn`.
+ * clientPoint, etc.) against the returned `context`. For a panel that opens and
+ * closes, with the dismiss and role wiring and the focus return, use
+ * `useFloatingDisclosure`.
  *
  * @returns The result of `useFloatingPosition`.
  *

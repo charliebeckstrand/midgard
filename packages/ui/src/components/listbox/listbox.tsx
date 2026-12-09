@@ -1,6 +1,7 @@
 'use client'
 
 import type { OpenChangeReason } from '@floating-ui/react'
+import { useInteractions } from '@floating-ui/react'
 import { ChevronsUpDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { FocusEvent, KeyboardEvent, ReactNode, Ref } from 'react'
@@ -10,7 +11,7 @@ import { isTypeaheadKey } from '../../hooks/a11y/use-typeahead'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
-import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
@@ -359,17 +360,18 @@ export function Listbox<T>({
 		[isLocked, setOpen, setTouched],
 	)
 
-	const { refs, floatingStyles, context, getReference, getReferenceProps, getFloatingProps } =
-		useFloatingUi({
-			placement,
-			open,
-			onOpenChange: setOpenGuarded,
-			matchReferenceWidth: true,
-			// A panel taller than the space on its side of the trigger shrinks into that
-			// space and scrolls, as a menu does.
-			fitHeight: true,
-			returnFocusTo: triggerRef,
-		})
+	const { refs, floatingStyles, context, getReference, dismiss } = useFloatingDisclosure({
+		placement,
+		open,
+		onOpenChange: setOpenGuarded,
+		matchReferenceWidth: true,
+		// A panel taller than the space on its side of the trigger shrinks into that
+		// space and scrolls, as a menu does.
+		fitHeight: true,
+		returnFocusTo: triggerRef,
+	})
+
+	const { getReferenceProps, getFloatingProps } = useInteractions([dismiss])
 
 	// Tab in either direction exits the composite widget in one keystroke (APG
 	// select pattern). By the time the event bubbles here the focused option

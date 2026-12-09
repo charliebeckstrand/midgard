@@ -1,10 +1,11 @@
 'use client'
 
+import { useInteractions } from '@floating-ui/react'
 import type { Ref, RefObject } from 'react'
 import { memo, useLayoutEffect } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
-import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { Option } from '../../primitives/option/option'
 import { OptionDescription, OptionLabel, OptionText } from '../../primitives/option/option-text'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
@@ -132,7 +133,7 @@ function usePickerPlacement(
 	elementRef: RefObject<HTMLElement | null>,
 	onDismiss: () => void,
 ) {
-	const floating = useFloatingUi({
+	const floating = useFloatingDisclosure({
 		open,
 		onOpenChange: (next) => {
 			if (!next) onDismiss()
@@ -141,6 +142,8 @@ function usePickerPlacement(
 		matchReferenceWidth: true,
 		fitHeight: true,
 	})
+
+	const { getFloatingProps } = useInteractions([floating.dismiss])
 
 	const { setReference, setFloating } = floating.refs
 
@@ -158,6 +161,6 @@ function usePickerPlacement(
 		floatingStyles: floating.floatingStyles,
 		setFloating,
 		getReference: floating.getReference,
-		getFloatingProps: floating.getFloatingProps,
+		getFloatingProps,
 	}
 }
