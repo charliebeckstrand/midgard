@@ -124,9 +124,11 @@ describe('readPdfPageSize', () => {
 	})
 
 	it('gives null for a file that does not open', async () => {
-		const promise = Promise.reject(new Error('Invalid PDF structure.'))
-
-		getDocumentMock.mockReturnValue({ promise, destroy: vi.fn(async () => {}) })
+		// The task rejects when pdf.js makes it, so no rejection waits with no handler.
+		getDocumentMock.mockImplementation(() => ({
+			promise: Promise.reject(new Error('Invalid PDF structure.')),
+			destroy: vi.fn(async () => {}),
+		}))
 
 		expect(await readPdfPageSize(new Uint8Array([1]))).toBeNull()
 	})
