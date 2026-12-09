@@ -14,6 +14,7 @@ import {
 	screen,
 	within,
 } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 
 describe('Alert', () => {
 	it('renders the title in a div', () => {
@@ -237,6 +238,50 @@ describe('Alert', () => {
 		expect(bySlot(container, 'icon')).not.toBeInTheDocument()
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Boom')
+	})
+
+	it('renders nothing for an alert that starts closed and has no way to open', () => {
+		const { container } = renderUI(<Alert defaultOpen={false} title="Hidden" />)
+
+		expect(container).toBeEmptyDOMElement()
+	})
+
+	it('keeps the open-state props off the root of a static alert', () => {
+		const returnFocusTo = { current: null }
+
+		const { container } = renderUI(
+			<Alert defaultOpen onOpenChange={vi.fn()} returnFocusTo={returnFocusTo} title="Saved" />,
+		)
+
+		const root = bySlot(container, 'alert')
+
+		for (const name of ['defaultopen', 'onopenchange', 'returnfocusto']) {
+			expect(root).not.toHaveAttribute(name)
+		}
+	})
+
+	it('stays closed when a closed alert stops being closable', () => {
+		const { rerender } = renderUI(<Alert closable>content</Alert>)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		rerender(<Alert closable={false}>content</Alert>)
+
+		expect(screen.queryByText('content')).not.toBeInTheDocument()
+	})
+
+	it('renders the frame, the severity icon, and the role of a static alert in the server markup', () => {
+		const markup = serverMarkup(
+			<Alert severity="error" title="Payment failed" description="Try another card." />,
+		)
+
+		const root = bySlot(markup, 'alert')
+
+		expect(root).toHaveRole('alert')
+
+		expect(root).toHaveTextContent('Payment failedTry another card.')
+
+		expect(root?.querySelector('svg')).not.toBeNull()
 	})
 
 	it('dismisses when close button is clicked', () => {

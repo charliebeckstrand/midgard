@@ -1,40 +1,8 @@
-'use client'
-
-import { CircleCheckBig, CircleX, Info, TriangleExclamationPoint, X } from 'lucide-react'
-import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
-import { useLayoutEffect, useRef } from 'react'
-import { cn } from '../../core/cn'
-import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
-import { useControllableFlag } from '../../hooks/use-controllable'
-import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { Glyph } from '../../primitives/glyph/glyph'
-import { useIntl } from '../../primitives/intl/context'
-import { intlMessages } from '../../primitives/intl/intl-messages'
 import type { AlertVariants } from '../../recipes/kata/alert'
-import { k } from '../../recipes/kata/alert'
-import { hasContent } from '../../utilities/children'
-import type { ButtonDefaults } from '../button/context'
-import { ButtonDefaultsProvider } from '../button/context'
-import { Icon } from '../icon'
-import { IconButton } from '../icon-button'
-import { AlertBody } from './alert-body'
+import { AlertFrame } from './alert-frame'
 import type { AlertSeverity } from './alert-severity'
-import { severityColors } from './alert-severity'
-
-type AlertColor = NonNullable<AlertVariants['color']>
-
-const severityIcons = {
-	info: <Glyph icon={Info} />,
-	success: <Glyph icon={CircleCheckBig} />,
-	warning: <Glyph icon={TriangleExclamationPoint} />,
-	error: <Glyph icon={CircleX} />,
-} satisfies Record<AlertSeverity, ReactElement>
-
-/** Wraps loose children in {@link AlertBody}; renders nothing for an empty child. @internal */
-function renderChildren(children: ReactNode): ReactNode {
-	return hasContent(children) ? <AlertBody>{children}</AlertBody> : null
-}
+import { AlertState } from './alert-state'
 
 /**
  * Props for {@link Alert}; merges recipe variants with severity, content slots, and controlled/uncontrolled open state.
@@ -77,7 +45,9 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 		 */
 		actions?: ReactNode
 		/**
-		 * Shows a close button that closes the alert.
+		 * Shows a close button that closes the alert. Give it for the life of the
+		 * alert, as the remarks of {@link Alert} say.
+		 *
 		 * @defaultValue false
 		 */
 		closable?: boolean
@@ -86,6 +56,7 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 		/**
 		 * Controlled open state. A controlled alert stays open until `open` changes,
 		 * so pass `onOpenChange` with it to let the close button close the alert.
+		 * Give it for the life of the alert, as the remarks of {@link Alert} say.
 		 *
 		 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
 		 */
@@ -124,81 +95,13 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 	}
 
 /**
- * Resolves the color, the icon, and the ARIA role from the severity. An explicit
- * `color` or `icon` wins over the default of the severity, and `icon={false}`
- * removes the icon. The icon of a severity needs a title: beside body text
- * alone, it looks too heavy.
- *
- * @internal
- */
-function resolvePresentation(
-	severity: AlertSeverity | undefined,
-	politeSeverity: boolean,
-	color: AlertColor | undefined,
-	icon: ReactElement | false | undefined,
-	hasTitle: boolean,
-): {
-	resolvedColor: AlertColor
-	resolvedIcon: ReactElement | undefined
-	role: 'status' | 'alert' | undefined
-} {
-	const resolvedColor = color ?? (severity ? severityColors[severity] : 'zinc')
-
-	const severityIcon = severity && hasTitle ? severityIcons[severity] : undefined
-
-	const resolvedIcon = icon === false ? undefined : (icon ?? severityIcon)
-
-	const liveRole = politeSeverity ? 'status' : 'alert'
-
-	const role = severity ? liveRole : undefined
-
-	return { resolvedColor, resolvedIcon, role }
-}
-
-/** Inner grid that lays out the resolved icon, title, description, body, and actions. @internal */
-function AlertContent({
-	resolvedIcon,
-	title,
-	description,
-	actions,
-	actionDefaults,
-	children,
-}: {
-	resolvedIcon: ReactElement | undefined
-	title: ReactNode
-	description: ReactNode
-	actions: ReactNode
-	actionDefaults: ButtonDefaults
-	children: ReactNode
-}) {
-	const slots = k({ columns: resolvedIcon !== undefined })
-
-	return (
-		<div className={slots.content}>
-			{resolvedIcon && <Icon icon={resolvedIcon} className={cn(k().icon)} />}
-
-			{hasContent(title) && <div className={slots.title}>{title}</div>}
-
-			{hasContent(description) && <div className={cn(k().description)}>{description}</div>}
-
-			{renderChildren(children)}
-
-			{hasContent(actions) && (
-				<div className={slots.actions}>
-					<ButtonDefaultsProvider value={actionDefaults}>{actions}</ButtonDefaultsProvider>
-				</div>
-			)}
-		</div>
-	)
-}
-
-/**
  * A message bar whose severity sets its color, its icon, and its ARIA role. It
  * takes its content through `title`, `description`, `actions`, and `children`,
  * and runs controlled or uncontrolled via `open`/`defaultOpen`. A `closable`
  * close button can return focus to `returnFocusTo` when it closes the alert.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * The content is props here, and not the compound children §3.6 prefers
  * elsewhere, which is a deliberate reversal. Toast renders an Alert from a
  * queue entry (data, with no children to compose), so the prop form is the
@@ -209,117 +112,39 @@ function AlertContent({
  * The padding, the text, the title, and the icon take the step of the nearest
  * density scope. At `md` the alert is `p-4` with a `text-lg` title.
  *
- * Client component. Polite severities (`info`/`success`, `role="status"`) are
- * re-announced through the persistent announcer when they open after the mount.
+ * An alert that takes `closable`, `open`, or `announceOnMount` renders through
+ * a client tier, which holds the open state. An alert that takes none of these
+ * props is static, so it renders on the server. When the last of these props
+ * becomes `undefined` after the mount, the alert becomes static and shows by
+ * `defaultOpen`, so a closed alert can open again. Give them for the life of
+ * the alert.
+ *
+ * Polite severities (`info`/`success`, `role="status"`) are re-announced
+ * through the persistent announcer when they open after the mount.
  * With `announceOnMount`, the announcer also takes an alert that mounts open.
  * Screen readers can miss a live region inserted together with its text (WCAG
  * 4.1.3). `warning`/`error` use `role="alert"` and announce on insertion.
  */
-export function Alert({
-	severity,
-	variant,
-	color,
-	icon,
-	title,
-	description,
-	actions,
-	closable,
-	defaultOpen = true,
-	open: openProp,
-	onOpenChange,
-	announceOnMount = false,
-	returnFocusTo,
-	className,
-	children,
-	'data-slot': slot = 'alert',
-	ref: consumerRef,
-	...props
-}: AlertProps) {
-	const [open, setOpen] = useControllableFlag({
-		value: openProp,
-		defaultValue: defaultOpen,
-		onValueChange: onOpenChange,
-	})
+export function Alert(props: AlertProps) {
+	const {
+		closable,
+		defaultOpen = true,
+		open,
+		onOpenChange,
+		announceOnMount,
+		returnFocusTo,
+		...frame
+	} = props
 
-	const intl = useIntl()
+	// A close button, a controlled open state, and an announcement at mount
+	// each need the client tier. The tier follows which of these props the
+	// caller gives, not their values, so a change of a value keeps the tier and
+	// its open state.
+	const stateful = closable !== undefined || open !== undefined || announceOnMount !== undefined
 
-	const ref = useRef<HTMLDivElement>(null)
+	if (stateful) return <AlertState {...props} />
 
-	// The announcer reads `ref`, so a consumer `ref` joins it.
-	const setRoot = useComposedRefs(ref, consumerRef)
-
-	// Set when the close button is pressed. The focus moves only on the commit
-	// that closes the alert, because a controlled alert can stay open.
-	const closePressedRef = useRef(false)
-
-	useLayoutEffect(() => {
-		if (open || !closePressedRef.current) return
-
-		closePressedRef.current = false
-
-		// Moves focus to the caller's element rather than <body> (WCAG 2.4.3).
-		focusFromInput(returnFocusTo?.current)
-	}, [open, returnFocusTo])
-
-	// Screen readers can miss `role="status"` (info/success) when the live
-	// region and its text are inserted together, so an alert that opens mirrors
-	// its text through the announcer (WCAG 4.1.3). `role="alert"`
-	// (warning/error) announces on insertion.
-	const politeSeverity = severity === 'info' || severity === 'success'
-
-	useAnnounceOnAppear(ref, open, { onMount: announceOnMount, enabled: politeSeverity })
-
-	if (!open) return null
-
-	const { resolvedColor, resolvedIcon, role } = resolvePresentation(
-		severity,
-		politeSeverity,
-		color,
-		icon,
-		hasContent(title),
-	)
-
-	return (
-		<div
-			data-slot={slot}
-			{...props}
-			ref={setRoot}
-			role={role}
-			className={cn(k({ variant, color: resolvedColor }).base, className)}
-		>
-			<AlertContent
-				resolvedIcon={resolvedIcon}
-				title={title}
-				description={description}
-				actions={actions}
-				actionDefaults={
-					variant === 'solid'
-						? { variant: 'plain', color: 'inherit' }
-						: { variant: 'soft', color: resolvedColor }
-				}
-			>
-				{children}
-			</AlertContent>
-
-			{closable && (
-				<div className={cn(k().close)}>
-					<IconButton
-						// A dismissal writes no field, so a locked scope, such as a
-						// submitting form, leaves it live.
-						lockable={false}
-						variant="plain"
-						color={variant === 'solid' ? 'inherit' : resolvedColor}
-						data-slot="alert-close"
-						aria-label={intl.formatMessage(intlMessages.close)}
-						icon={X}
-						onClick={() => {
-							closePressedRef.current = true
-
-							setOpen(false)
-						}}
-					/>
-				</div>
-			)}
-		</div>
-	)
+	// The open state never changes here, so `onOpenChange` never fires and no
+	// close moves the focus.
+	return defaultOpen ? <AlertFrame {...frame} /> : null
 }
