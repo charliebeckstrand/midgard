@@ -251,6 +251,39 @@ describe('referenceLabels', () => {
 		expect(crowded?.anchor).toBe('middle')
 	})
 
+	it('keeps exactly the room under a rule or a line at a part of a pixel', () => {
+		// The spot follows the thing above it, so it moves as the plot resizes.
+		const [, underRule] = referenceLabels(
+			[
+				{ at: 20.3, width: 28 },
+				{ at: 100, width: 42, orientation: 'horizontal' },
+			],
+			'vertical',
+			PLOT,
+		)
+
+		expect(underRule?.box.y0).toBeCloseTo(20.3 + LABEL_ROOM, 5)
+
+		const [underLine] = referenceLabels(
+			[{ at: 100, width: 42 }],
+			'horizontal',
+			PLOT,
+			plotOccupancy({
+				lines: [
+					{
+						points: [
+							{ x: 0, y: 15.7 },
+							{ x: 200, y: 15.7 },
+						],
+						smooth: false,
+					},
+				],
+			}),
+		)
+
+		expect(underLine?.box.y0).toBeCloseTo(15.7 + LABEL_ROOM, 5)
+	})
+
 	it('crosses a rule where every spot does, rather than drop the label', () => {
 		// A plot two label heights high, with a value rule through its middle.
 		const plot = { ...PLOT, height: 2 * LABEL_HEIGHT }

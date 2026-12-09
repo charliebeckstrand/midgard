@@ -9,8 +9,8 @@ import { serverMarkup } from '../helpers/hydrate'
 /**
  * The text of the plot in the server markup of a cartesian chart: the bar
  * values, the point labels, the reference rules with their labels, and the
- * callouts draw in the prepaint. Where the text changes at too many widths,
- * the prepaint draws the chrome and the marks alone. The browser suite
+ * callouts draw in the text layer of the prepaint, which steps apart from the
+ * drawing (`cartesianScenes`). The browser suite
  * compares the prepaint with the measured drawing in pixels
  * (`browser/chart-prepaint.test.tsx`).
  */
@@ -34,9 +34,9 @@ const FIRST = { xKey: 'm' as const, yKey: 'a' as const, yName: 'A' }
 
 const SECOND = { xKey: 'm' as const, yKey: 'b' as const, yName: 'B' }
 
-/** The prepaint in the server markup of `chart`. */
+/** The plot box in the server markup of `chart`, which holds each layer of its prepaint. */
 function prepaint(chart: ReactElement): HTMLElement {
-	return getSlot(serverMarkup(chart), 'chart-prepaint')
+	return getSlot(serverMarkup(chart), 'chart-plot')
 }
 
 /** The count of the elements of `slot` in the prepaint, across its steps. */
@@ -165,9 +165,9 @@ describe('chart prepaint text', () => {
 		expect(drawing.querySelector('[data-slot="chart-callout"]')).toHaveTextContent('Peak')
 	})
 
-	it('draws the marks alone where the text changes at too many widths', () => {
-		// The label of a category rule steps down past each line that it meets, so
-		// it moves at each width where the lines cross its rule.
+	it('draws the label of a category rule that steps down past the lines', () => {
+		// The label keeps the room under each line that it meets, so its spot
+		// changes at many widths. The text steps apart from the drawing.
 		const drawing = prepaint(
 			<LineChart
 				aria-label="Lines"
@@ -175,14 +175,14 @@ describe('chart prepaint text', () => {
 				series={[FIRST, SECOND]}
 				points
 				labels={{ references: true }}
-				reference={[{ category: 'Jun', label: 'Launch' }]}
+				reference={[{ category: 'Dec', label: 'Launch' }]}
 			/>,
 		)
 
 		expect(slotCount(drawing, 'chart-point')).toBeGreaterThan(0)
 
-		expect(slotCount(drawing, 'chart-reference-label')).toBe(0)
+		expect(slotCount(drawing, 'chart-reference-label')).toBeGreaterThan(0)
 
-		expect(slotCount(drawing, 'chart-reference-line')).toBe(0)
+		expect(slotCount(drawing, 'chart-reference-line')).toBeGreaterThan(0)
 	})
 })

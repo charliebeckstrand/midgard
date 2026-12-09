@@ -255,6 +255,27 @@ const TEXT: Record<string, ReactElement> = {
 			labels={{ endpoints: true, extremes: true }}
 		/>
 	),
+	// A rule through the point markers breaks around each marker that it meets.
+	'references on points': (
+		<LineChart
+			aria-label="References on points"
+			data={DATA}
+			series={SERIES}
+			points
+			labels={{ references: true }}
+			reference={[{ value: 640, label: 'Target' }]}
+		/>
+	),
+	// The label of a category rule keeps the room under each line that it meets.
+	'category label': (
+		<LineChart
+			aria-label="Category label"
+			data={DATA}
+			series={SERIES}
+			points
+			reference={[{ category: 'Dec', label: 'Launch' }]}
+		/>
+	),
 	// The text of the animated case at rest: it tells the layout of the text from its motion.
 	'still text': (
 		<LineChart

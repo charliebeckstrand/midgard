@@ -72,34 +72,24 @@ const PART_VIEWS: {
 }
 
 /**
- * The most steps that a prepaint draws. Each step draws the whole chart, so a
- * chart whose labels change at many widths draws no prepaint, and its box stays
- * empty until it has a width.
+ * The most steps that a prepaint of the drawing draws. Each step draws the
+ * chrome and the marks of the whole chart, so a chart whose layout changes at
+ * many widths draws no prepaint, and its box stays empty until it has a width.
  *
  * @internal
  */
 const MAX_PREPAINT_STEPS = 12
 
 /**
- * The steps of the first source that a prepaint can draw: one step or more,
- * and at most {@link MAX_PREPAINT_STEPS}. A source whose decisions change at
- * too many widths gives way to the next, which draws less. With no such
- * source, it gives no step.
+ * The most steps that a prepaint of the plot text draws ({@link
+ * HeldPrepaintProps.maxSteps}). A step of the text draws only its labels and
+ * its rule pieces, about a quarter of the markup of a step of the drawing, so
+ * the text takes about the markup of {@link MAX_PREPAINT_STEPS} steps of the
+ * drawing. The labels take a new spot at more widths than the marks do.
  *
- * @param sources - The sources, from the one that draws the most.
  * @internal
  */
-export function drawableSteps(
-	sources: readonly PrepaintSource<ScenePart>[],
-): PrepaintStep<ScenePart>[] {
-	for (const source of sources) {
-		const steps = prepaintSteps(source, MAX_PREPAINT_STEPS)
-
-		if (steps.length > 0 && steps.length <= MAX_PREPAINT_STEPS) return steps
-	}
-
-	return []
-}
+export const MAX_TEXT_PREPAINT_STEPS = 48
 
 /** The name of the query container of the prepaint: the drawing box. @internal */
 const CONTAINER = 'chart-prepaint'
@@ -234,18 +224,16 @@ function PrepaintScene({
  * step of its width. Each coordinate is px plus container units, so the
  * drawing sits where the measured drawing draws it, at each size in the step.
  *
- * The prepaint draws the chrome, the marks, and the text of the plot at rest.
- * Once the box is
- * measured, the frame draws its measured SVG in place of the prepaint. A chart
- * with no step, or with more steps than {@link MAX_PREPAINT_STEPS}, draws no
- * prepaint, and its box stays empty until it has a width.
+ * The prepaint draws its parts at rest. Once the box is measured, the frame
+ * draws its measured SVG in place of the prepaint. With no step, it draws
+ * nothing.
  *
  * @internal
  */
 export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 	const id = useId()
 
-	if (steps.length === 0 || steps.length > MAX_PREPAINT_STEPS) return null
+	if (steps.length === 0) return null
 
 	return (
 		<div
@@ -285,27 +273,37 @@ export function ChartPrepaint({ steps, texture }: ChartPrepaintProps) {
 
 /** Props for {@link HeldPrepaint}. @internal */
 type HeldPrepaintProps = {
-	/**
-	 * The scene of the chart at each size, for the step search, from the one
-	 * that draws the most ({@link drawableSteps}).
-	 */
-	sources: readonly PrepaintSource<ScenePart>[]
+	/** The scene of the chart at each size, for the step search. */
+	source: PrepaintSource<ScenePart>
 	/** The texture of the chart, which gives the tile of each bar and wash. */
 	texture: ChartTexture
+	/**
+	 * The most steps that the prepaint draws. A source whose decisions change at
+	 * more widths draws nothing.
+	 * @defaultValue {@link MAX_PREPAINT_STEPS}
+	 */
+	maxSteps?: number
 }
 
 /**
- * The prepaint of a chart, built once for the mount: the steps of its layout
- * from the first source that a prepaint can draw ({@link drawableSteps}). The
- * step search reads the layout at many widths, so a render before the
- * measure, such as the render of a legend toggle, does not run it again. The
- * server render and the hydration render each build it from the same props,
- * so the markup agrees.
+ * The prepaint of a chart, built once for the mount: the steps of the layout
+ * of `source`, or none past `maxSteps`. The step search reads the layout at
+ * many widths, so a render before the measure, such as the render of a legend
+ * toggle, does not run it again. The server render and the hydration render
+ * each build it from the same props, so the markup agrees.
  *
  * @internal
  */
-export function HeldPrepaint({ sources, texture }: HeldPrepaintProps) {
-	const [node] = useState(() => <ChartPrepaint steps={drawableSteps(sources)} texture={texture} />)
+export function HeldPrepaint({
+	source,
+	texture,
+	maxSteps = MAX_PREPAINT_STEPS,
+}: HeldPrepaintProps) {
+	const [node] = useState(() => {
+		const steps = prepaintSteps(source, maxSteps)
+
+		return <ChartPrepaint steps={steps.length > maxSteps ? [] : steps} texture={texture} />
+	})
 
 	return node
 }

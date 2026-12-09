@@ -391,7 +391,7 @@ export function overlaps(a: LabelBox, b: LabelBox): boolean {
 export function meetsMarks(box: LabelBox, marks: ReferenceLabelMarks): boolean {
 	const column = dataColumn(box.x0, box.x1, 0, marks.markers ?? [], marks.lines ?? [])
 
-	return marksMet(column, box, 0) > 0
+	return marksMet(column, box, 0, true) > 0
 }
 
 /**
@@ -521,11 +521,10 @@ export type PlacedReferenceLabel = {
  * names only the rule that it interrupts. In a vertical chart, a label sits at
  * the right end of its rule, and then at the left end. Each end label is flush
  * with its side of the plot, so the rule stops at the label and does not show
- * a short dash past it. In a horizontal chart, a label sits on the rule at a
- * height in the plot. The heights step one unit apart, down from the top of
- * the plot, so a label can keep exactly {@link LABEL_ROOM} from a thing beside
- * it. At each height, the label centers on the rule, or ends or starts at it
- * ({@link ruleAnchors}).
+ * a short dash past it. In a horizontal chart, a label centers on the rule,
+ * or ends or starts at it ({@link ruleAnchors}). Each of these takes the
+ * heights that `rows` gives for its column ({@link labelRows}), down from the
+ * top of the plot.
  *
  * @internal
  */
@@ -534,6 +533,7 @@ function referenceSpots(
 	width: number,
 	orientation: ChartOrientation,
 	plot: PlotRect,
+	rows: (column: LabelBox) => number[],
 ): PlacedReferenceLabel[] {
 	const padded = width + 2 * LABEL_PAD
 
@@ -552,19 +552,54 @@ function referenceSpots(
 
 	const anchors = ruleAnchors(at, padded, plot)
 
-	const rows = plot.height < LABEL_HEIGHT ? 0 : Math.floor(plot.height - LABEL_HEIGHT) + 1
+	const spots = anchors.flatMap(({ anchor, x0, x1 }, order) =>
+		rows({ x0, x1, y0: plot.y, y1: plot.y + plot.height }).map((y) => ({
+			order,
+			spot: { x: at, y, anchor, width, box: labelBox(x0, x1, y) },
+		})),
+	)
 
-	return Array.from({ length: rows }, (_, row) => {
-		const y = plot.y + LABEL_HALF + row
+	// Down from the top, and at each height, in the order of the anchors.
+	return spots.sort((a, b) => a.spot.y - b.spot.y || a.order - b.order).map(({ spot }) => spot)
+}
 
-		return anchors.map(({ anchor, x0, x1 }) => ({
-			x: at,
-			y,
-			anchor,
-			width,
-			box: labelBox(x0, x1, y),
-		}))
-	}).flat()
+/**
+ * The heights, as the centers of a label, that a label across a rule can take,
+ * from the top of the plot down: the top of the plot, and the height that
+ * keeps exactly {@link LABEL_ROOM} under the bottom of each thing of
+ * `bottoms`. The cost of a spot ({@link spotCost}) changes only where the
+ * clearance to a thing passes a bound, so the most open height is one of
+ * these. Each height is a bottom of a thing plus a fixed length, so it follows
+ * the size of the plot, as the prepaint fits it.
+ *
+ * @internal
+ */
+function labelRows(plot: PlotRect, bottoms: readonly number[]): number[] {
+	const top = plot.y + LABEL_HALF
+
+	const last = plot.y + plot.height - LABEL_HALF
+
+	const rows = bottoms.map((bottom) => bottom + LABEL_ROOM + LABEL_HALF)
+
+	return [...new Set([top, ...rows])].filter((y) => y >= top && y <= last).sort((a, b) => a - b)
+}
+
+/**
+ * The bottom of each thing that a label in the column of `box` keeps room
+ * from: the data marks of the column, the other rules, and the labels and the
+ * edges of the plot.
+ *
+ * @internal
+ */
+function thingBottoms(box: LabelBox, scene: LabelScene): number[] {
+	const { highs, lines } = scene.column(box, LABEL_ROOM)
+
+	return [
+		...highs,
+		...lines.flatMap((spans) => spans.map(([, high]) => high)),
+		...scene.rules.map((line) => line.y1),
+		...scene.labels.map((other) => other.y1),
+	]
 }
 
 /**
@@ -758,25 +793,37 @@ function countBelow(sorted: readonly number[], value: number, inclusive = false)
 	return lo
 }
 
-/** Whether `span` comes within `reach` of the span of `box` across y. The test is inclusive. @internal */
-function spanMeets(span: Span, box: LabelBox, reach: number): boolean {
-	return span[0] <= box.y1 + reach && box.y0 - reach <= span[1]
+/**
+ * Whether `span` comes within `reach` of the span of `box` across y. An
+ * `inclusive` test also holds at a distance of exactly `reach`.
+ *
+ * @internal
+ */
+function spanMeets(span: Span, box: LabelBox, reach: number, inclusive: boolean): boolean {
+	return inclusive
+		? span[0] <= box.y1 + reach && box.y0 - reach <= span[1]
+		: span[0] < box.y1 + reach && box.y0 - reach < span[1]
 }
 
-/** The count of the data marks of `column` that come within `reach` of `box`. @internal */
-function marksMet(column: DataColumn, box: LabelBox, reach: number): number {
+/**
+ * The count of the data marks of `column` that come within `reach` of `box`.
+ * An `inclusive` test also counts a mark at a distance of exactly `reach`.
+ *
+ * @internal
+ */
+function marksMet(column: DataColumn, box: LabelBox, reach: number, inclusive: boolean): number {
 	const { lows, highs } = column
 
 	// A marker misses the box where its span starts past the box, or ends short of it.
-	const past = lows.length - countBelow(lows, box.y1 + reach, true)
+	const past = lows.length - countBelow(lows, box.y1 + reach, inclusive)
 
-	const short = countBelow(highs, box.y0 - reach)
+	const short = countBelow(highs, box.y0 - reach, !inclusive)
 
 	return (
 		lows.length -
 		past -
 		short +
-		count(column.lines, (spans) => spans.some((span) => spanMeets(span, box, reach)))
+		count(column.lines, (spans) => spans.some((span) => spanMeets(span, box, reach, inclusive)))
 	)
 }
 
@@ -802,11 +849,20 @@ function crosses(thing: LabelBox, box: LabelBox): boolean {
 	return clearance(thing, box) <= LABEL_GAP
 }
 
-/** A thing that crowds a box: past {@link LABEL_GAP} of it, but short of {@link LABEL_ROOM}. @internal */
+/**
+ * The clearance short of which a thing crowds a label: {@link LABEL_ROOM},
+ * less a slack far below a device pixel. A height of {@link labelRows} keeps
+ * exactly the room, and the rounding of the floats can put it a hair short.
+ *
+ * @internal
+ */
+const CROWD_REACH = LABEL_ROOM - 1e-6
+
+/** A thing that crowds a box: past {@link LABEL_GAP} of it, but short of {@link CROWD_REACH}. @internal */
 function crowds(thing: LabelBox, box: LabelBox): boolean {
 	const space = clearance(thing, box)
 
-	return space > LABEL_GAP && space < LABEL_ROOM
+	return space > LABEL_GAP && space < CROWD_REACH
 }
 
 /** The count of the items of `list` that `test` holds for. @internal */
@@ -826,14 +882,16 @@ function count<T>(list: readonly T[], test: (item: T) => boolean): number {
  * @internal
  */
 function spotCost(box: LabelBox, scene: LabelScene): [number, number, number] {
-	const crossed = marksMet(scene.column(box, LABEL_GAP), box, LABEL_GAP)
+	// A mark crosses at the gap, as `crosses` does, and crowds short of the room,
+	// as `crowds` does.
+	const crossed = marksMet(scene.column(box, LABEL_GAP), box, LABEL_GAP, true)
 
 	// A mark within the room that it does not cross crowds the box.
 	const crowded =
-		marksMet(scene.column(box, LABEL_ROOM), box, LABEL_ROOM) -
+		marksMet(scene.column(box, CROWD_REACH), box, CROWD_REACH, false) -
 		crossed +
 		count(scene.rules, (line) => crowds(line, box)) +
-		count(scene.labels, (other) => clearance(other, box) < LABEL_ROOM)
+		count(scene.labels, (other) => clearance(other, box) < CROWD_REACH)
 
 	return [crossed, count(scene.rules, (line) => crosses(line, box)), crowded]
 }
@@ -1044,7 +1102,13 @@ export function referenceLabels(
 
 		const { cut } = rule
 
-		const spots = referenceSpots(rule.at, rule.width, rule.orientation ?? orientation, plot)
+		const spots = referenceSpots(
+			rule.at,
+			rule.width,
+			rule.orientation ?? orientation,
+			plot,
+			(box) => labelRows(plot, thingBottoms(box, scene)),
+		)
 
 		// Each spot, and then its cut where it crosses a rule that a cut clears.
 		const candidates = cut

@@ -20,10 +20,10 @@ import { ChartMarksLayer } from '../chart-marks/layer'
 import type { ChartOrientation } from '../chart-orientation'
 import type { PlotTextFrame } from '../chart-plot-text'
 import { plotText } from '../chart-plot-text'
-import type { PrepaintMarks } from '../chart-prepaint/cartesian'
-import { cartesianScene, plotTextParts } from '../chart-prepaint/cartesian'
+import type { CartesianScenes, PrepaintMarks } from '../chart-prepaint/cartesian'
+import { cartesianScenes, plotTextParts } from '../chart-prepaint/cartesian'
 import type { ScenePart } from '../chart-prepaint/prepaint'
-import { HeldPrepaint } from '../chart-prepaint/prepaint'
+import { HeldPrepaint, MAX_TEXT_PREPAINT_STEPS } from '../chart-prepaint/prepaint'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, referenceStops } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -36,6 +36,8 @@ import type { CartesianChartProps } from '../types'
 import type { CartesianChart, PrepaintDrawing } from '../use-chart-cartesian'
 import { cartesianFocus } from '../use-chart-keyboard'
 import type { ChartMarkAt, ChartTargetAt } from '../use-chart-pointer'
+import type { ChartTexture } from '../use-chart-texture'
+import { NO_TEXTURE } from '../use-chart-texture'
 import type { ChartFrameProps } from './frame'
 import { ChartFrame, plotName } from './frame'
 
@@ -401,6 +403,30 @@ function prepaintText(
 }
 
 /**
+ * The prepaint of a cartesian chart: the drawing, and the text of the plot
+ * over it, each with the steps of its own layer ({@link cartesianScenes}). A
+ * text that changes at more widths than a text prepaint draws waits for the
+ * measure, and the drawing still paints.
+ *
+ * @internal
+ */
+function CartesianPrepaint({
+	scenes,
+	texture,
+}: {
+	scenes: CartesianScenes
+	texture: ChartTexture
+}) {
+	return (
+		<>
+			<HeldPrepaint source={scenes.drawing} texture={texture} />
+
+			<HeldPrepaint source={scenes.text} texture={NO_TEXTURE} maxSteps={MAX_TEXT_PREPAINT_STEPS} />
+		</>
+	)
+}
+
+/**
  * The frame and the layer stack that every cartesian chart (bar, line, area,
  * combo) shares. It is the {@link ChartFrame} wired to the resolved chart's
  * sizing, tier, cartesian legend, readout, and reference annotations. Inside
@@ -499,13 +525,12 @@ export function ChartCartesianFrame({
 			prepaint={
 				chart.prepaint &&
 				prepaint && (
-					// The text of the plot draws where it changes at few widths. Else the
-					// prepaint draws the chrome and the marks alone.
-					<HeldPrepaint
-						sources={[
-							cartesianScene(chart.prepaint, prepaint, prepaintText(chart, { reference, labels })),
-							cartesianScene(chart.prepaint, prepaint),
-						]}
+					<CartesianPrepaint
+						scenes={cartesianScenes(
+							chart.prepaint,
+							prepaint,
+							prepaintText(chart, { reference, labels }),
+						)}
 						texture={chart.tex}
 					/>
 				)
