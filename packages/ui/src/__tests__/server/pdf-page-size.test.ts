@@ -6,7 +6,7 @@ import { readPdfPageSize } from '../../server/pdf-page-size'
 // first paint reserves the box of that page (CONVENTIONS §3.13).
 
 /** Writes a PDF file with one page for each set of page keys, with a correct xref table. */
-function makePdf(pages: string[]): Uint8Array {
+function makePdf(pages: string[]): Uint8Array<ArrayBuffer> {
 	const kids = pages.map((_, index) => `${index + 3} 0 R`).join(' ')
 
 	const objects = [

@@ -43,7 +43,6 @@ export async function readPdfPageSize(
 
 	const task = getDocument({
 		data: new Uint8Array(data).slice(),
-		isEvalSupported: false,
 		verbosity: VerbosityLevel.ERRORS,
 	})
 
