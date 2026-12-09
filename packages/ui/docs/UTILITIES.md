@@ -247,6 +247,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | Export | Summary |
 |---|---|
 | `getOrCompute` | The value under a key in a `Map` or `WeakMap`, computed and stored on the first read. It is the one get-or-compute step every memo spells. |
+| `setBounded` | Stores a value under a key in a `Map`, and removes the oldest entry when the map holds its limit. It is the one step of each memo that removes its oldest entry when it is full. Import it from `utilities/set-bounded`. |
 | `ComputeCache` *(type)* | The `get`/`has`/`set` interface `getOrCompute` reads; a `Map` and a `WeakMap` both satisfy it. |
 | `createKeyedStore` | A store that holds one value for each key and calls only the listeners of the keys whose value changed. |
 | `KeyedStore` *(type)* | The store that `createKeyedStore` returns: `get`, `subscribe` for one key, and `publish` of a new reader. |

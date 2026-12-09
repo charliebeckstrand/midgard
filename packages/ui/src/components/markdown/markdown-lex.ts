@@ -1,5 +1,6 @@
 import type { Token } from 'marked'
 import { Marked } from 'marked'
+import { setBounded } from '../../utilities/set-bounded'
 
 // Module-scoped instance: keeps options local instead of mutating the shared
 // `marked` singleton a consuming app can also configure. GFM is on (tables,
@@ -41,11 +42,7 @@ export function lex(source: string, breaks = false): Token[] {
 
 	const tokens = lexer.lexer(source)
 
-	if (cache.size >= MARKDOWN_CACHE_SIZE) {
-		cache.delete(cache.keys().next().value as string)
-	}
-
-	cache.set(source, tokens)
+	setBounded(cache, source, tokens, MARKDOWN_CACHE_SIZE)
 
 	return tokens
 }
