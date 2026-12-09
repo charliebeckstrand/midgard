@@ -304,7 +304,7 @@ export function framePolicy({
 }: FramePolicyInput): ChartPolicy {
 	const floor = frameFloor(width, fixedWidth)
 
-	const sharedFloor = containerWidth > 0 ? frameFloor(containerWidth, fixedWidth) : floor
+	const containerFloor = containerWidth > 0 ? frameFloor(containerWidth, fixedWidth) : floor
 
 	const share = floorShare(sizing, width, floor)
 
@@ -327,7 +327,7 @@ export function framePolicy({
 				besidePlot,
 				false,
 				Math.min(figurePlotHeight(besidePlot, besideFigure, chrome), floor),
-				sharedFloor,
+				containerFloor,
 			),
 			fitHeight: besidePlot,
 		}
@@ -344,7 +344,7 @@ export function framePolicy({
 			policyPlotHeight(floorPlot, floor, aspect, chrome, containerHeight),
 			sizing.mode === 'fill',
 			policyPlotHeight(natural * share, floor, aspect, chrome),
-			sharedFloor,
+			containerFloor,
 		),
 		fitHeight: floorFigure > 0 ? Math.max(0, floorFigure - (containerHeight - height)) : floorPlot,
 	}

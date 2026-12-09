@@ -221,6 +221,27 @@ describe('framePolicy', () => {
 		expect(new Set(policies.map((policy) => policy.height)).size).toBe(1)
 	})
 
+	it('reads the spark tier of a square beside a panel from the box that they share', () => {
+		// A 3:2 figure with a `beside` legend. The plot is a square of 150 px in a
+		// body of 480 px. The spark tier drops the panel, so the plot would then
+		// take the 480 px.
+		const beside = chartFrameLayout(chartFrameSizing(undefined, 1.5), true, true)
+
+		const policyAt = (containerWidth: number) =>
+			framePolicy({
+				sizing: beside.sizing,
+				aspect: beside.aspect,
+				chrome: { headerLines: 0, legend: false },
+				beside: true,
+				box: { width: 150, height: 150, natural: 150, containerWidth, containerHeight: 150 },
+				fixedWidth: undefined,
+			})
+
+		expect(policyAt(480).tier).not.toBe('spark')
+
+		expect(policyAt(0).tier).toBe('spark')
+	})
+
 	it('reads the spark tier from the box that a side legend shares', () => {
 		// A pie with callouts fits its height to its width. The panel leaves the plot
 		// 158 px of a 480 px body. The spark tier drops the panel, so the plot would

@@ -356,10 +356,13 @@ function isColumnGrid(ghost: HTMLElement): boolean {
 /**
  * The widths that cap the side panel of a pie from `@sm`. A name gets no wider
  * than `16rem` or 40% of the chart. The share after it holds its own room, so a
- * share does not take the width of a name. The panel leaves the plot the spark
- * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px at a root font size
- * of 16px), so the pie keeps a size that it can read. Each cap is a function of
- * the container alone. {@link twoColumnsFrom} reads the same values.
+ * share does not take the width of a name. The panel leaves 168px for the plot
+ * and the gap of the row: the spark width (`SPARK_WIDTH`, 160px) and the gap at
+ * a root font size of 16px. The gap grows with the root font size, so the plot
+ * can be some px narrower than the spark width. The spark tier reads the box
+ * that the plot and the panel share, so the plot does not strip to a
+ * sparkline. Each cap is a function of the container alone.
+ * {@link twoColumnsFrom} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
