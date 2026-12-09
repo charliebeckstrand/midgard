@@ -80,3 +80,13 @@ export function utcWallDate({
 
 	return utc
 }
+
+/**
+ * The UTC midnight of the local day of `date`. Text of the day in UTC then
+ * names the local day in each time zone.
+ *
+ * @internal
+ */
+export function toUtcDay(date: Date): Date {
+	return utcWallDate({ year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() })
+}

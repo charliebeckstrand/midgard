@@ -49,11 +49,10 @@ export type DateTimeProps = Omit<ComponentProps<'time'>, 'dateTime' | 'children'
  * server and Safari in the browser. So the text of a raw value waits for the
  * browser also when the zone is set. Text from the server would differ from
  * the text of the hydration render in such a browser, and React would then
- * render the tree again from the start. The skeleton has about the length of
- * the text that replaces it (see `standText`), but the real text can have
- * another width, so the line can reflow after hydration. A page that must
- * paint a date in its first frame, with a stable width, writes it with
- * `formatDateText` on the server and passes the `DateText`.
+ * render the tree again from the start. The skeleton holds the text of the
+ * locale as text that does not show, so it has about the width of the text
+ * that replaces it. A page that must paint a date in its first frame writes it
+ * with `formatDateText` on the server and passes the `DateText`.
  *
  * @example
  * ```tsx

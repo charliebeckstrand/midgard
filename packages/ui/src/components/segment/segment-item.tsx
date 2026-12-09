@@ -24,6 +24,8 @@ export type SegmentItemProps = Pick<
  * `<Tab>` keyed by `value`. Set `lockable` on an item that writes a value, so
  * that it locks in a locked scope, such as a `Form` while a submit runs. Set
  * `aria-label` where the visible label is short, such as "H1" for "Heading 1".
+ *
+ * @remarks Static leaf: renders in React Server Components.
  */
 export function SegmentItem(props: SegmentItemProps) {
 	return <Tab {...props} />

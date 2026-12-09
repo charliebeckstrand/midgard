@@ -56,6 +56,8 @@ export type CardProps = BoxProps<
  * row or a grid track, the card is at least as wide as its widest word, as is
  * any other box. To let a card become narrower than a long token, such as a
  * hash or a URL, give it `min-w-0`. The body then breaks the token.
+ *
+ * @remarks Static leaf: renders in React Server Components.
  */
 export function Card({
 	size,

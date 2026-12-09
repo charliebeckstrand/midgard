@@ -1,7 +1,7 @@
 /**
  * Timeline kata: the unit of `<Timeline>`. The root slot is the list, and the
  * `item`, `marker`, `dot`, `title`, `description`, and `timestamp` slots are
- * the parts of a row. Each has an `orientation` axis. The `lineBefore` and
+ * the parts of a row. The root and `marker` have an `orientation` axis. The `lineBefore` and
  * `lineAfter` axes of `marker` paint the connector rails, and `color` is the
  * fill of a decorative dot in each hue. `skeleton` is the form of the
  * `TimelineSkeleton` rows.
@@ -43,35 +43,46 @@ const lineAfter = {
 export const k = defineKata(
 	{
 		base: 'list-none p-0 m-0',
+		/**
+		 * The list projects the layout of its orientation onto its direct `li`
+		 * items, so an item reads no orientation and renders on the server. The
+		 * direct-child selectors keep a nested timeline independent. A plain rule
+		 * has no specificity (`:where`), and a density step sits in the `density`
+		 * layer, so a class that a consumer gives an item still wins. The rule of
+		 * the last item has the specificity of one class, below a `last:` class
+		 * that a consumer gives the item. The item
+		 * spacing takes the step of the nearest density scope. At `md` an item is
+		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. The
+		 * marker and the gap between horizontal columns keep one size.
+		 */
 		orientation: {
-			vertical: flex.col,
+			// The first column of an item takes the width of the marker, which is the
+			// only part in it.
+			vertical: [
+				flex.col,
+				'[:where(&>li)]:grid [:where(&>li)]:grid-cols-[auto_1fr]',
+				dan.gap.timeline.x,
+				dan.space.timeline.bottom,
+				'[:where(&>li):last-child]:pb-0',
+			],
 			// The row scrolls in the list. While it overflows, the edge with more
 			// content behind it fades, and the list is a tab stop with an inset ring.
-			horizontal: ['flex flex-row', ...rail],
+			// The start padding of an item places the content and the marker, which
+			// sits at the start of the content box. The minimum width stops a column
+			// at a readable measure; past it, the row scrolls in the list.
+			horizontal: [
+				'flex flex-row',
+				...rail,
+				'[:where(&>li)]:flex [:where(&>li)]:flex-col [:where(&>li)]:min-w-48 [:where(&>li)]:ps-[6.5px] [:where(&>li)]:pe-8 [:where(&>li):last-child]:pe-0',
+				dan.space.timeline.top,
+			],
 		},
 		slots: {
 			/**
-			 * The item spacing and the text take the step of the nearest density scope.
-			 * At `md` an item is `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column
-			 * gap, a `text-lg` title, a `text-base` description, and a `text-sm`
-			 * timestamp. The marker and the gap between horizontal columns keep one size.
+			 * The text takes the step of the nearest density scope: at `md` a
+			 * `text-lg` title, a `text-base` description, and a `text-sm` timestamp.
 			 */
-			item: {
-				base: 'relative overflow-hidden',
-				orientation: {
-					// The first column takes the width of the marker, which is the only part in it.
-					vertical: [
-						'grid grid-cols-[auto_1fr]',
-						dan.gap.timeline.x,
-						dan.space.timeline.bottom,
-						'last:pb-0',
-					],
-					// The start padding places the content and the marker, which sits at the
-					// start of the content box. The minimum width stops a column at a readable
-					// measure; past it, the row scrolls in the list.
-					horizontal: [flex.col, 'min-w-48 ps-[6.5px] pe-8 last:pe-0', dan.space.timeline.top],
-				},
-			},
+			item: 'relative overflow-hidden',
 			marker: {
 				base: [
 					flex.inline,
@@ -120,27 +131,15 @@ export const k = defineKata(
 					},
 				},
 			},
-			title: {
-				base: ['font-semibold', dan.text.title, ...text.default],
-				orientation: {
-					vertical: 'col-start-2 row-start-1',
-					horizontal: 'order-1',
-				},
-			},
-			description: {
-				base: [dan.text.body],
-				orientation: {
-					vertical: 'col-start-2 row-start-2',
-					horizontal: 'order-2',
-				},
-			},
-			timestamp: {
-				base: [dan.text.small, ...text.muted],
-				orientation: {
-					vertical: 'col-start-2 row-start-3 mt-1',
-					horizontal: 'order-3 mt-1',
-				},
-			},
+			/**
+			 * The text parts carry the place of each orientation, so they read no
+			 * orientation. A vertical item is a grid, where the column and the row
+			 * place each part. A horizontal item is a flex column, where the order
+			 * places each part. Each layout ignores the classes of the other.
+			 */
+			title: ['font-semibold', dan.text.title, ...text.default, 'col-start-2 row-start-1 order-1'],
+			description: [dan.text.body, 'col-start-2 row-start-2 order-2'],
+			timestamp: [dan.text.small, ...text.muted, 'col-start-2 row-start-3 order-3 mt-1'],
 		},
 		defaults: { orientation: 'vertical', lineBefore: 'zinc', lineAfter: 'zinc', pulse: false },
 	},

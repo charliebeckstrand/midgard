@@ -1,16 +1,12 @@
-'use client'
-
 import type { ReactNode } from 'react'
-import { useIntl } from '../../primitives/intl/context'
+import { IntlMessage } from '../../primitives/intl'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { useLocale } from '../../providers/locale/context'
 import { hasContent } from '../../utilities/children'
-import { fractionFormat } from '../../utilities/format-number'
 import type { TableProps } from '../table'
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow } from '../table'
-import type { PivotAggregation } from './types'
-import type { PivotTableKeys } from './use-pivot-table'
-import { usePivotTable } from './use-pivot-table'
+import { pivot } from './pivot-table-pivot'
+import { PivotTableValue } from './pivot-table-value'
+import type { PivotAggregation, PivotTableKeys } from './types'
 
 const messages = defineMessages({
 	total: {
@@ -65,6 +61,12 @@ export type PivotTableProps<T> = Omit<TableProps, 'children'> & {
  * The numbers align to the inline end, so they follow the text direction. A
  * row header keeps one line, and a table that is too wide scrolls.
  *
+ * Static leaf: renders in React Server Components, and computes the pivot
+ * there. The label of a total and each value with no `formatValue` are client
+ * leaves, which read the `LocaleProvider`. A `formatValue` runs where the
+ * table renders, so a server module that gives it ships no client leaf for a
+ * value.
+ *
  * @typeParam T - The shape of each source row.
  */
 export function PivotTable<T>({
@@ -87,26 +89,23 @@ export function PivotTable<T>({
 	'aria-label': ariaLabel,
 	...props
 }: PivotTableProps<T>) {
-	const { rowKeys, columnKeys, cellValue, rowTotal, columnTotals, grandTotal } = usePivotTable(
-		rows,
-		keys,
-		{
-			aggregation,
-			rowOrder,
-			columnOrder,
-		},
-	)
+	const { rowKeys, columnKeys, cells, rowTotals, columnTotals, grandTotal } = pivot(rows, keys, {
+		aggregation,
+		rowOrder,
+		columnOrder,
+	})
 
-	const intl = useIntl()
-
-	const totalLabel = intl.formatMessage(messages.total)
+	const totalLabel = <IntlMessage message={messages.total} />
 
 	const showRowTotals = totals === 'row' || totals === 'both'
 	const showColumnTotals = totals === 'col' || totals === 'both'
 
-	const { locale } = useLocale()
+	/** The text of a cell or a total: `emptyCell` when its group holds no values. */
+	const show = (value: number | undefined): ReactNode => {
+		if (value === undefined) return emptyCell
 
-	const format = formatValue ?? fractionFormat(locale)
+		return formatValue ? formatValue(value) : <PivotTableValue value={value} />
+	}
 
 	return (
 		<Table
@@ -142,25 +141,21 @@ export function PivotTable<T>({
 			</TableHead>
 			<TableBody>
 				{rowKeys.map((rowKey) => {
-					const total = rowTotal(rowKey)
+					const rowCells = cells.get(rowKey)
 
 					return (
 						<TableRow key={rowKey}>
 							<TableHeader scope="row" className="font-medium whitespace-nowrap">
 								{rowKey}
 							</TableHeader>
-							{columnKeys.map((column) => {
-								const value = cellValue(rowKey, column)
-
-								return (
-									<TableCell key={column} className="text-end tabular-nums">
-										{value != null ? format(value) : emptyCell}
-									</TableCell>
-								)
-							})}
+							{columnKeys.map((column) => (
+								<TableCell key={column} className="text-end tabular-nums">
+									{show(rowCells?.get(column))}
+								</TableCell>
+							))}
 							{showRowTotals && (
 								<TableCell className="text-end font-semibold tabular-nums">
-									{total != null ? format(total) : emptyCell}
+									{show(rowTotals.get(rowKey))}
 								</TableCell>
 							)}
 						</TableRow>
@@ -174,19 +169,13 @@ export function PivotTable<T>({
 						<TableHeader scope="row" className="font-semibold whitespace-nowrap">
 							{totalLabel}
 						</TableHeader>
-						{columnKeys.map((column, index) => {
-							const total = columnTotals[index]
-
-							return (
-								<TableCell key={column} className="text-end tabular-nums">
-									{total != null ? format(total) : emptyCell}
-								</TableCell>
-							)
-						})}
-						{showRowTotals && (
-							<TableCell className="text-end tabular-nums">
-								{grandTotal != null ? format(grandTotal) : emptyCell}
+						{columnKeys.map((column, index) => (
+							<TableCell key={column} className="text-end tabular-nums">
+								{show(columnTotals[index])}
 							</TableCell>
+						))}
+						{showRowTotals && (
+							<TableCell className="text-end tabular-nums">{show(grandTotal)}</TableCell>
 						)}
 					</TableRow>
 				</TableFoot>

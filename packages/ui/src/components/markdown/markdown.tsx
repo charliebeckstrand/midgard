@@ -95,7 +95,8 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
  * scrolls on the inline axis in its own box, as a fenced code block does, so
  * the container of the prose does not scroll.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Static, server-renderable leaf: lexing and rendering are synchronous and
  * hook-free, so it composes inside React Server Components.
  *

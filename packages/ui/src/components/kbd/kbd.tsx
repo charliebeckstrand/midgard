@@ -22,7 +22,8 @@ export type KbdProps = TooltipProp &
  * and bare text gets the size of a key with only an icon. Put the text in a
  * `<span>`, or write the glyph as text.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * A pure, server-renderable display leaf. Without `size`, the key takes the
  * step of the nearest density scope, so a key in a Button takes the step of
  * the button. An explicit `size` makes the key a density scope.

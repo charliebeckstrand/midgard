@@ -11,6 +11,7 @@ import { CodeBlockCopy } from './code-block-copy'
  * The frame of a `CodeBlock`: the root `<div>`, the code that `children`
  * gives, and the CopyButton of `code` when `copy` is true.
  *
+ * @remarks Static leaf: renders in React Server Components.
  * @internal
  */
 export function CodeBlockFrame({

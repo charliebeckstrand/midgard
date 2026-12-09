@@ -21,6 +21,8 @@ type JsonTreeLeafRowProps = {
  * key and its scalar value. Shared by the recursive {@link JsonTreeNode} and the
  * virtualized {@link JsonTreeNodeRow}.
  *
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * @internal
  */
 export function JsonTreeLeafRow({

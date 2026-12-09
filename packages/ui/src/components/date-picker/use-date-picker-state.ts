@@ -19,7 +19,6 @@ import {
 	formatDate,
 	resolveFooter,
 	serverLabel,
-	standDate,
 	startOfDay,
 	stepDate,
 } from './date-picker-utilities'
@@ -29,24 +28,21 @@ import { useDatePickerKeyboard } from './use-date-picker-keyboard'
 
 /**
  * The trigger label of a single date: empty with no date, and else the date in
- * the pinned `format`, or in the locale of the reader once hydrated. Before
- * hydration it writes the stand form, which the server render matches.
+ * the pinned `format`, or in the locale of the provider. Before hydration, the
+ * trigger shows the label of the locale in a skeleton (`pending`).
  *
  * @internal
  */
 function dateLabel(
 	value: Date | null | undefined,
 	format: Parameters<typeof formatDateValue>[1] | undefined,
-	hydrated: boolean,
 	ambient: ReturnType<typeof useLocale>,
 ): string {
 	if (!value) return ''
 
 	if (format) return formatDateValue(value, format)
 
-	return hydrated
-		? formatDate(value, ambient.locale, ambient.dateFormat)
-		: standDate(value, ambient.dateFormat)
+	return formatDate(value, ambient.locale, ambient.dateFormat)
 }
 
 /**
@@ -274,7 +270,7 @@ export function useDatePickerState({
 		hasValue: value != null,
 		onClear: handleClear,
 		// A pinned `format` writes the label as the typed field writes the date.
-		displayValue: serverText ?? dateLabel(value, format, hydrated, ambient),
+		displayValue: serverText ?? dateLabel(value, format, ambient),
 		pending,
 		open,
 		onOpenChange,

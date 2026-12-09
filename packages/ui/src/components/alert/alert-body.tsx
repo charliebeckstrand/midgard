@@ -8,6 +8,8 @@ import { createSlot } from '../../utilities/create-slot'
  * trio remains for this to complete. A caller passes children, and the alert
  * wraps them here.
  *
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * @internal
  */
 export const AlertBody = createSlot('div', 'alert-body', k().body)

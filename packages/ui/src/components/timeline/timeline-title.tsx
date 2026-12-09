@@ -1,10 +1,7 @@
-'use client'
-
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
 import type { HeadingLevel } from '../../recipes/kata/heading'
 import { k } from '../../recipes/kata/timeline'
-import { useTimeline } from './context'
 
 /**
  * Props for {@link TimelineTitle}. The `<div>` or the heading takes the rest.
@@ -21,20 +18,19 @@ export type TimelineTitleProps = Omit<ComponentProps<'div'>, 'ref'> & {
 	level?: HeadingLevel
 }
 
-/** Headline of a `<TimelineItem>`; spaced against the marker per the inherited orientation. */
+/**
+ * Headline of a `<TimelineItem>`; spaced against the marker in each orientation.
+ *
+ * @remarks Static leaf: renders in React Server Components. It reads no
+ * orientation: it carries its place in each layout of the item.
+ */
 export function TimelineTitle({ className, level, children, ...props }: TimelineTitleProps) {
-	const { orientation } = useTimeline()
-
 	// Tailwind preflight resets the font and the margin of a heading, so a heading
 	// title looks the same as a `<div>` title.
 	const Element = level === undefined ? 'div' : (`h${level}` as const)
 
 	return (
-		<Element
-			data-slot="timeline-title"
-			{...props}
-			className={cn(k({ orientation }).title, className)}
-		>
+		<Element data-slot="timeline-title" {...props} className={cn(k().title, className)}>
 			{children}
 		</Element>
 	)

@@ -31,15 +31,15 @@ import {
 	selectedPresetIds,
 	togglePresetValue,
 } from './date-picker-relative-utilities'
-import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
+import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities'
 import type { FooterButton } from './use-date-picker-keyboard'
 
 /** The two surfaces of the relative popover: the preset list or the custom Start/End inputs. @internal */
 export type DatePickerRelativeMode = 'list' | 'custom'
 
 /**
- * The chip of a custom span: the text of the server, else a skeleton before
- * hydration, else the range in the locale of the reader.
+ * The chip of a custom span: the text of the server, else the range in the
+ * locale of the provider, which shows in a skeleton before hydration.
  *
  * @internal
  */
@@ -51,9 +51,7 @@ function customChip(
 ): Omit<RelativeChip, 'key'> {
 	if (serverText !== undefined) return { label: serverText }
 
-	return pending
-		? { label: standRange(span.from, span.to, ambient.dateFormat), pending }
-		: { label: formatRange(span.from, span.to, ambient.locale, ambient.dateFormat) }
+	return { label: formatRange(span.from, span.to, ambient.locale, ambient.dateFormat), pending }
 }
 
 /**

@@ -10,7 +10,8 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  * Import it from `ui/code/server`.
  *
  * @remarks
- * A server component: it reads no context and calls no hook. It highlights
+ * Static leaf: renders in React Server Components. It reads no context and
+ * calls no hook. It highlights
  * `code` on the thread of the render, with the highlighter that the client
  * `CodeBlock` uses on the server. It writes the markup into the server output.
  * The client gets the markup in the payload of the page. Thus the client loads

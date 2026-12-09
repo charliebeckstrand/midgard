@@ -11,6 +11,7 @@ import type { SnippetHighlight } from './code-snippet'
  * scroll region with the markup or the plain code. With no highlight, the
  * frame under it paints the canvas of the default theme.
  *
+ * @remarks Static leaf: renders in React Server Components.
  * @internal
  */
 export function CodeBlockContent({

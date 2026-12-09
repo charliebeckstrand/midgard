@@ -15,7 +15,8 @@ export type CodeProps = ComponentProps<'code'> & {
  * `size`, the mark takes the step of the nearest density scope. An explicit
  * `size` makes the mark a density scope.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * A pure server-renderable display leaf: it reads no context, so it carries no
  * `'use client'` boundary. The kata writes each step in a stepped `density-*`
  * utility. The scope of an explicit `size` also opens the density context

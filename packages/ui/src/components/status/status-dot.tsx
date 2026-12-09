@@ -20,10 +20,10 @@ export type StatusDotProps = StatusDotVariants & {
  * Colored status indicator dot: a `currentColor`-filled (`solid`) or
  * `currentColor`-bordered (`outline`) circle whose hue encodes `status`
  * (inactive/active/info/warning/error), optionally `pulse`-animated. A thin
- * skin over {@link Swatch} (`shape="circle"`); a static leaf with no client
- * hooks, so it renders in React Server Components.
+ * skin over {@link Swatch} (`shape="circle"`).
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Without `size`, the dot takes the step of the nearest density scope, so a
  * dot in an Avatar takes the step of the avatar. Color
  * alone conveys status. Pass `label` for a standalone dot to name it via

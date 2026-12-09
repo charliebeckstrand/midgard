@@ -20,6 +20,30 @@ function trigger(container: Element) {
 	return container.querySelector('[data-slot="datepicker-button"]')
 }
 
+describe('DatePicker skeleton in the locale of the provider', () => {
+	it.each<[string, ReactElement, string]>([
+		['a date', <DatePicker key="date" aria-label="Due" value={START} />, '15 jun 2025'],
+		[
+			'a range',
+			<DatePicker key="range" aria-label="Stay" range value={[START, END]} />,
+			'15–20 jun 2025',
+		],
+		[
+			'a custom span',
+			<DatePicker key="span" aria-label="Visited" relative value={[{ from: START, to: END }]} />,
+			'15–20 jun 2025',
+		],
+	])('holds the label of %s in es-ES, so it has the width of the label', (_, picker, text) => {
+		const server = serverMarkup(
+			<LocaleProvider locale="es-ES" dateFormat={{ dateStyle: 'medium' }}>
+				{picker}
+			</LocaleProvider>,
+		)
+
+		expect(trigger(server)?.querySelector('[data-slot="placeholder"]')).toHaveTextContent(text)
+	})
+})
+
 // The text of `Intl` comes from the date data of the JavaScript engine, and the
 // engine of a browser can write other text than the engine of the server.
 describe('DatePicker hydration when the browser writes other date text', () => {
