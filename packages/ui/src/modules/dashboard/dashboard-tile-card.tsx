@@ -52,6 +52,8 @@ export type DashboardTileCardProps = {
 	grip: DashboardTileDrag['grip']
 	/** The mount policy of the content. */
 	mount: Mount
+	/** Whether the box of the content can take the height of its content (`DashboardTileContent`). */
+	contentHeight: boolean
 	/** What the tile shows while its content suspends or is held back. */
 	fallback: ReactNode
 	/** Receives each error that a boundary of the tile catches. */
@@ -95,6 +97,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	dragging,
 	grip,
 	mount,
+	contentHeight,
 	fallback,
 	onError,
 	onRemove,
@@ -232,7 +235,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 					inert={editable}
 					fallback={fallback}
 					onError={onError}
-					contentHeight
+					contentHeight={contentHeight}
 				>
 					{children}
 				</DashboardTileContent>

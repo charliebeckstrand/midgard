@@ -23,6 +23,19 @@ Each of them cites a section here, and none keeps its own copy.
 
 1.2 Drop a claim that lacks one of the five parts.
 
+1.3 This claim has the five parts:
+
+| Part | Example |
+| --- | --- |
+| File | `packages/ui/src/primitives/focus/use-focus-panel-return.ts`, not the Accordion header that loses the focus. |
+| Symbol | `useFocusPanelReturn` |
+| Trigger | A consumer gives the panel a callback ref that changes on each render, and a later panel closes. |
+| Wrong result | The close takes the focus from the header that the user moved it to. |
+| Contract | "A focus that the user moved out of the panel stays where it is." (TSDoc of `useFocusPanelReturn`) |
+
+1.4 This item is not a claim: "The panels of Tabs and Nav should also return the focus when they swap."
+No written rule asks for it (§2.2), so it goes to the reader as an adjacent issue.
+
 ## 2. Written rules
 
 2.1 A contract quotes one of these written rules:

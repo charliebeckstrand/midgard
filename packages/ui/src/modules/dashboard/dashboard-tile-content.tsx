@@ -25,8 +25,8 @@ export type DashboardTileContentProps = {
 	/**
 	 * Whether the box can take the height of its content, so a widget can claim
 	 * it. It is `false` where the box keeps its size, as in the expand dialog.
-	 * A held box keeps its size too, because the hold cannot know the height of
-	 * the content.
+	 * The tile gives `false` for a held box too, because the hold cannot know the
+	 * height of the content.
 	 */
 	contentHeight: boolean
 	/** The widget. */
@@ -52,7 +52,7 @@ export function DashboardTileContent({
 }: DashboardTileContentProps) {
 	const body = (
 		<DashboardTileContext value={id}>
-			<ContentHeightProvider value={contentHeight && mount === 'always'}>
+			<ContentHeightProvider value={contentHeight}>
 				<DashboardTileBoundary label={label} onError={onError}>
 					<Suspense fallback={fallback}>{children}</Suspense>
 				</DashboardTileBoundary>
