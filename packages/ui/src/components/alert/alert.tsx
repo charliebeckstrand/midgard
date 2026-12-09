@@ -2,7 +2,6 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import type { AlertVariants } from '../../recipes/kata/alert'
 import { AlertFrame } from './alert-frame'
 import type { AlertSeverity } from './alert-severity'
-import { isPolite } from './alert-severity'
 import { AlertState } from './alert-state'
 
 /**
@@ -109,11 +108,12 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
  * The padding, the text, the title, and the icon take the step of the nearest
  * density scope. At `md` the alert is `p-4` with a `text-lg` title.
  *
- * A static frame. An alert that is `closable`, controlled through `open`, or
- * polite with `announceOnMount` renders through a client tier, which holds the
- * open state. Any other alert renders on the server.
+ * An alert that takes `closable`, `open`, or `announceOnMount` renders through
+ * a client tier, which holds the open state. An alert that takes none of these
+ * props is static, so it renders on the server.
  *
- * Polite severities (`info`/`success`, `role="status"`) are re-announced through the persistent announcer when they open after the mount.
+ * Polite severities (`info`/`success`, `role="status"`) are re-announced
+ * through the persistent announcer when they open after the mount.
  * With `announceOnMount`, the announcer also takes an alert that mounts open.
  * Screen readers can miss a live region inserted together with its text (WCAG
  * 4.1.3). `warning`/`error` use `role="alert"` and announce on insertion.
@@ -129,14 +129,13 @@ export function Alert(props: AlertProps) {
 		...frame
 	} = props
 
-	// An alert that can close, or that its caller opens and closes, holds an
-	// open state. A polite alert that announces at mount reads the announcer.
-	// Each needs the client tier.
-	const changesOpen = closable === true || open !== undefined
+	// A close button, a controlled open state, and an announcement at mount
+	// each need the client tier. The tier follows which of these props the
+	// caller gives, not their values, so a change of a value keeps the tier and
+	// its open state.
+	const stateful = closable !== undefined || open !== undefined || announceOnMount !== undefined
 
-	const announcesAtMount = announceOnMount === true && isPolite(frame.severity)
-
-	if (changesOpen || announcesAtMount) return <AlertState {...props} />
+	if (stateful) return <AlertState {...props} />
 
 	// The open state never changes here, so `onOpenChange` never fires and no
 	// close moves the focus.

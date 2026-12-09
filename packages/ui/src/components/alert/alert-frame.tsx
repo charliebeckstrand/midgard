@@ -98,9 +98,9 @@ function AlertContent({
 
 /**
  * The static frame of an {@link Alert}: the root, the icon, the text, the body,
- * and the actions. It holds no state, so an alert with no close button and no
- * controlled open state renders on the server. The client tier renders the same
- * frame, and gives it the close button.
+ * and the actions. It holds no state, so an alert that takes no `closable`, no
+ * `open`, and no `announceOnMount` renders on the server. The client tier
+ * renders the same frame, and gives it the close button.
  *
  * @internal
  */

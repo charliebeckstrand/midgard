@@ -247,15 +247,27 @@ describe('Alert', () => {
 	})
 
 	it('keeps the open-state props off the root of a static alert', () => {
+		const returnFocusTo = { current: null }
+
 		const { container } = renderUI(
-			<Alert closable={false} defaultOpen announceOnMount severity="error" title="Failed" />,
+			<Alert defaultOpen onOpenChange={vi.fn()} returnFocusTo={returnFocusTo} title="Saved" />,
 		)
 
 		const root = bySlot(container, 'alert')
 
-		for (const name of ['closable', 'defaultopen', 'announceonmount']) {
+		for (const name of ['defaultopen', 'onopenchange', 'returnfocusto']) {
 			expect(root).not.toHaveAttribute(name)
 		}
+	})
+
+	it('stays closed when a closed alert stops being closable', () => {
+		const { rerender } = renderUI(<Alert closable>content</Alert>)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		rerender(<Alert closable={false}>content</Alert>)
+
+		expect(screen.queryByText('content')).not.toBeInTheDocument()
 	})
 
 	it('renders the frame, the severity icon, and the role of a static alert in the server markup', () => {
