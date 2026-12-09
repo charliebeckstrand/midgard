@@ -1,3 +1,4 @@
+import { act } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { DatePicker } from '../../components/date-picker'
@@ -77,5 +78,84 @@ describe('DatePicker hydration when the browser writes other date text', () => {
 		expect(trigger(container)).toHaveTextContent('06/15/2025')
 
 		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).toBeNull()
+	})
+})
+
+/** Text that a server wrote for the days of `START` and `END`, as `formatDateText` gives it. */
+const START_TEXT = { at: '2025-06-15T00:00:00.000Z', text: 'Server Jun 15' }
+
+const SPAN_TEXT = { at: '2025-06-15T00:00:00.000Z', text: 'Server Jun 15 – 20' }
+
+const NEXT = new Date(2025, 6, 1)
+
+describe('DatePicker with the date text of the server', () => {
+	it.each<[string, (value: Date) => ReactElement, string]>([
+		[
+			'a date',
+			(value) => <DatePicker aria-label="Due" value={value} dateText={START_TEXT} />,
+			'Server Jun 15',
+		],
+		[
+			'a range',
+			(value) => <DatePicker aria-label="Stay" range value={[value, END]} dateText={SPAN_TEXT} />,
+			'Server Jun 15 – 20',
+		],
+		[
+			'a custom span',
+			(value) => (
+				<DatePicker
+					aria-label="Visited"
+					relative
+					value={[{ from: value, to: END }]}
+					dateText={[SPAN_TEXT]}
+				/>
+			),
+			'Server Jun 15 – 20',
+		],
+	])(
+		'shows the text of %s from the server markup, and the text of the browser for a new value',
+		(_, picker, text) => {
+			const element = inEnglish(picker(START))
+
+			const container = attach(serverMarkup(element))
+
+			expect(trigger(container)).toHaveTextContent(text)
+
+			expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).toBeNull()
+
+			writeOtherDateText()
+
+			const { onRecoverableError, consoleError, root } = hydrate(container, element)
+
+			expect(onRecoverableError).not.toHaveBeenCalled()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			expect(trigger(container)).toHaveTextContent(text)
+
+			expect(trigger(container)?.textContent).not.toContain(OTHER_DATE_MARK)
+
+			act(() => root.render(inEnglish(picker(NEXT))))
+
+			expect(trigger(container)?.textContent).not.toContain(text)
+
+			expect(trigger(container)?.textContent).toContain(OTHER_DATE_MARK)
+		},
+	)
+
+	it('keeps the skeleton when the text names another day', () => {
+		const element = inEnglish(
+			<DatePicker
+				aria-label="Due"
+				value={START}
+				dateText={{ ...START_TEXT, at: '2025-06-16T00:00:00.000Z' }}
+			/>,
+		)
+
+		const container = attach(serverMarkup(element))
+
+		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).toHaveTextContent(
+			'6/15/2025',
+		)
 	})
 })

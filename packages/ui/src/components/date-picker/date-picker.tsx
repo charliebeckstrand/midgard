@@ -4,6 +4,7 @@ import type { ReactElement, Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/date-picker'
+import type { DateText } from '../../server/date-text'
 import type { DateInputProps } from '../date-input'
 import { DateInput } from '../date-input'
 import type { DateInputFormat } from '../date-input/date-input-utilities'
@@ -32,6 +33,15 @@ export type DatePickerSingleProps = {
 	value?: Date | null
 	/** Initial date when uncontrolled and not form-bound. */
 	defaultValue?: Date
+	/**
+	 * The text that a server wrote for the first `value` or `defaultValue`, from
+	 * `formatDateText` in `ui/server`. The trigger shows it from the first paint
+	 * while the value is still that date, and the browser writes the label of
+	 * another date. Write the day in UTC, in the locale and the format of the
+	 * label, such as `formatDateText('2026-06-15', { dateStyle: 'medium', timeZone: 'UTC' })`.
+	 * The typed field of `input` shows its own text, so `input` does not read it.
+	 */
+	dateText?: DateText
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: Date | null) => void
 	/**
@@ -75,6 +85,14 @@ export type DatePickerRangeProps = {
 	value?: [Date, Date] | null
 	/** Initial range when uncontrolled and not form-bound. */
 	defaultValue?: [Date, Date]
+	/**
+	 * The text that a server wrote for the first range, from `formatDateText` in
+	 * `ui/server` with the pair of days. The trigger shows it from the first paint
+	 * while the value is still that range, and the browser writes the label of
+	 * another range. Write the days in UTC, in the locale and the format of the
+	 * label, such as `formatDateText(['2026-06-15', '2026-06-20'], { dateStyle: 'medium', timeZone: 'UTC' })`.
+	 */
+	dateText?: DateText
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: [Date, Date] | null) => void
 	/**
@@ -118,6 +136,15 @@ export type DatePickerRelativeProps = {
 	value?: DatePickerRelativeValue[] | null
 	/** Initial relative dates when uncontrolled and not form-bound. */
 	defaultValue?: DatePickerRelativeValue[]
+	/**
+	 * The text that a server wrote for each custom span of the first value, from
+	 * `formatDateText` in `ui/server` with the pair of days. The chip of a span
+	 * shows its text from the first paint while the span is in the value, and the
+	 * browser writes the label of another span. A preset chip shows the name of
+	 * the preset, so it needs no text. Write the days in UTC, in the locale and
+	 * the format of the label.
+	 */
+	dateText?: DateText[]
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: DatePickerRelativeValue[] | null) => void
 	/**
@@ -351,13 +378,16 @@ export type DatePickerProps = DatePickerBaseProps &
  * The trigger and the dialog stamp `data-open` while the dialog is open, and the
  * trigger stamps `data-disabled` while it is disabled.
  *
- * The text of the value in the trigger waits for hydration, as the labels of
- * `Calendar` do. The text of `Intl` comes from the date data of the JavaScript
- * engine, and the engine of a browser, such as Safari, can write other text
- * than the engine of the server. React would then render the tree again from
- * the start. So the server render and the hydration render show a skeleton of
- * the value, with about its size. A pinned `format` writes the value without
- * `Intl`, so the server render shows it.
+ * A `dateText` from `formatDateText` in `ui/server` gives the text of the
+ * first value, and the trigger shows it in the server render and after, so
+ * the first paint is final. Without it, the text of the value waits for
+ * hydration, as the labels of `Calendar` do. The text of `Intl` comes from the
+ * date data of the JavaScript engine, and the engine of a browser, such as
+ * Safari, can write other text than the engine of the server. React would
+ * then render the tree again from the start. So the server render and the
+ * hydration render show a skeleton of the value, with about its size. A
+ * pinned `format` writes the value without `Intl`, so the server render shows
+ * it.
  *
  * @see {@link DatePickerProps} for the discriminated value/handler shapes.
  */

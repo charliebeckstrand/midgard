@@ -22,6 +22,7 @@ import {
 	startOfDay,
 	stepDate,
 } from './date-picker-utilities'
+import { useDatePickerDateText } from './use-date-picker-date-text'
 import { useDatePickerGridEntry, useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { useDatePickerKeyboard } from './use-date-picker-keyboard'
@@ -87,6 +88,7 @@ export function useDatePickerState({
 	onOpenChange: onOpenChangeProp,
 	input = false,
 	format,
+	dateText,
 }: DatePickerBaseProps & DatePickerSingleProps & PickerResetOption) {
 	// Without a `format`, the trigger label reads the same ambient locale as the
 	// Calendar beside it.
@@ -253,11 +255,18 @@ export function useDatePickerState({
 		onFooterActivate,
 	})
 
-	// The text of `Intl` waits for hydration, as in `Calendar`. Until then the
-	// trigger shows a skeleton of the label. A pinned `format` writes no `Intl` text.
+	// The text of the server shows from the first paint. Other text of `Intl`
+	// waits for hydration, as in `Calendar`. Until then the trigger shows a
+	// skeleton of the label. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()
 
-	const pending = value != null && !format && !hydrated
+	const span = value ? { from: value, to: value } : null
+
+	const spanText = useDatePickerDateText(dateText, span ? [span] : [])
+
+	const serverText = span ? spanText(span) : undefined
+
+	const pending = value != null && serverText === undefined && !format && !hydrated
 
 	return {
 		...field,
@@ -269,7 +278,7 @@ export function useDatePickerState({
 		hasValue: value != null,
 		onClear: handleClear,
 		// A pinned `format` writes the label as the typed field writes the date.
-		displayValue: dateLabel(value, format, hydrated, ambient),
+		displayValue: serverText ?? dateLabel(value, format, hydrated, ambient),
 		pending,
 		open,
 		onOpenChange,
