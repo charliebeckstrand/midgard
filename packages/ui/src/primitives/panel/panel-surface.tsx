@@ -3,11 +3,12 @@
 import type { HTMLMotionProps } from 'motion/react'
 import { PresenceContext } from 'motion/react'
 import type { ReactNode } from 'react'
-import { use, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
+import { ariaAttr } from '../../core/aria-attr'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import type { A11yPanelRole } from '../../hooks/a11y/use-a11y-panel'
-import { useA11yPanel } from '../../hooks/a11y/use-a11y-panel'
+import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
+import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
@@ -20,8 +21,15 @@ import { PopoverGlassContext, useReaderGlass } from '../glass/context'
 import * as m from '../motion/motion-elements'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
+import type { PanelA11yContextValue } from './context'
 import { PanelA11yContext, usePanelState } from './context'
 import type { PanelOverlayProps } from './types'
+
+/** The Title labels the panel, and the Description describes it. */
+const PANEL_SLOTS = {
+	title: 'labelledby',
+	description: 'describedby',
+} as const satisfies Record<string, A11yRelation>
 
 /**
  * A motion preset of a panel: the props that its slide gives to the animated
@@ -40,7 +48,7 @@ type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'> & { delay
 export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 	Omit<HTMLMotionProps<'div'>, 'children'> & {
 		/** @defaultValue 'dialog' */
-		role?: A11yPanelRole
+		role?: 'dialog' | 'alertdialog'
 		/**
 		 * Gives the motion preset of the panel. `reduced` is the reduced-motion
 		 * setting of the reader.
@@ -210,11 +218,21 @@ export function PanelSurface<P extends PanelMotion>({
 	// only when it covers the viewport (WCAG 4.1.2).
 	const scoped = useOverlayContainer(container) != null
 
-	const { ariaProps, a11y } = useA11yPanel(role, modal && !scoped)
+	const scope = useA11yScope({ slots: PANEL_SLOTS })
 
-	const labelledby = useAriaIds(ariaLabelledby, ariaProps['aria-labelledby'])
+	const a11y = useMemo<PanelA11yContextValue>(
+		() => ({
+			titleId: scope.ids.title,
+			descriptionId: scope.ids.description,
+			registerTitle: scope.register.title,
+			registerDescription: scope.register.description,
+		}),
+		[scope.ids, scope.register],
+	)
 
-	const describedby = useAriaIds(ariaDescribedby, ariaProps['aria-describedby'])
+	const labelledby = useAriaIds(ariaLabelledby, scope.ariaProps['aria-labelledby'])
+
+	const describedby = useAriaIds(ariaDescribedby, scope.ariaProps['aria-describedby'])
 
 	const panel = (
 		<PanelPane
@@ -253,7 +271,8 @@ export function PanelSurface<P extends PanelMotion>({
 			returnFocusTo={returnFocusTo}
 			backdropClassName={k({ surface }).backdrop}
 			{...root}
-			{...ariaProps}
+			role={role}
+			aria-modal={ariaAttr(modal && !scoped)}
 			aria-labelledby={labelledby}
 			aria-describedby={describedby}
 			aria-label={labelledby ? undefined : ariaLabel}
