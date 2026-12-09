@@ -352,7 +352,7 @@ function countryPie(
  * chart: the rows that fit its height, a second column where the width of the
  * chart holds two, and the `+N` chip. Hydration then moves no switch, and the
  * panel and the plot keep their boxes. A pie with callouts fits its plot to
- * its width, so the rules of the legend give the body the height of that fit
+ * its width. The rules of the legend give the body the height of that fit,
  * at the width that the panel leaves. The coarse half is in
  * `coarse/chart-first-paint-tier.test.tsx`.
  */

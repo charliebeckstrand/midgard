@@ -129,7 +129,7 @@ const SERVER_CUT_MAX_ENTRIES = 64
 /**
  * The width of a box of text from the table of text widths. The layout of the
  * browser takes the width of a text up to the next 1/64 px, so the width does
- * too. The table sums its advances in floating point, so a sum that is a
+ * too. The table sums its advances in floating point. Thus a sum that is a
  * whole count of units can be a little over it, and stays that count.
  */
 function tableBoxWidth(advance: number): number {
@@ -466,10 +466,10 @@ const PLOT_GAP = 8
 const SWITCH_RING = 2
 
 /**
- * A size of the legend as CSS, from its px at a root font size of 16 px, as
- * the table of text widths reads it. The text, the chrome, and the gaps of the
- * switches scale with the root font size, so the size is in `rem`, less the
- * `ring` px that do not scale ({@link SWITCH_RING}).
+ * A size of the legend as CSS, from its px at a root font size of 16 px. The
+ * table of text widths reads that root font size. The text, the chrome, and
+ * the gaps of the switches scale with the root font size. Thus the size is in
+ * `rem`, less the `ring` px that do not scale ({@link SWITCH_RING}).
  *
  * @internal
  */
@@ -482,7 +482,8 @@ function rem(px: number, ring = 0): string {
  * `from`, else `below`. CSS has no condition in a value, so a shortfall stands
  * in for one. The shortfall is `0px` where `x` is at least `from`. Where `x`
  * is 1/64 px (one unit of the layout) or more below `from`, it is at least
- * 15625 px, more than any size of a chart. The two lengths must be less.
+ * 15625 px. That is more than any size of a chart, and the two lengths must
+ * be less.
  *
  * @internal
  */
@@ -2066,8 +2067,8 @@ type ChartLegendColumnProps = {
  * Until the first fit, the rules of the server set them on the switches and on
  * the ghost at the size of the chart ({@link columnRangeRules}), so the server
  * paint has the grid and the width that the fit keeps.
- * Beside a plot that fits its height to its width, as a pie with callouts
- * does, the rules of the body give the panel its width instead of the ghost
+ * A pie with callouts fits the height of its plot to its width. Beside that
+ * plot, the rules of the body give the panel its width, not the ghost
  * ({@link contentBodyRules}). The panel can then be wider than its switches.
  *
  * Below `@sm`, the panel is under the plot, at the full width. The switches are

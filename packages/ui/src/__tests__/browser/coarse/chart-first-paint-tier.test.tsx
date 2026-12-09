@@ -37,8 +37,8 @@ function countryPie(labels?: { callouts: true }) {
  * On a coarse pointer, a gap puts the rows of the side legend of a pie 44 px
  * apart, so fewer rows fit the panel. The rules of the server read the same
  * pitch, and hydration moves no switch. A pie with callouts thus shows every
- * switch in one column only from a greater height, and its body keeps the
- * height of the fit of its plot. The fine half is in
+ * switch in one column only from a greater height. Its body keeps the height
+ * of the fit of its plot. The fine half is in
  * `browser/chart-first-paint-tier.test.tsx`.
  */
 describe('chart first paint side legend columns on a coarse pointer (real browser)', () => {

@@ -67,8 +67,9 @@ export function sideLegendPlaces(container: HTMLElement) {
 
 /**
  * The height of the content fit of the plot in `container` (the box of
- * `data-plot-step`), and the height of the side panel, which the chart body
- * gives it. They are equal where the body takes the height of the fit.
+ * `data-plot-step`), and the height of the side panel. The chart body gives
+ * the panel its height. They are equal where the body takes the height of the
+ * fit.
  */
 export function plotFitHeights(container: HTMLElement) {
 	const fit = container.querySelector<HTMLElement>('[data-plot-step]')
