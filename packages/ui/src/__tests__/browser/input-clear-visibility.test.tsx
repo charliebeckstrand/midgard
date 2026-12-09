@@ -97,4 +97,26 @@ describe('the clear button of a clearable Input (real browser)', () => {
 
 		expect(clearButton()).toBeVisible()
 	})
+
+	it('returns the focus to the input when a script resets the form while the button has it', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<form>
+				<Input clearable aria-label="Photo" />
+			</form>,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'input')
+
+		await user.type(input, 'abc')
+
+		await user.tab()
+
+		expect(clearButton()).toHaveFocus()
+
+		input.form?.reset()
+
+		await expect.poll(() => document.activeElement).toBe(input)
+	})
 })

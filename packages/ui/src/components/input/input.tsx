@@ -160,8 +160,8 @@ export function Input({
 
 	const clearRef = useRef<HTMLButtonElement | null>(null)
 
-	// A form reset empties an uncontrolled value with no render, and can come
-	// from a script while the button has the focus.
+	// A form reset can empty an uncontrolled value with no render, and it can
+	// come from a script while the button has the focus.
 	const resetRef = useFormResetSync(field.attrs.value === undefined, (input) => {
 		if (input.value === '') returnFocus(clearRef.current, input)
 	})
