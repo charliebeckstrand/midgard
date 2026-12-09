@@ -33,3 +33,9 @@ import { markRoot, rootMarks } from 'ui/server'
 |---|---|
 | `formatCurrencyText` | Writes the symbol of a currency and its slot on the server, in a locale. |
 | `CurrencyText` *(type)* | A currency, a locale, and the affix that the server wrote for them. `CurrencyInput` takes it as its `currencyText`. |
+
+## PDF page size
+
+| Export | Summary |
+|---|---|
+| `readPdfPageSize` | Reads the size of a page of a PDF file in points, with pdf.js. `PdfViewer` takes it as its `pageSize`, so its first paint has the box of the page. |
