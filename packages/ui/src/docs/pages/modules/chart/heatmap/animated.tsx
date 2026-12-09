@@ -8,7 +8,7 @@ export default function Animated() {
 	const { formatNumber } = useIntl()
 
 	// The text of a time waits for hydration (`useDateFormat`). Until then, each
-	// column shows its hour as a number.
+	// column label is empty, so the server paints no text that hydration changes.
 	const hourFormat = useDateFormat({ hour: 'numeric' })
 
 	// The data holds each hour as a number, so the hours read in order and can
@@ -16,8 +16,7 @@ export default function Animated() {
 	const axes = useMemo(
 		() => ({
 			x: {
-				format: (hour: unknown) =>
-					hourFormat?.format(new Date(2026, 0, 1, Number(hour))) ?? String(hour),
+				format: (hour: unknown) => hourFormat?.format(new Date(2026, 0, 1, Number(hour))) ?? '',
 			},
 		}),
 		[hourFormat],

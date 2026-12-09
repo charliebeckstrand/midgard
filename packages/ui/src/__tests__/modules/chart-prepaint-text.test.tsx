@@ -59,6 +59,26 @@ describe('chart prepaint text', () => {
 		expect(slotCount(drawing, 'chart-bar-label')).toBeGreaterThan(0)
 	})
 
+	it.for([
+		{ orientation: 'vertical', thick: true },
+		{ orientation: 'horizontal', thick: false },
+	] as const)('draws the values of $orientation stacked bars', ({ orientation, thick }) => {
+		// A stacked value sits inside its segment, so the thick bars give it room.
+		const drawing = prepaint(
+			<BarChart
+				aria-label="Stacked"
+				data={DATA.slice(0, 4)}
+				series={[FIRST, SECOND]}
+				orientation={orientation}
+				stacked
+				thick={thick}
+				labels={{ values: true }}
+			/>,
+		)
+
+		expect(slotCount(drawing, 'chart-bar-label')).toBeGreaterThan(0)
+	})
+
 	it('draws the point labels', () => {
 		const drawing = prepaint(
 			<AreaChart
