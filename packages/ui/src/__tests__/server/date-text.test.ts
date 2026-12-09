@@ -21,11 +21,12 @@ describe('formatDateText', () => {
 		})
 	})
 
-	it('writes a span with the text of formatRange, and the start as its instant', () => {
+	it('writes a span with the text of formatRange, and its start and its end', () => {
 		expect(
 			formatDateText(['2026-09-25', '2026-09-28'], { dateStyle: 'medium', timeZone: 'UTC' }),
 		).toEqual({
 			at: '2026-09-25T00:00:00.000Z',
+			to: '2026-09-28T00:00:00.000Z',
 			text: expect.stringMatching(/^Sep 25\s–\s28, 2026$/),
 		})
 	})

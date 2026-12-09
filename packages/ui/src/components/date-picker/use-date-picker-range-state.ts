@@ -15,8 +15,7 @@ import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { datePickerMessages } from './date-picker-messages'
 import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
-import { formatRange, resolveFooter, standRange } from './date-picker-utilities'
-import { useDatePickerDateText } from './use-date-picker-date-text'
+import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
@@ -213,11 +212,7 @@ export function useDatePickerRangeState({
 	// skeleton of the label.
 	const hydrated = useHydrated()
 
-	const span = value ? { from: value[0], to: value[1] } : null
-
-	const spanText = useDatePickerDateText(dateText, span ? [span] : [])
-
-	const serverText = span ? spanText(span) : undefined
+	const serverText = value ? serverLabel(dateText, value[0], value[1]) : undefined
 
 	const committedStart = value ? value[0] : null
 

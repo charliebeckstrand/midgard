@@ -84,7 +84,11 @@ describe('DatePicker hydration when the browser writes other date text', () => {
 /** Text that a server wrote for the days of `START` and `END`, as `formatDateText` gives it. */
 const START_TEXT = { at: '2025-06-15T00:00:00.000Z', text: 'Server Jun 15' }
 
-const SPAN_TEXT = { at: '2025-06-15T00:00:00.000Z', text: 'Server Jun 15 – 20' }
+const SPAN_TEXT = {
+	at: '2025-06-15T00:00:00.000Z',
+	to: '2025-06-20T00:00:00.000Z',
+	text: 'Server Jun 15 – 20',
+}
 
 const NEXT = new Date(2025, 6, 1)
 
@@ -142,6 +146,40 @@ describe('DatePicker with the date text of the server', () => {
 			expect(trigger(container)?.textContent).toContain(OTHER_DATE_MARK)
 		},
 	)
+
+	it('writes the label of a range with the same start and another end in the browser', () => {
+		const element = inEnglish(
+			<DatePicker aria-label="Stay" range value={[START, NEXT]} dateText={SPAN_TEXT} />,
+		)
+
+		const container = attach(serverMarkup(element))
+
+		expect(trigger(container)?.textContent).not.toContain('Server')
+
+		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).not.toBeNull()
+	})
+
+	it('gives each custom span the text of its own days', () => {
+		const other = { ...SPAN_TEXT, to: '2025-07-01T00:00:00.000Z', text: 'Server Jun 15 – Jul 1' }
+
+		const element = inEnglish(
+			<DatePicker
+				aria-label="Visited"
+				relative={{ multiple: true }}
+				value={[
+					{ from: START, to: NEXT },
+					{ from: START, to: END },
+				]}
+				dateText={[SPAN_TEXT, other]}
+			/>,
+		)
+
+		const chips = [
+			...(trigger(attach(serverMarkup(element)))?.querySelectorAll('[data-slot="badge"]') ?? []),
+		]
+
+		expect(chips.map((chip) => chip.textContent)).toEqual([other.text, SPAN_TEXT.text])
+	})
 
 	it('keeps the skeleton when the text names another day', () => {
 		const element = inEnglish(

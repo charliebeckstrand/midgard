@@ -18,11 +18,11 @@ import {
 	clampDate,
 	formatDate,
 	resolveFooter,
+	serverLabel,
 	standDate,
 	startOfDay,
 	stepDate,
 } from './date-picker-utilities'
-import { useDatePickerDateText } from './use-date-picker-date-text'
 import { useDatePickerGridEntry, useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { useDatePickerKeyboard } from './use-date-picker-keyboard'
@@ -260,11 +260,7 @@ export function useDatePickerState({
 	// skeleton of the label. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()
 
-	const span = value ? { from: value, to: value } : null
-
-	const spanText = useDatePickerDateText(dateText, span ? [span] : [])
-
-	const serverText = span ? spanText(span) : undefined
+	const serverText = value ? serverLabel(dateText, value, value) : undefined
 
 	const pending = value != null && serverText === undefined && !format && !hydrated
 

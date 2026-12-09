@@ -34,10 +34,9 @@ export type DatePickerSingleProps = {
 	/** Initial date when uncontrolled and not form-bound. */
 	defaultValue?: Date
 	/**
-	 * The text that a server wrote for the first `value` or `defaultValue`, from
-	 * `formatDateText` in `ui/server`. The trigger shows it from the first paint
-	 * while the value is still that date, and the browser writes the label of
-	 * another date. Write the day in UTC, in the locale and the format of the
+	 * The text that a server wrote for the date, from `formatDateText` in
+	 * `ui/server`. The trigger shows it from the first paint while the value is
+	 * that date, and the browser writes the label of another date. Write the day in UTC, in the locale and the format of the
 	 * label, such as `formatDateText('2026-06-15', { dateStyle: 'medium', timeZone: 'UTC' })`.
 	 * The typed field of `input` shows its own text, so `input` does not read it.
 	 */
@@ -86,10 +85,10 @@ export type DatePickerRangeProps = {
 	/** Initial range when uncontrolled and not form-bound. */
 	defaultValue?: [Date, Date]
 	/**
-	 * The text that a server wrote for the first range, from `formatDateText` in
+	 * The text that a server wrote for the range, from `formatDateText` in
 	 * `ui/server` with the pair of days. The trigger shows it from the first paint
-	 * while the value is still that range, and the browser writes the label of
-	 * another range. Write the days in UTC, in the locale and the format of the
+	 * while the value is that range, and the browser writes the label of another
+	 * range. Write the days in UTC, in the locale and the format of the
 	 * label, such as `formatDateText(['2026-06-15', '2026-06-20'], { dateStyle: 'medium', timeZone: 'UTC' })`.
 	 */
 	dateText?: DateText
@@ -137,10 +136,9 @@ export type DatePickerRelativeProps = {
 	/** Initial relative dates when uncontrolled and not form-bound. */
 	defaultValue?: DatePickerRelativeValue[]
 	/**
-	 * The text that a server wrote for each custom span of the first value, from
-	 * `formatDateText` in `ui/server` with the pair of days. The chip of a span
-	 * shows its text from the first paint while the span is in the value, and the
-	 * browser writes the label of another span. A preset chip shows the name of
+	 * The text that a server wrote for each custom span, from `formatDateText` in
+	 * `ui/server` with the pair of days. The chip of a span with a text shows it
+	 * from the first paint, and the browser writes the label of another span. A preset chip shows the name of
 	 * the preset, so it needs no text. Write the days in UTC, in the locale and
 	 * the format of the label.
 	 */
@@ -379,8 +377,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * trigger stamps `data-disabled` while it is disabled.
  *
  * A `dateText` from `formatDateText` in `ui/server` gives the text of the
- * first value, and the trigger shows it in the server render and after, so
- * the first paint is final. Without it, the text of the value waits for
+ * value, and the trigger shows it in the server render and after, so the
+ * first paint is final. Without it, the text of the value waits for
  * hydration, as the labels of `Calendar` do. The text of `Intl` comes from the
  * date data of the JavaScript engine, and the engine of a browser, such as
  * Safari, can write other text than the engine of the server. React would

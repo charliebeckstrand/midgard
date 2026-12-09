@@ -31,8 +31,7 @@ import {
 	selectedPresetIds,
 	togglePresetValue,
 } from './date-picker-relative-utilities'
-import { formatRange, resolveFooter, standRange } from './date-picker-utilities'
-import { useDatePickerDateText } from './use-date-picker-date-text'
+import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
 import type { FooterButton } from './use-date-picker-keyboard'
 
 /** The two surfaces of the relative popover: the preset list or the custom Start/End inputs. @internal */
@@ -358,14 +357,12 @@ export function useDatePickerRelativeState({
 	// hydration, and other text of `Intl` waits for it.
 	const pending = today === null
 
-	const spanText = useDatePickerDateText(dateText, value ?? [])
-
 	const chips = useMemo<RelativeChip[]>(
 		() =>
 			relativeChips(value, presets, now, pickedIds, (span) =>
-				customChip(span, spanText(span), pending, ambient),
+				customChip(span, serverLabel(dateText, span.from, span.to), pending, ambient),
 			),
-		[value, presets, now, pickedIds, spanText, pending, ambient],
+		[value, presets, now, pickedIds, dateText, pending, ambient],
 	)
 
 	// Derived from the chips, so both readings resolve their labels once and cannot
