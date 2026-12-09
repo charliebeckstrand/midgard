@@ -16,8 +16,8 @@ import path from 'node:path'
 // file, the server removes the `data:` URL of its face. The browser then loads
 // the file from its cache. A browser that removed the file from its cache
 // loads it again, and the cookie stays. A face with only its file thus gets
-// `font-display: block`, so that the text waits for the file and does not show
-// in the fallback font.
+// `font-display: block`, so that the text waits for the file for a maximum of
+// 3 seconds, and does not show in the fallback font first.
 
 /** The cookie that tells the server that the reader got the font file with `hash`. */
 const fontCookieName = (hash: string): string => `docs-font-${hash}`
@@ -102,9 +102,9 @@ export function fontHashes(html: string): ReadonlySet<string> {
  * `cached`. A face whose file the reader got loses its `data:` URL, so the
  * browser loads the file from its cache. That face gets `font-display: block`.
  * A browser can remove the file from its cache, and the text must then wait for
- * the file, not show in the fallback font. For each other face, the page keeps
- * the `data:` URL and prefetches the file. Thus the next page that the reader
- * opens is smaller.
+ * the file, not show in the fallback font first. For each other face, the page
+ * keeps the `data:` URL and prefetches the file. Thus the next page that the
+ * reader opens is smaller.
  */
 export function serveFonts(html: string, cached: ReadonlySet<string>): string {
 	const prefetches: string[] = []

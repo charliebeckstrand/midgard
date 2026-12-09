@@ -88,6 +88,23 @@ describe('the font files of the basic faces', () => {
 		expect(served).not.toContain('rel="prefetch"')
 	})
 
+	it('blocks only the faces that the reader has as files', async () => {
+		const { html, hash } = await readBuild()
+
+		const other = `@font-face{font-family:Mono;font-display:swap;src:url(data:font/woff2;base64,AAAA)format("woff2"),url(/docs/assets/embedded-font-0123456789abcdef.woff2)format("woff2")}`
+
+		const served = serveFonts(
+			html.replace('</style>', `${other}</style>`),
+			cachedFonts(`docs-font-${hash}=1`),
+		)
+
+		expect(served).toContain('font-family:Sans;font-display:block;')
+
+		expect(served).toContain(
+			'font-family:Mono;font-display:swap;src:url(data:font/woff2;base64,AAAA)',
+		)
+	})
+
 	it('reads the cookie of each font file', () => {
 		expect([...cachedFonts('docs-font-0123456789abcdef=1;docs-font-fedcba9876543210=1')]).toEqual([
 			'0123456789abcdef',
