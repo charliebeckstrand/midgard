@@ -1294,6 +1294,10 @@ function ChartFigure({
 	const body = (
 		<div
 			data-slot="chart-body"
+			// The box that the plot shares with a side legend. The tier reads its
+			// width to strip the plot to a sparkline, because the spark tier drops
+			// the legend, and the width of the plot would then grow past the line.
+			{...(aside && { 'data-plot-shared-container': '' })}
 			className={aside ? asideBodyClass(legendPlacement, beside, sized, rail, stretch) : 'contents'}
 			style={bodyStyle(sized, stretch, height)}
 		>

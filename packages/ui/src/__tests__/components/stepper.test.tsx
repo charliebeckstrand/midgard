@@ -15,7 +15,6 @@ import type { Mount } from '../../primitives/mount'
 import {
 	act,
 	allBySlot,
-	ariaTarget,
 	bySlot,
 	fireEvent,
 	getSlot,
@@ -758,18 +757,19 @@ describe('Stepper keyboard navigation', () => {
 			expect(screen.getByTestId<HTMLInputElement>('first').value).toBe('typed')
 		})
 
-		it('mount="always" lets every step reference its panel', () => {
+		// The panel of a step off screen rests in a hidden Activity, which the
+		// server does not render. The client names it no more than the server, so
+		// the two agree.
+		it('mount="always" lets only the current step reference its panel', () => {
 			renderUI(<Flow mount="always" />)
 
-			// Every panel is in the DOM, so aria-controls resolves off the current
-			// step too, which it cannot under `active` or `lazy`.
 			const panels = allBySlot(document.body, 'stepper-panel')
 
 			expect(panels).toHaveLength(2)
 
 			expect(step('One')).toControl(panels[0])
 
-			expect(step('Two')).toControl(panels[1])
+			expect(step('Two')).not.toHaveAttribute('aria-controls')
 		})
 
 		// The server renders nothing for a hidden Activity, so the panel of an
@@ -789,14 +789,14 @@ describe('Stepper keyboard navigation', () => {
 			expect(steps[1]).not.toHaveAttribute('aria-controls')
 		})
 
-		it('mount="always" hydrates with no mismatch, then lets every step reference its panel', () => {
+		it('mount="always" hydrates with no mismatch, and a step off screen names no panel after it', () => {
 			const { onRecoverableError, consoleError } = hydrateServerRender(<Flow mount="always" />)
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
 			expect(consoleError).not.toHaveBeenCalled()
 
-			expect(ariaTarget(step('Two'), 'aria-controls')).toHaveTextContent('Second panel')
+			expect(step('Two')).not.toHaveAttribute('aria-controls')
 		})
 
 		it('mount="lazy" leaves an unvisited step without a dangling reference', () => {

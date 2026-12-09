@@ -144,11 +144,6 @@ export function renderRow<T>(
 
 	const expanded = props.expansion ? detailOpen(row, key, props.expansion) : false
 
-	// The expander names a panel only when the DOM holds it. An open panel is
-	// always there. A plain body holds a closed one in a hidden Activity, which
-	// is not in the server markup, and a windowed body does not mount it.
-	const panelInDom = expanded || (!windowRow && props.expansion?.inactiveMounted === true)
-
 	const rowProps = {
 		columns: props.visibleColumns,
 		row,
@@ -176,7 +171,9 @@ export function renderRow<T>(
 		expanded,
 		rowExpandable: expandable,
 		toggleExpand: props.expansion?.toggle,
-		detailPanelId: props.expansion && panelInDom ? props.expansion.panelId(key) : undefined,
+		// The expander names the panel of an open row only. A plain body holds a
+		// closed panel in a hidden Activity, which the server does not render.
+		detailPanelId: props.expansion && expanded ? props.expansion.panelId(key) : undefined,
 		...windowRow,
 	} satisfies GridRowProps<T>
 

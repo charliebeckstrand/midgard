@@ -13,8 +13,8 @@ export type CollapseTriggerProps = ComponentProps<'button'>
 /**
  * Button that toggles the enclosing {@link Collapse} for the compound API.
  * Spreads consumer props first, then overlays the context-driven toggle and
- * a11y wiring (`aria-expanded`, plus `aria-controls` while open, or always
- * under `mount="always"` after hydration), preserving any supplied `onClick`.
+ * a11y wiring (`aria-expanded`, plus `aria-controls` while open), preserving
+ * any supplied `onClick`.
  * The button stamps `data-open` while the panel is open, and `data-disabled`
  * while it is disabled.
  *
