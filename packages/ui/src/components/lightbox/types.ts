@@ -19,9 +19,9 @@ export type LightboxPhoto = {
 	alt: string
 	/**
 	 * The width of the photo, in px. With `height`, it gives the aspect ratio, so
-	 * the viewer knows the box of the photo before the photo loads. Without
-	 * them, the root reads the size of the thumbnail when it loads, and the
-	 * thumbnail is disabled until then. Give both when `thumbnail` is a smaller
+	 * the thumbnail and the viewer know the box of the photo before the photo
+	 * loads. Without them, the thumbnail is square, the root reads the size of
+	 * the thumbnail when it loads, and the thumbnail is disabled until then. Give both when `thumbnail` is a smaller
 	 * copy, because the viewer shows the photo no larger than its size.
 	 */
 	width?: number

@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import type { LightboxPhoto } from '../../../components/lightbox'
+import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
+import { renderUI } from '../../helpers'
+
+/**
+ * The box of a `LightboxTrigger` with no size class, in a grid cell that
+ * stretches it. The server paints the final box, so the load of the thumbnail does not move the layout. A photo
+ * with a size takes its aspect ratio. A photo with none is square.
+ *
+ * Rides the real browser because jsdom lays nothing out.
+ */
+
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000"><rect width="1500" height="1000" fill="teal"/></svg>`
+
+const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+
+function box(photo: LightboxPhoto) {
+	renderUI(
+		<div style={{ display: 'grid', width: 300 }}>
+			<Lightbox photos={[photo]}>
+				<LightboxTrigger />
+			</Lightbox>
+		</div>,
+	)
+
+	return page.getByRole('button', { name: photo.alt })
+}
+
+describe('LightboxTrigger box', () => {
+	it('keeps a square box for a photo with no size, before and after its thumbnail loads', async () => {
+		const trigger = box({ src, alt: 'Teal field' })
+
+		const before = trigger.element().getBoundingClientRect()
+
+		expect(before.width).toBe(300)
+
+		expect(before.height).toBe(300)
+
+		await expect.element(trigger).toBeEnabled()
+
+		const after = trigger.element().getBoundingClientRect()
+
+		expect(after.height).toBe(before.height)
+	})
+
+	it('takes the aspect ratio of a photo with a size before its thumbnail loads', () => {
+		const trigger = box({ src, alt: 'Teal field', width: 1500, height: 1000 })
+
+		const { width, height } = trigger.element().getBoundingClientRect()
+
+		expect(width).toBe(300)
+
+		expect(height).toBe(200)
+	})
+})
