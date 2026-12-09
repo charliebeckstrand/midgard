@@ -7,6 +7,7 @@ import { JsonTreeNodeRow } from '../../components/json-tree/json-tree-node-row'
 import type { FlatNode } from '../../components/json-tree/json-tree-utilities'
 import { flattenTree } from '../../components/json-tree/json-tree-utilities'
 import { ariaTarget, bySlot, fireEvent, getSlot, present, renderUI, screen } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 
 describe('JsonTree', () => {
 	it('renders with data-slot="json-tree" and role="tree"', () => {
@@ -435,6 +436,20 @@ describe('JsonTree', () => {
 			const { container } = renderUI(ui())
 
 			expect(bySlot(container, 'json-tree')).toBeInTheDocument()
+		})
+
+		it('renders the rows in view on the server', () => {
+			const data = Array.from({ length: 200 }, (_, id) => ({ id }))
+
+			const markup = serverMarkup(<JsonTree data={data} virtualize={{ maxHeight: '480px' }} />)
+
+			const rows = markup.querySelectorAll('[role="treeitem"]').length
+
+			// The window assumes a tall scroller until the scroller measures, so the server
+			// paints the rows in view, and only the first rows.
+			expect(rows).toBeGreaterThan(480 / 24)
+
+			expect(rows).toBeLessThan(data.length)
 		})
 
 		// B06-C14: the seed adds nothing to a fully expanded set, so the tree

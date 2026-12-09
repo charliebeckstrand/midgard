@@ -5,7 +5,6 @@ import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
-import { FIRST_WINDOW_RECT } from './engine/grid-constants'
 import type { GridRowMotion } from './engine/grid-items/items'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
@@ -221,7 +220,6 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		overscan,
 		...offsets,
 		getItemKey,
-		initialRect: FIRST_WINDOW_RECT,
 		keep,
 	})
 

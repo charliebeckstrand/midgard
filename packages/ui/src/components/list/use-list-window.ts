@@ -21,10 +21,8 @@ const OVERSCAN = 6
  * Rows drawn while the window holds none: the first this many.
  *
  * @remarks
- * The window is empty until the scroller has measured. That is one commit in a
- * browser, before the paint, and every commit where nothing lays out: a server
- * render, jsdom, or a `display: none` ancestor. The rows from the top stand in
- * for it.
+ * The window is empty while the scroller measures zero, such as in jsdom or
+ * under a `display: none` ancestor. The rows from the top stand in for it.
  *
  * @internal
  */
@@ -113,8 +111,9 @@ export function useListWindow({
 		}
 
 		// The rows that the first commit draws give the guess. This effect runs before
-		// the virtualizer computes its first window, so that window holds the rows
-		// that the scroller shows, and their measurement does not move it again.
+		// the virtualizer measures the scroller. The window that it then computes thus
+		// holds the rows that the scroller shows. Their measurement does not move it
+		// again.
 		estimate.current = meanRowHeight(list) ?? estimate.current
 
 		const measure = () => {

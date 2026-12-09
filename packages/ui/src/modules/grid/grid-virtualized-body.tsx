@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
-import { FIRST_WINDOW_RECT } from './engine/grid-constants'
 import { ariaRowIndex } from './engine/grid-row/shell'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { GridInfiniteScrollTrailer } from './grid-infinite-scroll-trailer'
@@ -82,7 +81,6 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 			scrollMargin,
 			scrollPaddingStart,
 			scrollPaddingEnd,
-			initialRect: FIRST_WINDOW_RECT,
 			keep,
 		})
 
