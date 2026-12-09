@@ -70,6 +70,8 @@ describe('readPdfPageSize', () => {
 		const { buffer } = makePdf([A4])
 
 		expect(await readPdfPageSize(buffer)).toEqual({ width: 595, height: 842 })
+
+		expect(buffer.byteLength, 'the buffer of the caller is not detached').toBeGreaterThan(0)
 	})
 
 	it('leaves the bytes of the caller usable', async () => {
