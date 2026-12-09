@@ -1,11 +1,13 @@
 import type { BundledLanguage, BundledTheme } from 'shiki'
 import type { ShikiHighlight, ShikiReply, ShikiRequest } from './code-shiki-highlighter.ts'
 import { openShikiWorker } from './code-shiki-port.ts'
+import { DEFAULT_LANG, DEFAULT_THEME } from './code-snippet.ts'
 
-// The main-thread side of the Shiki worker. Its one runtime import is the
-// small module that starts the worker. A test that must empty the state of this
-// module resets its module registry and imports this file again, and a small
-// import keeps the cost of that step out of the time limit of the test.
+// The main-thread side of the Shiki worker. Its runtime imports are the small
+// module that starts the worker and the defaults of a snippet. A test that must
+// empty the state of this module resets its module registry and imports this
+// file again, and small imports keep the cost of that step out of the time
+// limit of the test.
 
 /**
  * Whether the `#code-highlight` import is the highlighter of the server. This
@@ -14,20 +16,6 @@ import { openShikiWorker } from './code-shiki-port.ts'
  * @internal
  */
 export const highlightsOnServer = false
-
-/** The grammar of a `CodeBlock` that gives no `lang`. */
-export const DEFAULT_LANG = 'tsx' satisfies BundledLanguage
-
-/** The theme of a `CodeBlock` that gives no `theme`. */
-export const DEFAULT_THEME = 'github-dark-default' satisfies BundledTheme
-
-/**
- * Removes the blank lines before `code` and the whitespace after it, as a
- * `CodeBlock` does before it tokenizes. The first line keeps its indentation.
- *
- * @internal
- */
-export const trimBlankLines = (code: string) => code.replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd()
 
 type Pending = {
 	resolve: (highlight: ShikiHighlight | undefined) => void

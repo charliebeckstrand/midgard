@@ -62,6 +62,10 @@
 			"types": "./scripts/source/*.ts",
 			"default": "./scripts/source/*.ts"
 		},
+		"./code/server": {
+			"types": "./src/components/code/code-block-server.tsx",
+			"default": "./src/components/code/code-block-server.tsx"
+		},
 		"./*": {
 			"types": "./src/components/*/index.ts",
 			"default": "./src/components/*/index.ts"

@@ -55,6 +55,9 @@ To put the cards or the radio fields in more than one column, give the `RadioGro
 
 `table` · `pivot-table` · `list` · `listbox` · `tree` · `json-tree` · `pagination` · `description-list` · `timeline` · `stat` · `sparkline` · `odometer` · `date-time` · `time-ago` · `status` · `swatch` · `badge` · `avatar` · `kbd` · `code`
 
+> `code/server` gives `CodeBlockServer`, a `CodeBlock` for a React Server Component.
+> It highlights on the server, so the client loads no Shiki worker for it.
+
 ## Layout & surfaces
 
 `group` · `card` · `aspect-ratio` · `resizable` · `collapse` · `accordion` · `segment` · `placeholder`

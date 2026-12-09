@@ -4,13 +4,15 @@ import { prerender } from 'react-dom/static'
 import type { BundledLanguage } from 'shiki'
 import { describe, expect, it } from 'vitest'
 import { CodeBlock } from '../../components/code/code-block'
+import { CodeBlockServer } from '../../components/code/code-block-server'
 import { highlightShiki } from '../../components/code/code-shiki-highlighter'
 
 // The server render of `CodeBlock`, as the docs build gives it. With no
 // `browser` condition, the `#code-highlight` import resolves to the
 // highlighter of the server, so this suite
 // runs real grammars on the thread of the render. The jsdom suite
-// `code-block.test.tsx` holds the hydration of this output.
+// `code-block.test.tsx` holds the hydration of this output. The server
+// `CodeBlock` of a React Server Component gives the same output.
 
 /** Renders `element` with `prerender`, which waits for each Suspense boundary. */
 async function prerenderToString(element: ReactElement): Promise<string> {
@@ -52,5 +54,17 @@ describe('CodeBlock on the server', () => {
 		expect(markup).not.toContain('shiki')
 
 		expect(markup).toContain('plain-token')
+	})
+})
+
+describe('CodeBlock in a React Server Component', () => {
+	it.for([
+		{ code: '\n\nconst answer: number = 42\n', lang: 'ts' as BundledLanguage },
+		{ code: 'let light = true', lang: 'ts' as BundledLanguage, theme: 'github-light' as const },
+		{ code: 'plain-token', lang: 'no-such-grammar' as BundledLanguage, copy: false },
+	])('gives the output of the client CodeBlock for $code', async (props) => {
+		const markup = await prerenderToString(<CodeBlockServer {...props} />)
+
+		expect(markup).toBe(await prerenderToString(<CodeBlock {...props} />))
 	})
 })

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { isSpecialLang } from 'shiki/core'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LANG, DEFAULT_THEME } from '../../components/code/code-shiki.ts'
+import { DEFAULT_LANG, DEFAULT_THEME } from '../../components/code/code-snippet.ts'
 import { DOCS_THEMES, formatLanguages, formatThemes } from '../../docs/plugin/shiki-set.ts'
 import { srcDir } from '../helpers/walk-source.ts'
 
