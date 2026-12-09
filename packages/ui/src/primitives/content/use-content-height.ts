@@ -5,11 +5,11 @@ import { useContentHeightBox } from './context'
 
 /**
  * Claims the height of its content for the enclosing box, such as a dashboard
- * tile, when the widget wants it. A widget that scrolls inside a box of fixed
- * height calls it. When it returns `true`, the widget stamps
- * `data-content-height` on its root. The box then takes the height of its
- * content where it can, as a tile does in the re-pack of a narrow board, so the
- * document has no scroll region inside a scroll region.
+ * tile that its `mount` does not hold back, when the widget wants it. A widget
+ * that scrolls inside a box of fixed height calls it. When it returns `true`,
+ * the widget stamps `data-content-height` on its root. The box then takes the
+ * height of its content where it can, as a tile does in the re-pack of a narrow
+ * board, so the document has no scroll region inside a scroll region.
  *
  * @remarks The value is the same on the server, in hydration, and after, so
  * the widget renders the same markup at each width. CSS alone decides if the

@@ -35,8 +35,10 @@ export type ChatEmbedRegistry = {
 	 * waits for the reader. `__benchmarks__/browser/findings/chat.md` records
 	 * the measured cost (`chat-render.bench.tsx`).
 	 *
-	 * The module's own stated fallback is one line of text, so each policy
-	 * draws it at once. A `fallback` of the registry is a renderer, and the
+	 * A policy holds back only a part that gives its `height`, because only
+	 * that height can size the placeholder. A part with no height draws at
+	 * once. The module's own stated fallback is one line of text, so each policy
+	 * draws it at once too. A `fallback` of the registry is a renderer, and the
 	 * policy holds it back as it holds any other.
 	 *
 	 * `always` mounts every renderer up front and live, for a caller who would
@@ -47,8 +49,8 @@ export type ChatEmbedRegistry = {
 	 * Where nothing can observe the viewport, every policy mounts eagerly. The
 	 * gate is an optimization, and the safe answer when the environment cannot
 	 * tell is to draw. The server is the exception. Under `lazy` and `active`,
-	 * the server markup holds a placeholder in the reserved space, because the
-	 * client must hydrate the same markup. The view draws after hydration.
+	 * the server markup holds a placeholder of the height of the part, because
+	 * the client must hydrate the same markup. The view draws after hydration.
 	 *
 	 * A {@link ChatTranscript} windows its rows, and a row outside the window is
 	 * not rendered. Under the window, `lazy` means "no second deferral", not

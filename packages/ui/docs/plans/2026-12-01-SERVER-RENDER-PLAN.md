@@ -59,7 +59,7 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| F7 | `useHydrated` consumers (`hooks/use-hydrated.ts`) | The hook flips by design. A consumer is stable only when its placeholder has the size of its content. The color eyedropper removes its button after hydration where the browser has no EyeDropper. The locale date format swaps text. `useMountViewportHold` mounts content only after hydration (chat embed, dashboard tile content). | Review each consumer against rule 3. The eyedropper keeps its slot and shows a disabled state that has the same box. A date takes server text from `formatDateText`. A viewport hold reserves the size of its content. | M | One pull request for each consumer group. |
+| F7 | Calendar month label (`components/calendar`) | The skeleton of the month label is English text. In another locale, the label has another width after hydration, such as `Juni 2026` in `de-DE`. The other consumers of `useHydrated` keep their boxes. | Size the skeleton with the text of the locale, or take the label from `formatDateText` on the server. | S | |
 
 ## Phase 2: shifts after hydration in units
 

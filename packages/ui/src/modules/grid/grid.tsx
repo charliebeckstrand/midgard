@@ -27,11 +27,12 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
 	 * `maxHeight="fill"` in a box that can take the height of its content, such
-	 * as a dashboard tile. That grid shows pages of 10 rows at each width, so its
-	 * markup is the same on the server and after the re-pack. In the re-pack of
-	 * a narrow board, the tile grows to hold the 10 rows, so the document has no
-	 * scroll region inside a scroll region. On a wide board, the 10 rows scroll
-	 * in the tile. Pass `false` to keep all the rows in the scroll region of the box.
+	 * as a dashboard tile under `mount="always"`. That grid shows pages of 10
+	 * rows at each width, so its markup is the same on the server and after the
+	 * re-pack. In the re-pack of a narrow board, the tile grows to hold the 10
+	 * rows, so the document has no scroll region inside a scroll region. On a
+	 * wide board, the 10 rows scroll in the tile. Pass `false` to keep all the
+	 * rows in the scroll region of the box.
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives

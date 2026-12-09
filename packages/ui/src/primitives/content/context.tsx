@@ -21,7 +21,8 @@ export type ContentHeightProviderProps = {
 
 /**
  * Marks the enclosing box as a box that can take the height of its content,
- * such as a dashboard tile, while `value` is `true`. A widget claims the height
+ * such as a dashboard tile that its `mount` does not hold back, while `value`
+ * is `true`. A widget claims the height
  * with `useContentHeightClaim`.
  *
  * @remarks

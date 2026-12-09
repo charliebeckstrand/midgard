@@ -1,7 +1,10 @@
 import { hydrateRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+import { dataAttr } from '../../core/data-attr'
 import type { DashboardLayoutItem } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
+import { useContentHeightClaim } from '../../primitives/content'
+import type { Mount } from '../../primitives/mount'
 import { act, attach, frames, getSlot, unmountAtCleanup } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
@@ -52,7 +55,7 @@ function parseServerMarkup(width: number, fit: boolean): HTMLElement {
 	return container
 }
 
-/** The box of each tile, by its text, relative to the canvas. */
+/** The box of each tile, by its id, relative to the canvas. */
 function tileBoxes(container: HTMLElement): Record<string, [number, number, number, number]> {
 	const canvas = getSlot(container, 'dashboard-canvas').getBoundingClientRect()
 
@@ -61,7 +64,7 @@ function tileBoxes(container: HTMLElement): Record<string, [number, number, numb
 	for (const tile of container.querySelectorAll<HTMLElement>('[data-slot="dashboard-tile"]')) {
 		const box = tile.getBoundingClientRect()
 
-		boxes[tile.textContent ?? ''] = [
+		boxes[tile.dataset.tileId ?? ''] = [
 			box.left - canvas.left,
 			box.top - canvas.top,
 			box.width,
@@ -128,6 +131,76 @@ describe('dashboard first paint (real browser)', () => {
 
 			// The rules of the first paint stand down, and the inline cells of the store hold.
 			expect(getSlot(container, 'dashboard-canvas')).toHaveAttribute('data-measured')
+		},
+	)
+})
+
+// A widget that claims the height of its content, as a `Grid` with `maxHeight="fill"` does.
+function Claim() {
+	const claims = useContentHeightClaim(true)
+
+	return (
+		<div data-content-height={dataAttr(claims)} style={{ height: 300 }}>
+			Claim
+		</div>
+	)
+}
+
+function heldBoard(mount: Mount) {
+	return (
+		<Dashboard aria-label="Sales" layout={{ defaultValue: layout }}>
+			<DashboardTile id="revenue" title="Revenue" minWidth={200} fitContent mount={mount}>
+				{stat('Revenue')}
+			</DashboardTile>
+			<DashboardTile id="units" title="Units" minWidth={200} mount={mount}>
+				<Claim />
+			</DashboardTile>
+		</Dashboard>
+	)
+}
+
+/**
+ * A held tile paints its fallback on the server, and its content mounts after
+ * hydration. The size of the content is unknown until then, so a held tile keeps
+ * the size of its cell in the re-pack too. The content then does not move the
+ * board when it mounts. Under `always`, the content is in the server markup, and
+ * the tiles take its height from the first paint.
+ */
+describe('dashboard first paint of held tiles (real browser)', () => {
+	it.each([
+		{ mount: 'lazy', grows: false },
+		{ mount: 'active', grows: false },
+		{ mount: 'always', grows: true },
+	] as const)(
+		'keeps each tile box when the content mounts under $mount',
+		async ({ mount, grows }) => {
+			const container = attach(serverMarkup(heldBoard(mount)))
+
+			container.style.width = '340px'
+
+			const before = tileBoxes(container)
+
+			act(() => {
+				unmountAtCleanup(hydrateRoot(container, heldBoard(mount)))
+			})
+
+			// The hold opens after hydration, when the observer reports the tiles in view.
+			await expect.poll(() => container.textContent).toContain('Claim')
+
+			await frames()
+
+			const after = tileBoxes(container)
+
+			expect(Object.keys(after)).toEqual(Object.keys(before))
+
+			for (const [id, box] of Object.entries(after)) {
+				box.forEach((value, index) => {
+					expect(value, `${id} [${index}]`).toBeNear(before[id]?.[index] ?? Number.NaN, 1)
+				})
+			}
+
+			// Under `always`, the claim tile takes the 300 px of its content.
+			expect(Math.max(...Object.values(after).map(([, , , height]) => height)) > 300).toBe(grows)
 		},
 	)
 })
