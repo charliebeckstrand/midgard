@@ -27,7 +27,7 @@ function makeStore(patch: Partial<DashboardState> = {}): DashboardStore {
 			['beta', {}],
 			['gamma', {}],
 		]),
-		declared: new Set(),
+		declared: new Map(),
 		width: 1200,
 		gesture: null,
 		filter: undefined,
