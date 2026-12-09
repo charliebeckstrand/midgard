@@ -41,6 +41,7 @@ describe('horizontal Timeline in a narrow box', () => {
 
 		expect(root?.scrollWidth).toBeGreaterThan(root?.clientWidth ?? 0)
 	})
+
 	it('lets a class that the consumer gives an item win over the width that the list projects', () => {
 		const { container } = renderUI(
 			<div style={{ width: 320 }}>

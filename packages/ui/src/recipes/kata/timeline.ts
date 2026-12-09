@@ -49,7 +49,8 @@ export const k = defineKata(
 		 * direct-child selectors keep a nested timeline independent. A plain rule
 		 * has no specificity (`:where`), and a density step sits in the `density`
 		 * layer, so a class that a consumer gives an item still wins. The rule of
-		 * the last item keeps its specificity, as the `last:` class did. The item
+		 * the last item has the specificity of one class, below a `last:` class
+		 * that a consumer gives the item. The item
 		 * spacing takes the step of the nearest density scope. At `md` an item is
 		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. The
 		 * marker and the gap between horizontal columns keep one size.
@@ -62,7 +63,7 @@ export const k = defineKata(
 				'[:where(&>li)]:grid [:where(&>li)]:grid-cols-[auto_1fr]',
 				dan.gap.timeline.x,
 				dan.space.timeline.bottom,
-				'[&>li:last-child]:pb-0',
+				'[:where(&>li):last-child]:pb-0',
 			],
 			// The row scrolls in the list. While it overflows, the edge with more
 			// content behind it fades, and the list is a tab stop with an inset ring.
@@ -72,7 +73,7 @@ export const k = defineKata(
 			horizontal: [
 				'flex flex-row',
 				...rail,
-				'[:where(&>li)]:flex [:where(&>li)]:flex-col [:where(&>li)]:min-w-48 [:where(&>li)]:ps-[6.5px] [:where(&>li)]:pe-8 [&>li:last-child]:pe-0',
+				'[:where(&>li)]:flex [:where(&>li)]:flex-col [:where(&>li)]:min-w-48 [:where(&>li)]:ps-[6.5px] [:where(&>li)]:pe-8 [:where(&>li):last-child]:pe-0',
 				dan.space.timeline.top,
 			],
 		},
