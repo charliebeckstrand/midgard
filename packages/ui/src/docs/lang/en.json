@@ -1159,6 +1159,10 @@
 		"defaultMessage": "Waiting for review by the design team",
 		"description": "Text of a demo in the docs, in structure/flex/equal.tsx."
 	},
+	"docs.demo.0761c1e2b0ea": {
+		"defaultMessage": "11:10 AM",
+		"description": "Text of a demo in the docs as text, in modules/chat/timestamped.tsx."
+	},
 	"docs.demo.0788cf3501b7": {
 		"defaultMessage": "Hold to delete",
 		"description": "Text of a demo in the docs, in components/hold-button/destructive.tsx."
@@ -2282,6 +2286,10 @@
 	"docs.demo.464c4ffd019e": {
 		"defaultMessage": "Edit",
 		"description": "Text of a demo in the docs as aria-label, label, title, in components/command-palette/commands.tsx, components/context-menu/playground.tsx, components/icon-button/actions.tsx and 10 more."
+	},
+	"docs.demo.46789f5e1e64": {
+		"defaultMessage": "11:12 AM",
+		"description": "Text of a demo in the docs as text, in modules/chat/timestamped.tsx."
 	},
 	"docs.demo.4709bd3cfc9f": {
 		"defaultMessage": "Write API docs",
