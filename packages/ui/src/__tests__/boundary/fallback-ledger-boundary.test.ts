@@ -309,8 +309,10 @@ describe('the fallback ledger', () => {
 
 			if (!entry) problems.push(`${tag.file}: web-features has no feature "${tag.feature}"`)
 			else if (entry.kind !== 'feature') {
+				const targets = entry.kind === 'moved' ? [entry.redirect_target] : entry.redirect_targets
+
 				problems.push(
-					`${tag.file}: web-features ${entry.kind} "${tag.feature}" to ${JSON.stringify(entry.redirect_target ?? entry.redirect_targets)}`,
+					`${tag.file}: web-features ${entry.kind} "${tag.feature}" to ${targets.join(', ')}`,
 				)
 			}
 		}
