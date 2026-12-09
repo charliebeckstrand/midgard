@@ -205,13 +205,14 @@ describe('map entry window (real browser)', () => {
 		expect(getComputedStyle(alpha).fill).toBe(painted)
 	})
 
-	it('shows the marks at rest in a browser with no @starting-style', () => {
+	it('shows the regions and the marks at rest in a browser with no @starting-style', () => {
 		vi.stubGlobal('CSSStartingStyleRule', undefined)
 
 		const { container } = renderUI(
-			<MapPlat aria-label="Fleet" geography={FIXTURE_GEOJSON} width={400} animate>
-				<MapPoints label="Stops" points={POINTS} />
-			</MapPlat>,
+			categoricalPlat({
+				animate: 'sweep',
+				children: <MapPoints label="Stops" points={POINTS} />,
+			}),
 		)
 
 		expect(container.querySelector('[data-entry]')).toBeNull()

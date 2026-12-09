@@ -475,8 +475,9 @@ export const k = {
 	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease, instant: ugoki.instant },
 	/**
 	 * The CSS entry of the marks of an animated map. Each class acts only in the
-	 * entry window of its mark (`MapEntry`), through `in-data-entry`: the
-	 * transition, and the `@starting-style` that it leaves. The entries that a
+	 * entry window of its mark (`MapEntry`, or the region layer of `MapRegions`),
+	 * through `in-data-entry`: the transition, and the `@starting-style` that it
+	 * leaves. The entries that a
 	 * chart shares come from `ugoki.mark.entry`. The timing of each transition is
 	 * the timing in `map-motion.ts`, and `map-entry.test.ts` holds the two equal.
 	 * A mark that waits for another mark gives its delay as `--mark-delay`.
