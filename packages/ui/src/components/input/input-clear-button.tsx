@@ -2,6 +2,7 @@
 
 import { X } from 'lucide-react'
 import type { MouseEventHandler, Ref } from 'react'
+import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
 import { lockedProps } from '../button/button-constants'
@@ -21,6 +22,8 @@ type InputClearButtonProps = {
 	/** Makes the button inert and keeps its focus, as {@link lockedProps} do. */
 	locked?: boolean
 	ref?: Ref<HTMLButtonElement>
+	/** Classes that the field adds, such as the rule that hides the button while the field is empty. */
+	className?: string
 }
 
 /**
@@ -37,11 +40,12 @@ export function InputClearButton({
 	disabled,
 	locked,
 	ref,
+	className,
 }: InputClearButtonProps) {
 	return (
 		<IconButton
 			ref={ref}
-			className="pointer-events-auto"
+			className={cn('pointer-events-auto', className)}
 			aria-label={label}
 			icon={X}
 			disabled={disabled}

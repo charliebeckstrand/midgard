@@ -1,11 +1,10 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, ComponentProps, ReactNode } from 'react'
-import { useCallback, useRef, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
-import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
 import { useIntl } from '../../primitives/intl/context'
@@ -135,53 +134,39 @@ export function Input({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	// An uncontrolled input keeps its value in the element, so the input follows
-	// each edit to know when it is empty. It does this also while clearable is
-	// off, so the clear button is correct when clearable turns on.
-	const [ownFilled, setOwnFilled] = useState(() => `${defaultValue ?? ''}` !== '')
+	const setRefs = useComposedRefs(inputRef, ref)
 
-	const uncontrolled = field.attrs.value === undefined
-
-	const filled = uncontrolled ? ownFilled : `${field.attrs.value}` !== ''
-
-	// A native form reset reverts the uncontrolled input without firing onChange,
-	// so the input reads the reverted value.
-	const resetRef = useFormResetSync(uncontrolled, (input) => setOwnFilled(input.value !== ''))
-
-	const setRefs = useComposedRefs(inputRef, resetRef, ref)
-
-	// The clear button can go away while it holds the focus, for example when
-	// the value empties or the caller turns clearable off. The focus then goes
-	// to the input and not to <body> (WCAG 2.4.3). The cleanup runs before React
-	// removes the button, so the button is still the active element.
+	// The clear button can go away while it holds the focus, when the caller
+	// turns clearable off. The focus then goes to the input and not to <body>
+	// (WCAG 2.4.3). The cleanup runs before React removes the button, so the
+	// button is still the active element.
 	const clearButtonRef = useCallback((button: HTMLButtonElement) => {
 		return () => {
 			if (button.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
 		}
 	}, [])
 
-	const handleChange = uncontrolled
-		? (event: ChangeEvent<HTMLInputElement>) => {
-				field.attrs.onChange?.(event)
-
-				setOwnFilled(event.target.value !== '')
-			}
-		: field.attrs.onChange
-
 	const editable = !field.attrs.disabled && !field.attrs.readOnly
 
-	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+	const clear = editable ? resolveOption(clearable, CLEAR_DEFAULTS) : false
 
-	const clearButton =
-		clear && filled && editable ? (
-			<InputClearButton
-				ref={clearButtonRef}
-				label={clear.label ?? intl.formatMessage(intlMessages.clear)}
-				// Keep the focus in the input, so that no blur runs before the clear.
-				onMouseDown={(event) => event.preventDefault()}
-				onClick={() => clearNativeInput(inputRef.current)}
-			/>
-		) : undefined
+	const slots = useHeadlessSlots(k, {
+		variant: field.variant,
+		affixed: hasContent(prefix) || Boolean(clear) || hasContent(suffix),
+		width,
+		clearOnly: Boolean(clear) && !hasContent(suffix),
+	})
+
+	const clearButton = clear ? (
+		<InputClearButton
+			ref={clearButtonRef}
+			label={clear.label ?? intl.formatMessage(intlMessages.clear)}
+			className={slots.clear}
+			// Keep the focus in the input, so that no blur runs before the clear.
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={() => clearNativeInput(inputRef.current)}
+		/>
+	) : undefined
 
 	const frameSuffix =
 		clearButton && hasContent(suffix) ? (
@@ -193,20 +178,16 @@ export function Input({
 			(clearButton ?? suffix)
 		)
 
-	const slots = useHeadlessSlots(k, {
-		variant: field.variant,
-		affixed: hasContent(prefix) || hasContent(frameSuffix),
-		width,
-	})
-
 	const inputEl = (
 		<input
 			ref={setRefs}
 			data-slot="input"
 			type={type}
+			// CSS shows the clear button while the input holds a value
+			// (`:placeholder-shown`), and that needs a placeholder.
+			placeholder={clear ? ' ' : undefined}
 			{...rest}
 			{...field.attrs}
-			onChange={handleChange}
 			className={cn(slots.field, className)}
 		/>
 	)

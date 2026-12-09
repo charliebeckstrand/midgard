@@ -20,7 +20,6 @@ describe('SearchInput', () => {
 	it.each([
 		['the field is read-only', () => <SearchInput defaultValue="query" readOnly />],
 		['the field is disabled', () => <SearchInput defaultValue="query" disabled />],
-		['the value is empty', () => <SearchInput value="" onClear={() => {}} onChange={() => {}} />],
 		[
 			'the field is loading',
 			() => <SearchInput loading value="query" onClear={() => {}} onChange={() => {}} />,
@@ -82,10 +81,8 @@ describe('SearchInput', () => {
 
 		await user.click(screen.getByLabelText('Clear search'))
 
-		// The clear button unmounts once the field is empty; focus must return to
+		// The clear button hides once the field is empty; focus must return to
 		// the input rather than falling to <body>.
-		expect(screen.queryByLabelText('Clear search')).not.toBeInTheDocument()
-
 		expect(input).toHaveFocus()
 	})
 
@@ -199,14 +196,5 @@ describe('SearchInput', () => {
 			expect.objectContaining({ q: 'midgard' }),
 			expect.anything(),
 		)
-	})
-
-	it.each([
-		['false', false],
-		['null', null],
-	])('renders no suffix slot when the suffix is %s and the query is empty', (_name, suffix) => {
-		const { container } = renderUI(<SearchInput suffix={suffix} />)
-
-		expect(bySlot(container, 'suffix')).not.toBeInTheDocument()
 	})
 })
