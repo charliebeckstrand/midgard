@@ -106,8 +106,8 @@ export function getGroups(
  * `sections` for the sections without their letters. A rail lower than
  * `letters` shows the sections only, and a rail lower than `sections` shows no
  * mark. A rail without the icons has a gap for each section, and a gap is not
- * an entry ({@link getEntries}), so such a rail has no sections only, and its
- * two heights are equal.
+ * an entry ({@link getEntries}). Thus such a rail has no sections only, and
+ * its two heights are equal.
  */
 export type RailHeights = { letters: number; sections: number }
 

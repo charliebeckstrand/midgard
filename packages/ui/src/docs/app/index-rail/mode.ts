@@ -116,9 +116,9 @@ export const RAIL_RULES = RAIL_CHOICE.values.flatMap(modeRules).join('')
  * track hides ({@link RailHeights}). `toHeights` gives the heights of a choice,
  * and the rail renders the choice `mode`.
  *
- * The rules of each choice apply while the root class has the choice. Thus
- * the first paint, which has the parts of the default choice and the root
- * class of the stored choice, has the heights of the stored choice. The rules of
+ * The rules of each choice apply while the root class has the choice. The
+ * first paint has the parts of the default choice and the root class of the
+ * stored choice. Thus it has the heights of the stored choice. The rules of
  * `mode` apply while no root class has another choice.
  */
 export function railHeightRules(

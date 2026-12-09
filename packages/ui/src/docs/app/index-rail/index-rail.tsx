@@ -61,9 +61,9 @@ import { useRailGesture } from './use-rail-gesture.ts'
  * sections only, and a rail too short for the sections shows no mark. The
  * rail is a size container, and the rules of its height hide these parts
  * (`railHeightRules`). Thus the server markup has each part, and the first paint
- * shows the parts that fit, with no measure. A section that the root marks as
- * closed still counts in the heights until the stored state applies, so a short
- * rail can show fewer parts until then.
+ * shows the parts that fit, with no measure. Until the stored state applies,
+ * a section that the root marks as closed still counts in the heights. Thus a
+ * short rail can show fewer parts until then.
  *
  * The rail is in the padding at the end of the sidebar, with a gap to the
  * body, while `parts` has a part. The room follows the choice only, and not
@@ -72,7 +72,7 @@ import { useRailGesture } from './use-rail-gesture.ts'
  * room (CONVENTIONS §3.13). With no part, the body keeps the padding.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param mode - The choice of the rail, which gives its parts (`RAIL_PARTS`): the mark of the icon of each section, or a gap that is not a mark, and the dots of the letters.
+ * @param mode - The choice of the rail, which gives its parts (`RAIL_PARTS`). The parts are the mark of the icon of each section, or a gap, and the dots of the letters.
  */
 export function IndexRail({
 	sections,
