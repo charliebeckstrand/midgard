@@ -15,6 +15,7 @@ import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
 import {
 	detailOpen,
 	getGroupKey,
+	groupItemKey,
 	groupTotaled,
 	groupedWindowRowCount,
 	totalItemKey,
@@ -36,7 +37,11 @@ import type { GridRowWindow } from './grid-virtualized-body'
 import { GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
 import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
-import { useDetailCursorOrder, useGroupedCursorOrder } from './use-grid-cursor-order'
+import {
+	useDetailCursorOrder,
+	useGroupedCursorOrder,
+	useManualCursorOrder,
+} from './use-grid-cursor-order'
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -112,6 +117,27 @@ function GridGroupedCursorOrderImpl<T>({
 }
 
 const GridGroupedCursorOrder = memo(GridGroupedCursorOrderImpl) as typeof GridGroupedCursorOrderImpl
+
+/**
+ * Gives the cursor the order of a manually grouped body: each group header,
+ * then its leaves while the group is open. The order builds only when the
+ * segments or the expansion change. @internal
+ */
+function GridManualCursorOrderImpl<T>({
+	segments,
+	expanded,
+	toggle,
+}: {
+	segments: GridManualGroupSegment<T>[]
+	expanded: ReadonlySet<string | number>
+	toggle: (key: string | number) => void
+}) {
+	useManualCursorOrder(segments, expanded, toggle)
+
+	return null
+}
+
+const GridManualCursorOrder = memo(GridManualCursorOrderImpl) as typeof GridManualCursorOrderImpl
 
 /**
  * Gives the cursor the order of an unwindowed master-detail body: each data row,
@@ -259,8 +285,7 @@ function renderManualSegment<T>(
 					expanded={open}
 					toggle={args.toggle}
 					pinning={props.pinning}
-					rowRoving={Boolean(props.rowRoving)}
-					cellRoving={Boolean(props.cellRoving)}
+					navKey={groupItemKey(segment.header.id)}
 				/>
 			)}
 			{segment.leaves.map((leaf) => (
@@ -465,6 +490,11 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 
 		return (
 			<TableBody>
+				<GridManualCursorOrder
+					segments={segments}
+					expanded={manualGroup.expanded}
+					toggle={manualGroup.toggle}
+				/>
 				{segments.map((segment, index) =>
 					renderManualSegment(segment, index, {
 						props,

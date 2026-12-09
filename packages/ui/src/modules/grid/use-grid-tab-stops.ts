@@ -8,13 +8,7 @@ import {
 	closestFloatingPortal,
 	referenceOpenedWithin,
 } from '../../utilities/floating-portal-registry'
-import {
-	GRID_CELL,
-	GRID_CELL_ATTR,
-	entryScope,
-	pinControls,
-	unpinControls,
-} from './engine/grid-cell-controls'
+import { GRID_CELL_ATTR, entryScope, pinControls, unpinControls } from './engine/grid-cell-controls'
 
 /**
  * The part of `table` that focus on `target` opens to Tab (see
@@ -23,13 +17,9 @@ import {
  * listbox, because the surface gives focus back to that control. The open part
  * then stays as it is.
  */
-function scopeFor(
-	target: EventTarget | null,
-	table: HTMLTableElement,
-	unit: string,
-): Element | null | undefined {
+function scopeFor(target: EventTarget | null, table: HTMLTableElement): Element | null | undefined {
 	if (target instanceof Element && table.contains(target)) {
-		return target === table ? null : entryScope(target, table, unit)
+		return target === table ? null : entryScope(target, table)
 	}
 
 	const portal = closestFloatingPortal(target)
@@ -62,14 +52,11 @@ function changedElements(records: MutationRecord[]): Set<Element> {
 }
 
 /**
- * Keeps a grid one tab stop. The controls in each part of the grid that
- * `unit` selects leave the tab order (see {@link pinControls}), so Tab and
- * Shift+Tab leave the grid in one press. The part is a cell of the keyboard
- * cursor (`GRID_CELL`), whose tab stop is the `<table>`. The cursor
- * reaches each cell, and Enter or F2 moves focus to the controls of the active
- * cell (see `useGridNavigation`). Else the part is a data row of a roving grid
- * (`GRID_ROW`), whose tab stop is the roved row or cell (see
- * `useGridRoving`). `null` turns the walk off.
+ * Keeps a grid one tab stop. The controls in each cell of the keyboard cursor
+ * leave the tab order (see {@link pinControls}), so Tab and Shift+Tab leave
+ * the grid in one press. The tab stop is the `<table>`. The cursor reaches
+ * each cell, and Enter or F2 moves focus to the controls of the active cell
+ * (see `useGridNavigation`). `enabled` false turns the walk off.
  *
  * The part that holds focus keeps its controls in the tab order, so Tab moves
  * through them, and from the last one out of the grid. Focus in a floating
@@ -87,12 +74,12 @@ function changedElements(records: MutationRecord[]): Set<Element> {
  */
 export function useGridTabStops(
 	tableRef: RefObject<HTMLTableElement | null>,
-	unit: string | null,
+	enabled: boolean,
 ): void {
 	useEffect(() => {
 		const table = tableRef.current
 
-		if (unit === null || !table) return
+		if (!enabled || !table) return
 
 		// The part of the grid that is open to Tab: the cell that holds focus, or
 		// the row of the new-row slot. `null` while the grid's own tab stop, or
@@ -113,7 +100,7 @@ export function useGridTabStops(
 			const pending = changedElements(watcher.takeRecords())
 
 			for (const root of [...roots, ...pending]) {
-				if (root?.isConnected) pinControls(table, entered, unit, root)
+				if (root?.isConnected) pinControls(table, entered, root)
 			}
 
 			watcher.takeRecords()
@@ -128,7 +115,7 @@ export function useGridTabStops(
 		// the result does not change with the browser. Returns whether it took
 		// focus back.
 		const regain = (): boolean => {
-			if (unit !== GRID_CELL || focused === null) return false
+			if (focused === null) return false
 
 			if (focused.isConnected || !focusDropped()) return false
 
@@ -146,7 +133,7 @@ export function useGridTabStops(
 		})
 
 		const follow = (target: EventTarget | null) => {
-			const next = scopeFor(target, table, unit)
+			const next = scopeFor(target, table)
 
 			if (next === undefined || next === entered) return
 
@@ -162,7 +149,7 @@ export function useGridTabStops(
 			const { target } = event
 
 			if (target instanceof Element && table.contains(target)) focused = target
-			else if (scopeFor(target, table, unit) !== undefined) focused = null
+			else if (scopeFor(target, table) !== undefined) focused = null
 
 			follow(target)
 		}
@@ -213,7 +200,7 @@ export function useGridTabStops(
 
 			table.removeEventListener('focusout', onFocusOut)
 
-			unpinControls(table, unit)
+			unpinControls(table)
 		}
-	}, [tableRef, unit])
+	}, [tableRef, enabled])
 }

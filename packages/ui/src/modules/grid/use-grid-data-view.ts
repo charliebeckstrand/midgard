@@ -1,6 +1,5 @@
 'use client'
 
-import type { RefObject } from 'react'
 import { useLayoutEffect, useMemo } from 'react'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useIntl } from '../../primitives/intl/context'
@@ -15,15 +14,13 @@ import type { GridColumn } from './types'
 import type { GridIndexRefs } from './use-grid-index'
 import { useGridIndexSync } from './use-grid-index'
 import type { GridReconcile } from './use-grid-navigation'
-import { useGridRoving } from './use-grid-roving'
 import type { GridSelectionState } from './use-grid-selection'
 import { useGridSelectionActions } from './use-grid-selection'
 
 /**
  * The view phase of {@link GridData}. It reads what the engine resolved. It
  * makes the data columns and the index maps, and writes them into the index
- * refs. It clamps the cursor, and holds row and cell roving and the selection
- * actions. It also sets the actionable flags and narrates sort and selection
+ * refs. It clamps the cursor, and holds the selection actions. It also sets the actionable flags and narrates sort and selection
  * changes.
  *
  * @internal
@@ -48,15 +45,7 @@ export function useGridDataView<T>({
 	cursorOrder,
 	cursorNewRow,
 	reconcile,
-	onRowClick,
-	onCellClick,
-	onRowDoubleClick,
-	onCellDoubleClick,
-	tableRef,
-}: Pick<
-	GridDataProps<T>,
-	'rows' | 'error' | 'onRowClick' | 'onCellClick' | 'onRowDoubleClick' | 'onCellDoubleClick'
-> & {
+}: Pick<GridDataProps<T>, 'rows' | 'error'> & {
 	refs: GridIndexRefs<T>
 	/** The rows the body renders, in display order. */
 	renderRows: readonly T[]
@@ -82,7 +71,6 @@ export function useGridDataView<T>({
 	cursorNewRow: GridNewRowPosition
 	/** Follows the cursor into the rendered layout, clamps it, and ends a cell range that moved. */
 	reconcile: GridReconcile
-	tableRef: RefObject<HTMLTableElement | null>
 }) {
 	const intl = useIntl()
 
@@ -93,18 +81,6 @@ export function useGridDataView<T>({
 	// `aria-activedescendant`, and click-to-focus track the displayed grid even as
 	// it sorts, filters, or paginates.
 	const cursorColumns = visibleColumns
-
-	// Roving-tabindex keyboard navigation over the clickable rows (row mode) or
-	// data cells (cell mode), for a grid that carries click handlers but no
-	// cursor: only under manual grouping, which stands the cursor down.
-	const roving = useGridRoving({
-		cursor: cursorEnabled,
-		onRowClick: onRowClick != null,
-		onRowDoubleClick: onRowDoubleClick != null,
-		onCellClick: onCellClick != null,
-		onCellDoubleClick: onCellDoubleClick != null,
-		tableRef,
-	})
 
 	// The map gives the data row index of a row to a body that gives the cursor
 	// an order of its own: a grouped body or a master-detail body. A flat row
@@ -193,7 +169,6 @@ export function useGridDataView<T>({
 	})
 
 	return {
-		roving,
 		rowIndexMap,
 		hasRows,
 		showingError,

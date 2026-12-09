@@ -382,11 +382,6 @@ export const k = {
 		mark: [...iro.match, rounded.sm, 'text-inherit', forced.highlight],
 		// Truncation tooltip surface: cap the width and let long text wrap inside.
 		tooltip: ['max-w-xs', 'whitespace-normal', 'wrap-break-word'],
-		// A roving-focusable data cell (`onCellClick`/`onCellDoubleClick`): the
-		// pointer cursor and a keyboard focus ring. `inset` like `k.nav.cell` and
-		// `k.row.clickable`, so the horizontal scroll wrapper can't shave it at the
-		// row's leading/trailing edge.
-		rovable: ['cursor-pointer', focus.inset],
 	},
 	head: {
 		// One-line header title that truncates to an ellipsis when it outgrows the
@@ -525,15 +520,12 @@ export const k = {
 		handle: [...grip, '-ms-1.5'],
 	},
 	row: {
-		// A clickable row (`onRowClick`): the pointer cursor and a keyboard focus
-		// ring (the row is a roving tab stop). The ring is `inset` (clip-safe, like
-		// `k.nav.cell` and the reorder grip), since the grid's horizontal scroll
-		// wrapper (`overflow-x-auto`) shaves the outset `ring`'s offset stroke at the
-		// row's leading/trailing edge. Its hover wash is the shared `<Table hover>`
-		// variant `GridData` enables for a row click. Interactive cell content
-		// (buttons, the select checkbox) handles its own clicks; the row guard skips
-		// those.
-		clickable: ['cursor-pointer', focus.inset],
+		// A clickable row (`onRowClick`): the pointer cursor. The keyboard reaches
+		// the row through the cursor, whose cell ring is `k.nav.cell`. Its hover
+		// wash is the shared `<Table hover>` variant `GridData` enables for a row
+		// click. Interactive cell content (buttons, the select checkbox) handles its
+		// own clicks; the row guard skips those.
+		clickable: 'cursor-pointer',
 		// A row that `rowLoading` marks, while it waits on data (`hannou.busy`).
 		loading: busy,
 		group: {
@@ -545,10 +537,6 @@ export const k = {
 			// the translucent neutral rail. Each entry is complete, so a cell
 			// takes one entry and no merge order applies.
 			rail: { ...railColor, neutral: railNeutral },
-			// The focus ring of a group header that roves: its row or its label cell.
-			// The disclosure button takes the click, so the header has no pointer
-			// cursor.
-			roving: focus.inset,
 			// The label cell of a group header, 44 px high on a coarse pointer.
 			cell: coarseRow,
 			// Chevron at the row's trailing edge: the group row renders a right chevron

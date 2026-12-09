@@ -38,7 +38,6 @@ import type {
 } from './grid-data-types'
 import type { GridColumn, GridColumnFilters, GridSearch } from './types'
 import type { GridNavTableProps } from './use-grid-navigation'
-import type { GridRovingMode } from './use-grid-roving'
 
 /**
  * Defaults each data column's {@link GridColumn.sortable} to `true` when it
@@ -139,20 +138,17 @@ export function resolveInfiniteScroll(
 }
 
 /**
- * The role that the grid gives its table when the caller gives none. A keyboard
- * model makes it a composite: the cursor, or row or cell roving. The composite
- * is a `treegrid` over a grouped body, else a `grid`. Roving runs only under
- * manual grouping, so a roving grid is always a `treegrid`. A
- * window with no keyboard model makes it a `table`. Otherwise the table keeps
- * its native role. @internal
+ * The role that the grid gives its table when the caller gives none. The
+ * keyboard cursor makes it a composite: a `treegrid` over a grouped body, else
+ * a `grid`. A window with no cursor makes it a `table`. Otherwise the table
+ * keeps its native role. @internal
  */
 function tableRole(args: {
 	navigable: boolean
-	roving: GridRovingMode
 	tree: boolean
 	gridSemantics: boolean
 }): string | undefined {
-	if (args.navigable || args.roving !== 'none') return args.tree ? 'treegrid' : 'grid'
+	if (args.navigable) return args.tree ? 'treegrid' : 'grid'
 
 	return args.gridSemantics ? 'table' : undefined
 }
@@ -179,11 +175,8 @@ type GridTableHandlers = Pick<
  */
 function gridHandlers(
 	own: TableElementProps | undefined,
-	nav: GridNavTableProps | undefined,
-	roving: Pick<TableElementProps, 'onKeyDown'> | undefined,
+	grid: GridNavTableProps | undefined,
 ): GridTableHandlers {
-	const grid: Partial<GridTableHandlers> | undefined = nav ?? roving
-
 	const handlers: GridTableHandlers = {}
 
 	if (grid?.onKeyDown) handlers.onKeyDown = composeEventHandlers(own?.onKeyDown, grid.onKeyDown)
@@ -248,9 +241,8 @@ function compositeProps(args: {
  * Assembles the `<table>` element props: the caller's `tableProps`, with its
  * key, focus, and pointer-press handlers composed ahead of the grid's,
  * `aria-busy` while loading, and the role/index scheme. The role is `grid` when
- * the table carries a keyboard model. `navigable` and an editable grid both
- * turn the cursor on. A click handler under manual grouping turns row or cell
- * roving on (see `useGridRoving`). A grouped body makes it `treegrid`. It is `table` when the body is only a window onto a larger set
+ * the table carries the keyboard cursor. `navigable`, a click handler, and an
+ * editable grid each turn the cursor on. A grouped body makes it `treegrid`. It is `table` when the body is only a window onto a larger set
  * (`gridSemantics`: virtualization or pagination) with no keyboard model, and
  * native otherwise. A caller's `tableProps.role` wins over each of them. A
  * windowed body also carries the full row/column counts (valid on both roles);
@@ -269,13 +261,9 @@ export function resolveTableProps(args: {
 	tableProps: TableElementProps | undefined
 	/** Cursor props (tab stop, `aria-activedescendant`, key/focus handlers) under `navigable`. */
 	navTableProps: GridNavTableProps | undefined
-	/** Roving props (the arrow-key handler) under row/cell roving; exclusive with `navTableProps`. */
-	rovingTableProps: Pick<TableElementProps, 'onKeyDown'> | undefined
 	loading: boolean
 	gridSemantics: boolean
 	navigable: boolean
-	/** The roving mode of a grid with no cursor (see `useGridRoving`). */
-	roving: GridRovingMode
 	/** Whether the body is grouped, which makes a composite a `treegrid`. */
 	tree: boolean
 	/** Whether the grid can edit a cell. A composite that cannot is `aria-readonly`. */
@@ -298,10 +286,7 @@ export function resolveTableProps(args: {
 	return {
 		...args.tableProps,
 		...args.navTableProps,
-		// Roving attaches the arrow-key handler; it stands down under the
-		// navigable cursor, so this never coexists with `navTableProps`.
-		...args.rovingTableProps,
-		...gridHandlers(args.tableProps, args.navTableProps, args.rovingTableProps),
+		...gridHandlers(args.tableProps, args.navTableProps),
 		// The navigable table drops its own focus outline (the active-cell ring is the
 		// indicator); merge it onto any caller className so it reaches the `<table>`.
 		...(args.navigable ? { className: cn(args.tableProps?.className, k.nav.table) } : {}),
@@ -429,7 +414,7 @@ export type GridSemantics = { enabled: boolean; rowOffset: number; selectAllLabe
  * "all rows". A plain, non-navigable table conveys all this natively and stays
  * a table. Manual grouping withholds the semantics outright. Its body
  * interleaves group-header and leaf rows with no global index bookkeeping (the
- * cursor and virtualization already stand down under it). Even a manually
+ * virtualization already stands down under it). Even a manually
  * paginated grouped grid therefore stays a native table, rather than
  * advertising indices it doesn't emit.
  *

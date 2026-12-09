@@ -2,7 +2,6 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useId, useMemo } from 'react'
-import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
 import { implyVirtualize } from './engine/grid-data/guards'
@@ -24,18 +23,10 @@ import { useGridGroup } from './use-grid-group'
 import { useGridRowGrouping } from './use-grid-row-grouping'
 
 /**
- * The warning for an `editable` config under manual grouping. The editors mount
- * through the keyboard cursor, and manual grouping turns the cursor off (see
- * `resolveGroupingGates`). @internal
- */
-const MANUAL_GROUPING_EDIT_WARNING =
-	'<Grid editable>: manual grouping (`groupBy.manual`) turns editing off. The editors mount through the keyboard cursor, and manual grouping turns the cursor off because its segment keys are positional.'
-
-/**
  * The column phase of {@link GridData}. It folds the preferences into the column
  * bindings, and holds the column groups and the column view (see
  * {@link useGridColumnView}). It resolves row grouping and master-detail, and
- * the gates that grouping sets on the cursor, the window, and pagination.
+ * the gates that grouping sets on the window and pagination.
  *
  * @internal
  */
@@ -51,8 +42,6 @@ export function useGridDataColumns<T>({
 	onCollapsedChange,
 	groupBy: groupByConfig,
 	expandable: expandableConfig,
-	navigable,
-	editable,
 	virtualize,
 	infiniteScroll: infiniteScrollConfig,
 	pagination: paginationConfig,
@@ -69,14 +58,12 @@ export function useGridDataColumns<T>({
 	| 'onCollapsedChange'
 	| 'groupBy'
 	| 'expandable'
-	| 'editable'
 	| 'virtualize'
 	| 'infiniteScroll'
 	| 'pagination'
 > & {
 	/** The number of source rows. */
 	rowCount: number
-	navigable: boolean
 	/** The grid's root, read for its direction when a pin change is narrated. */
 	wrapperRef: RefObject<HTMLDivElement | null>
 }) {
@@ -162,24 +149,18 @@ export function useGridDataColumns<T>({
 		paginationConfig != null,
 	)
 
-	// Manual grouping stands the cursor down, and editing with it, because the
-	// editors mount through the cursor. Client grouping and master-detail give
-	// the cursor an order of rows. Manual grouping also stands virtualization
-	// down, and the other two keep an explicit `virtualize`. Client grouping stands
+	// Manual grouping stands virtualization down, and client grouping and
+	// master-detail keep an explicit `virtualize`. Client grouping stands
 	// pagination down, manual grouping keeps a manual one, and master-detail keeps
 	// any (see `resolveGroupingGates`).
 	const gated = resolveGroupingGates({
 		groupingActive: groupingMode.groupingActive,
 		manualGroupingActive: groupingMode.manualGroupingActive,
 		expandableActive: detail.active,
-		navigable,
-		editable,
 		virtualize: virtualizeEnabled,
 		virtualizeProp: virtualize,
 		pagination: paginationConfig,
 	})
-
-	useDevWarning(groupingMode.manualGroupingActive && editable != null, MANUAL_GROUPING_EDIT_WARNING)
 
 	// Infinite scroll layers on the flat virtualized window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`

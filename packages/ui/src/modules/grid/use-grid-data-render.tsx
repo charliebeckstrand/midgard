@@ -154,7 +154,6 @@ export function useGridDataRender<T>(
 		onRowClick,
 		onCellClick,
 		onRowDoubleClick,
-		onCellDoubleClick,
 		rowLabel,
 		maxHeight,
 		contentHeight = false,
@@ -170,6 +169,7 @@ export function useGridDataRender<T>(
 		striped,
 		hover,
 		className,
+		editable,
 	} = props
 
 	const {
@@ -180,7 +180,6 @@ export function useGridDataRender<T>(
 		wrapperRef,
 		scrollRowIntoViewRef,
 		scrollRef,
-		tableRef,
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
@@ -216,13 +215,7 @@ export function useGridDataRender<T>(
 		groupingActive,
 		manualGroupingActive,
 		indexRefs,
-		activation: {
-			handleRowClick,
-			handleCellClick,
-			handleRowDoubleClick,
-			handleCellDoubleClick,
-			cellActivate,
-		},
+		activation: { handleRowClick, handleCellClick, handleRowDoubleClick, handleCellDoubleClick },
 	} = setup
 
 	// The grid's commands on its `ref` (see `GridHandle`).
@@ -336,7 +329,6 @@ export function useGridDataRender<T>(
 
 	// Phase 4: what the table resolved, fed back to the cursor through its refs.
 	const {
-		roving,
 		rowIndexMap,
 		hasRows,
 		showingError,
@@ -361,14 +353,9 @@ export function useGridDataRender<T>(
 		rowSelectable: selectionConfig?.rowSelectable,
 		paginated: pagination != null,
 		cursorEnabled: cursor.cursorEnabled,
-		cursorOrder: groupingActive || detail.active,
+		cursorOrder: groupingActive || manualGroupingActive || detail.active,
 		cursorNewRow: cursor.newRow,
 		reconcile: cursor.reconcile,
-		onRowClick,
-		onCellClick,
-		onRowDoubleClick,
-		onCellDoubleClick,
-		tableRef,
 	})
 
 	const { toggleRow, toggleAll, allSelected, someSelected, anySelectable, unselectable } =
@@ -752,7 +739,6 @@ export function useGridDataRender<T>(
 			showingError={showingError}
 			hasRows={hasRows}
 			cursor={cursor}
-			roving={roving}
 			table={{
 				bleed,
 				striped,
@@ -771,7 +757,7 @@ export function useGridDataRender<T>(
 				colGroup,
 				props: { ...tableProps, ref: tableElementRef },
 				tree: groupingMode.active,
-				editable: gated.editable != null,
+				editable: editable != null,
 				multiSelectable: hasSelectionColumn,
 			}}
 			semantics={{
@@ -801,7 +787,6 @@ export function useGridDataRender<T>(
 				onCellClick: handleCellClick,
 				onRowDoubleClick: handleRowDoubleClick,
 				onCellDoubleClick: cellDoubleClick,
-				cellActivate,
 				empty,
 				error,
 				selection,
@@ -826,7 +811,7 @@ export function useGridDataRender<T>(
 			}}
 			newRow={{
 				place: newRowPlace,
-				add: gated.editable?.newRowAdd || undefined,
+				add: editable?.newRowAdd || undefined,
 			}}
 			grandTotal={grandTotal}
 			scroll={{

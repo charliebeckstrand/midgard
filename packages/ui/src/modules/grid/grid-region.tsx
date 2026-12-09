@@ -183,8 +183,8 @@ type GridScrollRegionProps = {
 	virtualized: boolean
 	/**
 	 * Whether the wrapper is a tab stop while it overflows ({@link useScrollRegion}).
-	 * It is `true` when no keyboard cursor and no row or cell roving moves through
-	 * the rows. Without them, a keyboard user has no other way to scroll to the
+	 * It is `true` when no keyboard cursor moves through the rows. Without it, a
+	 * keyboard user has no other way to scroll to the
 	 * rows below the first window (WCAG 2.1.1).
 	 */
 	keyboardScroll: boolean

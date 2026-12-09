@@ -4,7 +4,7 @@ import { Grid } from '../../modules/grid'
 import { renderUI } from '../helpers'
 
 // Counts the builds of each cursor order.
-const builds = vi.hoisted(() => ({ grouped: 0, detail: 0 }))
+const builds = vi.hoisted(() => ({ grouped: 0, detail: 0, manual: 0 }))
 
 vi.mock('../../modules/grid/engine/grid-cursor/order', async (importOriginal) => {
 	const actual =
@@ -17,6 +17,11 @@ vi.mock('../../modules/grid/engine/grid-cursor/order', async (importOriginal) =>
 
 			return actual.groupedCursorRows(...args)
 		}) as typeof actual.groupedCursorRows,
+		manualCursorRows: ((...args: Parameters<typeof actual.manualCursorRows>) => {
+			builds.manual++
+
+			return actual.manualCursorRows(...args)
+		}) as typeof actual.manualCursorRows,
 		detailCursorRows: ((...args: Parameters<typeof actual.detailCursorRows>) => {
 			builds.detail++
 
@@ -42,8 +47,8 @@ const columns: GridColumn<Row>[] = [
 ]
 
 /**
- * An unwindowed grouped or master-detail body gives the cursor its order of
- * rows. A render of the grid that leaves the groups or the rows as they were
+ * An unwindowed grouped, manually grouped, or master-detail body gives the
+ * cursor its order of rows. A render of the grid that leaves the groups or the rows as they were
  * builds no new order.
  */
 describe('Grid cursor order builds', () => {
@@ -121,5 +126,40 @@ describe('Grid cursor order builds', () => {
 		rerender(view(true))
 
 		expect(builds.detail).toBe(0)
+	})
+
+	it('builds no manual order again when the rows and the expansion hold', () => {
+		const header = { id: -1, team: 'A', name: 'Team A' }
+
+		const groupBy = {
+			manual: true,
+			value: 'team',
+			groupRow: (row: Row) => (row.id < 0 ? { key: 'A', value: 'A', count: 3 } : null),
+			expanded: new Set<string | number>(['A']),
+		}
+
+		const manualRows = [header, ...rows.slice(0, 3)]
+
+		const view = (hover: boolean) => (
+			<Grid
+				navigable
+				hover={hover}
+				columns={columns}
+				rows={manualRows}
+				getKey={getKey}
+				groupBy={groupBy}
+			/>
+		)
+
+		const { rerender } = renderUI(view(false))
+
+		// The mount built the order, so the later `toBe(0)` can fail.
+		expect(builds.manual).toBeGreaterThan(0)
+
+		builds.manual = 0
+
+		rerender(view(true))
+
+		expect(builds.manual).toBe(0)
 	})
 })

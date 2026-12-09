@@ -162,49 +162,6 @@ describe('grid focus not obscured by sticky chrome (real browser)', () => {
 
 		await press(grid, Array(10).fill('{Shift>}{Tab}{/Shift}'))
 	})
-
-	// Row roving moves real focus from row to row, so the same rule holds for it.
-	it('keeps each roving row clear of the sticky header', async () => {
-		type GroupedRow = Row & { group?: { key: string; count: number } }
-
-		const columns: GridColumn<GroupedRow>[] = [
-			{ id: 'name', title: 'Name', field: 'name' },
-			{ id: 'role', title: 'Role', field: 'role' },
-		]
-
-		const grouped: GroupedRow[] = [
-			{ id: 0, name: 'All', role: '', group: { key: 'all', count: rows.length } },
-			...rows,
-		]
-
-		renderUI(
-			<div style={{ width: '360px' }}>
-				<Grid
-					header={{ position: 'sticky' }}
-					columns={columns}
-					rows={grouped}
-					getKey={(row) => row.id}
-					onRowClick={() => {}}
-					groupBy={{
-						manual: true,
-						value: 'role',
-						groupRow: (row) =>
-							row.group ? { key: row.group.key, value: row.name, count: row.group.count } : null,
-						expanded: new Set(['all']),
-					}}
-					maxHeight="200px"
-				/>
-			</div>,
-		)
-
-		const grid = screen.getByRole('treegrid')
-
-		present(grid.querySelector<HTMLElement>('tr[data-group-row]'), 'the group header row').focus()
-
-		await press(grid, Array(10).fill('{ArrowDown}'))
-
-		await press(grid, Array(10).fill('{ArrowUp}'))
-	})
 })
 
 /**

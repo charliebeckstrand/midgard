@@ -1,5 +1,13 @@
-import type { GridGroup } from '../grid-group/tree'
-import { detailItemKey, eachGroupRow, groupItemKey, rowItemKey } from '../grid-items/items'
+import type { GridManualGroupSegment } from '../grid-group/segments'
+import { manualSegmentOpen } from '../grid-group/segments'
+import type { GridGroup, GridLeaf } from '../grid-group/tree'
+import {
+	detailItemKey,
+	eachGroupRow,
+	groupItemKey,
+	leafItemKey,
+	rowItemKey,
+} from '../grid-items/items'
 import type { Coord } from './position'
 import { chromeRow } from './position'
 
@@ -55,6 +63,69 @@ export function groupedCursorRows<T>(
 	}
 
 	return rows
+}
+
+/**
+ * The cursor's order of a manually grouped body, and the count of the rows
+ * that it skips. @internal
+ */
+export type ManualCursorOrder = { rows: GridCursorRow[]; skipped: number }
+
+/** Whether a row of a manual grouping has a key, which `getKey` gives. */
+function hasRowKey<T>(leaf: GridLeaf<T>): boolean {
+	return leaf.key != null && leaf.key !== ''
+}
+
+/**
+ * The cursor's order of a manually grouped body: each group header, then its
+ * leaves when the group is open. A leading run with no header gives its leaves
+ * with no parent, and it is always open. The segments come in the order that
+ * the body shows them. A placeholder row of a loading group is not a stop.
+ *
+ * Each key comes from `getKey`, through the id of the leaf, for a header and
+ * for a leaf alike. A row with no key cannot hold the cursor across a new
+ * order, so the order skips it and counts it in `skipped`.
+ *
+ * @param toggle - Opens or closes a group, by the key of its
+ *   `GridGroupHeaderRow`.
+ * @internal
+ */
+export function manualCursorRows<T>(
+	segments: readonly GridManualGroupSegment<T>[],
+	expanded: ReadonlySet<string | number>,
+	toggle: (key: string | number) => void,
+): ManualCursorOrder {
+	const rows: GridCursorRow[] = []
+
+	let skipped = 0
+
+	for (const segment of segments) {
+		const open = manualSegmentOpen(segment, expanded)
+
+		const { header, info } = segment
+
+		let parent: string | undefined
+
+		if (header && info && hasRowKey(header)) {
+			parent = groupItemKey(header.id)
+
+			rows.push({ key: parent, kind: 'group', expanded: open, toggle: () => toggle(info.key) })
+		} else if (header) skipped += 1
+
+		if (!open) continue
+
+		for (const leaf of segment.leaves) {
+			if (!hasRowKey(leaf)) {
+				skipped += 1
+
+				continue
+			}
+
+			rows.push({ key: leafItemKey(leaf.id), kind: 'data', row: leaf.row, parent })
+		}
+	}
+
+	return { rows, skipped }
 }
 
 /**

@@ -219,18 +219,15 @@ export function resolveGroupByContext(args: {
 
 /**
  * Zeroes the grid features that a self-rendering body stands over. Grouping,
- * client or manual, renders its own body, and so does master-detail. Client
- * grouping and master-detail keep the navigable cursor. Their bodies give the
- * cursor an order of rows (see `useGridCursorOrder`). Manual grouping stands
- * the cursor down, because its segment keys are positional. It also stands
- * editing down, because the editors mount through the cursor.
+ * client or manual, renders its own body, and so does master-detail. Each
+ * keeps the navigable cursor and editing. Its body gives the cursor an order
+ * of rows (see `useGridCursorOrder`).
  *
  * Client grouping and master-detail keep `virtualize` when the consumer sets
  * it. Their bodies then window a list of items through the measured path of
  * `useVirtualWindow`. A group header, a leaf, a total, and a detail panel do
- * not share one height. Manual grouping stands virtualization down.
- * Its segment keys are positional, so they do not give each row a stable key.
- * Infinite scroll implies `virtualize`, but an implied window does not lift
+ * not share one height. Manual grouping stands virtualization down, because
+ * its body has no item list to window. Infinite scroll implies `virtualize`, but an implied window does not lift
  * the gate. A grouped or master-detail grid thus renders as before unless the
  * consumer sets `virtualize` itself.
  *
@@ -247,20 +244,16 @@ export function resolveGroupByContext(args: {
  *
  * @internal
  */
-export function resolveGroupingGates<E>(args: {
+export function resolveGroupingGates(args: {
 	groupingActive: boolean
 	manualGroupingActive: boolean
 	expandableActive: boolean
-	navigable: boolean
-	editable: E | undefined
 	/** The resolved window flag, which infinite scroll can imply. */
 	virtualize: boolean
 	/** The consumer's own `virtualize` prop, before infinite scroll implies it. */
 	virtualizeProp: GridVirtualize | undefined
 	pagination: GridPaginationOptions | undefined
 }): {
-	navigable: boolean
-	editable: E | undefined
 	virtualize: boolean
 	infiniteScroll: boolean
 	pagination: GridPaginationOptions | undefined
@@ -282,8 +275,6 @@ export function resolveGroupingGates<E>(args: {
 	const pagination = keepsPagination ? args.pagination : undefined
 
 	return {
-		navigable: args.manualGroupingActive ? false : args.navigable,
-		editable: args.manualGroupingActive ? undefined : args.editable,
 		virtualize,
 		infiniteScroll: virtualize && !ownBody,
 		pagination,
