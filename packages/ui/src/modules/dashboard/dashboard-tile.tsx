@@ -407,6 +407,10 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	if (cell === undefined) return null
 
+	// A held tile keeps the size of its cell, because its content is not there to
+	// give a height (`mount`).
+	const contentHeight = mount === 'always'
+
 	const carried = drag.carried
 
 	// The re-pack paints shelves, and the saved layout paints the grid area of the cell.
@@ -426,9 +430,8 @@ export function DashboardTile(props: DashboardTileProps) {
 				padding: 'calc(var(--dashboard-gap) / 2)',
 				transform: carried ? `translate3d(${carried.x}px, ${carried.y}px, 0)` : undefined,
 			}}
-			// A held tile keeps the size of its cell (`mount`).
 			className={cn(
-				k({ fit: fitContent && mount === 'always', lifted: drag.dragging || resizing }).tile,
+				k({ fit: fitContent && contentHeight, lifted: drag.dragging || resizing }).tile,
 				className,
 			)}
 		>
@@ -447,6 +450,7 @@ export function DashboardTile(props: DashboardTileProps) {
 				dragging={drag.dragging}
 				grip={drag.grip}
 				mount={mount}
+				contentHeight={contentHeight}
 				fallback={placeholder}
 				onError={handleError}
 				onRemove={onRemove}

@@ -69,10 +69,8 @@ Order them by the reach of the unit.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| U5 | TimeAgo (`components/time-ago`) | The placeholder has a width of `10ch`, and the real text has another width, so the line reflows. | Reserve the width of the real text. A server function writes the text from the clock of the server into a hidden sizer, and the client swaps the text inside it. | M | Spike S9. |
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
 | U16 | PdfViewer frame (`components/pdf-viewer`) | A PDF whose aspect differs from the reserved size resizes the frame when the first page loads. | Add a function to `ui/server` that reads the size of the first page, so the markup gives the box. | L | Spike S12. |
-| U18 | Dialog open at the server (`primitives/panel/panel-surface.tsx`) | A panel that is open in the server render moves into its portal after hydration. | Render a panel that is open at the server in place, with no move. | M | Low priority. |
 
 ## Phase 3: grow the server tier
 
@@ -104,7 +102,7 @@ These cores can run on the server today, so each module can render its markup on
 | M10 | Grid rows on the server (`modules/grid`) | The read-only tree is client for roving and selection. | A pure row render shared by the server and the client, with a client island for the cursor that binds through `data-*` and event delegation. | XL | Spike S17. |
 | M13 | Wysiwyg static (`modules/wysiwyg`) | `WysiwygStatic` draws on the server but sits behind a client gate. | A read-only static export. Watch the trailing break and the whitespace that ProseMirror writes. | S | |
 | M14 | Kanban (`modules/kanban`) | The board is client for the drag. | Server columns and cards from the pure board engine, with the drag and the keyboard as an island. | L | Low priority. |
-| D2 | API entry for a hash (`docs/kit/api-table.tsx`) | On a load with a `#prop` hash, an effect opens the entry and scrolls after hydration. | Render the entries as `<details name>` or as panels with `hidden="until-found"`, so the hash opens the entry natively. | S to M | Measure the weight of the closed entries in the HTML. |
+| D2 | API entry for a hash (`docs/kit/api-table.tsx`) | On a load with a `#prop` hash, an effect opens the entry and scrolls after hydration. | Accept. A native open needs the content of each closed entry in the HTML. On 2026-12-09 that added a median of 58 kB raw and 3.5 kB Brotli to the 168 pages with a reference, and 755 kB raw and 19 kB Brotli to each chart page. The content then hydrates with its Markdown. React 19.3 also writes `hidden="until-found"` as `hidden=""`. | none | Record only. |
 | D3 | Index rail room (`docs/app/index-rail`) | The server draws each mark. A resize observer then drops letters and icons on a short sidebar. | Container height queries on the rail hide the letters or the icons. Drop the measure. | M | |
 | D4 | Main scroll on a hash load (`docs/app/use-navigation-scroll.ts`) | A layout effect scrolls the main box to the hash after the paint. | `:target { scroll-initial-target: nearest }` on the scroll box. | S | Spike S18. |
 | D5 | Sidebar HTML weight (`docs/app/sidebar.tsx`) | Each page carries the full sidebar markup, mostly the same long class strings on each row. A big page paints half parsed for a frame. | Give the recipe a short stable class for a sidebar row and a section trigger, with the utilities in a generated rule. Or style the rows from the list with a descendant selector. | M | Spike S19. `content-visibility` on the sections is a second spike. |
@@ -120,7 +118,6 @@ It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
-| S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
 | S15 | `<details name>` with `interpolate-size` gives the behavior and the motion of Accordion, and keeps the API. | T11 |
@@ -148,3 +145,6 @@ A controlled JsonTree shows the open set of its parent, and it reports the match
 A parent that wants the matches open at the first paint puts them in its first set.
 The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same.
 The other consumers load only on an input.
+An overlay that is open in the server render paints in place with the server HTML, and hydration moves it into its portal with no frame that lacks it.
+The move mounts the panel again, so a value that the reader types, or a scroll of the panel, before hydration does not stay.
+The overlay stays in its portal for this reason: an overlay that stays in place until it closes keeps the stacking context, the inherited text styles, and the DOM event path of its place, so it differs from the same overlay that opens on the client.
