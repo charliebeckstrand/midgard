@@ -1592,6 +1592,13 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	maxHeight?: string
 
 	/**
+	 * Stamps `data-content-height` on the root, so the box around the grid takes
+	 * the height of its content where it can (`useContentHeightClaim`). `Grid`
+	 * sets it.
+	 */
+	contentHeight?: boolean
+
+	/**
 	 * Replaces the body with a loading skeleton and marks the table `aria-busy`.
 	 * @defaultValue false
 	 */

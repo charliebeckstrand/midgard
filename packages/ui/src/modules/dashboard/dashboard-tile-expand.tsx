@@ -225,7 +225,7 @@ export function DashboardTileExpand({
 									fallback={fallback}
 									onError={onError}
 									// The dialog keeps the shape of the tile, so a widget there claims nothing.
-									host={null}
+									contentHeight={false}
 								>
 									{children}
 								</DashboardTileContent>

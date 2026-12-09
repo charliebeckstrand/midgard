@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { memo, useState } from 'react'
 import { Card } from '../../components/card'
 import { dataAttr } from '../../core/data-attr'
-import type { ContentHeightHost } from '../../primitives/content/context'
 import { HeaderActions } from '../../primitives/header'
 import { useIntl } from '../../primitives/intl/context'
 import type { Mount } from '../../primitives/mount'
@@ -61,8 +60,6 @@ export type DashboardTileCardProps = {
 	expandable: boolean
 	/** The `width / height` ratio of the tile on the board, which the expand dialog keeps. */
 	shape: number
-	/** The box that the widget can claim the height of its content from. */
-	host: ContentHeightHost
 	/** Clears a selection that the app holds and the tile shows. */
 	onClear?: () => void
 	/** The widget. */
@@ -106,7 +103,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	onClear,
 	shape,
 	shell,
-	host,
 	children,
 }: DashboardTileCardProps) {
 	const intl = useIntl()
@@ -236,7 +232,7 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 					inert={editable}
 					fallback={fallback}
 					onError={onError}
-					host={host}
+					contentHeight
 				>
 					{children}
 				</DashboardTileContent>

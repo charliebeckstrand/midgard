@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { ContentHeightContext } from '../../primitives/content/context'
-import { noopSubscribe } from '../../utilities/noop'
 import { act, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid pagination', () => {
@@ -37,24 +36,14 @@ describe('Grid pagination', () => {
 	})
 
 	describe('in a box that can take the height of its content', () => {
-		const inHost = (available: boolean, claim: () => () => void, grid: ReactNode) => (
-			<ContentHeightContext value={{ available: () => available, subscribe: noopSubscribe, claim }}>
-				{grid}
-			</ContentHeightContext>
+		const inBox = (grid: ReactNode) => (
+			<ContentHeightContext value={true}>{grid}</ContentHeightContext>
 		)
 
-		it('shows pages of 10 rows in the flow and claims the height of its content', () => {
-			const release = vi.fn()
+		const root = () => document.querySelector('[data-slot="grid"]')
 
-			const claim = vi.fn(() => release)
-
-			const { unmount } = renderUI(
-				inHost(
-					true,
-					claim,
-					<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />,
-				),
-			)
+		it('shows pages of 10 rows and stamps the claim on its root', () => {
+			renderUI(inBox(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />))
 
 			expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
 
@@ -62,20 +51,12 @@ describe('Grid pagination', () => {
 
 			expect(screen.queryByText('Row 11')).not.toBeInTheDocument()
 
-			expect(claim).toHaveBeenCalledTimes(1)
-
-			unmount()
-
-			expect(release).toHaveBeenCalledTimes(1)
+			expect(root()).toHaveAttribute('data-content-height')
 		})
 
 		it('keeps the rows in its scroll region under pagination={false}', () => {
-			const claim = vi.fn(() => () => {})
-
 			renderUI(
-				inHost(
-					true,
-					claim,
+				inBox(
 					<Grid
 						columns={columns}
 						rows={many}
@@ -90,70 +71,15 @@ describe('Grid pagination', () => {
 
 			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
 
-			expect(claim).not.toHaveBeenCalled()
+			expect(root()).not.toHaveAttribute('data-content-height')
 		})
 
-		it('keeps the rows in its scroll region while the box keeps its size', () => {
-			const claim = vi.fn(() => () => {})
-
-			renderUI(
-				inHost(
-					false,
-					claim,
-					<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />,
-				),
-			)
+		it('claims nothing outside such a box', () => {
+			renderUI(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />)
 
 			expect(screen.getByText('Row 25')).toBeInTheDocument()
 
-			expect(claim).not.toHaveBeenCalled()
-		})
-
-		it('claims when the box becomes available, and gives the claim back when it stops', () => {
-			let available = false
-
-			const listeners = new Set<() => void>()
-
-			const release = vi.fn()
-
-			const claim = vi.fn(() => release)
-
-			// The host keeps its identity, and only the read changes.
-			const host = {
-				available: () => available,
-				subscribe: (onChange: () => void) => {
-					listeners.add(onChange)
-
-					return () => listeners.delete(onChange)
-				},
-				claim,
-			}
-
-			const toggle = (next: boolean) => {
-				available = next
-
-				for (const listener of listeners) listener()
-			}
-
-			renderUI(
-				<ContentHeightContext value={host}>
-					<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />
-				</ContentHeightContext>,
-			)
-
-			expect(claim).not.toHaveBeenCalled()
-
-			act(() => toggle(true))
-
-			expect(claim).toHaveBeenCalledTimes(1)
-
-			expect(screen.queryByText('Row 11')).not.toBeInTheDocument()
-
-			act(() => toggle(false))
-
-			expect(release).toHaveBeenCalledTimes(1)
-
-			expect(screen.getByText('Row 25')).toBeInTheDocument()
+			expect(root()).not.toHaveAttribute('data-content-height')
 		})
 	})
 

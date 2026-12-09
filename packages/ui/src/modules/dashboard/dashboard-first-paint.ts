@@ -8,8 +8,6 @@ type FirstPaintOptions = {
 	layout: readonly DashboardLayoutItem[]
 	/** The demands that the children of the board declare, by tile id. */
 	demands: ReadonlyMap<string, DashboardTileDemands>
-	/** The ids of the declared tiles with `fitContent`. */
-	fits: ReadonlySet<string>
 	/** The column count. */
 	columns: number
 	/** The gutter in px. */
@@ -46,8 +44,9 @@ function px(value: number): string {
  * @remarks
  * Only the tiles that the children declare and that have a saved entry get a
  * rule. A tile that a component renders, or a tile with no entry, keeps the
- * paint of the store. A widget that claims the height of its content gets it
- * when it claims, after hydration. A rule selects a tile by `data-tile-id`,
+ * paint of the store. A tile that takes the height of its content keeps it
+ * through these rules, because the class of the tile passes them (`shelfPaint`).
+ * A rule selects a tile by `data-tile-id`,
  * under the board whose `data-dashboard` is `scope`. The canvas spans the
  * container plus one gutter, so each step reads the container at its width
  * less the gutter.
@@ -56,7 +55,7 @@ function px(value: number): string {
  */
 export function firstPaintRules(
 	scope: string,
-	{ layout, demands, fits, columns, gap }: FirstPaintOptions,
+	{ layout, demands, columns, gap }: FirstPaintOptions,
 ): string {
 	const saved = new Set(layout.map((item) => item.id))
 
@@ -78,7 +77,7 @@ export function firstPaintRules(
 		let rules = index === 0 ? `${canvas}{grid-auto-rows:auto!important}` : ''
 
 		for (const cell of step.cells) {
-			const paint = shelfPaint(cell, fits.has(cell.id))
+			const paint = shelfPaint(cell)
 
 			const declarations = `grid-area:${paint.gridArea}!important;min-height:${paint.minHeight}!important;contain:${paint.contain}!important`
 

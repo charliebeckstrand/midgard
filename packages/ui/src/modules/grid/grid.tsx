@@ -13,7 +13,7 @@ import type { GridPaginationOptions } from './types'
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
+export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'> & {
 	/**
 	 * Pagination. `true` gives pages of 10 rows in client mode. A
 	 * {@link GridPaginationOptions} binding also controls the page, the
@@ -27,10 +27,11 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
 	 * `maxHeight="fill"` in a box that can take the height of its content, such
-	 * as a dashboard tile in the re-pack of a narrow board. That grid shows pages
-	 * of 10 rows in the flow of the page, and the box grows to hold them, so the
-	 * page has no scroll region inside a scroll region. Pass `false` to keep the
-	 * rows in the scroll region of the box.
+	 * as a dashboard tile. That grid shows pages of 10 rows at each width, so its
+	 * markup is the same on the server and after the re-pack. In the re-pack of
+	 * a narrow board, the tile grows to hold the page, so the page has no scroll
+	 * region inside a scroll region. On a wide board, the page scrolls in the
+	 * tile. Pass `false` to keep all the rows in the scroll region of the box.
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives
@@ -44,8 +45,8 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
 	pagination?: boolean | GridPaginationOptions
 }
 
-/** The pages of a grid that takes the height of its content from its box. */
-const FLOW_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
+/** The pages of a grid that claims the height of its content from its box. */
+const CLAIM_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
 
 /** The pagination of `pagination={true}`: client mode, at the default page size. */
 const DEFAULT_PAGINATION: GridPaginationOptions = {}
@@ -100,12 +101,12 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * columns and rows. An embedded grid then rests when its data is unchanged.
  * @typeParam T - Shape of a single row.
  */
-function GridImpl<T>({ pagination, maxHeight, ...props }: GridProps<T>) {
-	// A grid that fills a box which can grow shows pages in the flow instead.
+function GridImpl<T>({ pagination, ...props }: GridProps<T>) {
+	// A grid that fills a box which can grow shows pages, which the box can hold.
 	// A window of rows needs its scroll region, so a virtual or an infinite grid keeps it.
-	const flow = useContentHeightClaim(
+	const claims = useContentHeightClaim(
 		pagination === undefined &&
-			maxHeight === 'fill' &&
+			props.maxHeight === 'fill' &&
 			!props.virtualize &&
 			props.infiniteScroll === undefined,
 	)
@@ -118,8 +119,8 @@ function GridImpl<T>({ pagination, maxHeight, ...props }: GridProps<T>) {
 	return (
 		<GridData<T>
 			{...props}
-			pagination={flow ? FLOW_PAGINATION : resolved}
-			maxHeight={flow ? undefined : maxHeight}
+			pagination={claims ? CLAIM_PAGINATION : resolved}
+			contentHeight={claims}
 		/>
 	)
 }

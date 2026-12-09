@@ -2,14 +2,13 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo } from 'react'
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
-import type { ContentHeightHost } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/dashboard'
 import { hasContent } from '../../utilities/children'
-import { useDashboardActions, useDashboardStoreContext } from './context'
+import { useDashboardActions } from './context'
 import { DashboardTileCard } from './dashboard-tile-card'
 import { DashboardTileEdges } from './dashboard-tile-edges'
 import type { DashboardTileSize } from './engine/dashboard-layout'
@@ -160,7 +159,7 @@ export type DashboardTileProps = {
 	 * flow, the chart takes the height that its ratio gives its width. In a tile of
 	 * fixed height, it fills the room that the stat leaves. A widget that
 	 * claims the height of its content with `useContentHeightClaim` gets the
-	 * same height, but only after hydration.
+	 * same height from the first paint.
 	 * @defaultValue false
 	 */
 	fitContent?: boolean
@@ -282,10 +281,11 @@ export type DashboardTileProps = {
  * `flex-1` in a column also grows into the room that a taller tile gives it.
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
- * its content, and the other tiles of its shelf stretch to the same height. A widget can also claim the height of its content with
- * `useContentHeightClaim` (`ui/primitives/content`). A `Grid` with
- * `maxHeight="fill"` claims it, and shows pages of 10 rows. Either way, the
- * page has no scroll region inside a scroll region.
+ * its content, and the other tiles of its shelf stretch to the same height. A
+ * widget can also claim the height of its content with `useContentHeightClaim`
+ * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
+ * shows pages of 10 rows at each width. Either way, the page has no scroll
+ * region inside a scroll region, and CSS sets the height from the first paint.
  *
  * The header row of the tile draws the controls of its widget when the app
  * names them with `widgetActions`, such as the View data button of a chart and
@@ -376,35 +376,6 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	const movable = editable && cell !== undefined && !cell.static
 
-	// The widgets that claim the height of their content. The re-pack gives the
-	// tile that height, so a list shows in the flow of the page and not in a
-	// scroll region of its own. A claim lands after hydration, and `fitContent` is
-	// known on the server.
-	const [claims, setClaims] = useState(0)
-
-	const claim = useCallback(() => {
-		setClaims((count) => count + 1)
-
-		let held = true
-
-		return () => {
-			if (!held) return
-
-			held = false
-
-			setClaims((count) => count - 1)
-		}
-	}, [])
-
-	const store = useDashboardStoreContext()
-
-	// A read of the store, so the host keeps its identity when the re-pack comes
-	// and goes. Only a widget that reads it renders again.
-	const host = useMemo<ContentHeightHost>(
-		() => ({ available: () => store.getView().projected, subscribe: store.subscribe, claim }),
-		[store, claim],
-	)
-
 	const drag = useDashboardTileDrag(id, cell, movable)
 
 	const { node, setNodeRef } = drag
@@ -428,9 +399,7 @@ export function DashboardTile(props: DashboardTileProps) {
 	const carried = drag.carried
 
 	// The re-pack paints shelves, and the saved layout paints the grid area of the cell.
-	const paint = projected
-		? shelfPaint(cell, fitContent || claims > 0)
-		: { gridArea: gridArea(cell) }
+	const paint = projected ? shelfPaint(cell) : { gridArea: gridArea(cell) }
 
 	return (
 		<div
@@ -446,7 +415,7 @@ export function DashboardTile(props: DashboardTileProps) {
 				padding: 'calc(var(--dashboard-gap) / 2)',
 				transform: carried ? `translate3d(${carried.x}px, ${carried.y}px, 0)` : undefined,
 			}}
-			className={cn(k({ lifted: drag.dragging || resizing }).tile, className)}
+			className={cn(k({ fit: fitContent, lifted: drag.dragging || resizing }).tile, className)}
 		>
 			<DashboardTileCard
 				id={id}
@@ -472,7 +441,6 @@ export function DashboardTile(props: DashboardTileProps) {
 				// The rows follow the column pitch, so the span gives the shape of the tile.
 				shape={(cell.w * ROW_SUBDIVISION) / cell.h}
 				shell={node}
-				host={host}
 			>
 				{children}
 			</DashboardTileCard>

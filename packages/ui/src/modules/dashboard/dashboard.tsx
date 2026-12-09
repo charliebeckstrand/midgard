@@ -113,8 +113,6 @@ function flattenBoardChildren(children: ReactNode): ReactNode[] {
 type DeclaredTiles = {
 	/** The demands of each tile, by id. */
 	demands: Map<string, DashboardTileDemands>
-	/** The ids of the tiles with `fitContent`. */
-	fits: Set<string>
 }
 
 /**
@@ -128,19 +126,17 @@ function declaredTiles(
 	children: ReactNode,
 	widgets: DashboardWidgetRegistry['widgets'],
 ): DeclaredTiles {
-	const declared: DeclaredTiles = { demands: new Map(), fits: new Set() }
+	const declared: DeclaredTiles = { demands: new Map() }
 
-	const add = (id: string, demands: DashboardTileDemands, fit: boolean | undefined) => {
+	const add = (id: string, demands: DashboardTileDemands) => {
 		declared.demands.set(id, usableDemands(demands))
-
-		if (fit === true) declared.fits.add(id)
 	}
 
 	for (const node of flattenBoardChildren(children)) {
 		if (isElementOfType(node, DashboardTile)) {
-			const { id, ratio, minWidth = DEFAULT_MIN_WIDTH, fitContent } = node.props
+			const { id, ratio, minWidth = DEFAULT_MIN_WIDTH } = node.props
 
-			add(id, { ratio, minWidth }, fitContent)
+			add(id, { ratio, minWidth })
 		}
 
 		if (isElementOfType(node, DashboardTiles)) {
@@ -150,7 +146,7 @@ function declaredTiles(
 				// The props that `DashboardTiles` gives the tile of this kind.
 				const minWidth = widget === undefined ? 0 : (widget.minWidth ?? DEFAULT_MIN_WIDTH)
 
-				add(tile.id, { ratio: widget?.ratio, minWidth }, widget?.fitContent)
+				add(tile.id, { ratio: widget?.ratio, minWidth })
 			}
 		}
 	}
@@ -343,10 +339,9 @@ export type DashboardProps = AccessibleName &
  * The container queries read the demands of the tiles in the children of the
  * board, and the widget kinds of a `DashboardWidgetProvider` around the board.
  * A tile that a component renders and a tile with no saved entry take their
- * place in the re-pack only when the board measures. A tile with `fitContent`
- * takes the height of its content from the first paint. A tile whose widget
- * claims the height of its content takes it only after hydration, because the
- * widget claims in an effect.
+ * place in the re-pack only when the board measures. A tile with `fitContent`,
+ * or a tile whose widget claims the height of its content, takes that height
+ * from the first paint.
  *
  * @example
  * ```tsx
