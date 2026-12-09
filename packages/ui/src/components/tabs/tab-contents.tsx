@@ -2,10 +2,9 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '../../core/cn'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
-import { useCurrentContents } from '../../primitives/current/context'
 import { CurrentContent } from '../../primitives/current/current-content'
 import { CurrentContents } from '../../primitives/current/current-contents'
 import { k } from '../../recipes/kata/tabs'
@@ -30,9 +29,7 @@ export type TabContentProps = Omit<
 /**
  * Container that swaps `<TabContent>` panels by active value. Its `mount` policy
  * decides whether inactive panels stay mounted, mount lazily on first
- * activation, or unmount. Only when every inactive panel is guaranteed mounted
- * (`mount="always"`) does the container register that with the Tabs context so
- * every tab keeps its `aria-controls`.
+ * activation, or unmount.
  *
  * @remarks
  * `mount` defaults to `"active"`: only the active panel is mounted, so
@@ -61,25 +58,6 @@ export type TabContentProps = Omit<
 export function TabContents({ mount, className, ...props }: TabContentsProps) {
 	const tabsContext = useTabsContext()
 
-	const registerMountedPanels = tabsContext?.panels.registerMounted
-
-	// `aria-controls` on an inactive tab only resolves when its panel is in the
-	// DOM, which is guaranteed only when every inactive panel is held: mount
-	// `always`. Register that with the Tabs; `lazy`/`active` leave an
-	// inactive tab without the reference until (or unless) its panel mounts.
-	const allMounted = mount === 'always'
-
-	useEffect(() => {
-		if (!allMounted) return
-
-		return registerMountedPanels?.()
-	}, [allMounted, registerMountedPanels])
-
-	const registerPanels = tabsContext?.panels.register
-
-	// A segment tab references its panel only while the group has panels.
-	useEffect(() => registerPanels?.(), [registerPanels])
-
 	return (
 		<CurrentContents
 			slotPrefix="tab"
@@ -94,10 +72,9 @@ export function TabContents({ mount, className, ...props }: TabContentsProps) {
  * Idiomatic tab panel; renders when its `value` matches the active tab. Inside
  * `<Tabs>` it auto-wires `role="tabpanel"`, `aria-labelledby` to the matching
  * tab, and a computed `tabIndex` (`0` when the panel has no focusable child,
- * per APG). It pairs with its `Tab` via the Tabs base id + value, under the
- * `tab` and the `segment` variant alike, with or without a `TabContents`. A
- * panel outside a `TabContents` is always mounted, so every tab points at it.
- * A content-only panel that becomes tab-focusable signals focus with the
+ * per APG). It pairs with its `Tab` via the Tabs base id + value, with or
+ * without a `TabContents`. In the `tab` variant, the current tab names it in
+ * `aria-controls`. A content-only panel that becomes tab-focusable signals focus with the
  * design-system blue ring rather than the browser default.
  */
 export function TabContent({ value, className, ref: consumerRef, ...props }: TabContentProps) {
@@ -106,31 +83,6 @@ export function TabContent({ value, className, ref: consumerRef, ...props }: Tab
 	const { panelProps } = useA11yDisclosure({ id: tabsContext?.baseId, key: value })
 
 	const auto = value !== undefined && tabsContext?.baseId !== undefined
-
-	// A panel outside a container is never unmounted. Such a panel registers its
-	// own presence, so its tab keeps `aria-controls`; inside a `TabContents` the
-	// container registers.
-	const { contained } = useCurrentContents()
-
-	const registers = auto && !contained
-
-	const registerMountedPanels = tabsContext?.panels.registerMounted
-
-	const registerPanels = tabsContext?.panels.register
-
-	useEffect(() => {
-		if (!registers) return
-
-		const releaseMounted = registerMountedPanels?.()
-
-		const releasePanels = registerPanels?.()
-
-		return () => {
-			releaseMounted?.()
-
-			releasePanels?.()
-		}
-	}, [registers, registerMountedPanels, registerPanels])
 
 	// State, not a ref: the probe re-measures on the node React attaches, which
 	// a `mount` policy that swaps panels in and out recreates.
