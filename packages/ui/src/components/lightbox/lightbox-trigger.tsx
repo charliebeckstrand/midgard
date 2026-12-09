@@ -85,7 +85,7 @@ export function LightboxTrigger({
 				role={photo.alt ? 'img' : undefined}
 				aria-label={photo.alt || undefined}
 				aria-hidden={ariaAttr(!photo.alt)}
-				style={aspect}
+				style={{ ...aspect, ...props.style }}
 				className={cn(k({ sized }).trigger.base, className)}
 			/>
 		)

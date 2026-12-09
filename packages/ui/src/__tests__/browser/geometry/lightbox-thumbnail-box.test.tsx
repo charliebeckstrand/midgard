@@ -72,6 +72,7 @@ describe('LightboxTrigger box', () => {
 
 		expect(height).toBe(200)
 	})
+
 	it('keeps the square box of a photo with no size when its thumbnail fails', async () => {
 		const { width, height } = await failedBox({ src, alt: 'Teal field' })
 
