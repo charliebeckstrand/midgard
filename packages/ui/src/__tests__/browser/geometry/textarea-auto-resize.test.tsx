@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Textarea } from '../../../components/textarea'
 import { HeadlessProvider } from '../../../providers/headless'
 import { getSlot, renderUI, setupUser } from '../../helpers'
@@ -235,5 +235,22 @@ describe('Textarea autoResize (real browser)', () => {
 		expect(height(textarea)).toBeGreaterThan(start)
 
 		expect(textarea.scrollHeight).toBe(textarea.clientHeight)
+	})
+
+	// CSS sizes the field, so a render of a bound field reads no style.
+	it('reads no style when a render writes a new value', () => {
+		const { container, rerender } = renderUI(<Textarea autoResize rows={1} value="a" readOnly />)
+
+		const read = vi.spyOn(window, 'getComputedStyle')
+
+		rerender(<Textarea autoResize rows={1} value={'a\nb'} readOnly />)
+
+		rerender(<Textarea autoResize rows={1} value={'a\nb\nc'} readOnly />)
+
+		expect(read).not.toHaveBeenCalled()
+
+		read.mockRestore()
+
+		expect(height(getSlot(container, 'textarea'))).toBe(floor({ rows: 3 }))
 	})
 })
