@@ -314,8 +314,8 @@ export type DashboardTileProps = {
  * with no entry takes a new row under the lowest tile, at its `defaultSize` and
  * in markup order. The board reads its children to place each tile on the
  * server, so put each tile in the children of the board, also inside a
- * Fragment, or in a `DashboardTiles`. A tile that a component renders first
- * renders on the client, and in development it logs an error.
+ * Fragment, or in a `DashboardTiles`. A tile that a component renders takes its
+ * place only when it mounts, and in development it logs an error.
  *
  * The header row stays in the flow above the content at each size, so a small
  * tile, such as a sparkline or a KPI, always shows its title.
