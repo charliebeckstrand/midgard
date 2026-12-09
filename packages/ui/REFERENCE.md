@@ -237,7 +237,6 @@ It also stops a commit that adds a conflict marker, because Biome reads no Markd
 | Recipe system | [`src/recipes/README.md`](src/recipes/README.md) |
 | Curated surface docs | [`docs/`](docs) |
 | Point-in-time audits | [`docs/audits/`](docs/audits) |
-| Roadmaps | [`ROADMAP.md`](ROADMAP.md), which links the roadmap of the components and of each module |
 
 ---
 

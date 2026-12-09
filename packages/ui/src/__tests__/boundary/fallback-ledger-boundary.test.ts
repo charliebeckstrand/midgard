@@ -73,8 +73,8 @@ const ENGINE: Record<string, Browser> = {
  * browser-compat-data.
  */
 const CHROMIUM: Record<string, { browser: Browser; versions: Record<string, string> }> = {
-	opera: { browser: 'chrome', versions: { '97': '111', '120': '135' } },
-	samsung: { browser: 'chrome_android', versions: { '22': '111', '29': '136' } },
+	opera: { browser: 'chrome', versions: { '111': '125', '120': '135' } },
+	samsung: { browser: 'chrome_android', versions: { '27': '125', '29': '136' } },
 }
 
 /** One `browser >= version` line of a tier. */
@@ -154,7 +154,7 @@ const TAG = /@fallback\s+(?:bug\s+(.+?)|([a-z0-9-]+))\s+until\s+(\S+)\s*$/
 /** Each line that opens a `@fallback` tag. */
 const OPENER = /@fallback\b.*$/gm
 
-/** The names of each API of the floor plugin, such as `AbortSignal.any` and `checkVisibility`. */
+/** The names of each API of the floor plugin, such as `URL.parse` and `CloseWatcher`. */
 function readFloorApis(): string[] {
 	const plugin = readFileSync(
 		join(workspaceRoot, '.biome/plugins/no-api-above-browser-floor.grit'),
@@ -247,9 +247,11 @@ describe('the fallback ledger', () => {
 	})
 
 	it('finds the API names of the floor plugin', () => {
-		expect(readFloorApis()).toContain('AbortSignal.any')
+		expect(readFloorApis()).toContain('URL.parse')
 
-		expect(readFloorApis()).toContain('checkVisibility')
+		expect(readFloorApis()).toContain('CloseWatcher')
+
+		expect(readFloorApis()).toContain('requestIdleCallback')
 	})
 
 	it('gives each tier a version of each browser, and no lower than the floor', () => {

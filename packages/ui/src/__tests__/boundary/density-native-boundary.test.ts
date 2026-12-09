@@ -436,21 +436,6 @@ describe('density step variants', () => {
 	})
 })
 
-// A stepped class reads the custom properties that its element inherits.
-// Before Chrome 122, `::backdrop` does not inherit from its element, so a
-// density class after `backdrop:` takes no step there.
-
-const BACKDROP_DENSITY = /(?<![\w-])backdrop:[^\s'"`]*?density-/
-
-describe('density after backdrop', () => {
-	it('no source file puts a density class after the backdrop variant', () => {
-		expect(
-			filesMatching(BACKDROP_DENSITY),
-			'put no density class after backdrop:, because ::backdrop does not inherit the step before Chrome 122',
-		).toEqual([])
-	})
-})
-
 // A component that reads the step as a JS value paints the `md` step on the
 // server and in the hydration render, so the markup is wrong at the first
 // paint. Only the files below may read it. Each uses the value only for work

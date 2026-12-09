@@ -7,8 +7,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // The CSS entry of a mark acts only in the entry window of its group: the
 // `data-entry` attribute that `useEntryWindow` writes, and closes when the
 // entry lands. `hooks/use-entry-window.ts` is the one home of the window. So
-// no other source file writes the attribute or reads the support of
-// `@starting-style`, and each reader of the hook is on the list below.
+// no other source file writes the attribute, and each reader of the hook is on the list below.
 
 /** The one file that owns the window. */
 const HOME = 'hooks/use-entry-window.ts'
@@ -23,12 +22,11 @@ const READERS: Record<string, string> = {
 
 /**
  * A write of the attribute (a JSX prop or an object key with a value of its
- * own, a call by name, or the `dataset` key), or the read of the support of
- * `@starting-style`. A group that passes on the attribute of its window, as
+ * own, a call by name, or the `dataset` key). A group that passes on the attribute of its window, as
  * `data-entry={entryProps['data-entry']}`, writes no copy.
  */
 const COPY =
-	/(?<![\w-])data-entry['"]?\s*[=:](?!\s*\{?[\w.]+\[['"]data-entry['"]\])|Attribute\(\s*['"]data-entry['"]|dataset\.entry\b|CSSStartingStyleRule/
+	/(?<![\w-])data-entry['"]?\s*[=:](?!\s*\{?[\w.]+\[['"]data-entry['"]\])|Attribute\(\s*['"]data-entry['"]|dataset\.entry\b/
 
 /** A call of the hook. */
 const CALL = /\buseEntryWindow\(/
@@ -49,8 +47,6 @@ describe('entry-window boundary', () => {
 		expect(COPY.test(`<g data-entry="" />`)).toBe(true)
 
 		expect(COPY.test(`{ 'data-entry': '' }`)).toBe(true)
-
-		expect(COPY.test(`'CSSStartingStyleRule' in window`)).toBe(true)
 
 		expect(COPY.test(`el.toggleAttribute('data-entry', true)`)).toBe(true)
 

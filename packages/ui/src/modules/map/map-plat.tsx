@@ -359,8 +359,7 @@ type MapPlatBaseProps = AccessibleName &
 		 *
 		 * @remarks The marks enter when they first draw, after the measure. The
 		 * regions and the points that the server painted rest, and do not enter
-		 * again after hydration. A legend toggle that shows a mark again enters it. A browser
-		 * with no `@starting-style` shows the regions and the marks at rest.
+		 * again after hydration. A legend toggle that shows a mark again enters it.
 		 * @defaultValue false
 		 */
 		animate?: boolean | 'sweep'

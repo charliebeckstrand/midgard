@@ -40,6 +40,11 @@ export type GridItemWindowOptions = {
 	 * the widths land before those rows paint; a no-op once a fit has read rows.
 	 */
 	fitRenderedRows: () => void
+	/**
+	 * Whether the window also renders its first window, for the fit that reads
+	 * those rows again (see `useGridColumnSizing`).
+	 */
+	firstWindow: boolean
 	/** Whether the header sticks, so the window aligns a row below it. */
 	stickyHeader: boolean
 	/** The cursor's row scroller. The body sets it while it is mounted, so the cursor can reach a row outside the window. */
@@ -194,7 +199,8 @@ export function useGridItemWindow<I extends WindowItem, K>(
 	recordRef: RefObject<GridWindowRecord>,
 	closing: GridItemWindowClosing<I, K>,
 ) {
-	const { scrollRef, estimateSize, pitch, overscan, fitRenderedRows, stickyHeader } = options
+	const { scrollRef, estimateSize, pitch, overscan, fitRenderedRows, firstWindow, stickyHeader } =
+		options
 
 	const bodyRef = useRef<HTMLTableSectionElement>(null)
 
@@ -229,6 +235,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		...offsets,
 		getItemKey,
 		keep,
+		keepFirst: firstWindow,
 		pitch,
 	})
 

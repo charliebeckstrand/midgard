@@ -57,6 +57,7 @@ describe('useGridItemWindow (real browser)', () => {
 				pitch: undefined,
 				overscan: 4,
 				fitRenderedRows: () => {},
+				firstWindow: false,
 				stickyHeader: true,
 				scrollIntoViewRef,
 			},

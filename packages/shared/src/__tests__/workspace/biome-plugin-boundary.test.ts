@@ -74,12 +74,12 @@ export const evts = [error]
 	'no-api-above-browser-floor': [
 		{
 			file: 'floor.ts',
-			source: `declare const signal: AbortSignal
+			source: `declare const parent: Element
 declare const el: Element
-export const a = AbortSignal.any([signal]) // flag
-export const b = el.checkVisibility() // flag
-export const c = el.checkVisibility?.() ?? true
-export const d = AbortSignal.timeout(1)
+export const a = URL.parse('https://example.com') // flag
+export const b = parent.moveBefore(el, null) // flag
+export const c = parent.moveBefore?.(el, null)
+export const d = URL.canParse('https://example.com')
 `,
 		},
 	],

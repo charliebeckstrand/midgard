@@ -100,16 +100,12 @@ const CONTAINER = 'chart-prepaint'
  * measured SVG takes that size at the top left of the box. A plot box can take
  * a part of a pixel, such as in a dashboard tile, whose rows are a share of the
  * width of the board. Each length thus reads the box rounded in the same way,
- * so no label moves when the measured SVG takes the place of the prepaint. A
- * browser with no `round()` reads the box as it is.
+ * so no label moves when the measured SVG takes the place of the prepaint.
  *
- * @fallback round-mod-rem until floor
  * @internal
  */
 const DRAWING_SIZE = cn(
-	'[--chart-drawing-width:100cqw] [--chart-drawing-height:100cqh]',
-	'supports-[width:round(1px,1px)]:[--chart-drawing-width:round(100cqw,1px)]',
-	'supports-[width:round(1px,1px)]:[--chart-drawing-height:round(100cqh,1px)]',
+	'[--chart-drawing-width:round(100cqw,1px)] [--chart-drawing-height:round(100cqh,1px)]',
 )
 
 /** Props for {@link ChartPrepaint}. @internal */

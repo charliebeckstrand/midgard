@@ -49,7 +49,8 @@ type GridVirtualizedBodyProps<T> = GridRowsProps<T> & GridRowWindow
  * @internal
  */
 export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
-	const { scrollRef, rows, visibleColumns, estimateSize, pitch, overscan, pinning } = props
+	const { scrollRef, rows, visibleColumns, estimateSize, pitch, overscan, pinning, firstWindow } =
+		props
 
 	// Stable getter for the scroll element; the ref object never changes.
 	const getScrollElement = useCallback(() => scrollRef.current, [scrollRef])
@@ -82,6 +83,7 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 			scrollPaddingStart,
 			scrollPaddingEnd,
 			keep,
+			keepFirst: firstWindow,
 			pitch,
 		})
 

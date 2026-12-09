@@ -117,6 +117,13 @@ for (const kind of ['localStorage', 'sessionStorage'] as const) {
 	}
 }
 
+// jsdom lays nothing out, so it cannot answer whether an element renders. When
+// the environment cannot tell, show it, as the stub of `IntersectionObserver`
+// does. A case that needs a hidden element runs in the real browser.
+if (typeof Element.prototype.checkVisibility !== 'function') {
+	Element.prototype.checkVisibility = () => true
+}
+
 if (typeof Element.prototype.scrollIntoView !== 'function') {
 	Element.prototype.scrollIntoView = () => {}
 }

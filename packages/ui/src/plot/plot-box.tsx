@@ -35,14 +35,11 @@ type PlotBoxProps = {
  * the width with its part of a pixel can round to another px, such as at
  * 701.8 px and a ratio of 4. Then the box, the prepaint that rounds it, and
  * the measured drawing would not agree. A wrapper is the inline-size container
- * that the height reads, as for a `content` reserve. A browser with no
- * `round()` takes the ratio as it is.
+ * that the height reads, as for a `content` reserve.
  *
- * @fallback round-mod-rem until floor
  * @internal
  */
-const WHOLE_ASPECT =
-	'supports-[width:round(1px,1px)]:h-[round(calc(round(100cqw,1px)/var(--plot-ratio)),1px)]'
+const WHOLE_ASPECT = 'h-[round(calc(round(100cqw,1px)/var(--plot-ratio)),1px)]'
 
 /** A `content` reserve. @internal */
 export type ContentReserve = Extract<FrameReserve, { mode: 'content' }>

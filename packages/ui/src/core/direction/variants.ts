@@ -10,21 +10,12 @@
  * the same fault for a right-to-left box inside a left-to-right box.
  *
  * `:dir()` reads the direction of the nearest `dir` attribute, so these
- * variants read only `:dir()`. Chrome 111 to 119 has no `:dir()`. There the
- * rule behind `@supports not selector(:dir(...))` reads a `dir` attribute on
- * the element or on an ancestor, as the built-in variants do. Thus only those
- * versions keep the fault of the built-in variants.
+ * variants read only `:dir()`. Each browser of the floor in `.browserslistrc`
+ * has `:dir()`.
  *
  * Each selector is in `:where()`, so the variants add no specificity, as the
  * built-in variants add none. A replaced variant keeps the sort position of the
  * built-in variant.
- *
- * A build step that lowers `:dir()` for the browser floor writes a list of
- * `:lang()` selectors in its place, and that list does not read the `dir`
- * attribute. Thus a build of these classes keeps `:dir()`, as the Tailwind
- * optimizer does.
- *
- * @fallback dir-pseudo until floor
  */
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'
@@ -43,9 +34,6 @@ type Direction = 'ltr' | 'rtl'
 export function directionRules(direction: Direction, rules: CssInJs): CssInJs {
 	return {
 		[`&:where(:dir(${direction}))`]: rules,
-		[`@supports not selector(:dir(${direction}))`]: {
-			[`&:where([dir="${direction}"], [dir="${direction}"] *)`]: rules,
-		},
 	}
 }
 

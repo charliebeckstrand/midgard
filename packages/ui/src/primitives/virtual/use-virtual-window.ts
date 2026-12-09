@@ -75,6 +75,20 @@ export type VirtualWindowOptions = {
 	 * @defaultValue []
 	 */
 	keep?: readonly number[]
+	/**
+	 * Whether the window also renders the items of its first window. The first
+	 * window is the items that a window at the scroll offset 0 renders, plus
+	 * the overscan. Its height is the larger of the scroller height now and the
+	 * height of the first commit that held items. In a server render and in the
+	 * hydration render, that height is {@link FIRST_WINDOW_RECT}. A caller that
+	 * measures the rendered items sets it for the commit of a measurement. The
+	 * measurement then sees the items at the start of the list, as a fresh
+	 * mount does. Each item renders at its true position, as a kept item does
+	 * (see `keep`). Before the first window, it adds no item.
+	 *
+	 * @defaultValue false
+	 */
+	keepFirst?: boolean
 }
 
 /**
@@ -511,6 +525,45 @@ function keepRange(keep: readonly number[]): (range: Range) => number[] {
 	}
 }
 
+/**
+ * The range extractor of a window that also keeps its first window (see
+ * `keepFirst`). It gives the range of `base`, each item that starts within
+ * the larger of `height` and the scroller height now from the list start, and
+ * the overscan after them, in index order. The
+ * extractor runs after the virtualizer computes the item positions, so
+ * `measurementsCache` holds the positions of this range. @internal
+ */
+function firstRange(
+	instance: () => Virtualizer<HTMLElement, Element> | undefined,
+	height: number,
+	base: (range: Range) => number[] = defaultRangeExtractor,
+): (range: Range) => number[] {
+	return (range) => {
+		const indexes = new Set(base(range))
+
+		const virtualizer = instance()
+
+		if (!virtualizer) return [...indexes]
+
+		const end =
+			virtualizer.options.scrollMargin + Math.max(height, virtualizer.scrollRect?.height ?? 0)
+
+		let last = -1
+
+		for (const item of virtualizer.measurementsCache) {
+			if (item.start >= end) break
+
+			last = item.index
+		}
+
+		const through = Math.min(last + range.overscan, range.count - 1)
+
+		for (let index = 0; index <= through; index++) indexes.add(index)
+
+		return [...indexes].sort((a, b) => a - b)
+	}
+}
+
 /** The options that {@link useWindowVirtualizer} passes through. @internal */
 type WindowVirtualizerOptions = Omit<
 	VirtualizerOptions<HTMLElement, Element>,
@@ -554,7 +607,11 @@ type WindowVirtualizerOptions = Omit<
  * render: its items, the total size, and its window state.
  * @internal
  */
-function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: boolean) {
+function useWindowVirtualizer(
+	options: WindowVirtualizerOptions,
+	adjustAbove: boolean,
+	keepFirst: boolean,
+) {
 	'use no memo'
 
 	const [, rerender] = useReducer((x: number) => x + 1, 0)
@@ -563,12 +620,31 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 	// render that React discards does not change it.
 	const shown = useRef<WindowState | null>(null)
 
+	// The scroller height of the first commit that held items (see `keepFirst`).
+	// It is written once, in a layout effect, so a render that React discards
+	// does not change it.
+	const firstHeight = useRef<number | null>(null)
+
+	// The virtualizer, for the extractor of the first window, which runs inside it.
+	const self = useRef<Virtualizer<HTMLElement, Element> | undefined>(undefined)
+
+	const height = keepFirst ? firstHeight.current : null
+
+	const rangeExtractor = useMemo(
+		() =>
+			height === null
+				? options.rangeExtractor
+				: firstRange(() => self.current, height, options.rangeExtractor),
+		[height, options.rangeExtractor],
+	)
+
 	const resolved: VirtualizerOptions<HTMLElement, Element> = {
 		observeElementRect,
 		observeElementOffset,
 		scrollToFn: elementScroll,
 		measureElement: measureLive,
 		...options,
+		rangeExtractor,
 		onChange: (instance, sync) => {
 			const prev = shown.current
 
@@ -623,6 +699,8 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 		return virtualizer
 	})
 
+	self.current = instance
+
 	instance.setOptions(resolved)
 
 	if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
@@ -651,6 +729,10 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 
 	useLayoutEffect(() => {
 		shown.current = rendered
+
+		if (firstHeight.current === null && virtualItems.length > 0) {
+			firstHeight.current = instance.scrollRect?.height ?? 0
+		}
 	})
 
 	return { virtualizer: instance, scrollToIndex, rerender, virtualItems, totalSize, rendered }
@@ -659,7 +741,7 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 type VirtualWindow = {
 	/**
 	 * The items currently in the viewport plus overscan, and each item that
-	 * `keep` holds out of view, in index order. The window is empty while the
+	 * `keep` or `keepFirst` holds out of view, in index order. The window is empty while the
 	 * virtualizer has no scroller size. A window that mounts after the hydration
 	 * has no size until the scroller measures. A window anchored to its end has
 	 * none either. The window is also empty while the scroller measures zero,
@@ -682,7 +764,7 @@ type VirtualWindow = {
 	 * For each item of `virtualItems`, the height in pixels of the rows that the
 	 * window does not render between that item and the previous item. It is 0
 	 * for the first item, because `topSpacer` comes before it. Only an item that
-	 * `keep` holds out of view makes a gap larger than 0.
+	 * `keep` or `keepFirst` holds out of view makes a gap larger than 0.
 	 */
 	gaps: readonly number[]
 	/**
@@ -823,7 +905,8 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * at its true position, and its gap in `gaps` stands in for the rows between
  * it and the window. `virtualItems` holds the kept items, so `topSpacer`
  * stands before the first rendered item and `bottomSpacer` after the last,
- * kept items included. `lastIndex` stays that of the window.
+ * kept items included. `lastIndex` stays that of the window. `keepFirst`
+ * keeps the items of the first window in the same way.
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
@@ -861,6 +944,7 @@ export function useVirtualWindow({
 	scrollPaddingStart,
 	scrollPaddingEnd,
 	keep,
+	keepFirst = false,
 	getItemKey,
 	anchorTo,
 	followOnAppend,
@@ -913,6 +997,7 @@ export function useVirtualWindow({
 				followOnAppend,
 			},
 			getItemKey != null,
+			keepFirst,
 		)
 
 	// The start anchor. virtual-core 3.19 holds only the end edge. The measured
