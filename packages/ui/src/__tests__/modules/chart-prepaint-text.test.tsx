@@ -79,6 +79,30 @@ describe('chart prepaint text', () => {
 		expect(slotCount(drawing, 'chart-bar-label')).toBeGreaterThan(0)
 	})
 
+	it('draws no text where the drawing goes past its steps', () => {
+		// The decimal values of three series change the drawing at more widths than it draws.
+		const drawing = prepaint(
+			<BarChart
+				aria-label="Bars"
+				data={[
+					{ m: 'Category 0', a: 5, b: 3, c: 9 },
+					{ m: 'Category 1', a: 1264.03, b: 432, c: 40 },
+					{ m: 'Category 2', a: 1153.06, b: 161, c: 71 },
+					{ m: 'Category 3', a: 1042.09, b: 590, c: 102 },
+					{ m: 'Category 4', a: 931.12, b: 319, c: 133 },
+					{ m: 'Category 5', a: 820.15, b: 48, c: 164 },
+				]}
+				series={[FIRST, SECOND, { xKey: 'm', yKey: 'c', yName: 'C' }]}
+				orientation="horizontal"
+				reference={[{ value: 300, label: 'Goal' }]}
+				labels={{ references: true, values: true }}
+			/>,
+		)
+
+		// Neither layer draws: the text paints only over a drawing.
+		expect(slotCount(drawing, 'chart-prepaint')).toBe(0)
+	})
+
 	it('draws the point labels', () => {
 		const drawing = prepaint(
 			<AreaChart

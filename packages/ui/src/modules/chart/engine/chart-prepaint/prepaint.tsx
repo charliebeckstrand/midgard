@@ -82,7 +82,7 @@ const MAX_PREPAINT_STEPS = 12
 
 /**
  * The most steps that a prepaint of the plot text draws ({@link
- * HeldPrepaintProps.maxSteps}). A step of the text draws only its labels and
+ * cappedSteps}). A step of the text draws only its labels and
  * its rule pieces, about a quarter of the markup of a step of the drawing, so
  * the text takes about the markup of {@link MAX_PREPAINT_STEPS} steps of the
  * drawing. The labels take a new spot at more widths than the marks do.
@@ -277,33 +277,31 @@ type HeldPrepaintProps = {
 	source: PrepaintSource<ScenePart>
 	/** The texture of the chart, which gives the tile of each bar and wash. */
 	texture: ChartTexture
-	/**
-	 * The most steps that the prepaint draws. A source whose decisions change at
-	 * more widths draws nothing.
-	 * @defaultValue {@link MAX_PREPAINT_STEPS}
-	 */
-	maxSteps?: number
 }
 
 /**
  * The prepaint of a chart, built once for the mount: the steps of the layout
- * of `source`, or none past `maxSteps`. The step search reads the layout at
+ * of `source` ({@link cappedSteps}). The step search reads the layout at
  * many widths, so a render before the measure, such as the render of a legend
  * toggle, does not run it again. The server render and the hydration render
  * each build it from the same props, so the markup agrees.
  *
  * @internal
  */
-export function HeldPrepaint({
-	source,
-	texture,
-	maxSteps = MAX_PREPAINT_STEPS,
-}: HeldPrepaintProps) {
-	const [node] = useState(() => {
-		const steps = prepaintSteps(source, maxSteps)
-
-		return <ChartPrepaint steps={steps.length > maxSteps ? [] : steps} texture={texture} />
-	})
+export function HeldPrepaint({ source, texture }: HeldPrepaintProps) {
+	const [node] = useState(() => <ChartPrepaint steps={cappedSteps(source)} texture={texture} />)
 
 	return node
+}
+
+/**
+ * The steps of the layout of `source`, or none where its decisions change at
+ * more than `maxSteps` widths.
+ *
+ * @internal
+ */
+export function cappedSteps(source: PrepaintSource<ScenePart>, maxSteps = MAX_PREPAINT_STEPS) {
+	const steps = prepaintSteps(source, maxSteps)
+
+	return steps.length > maxSteps ? [] : steps
 }

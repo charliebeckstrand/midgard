@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactElement, ReactNode } from 'react'
+import { useState } from 'react'
 import { legendAside } from '../../../../plot/legend/schema'
 import type { AccessibleName } from '../../../../types/accessible-name'
 import { once } from '../../../../utilities/once'
@@ -23,7 +24,7 @@ import { plotText } from '../chart-plot-text'
 import type { CartesianScenes, PrepaintMarks } from '../chart-prepaint/cartesian'
 import { cartesianScenes, plotTextParts } from '../chart-prepaint/cartesian'
 import type { ScenePart } from '../chart-prepaint/prepaint'
-import { HeldPrepaint, MAX_TEXT_PREPAINT_STEPS } from '../chart-prepaint/prepaint'
+import { ChartPrepaint, MAX_TEXT_PREPAINT_STEPS, cappedSteps } from '../chart-prepaint/prepaint'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, referenceStops } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -406,7 +407,9 @@ function prepaintText(
  * The prepaint of a cartesian chart: the drawing, and the text of the plot
  * over it, each with the steps of its own layer ({@link cartesianScenes}). A
  * text that changes at more widths than a text prepaint draws waits for the
- * measure, and the drawing still paints.
+ * measure, and the drawing still paints. The text paints only over a drawing,
+ * so a drawing that changes at more widths than it draws drops the text too.
+ * The layers are built once for the mount.
  *
  * @internal
  */
@@ -417,13 +420,21 @@ function CartesianPrepaint({
 	scenes: CartesianScenes
 	texture: ChartTexture
 }) {
-	return (
-		<>
-			<HeldPrepaint source={scenes.drawing} texture={texture} />
+	const [node] = useState(() => {
+		const drawing = cappedSteps(scenes.drawing)
 
-			<HeldPrepaint source={scenes.text} texture={NO_TEXTURE} maxSteps={MAX_TEXT_PREPAINT_STEPS} />
-		</>
-	)
+		const text = drawing.length > 0 ? cappedSteps(scenes.text, MAX_TEXT_PREPAINT_STEPS) : []
+
+		return (
+			<>
+				<ChartPrepaint steps={drawing} texture={texture} />
+
+				<ChartPrepaint steps={text} texture={NO_TEXTURE} />
+			</>
+		)
+	})
+
+	return node
 }
 
 /**
