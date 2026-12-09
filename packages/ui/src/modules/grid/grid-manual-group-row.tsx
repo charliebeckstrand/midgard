@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/grid'
 import { rangeKeys } from '../../utilities/range-keys'
+import { useGridNavContext } from './context'
 import { aggregateLabelSpan, hasAggregation } from './engine/grid-aggregate'
 import { MANUAL_GROUP_PLACEHOLDER_ROWS } from './engine/grid-constants'
 import { pinnedSpanProps } from './engine/grid-pin/styles'
@@ -13,8 +14,10 @@ import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridAggregateCells } from './grid-aggregate-cells'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 import { GridGroupDisclosure } from './grid-group-disclosure'
+import { GridNavCell } from './grid-nav-cell'
 import { GridSkeletonCells } from './grid-skeleton-cells'
 import type { GridColumn } from './types'
+import { useGridNavStopProps } from './use-grid-nav-stop-props'
 
 /** Props for {@link GridManualGroupRow}. @internal */
 type GridManualGroupRowProps<T> = {
@@ -34,10 +37,8 @@ type GridManualGroupRowProps<T> = {
 	toggle: (key: string | number) => void
 	/** Frozen-column controls, so the cells over a pinned column stick like its data cells. `null` when none. */
 	pinning: GridColumnPinning | null
-	/** Whether the rows are roving items (row mode), which makes the header row an item. */
-	rowRoving: boolean
-	/** Whether the cells are roving items (cell mode), which makes the label cell an item. */
-	cellRoving: boolean
+	/** The key of the header in the order of the cursor (see `manualCursorRows`). */
+	navKey: string
 }
 
 /**
@@ -52,11 +53,9 @@ type GridManualGroupRowProps<T> = {
  * itself. The label span ends at a frozen boundary, so each cell over a frozen
  * column sticks with that column (see `aggregateLabelSpan`).
  *
- * Roving makes the table a treegrid, and the header an item of the roving: the
- * row in row mode, and the label cell in cell mode (see `useGridRoving`). The
- * item takes the focus ring and the keys of the group, but no pointer cursor,
- * because the disclosure button takes the click. The disclosure button
- * then leaves the tab order, so the grid stays one Tab stop.
+ * The cursor makes the table a treegrid, and the header one stop of its order
+ * (see `manualCursorRows`), as on a client group header. The keys of the
+ * cursor open and close the group.
  *
  * @internal
  */
@@ -69,10 +68,12 @@ function GridManualGroupRowImpl<T>({
 	expanded,
 	toggle,
 	pinning,
-	rowRoving,
-	cellRoving,
+	navKey,
 }: GridManualGroupRowProps<T>) {
-	const tree = rowRoving || cellRoving
+	const stopProps = useGridNavStopProps(navKey)
+
+	// The cursor makes a manually grouped grid a treegrid. The header is its top level.
+	const tree = useGridNavContext().enabled
 
 	const aggregated = hasAggregation(columns)
 
@@ -86,18 +87,11 @@ function GridManualGroupRowImpl<T>({
 			data-expanded={dataAttr(expanded)}
 			aria-level={tree ? 1 : undefined}
 			aria-expanded={tree ? expanded : undefined}
-			data-roving={dataAttr(rowRoving)}
-			className={cn(rowRoving && k.row.group.roving)}
 		>
 			<TableCell
+				{...stopProps}
 				colSpan={span}
-				data-roving={dataAttr(cellRoving)}
-				className={cn(
-					k.row.group.rail.neutral,
-					k.row.group.cell,
-					cellRoving && k.row.group.roving,
-					pinned.className,
-				)}
+				className={cn(k.row.group.rail.neutral, k.row.group.cell, k.nav.cell, pinned.className)}
 				style={pinned.style}
 				data-grid-pin={pinned.pin}
 			>
@@ -108,8 +102,8 @@ function GridManualGroupRowImpl<T>({
 					renderHeader={renderHeader}
 					expanded={expanded}
 					onToggle={() => toggle(info.key)}
-					tabbable={!tree}
 				/>
+				<GridNavCell stop={navKey} />
 			</TableCell>
 
 			{aggregated && (

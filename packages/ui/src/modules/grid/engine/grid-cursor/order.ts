@@ -1,5 +1,14 @@
+import type { GridManualGroupSegment } from '../grid-group/segments'
+import { manualSegmentOpen } from '../grid-group/segments'
 import type { GridGroup } from '../grid-group/tree'
-import { detailItemKey, eachGroupRow, groupItemKey, rowItemKey } from '../grid-items/items'
+import { hasLeafKey } from '../grid-group/tree'
+import {
+	detailItemKey,
+	eachGroupRow,
+	groupItemKey,
+	leafItemKey,
+	rowItemKey,
+} from '../grid-items/items'
 import type { Coord } from './position'
 import { chromeRow } from './position'
 
@@ -55,6 +64,67 @@ export function groupedCursorRows<T>(
 	}
 
 	return rows
+}
+
+/**
+ * The cursor's order of a manually grouped body, and the count of its rows
+ * that `getKey` gives no key. @internal
+ */
+export type ManualCursorOrder = { rows: GridCursorRow[]; keyless: number }
+
+/**
+ * The cursor's order of a manually grouped body: each group header, then its
+ * leaves when the group is open. A leading run with no header gives its leaves
+ * with no parent, and it is always open. The segments come in the order that
+ * the body shows them. A placeholder row of a loading group is not a stop.
+ *
+ * Each key comes from the id of the leaf, for a header and for a leaf alike.
+ * The id is the key that `getKey` gives, or the place of a row with no key
+ * (see `toManualRowLeaf`). The order counts such rows in `keyless`.
+ *
+ * @param toggle - Opens or closes a group, by the key of its
+ *   `GridGroupHeaderRow`.
+ * @internal
+ */
+export function manualCursorRows<T>(
+	segments: readonly GridManualGroupSegment<T>[],
+	expanded: ReadonlySet<string | number>,
+	toggle: (key: string | number) => void,
+): ManualCursorOrder {
+	const rows: GridCursorRow[] = []
+
+	for (const segment of segments) {
+		const open = manualSegmentOpen(segment, expanded)
+
+		const { header, info } = segment
+
+		const parent = header ? groupItemKey(header.id) : undefined
+
+		if (parent && info) {
+			rows.push({ key: parent, kind: 'group', expanded: open, toggle: () => toggle(info.key) })
+		}
+
+		if (!open) continue
+
+		for (const leaf of segment.leaves) {
+			rows.push({ key: leafItemKey(leaf.id), kind: 'data', row: leaf.row, parent })
+		}
+	}
+
+	return { rows, keyless: keylessCount(segments) }
+}
+
+/** The count of the headers and leaves of `segments` that have no key. */
+function keylessCount<T>(segments: readonly GridManualGroupSegment<T>[]): number {
+	let count = 0
+
+	for (const { header, leaves } of segments) {
+		if (header && !hasLeafKey(header)) count += 1
+
+		for (const leaf of leaves) if (!hasLeafKey(leaf)) count += 1
+	}
+
+	return count
 }
 
 /**

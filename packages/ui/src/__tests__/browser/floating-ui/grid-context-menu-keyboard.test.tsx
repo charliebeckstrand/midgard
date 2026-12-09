@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
@@ -59,57 +58,5 @@ describe('grid context menu keyboard access (real browser)', () => {
 		fireEvent.blur(grid, { relatedTarget: menuItem })
 
 		expect(grid).toHaveAttribute('aria-activedescendant', active)
-	})
-
-	// Row roving focuses the row. It runs under manual grouping, which stands the
-	// cursor down. The menu opens at the first data cell of the row, and a close
-	// puts focus back on the row, so the arrow keys pick up from it.
-	it('opens from a focused roving row and returns focus to the row on close', async () => {
-		type Grouped = Row & { group?: { key: string; count: number } }
-
-		const grouped: Grouped[] = [
-			{ id: 0, name: 'All', role: '', group: { key: 'all', count: rows.length } },
-			...rows,
-		]
-
-		renderUI(
-			<Grid
-				columns={columns}
-				rows={grouped}
-				getKey={getKey}
-				groupBy={{
-					manual: true,
-					value: 'role',
-					groupRow: (row) =>
-						row.group ? { key: row.group.key, value: row.name, count: row.group.count } : null,
-					expanded: new Set(['all']),
-				}}
-				onRowClick={() => {}}
-				contextMenu={{ cell: true }}
-			/>,
-		)
-
-		// The group header holds the Tab stop, so the arrows go from it to Bob.
-		present(document.querySelector<HTMLElement>('tr[data-group-row]'), 'tr').focus()
-
-		await userEvent.keyboard('{ArrowDown}{ArrowDown}')
-
-		const row = present(screen.getByText('Bob').closest('tr'), 'tr')
-
-		expect(row).toHaveFocus()
-
-		fireEvent.contextMenu(row)
-
-		await screen.findByRole('menuitem', { name: 'Copy' })
-
-		await waitFor(() => expect(screen.getByRole('menu')).toBeVisible())
-
-		await userEvent.keyboard('{Escape}')
-
-		await waitFor(() => {
-			expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-
-			expect(row).toHaveFocus()
-		})
 	})
 })

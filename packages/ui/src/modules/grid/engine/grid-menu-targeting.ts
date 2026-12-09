@@ -110,20 +110,13 @@ export function tryCellMenu(
 
 /**
  * Handles a keyboard context menu (Shift+F10 / the ContextMenu key), which fires
- * on the focused grid or row rather than a cell (WCAG 2.1.1).
+ * on the focused grid rather than a cell (WCAG 2.1.1). It retargets to the
+ * active cursor cell. The cursor on a header cell opens the column menu, and
+ * the cursor on a group-header row opens the menu of the group, as a
+ * right-click there does. No-ops when no cell is active. It records the grid
+ * to restore focus to on close and opens below the cell.
  *
- * - On the grid, it retargets to the active cursor cell. The cursor on a
- *   header cell opens the column menu, and the cursor on a group-header row
- *   opens the menu of the group, as a right-click there does. No-ops when no
- *   cell is active.
- * - On a focused data row (row roving, or the Tab stop of a windowed body), it
- *   opens the menu of the row's first data cell, the menu that a right-click
- *   there opens.
- *
- * Either way, it records the element to restore focus to on close and opens
- * below the cell.
- *
- * @remarks Only an event on the grid element or the row itself retargets. A
+ * @remarks Only an event on the grid element itself retargets. A
  * right-click in a cell with no menu of its own, such as a selection or
  * actions cell, keeps the native menu. It does not open the menu of the
  * cursor's cell.
@@ -137,14 +130,6 @@ export function openKeyboardMenu(
 	commit: CommitMenu,
 	returnFocus: RefObject<HTMLElement | null>,
 ): void {
-	if (target.matches('tr[data-grid-row]')) {
-		const cell = target.querySelector<HTMLElement>(':scope > td[data-grid-col]')
-
-		if (cell) openBelow(resolveItems(cell), cell, target, commit, returnFocus)
-
-		return
-	}
-
 	const grid = target.closest<HTMLElement>(GRID_ROLE)
 
 	if (grid !== target) return

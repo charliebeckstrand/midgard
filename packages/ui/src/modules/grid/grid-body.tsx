@@ -6,15 +6,15 @@ import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
 import { MotionRoot } from '../../primitives/motion'
-import { useLocale } from '../../providers/locale/context'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
-import { manualSegmentOpen, shownManualSegments } from './engine/grid-group/segments'
-import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
+import { manualSegmentOpen } from './engine/grid-group/segments'
+import type { GridGroup } from './engine/grid-group/tree'
 import {
 	detailOpen,
 	getGroupKey,
+	groupItemKey,
 	groupTotaled,
 	groupedWindowRowCount,
 	totalItemKey,
@@ -22,7 +22,6 @@ import {
 import { gridMessages } from './engine/grid-messages'
 import type { GridTreePlace } from './engine/grid-row/shell'
 import { ariaRowIndex, itemAriaRowIndex } from './engine/grid-row/shell'
-import type { GridSortState } from './engine/grid-sort/state'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
@@ -36,7 +35,11 @@ import type { GridRowWindow } from './grid-virtualized-body'
 import { GridVirtualizedBody } from './grid-virtualized-body'
 import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
 import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
-import { useDetailCursorOrder, useGroupedCursorOrder } from './use-grid-cursor-order'
+import {
+	useDetailCursorOrder,
+	useGroupedCursorOrder,
+	useManualCursorOrder,
+} from './use-grid-cursor-order'
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -54,11 +57,12 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	/** Opens or closes a group, by its id. */
 	toggleGroup: (id: string) => void
 	/**
-	 * The consumer-supplied display rows (group headers interleaved with
-	 * children, in supplied order) under manual grouping; `null` otherwise.
-	 * Rendered in place of the flat row map through the positional segmentation.
+	 * The segments of a manual grouping, in the order that the body shows them
+	 * (see `shownManualSegments`), or `null` outside manual grouping. One list
+	 * for each change of the rows or of the sort of the grouped column, so a
+	 * body render that keeps both builds no new cursor order.
 	 */
-	manualRows: GridLeaf<T>[] | null
+	manualSegments: GridManualGroupSegment<T>[] | null
 	/**
 	 * Manual-grouping body wiring, or `null` outside manual grouping: the
 	 * group-header resolver, the expanded key set, and the toggle that writes it
@@ -71,14 +75,6 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	} | null
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
 	groupColumnId: string | number | null
-	/**
-	 * The grouped column's active sort direction under manual grouping, or `null`
-	 * when unsorted or not manually grouped. Reorders the group blocks (each
-	 * header with its children) by group value. It is a client-side group sort
-	 * that moves whole blocks, so children never leave their header and the
-	 * backend's within-group order stands.
-	 */
-	manualGroupSort: GridSortState['direction'] | null
 	/** Group-header label override from the {@link GridGroupBy} binding, if any. */
 	groupRenderHeader: GridGroupBy['renderHeader']
 	/** Append a per-group total row under each group's leaves; effective only while columns aggregate. */
@@ -112,6 +108,27 @@ function GridGroupedCursorOrderImpl<T>({
 }
 
 const GridGroupedCursorOrder = memo(GridGroupedCursorOrderImpl) as typeof GridGroupedCursorOrderImpl
+
+/**
+ * Gives the cursor the order of a manually grouped body: each group header,
+ * then its leaves while the group is open. The order builds only when the
+ * segments or the expansion change. @internal
+ */
+function GridManualCursorOrderImpl<T>({
+	segments,
+	expanded,
+	toggle,
+}: {
+	segments: GridManualGroupSegment<T>[]
+	expanded: ReadonlySet<string | number>
+	toggle: (key: string | number) => void
+}) {
+	useManualCursorOrder(segments, expanded, toggle)
+
+	return null
+}
+
+const GridManualCursorOrder = memo(GridManualCursorOrderImpl) as typeof GridManualCursorOrderImpl
 
 /**
  * Gives the cursor the order of an unwindowed master-detail body: each data row,
@@ -259,8 +276,7 @@ function renderManualSegment<T>(
 					expanded={open}
 					toggle={args.toggle}
 					pinning={props.pinning}
-					rowRoving={Boolean(props.rowRoving)}
-					cellRoving={Boolean(props.cellRoving)}
+					navKey={groupItemKey(segment.header.id)}
 				/>
 			)}
 			{segment.leaves.map((leaf) => (
@@ -408,10 +424,9 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		rowIndexOffset,
 		rowReorderActive,
 		groups,
-		manualRows,
+		manualSegments,
 		manualGroup,
 		groupColumnId,
-		manualGroupSort,
 		groupRenderHeader,
 		virtualize,
 		pinning,
@@ -421,10 +436,6 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	const reorderKit = use(GridReorderKitContext)
 
 	const intl = useIntl()
-
-	// A sort on the grouped column collates in the locale of the nearest
-	// `LocaleProvider`, as the flat sort does.
-	const { locale } = useLocale()
 
 	if (loading) {
 		return (
@@ -458,14 +469,15 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	// the backend's counts and aggregates) segmented positionally over the leaves
 	// that follow them. Checked before the empty gate: `rows` carries only the
 	// leaves, and a fully collapsed server-grouped grid holds headers alone.
-	if (manualRows && manualRows.length > 0 && manualGroup && groupColumnId != null) {
-		// A sort on the grouped column reorders the group blocks by value; the
-		// backend's within-group leaf order (and any headerless leading run) stands.
-		const segments = shownManualSegments(manualRows, manualGroup.groupRow, manualGroupSort, locale)
-
+	if (manualSegments && manualSegments.length > 0 && manualGroup && groupColumnId != null) {
 		return (
 			<TableBody>
-				{segments.map((segment, index) =>
+				<GridManualCursorOrder
+					segments={manualSegments}
+					expanded={manualGroup.expanded}
+					toggle={manualGroup.toggle}
+				/>
+				{manualSegments.map((segment, index) =>
 					renderManualSegment(segment, index, {
 						props,
 						columnId: groupColumnId,

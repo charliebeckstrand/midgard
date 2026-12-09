@@ -87,9 +87,9 @@ export const gridCases: readonly Case[] = [
 		),
 	},
 	{
-		// A click handler over a manual grouping roves the rows: a treegrid with
-		// no row indices, because each row renders.
-		name: 'grid, roving treegrid',
+		// A click handler over a manual grouping turns the cursor on: a treegrid
+		// with no row indices, because each row renders.
+		name: 'grid, manual grouping treegrid',
 		element: (
 			<Grid
 				key="gr"

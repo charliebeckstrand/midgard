@@ -13,7 +13,7 @@ import type { GridDetailExpansion } from './engine/grid-group/resolve'
 import { detailOpen } from './engine/grid-items/items'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
-import type { GridCellClick, GridCellRovingActivate, GridRowClick } from './engine/grid-row/cell'
+import type { GridCellClick, GridRowClick } from './engine/grid-row/cell'
 import { cellMarkerAt, cellPropsAt, cellRowIndex } from './engine/grid-row/cell'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
 import { rowClickableClass, rowShellProps, specialCellClass } from './engine/grid-row/shell'
@@ -53,22 +53,6 @@ export type GridRowsProps<T> = {
 	onRowDoubleClick?: GridRowClick<T>
 	/** Stable data-cell double-click handler, fired ahead of {@link GridRowsProps.onRowDoubleClick}. */
 	onCellDoubleClick?: GridCellClick<T>
-	/**
-	 * Whether the leaves of a manually grouped grid are roving-tabindex items
-	 * (row-mode keyboard navigation): each marks itself `data-roving` and lets
-	 * the grid's roving hook own its `tabIndex`. A flat row never roves,
-	 * because a click handler turns the cursor on. @defaultValue false
-	 */
-	rowRoving?: boolean
-	/**
-	 * Whether the data cells of the leaves of a manually grouped grid are
-	 * roving-tabindex items (cell-mode keyboard navigation): each marks itself
-	 * `data-roving`, takes the focus ring, and activates on Enter / Space
-	 * through {@link GridRowsProps.cellActivate}. @defaultValue false
-	 */
-	cellRoving?: boolean
-	/** Stable focused-cell activation for cell roving: the cell click then the row click, matching a pointer click. */
-	cellActivate?: GridCellRovingActivate<T>
 	selection: Set<string | number>
 	toggleRow: (key: string | number, span?: boolean) => void
 	/** Whether the grid renders a selection column, so each row exposes its `aria-selected` state. */
@@ -407,9 +391,6 @@ export function GridRowImpl<T>({
 				rowKey,
 				selected,
 				selectable: takesSelection,
-				// A flat row never roves: a click handler turns the cursor on, and
-				// only manual grouping, whose leaves are group rows, stands it down.
-				rowRoving: false,
 				onRowClick,
 				onCellClick,
 				onRowDoubleClick,
@@ -417,8 +398,8 @@ export function GridRowImpl<T>({
 			})}
 			data-row-index={dataRowIndex}
 			aria-rowindex={rowIndex}
-			// A clickable row carries the pointer cursor and a keyboard focus ring (see
-			// `k.row.clickable`); its hover wash is the shared `<Table hover>` variant
+			// A clickable row carries the pointer cursor (see `k.row.clickable`); its
+			// hover wash is the shared `<Table hover>` variant
 			// that `GridData` enables for any row- or cell-level click handler.
 			className={cn(
 				loading && k.row.loading,

@@ -246,9 +246,8 @@ export type GridGroupHeaderRow = {
  * {@link GridProps.infiniteScroll} down. Client grouping keeps the
  * {@link GridProps.navigable} cursor. It also windows its rows when the
  * consumer sets {@link GridProps.virtualize}. A window that infinite scroll
- * implies does not apply. Manual grouping stands the cursor, editing
- * ({@link GridProps.editable}), and `virtualize` down, because its segment
- * keys are positional. Sorting,
+ * implies does not apply. Manual grouping keeps the cursor and editing
+ * ({@link GridProps.editable}), and stands `virtualize` down. Sorting,
  * filtering, search, selection, resizing, and pinning still apply.
  *
  * Client grouping also stands {@link GridProps.pagination} down. Manual
@@ -298,10 +297,9 @@ export type GridGroupBy<T = unknown> = {
 	 * leaf alike) still needs a stable, unique {@link GridDataProps.getKey}.
 	 * Single-level, like client grouping; the aggregate total rows
 	 * ({@link GridDataProps.groupTotalRow} / {@link GridDataProps.grandTotalRow})
-	 * stand down, since the backend owns the figures. The keyboard cursor and
-	 * {@link GridDataProps.editable} stand down too. A grid with a click
-	 * handler roves its rows or data cells instead (see
-	 * {@link GridDataProps.navigable}). Sorting the grouped column reorders
+	 * stand down, since the backend owns the figures. The keyboard cursor
+	 * (see {@link GridDataProps.navigable}) stops once on each group header,
+	 * and skips a row that `getKey` gives no key. Sorting the grouped column reorders
 	 * the group blocks client-side, by group value, and each header's
 	 * children move with it. Sorting any other column stays manual, emitted
 	 * through the `sort` binding for the backend to honor.
@@ -903,8 +901,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *
 	 * Grouping renders its own body. Under client grouping, the
 	 * {@link GridDataProps.navigable} cursor stops once on each group header and
-	 * each group total. Manual grouping stands the cursor and
-	 * {@link GridDataProps.editable} down. Client grouping
+	 * each group total. Under manual grouping, it stops once on each group
+	 * header, and {@link GridDataProps.editable} edits the leaves. Client grouping
 	 * windows its rows under an explicit {@link GridDataProps.virtualize}, and
 	 * manual grouping stands the window down. Sorting, filtering, search, selection,
 	 * resizing, and pinning still apply. Client grouping also stands
@@ -1321,13 +1319,12 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *
 	 * A grid with a click handler ({@link GridDataProps.onRowClick},
 	 * {@link GridDataProps.onCellClick}, or their double-click counterparts)
-	 * carries the cursor too, so Enter or Space fires the handler. Manual
-	 * grouping ({@link GridGroupBy.manual}) stands the cursor down. A clickable
-	 * grid there roves its rows or data cells instead, and Tab from the roved
-	 * item moves through the controls of its row. The roving grid is also a
-	 * `treegrid`. Each group header row carries `aria-level` 1 and
-	 * `aria-expanded`, and each leaf carries `aria-level` 2. A leaf of a leading
-	 * run with no group header carries `aria-level` 1.
+	 * carries the cursor too, so Enter or Space fires the handler. Over a
+	 * grouped body, client or manual ({@link GridGroupBy.manual}), the grid is
+	 * a `treegrid`, and the cursor stops once on each group header. Each group
+	 * header row carries `aria-level` 1 and `aria-expanded`, and each leaf
+	 * carries `aria-level` 2. A leaf of a leading run of a manual grouping with
+	 * no group header carries `aria-level` 1.
 	 *
 	 * A `grid` or a `treegrid` that cannot edit carries `aria-readonly`.
 	 *
@@ -1489,11 +1486,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridDataProps.onRowDoubleClick}). In a grid with a selection
 	 * column, Space toggles the selection of the row, and does not fire this
 	 * handler. Thus, with a double-click handler too, no key fires it there. Put
-	 * that action in an interactive cell. Under manual grouping, which
-	 * stands the cursor down, the rows rove instead: Up/Down move focus between
-	 * rows, and the same keys activate the focused row. A
-	 * {@link GridDataProps.onCellClick | cell handler} takes precedence there,
-	 * and the cells rove.
+	 * that action in an interactive cell.
 	 */
 	onRowClick?: GridRowClick<T>
 
@@ -1513,9 +1506,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * pointer click. Enter fires it too, unless the grid has a double-click
 	 * handler, which Enter then fires. In a grid with a selection column, Space
 	 * toggles the selection of the row, as for
-	 * {@link GridDataProps.onRowClick}. Under manual grouping, which stands the
-	 * cursor down, the data cells rove instead: the arrow keys move focus between
-	 * cells, and the same keys activate the focused cell.
+	 * {@link GridDataProps.onRowClick}.
 	 */
 	onCellClick?: GridCellClick<T>
 
@@ -1527,8 +1518,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * compatible. The interactive-content guard of `onRowClick` applies.
 	 *
 	 * @remarks A double-click handler turns the keyboard cursor on too (see
-	 * {@link GridDataProps.navigable}). Enter on the active cell, or on the
-	 * focused roving row or cell, fires this, so the action has a keyboard route.
+	 * {@link GridDataProps.navigable}). Enter on the active cell fires this, so
+	 * the action has a keyboard route.
 	 * Space fires the single-click handlers, as in a file manager, where a click
 	 * selects and a double-click opens. With no single-click handler, Space fires
 	 * this too.
@@ -1542,8 +1533,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * the same double-click.
 	 *
 	 * @remarks A double-click handler turns the keyboard cursor on too (see
-	 * {@link GridDataProps.navigable}). Enter on the active data cell, or on the
-	 * focused roving cell, fires this, then
+	 * {@link GridDataProps.navigable}). Enter on the active data cell fires
+	 * this, then
 	 * {@link GridDataProps.onRowDoubleClick}, so the action has a keyboard route.
 	 * Space fires the single-click handlers. With no single-click handler, Space
 	 * fires this too.
@@ -1651,17 +1642,15 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *
 	 * - A row outside the window unmounts.
 	 * - A closed detail panel unmounts, so it loses its state.
-	 * - Keyboard focus uses one static Tab stop per clickable row, as on the flat
-	 *   windowed body. The roving focus stands down.
 	 * - The table gets `role="table"`, with `aria-rowcount` over every row and an
 	 *   `aria-rowindex` on each rendered row.
 	 * - A group expands with an animation only over the rows that fit in one
 	 *   viewport. The other rows show at once.
 	 * - A detail panel above the viewport opens and closes at once.
 	 *
-	 * Manual grouping stays unwindowed, and it also turns the keyboard cursor
-	 * ({@link GridDataProps.navigable}) off. The cursor stays on under the window
-	 * of a flat, client-grouped, or master-detail grid. Infinite scroll
+	 * Manual grouping stays unwindowed. The keyboard cursor
+	 * ({@link GridDataProps.navigable}) stays on under the window of a flat,
+	 * client-grouped, or master-detail grid. Infinite scroll
 	 * implies a window, but only on a flat grid. It does not window a grouped
 	 * or master-detail grid.
 	 */
@@ -1713,9 +1702,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * rather than its whole row through {@link GridEditableConfig.scope}. Omit for
 	 * a read-only grid.
 	 *
-	 * Manual grouping ({@link GridGroupBy.manual}) turns editing off, and a dev
-	 * build warns. The editors mount through the keyboard cursor, and manual
-	 * grouping turns the cursor off.
+	 * Under manual grouping ({@link GridGroupBy.manual}), the leaves edit as
+	 * flat rows do, and a commit names each leaf by its key.
 	 */
 	editable?: GridEditableConfig
 

@@ -1,7 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useGridNavContext } from './context'
 import type { GridCursorRow } from './engine/grid-cursor/order'
-import { detailCursorRows, groupedCursorRows, sameOrder } from './engine/grid-cursor/order'
+import {
+	detailCursorRows,
+	groupedCursorRows,
+	manualCursorRows,
+	sameOrder,
+} from './engine/grid-cursor/order'
+import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import type { GridGroup } from './engine/grid-group/tree'
 import { detailOpen } from './engine/grid-items/items'
 
@@ -11,8 +18,9 @@ import { detailOpen } from './engine/grid-items/items'
  *
  * @remarks The cursor finds its row again by key each time it gets a new
  * order, so the store keeps the first reference of an equal order. Each body
- * gives a memoized order (see {@link useGroupedCursorOrder} and
- * {@link useDetailCursorOrder}), so a scroll frame compares nothing.
+ * gives a memoized order (see {@link useGroupedCursorOrder},
+ * {@link useManualCursorOrder}, and {@link useDetailCursorOrder}), so a
+ * scroll frame compares nothing.
  *
  * @internal
  */
@@ -53,6 +61,33 @@ export function useGroupedCursorOrder<T>(
 	const order = useMemo(() => groupedCursorRows(groups, totaled, toggle), [groups, totaled, toggle])
 
 	useGridCursorOrder(order)
+}
+
+/**
+ * The warning for a row of a manual grouping with no key. The row takes a key
+ * from its place (see `toManualRowLeaf`). @internal
+ */
+const MANUAL_ROW_KEY_WARNING =
+	'<Grid groupBy.manual>: `getKey` gave no key for a row, so the keyboard cursor follows it by its place, and loses it when the rows change. Give each header and each leaf a stable, unique key.'
+
+/**
+ * Gives the cursor the memoized order of a manually grouped body (see
+ * `manualCursorRows`), and warns in development when a row has no key.
+ * @internal
+ */
+export function useManualCursorOrder<T>(
+	segments: readonly GridManualGroupSegment<T>[],
+	expanded: ReadonlySet<string | number>,
+	toggle: (key: string | number) => void,
+): void {
+	const { rows, keyless } = useMemo(
+		() => manualCursorRows(segments, expanded, toggle),
+		[segments, expanded, toggle],
+	)
+
+	useDevWarning(keyless > 0, MANUAL_ROW_KEY_WARNING)
+
+	useGridCursorOrder(rows)
 }
 
 /** Gives the cursor the memoized order of a master-detail body (see `detailCursorRows`). @internal */

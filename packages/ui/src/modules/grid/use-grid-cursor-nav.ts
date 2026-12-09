@@ -12,7 +12,6 @@ import {
 	describeRangeFigure,
 	describeRangeWithFigures,
 } from './engine/grid-announcements'
-import { GRID_CELL } from './engine/grid-cell-controls'
 import { columnAccessor } from './engine/grid-column/accessor'
 import { columnLabel } from './engine/grid-column/label'
 import { GRID_RANGE_ANNOUNCE_MS } from './engine/grid-constants'
@@ -169,7 +168,7 @@ export function useGridCursorNav<T>({
 	})
 
 	// The controls in the cells leave the tab order, so the grid is one tab stop.
-	useGridTabStops(tableRef, enabled ? GRID_CELL : null)
+	useGridTabStops(tableRef, enabled)
 
 	const { readRange, toCursorRow, rangeAnchor } = nav
 

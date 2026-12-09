@@ -154,7 +154,6 @@ export function useGridDataRender<T>(
 		onRowClick,
 		onCellClick,
 		onRowDoubleClick,
-		onCellDoubleClick,
 		rowLabel,
 		maxHeight,
 		contentHeight = false,
@@ -170,6 +169,7 @@ export function useGridDataRender<T>(
 		striped,
 		hover,
 		className,
+		editable,
 	} = props
 
 	const {
@@ -180,7 +180,6 @@ export function useGridDataRender<T>(
 		wrapperRef,
 		scrollRowIntoViewRef,
 		scrollRef,
-		tableRef,
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
@@ -216,13 +215,7 @@ export function useGridDataRender<T>(
 		groupingActive,
 		manualGroupingActive,
 		indexRefs,
-		activation: {
-			handleRowClick,
-			handleCellClick,
-			handleRowDoubleClick,
-			handleCellDoubleClick,
-			cellActivate,
-		},
+		activation: { handleRowClick, handleCellClick, handleRowDoubleClick, handleCellDoubleClick },
 	} = setup
 
 	// The grid's commands on its `ref` (see `GridHandle`).
@@ -338,7 +331,6 @@ export function useGridDataRender<T>(
 
 	// Phase 4: what the table resolved, fed back to the cursor through its refs.
 	const {
-		roving,
 		rowIndexMap,
 		hasRows,
 		showingError,
@@ -363,14 +355,9 @@ export function useGridDataRender<T>(
 		rowSelectable: selectionConfig?.rowSelectable,
 		paginated: pagination != null,
 		cursorEnabled: cursor.cursorEnabled,
-		cursorOrder: groupingActive || detail.active,
+		cursorOrder: groupingActive || manualGroupingActive || detail.active,
 		cursorNewRow: cursor.newRow,
 		reconcile: cursor.reconcile,
-		onRowClick,
-		onCellClick,
-		onRowDoubleClick,
-		onCellDoubleClick,
-		tableRef,
 	})
 
 	const { toggleRow, toggleAll, allSelected, someSelected, anySelectable, unselectable } =
@@ -634,20 +621,29 @@ export function useGridDataRender<T>(
 		[groups, groupOrder],
 	)
 
-	const groupLeaves = useMemo(() => {
-		if (manualRows && manualGroupBody) {
-			const segments = shownManualSegments(
-				manualRows,
-				manualGroupBody.groupRow,
-				manualGroupSort,
-				locale,
-			)
+	// The segments of a manual grouping, in the order that the body shows them.
+	// A sort on the grouped column reorders the group blocks by value, in the
+	// locale of the nearest `LocaleProvider`, as the flat sort does. The leaf
+	// order of the backend, and any leading run with no header, stand. One list
+	// for each change of the rows or the sort, so a render that keeps both gives
+	// the body, and the cursor order, no new list.
+	const manualSegments = useMemo(
+		() =>
+			manualRows && manualGroupBody
+				? shownManualSegments(manualRows, manualGroupBody.groupRow, manualGroupSort, locale)
+				: null,
+		[manualRows, manualGroupBody, manualGroupSort, locale],
+	)
 
-			return leafKeys(segments, (segment) => manualSegmentOpen(segment, manualGroupBody.expanded))
+	const groupLeaves = useMemo(() => {
+		if (manualSegments && manualGroupBody) {
+			return leafKeys(manualSegments, (segment) =>
+				manualSegmentOpen(segment, manualGroupBody.expanded),
+			)
 		}
 
 		return orderedGroups ? leafKeys(orderedGroups, (group) => group.expanded) : null
-	}, [manualRows, manualGroupBody, manualGroupSort, locale, orderedGroups])
+	}, [manualSegments, manualGroupBody, orderedGroups])
 
 	const shownLeafKeys = groupLeaves?.shown
 
@@ -756,7 +752,6 @@ export function useGridDataRender<T>(
 			showingError={showingError}
 			hasRows={hasRows}
 			cursor={cursor}
-			roving={roving}
 			table={{
 				bleed,
 				striped,
@@ -775,7 +770,7 @@ export function useGridDataRender<T>(
 				colGroup,
 				props: { ...tableProps, ref: tableElementRef },
 				tree: groupingMode.active,
-				editable: gated.editable != null,
+				editable: editable != null,
 				multiSelectable: hasSelectionColumn,
 			}}
 			semantics={{
@@ -805,7 +800,6 @@ export function useGridDataRender<T>(
 				onCellClick: handleCellClick,
 				onRowDoubleClick: handleRowDoubleClick,
 				onCellDoubleClick: cellDoubleClick,
-				cellActivate,
 				empty,
 				error,
 				selection,
@@ -817,10 +811,9 @@ export function useGridDataRender<T>(
 				reduceMotion,
 				groups: orderedGroups,
 				toggleGroup: toggleClientGroup,
-				manualRows,
+				manualSegments,
 				manualGroup: manualGroupBody,
 				groupColumnId: grouping,
-				manualGroupSort,
 				groupRenderHeader,
 				rowGroupPresentation: rowManager.presentation,
 				groupTotalRow,
@@ -830,7 +823,7 @@ export function useGridDataRender<T>(
 			}}
 			newRow={{
 				place: newRowPlace,
-				add: gated.editable?.newRowAdd || undefined,
+				add: editable?.newRowAdd || undefined,
 			}}
 			grandTotal={grandTotal}
 			scroll={{

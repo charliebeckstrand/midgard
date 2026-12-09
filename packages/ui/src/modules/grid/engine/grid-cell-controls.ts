@@ -13,13 +13,6 @@ export const GRID_CELL_ATTR = 'data-grid-cell'
 /** Selector for a cell of the keyboard cursor (see {@link GRID_CELL_ATTR}). @internal */
 export const GRID_CELL = `[${GRID_CELL_ATTR}]`
 
-/**
- * Selector for a data row of the grid. A grid that roves over its rows or
- * cells, in place of the keyboard cursor, opens one row at a time to Tab (see
- * {@link pinControls}). @internal
- */
-export const GRID_ROW = 'tr[data-grid-row]'
-
 /** The props that mark a cell of the keyboard cursor (see {@link GRID_CELL_ATTR}). @internal */
 export const GRID_CELL_PROPS = { [GRID_CELL_ATTR]: '' }
 
@@ -140,11 +133,10 @@ function unpin(element: HTMLElement): void {
 }
 
 /**
- * Keeps the grid one tab stop. Each control in a part of `table` that `unit`
- * selects leaves the tab order, except in `entered`: the part, or the row of
- * the new-row slot, that holds focus. The part is a cell of the cursor
- * ({@link GRID_CELL}), or a data row of a roving grid ({@link GRID_ROW}). Tab
- * then moves through the controls of `entered` alone, and from its last
+ * Keeps the grid one tab stop. Each control in a cell of the cursor
+ * ({@link GRID_CELL}) of `table` leaves the tab order, except in `entered`:
+ * the cell, or the row of fields, that holds focus (see {@link entryScope}).
+ * Tab then moves through the controls of `entered` alone, and from its last
  * control out of the grid. Shift+Tab from its first control reaches the
  * grid's own tab stop. A control that is in no such part, such as one in the
  * empty state, keeps its place in the tab order. A control of a nested grid is
@@ -162,7 +154,6 @@ function unpin(element: HTMLElement): void {
 export function pinControls(
 	table: HTMLTableElement,
 	entered: Element | null,
-	unit: string,
 	root: Element = table,
 ): void {
 	const candidates = Array.from(root.querySelectorAll<HTMLElement>(CANDIDATES))
@@ -171,10 +162,7 @@ export function pinControls(
 		candidates.push(root)
 
 	for (const element of candidates) {
-		// The roving hook owns the `tabindex` of a roving item.
-		if (element.hasAttribute('data-roving')) continue
-
-		const part = element.closest(unit)
+		const part = element.closest(GRID_CELL)
 
 		if (part && part.closest('table') !== table) continue
 
@@ -189,9 +177,9 @@ export function pinControls(
  *
  * @internal
  */
-export function unpinControls(table: HTMLTableElement, unit: string): void {
+export function unpinControls(table: HTMLTableElement): void {
 	for (const element of table.querySelectorAll<HTMLElement>('[tabindex="-1"]')) {
-		const part = element.closest(unit)
+		const part = element.closest(GRID_CELL)
 
 		if (!part || part.closest('table') === table) unpin(element)
 	}
@@ -210,8 +198,8 @@ function isFieldRow(row: Element): boolean {
 }
 
 /**
- * The part of `table` that focus on `target` opens to Tab: the part that
- * `unit` selects and that holds it (see {@link pinControls}), or the whole row
+ * The part of `table` that focus on `target` opens to Tab: the cell of the
+ * cursor that holds it (see {@link pinControls}), or the whole row
  * when that row is a row of fields. The new-row slot is one, and so is a row
  * with an open editor. Tab then moves through the controls of the row in
  * order, as through a form: its editors, then its actions, such as save and
@@ -219,8 +207,8 @@ function isFieldRow(row: Element): boolean {
  *
  * @internal
  */
-export function entryScope(target: Element, table: HTMLTableElement, unit: string): Element | null {
-	const part = ownerUnit(target, table, unit)
+export function entryScope(target: Element, table: HTMLTableElement): Element | null {
+	const part = ownerCell(target, table)
 
 	const row = part?.closest('tr')
 

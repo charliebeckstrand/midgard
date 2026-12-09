@@ -1,12 +1,7 @@
 import type { KeyboardEvent, RefObject } from 'react'
 import type { GridColumn } from '../../types'
 import { isDataColumn } from '../grid-column/data'
-import type {
-	GridCellClick,
-	GridCellClickContext,
-	GridCellRovingActivate,
-	GridRowClick,
-} from './cell'
+import type { GridCellClick, GridCellClickContext, GridRowClick } from './cell'
 import { cellContext } from './cell'
 
 /**
@@ -133,8 +128,7 @@ export function resolveCellAt<T>(
  * double-click opens. When the grid has no handler in the pair of the key, the
  * key fires the other pair. Thus an action that only a double-click starts has
  * a keyboard route (WCAG 2.1.1), and so does an action that only a click
- * starts. It is one rule for the keyboard cursor, for roving, and for the row
- * shell.
+ * starts. It is one rule for the keyboard cursor and for the row shell.
  *
  * @internal
  */
@@ -149,33 +143,6 @@ export function keyboardActivation<T>(
 	const [own, other] = key === 'Enter' ? [doubleClick, click] : [click, doubleClick]
 
 	return own.onCell || own.onRow ? own : other
-}
-
-/**
- * Builds the cell-roving activation. A focused cell's Enter/Space fires the
- * cell handler then the row handler of {@link keyboardActivation}. That is the
- * order a pointer click on the cell fires them in. `undefined` when the grid
- * has no handler. Kept off {@link GridData}'s complexity budget.
- *
- * @internal
- */
-export function buildRovingCellActivate<T>(
-	handlers: GridClickHandlers<T>,
-): GridCellRovingActivate<T> | undefined {
-	const { onCellClick, onRowClick, onCellDoubleClick, onRowDoubleClick } = handlers
-
-	if (!onCellClick && !onRowClick && !onCellDoubleClick && !onRowDoubleClick) return undefined
-
-	return (context, event) => {
-		const { onCell, onRow } = keyboardActivation(handlers, event.key)
-
-		onCell?.(context, event)
-
-		// The activation fires from the cell's `<td>`, so the event's element type
-		// is widened to the row-click's `<tr>` signature, as the cursor bridge
-		// does.
-		onRow?.(context.row, event as unknown as Parameters<GridRowClick<T>>[1])
-	}
 }
 
 /**

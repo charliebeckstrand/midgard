@@ -1,36 +1,11 @@
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, Ref } from 'react'
+import type { MouseEvent as ReactMouseEvent, Ref } from 'react'
 import { dataAttr } from '../../../../core/data-attr'
 import { k } from '../../../../recipes/kata/grid'
-import { isActivationKey } from '../../../../utilities/keyboard-navigation'
-import { hasBrowserModifier } from '../../../../utilities/modifier-keys'
 import type { GridColumn } from '../../types'
 import { isNewRowAddColumn } from '../grid-new-row-column'
 import type { GridClickHandlers } from './bridges'
-import { keyboardActivation } from './bridges'
-import type { GridCellClick, GridCellRovingActivate, GridRowClick } from './cell'
-import { cellContext, fromInteractiveContent, resolveCellContext } from './cell'
-
-/**
- * Runs `activate` when Enter or Space lands on the element itself, and
- * suppresses the default (a Space scroll, an Enter click) first. A descendant is
- * exempt, so interactive inner content keeps its own key behavior. A chord with
- * Ctrl, Meta, or Alt is for the browser, so the gate lets it go. The one
- * keyboard-activation gate the row shell and the roving cells share.
- *
- * @internal
- */
-function activateOnEnterSpace<E extends Element>(
-	event: ReactKeyboardEvent<E>,
-	activate: (event: ReactKeyboardEvent<E>) => void,
-): void {
-	if (hasBrowserModifier(event)) return
-
-	if (isActivationKey(event.key) && event.target === event.currentTarget) {
-		event.preventDefault()
-
-		activate(event)
-	}
-}
+import type { GridCellClick, GridRowClick } from './cell'
+import { fromInteractiveContent, resolveCellContext } from './cell'
 
 /**
  * The row's DOM handler for a click or double-click. A click on interactive
@@ -83,7 +58,7 @@ function isRowClickable<T>(handlers: GridClickHandlers<T>): boolean {
 
 /**
  * The clickable-affordance class a row carries when {@link isRowClickable}: the
- * pointer cursor and keyboard focus ring.
+ * pointer cursor.
  *
  * @internal
  */
@@ -106,8 +81,6 @@ type GridRowShellArgs<T> = GridClickHandlers<T> & {
 	 * `aria-selected`.
 	 */
 	selectable: boolean
-	/** Whether the row is a roving-tabindex item right now (callers gate on expansion themselves). */
-	rowRoving: boolean
 }
 
 /**
@@ -115,10 +88,9 @@ type GridRowShellArgs<T> = GridClickHandlers<T> & {
  *
  * - the identifying and state `data-*`/`aria-*` attributes;
  * - the pointer handlers, cell-level first and then row-level (see
- *   {@link rowPointerHandler});
- * - the Enter / Space keyboard activation, gated to the row itself. Space
- *   fires the row click and Enter the row double-click, and a key with no
- *   handler of its own fires the other one (see {@link keyboardActivation}).
+ *   {@link rowPointerHandler}).
+ *
+ * The keyboard activates a row through the cursor (see `bridgeRowActivate`).
  *
  * Callers spread this and layer their own layout, focus, and animation props on
  * top.
@@ -130,10 +102,8 @@ export function rowShellProps<T>(args: GridRowShellArgs<T>): {
 	'data-selected': '' | undefined
 	'aria-selected': boolean | undefined
 	'data-clickable': '' | undefined
-	'data-roving': '' | undefined
 	onClick: ((event: ReactMouseEvent<HTMLTableRowElement>) => void) | undefined
 	onDoubleClick: ((event: ReactMouseEvent<HTMLTableRowElement>) => void) | undefined
-	onKeyDown: ((event: ReactKeyboardEvent<HTMLTableRowElement>) => void) | undefined
 } {
 	const { columns, row, rowKey, onRowClick, onCellClick, onRowDoubleClick, onCellDoubleClick } =
 		args
@@ -145,9 +115,6 @@ export function rowShellProps<T>(args: GridRowShellArgs<T>): {
 		// with no selection column omits the attribute entirely.
 		'aria-selected': args.selectable ? args.selected : undefined,
 		'data-clickable': dataAttr(isRowClickable(args)),
-		// Roving marks the row an item the grid's roving hook owns the `tabIndex`
-		// of; the cell-mode/inert cases leave it off.
-		'data-roving': dataAttr(args.rowRoving),
 		onClick: rowPointerHandler({ columns, row, rowKey, onRow: onRowClick, onCell: onCellClick }),
 		onDoubleClick: rowPointerHandler({
 			columns,
@@ -156,15 +123,6 @@ export function rowShellProps<T>(args: GridRowShellArgs<T>): {
 			onRow: onRowDoubleClick,
 			onCell: onCellDoubleClick,
 		}),
-		// A clickable row activates on Enter / Space, gated to the row itself so
-		// inner controls keep their own key behavior. The key picks the handler.
-		onKeyDown:
-			onRowClick || onRowDoubleClick
-				? (event) =>
-						activateOnEnterSpace(event, () =>
-							keyboardActivation(args, event.key).onRow?.(row, event),
-						)
-				: undefined,
 	}
 }
 
@@ -250,44 +208,6 @@ export function treeRowProps(
 	if (place === undefined || setSize === undefined) return { 'aria-level': level }
 
 	return { 'aria-level': level, 'aria-posinset': place + 1, 'aria-setsize': setSize }
-}
-
-/**
- * The roving attributes a focusable data cell carries in cell mode. They are the
- * `data-roving` marker the grid's roving hook seats a `tabIndex` on, and an
- * Enter / Space handler that activates the cell. That handler is gated to the
- * cell itself, so an inner control keeps its own key behavior. The handler of
- * the column's `cellProps` runs first, and a handler that prevents the default
- * keeps the key. `null` outside cell roving.
- *
- * @internal
- */
-export function cellRovingAttrs<T>(args: {
-	cellRoving: boolean
-	cellActivate: GridCellRovingActivate<T> | undefined
-	col: GridColumn<T>
-	row: T
-	rowKey: string | number
-	/** The `onKeyDown` of the column's `cellProps`, which the roving handler replaces on the cell. */
-	keyDown?: ((event: ReactKeyboardEvent<HTMLTableCellElement>) => void) | undefined
-}): {
-	'data-roving': '' | undefined
-	onKeyDown: (event: ReactKeyboardEvent<HTMLTableCellElement>) => void
-} | null {
-	const { cellRoving, cellActivate, col, row, rowKey, keyDown } = args
-
-	if (!cellRoving) return null
-
-	return {
-		'data-roving': dataAttr(true),
-		onKeyDown: (event) => {
-			keyDown?.(event)
-
-			if (event.defaultPrevented) return
-
-			activateOnEnterSpace(event, () => cellActivate?.(cellContext(col, row, rowKey), event))
-		},
-	}
 }
 
 /**

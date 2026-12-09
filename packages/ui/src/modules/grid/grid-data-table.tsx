@@ -22,7 +22,6 @@ import type { GridGrandTotal } from './grid-total-row'
 import { GridGrandTotalBody } from './grid-total-row'
 import type { GridColumn } from './types'
 import type { GridCursor, GridNewRowSlotProps } from './use-grid-cursor'
-import type { useGridRoving } from './use-grid-roving'
 
 /** Props for {@link GridBody}, as {@link GridDataTable} takes them. @internal */
 type GridBodyProps<T> = ComponentProps<typeof GridBody<T>>
@@ -48,8 +47,6 @@ type GridDataTableProps<T> = {
 		GridCursor<T>,
 		'navStore' | 'navTableProps' | 'cursorEnabled' | 'wrap' | 'renderNewRow'
 	>
-	/** Row and cell roving. The cursor stands it down. */
-	roving: ReturnType<typeof useGridRoving>
 	/** The look of the `<Table>` and its layout. */
 	table: {
 		bleed: GridDataProps<T>['bleed']
@@ -94,14 +91,7 @@ type GridDataTableProps<T> = {
 	/** The body props that the table does not set itself. */
 	body: Omit<
 		GridBodyProps<T>,
-		| 'loading'
-		| 'visibleColumns'
-		| 'density'
-		| 'pinning'
-		| 'gridSemantics'
-		| 'rowIndexOffset'
-		| 'rowRoving'
-		| 'cellRoving'
+		'loading' | 'visibleColumns' | 'density' | 'pinning' | 'gridSemantics' | 'rowIndexOffset'
 	>
 	/** The new-row slot: where it renders, and its Add control. */
 	newRow: {
@@ -130,7 +120,6 @@ export function GridDataTable<T>({
 	showingError,
 	hasRows,
 	cursor,
-	roving,
 	table,
 	semantics,
 	head,
@@ -185,13 +174,9 @@ export function GridDataTable<T>({
 					tableProps: table.props,
 					// The cursor's tab stop, active-cell pointer, and key/focus handlers.
 					navTableProps: cursor.navTableProps,
-					// Row/cell roving: the table ref and the arrow-key handler (exclusive
-					// with the cursor, which stands roving down).
-					rovingTableProps: roving.tableProps,
 					loading,
 					gridSemantics: semantics.enabled,
 					navigable: cursor.cursorEnabled,
-					roving: roving.mode,
 					tree: table.tree,
 					editable: table.editable,
 					ariaRowCount: semantics.ariaRowCount,
@@ -223,8 +208,6 @@ export function GridDataTable<T>({
 					pinning={pinning}
 					gridSemantics={semantics.enabled}
 					rowIndexOffset={semantics.rowIndexOffset}
-					rowRoving={roving.rovingRows}
-					cellRoving={roving.rovingCells}
 				/>
 
 				{slotAt(newRow.place, 'bottom', newRowSlot)}
@@ -244,10 +227,7 @@ export function GridDataTable<T>({
 
 	return (
 		<GridHighlightContext value={highlightQuery}>
-			<GridScrollRegion
-				{...scroll}
-				keyboardScroll={!cursor.cursorEnabled && !roving.rovingRows && !roving.rovingCells}
-			>
+			<GridScrollRegion {...scroll} keyboardScroll={!cursor.cursorEnabled}>
 				{/* An editable grid mounts the editing contexts around the table.
 				    A read-only grid returns the table as it is. */}
 				{cursor.wrap(tableContent)}

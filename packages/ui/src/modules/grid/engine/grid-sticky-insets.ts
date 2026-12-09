@@ -231,8 +231,8 @@ export function clearStickyChrome(
  * Not Obscured). The browser scrolls a focus target into view only when it is
  * outside the scroll container, so a control under the sticky chrome stays
  * hidden. This is the same correction that the cursor applies to its active
- * cell. It applies to each focus in the table: a control in a cell, a roving row
- * or cell, and a control in the header.
+ * cell. It applies to each focus in the table: a control in a cell, and a
+ * control in the header.
  *
  * @remarks A focus on the table itself is the cursor's, and the active cell
  * clears itself. A focus in a nested grid clears the chrome of each grid
@@ -245,7 +245,7 @@ export function clearFocusTarget(table: HTMLTableElement, target: Element): void
 	if (target === table || !table.contains(target)) return
 
 	// The cell of this table that holds the target, past the cells of a nested
-	// grid. A roving row is in no cell, so the row stands in for it.
+	// grid.
 	let cell = target.closest<HTMLElement>('td, th')
 
 	while (cell && cell.closest('table') !== table) {

@@ -14,11 +14,10 @@ import { NO_PADDING } from './engine/grid-constants'
 import type { GridLeaf } from './engine/grid-group/tree'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
-import type { GridCellRovingActivate, GridIndexedColumn } from './engine/grid-row/cell'
+import type { GridIndexedColumn } from './engine/grid-row/cell'
 import { cellMarkerAt, cellPropsAt } from './engine/grid-row/cell'
 import type { GridTreePlace, GridWindowRowProps } from './engine/grid-row/shell'
 import {
-	cellRovingAttrs,
 	rowClickableClass,
 	rowShellProps,
 	specialCellClass,
@@ -68,15 +67,7 @@ type GridGroupLeafRowProps<T> = {
 } & GridTreePlace &
 	Pick<
 		GridRowsProps<T>,
-		| 'onRowClick'
-		| 'onCellClick'
-		| 'onRowDoubleClick'
-		| 'onCellDoubleClick'
-		| 'rowRoving'
-		| 'cellRoving'
-		| 'cellActivate'
-		| 'truncate'
-		| 'pinning'
+		'onRowClick' | 'onCellClick' | 'onRowDoubleClick' | 'onCellDoubleClick' | 'truncate' | 'pinning'
 	> &
 	GridWindowRowProps
 
@@ -123,10 +114,6 @@ type GridGroupLeafCellProps<T> = {
 	color?: PaletteColor
 	/** Whether the cell's height reveal renders open: the row's reveal hold, not `expanded`. */
 	open: boolean
-	/** Whether this data cell is a roving-tabindex item (cell-mode keyboard nav). @defaultValue false */
-	cellRoving?: boolean
-	/** Stable focused-cell activation for cell roving. */
-	cellActivate?: GridCellRovingActivate<T>
 	/** The 1-based `aria-colindex`, set when the row carries an `aria-rowindex`. */
 	ariaColIndex?: number
 }
@@ -142,10 +129,8 @@ type GridGroupLeafCellProps<T> = {
  * @internal
  */
 function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
-	const { col, row, rowIndex, rowKey, pinning, leading, color, open, cellRoving = false } = props
+	const { col, row, rowIndex, pinning, leading, color, open } = props
 
-	// Only data cells rove; the non-data columns (selection, actions, drag handle,
-	// expander) stay plain. `cellRovingAttrs` returns the marker + Enter/Space activation.
 	const dataCell = isDataColumn(col)
 
 	const pinned = pinnedCellProps(pinning, col)
@@ -156,15 +141,6 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
 	// The column's own cell props, such as the cursor's id and role, as on a flat row.
 	const cellProps = cellPropsAt(col, row, rowIndex)
 
-	const roving = cellRovingAttrs({
-		cellRoving: cellRoving && dataCell,
-		cellActivate: props.cellActivate,
-		col,
-		row,
-		rowKey,
-		keyDown: cellProps?.onKeyDown,
-	})
-
 	return (
 		<td
 			{...cellProps}
@@ -172,12 +148,10 @@ function GridGroupLeafCell<T>(props: GridGroupLeafCellProps<T>) {
 			// the autosizer read it, so a non-data cell carries none.
 			data-grid-col={dataCell ? col.id : undefined}
 			aria-colindex={props.ariaColIndex}
-			{...roving}
 			// The first cell carries the group's rail, so it runs down the group's
 			// leaf rows and joins the header's segment above: in the group's color when
 			// the row manager assigns one, else the neutral tint (`k.row.group.rail`).
 			className={cn(
-				cellRoving && dataCell && k.cell.rovable,
 				leading && k.row.group.rail[color ?? 'neutral'],
 				// The class of a special column, as on a flat row. The reveal wrappers
 				// inherit its alignment.
@@ -229,9 +203,6 @@ function GridGroupLeafRowImpl<T>({
 	onCellClick,
 	onRowDoubleClick,
 	onCellDoubleClick,
-	rowRoving = false,
-	cellRoving = false,
-	cellActivate,
 	truncate,
 	pinning,
 	color,
@@ -241,9 +212,8 @@ function GridGroupLeafRowImpl<T>({
 	setSize,
 	...windowRow
 }: GridGroupLeafRowProps<T>) {
-	// A keyboard model makes a grouped grid a treegrid, which reads the level:
-	// the cursor over a client grouping, or roving over a manual grouping.
-	const tree = useGridNavContext().enabled || rowRoving || cellRoving
+	// The cursor makes a grouped grid a treegrid, which reads the level.
+	const tree = useGridNavContext().enabled
 
 	// A row that `rowSelectable` rejects cannot take the selection, so it states
 	// no selected state.
@@ -264,17 +234,13 @@ function GridGroupLeafRowImpl<T>({
 		<MountHold hold={revealHold} name="grid-group-leaf-row">
 			<tr
 				{...windowRow}
-				// The shared row shell (attributes, pointer handlers, Enter / Space
-				// activation). Row-mode roving marks an expanded leaf an item the roving
-				// hook owns the `tabIndex` of; a collapsed leaf is `inert` and excluded
-				// by the selector, so roving is gated on expansion here.
+				// The shared row shell: the attributes and the pointer handlers.
 				{...rowShellProps({
 					columns,
 					row,
 					rowKey,
 					selected,
 					selectable: takesSelection,
-					rowRoving: rowRoving && expanded,
 					onRowClick,
 					onCellClick,
 					onRowDoubleClick,
@@ -312,8 +278,6 @@ function GridGroupLeafRowImpl<T>({
 							leading={index === 0}
 							color={color}
 							open={revealOpen}
-							cellRoving={cellRoving}
-							cellActivate={cellActivate}
 							ariaColIndex={windowRow['aria-rowindex'] !== undefined ? index + 1 : undefined}
 						/>
 					)
@@ -362,9 +326,6 @@ export function leafRowProps<T>(
 		onCellClick: props.onCellClick,
 		onRowDoubleClick: props.onRowDoubleClick,
 		onCellDoubleClick: props.onCellDoubleClick,
-		rowRoving: props.rowRoving,
-		cellRoving: props.cellRoving,
-		cellActivate: props.cellActivate,
 		truncate: props.truncate,
 		pinning: props.pinning,
 		color: args.color,

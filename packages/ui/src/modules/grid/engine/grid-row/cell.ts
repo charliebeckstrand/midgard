@@ -66,18 +66,6 @@ export type GridCellClick<T> = (
 	event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>,
 ) => void
 
-/**
- * Activates a keyboard-focused data cell (cell roving). It fires the cell click
- * then the row click for the given context, in the order a pointer click fires
- * them.
- *
- * @internal
- */
-export type GridCellRovingActivate<T> = (
-	cell: GridCellClickContext<T>,
-	event: ReactKeyboardEvent<HTMLElement>,
-) => void
-
 /** The context of a click or an activation on the cell of `col` in `row`. @internal */
 export function cellContext<T>(
 	col: GridColumn<T>,

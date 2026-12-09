@@ -112,8 +112,8 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// region; the cursor measures it for the viewport-relative PageUp/Down step.
 	const scrollRef = useRef<HTMLDivElement>(null)
 
-	// The grid `<table>`, the roving container for row/cell keyboard navigation
-	// (see `useGridRoving`), attached through `resolveTableProps`.
+	// The grid `<table>`, the tab stop of the cursor, attached through
+	// `resolveTableProps`.
 	const tableRef = useRef<HTMLTableElement>(null)
 
 	// Phase 1: the columns, the pin state, row grouping, and the gates it sets.
@@ -142,14 +142,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		onCollapsedChange,
 		groupBy: groupByConfig,
 		expandable: expandableConfig,
-		// A click handler turns the cursor on, so Enter or Space fires it.
-		navigable: resolveCursorRequest(navigable, {
-			onRowClick,
-			onCellClick,
-			onRowDoubleClick,
-			onCellDoubleClick,
-		}),
-		editable,
 		virtualize,
 		infiniteScroll: infiniteScrollConfig,
 		pagination: paginationConfig,
@@ -208,12 +200,17 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	})
 
 	const cursorInput: GridCursorInput<T> = {
-		// Manual grouping stands the cursor and editing down (see `gated`).
-		navigable: gated.navigable,
+		// A click handler turns the cursor on, so Enter or Space fires it.
+		navigable: resolveCursorRequest(navigable, {
+			onRowClick,
+			onCellClick,
+			onRowDoubleClick,
+			onCellDoubleClick,
+		}),
 		// The binding is the opt-in, as `true` is. `useGridRangeValue` reads its value.
 		range: range !== false,
 		rangeFigures,
-		editable: gated.editable,
+		editable,
 		columns: columnView.pinnedColumns,
 		onRowActivate: activation.onRowActivate,
 		onCellActivate: activation.onCellActivate,
@@ -235,7 +232,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		wrapperRef,
 		scrollRowIntoViewRef,
 		scrollRef,
-		tableRef,
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,

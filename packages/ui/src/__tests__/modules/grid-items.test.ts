@@ -32,33 +32,25 @@ describe('resolveGroupingGates', () => {
 		groupingActive: false,
 		manualGroupingActive: false,
 		expandableActive: false,
-		navigable: true,
-		editable: {},
 		virtualize: true,
 		virtualizeProp: true,
 		pagination: undefined,
 	}
 
-	it('keeps an explicit virtualize and the cursor under client grouping and master-detail', () => {
+	it('keeps an explicit virtualize under client grouping and master-detail', () => {
 		for (const active of ['groupingActive', 'expandableActive'] as const) {
 			const gates = resolveGroupingGates({ ...base, [active]: true })
 
 			expect(gates.virtualize).toBe(true)
 
-			expect(gates.navigable).toBe(true)
-
-			expect(gates.editable).toBe(base.editable)
-
 			expect(gates.infiniteScroll).toBe(false)
 		}
 	})
 
-	it('stands virtualize, the cursor, and editing down under manual grouping', () => {
+	it('stands virtualize down under manual grouping', () => {
 		const gates = resolveGroupingGates({ ...base, manualGroupingActive: true })
 
-		expect(gates).toMatchObject({ virtualize: false, navigable: false, infiniteScroll: false })
-
-		expect(gates.editable).toBeUndefined()
+		expect(gates).toMatchObject({ virtualize: false, infiniteScroll: false })
 	})
 
 	it('keeps virtualize off for a self-rendering body that infinite scroll alone implies', () => {
@@ -74,8 +66,6 @@ describe('resolveGroupingGates', () => {
 	it('passes each flag through when no self-rendering body is active', () => {
 		expect(resolveGroupingGates(base)).toMatchObject({
 			virtualize: true,
-			navigable: true,
-			editable: base.editable,
 			infiniteScroll: true,
 		})
 

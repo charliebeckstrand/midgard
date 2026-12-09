@@ -5,6 +5,7 @@ import { groupKeyAction, keyTarget, stopAction } from '../../modules/grid/engine
 import type { GridCursorRow } from '../../modules/grid/engine/grid-cursor/order'
 import {
 	indexOrder,
+	manualCursorRows,
 	rowAtPlace,
 	rowPlace,
 	sameOrder,
@@ -24,6 +25,7 @@ import {
 	seedCoord,
 	toPosition,
 } from '../../modules/grid/engine/grid-cursor/position'
+import type { GridManualGroupSegment } from '../../modules/grid/engine/grid-group/segments'
 
 const SLOTS: GridNewRowPosition[] = [null, 'top', 'bottom']
 
@@ -213,6 +215,78 @@ describe('grid cursor order', () => {
 		)
 
 		expect(sameOrder(grouped, closed)).toBe(false)
+	})
+})
+
+describe('manualCursorRows', () => {
+	/** A row of a manual grouping, as the body reads it. */
+	const leaf = (key: string | number | undefined) => ({
+		id: String(key),
+		key: key as string | number,
+		row: { key },
+	})
+
+	const header = (key: string, groupKey: string): GridManualGroupSegment<{ key: unknown }> => ({
+		header: leaf(key),
+		info: { key: groupKey, value: groupKey, count: 1 },
+		leaves: [],
+	})
+
+	const segments: GridManualGroupSegment<{ key: unknown }>[] = [
+		{ header: null, info: null, leaves: [leaf(1)] },
+		{ ...header('g:a', 'a'), leaves: [leaf(2), leaf(3)] },
+		{ ...header('g:b', 'b'), leaves: [leaf(4)] },
+	]
+
+	const shape = (rows: GridCursorRow[]) =>
+		rows.map((entry) => [entry.key, entry.kind, 'parent' in entry ? entry.parent : undefined])
+
+	it('gives each header, then the leaves of an open group, with keys from `getKey`', () => {
+		const { rows, keyless } = manualCursorRows(segments, new Set(['a']), toggle)
+
+		expect(shape(rows)).toEqual([
+			['leaf:1', 'data', undefined],
+			['group:g:a', 'group', undefined],
+			['leaf:2', 'data', 'group:g:a'],
+			['leaf:3', 'data', 'group:g:a'],
+			['group:g:b', 'group', undefined],
+		])
+
+		expect(keyless).toBe(0)
+	})
+
+	it('toggles a group by the key of its descriptor', () => {
+		const toggled: (string | number)[] = []
+
+		const { rows } = manualCursorRows(segments, new Set(), (key) => toggled.push(key))
+
+		for (const entry of rows) if (entry.kind === 'group') entry.toggle()
+
+		expect(toggled).toEqual(['a', 'b'])
+	})
+
+	it('keeps a header or a leaf with no key under the id of its place, and counts it', () => {
+		const keyed = (id: string) => ({ ...leaf(undefined), id })
+
+		const { rows, keyless } = manualCursorRows(
+			[
+				{
+					...header('g:a', 'a'),
+					header: keyed('#keyless:0'),
+					leaves: [keyed('#keyless:1'), leaf(2)],
+				},
+			],
+			new Set(['a']),
+			toggle,
+		)
+
+		expect(shape(rows)).toEqual([
+			['group:#keyless:0', 'group', undefined],
+			['leaf:#keyless:1', 'data', 'group:#keyless:0'],
+			['leaf:2', 'data', 'group:#keyless:0'],
+		])
+
+		expect(keyless).toBe(2)
 	})
 })
 

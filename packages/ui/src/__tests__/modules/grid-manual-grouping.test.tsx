@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridGroupHeaderRow } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../../modules/grid/engine/grid-constants'
-import { bySlot, renderUI, screen, setupUser } from '../helpers'
+import { bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
 
 /** The placeholder skeleton rows the grid draws under a loading manual group. */
 function placeholderRows() {
@@ -18,8 +18,8 @@ function placeholderRows() {
  * expanded groups. Expansion is a controlled key set whose expand toggles fire
  * the `onGroupExpand` lazy-load hook, and the `groupButton` flag adds a per-column
  * header group-by button that toggles grouping through `onValueChange`. The manual
- * mode stands the cursor / virtualization / total rows down, tested elsewhere by
- * absence.
+ * mode stands virtualization and the total rows down, tested elsewhere by
+ * absence. Its keyboard is the cursor (see `grid-click-handlers.test.tsx`).
  */
 describe('Grid manual (server-side) row grouping', () => {
 	type Sale = {
@@ -442,12 +442,9 @@ describe('Grid manual (server-side) row grouping', () => {
 		expect(footer).not.toContain('of')
 	})
 
-	// The editors mount through the keyboard cursor, and its order of rows is
-	// positional. Manual grouping stands the cursor down, so editing stands down
-	// with it.
-	it('stands an editable config down: no cursor, no editor, one dev warning', async () => {
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
+	// The editors mount through the keyboard cursor, and the body gives the
+	// cursor its order of rows, so a leaf edits as a flat row does.
+	it('edits a leaf and commits it by its key', () => {
 		const onCommit = vi.fn()
 
 		const editableColumns: GridColumn<Sale>[] = columns.map((col) =>
@@ -464,18 +461,20 @@ describe('Grid manual (server-side) row grouping', () => {
 			/>,
 		)
 
-		expect(screen.queryByRole('grid')).toBeNull()
+		const grid = screen.getByRole('treegrid')
 
-		const table = screen.getByRole('table')
+		expect(grid).not.toHaveAttribute('aria-readonly')
 
-		expect(table).not.toHaveAttribute('tabindex')
+		fireEvent.doubleClick(screen.getByRole('gridcell', { name: 'Tanya' }))
 
-		expect(table).not.toHaveAttribute('aria-activedescendant')
+		const input = screen.getByRole('textbox')
 
-		await setupUser().dblClick(screen.getByRole('cell', { name: 'Wade' }))
+		fireEvent.change(input, { target: { value: 'Tara' } })
 
-		expect(screen.queryByRole('textbox')).toBeNull()
+		fireEvent.keyDown(input, { key: 'Enter' })
 
-		expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('manual'))
+		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
+			{ rowKey: 'w2', columnId: 'rep', value: 'Tara' },
+		])
 	})
 })

@@ -253,8 +253,8 @@ const parkPointer: BrowserCommand<[]> = async (context) => {
  * document moves the focus out of the iframe: to the document of the runner, or
  * out of the page. The focus stays there in each later case and file, and a
  * later `userEvent.tab` or `userEvent.keyboard` then goes to the runner and not
- * to the case. `forced-colors-indicators` read `body` as the focus after
- * `grid-roving-group-header` tabbed past its grid.
+ * to the case. `forced-colors-indicators` read `body` as the focus after a
+ * case of another file tabbed past its grid.
  *
  * The focus of the iframe element moves the focus into its document. When the
  * focus left the page, the iframe is still the active element of the runner,

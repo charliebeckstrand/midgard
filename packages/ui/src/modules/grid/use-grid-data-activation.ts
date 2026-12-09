@@ -2,11 +2,7 @@
 
 import { useMemo } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
-import {
-	bridgeCellActivate,
-	bridgeRowActivate,
-	buildRovingCellActivate,
-} from './engine/grid-row/bridges'
+import { bridgeCellActivate, bridgeRowActivate } from './engine/grid-row/bridges'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
 import type { GridIndexRefs } from './use-grid-index'
 import { useGridIndexWrite } from './use-grid-index'
@@ -92,11 +88,6 @@ export function useGridDataActivation<T>({
 	// Bridge the row handlers into the cursor's Enter/Space activation (see `bridgeRowActivate`).
 	const onRowActivate = useMemo(() => bridgeRowActivate(handlers), [handlers])
 
-	// Cell-roving activation: a focused cell's Enter/Space fires the cell handler
-	// then the row handler, the order a pointer click fires them in. Stable so
-	// the memoized cells hold; only invoked while cell roving is active.
-	const cellActivate = useMemo(() => buildRovingCellActivate(handlers), [handlers])
-
 	// Bridge the cell handlers the same way: the cursor hands over its display
 	// indices, resolved to the cell context through the live refs at activation.
 	const onCellActivate = useMemo(() => bridgeCellActivate(handlers, refs), [handlers, refs])
@@ -109,6 +100,5 @@ export function useGridDataActivation<T>({
 		handleCellDoubleClick,
 		onRowActivate,
 		onCellActivate,
-		cellActivate,
 	}
 }
