@@ -27,6 +27,13 @@ import { markRoot, rootMarks } from 'ui/server'
 | `formatTimeAgoText` | Writes the relative text of an instant at the clock of the server, with the texts that hold its width. |
 | `TimeAgoText` *(type)* | An instant, its relative text, and the texts of its sizer. `TimeAgo` takes it as its `value`. |
 
+## Currency text
+
+| Export | Summary |
+|---|---|
+| `formatCurrencyText` | Writes the symbol of a currency and its slot on the server, in a locale. |
+| `CurrencyText` *(type)* | A currency, a locale, and the affix that the server wrote for them. `CurrencyInput` takes it as its `currencyText`. |
+
 ## PDF page size
 
 | Export | Summary |

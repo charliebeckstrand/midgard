@@ -12,6 +12,7 @@ import CurrencyAndLocale from './currency-and-locale.tsx'
 import CustomPrecision from './custom-precision.tsx'
 import NoFractionDigits from './no-fraction-digits.tsx'
 import CurrencyInputPlayground from './playground.tsx'
+import ServerText from './server-text.tsx'
 import Validation from './validation.tsx'
 
 export default function CurrencyInputPage() {
@@ -25,6 +26,7 @@ export default function CurrencyInputPage() {
 			<Example of={CurrencyAndLocale} />
 			<Example of={NoFractionDigits} />
 			<Example of={CustomPrecision} />
+			<Example of={ServerText} />
 			<ExampleControlled of={Controlled} />
 			<ExampleState of={CurrencyInputPlayground} state="disabled" />
 			<ExampleState of={CurrencyInputPlayground} state="readOnly" />
