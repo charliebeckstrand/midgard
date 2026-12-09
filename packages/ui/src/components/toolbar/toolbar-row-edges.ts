@@ -33,6 +33,11 @@ const SEPARATOR_SELECTOR = '[data-slot="toolbar-separator"]'
  * The test uses the block axis only, so it is the same in LTR and RTL. A child
  * that has no box (`display: none` or `display: contents`) is not an item.
  *
+ * The marks come from a script because CSS cannot find where a flex row
+ * wraps. The space of a separator also has no other owner: a separator with
+ * no space of its own has one gap, which changes the look, and the item after
+ * a separator that owns the space is indented when it starts a row.
+ *
  * A vertical toolbar does not wrap, and a horizontal toolbar on one row has no
  * row edge. In these two cases, the function stops before it reads each item.
  *

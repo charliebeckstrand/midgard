@@ -47,6 +47,14 @@ const entryModule = createLazyModule(() => import('./api-entry.tsx'))
  * the focus also goes to the element. The browser scrolls to an element that
  * is on the page already, so an open entry does nothing. A table that mounts
  * after the load of its chunk starts with the entry of the hash open.
+ *
+ * @remarks
+ * On a load with a hash, the entry opens and the page scrolls after
+ * hydration. This is an accepted exception to the stable first paint
+ * (CONVENTIONS.md §3.13). A native open (`hidden="until-found"`) needs the
+ * content of each closed entry in the HTML, which makes each page with a
+ * reference much larger, and the content then hydrates with its Markdown.
+ * React also writes `hidden="until-found"` as `hidden=""`.
  */
 export function ApiTable({ api }: { api: BarrelApi }) {
 	const components = Object.values(api)
