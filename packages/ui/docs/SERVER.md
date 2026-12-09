@@ -26,3 +26,9 @@ import { markRoot, rootMarks } from 'ui/server'
 | `DateText` *(type)* | An instant or a span, and the text that the server wrote for it. `DateTime` takes it as its `value`, and `DatePicker` as its `dateText`. |
 | `formatTimeAgoText` | Writes the relative text of an instant at the clock of the server, with the texts that hold its width. |
 | `TimeAgoText` *(type)* | An instant, its relative text, and the texts of its sizer. `TimeAgo` takes it as its `value`. |
+
+## PDF page size
+
+| Export | Summary |
+|---|---|
+| `readPdfPageSize` | Reads the size of a page of a PDF file in points, with pdf.js. `PdfViewer` takes it as its `pageSize`, so its first paint has the box of the page. |
