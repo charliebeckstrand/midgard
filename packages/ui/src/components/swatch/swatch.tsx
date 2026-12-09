@@ -81,7 +81,8 @@ export type SwatchProps = TooltipProp &
  * dashed border on a `square` or `circle`, for a dashed reference rule. A
  * static leaf with no client hooks, so it renders in React Server Components.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * The fill rides on `currentColor`, which `color` sets three ways:
  *
  * - a data-viz palette slot name, inked through its CVD-validated class;

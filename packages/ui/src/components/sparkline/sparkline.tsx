@@ -232,7 +232,9 @@ function SparklineMarks({
  * series still draws visibly, and a stray non-finite value doesn't collapse the
  * scale.
  *
- * @remarks Built for a {@link Grid} cell (drop it into a column's `cell`
+ * @remarks Static leaf: renders in React Server Components.
+ *
+ * Built for a {@link Grid} cell (drop it into a column's `cell`
  * renderer), but usable anywhere. In a Grid cell it takes the step of the
  * cells, unless it has an explicit `size`. The accessible name is required by
  * {@link SparklineProps}; summarize the trend (e.g. `aria-label="Revenue, up

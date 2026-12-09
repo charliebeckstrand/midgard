@@ -24,6 +24,8 @@ type IconButtonSwapProps = {
  * {@link IconButton} and {@link CopyButton}. A CopyButton is not a toggle, so it
  * does not take `aria-pressed`.
  *
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * @internal
  */
 export function IconButtonSwap({

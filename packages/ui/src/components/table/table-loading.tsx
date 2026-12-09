@@ -20,7 +20,8 @@ export type TableLoadingProps = Omit<ComponentProps<'tbody'>, 'children'> & {
  * Placeholder rows for a loading table: one explicit `<TextSkeleton>` per cell.
  * Render in place of {@link TableBody} while data loads.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * The body is `aria-busy`, so assistive technology does not read the hidden
  * skeleton cells as an empty table. The body has no live region, because a
  * `<tbody>` cannot hold one. To announce the load, the page must own a live

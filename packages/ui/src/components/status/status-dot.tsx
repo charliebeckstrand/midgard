@@ -23,7 +23,8 @@ export type StatusDotProps = StatusDotVariants & {
  * skin over {@link Swatch} (`shape="circle"`); a static leaf with no client
  * hooks, so it renders in React Server Components.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Without `size`, the dot takes the step of the nearest density scope, so a
  * dot in an Avatar takes the step of the avatar. Color
  * alone conveys status. Pass `label` for a standalone dot to name it via

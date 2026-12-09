@@ -19,6 +19,8 @@ export type SelectProps<T> = Extract<ListboxProps<T>, { multiple?: false }>
  * {@link Listbox}). Set `nullable={false}` to keep one option selected after
  * the first pick.
  *
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * @typeParam T - The option value type.
  */
 export function Select<T>(props: SelectProps<T>) {

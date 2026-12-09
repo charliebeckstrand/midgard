@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isSourceFile, walkSource } from '../../../scripts/source/walk'
@@ -14,17 +14,18 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //
 // The walk starts from four sets of static files:
 //
-//   - STATIC_COMPONENT_FILES below is the curated list of declared static
-//     *atoms* (text, table parts, inert display leaves). It's a
-//     deliberate contract, not "every hookless file": most component files
-//     that read no context are only incidentally hookless composition
-//     wrappers whose interactivity lives in their children, and those are
-//     not server-renderable leaves. Add a file when a component becomes a
-//     genuine static leaf; never remove one to silence this test.
+//   - Each source file whose TSDoc declares a static leaf with the words
+//     `Static leaf`, such as `@remarks Static leaf: renders in React Server
+//     Components.` The declaration is a deliberate contract, not "every
+//     hookless file": most component files that read no context are only
+//     incidentally hookless composition wrappers whose interactivity lives in
+//     their children, and those are not server-renderable leaves. The words
+//     sit beside the code that they describe, so the set needs no list. Never
+//     remove them to silence this test: a file that loses them leaves the set,
+//     and the TSDoc no longer tells a consumer that the part is static.
 //   - Each `*-skeleton.{ts,tsx}` file. A skeleton variant is static by
 //     definition (CONVENTIONS §3.7), and its file name finds it, so the set
-//     needs no list and does not drift as new skeletons land. Do not add a
-//     skeleton file to the curated list.
+//     needs no list and does not drift as new skeletons land.
 //   - Each source file under `structure`. The folder holds only static layout
 //     units, so it needs no list either.
 //   - Each source file under `layouts`, except the client scope of a layout
@@ -34,7 +35,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     that reads it, lives in the scope files of its folder. So any other
 //     client file under `layouts` fails.
 //
-// Two sets can reach the same file, such as a skeleton that imports a curated
+// Two sets can reach the same file, such as a skeleton that imports a declared
 // leaf. The walk checks each file once.
 //
 // A leaf is only as server-renderable as what it imports. So the gate walks
@@ -44,85 +45,6 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // walk stops there. The checks of the import sources below decide which
 // boundaries a static file may cross.
 //
-// Curated component paths are relative to `src/components`.
-const STATIC_COMPONENT_FILES = [
-	'alert/alert-body.tsx',
-	'aspect-ratio/aspect-ratio.tsx',
-	'avatar/avatar-group.tsx',
-	'avatar/avatar.tsx',
-	'badge/badge.tsx',
-	'banner/banner.tsx',
-	'breadcrumb/breadcrumb-item.tsx',
-	'breadcrumb/breadcrumb-link.tsx',
-	'breadcrumb/breadcrumb-list.tsx',
-	'breadcrumb/breadcrumb-separator.tsx',
-	'breadcrumb/breadcrumb.tsx',
-	'card/card-body.tsx',
-	'card/card-description.tsx',
-	'card/card-footer.tsx',
-	'card/card-header.tsx',
-	'card/card-title.tsx',
-	'card/card.tsx',
-	'code/code.tsx',
-	'column-picker/column-picker-layout.tsx',
-	'combobox/combobox-text.tsx',
-	'date-time/date-time.tsx',
-	'description-list/description-details.tsx',
-	'description-list/description-list.tsx',
-	'description-list/description-term.tsx',
-	'fieldset/legend.tsx',
-	'group/group.tsx',
-	'heading/heading.tsx',
-	'icon-button/icon-button-swap.tsx',
-	'icon/icon.tsx',
-	'json-tree/json-tree-leaf-row.tsx',
-	'kbd/kbd.tsx',
-	'listbox/listbox-text.tsx',
-	'loading/loading-dots.tsx',
-	'loading/loading-spinner.tsx',
-	'markdown/markdown-renderer.tsx',
-	'markdown/markdown.tsx',
-	'menu/slots.tsx',
-	'nav/nav-content.tsx',
-	'pagination/pagination-gap.tsx',
-	'pagination/pagination-list.tsx',
-	'pagination/pagination-nav-button.tsx',
-	'placeholder/placeholder.tsx',
-	'segment/segment-control.tsx',
-	'segment/segment-item.tsx',
-	'select/select.tsx',
-	'sidebar/sidebar-divider.tsx',
-	'sidebar/sidebar-label.tsx',
-	'sidebar/sidebar-section.tsx',
-	'sparkline/sparkline.tsx',
-	'stat/stat-delta.tsx',
-	'stat/stat-description.tsx',
-	'stat/stat-label.tsx',
-	'stat/stat-value.tsx',
-	'stat/stat.tsx',
-	'status/status-dot.tsx',
-	'stepper/stepper-description.tsx',
-	'stepper/stepper-panels.tsx',
-	'stepper/stepper-separator.tsx',
-	'stepper/stepper-title.tsx',
-	'swatch/swatch.tsx',
-	'table/table-body.tsx',
-	'table/table-caption.tsx',
-	'table/table-cell.tsx',
-	'table/table-empty.tsx',
-	'table/table-foot.tsx',
-	'table/table-head.tsx',
-	'table/table-header.tsx',
-	'table/table-loading.tsx',
-	'table/table-row.tsx',
-	'table/table.tsx',
-	'text/text.tsx',
-	'timeline/timeline-description.tsx',
-	'timeline/timeline-item.tsx',
-	'timeline/timeline-timestamp.tsx',
-	'timeline/timeline-title.tsx',
-	'tooltip/tooltip.tsx',
-] as const
 
 // The files of the client scope of a layout: its context, and its scope
 // provider with the client parts that read it (`<folder>-scope.tsx`).
@@ -132,8 +54,27 @@ const componentsDir = join(srcDir, 'components')
 
 const layoutsDir = join(srcDir, 'layouts')
 
-/** Each curated static file, as a full path. */
-const curatedFiles = STATIC_COMPONENT_FILES.map((file) => join(componentsDir, file))
+// The words that declare a static leaf in its TSDoc.
+const STATIC_LEAF = /^\s*\*.*\bStatic leaf\b/m
+
+/**
+ * Every source file of `src` whose TSDoc declares a static leaf. The walk skips
+ * the tests and the benchmarks. A new leaf needs no entry.
+ */
+function collectDeclaredFiles(): string[] {
+	const files: string[] = []
+
+	walkSource(
+		srcDir,
+		(path, content) => {
+			if (STATIC_LEAF.test(content)) files.push(path)
+		},
+		undefined,
+		isSourceFile,
+	)
+
+	return files.sort()
+}
 
 const structureDir = join(srcDir, 'structure')
 
@@ -301,17 +242,14 @@ function isClient(_file: string, source: string): boolean {
 
 /**
  * Each static file and each file that its runtime imports reach, up to a
- * client boundary, relative to `src`. The curated leaves, the files of the
+ * client boundary, relative to `src`. The declared leaves, the files of the
  * static layouts, the structure units, and the skeletons start the walk. A
  * start file stays in the result even when it is a client module, so its
  * directive fails the check.
  */
 function collectStaticGraph(): string[] {
-	// A stale curated entry would fail the read of the walk while Vitest collects
-	// the cases, and the file would then report no case. The walk leaves it out,
-	// and the stale-entry case below names it.
 	const entries = [
-		...curatedFiles.filter((file) => existsSync(file)),
+		...collectDeclaredFiles(),
 		...collectStructureFiles(),
 		...collectLayoutFiles(),
 		...collectSkeletonFiles(),
@@ -333,16 +271,5 @@ describe('static component boundary', () => {
 		}
 
 		expect(breaches, `${file}: ${breaches.join(', ')}`).toEqual([])
-	})
-
-	it('the curated static list has no stale entries', () => {
-		const missing = curatedFiles.filter((file) => !existsSync(file)).map(srcRelative)
-
-		expect(
-			missing,
-			`static list entry/ies point to files that no longer exist. Remove them:\n${missing
-				.map((file) => `  ${file}`)
-				.join('\n')}`,
-		).toEqual([])
 	})
 })

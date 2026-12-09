@@ -8,7 +8,8 @@ export type PaginationGapProps = ComponentProps<'span'>
 /**
  * Ellipsis spacer marking a skipped range of pages; presentational and hidden from assistive tech.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * The whole list item is hidden, so assistive technology counts only the pages.
  */
 export function PaginationGap({ className, ...props }: PaginationGapProps) {

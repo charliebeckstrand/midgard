@@ -13,7 +13,8 @@ export type StepperSeparatorProps = ComponentProps<'li'>
  * vertical row hides it. It is `aria-hidden`, so it carries no semantics for
  * assistive tech.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * It is an `<li>`, because the steps are in an `<ol>` in an interactive and in
  * a display-only stepper. The `aria-hidden` keeps it out of the step count.
  * The `ref` gets the `<li>` as an `HTMLLIElement`.

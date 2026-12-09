@@ -12,5 +12,7 @@ export type StatProps = ComponentProps<'div'>
  * own; arrange the sub-parts to taste. A static leaf with no client hooks, so
  * it renders in React Server Components; mirror its tree with the matching
  * `*Skeleton` parts while loading.
+ *
+ * @remarks Static leaf: renders in React Server Components.
  */
 export const Stat = createSlot('div', 'stat', k().base)
