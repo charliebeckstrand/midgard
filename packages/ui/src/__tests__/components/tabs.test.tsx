@@ -393,6 +393,48 @@ describe('Tab', () => {
 		// render. The client names it no more than the server, so the two agree.
 		expect(tabB).not.toHaveAttribute('aria-controls')
 	})
+
+	it('makes only the tab that is current at its mount the initial scroll target', () => {
+		const tabs = (value: string) => (
+			<Tabs value={value}>
+				<TabList aria-label="Sections">
+					{['a', 'b', 'c'].map((key) => (
+						<Tab key={key} value={key}>
+							{key}
+						</Tab>
+					))}
+				</TabList>
+			</Tabs>
+		)
+
+		const { rerender } = renderUI(tabs('b'))
+
+		const targets = () =>
+			screen.getAllByRole('tab').map((tab) => tab.hasAttribute('data-initial-target'))
+
+		expect(targets()).toEqual([false, true, false])
+
+		// A selection is not a mount, so no tab is a target, and a browser that
+		// applies a new target again does not scroll the row.
+		rerender(tabs('c'))
+
+		expect(targets()).toEqual([false, false, false])
+
+		// The tab that was current at its mount does not take the target again.
+		rerender(tabs('b'))
+
+		expect(targets()).toEqual([false, false, false])
+	})
+
+	it('applies a custom className on Tab', () => {
+		const { container } = renderUI(
+			<TabList aria-label="Tabs">
+				<Tab className="my-tab">A</Tab>
+			</TabList>,
+		)
+
+		expect(bySlot(container, 'tab')?.className).toContain('my-tab')
+	})
 })
 
 describe('Tab onPreload', () => {
