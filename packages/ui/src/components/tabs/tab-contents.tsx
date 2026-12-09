@@ -73,9 +73,8 @@ export function TabContents({ mount, className, ...props }: TabContentsProps) {
  * `<Tabs>` it auto-wires `role="tabpanel"`, `aria-labelledby` to the matching
  * tab, and a computed `tabIndex` (`0` when the panel has no focusable child,
  * per APG). It pairs with its `Tab` via the Tabs base id + value, with or
- * without a `TabContents`. The current `tab` of the `tab` variant names it in
- * `aria-controls`.
- * A content-only panel that becomes tab-focusable signals focus with the
+ * without a `TabContents`. In the `tab` variant, the current tab names it in
+ * `aria-controls`. A content-only panel that becomes tab-focusable signals focus with the
  * design-system blue ring rather than the browser default.
  */
 export function TabContent({ value, className, ref: consumerRef, ...props }: TabContentProps) {

@@ -110,10 +110,9 @@ function resolveIds(options: {
  * auto-wires `aria-controls` to its `<TabContent>` via the Tabs base id +
  * `value`. An inactive tab names no panel, because the server does not render
  * an inactive panel. A `segment` tab names no panel, because a segmented
- * control often has none. Clicking
- * sets the enclosing selection state. The tab that is current at its mount is
- * the initial scroll target of the viewport of the list
- * (`scroll-initial-target`), so the first layout puts it in view.
+ * control often has none. Clicking sets the enclosing selection state. The tab
+ * that is current at its mount is the initial scroll target of the viewport of
+ * the list (`scroll-initial-target`), so the first layout puts it in view.
  */
 export function Tab({
 	value,
