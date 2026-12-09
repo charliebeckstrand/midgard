@@ -273,8 +273,8 @@ describe('PdfViewer', () => {
 	})
 
 	/*
-	 * The server cannot read the page size from the file. A `pageSize` gives it, so the first
-	 * paint reserves the box of the opened document, and the thumbnails that load take its ratio.
+	 * The server markup does not open the file. A `pageSize` gives the size of the page, so the
+	 * first paint reserves the box of the opened document, and the thumbnails that load take its ratio.
 	 */
 	it('reserves the box and the loading tiles of pageSize before a src load starts', () => {
 		const markup = serverMarkup(
