@@ -1,10 +1,10 @@
 // @vitest-environment node
-import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { isFallback, pickEncoding, readBody } from '../../../scripts/docs/build.ts'
+import { cacheHeaders, isFallback, pickEncoding, readBody } from '../../../scripts/docs/build.ts'
 import { entityTag, isFresh, serveDocs } from '../../../scripts/docs/server.ts'
 import { rootMarks } from '../../server/root-marks.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
@@ -45,6 +45,14 @@ describe('pickEncoding', () => {
 		expect(pickEncoding('/a/font.woff2', 'br')).toBeUndefined()
 
 		expect(pickEncoding('/a/sample.pdf', 'gzip')).toBeUndefined()
+	})
+})
+
+describe('cacheHeaders', () => {
+	it('varies an HTML file with each header that marks its root', () => {
+		expect(cacheHeaders('client/button/index.html').vary).toBe(
+			'Cookie, Accept-Language, Sec-CH-UA-Platform, User-Agent, Accept-Encoding',
+		)
 	})
 })
 
@@ -138,6 +146,42 @@ describe('readBody', () => {
 		await utimes(file, new Date(), new Date(Date.now() + 1000))
 
 		expect(String(brotliDecompressSync(await readBody(file, 'br')))).toBe('second build')
+	})
+})
+
+describe('the root element of a page', () => {
+	let root = ''
+
+	beforeAll(async () => {
+		root = await mkdtemp(path.join(tmpdir(), 'docs-server-'))
+
+		await mkdir(path.join(root, 'button'))
+
+		await writeFile(path.join(root, 'button', 'index.html'), '<html lang="en"><body></body></html>')
+	})
+
+	afterAll(() => rm(root, { recursive: true, force: true }))
+
+	it.each([
+		[{ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }, ' class="docs-mod-control"'],
+		[{ 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }, ''],
+		[
+			{
+				'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+				'sec-ch-ua-platform': '"Windows"',
+			},
+			' class="docs-mod-control"',
+		],
+	])('takes the platform of %j', async (headers, classes) => {
+		const { origin, server } = await serveDocs(0, 'localhost', root)
+
+		try {
+			const response = await fetch(`${origin}/button`, { headers })
+
+			expect(await response.text()).toContain(`<html lang="en"${classes}>`)
+		} finally {
+			server.close()
+		}
 	})
 })
 
