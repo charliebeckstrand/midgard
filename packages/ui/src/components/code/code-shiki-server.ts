@@ -44,16 +44,16 @@ const highlights = new Map<string, Promise<ShikiHighlight>>()
  * Each line has {@link LINE_TIME_LIMIT}, and the worker sets no limit. A line
  * that hits the limit gives the rest of the line as one token, so its markup is
  * not that of the worker. React does not replace markup that hydrates, so that
- * line keeps fewer colors, and a development build reports the mismatch. The
- * warm-up of the grammar builds the RegExps of the
- * frequent rules first, with no limit, so the first line of a cold grammar does
- * not hit the limit.
+ * line keeps fewer colors, and a development build reports the mismatch. For
+ * `tsx` and `ts`, the warm-up of the grammar builds the RegExps of the frequent
+ * rules first, with no limit, so the first line of a cold grammar does not hit
+ * the limit.
  *
  * The server keeps the highlight of the last 200 snippets, as the client
  * `CodeBlock` does, and a request for a snippet in flight gets the same
  * promise. The server `CodeBlock` and `CodeBlockServer` both read this cache.
  * A snippet that hit the limit keeps its markup with fewer colors until the
- * cache removes it, and the thread does not pay the limit again.
+ * cache removes it, also when a later highlight would get all of its colors.
  *
  * @internal
  */

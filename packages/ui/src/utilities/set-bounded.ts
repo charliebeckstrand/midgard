@@ -1,7 +1,7 @@
 /**
  * Stores `value` under `key` in `cache`, and removes the oldest entry when the
- * cache holds `limit` entries. It is the one step of each bounded memo in the
- * package.
+ * cache holds `limit` entries. It is the one step of each memo in the package
+ * that removes its oldest entry when it is full.
  *
  * @remarks
  * The order is the order of insertion, not of use. A read does not move its
