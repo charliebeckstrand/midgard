@@ -1,12 +1,14 @@
 import { Suspense } from 'react'
 import type { CodeBlockProps } from './code-block'
-import { CodeBlockContent, CodeBlockFrame } from './code-block-parts'
+import { CodeBlockContent } from './code-block-content'
+import { CodeBlockFrame } from './code-block-frame'
 import { highlightCode } from './code-shiki-server'
 import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-snippet'
 
 /**
  * The `CodeBlock` of a React Server Component. The `react-server` condition of
- * `ui/code` gives it in place of the client `CodeBlock`, with the same props.
+ * `ui/code` gives it as `CodeBlock`, in place of the client `CodeBlock`, with
+ * the same props.
  *
  * @remarks
  * A server component: it reads no context and calls no hook. It highlights
@@ -32,7 +34,7 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  * block. Render the block in a cached scope there (`'use cache'`), so the
  * prerender keeps the markup, or after a dynamic read.
  */
-export function CodeBlock({
+export function CodeBlockServer({
 	code: rawCode,
 	lang,
 	theme,

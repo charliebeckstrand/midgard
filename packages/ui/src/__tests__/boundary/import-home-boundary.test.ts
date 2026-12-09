@@ -23,6 +23,10 @@ import { docsSites, srcDir, srcRelative } from '../helpers/walk-source'
 // recipe engine and the density scale through their barrels, so the scans skip
 // it.
 
+// A barrel: the entry of a unit, and the entry of its `react-server` condition,
+// such as the server entry of `ui/code` (`packages/ui/package.json`).
+const BARRELS = new Set(['index.ts', 'index.server.ts'])
+
 const SHARED = ['core', 'hooks', 'plot', 'types', 'utilities']
 
 const NO_BARREL = ['plot', 'types', 'utilities']
@@ -231,7 +235,7 @@ describe('import home boundary', () => {
 				if (entry) chunkEntries.add(entry)
 			}
 
-			if (basename(file) === 'index.ts') return
+			if (BARRELS.has(basename(file))) return
 
 			for (const match of code.matchAll(RELATIVE_REEXPORT)) relays.push([file, match[1] as string])
 		})

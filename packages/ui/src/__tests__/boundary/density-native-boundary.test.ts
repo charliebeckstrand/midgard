@@ -152,11 +152,17 @@ const scopeSources = sources.filter(
 // Each entry is a reviewed decision. A new entry needs a reason here.
 //
 //   - Kbd: its children are the text of a key, so no client reader is under it.
+//   - CodeBlockFrame: its children are the code of the block, which has no
+//     reader of the step, and the CopyButton beside them has a fixed size.
 //   - PortalHost: the children keep the context of the tree that opened the portal.
 //     The attribute writes that same scope on the portal host, because the
 //     move to `document.body` breaks the CSS channel.
 
-const ATTRIBUTE_ONLY_HOSTS = ['components/kbd/kbd.tsx', 'primitives/portal/portal-host.tsx']
+const ATTRIBUTE_ONLY_HOSTS = [
+	'components/code/code-block-frame.tsx',
+	'components/kbd/kbd.tsx',
+	'primitives/portal/portal-host.tsx',
+]
 
 /** An attribute that writes the step from an expression, not a literal such as `"slot"`. */
 const DENSITY_ATTRIBUTE = /\sdata-density=\{/g

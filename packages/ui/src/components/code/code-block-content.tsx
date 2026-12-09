@@ -1,46 +1,10 @@
-import type { CSSProperties, ComponentProps, ReactNode } from 'react'
-import { cn } from '../../core/cn'
-import type { CodeBlockVariants } from '../../recipes/kata/code'
+import type { CSSProperties } from 'react'
 import { k } from '../../recipes/kata/code'
-import { CodeBlockCopy } from './code-block-copy'
 import { CodeBlockRegion } from './code-block-region'
 import type { SnippetHighlight } from './code-snippet'
 
-// The static parts of a `CodeBlock`, which the client and the server
-// `CodeBlock` share. They read no context, so the server `CodeBlock` renders
-// them in React Server Components.
-
-/**
- * The frame of a `CodeBlock`: the root `<div>`, the code that `children`
- * gives, and the CopyButton of `code` when `copy` is true.
- *
- * @internal
- */
-export function CodeBlockFrame({
-	code,
-	copy,
-	size,
-	className,
-	children,
-	...props
-}: Omit<ComponentProps<'div'>, 'children'> & {
-	code: string
-	copy: boolean
-	size: CodeBlockVariants['size'] | undefined
-	children: ReactNode
-}) {
-	return (
-		<div
-			data-slot="code-block"
-			data-density={size}
-			className={cn(k().block.base, className)}
-			{...props}
-		>
-			{children}
-			{copy && <CodeBlockCopy text={code} />}
-		</div>
-	)
-}
+// A static part, which the client and the server `CodeBlock` share. It reads
+// no context, so the server `CodeBlock` renders it in a React Server Component.
 
 /**
  * The code of a `CodeBlock`: the canvas of the theme of `highlight`, and the

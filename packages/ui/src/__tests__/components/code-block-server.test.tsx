@@ -4,7 +4,7 @@ import { prerender } from 'react-dom/static'
 import type { BundledLanguage } from 'shiki'
 import { describe, expect, it } from 'vitest'
 import { CodeBlock } from '../../components/code/code-block'
-import { CodeBlock as ServerCodeBlock } from '../../components/code/code-block-server'
+import { CodeBlockServer } from '../../components/code/code-block-server'
 import { highlightShiki } from '../../components/code/code-shiki-highlighter'
 
 // The server render of `CodeBlock`, as the docs build gives it. With no
@@ -63,7 +63,7 @@ describe('CodeBlock in a React Server Component', () => {
 		{ code: 'let light = true', lang: 'ts' as BundledLanguage, theme: 'github-light' as const },
 		{ code: 'plain-token', lang: 'no-such-grammar' as BundledLanguage, copy: false },
 	])('gives the output of the client CodeBlock for $code', async (props) => {
-		const markup = await prerenderToString(<ServerCodeBlock {...props} />)
+		const markup = await prerenderToString(<CodeBlockServer {...props} />)
 
 		expect(markup).toBe(await prerenderToString(<CodeBlock {...props} />))
 	})

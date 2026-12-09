@@ -9,8 +9,11 @@ import { join, parse, relative, sep } from 'node:path'
 
 export type Violation = { path: string; reason: string }
 
+// `index.server.ts` is the barrel of the `react-server` condition of a unit,
+// such as `ui/code` (`packages/ui/package.json`).
 const BARE_ALLOWED = new Set([
 	'index.ts',
+	'index.server.ts',
 	'index.tsx',
 	'types.ts',
 	'context.ts',

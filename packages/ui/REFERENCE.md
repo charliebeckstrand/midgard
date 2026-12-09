@@ -131,6 +131,7 @@ packages/ui/src/components/<name>/
   Prop/data types       types.ts
   Recipe config         variants.ts
   Barrel                index.ts (re-exports only)
+  Server barrel         index.server.ts (the react-server entry, rare)
 ```
 
 When the folder name is plural, the singular stem prefixes its sub-files (`tabs/` → `tab.tsx`, `tab-list.tsx`).

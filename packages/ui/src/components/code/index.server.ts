@@ -4,4 +4,4 @@
 export type { CodeBlockVariants, CodeVariants } from '../../recipes/kata/code'
 export { Code, type CodeProps } from './code'
 export type { CodeBlockProps } from './code-block'
-export { CodeBlock } from './code-block-server'
+export { CodeBlockServer as CodeBlock } from './code-block-server'
