@@ -124,8 +124,8 @@ export function useSignaturePadState({
 		strokeWidth,
 	})
 
-	// Cancels the draw of a value that is still in decode. A later value or a
-	// clear calls it, so that the old value does not paint after it.
+	// Cancels the draw of a value that is still in decode. A later value, a
+	// stroke, or a clear calls it, so that the old value does not paint after it.
 	const cancelDraw = useRef<(() => void) | null>(null)
 
 	const cancelPendingDraw = useCallback(() => {
@@ -179,6 +179,8 @@ export function useSignaturePadState({
 	// outside a Form). A press that draws no stroke emits nothing.
 	const emit = useCallback(
 		(next: string | null) => {
+			cancelPendingDraw()
+
 			setShown(next)
 
 			setPainted(next)
@@ -187,7 +189,7 @@ export function useSignaturePadState({
 
 			setTouched()
 		},
-		[setCurrent, setTouched],
+		[cancelPendingDraw, setCurrent, setTouched],
 	)
 
 	const press = useSignaturePadDrawing({
