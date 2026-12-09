@@ -87,7 +87,7 @@ describe('a held-back embed', () => {
 
 		expect(screen.getByTestId('chart')).toBeInTheDocument()
 
-		expect(bySlot(container, 'chat-embed')).not.toHaveAttribute('data-deferred')
+		expect(getSlot(container, 'chat-embed')).not.toHaveAttribute('data-deferred')
 
 		expect(bySlot(container, 'placeholder')).not.toBeInTheDocument()
 	})
