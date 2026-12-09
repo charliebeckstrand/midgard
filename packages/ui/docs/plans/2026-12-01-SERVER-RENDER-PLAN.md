@@ -62,8 +62,6 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 | F4 | `useResponsiveValue` (`hooks/use-responsive-value.ts`) | The server snapshot is the widest named breakpoint. Below it, the value flips after hydration. Stepper reads its orientation from it, so its markup changes. Dialog, Toast, and the offcanvas layouts already paint their layout from CSS. Their JS reads choose only the motion preset, the stack order, and the hidden Activity copy that runs. Below the breakpoint, PdfViewer swaps its rail, which CSS hides, for a sheet after hydration. Its frame changes come from the load of the PDF (U16). | Move the orientation of Stepper to a CSS variant (`@media` or `@container`). Read the breakpoint in JS only for behavior, at the event. | M | Stepper needs spike S2. |
 | F7 | `useHydrated` consumers (`hooks/use-hydrated.ts`) | The hook flips by design. A consumer is stable only when its placeholder has the size of its content. The color eyedropper removes its button after hydration where the browser has no EyeDropper. The locale date format swaps text. `useMountViewportHold` mounts content only after hydration (chat embed, dashboard tile content). | Review each consumer against rule 3. The eyedropper keeps its slot and shows a disabled state that has the same box. A date takes server text from `formatDateText`. A viewport hold reserves the size of its content. | M | One pull request for each consumer group. |
 | F8 | Virtual window (`primitives/virtual/use-virtual-window.ts`) | With no `initialRect`, the server paints an empty or short window, and the rows come in after mount. List, JsonTree, and the chat transcript pass none. The grid passes a fixed guess. | Derive `initialRect` from a size that the markup gives (`maxHeight` or an explicit height) and from a row height that CSS fixes, so the estimate is exact. Make the rule part of the primitive, not of each caller. | M to L | Spike S3. |
-| F14 | `useApplePlatform` (`hooks/use-apple-platform.ts`) | The server snapshot is `true`. On another platform, the shortcut hints swap their text after hydration. | Give both key sets the same box, or read the platform on the server from a client hint in `ui/server`. | M | Spike S6. |
-| F15 | `useLazyModule` (`hooks/use-lazy-module.ts`) | The server snapshot is `null`. When the module is already in the browser at hydration, the gated UI swaps in after hydration. This matters for the grid region and Wysiwyg. | Prove which consumers paint the gated UI at mount. Those read the module through Suspense in both renders, as the grid editing chunk does. | S | Spike S7. |
 
 ## Phase 2: shifts after hydration in units
 
@@ -133,8 +131,6 @@ It changes no shipped code.
 |---|---|---|
 | S2 | A Stepper can take its orientation and its slots from CSS and projections, and keep the keyboard axis right after hydration. | F4, T4 |
 | S3 | A virtual window seeded from a size in the markup gives the same rows in the server and the client render, and a chat tail can pin to the end with `scroll-initial-target`. | F8, U11, M12 |
-| S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
-| S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
@@ -162,3 +158,5 @@ The spike found no work in these areas: the structure units, `AuthLayout`, the s
 An uncontrolled JsonTree opens its search matches at the first paint.
 A controlled JsonTree shows the open set of its parent, and it reports the matches in an effect after the mount.
 A parent that wants the matches open at the first paint puts them in its first set.
+The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same (S7).
+The other consumers load only on an input.

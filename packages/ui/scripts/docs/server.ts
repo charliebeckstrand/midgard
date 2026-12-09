@@ -23,7 +23,10 @@
  * appearance, the closed sections of the sidebar of the docs, and the choice
  * of its index rail. The cookies
  * of the request hold them ({@link rootMarks}). Thus the first paint shows the
- * settings with no script.
+ * settings with no script. The root element also takes the platform of the
+ * reader from the `Sec-CH-UA-Platform` header, else from the `User-Agent`
+ * header, so a shortcut hint shows the key of that platform from the first
+ * paint ({@link shortcutRootClasses}).
  *
  * ```sh
  * pnpm --filter ui docs:preview   # http://localhost:3456
@@ -40,13 +43,14 @@
  */
 
 import { stat } from 'node:fs/promises'
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { railRootClasses } from '../../src/docs/app/index-rail/mode.ts'
 import { requestLocale } from '../../src/docs/app/language.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
 import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
+import { shortcutRootClasses } from '../../src/docs/kit/shortcut-marks.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { rootMarks } from '../../src/server/root-marks.ts'
 import {
@@ -63,16 +67,21 @@ import {
 } from './build.ts'
 
 /**
- * The marks of the root element for `cookies`: the marks of `ui`, and a class
- * for each closed section of the sidebar ({@link sectionRootClasses}), and a
- * class for the choice of the index rail ({@link railRootClasses}).
+ * The marks of the root element for the headers of a request: the marks of
+ * `ui`, a class for each closed section of the sidebar
+ * ({@link sectionRootClasses}), a class for the choice of the index rail
+ * ({@link railRootClasses}), and a class for a platform that is not Apple
+ * ({@link shortcutRootClasses}).
  */
-function docsMarks(cookies?: string): RootMarks {
+function docsMarks(headers: IncomingHttpHeaders): RootMarks {
+	const { cookie } = headers
+
 	return {
 		classes: [
-			...rootMarks(cookies).classes,
-			...sectionRootClasses(cookies),
-			...railRootClasses(cookies),
+			...rootMarks(cookie).classes,
+			...sectionRootClasses(cookie),
+			...railRootClasses(cookie),
+			...shortcutRootClasses(headers['user-agent'], headers['sec-ch-ua-platform']?.toString()),
 		],
 	}
 }
@@ -130,7 +139,7 @@ async function respond(
 		return
 	}
 
-	const marks = file.endsWith('.html') ? docsMarks(request.headers.cookie) : NO_MARKS
+	const marks = file.endsWith('.html') ? docsMarks(request.headers) : NO_MARKS
 
 	const missing = isFallback(file)
 
