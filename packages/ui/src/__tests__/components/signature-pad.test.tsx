@@ -19,6 +19,7 @@ import {
 	screen,
 	setupUser,
 } from '../helpers'
+import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 describe('SignaturePad', () => {
 	it('renders the canvas slot', () => {
@@ -370,6 +371,148 @@ describe('drawSnapshot', () => {
 		;(captured as HTMLImageElement | null)?.onload?.(new Event('load'))
 
 		expect(drawImage).toHaveBeenCalledExactlyOnceWith(captured, 0, 0, 200, 80)
+	})
+})
+
+describe('SignaturePad value on the server', () => {
+	const value = 'data:image/png;base64,c2lnbg=='
+
+	it('paints the value as an image in the server markup', () => {
+		const markup = serverMarkup(<SignaturePad defaultValue={value} />)
+
+		expect(getSlot(markup, 'signature-pad-value')).toHaveAttribute('src', value)
+
+		expect(bySlot(markup, 'signature-pad-placeholder')).toBeNull()
+	})
+
+	it('keeps the image through hydration, until the canvas paints the value', () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
+
+		let decode: HTMLImageElement | null = null
+
+		vi.stubGlobal(
+			'Image',
+			class extends Image {
+				constructor() {
+					super()
+
+					decode = this
+				}
+			},
+		)
+
+		const { container, onRecoverableError } = hydrateServerRender(
+			<SignaturePad defaultValue={value} />,
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		// The image of the value decodes after hydration, so the image stays.
+		expect(getSlot(container, 'signature-pad-value')).toHaveAttribute('src', value)
+
+		act(() => {
+			;(decode as HTMLImageElement | null)?.onload?.(new Event('load'))
+		})
+
+		// The canvas shows the value now.
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
+
+	it('shows the image again while a value that the canvas held decodes again', () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
+
+		const decodes: HTMLImageElement[] = []
+
+		vi.stubGlobal(
+			'Image',
+			class extends Image {
+				constructor() {
+					super()
+
+					decodes.push(this)
+				}
+			},
+		)
+
+		const { container, rerender } = renderUI(<SignaturePad value={value} />)
+
+		act(() => {
+			decodes[0]?.onload?.(new Event('load'))
+		})
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+
+		rerender(<SignaturePad value={null} />)
+
+		rerender(<SignaturePad value={value} />)
+
+		// The clear wiped the canvas, so the image shows the value until it decodes.
+		expect(getSlot(container, 'signature-pad-value')).toHaveAttribute('src', value)
+	})
+
+	it('paints no image for a stroke, which the canvas already holds', () => {
+		const { container } = renderUI(<SignaturePad />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(
+			makeCanvasContext() as unknown as CanvasRenderingContext2D,
+		)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		fireEvent.pointerUp(canvas, { pointerId: 1 })
+
+		expect(container.firstElementChild).not.toHaveAttribute('data-empty')
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
+
+	it('drops the decode of a value when a stroke commits before it ends', () => {
+		const drawImage = vi.fn()
+
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+			makeCanvasContext({ drawImage }),
+		)
+
+		let decode: HTMLImageElement | null = null
+
+		vi.stubGlobal(
+			'Image',
+			class extends Image {
+				constructor() {
+					super()
+
+					decode = this
+				}
+			},
+		)
+
+		const { container } = renderUI(<SignaturePad defaultValue={value} />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		fireEvent.pointerUp(canvas, { pointerId: 1 })
+
+		act(() => {
+			;(decode as HTMLImageElement | null)?.onload?.(new Event('load'))
+		})
+
+		// The stroke is the value now, so the old value paints neither on the
+		// canvas nor as an image under it.
+		expect(drawImage).not.toHaveBeenCalled()
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
+
+	it('paints no image for an empty pad', () => {
+		expect(bySlot(serverMarkup(<SignaturePad />), 'signature-pad-value')).toBeNull()
 	})
 })
 

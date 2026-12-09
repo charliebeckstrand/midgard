@@ -137,8 +137,9 @@ export type ListProps<T> = BaseListProps<T> &
  * `aria-setsize`, because a screen reader cannot count rows that are not in the
  * DOM. A focused row scrolls into view, so Tab reaches the rows past the window.
  * Where no scroll region holds the list, every row renders. Until the scroller
- * lays out, the first twelve rows render: in a server render, in jsdom, and for
- * the one commit before the first paint. A reorderable or horizontal list
+ * lays out, the rows that fill a tall screen render, so a server render paints
+ * the rows in view. Where the scroller measures zero, such as in jsdom, the
+ * first twelve rows render. A reorderable or horizontal list
  * ignores `virtualize`, because a drag needs every row it can pass over.
  *
  * A horizontal list does not wrap, because a drag moves a row along the

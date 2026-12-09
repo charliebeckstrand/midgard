@@ -294,7 +294,7 @@ export const k = {
 			 */
 			wash: [
 				'motion-safe:in-data-entry:starting:fill-zinc-100',
-				'dark:motion-safe:in-data-entry:starting:fill-zinc-800',
+				'motion-safe:dark:in-data-entry:starting:fill-zinc-800',
 			],
 		},
 		line: {

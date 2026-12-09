@@ -47,6 +47,8 @@ export const k = defineKata({
 	],
 	slots: {
 		canvas: ['block w-full h-full', 'cursor-crosshair touch-none select-none'],
+		// Under the canvas, which is clear where it has no ink.
+		value: ['absolute inset-0 -z-10 size-full', 'pointer-events-none select-none'],
 		placeholder: [
 			'absolute inset-0',
 			flex.row,

@@ -71,27 +71,17 @@ export function useTextareaAutoResize(
 	// The text and the rows of the last fit, or `null` when no fit holds.
 	const fitted = useRef<{ value: string; rows: number } | null>(null)
 
-	// After each render, fit when the text or the rows differ from the last fit.
-	useLayoutEffect(() => {
-		const textarea = ref.current
-
-		if (
-			!enabled ||
-			!textarea ||
-			(textarea.value === fitted.current?.value && textarea.rows === fitted.current.rows) ||
-			isContentSized(textarea)
-		)
-			return
-
-		fitted.current = { value: textarea.value, rows: textarea.rows }
-
-		fitTextarea(textarea)
-	})
+	// Whether the script fits the field: the hook is on, and CSS does not size
+	// the field to its content. The effect below reads the style once for the
+	// mount, so a render reads no style.
+	const scripted = useRef(false)
 
 	useLayoutEffect(() => {
 		const textarea = ref.current
 
 		if (!enabled || !textarea || isContentSized(textarea)) return
+
+		scripted.current = true
 
 		const fit = () => {
 			fitted.current = { value: textarea.value, rows: textarea.rows }
@@ -106,6 +96,10 @@ export function useTextareaAutoResize(
 
 			frame = requestAnimationFrame(fit)
 		}
+
+		// The first fit comes before the observer reads its start, so the start
+		// holds the box of the fit. A fit can remove a scrollbar and widen the box.
+		fit()
 
 		// The content box and the inline height at the last observation. A new
 		// inline height is a write of the hook (or a drag of the resize handle), so
@@ -148,6 +142,25 @@ export function useTextareaAutoResize(
 			textarea.style.height = ''
 
 			fitted.current = null
+
+			scripted.current = false
 		}
 	}, [ref, enabled])
+
+	// After each render, fit when the text or the rows differ from the last fit.
+	// It comes after the effect above, so the first render reads its decision.
+	useLayoutEffect(() => {
+		const textarea = ref.current
+
+		if (
+			!scripted.current ||
+			!textarea ||
+			(textarea.value === fitted.current?.value && textarea.rows === fitted.current.rows)
+		)
+			return
+
+		fitted.current = { value: textarea.value, rows: textarea.rows }
+
+		fitTextarea(textarea)
+	})
 }
