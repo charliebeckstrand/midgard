@@ -61,8 +61,6 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 |---|---|---|---|---|---|
 | F4 | `useResponsiveValue` (`hooks/use-responsive-value.ts`) | The server snapshot is the widest named breakpoint. Below it, the value flips after hydration. Stepper reads its orientation from it, so its markup changes. Dialog, Toast, and the offcanvas layouts already paint their layout from CSS. Their JS reads choose only the motion preset, the stack order, and the hidden Activity copy that runs. Below the breakpoint, PdfViewer swaps its rail, which CSS hides, for a sheet after hydration. Its frame changes come from the load of the PDF (U16). | Move the orientation of Stepper to a CSS variant (`@media` or `@container`). Read the breakpoint in JS only for behavior, at the event. | M | Stepper needs spike S2. |
 | F7 | Calendar month label (`components/calendar`) | The skeleton of the month label is English text. In another locale, the label has another width after hydration, such as `Juni 2026` in `de-DE`. The other consumers of `useHydrated` keep their boxes. | Size the skeleton with the text of the locale, or take the label from `formatDateText` on the server. | S | |
-| F14 | `useApplePlatform` (`hooks/use-apple-platform.ts`) | The server snapshot is `true`. On another platform, the shortcut hints swap their text after hydration. | Give both key sets the same box, or read the platform on the server from a client hint in `ui/server`. | M | Spike S6. |
-| F15 | `useLazyModule` (`hooks/use-lazy-module.ts`) | The server snapshot is `null`. When the module is already in the browser at hydration, the gated UI swaps in after hydration. This matters for the grid region and Wysiwyg. | Prove which consumers paint the gated UI at mount. Those read the module through Suspense in both renders, as the grid editing chunk does. | S | Spike S7. |
 
 ## Phase 2: shifts after hydration in units
 
@@ -108,7 +106,6 @@ These cores can run on the server today, so each module can render its markup on
 | M9 | Grid column sizing (`modules/grid/use-grid-column-sizing.ts`) | A layout effect fits the columns to their content, and a font load fits them again. | Compute the widths on the server from the table of text widths that the chart reads (`utilities/text-extent.ts`), or keep the auto layout of the browser as the final layout and do not fit it again. | L | |
 | M10 | Grid rows on the server (`modules/grid`) | The read-only tree is client for roving and selection. | A pure row render shared by the server and the client, with a client island for the cursor that binds through `data-*` and event delegation. | XL | Spike S17. |
 | M11 | Grid window and reorder | A grouped or master-detail row measures to a height that is not the estimate, so the scroll height changes after mount. The reorder chunk mounts the table again inside the drag context. | Row heights fixed in CSS. Wrap the drag context from the first render, with no remount. | M | |
-| M12 | Chat transcript (`modules/chat/chat-transcript.tsx`) | The server paints the newest rows at the top of the transcript. Hydration scrolls to the end. | Put `scroll-initial-target` on the newest row, so the server paint opens at the end. Keep the rows that stand in for the window, because a browser without `scroll-initial-target` then paints the newest rows and not an empty spacer. Fix the row heights in CSS, so the spacers do not change the scroll height. | M | |
 | M13 | Wysiwyg static (`modules/wysiwyg`) | `WysiwygStatic` draws on the server but sits behind a client gate. | A read-only static export. Watch the trailing break and the whitespace that ProseMirror writes. | S | |
 | M14 | Kanban (`modules/kanban`) | The board is client for the drag. | Server columns and cards from the pure board engine, with the drag and the keyboard as an island. | L | Low priority. |
 | D2 | API entry for a hash (`docs/kit/api-table.tsx`) | On a load with a `#prop` hash, an effect opens the entry and scrolls after hydration. | Render the entries as `<details name>` or as panels with `hidden="until-found"`, so the hash opens the entry natively. | S to M | Measure the weight of the closed entries in the HTML. |
@@ -128,8 +125,6 @@ It changes no shipped code.
 | # | Proves | For |
 |---|---|---|
 | S2 | A Stepper can take its orientation and its slots from CSS and projections, and keep the keyboard axis right after hydration. | F4, T4 |
-| S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
-| S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
@@ -157,3 +152,5 @@ The spike found no work in these areas: the structure units, `AuthLayout`, the s
 An uncontrolled JsonTree opens its search matches at the first paint.
 A controlled JsonTree shows the open set of its parent, and it reports the matches in an effect after the mount.
 A parent that wants the matches open at the first paint puts them in its first set.
+The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same.
+The other consumers load only on an input.
