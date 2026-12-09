@@ -185,9 +185,9 @@ function Shell() {
 				>
 					<SearchPaletteHost />
 					{/* The element of the hash is the initial scroll target of the box. Each
-					    browser goes to the hash at a new load, and Chromium keeps the box at
-					    the top on a reload without this target. Firefox and Safari do not
-					    know the property, and they go to the hash on a reload
+					    browser goes to the hash at a new load. On a reload, Firefox and Safari
+					    go to the hash, and Chromium goes to this target. A Chromium with no
+					    `scroll-initial-target` keeps the box at the top
 					    (`useNavigationScroll`). */}
 					<Stack gap="xl" className="**:target:[scroll-initial-target:nearest]">
 						<Outlet />
