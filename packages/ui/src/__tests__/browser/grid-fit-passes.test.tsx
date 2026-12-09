@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridSortState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
@@ -101,15 +101,9 @@ describe('grid fit passes (real browser)', () => {
 			settle = () => resolve(document.fonts)
 		})
 
-		const status = vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
 
-		const pending = vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
-
-		onTestFinished(() => {
-			status.mockRestore()
-
-			pending.mockRestore()
-		})
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
 
 		const view = (hidden: boolean) => (
 			<div style={{ width: '600px', display: hidden ? 'none' : 'block' }}>
@@ -151,15 +145,9 @@ describe('grid fit passes (real browser)', () => {
 			settle = () => resolve(document.fonts)
 		})
 
-		const status = vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
 
-		const pending = vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
-
-		onTestFinished(() => {
-			status.mockRestore()
-
-			pending.mockRestore()
-		})
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
 
 		const many = Array.from({ length: 200 }, (_, index) => ({
 			id: index + 1,

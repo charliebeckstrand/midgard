@@ -666,15 +666,9 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 			settle = () => resolve(document.fonts)
 		})
 
-		const status = vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
 
-		const pending = vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
-
-		onTestFinished(() => {
-			status.mockRestore()
-
-			pending.mockRestore()
-		})
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
 
 		const { container } = renderUI(personGrid(personColumns(), people(200, 2)))
 
