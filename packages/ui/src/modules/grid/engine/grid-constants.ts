@@ -8,10 +8,10 @@ export const DEFAULT_OVERSCAN = 10
 export const FIRST_ROW_ESTIMATE = 40
 
 /**
- * The height of a row of one line, as a CSS length. It is the block padding of
- * a cell, the line height of the cell that reads it, and the bottom rule of an
- * outlined table (see `k.table`). A row with taller content, such as a badge,
- * is taller. @internal
+ * The height of a row of one line, as a CSS length (see `k.table`). It adds
+ * the block padding of a cell, the line height of the cell that reads it, and
+ * the bottom rule of an outlined table. A row with taller content, such as a
+ * badge, is taller. @internal
  */
 export const GRID_ROW_PITCH = 'calc(var(--grid-row-padding) + 1lh + var(--table-rule))'
 
