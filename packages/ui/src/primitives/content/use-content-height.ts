@@ -8,7 +8,7 @@ import { useContentHeightBox } from './context'
  * height calls it. When it returns `true`, the widget stamps
  * `data-content-height` on its root. The box then takes the height of its
  * content where it can, as a tile does in the re-pack of a narrow board, so the
- * page has no scroll region inside a scroll region.
+ * document has no scroll region inside a scroll region.
  *
  * @remarks The value is the same on the server, in hydration, and after, so
  * the widget renders the same markup at each width. CSS alone decides if the
