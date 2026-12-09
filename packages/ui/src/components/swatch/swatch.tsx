@@ -78,8 +78,7 @@ export type SwatchProps = TooltipProp &
  * it `solid`-filled, `soft`-tinted, `outline`-framed, or `dashed`, at any
  * `size` from `xs` to `xl`. Without `size`, the swatch takes the step of the
  * nearest density scope. A `dashed` swatch draws a dashed run on a `line` and a
- * dashed border on a `square` or `circle`, for a dashed reference rule. A
- * static leaf with no client hooks, so it renders in React Server Components.
+ * dashed border on a `square` or `circle`, for a dashed reference rule.
  *
  * @remarks Static leaf: renders in React Server Components.
  *

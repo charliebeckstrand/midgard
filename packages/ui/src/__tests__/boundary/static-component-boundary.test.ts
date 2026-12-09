@@ -20,9 +20,9 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 //     hookless file": most component files that read no context are only
 //     incidentally hookless composition wrappers whose interactivity lives in
 //     their children, and those are not server-renderable leaves. The words
-//     sit beside the code that they describe, so the set needs no list. Never
-//     remove them to silence this test: a file that loses them leaves the set,
-//     and the TSDoc no longer tells a consumer that the part is static.
+//     sit beside the code that they describe, so the set needs no list. Do
+//     not remove them to silence this test. A file without them leaves the
+//     set, and its TSDoc no longer tells a consumer that the part is static.
 //   - Each `*-skeleton.{ts,tsx}` file. A skeleton variant is static by
 //     definition (CONVENTIONS §3.7), and its file name finds it, so the set
 //     needs no list and does not drift as new skeletons land.
@@ -54,8 +54,10 @@ const componentsDir = join(srcDir, 'components')
 
 const layoutsDir = join(srcDir, 'layouts')
 
-// The words that declare a static leaf in its TSDoc.
-const STATIC_LEAF = /^\s*\*.*\bStatic leaf\b/m
+// The words that declare a static leaf in its TSDoc: `Static leaf:`, or `Static
+// leaf with no client boundary:`. A line break of the comment can come between
+// the two words.
+const STATIC_LEAF = /\bStatic\s+(?:\*\s+)?leaf(?: with no client boundary)?:/
 
 /**
  * Every source file of `src` whose TSDoc declares a static leaf. The walk skips

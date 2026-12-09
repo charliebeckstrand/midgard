@@ -10,7 +10,5 @@ export type StatLabelProps = ComponentProps<'div'>
  * leaf: renders in React Server Components. Its text takes the step of the
  * nearest density scope: `text-xs` at `sm`, `text-sm` at `md`, and `text-base`
  * at `lg`. Compose `<StatLabelSkeleton>` in the loading tree.
- *
- * @remarks Static leaf: renders in React Server Components.
  */
 export const StatLabel = createSlot('div', 'stat-label', k().label)
