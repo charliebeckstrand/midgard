@@ -34,7 +34,7 @@ The method follows these rules, in this order:
    A snapshot that flips after hydration moves the layout.
    It also forces each dehydrated Suspense or Activity boundary under a changed context to hydrate at the sync lane.
 
-6. A static part moves out of a client file into its own file, and joins the list of `static-component-boundary.test.ts`.
+6. A static part moves out of a client file into its own file, and declares `@remarks Static leaf: renders in React Server Components.` in its TSDoc.
    A context that carries only a layout flag becomes a DOM projection: a `data-*` attribute and a CSS selector.
 
 ## How to read the tables
@@ -57,9 +57,7 @@ Phase 4 moves the modules and the docs app to the server.
 These items change a hook, a primitive, or a provider that many units read.
 Each fix stabilizes its consumers at once, so this phase comes first.
 
-| # | Element | Problem | Method | Scope | Notes |
-|---|---|---|---|---|---|
-| F7 | Calendar month label (`components/calendar`) | The skeleton of the month label is English text. In another locale, the label has another width after hydration, such as `Juni 2026` in `de-DE`. The other consumers of `useHydrated` keep their boxes. | Size the skeleton with the text of the locale, or take the label from `formatDateText` on the server. | S | |
+No item is open.
 
 ## Phase 2: shifts after hydration in units
 
@@ -74,19 +72,28 @@ No item is open.
 These items move static markup out of client files, so a server render ships less JS.
 None changes the layout.
 
+CodeBlock renders on the server through the opt-in `CodeBlockServer` export from `ui/code/server`.
+The client `CodeBlock` does not change.
+
+These items are parked:
+
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| T3 | Intl label as the only client reason | Pagination, the nav bar, the PivotTable total, the Timeline marker, and `QuerySummary` are client only to read a message. | Render the text with `IntlMessage`, and a client part for a translated attribute, as Breadcrumb does. | M | One pull request for each unit. |
-| T4 | Layout flags in context | `useNavBar`, the sidebar mini and list contexts, and the Timeline orientation and variant carry layout flags through context. | Make each a DOM projection: a `data-*` attribute on the root and a descendant selector in the kata. The parts then become static. | M | Timeline first: high confidence. |
-| T7 | Static Link (`components/link`) | `Link` is client for the registered router and the tooltip. | A static link leaf through `PolymorphicStatic` for a link with no tooltip. | S | A new export: surface first. |
-| T8 | Alert (`components/alert`) | An alert with no close button is client for the close state and the announcer. | A static frame and content, with client parts for the close button and the announcer. | M | |
-| T9 | Button and IconButton (`components/button`) | The surface defaults, the headless state, the lock, and the link registry come through context. | Project the surface defaults as a `data-*` attribute with CSS, then add a static button leaf. The tooltip, the lock, and the held focus stay in a client wrapper. | L | Spike S14. |
-| T10 | Control and Fieldset (`components/control`, `components/fieldset`) | Labels, descriptions, and messages register their ids in effects. | Make the slot ids deterministic, so the frame and the text parts render on the server. | L | Spike S14. |
-| T11 | Accordion and Collapse | The panels are Motion and context. | A static shell on `<details name>` with a CSS height (`interpolate-size`), and the current API as the client tier for control and roving. | L | Spike S15. |
-| T12 | CodeBlock (`components/code`) | The server highlights inside a Suspense boundary, and the client highlights again in a worker. | A server CodeBlock writes the highlighted HTML, with client parts only for the copy button and the scroll region. | M | Builds on #4579. |
-| T13 | Progress (`components/progress`) | Motion springs drive the bar and the gauge. | A CSS width or dash offset with a CSS transition (`linear()` spring) under the motion marks. | M | Spike: spring parity. |
-| T14 | PivotTable (`components/pivot-table`) | Client only for the intl and the locale. The model is pure. | Compute the model on the server. Format the default cells through a small client leaf, or with server formats. | M | |
-| T15 | Glass cascade (`primitives/glass`) | Glass crosses through context. | A `data-*` attribute on the scope and ancestor selectors, per REFERENCE §2. | M | |
+| T11 | Accordion and Collapse | The panels are Motion and context. | A static shell on `<details name>` with a CSS height (`interpolate-size`), and the current API as the client tier for control and roving. | L | Parked: the panels hold the open state. Spike S15. |
+| T13 | Progress (`components/progress`) | Motion springs drive the bar and the gauge. | A CSS width or dash offset with a CSS transition (`linear()` spring) under the motion marks. | M | Parked: the bar holds the animation state. Spike: spring parity. |
+
+These items have no gain, and stay client:
+
+| # | Element | Reason |
+|---|---|---|
+| T3 | Pagination | The cut is 13 B. The root reads only the `aria-label` of the nav on the client, and Prev and Next are client `Button`. |
+| T3 | `QuerySummary` | Its messages need values, and `IntlMessage` takes a message with no values. |
+| T4 | Nav bar (`useNavBar`) | `NavList` keeps the `animate` of the bar. A projection needs `animate` to inherit through `MarkScope`, which the 2026-12-04 decision declined. |
+| T4 | Sidebar list and mini | The context selects `li` or `div`, and mounts the tooltips. |
+| T4 | Timeline marker (T3) | The marker reads the intl and the variant. |
+| T7 | Static Link (`components/link`) | The cut is 0 B in `elections` and 0.6 KB Brotli in `picks`, and an internal link loses soft navigation. |
+| T9 | Button and IconButton (`components/button`) | Spike S14 found no cut. |
+| T10 | Control and Fieldset (`components/control`, `components/fieldset`) | Spike S14 found no cut. |
 
 ## Phase 4: modules and the docs app
 
@@ -113,12 +120,13 @@ It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
-| S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
 | S15 | `<details name>` with `interpolate-size` gives the behavior and the motion of Accordion, and keeps the API. | T11 |
 | S17 | A server grid with a delegated client cursor keeps roving, selection, and the editing chunk. | M10 |
 | S19 | The critical CSS step finds the generated rules of a short class, and the cut in bytes of the sidebar. | D5 |
 
 ## Spikes that failed
+
+S14 found no cut, so T9 and T10 have no gain.
 
 S20 failed, so D8 and D9 are blocked.
 On `/button`, RSC mode increased TBT from 487 ms to 580 ms and a page switch from 449 ms to 1027 ms, and it saved only approximately 2 KB of JS.
