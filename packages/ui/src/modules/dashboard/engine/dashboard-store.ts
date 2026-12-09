@@ -66,16 +66,17 @@ export type DashboardState = {
 	/** The demands of the mounted tiles, in mount order. */
 	demands: ReadonlyMap<string, DashboardTileDemands>
 	/**
-	 * The ids of the tiles that the children of the board declare when the board
-	 * mounts. Until the first tile registers, each of them counts as on the board.
+	 * The demands that the children of the board declare when the board mounts.
+	 * Until the first tile registers, as on the server, they stand for the
+	 * demands of the mounted tiles. Each tile with no entry thus has its cell in
+	 * the server markup.
 	 *
 	 * @remarks
 	 * The board reads each `DashboardTile` child, also inside a Fragment, and each
-	 * spec tile of a `DashboardTiles` child. A component that renders a tile hides
-	 * its id. Each declared tile registers in the first commit, so the board reads
-	 * the ids once.
+	 * spec tile of a `DashboardTiles` child. Each declared tile registers the same
+	 * demands in the first commit, so the board reads them once.
 	 */
-	declared: ReadonlySet<string>
+	declared: ReadonlyMap<string, DashboardTileDemands>
 	/** The container width in px, or `0` before the first measurement. */
 	width: number
 	/** The live gesture, or `null` at rest. */
@@ -119,11 +120,12 @@ export type DashboardView = {
 	 */
 	selections: readonly DashboardSelection[]
 	/**
-	 * The ids of the tiles in reading order, which the tiles take in the markup. A
-	 * registered tile ranks by its canonical cell, and an entry with no registered
-	 * tile by the place that `placeEntries` gives it. It holds still in edit mode,
-	 * so a gesture never moves a tile in the DOM. When edit mode ends, it takes the
-	 * new order.
+	 * The ids of the tiles with an entry in reading order, which the tiles take in
+	 * the markup. A tile ranks by its canonical cell, and an entry with no tile by
+	 * the place that `placeEntries` gives it. A tile with no entry keeps its place
+	 * in the markup, under each tile with an entry. The order holds still in edit
+	 * mode, so a gesture never moves a tile in the DOM. When edit mode ends, it
+	 * takes the new order.
 	 */
 	order: readonly string[]
 }
@@ -272,6 +274,17 @@ function projectionWidth(measured: number, held: boolean): number {
 	return held ? Math.max(1, measured - PROJECTION_HOLD) : measured
 }
 
+/**
+ * The demands of the tiles on the board. No tile registers on the server, so
+ * until a tile registers, the declared demands stand for the tiles.
+ */
+function tileDemands(
+	{ demands, declared }: DashboardState,
+	registered: boolean,
+): ReadonlyMap<string, DashboardTileDemands> {
+	return registered || demands.size > 0 ? demands : declared
+}
+
 /** Returns `next`, or `prev` when the two lists hold the same items in the same order. */
 export function internList<T>(prev: readonly T[] | undefined, next: readonly T[]): readonly T[] {
 	return prev && sameElements(prev, next) ? prev : next
@@ -303,15 +316,19 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 
 	const getCanonical = memo(resolveLayout)
 
-	// A registered tile ranks by its canonical cell, and an entry with no registered tile by its
-	// placed entry. Before any tile registers, only the placed entries rank, so the server
-	// markup and the first client render agree. After that, the order follows the painted rows.
+	// A tile with an entry ranks by its canonical cell, and an entry with no tile by its placed
+	// entry. A tile with no entry takes no rank, so it keeps its place in the markup, which is
+	// the order of its row. A tile that mounts in edit mode thus lands in its row.
 	const getOrder = memo(
 		(
 			canonical: readonly DashboardCell[],
-			placed: readonly DashboardLayoutItem[],
+			entries: ReadonlyMap<string, DashboardLayoutItem>,
 			demands: ReadonlyMap<string, DashboardTileDemands>,
-		) => readingOrder([...canonical, ...placed.filter((item) => !demands.has(item.id))]),
+		) =>
+			readingOrder([
+				...canonical.filter((cell) => entries.has(cell.id)),
+				...[...entries.values()].filter((item) => !demands.has(item.id)),
+			]),
 	)
 
 	const project = (
@@ -336,7 +353,7 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 		gesture: DashboardGesture | null,
 		projection: DashboardProjection,
 		fit: number,
-		{ gap, columns, demands }: DashboardState,
+		{ gap, columns, demands }: Pick<DashboardState, 'gap' | 'columns' | 'demands'>,
 	): readonly DashboardCell[] | null => {
 		if (gesture === null || projection.identity) return null
 
@@ -344,7 +361,9 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 	}
 
 	const derive = (prev: DashboardView | null, from: DashboardState | null): DashboardView => {
-		const { columns, gap, editing, layout, demands, declared, width, gesture, selections } = state
+		const { columns, gap, editing, layout, declared, width, gesture, selections } = state
+
+		const demands = tileDemands(state, registered)
 
 		const canonical = getCanonical(layout, demands, columns)
 
@@ -360,7 +379,7 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 			from !== null &&
 			prev !== null &&
 			(prev.canonical === canonical || sameGeometry(prev.canonical, canonical)) &&
-			from.demands === demands &&
+			from.demands === state.demands &&
 			from.columns === columns &&
 			from.gap === gap
 
@@ -374,18 +393,15 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 
 		const projection = held ? getHeld(canonical, fit, gap, columns, demands) : full
 
-		const stacked = stackedCells(gesture, projection, fit, state)
+		const stacked = stackedCells(gesture, projection, fit, { gap, columns, demands })
 
 		const placed = getPlaced(layout, columns)
 
 		const entries = getEntries(placed)
 
-		// No tile registers on the server, so until then each saved entry and each declared tile
-		// stands for a tile.
+		// Until a tile registers, each saved entry also stands for a tile.
 		const mounted =
-			registered || demands.size > 0
-				? demands
-				: { has: (id: string) => entries.has(id) || declared.has(id) }
+			demands === declared ? { has: (id: string) => entries.has(id) || declared.has(id) } : demands
 
 		return {
 			canonical,
@@ -400,7 +416,7 @@ export function createDashboardStore(initial: DashboardState): DashboardStore {
 			order:
 				editing && prev !== null
 					? prev.order
-					: internList(prev?.order, getOrder(canonical, placed, demands)),
+					: internList(prev?.order, getOrder(canonical, entries, demands)),
 		}
 	}
 

@@ -145,10 +145,10 @@ describe('DashboardTile mount', () => {
 
 		const { server, container, onRecoverableError } = hydrateBoard(board)
 
-		// The server filters the other tiles, and it draws no tile with no entry.
+		// The server filters the other tiles, and it draws the tile with no entry.
 		expect(server).toContain('Total 30')
 
-		expect(server).not.toContain('Notes')
+		expect(server).toContain('Notes')
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
