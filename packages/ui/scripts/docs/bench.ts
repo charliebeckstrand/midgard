@@ -23,9 +23,9 @@
  *   the search `spinner` to the frame that shows the heading. The bench types
  *   one key each {@link KEY_GAP} ms. It moves to the first result with the
  *   down arrow {@link READ} ms after the last key, and then presses Enter.
- * - FCP of a warm load: the FCP of `/button` again, after the page switches,
- *   with each file of the first load in the cache, and the HTML not in the
- *   cache. A reader who opens a page from a link loads it so.
+ * - FCP of a warm load: the FCP of `/button` again, after the page switches.
+ *   Each file of the first load is in the cache, and the HTML is not. A
+ *   reader who opens a page from a link loads it so.
  *
  * ```sh
  * pnpm turbo run docs:bench --filter=ui                    # 9 runs

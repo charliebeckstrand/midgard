@@ -200,9 +200,9 @@ export function fontsKey(fonts: ReadonlySet<string>): string {
 }
 
 /**
- * The body of `file` in `encoding`, or as it is on the disk with no coding,
- * with `marks` on the root element of an HTML file ({@link markRoot}), and the
- * font sources for a reader who has the font files of `fonts`. The server
+ * The body of `file` in `encoding`, or as it is on the disk with no coding.
+ * An HTML file has `marks` on its root element ({@link markRoot}). It also has
+ * the font sources for a reader who has the font files of `fonts`. The server
  * compresses a file one time for each set of marks and fonts, as a CDN keeps
  * the compressed file. The key holds the time and the size of the file, so a new
  * build at the same path gets new bodies. A compression that fails is not kept.
