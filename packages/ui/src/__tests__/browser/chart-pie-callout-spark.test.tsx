@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { PieChart } from '../../modules/chart/pie-chart'
-import { allBySlot, bySlot, present, renderUI, waitFor } from '../helpers'
+import { allBySlot, bySlot, frames, present, renderUI, waitFor } from '../helpers'
 
 /**
  * A callout-labeled pie reserves a wide horizontal band for its two label
@@ -66,4 +66,58 @@ describe('pie callout labels at the spark floor (real browser)', () => {
 
 		expect(bySlot(container, 'chart')).toHaveAttribute('data-tier', 'spark')
 	})
+
+	const countries = [
+		'Germany',
+		'France',
+		'Italy',
+		'Spain',
+		'Poland',
+		'Romania',
+		'Netherlands',
+		'Belgium',
+		'Czechia',
+		'Sweden',
+		'Portugal',
+		'Greece',
+		'Hungary',
+		'Austria',
+		'Ireland',
+	].map((country, index) => ({ country, share: 40 - index }))
+
+	// At a root font size of 20 px, the gap beside the panel is 10 px, and a full
+	// panel leaves the plot 158 px. A tier that read the width of the plot made it
+	// spark, the spark tier dropped the panel, and the plot widened past the
+	// line: a loop that React stopped with "Maximum update depth exceeded".
+	it.for([480, 520, 568])(
+		'keeps the side legend of a pie at %i px at a root font size of 20 px',
+		async (width, { onTestFinished }) => {
+			document.documentElement.style.fontSize = '20px'
+
+			onTestFinished(() => {
+				document.documentElement.style.fontSize = ''
+			})
+
+			const { container } = renderUI(
+				<div style={{ width }}>
+					<PieChart
+						aria-label="Countries"
+						data={countries}
+						series={[{ xKey: 'country', yKey: 'share' }]}
+						labels={{ callouts: true }}
+						legend="right"
+					/>
+				</div>,
+			)
+
+			await waitFor(() => expect(allBySlot(container, 'chart-slice')).toHaveLength(15))
+
+			// Two frames give a layout effect loop the time to run, and its error fails the test.
+			await frames()
+
+			expect(bySlot(container, 'chart')).not.toHaveAttribute('data-tier', 'spark')
+
+			expect(allBySlot(container, 'chart-legend-item').length).toBeGreaterThan(0)
+		},
+	)
 })

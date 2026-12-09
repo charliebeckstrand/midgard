@@ -257,11 +257,28 @@ function aspectHeight(width: number, ratio: number, exact: boolean): number {
 export type PlotFrameRef = RefCallback<HTMLDivElement> & RefObject<HTMLDivElement | null>
 
 /** The measured size of a plot frame: whole px, or the exact box of a scaled drawing. @internal */
-type FrameSize = { width: number; height: number; containerHeight: number }
+type FrameSize = { width: number; height: number; containerWidth: number; containerHeight: number }
+
+/**
+ * The box of the nearest ancestor of `el` that a frame marks with `marker`. It
+ * is `0` on each axis where no ancestor has the mark.
+ *
+ * @internal
+ */
+function markedBox(el: HTMLElement, marker: string): { width: number; height: number } {
+	const box = el.closest<HTMLElement>(`[${marker}]`)
+
+	return { width: box?.clientWidth ?? 0, height: box?.clientHeight ?? 0 }
+}
 
 /** Whether two frame sizes are the same on each axis. @internal */
 function sameSize(a: FrameSize, b: FrameSize): boolean {
-	return a.width === b.width && a.height === b.height && a.containerHeight === b.containerHeight
+	return (
+		a.width === b.width &&
+		a.height === b.height &&
+		a.containerWidth === b.containerWidth &&
+		a.containerHeight === b.containerHeight
+	)
 }
 
 /**
@@ -304,9 +321,9 @@ function sameSize(a: FrameSize, b: FrameSize): boolean {
  * measure the container.
  * @param sizing - The frame's sizing policy, from `chartFrameSizing` or
  * `mapFrameSizing`.
- * @param sharedWidth - A side legend shares the explicit `width` with the
- * plot, so the plot measures the width that remains. It has no effect without
- * an explicit `width`, because the plot then measures its width anyway.
+ * @param sharedWidth - A side legend shares the width with the plot. With an
+ * explicit `width`, the plot thus measures the width that remains. The plot
+ * also measures the width of the box that it shares (`containerWidth`).
  * @param scaled - The drawing scales with its box through its `viewBox`, so a
  * resize commits as a transition rather than before the paint. The frame is
  * then the exact box, not the box in whole px, so the measured drawing meets
@@ -338,6 +355,14 @@ export function usePlotFrame(
 	 * callers). `0` in the other modes, where no such ancestor is marked.
 	 */
 	containerHeight: number
+	/**
+	 * The width of the box that the plot shares with a side legend, measured
+	 * from the nearest ancestor marked `data-plot-shared-container`. The legend
+	 * takes a part of it, but does not change it, so a decision that mounts or
+	 * drops the legend can read it without a loop. `0` when the plot does not
+	 * share its width, or when no such ancestor is marked.
+	 */
+	containerWidth: number
 	reserve: FrameReserve | null
 } {
 	// The observed node is state, not a bare ref: measurement and observation
@@ -348,7 +373,12 @@ export function usePlotFrame(
 	// size while its CSS box resizes on.
 	const [node, setNode] = useState<HTMLDivElement | null>(null)
 
-	const [size, setSize] = useState<FrameSize>({ width: 0, height: 0, containerHeight: 0 })
+	const [size, setSize] = useState<FrameSize>({
+		width: 0,
+		height: 0,
+		containerWidth: 0,
+		containerHeight: 0,
+	})
 
 	// The policy decides what the frame consumes: the width feeds every
 	// sizing but `fixed` unless the consumer fixes it directly, and a height
@@ -387,19 +417,22 @@ export function usePlotFrame(
 			// The frame's own box: the nearest ancestor the frame marks. Its height
 			// holds steady as the tier mounts or drops the chrome inside it, so a tier
 			// read off it can't oscillate the way the plot's chrome-shrunk remainder does.
-			const container = measureContainer
-				? (el.closest<HTMLElement>('[data-plot-fill-container]')?.clientHeight ?? 0)
-				: 0
+			const container = measureContainer ? markedBox(el, 'data-plot-fill-container').height : 0
+
+			// The box that the plot shares with a side legend. The legend takes a part
+			// of it, but the tier that drops the legend does not change it.
+			const shared = sharedWidth ? markedBox(el, 'data-plot-shared-container').width : 0
 
 			const box = scaled ? el.getBoundingClientRect() : null
 
 			return {
 				width: measureWidth ? (box?.width ?? Math.round(el.clientWidth)) : 0,
 				height: measureHeight ? (box?.height ?? Math.round(el.clientHeight)) : 0,
+				containerWidth: shared,
 				containerHeight: Math.round(container),
 			}
 		},
-		[measureWidth, measureHeight, measureContainer, scaled],
+		[measureWidth, measureHeight, measureContainer, sharedWidth, scaled],
 	)
 
 	const measures = measureWidth || measureHeight
@@ -510,6 +543,7 @@ export function usePlotFrame(
 		height,
 		natural,
 		containerHeight: size.containerHeight,
+		containerWidth: size.containerWidth,
 		reserve,
 	}
 }
