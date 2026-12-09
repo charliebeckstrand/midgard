@@ -37,6 +37,7 @@ import {
 	ChartLegendWidthContext,
 	ChartMarkEmphasisContext,
 	ChartMarkEmphasisStoreContext,
+	ChartPlotReserveContext,
 	ChartSeriesEmphasisContext,
 	ChartTierContext,
 	chartMarkEmphasis,
@@ -1096,20 +1097,22 @@ export function ChartFrame({
 									<ChartActionsContext value={actions}>
 										<ChartSeriesEmphasisContext value={seriesEmphasis}>
 											<ChartHoverContext value={hoverStore}>
-												<ChartFigure
-													plot={plotRegion}
-													header={chrome.header}
-													labelledBy={chrome.labelledBy}
-													legend={chrome.legend}
-													legendPlacement={legendPlacement}
-													beside={legendBeside}
-													rail={rail}
-													aside={aside}
-													containerFill={containerFill}
-													capped={capped}
-													aspect={aspect}
-													height={height}
-												/>
+												<ChartPlotReserveContext value={reserve}>
+													<ChartFigure
+														plot={plotRegion}
+														header={chrome.header}
+														labelledBy={chrome.labelledBy}
+														legend={chrome.legend}
+														legendPlacement={legendPlacement}
+														beside={legendBeside}
+														rail={rail}
+														aside={aside}
+														containerFill={containerFill}
+														capped={capped}
+														aspect={aspect}
+														height={height}
+													/>
+												</ChartPlotReserveContext>
 
 												{chrome.footer}
 											</ChartHoverContext>
@@ -1275,7 +1278,8 @@ function ChartFigure({
 	// from the plot: the figure holds a ratio or fills its container, or the
 	// plot has a fixed height that the body takes. A plot that reserves its
 	// height from its own width, as a pie with callouts does, sets the height
-	// of the body, so that body is no size container.
+	// of the body, so the frame does not make that body a size container. The
+	// rules of its side panel do, where they can give the height of the fit.
 	const sized = group && (aspect !== undefined || containerFill || !stretch)
 
 	// The plot-and-legend arrangement, filling the height the header leaves. A side

@@ -18,6 +18,9 @@ import type { LegendEmphasis } from '../../../../plot/legend/use-legend-emphasis
 import { useLegendEmphasis } from '../../../../plot/legend/use-legend-emphasis'
 import { useLegendToolbar } from '../../../../plot/legend/use-legend-toolbar'
 import { plotMessages } from '../../../../plot/messages'
+import type { ContentReserve } from '../../../../plot/plot-box'
+import { contentHeight } from '../../../../plot/plot-box'
+import type { FrameReserve } from '../../../../plot/use-plot-frame'
 import type { FloatingPlacement } from '../../../../primitives/floating/floating-middleware'
 import { focusDropped } from '../../../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../../../primitives/focus/focus-from-input'
@@ -29,7 +32,7 @@ import { chartMessages } from '../chart-messages'
 import type { ChartTextStyle } from '../chart-text-width'
 import { tableTextAdvance } from '../chart-text-width'
 import { CHART_LEGEND_ROW_HEIGHT } from '../chart-tier'
-import { useChartActions, useChartLegendWidth } from '../context'
+import { useChartActions, useChartLegendWidth, useChartPlotReserve } from '../context'
 import type { LegendColumns, LegendRange } from './fit'
 import {
 	LEGEND_MAX_COLUMNS,
@@ -125,10 +128,12 @@ const SERVER_CUT_MAX_ENTRIES = 64
 
 /**
  * The width of a box of text from the table of text widths. The layout of the
- * browser rounds a width to 1/64 px, so the width does too.
+ * browser takes the width of a text up to the next 1/64 px, so the width does
+ * too. The table sums its advances in floating point. Thus a sum that is a
+ * whole count of units can be a little over it, and stays that count.
  */
 function tableBoxWidth(advance: number): number {
-	return Math.round(advance * 64) / 64
+	return Math.ceil(advance * 64 - 1e-6) / 64
 }
 
 /**
@@ -381,11 +386,37 @@ const NAME_MAX_WIDTH = 'max-w-32 @sm:max-w-[min(16rem,40cqw)]'
  * @internal
  */
 function twoColumnsFrom(widest: number, share: number, columnGap: number, rem: number): number {
-	const names = 2 * (widest - share) + columnGap
+	const { names, columns } = twoColumnsWidths(widest, share, columnGap)
 
 	if (names > PANEL_MAX.rem * rem) return Number.POSITIVE_INFINITY
 
-	return Math.max(names / PANEL_MAX.share, 2 * widest + columnGap + PANEL_MAX.plotRoom)
+	return Math.max(names / PANEL_MAX.share, columns + PANEL_MAX.plotRoom)
+}
+
+/**
+ * The widths that {@link twoColumnsFrom} reads: the two names with no share,
+ * and the two columns with their gap.
+ *
+ * @internal
+ */
+function twoColumnsWidths(widest: number, share: number, columnGap: number) {
+	return { names: 2 * (widest - share) + columnGap, columns: 2 * widest + columnGap }
+}
+
+/**
+ * {@link twoColumnsFrom} as a CSS width, from the widths of the table of text
+ * widths. The names and the columns scale with the root font size ({@link rem}),
+ * and the room of the plot does not.
+ *
+ * @returns The width, or `null` when two columns never fit.
+ * @internal
+ */
+function twoColumnsQueryWidth(widest: number, share: number): string | null {
+	const { names, columns } = twoColumnsWidths(widest, share, COLUMN_GAP)
+
+	if (names > PANEL_MAX.rem * 16) return null
+
+	return `max(${rem(names, 2 * SWITCH_RING)} / ${PANEL_MAX.share}, ${rem(columns, 2 * SWITCH_RING)} + ${PANEL_MAX.plotRoom}px)`
 }
 
 /** The widths that open the second column of a side panel ({@link twoColumnsFrom}). @internal */
@@ -424,6 +455,176 @@ const COLUMN_GAP = 12
 /** The gap between the rows of switches on a coarse pointer ({@link LEGEND_TOUCH_ROWS}). @internal */
 const TOUCH_ROW_GAP = 12
 
+/** The gap between the plot and the side panel of a pie (`gap-2` of the chart body). @internal */
+const PLOT_GAP = 8
+
+/**
+ * The px of a switch, on each axis, that do not scale with the root font size.
+ * The padding of a `sm` button is a step of the spacing less 1 px on each side,
+ * for its ring. @internal
+ */
+const SWITCH_RING = 2
+
+/**
+ * A size of the legend as CSS, from its px at a root font size of 16 px. The
+ * table of text widths reads that root font size. The text, the chrome, and
+ * the gaps of the switches scale with the root font size. Thus the size is in
+ * `rem`, less the `ring` px that do not scale ({@link SWITCH_RING}).
+ *
+ * @internal
+ */
+function rem(px: number, ring = 0): string {
+	return ring === 0 ? `${px / 16}rem` : `calc(${(px + ring) / 16}rem - ${ring}px)`
+}
+
+/**
+ * A CSS length that is `atOrAbove` where the CSS length `x` is at least
+ * `from`, else `below`. CSS has no condition in a value, so a shortfall stands
+ * in for one. The shortfall is `0px` where `x` is at least `from`. Where `x`
+ * is 1/64 px (one unit of the layout) or more below `from`, it is at least
+ * 15625 px. That is more than any size of a chart, and the two lengths must
+ * be less.
+ *
+ * @internal
+ */
+function lengthFrom(x: string, from: string, atOrAbove: string, below: string): string {
+	const shortfall = `clamp(0px, (${from} - ${x}) * 1000000, 1000000px)`
+
+	return `max(${atOrAbove} - ${shortfall}, min(${below}, ${shortfall}))`
+}
+
+/**
+ * The height of a `content` fit at the CSS width `width` (`contentHeight`).
+ * From `wide.from`, the fit takes its `wide` margins, as the plot box does. The
+ * box rounds its width, so the step starts half a pixel early.
+ *
+ * @internal
+ */
+function contentFitHeight(reserve: ContentReserve, width: string): string {
+	const narrow = contentHeight(reserve, width)
+
+	if (!reserve.wide) return narrow
+
+	return lengthFrom(
+		width,
+		`${reserve.wide.from - 0.5}px`,
+		contentHeight(reserve.wide, width),
+		narrow,
+	)
+}
+
+/**
+ * The CSS width of the widest switch of `items` in the side panel of a pie, as
+ * the ghost gives it to each column. A name truncates at its cap
+ * ({@link NAME_MAX_WIDTH}). A switch that is not wider than another in its
+ * chrome and in its name cannot be the widest, so it adds no term.
+ *
+ * @returns The width, or `null` when the table cannot give it ({@link entryWidths}).
+ * @internal
+ */
+function widestSwitch(
+	items: readonly ChartLegendItem[],
+	detailRoom: readonly string[] = [],
+): string | null {
+	const chrome = entryWidths(items, 0, detailRoom)
+
+	const names = entryWidths(items, Number.POSITIVE_INFINITY, detailRoom)
+
+	if (chrome === null || names === null) return null
+
+	const switches = chrome
+		.map((base, index) => ({ base, name: (names[index] ?? base) - base }))
+		.sort((a, b) => b.base - a.base || b.name - a.name)
+
+	const terms: string[] = []
+
+	let longest = Number.NEGATIVE_INFINITY
+
+	for (const { base, name } of switches) {
+		if (name <= longest) continue
+
+		longest = name
+
+		terms.push(
+			`${rem(base, SWITCH_RING)} + min(${rem(name)}, ${PANEL_MAX.rem}rem, ${PANEL_MAX.share * 100}cqw)`,
+		)
+	}
+
+	return `max(${terms.join(', ')})`
+}
+
+/**
+ * The rules that give the chart body of a pie with a `content` reserve the
+ * height of its plot from `@sm`. The body is then a size container, and the
+ * rules of the panel apply ({@link columnRangeRules}). The fit of the plot
+ * takes its height from the width of the plot. The plot takes the width that
+ * the panel leaves. Where the fit beside a panel of one column shows every
+ * switch, the panel has the width of one column. Else it has the width of two,
+ * also where the taller fit beside two columns shows every switch in one.
+ * The rules give the panel its width, so the ghost cannot make the plot
+ * wider than the fit that they choose. A coarse pointer puts a gap between
+ * the rows, so it shows every switch from a greater height.
+ *
+ * @param id - The value of the `data-legend-panel` attribute of the panel.
+ * @param reserve - How the plot box reserves its height ({@link useChartPlotReserve}).
+ * @returns The rules, or `null` when the reserve is not `content`, or when the
+ * table cannot give the width of the switches ({@link widestSwitch}).
+ * @internal
+ */
+function contentBodyRules(
+	id: string,
+	items: readonly ChartLegendItem[],
+	reserve: FrameReserve | null,
+	detailRoom: readonly string[] = [],
+): string | null {
+	if (reserve?.mode !== 'content') return null
+
+	const widest = widestSwitch(items, detailRoom)
+
+	if (widest === null) return null
+
+	const room = `100cqw - ${PANEL_MAX.plotRoom}px`
+
+	const fit = (panel: string) =>
+		`calc(${contentFitHeight(reserve, `(100cqw - var(${panel}) - ${rem(PLOT_GAP)})`)})`
+
+	const vars = [
+		`--legend-one-panel:min(${widest}, ${room})`,
+		`--legend-two-panel:min(2 * ${widest} + ${rem(COLUMN_GAP)}, ${room})`,
+		`--legend-one-fit:${fit('--legend-one-panel')}`,
+		`--legend-two-fit:${fit('--legend-two-panel')}`,
+	].join(';')
+
+	const body = `[data-slot="chart-body"]:has(>[data-legend-panel="${id}"])`
+
+	const panel = `[data-legend-panel="${id}"]`
+
+	const sizes = (gap: number) => {
+		const all = rem(
+			items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap,
+			items.length * SWITCH_RING,
+		)
+
+		const pick = (one: string, two: string) => lengthFrom('var(--legend-one-fit)', all, one, two)
+
+		return `${body}{height:${pick('var(--legend-one-fit)', 'var(--legend-two-fit)')}}${panel}{width:${pick('var(--legend-one-panel)', 'var(--legend-two-panel)')}}`
+	}
+
+	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars}}${sizes(0)}@media (pointer: coarse){${sizes(TOUCH_ROW_GAP)}}}`
+}
+
+/**
+ * The height `from` of a range of rows ({@link legendColumnRanges}) as CSS, by
+ * the count of rows that it holds ({@link rem}).
+ *
+ * @internal
+ */
+function rangeHeight(from: number, gap: number): string {
+	const rows = Math.round((from + gap) / (CHART_LEGEND_ROW_HEIGHT + gap))
+
+	return rem(from, rows * SWITCH_RING)
+}
+
 /**
  * The rules that give the side panel of a pie its grid from `@sm`, until the
  * first fit. From `@sm`, the chart body is a size container where the frame
@@ -431,8 +632,8 @@ const TOUCH_ROW_GAP = 12
  * applies the grid of the height of the panel ({@link
  * legendColumnRanges}). A query on the width of the chart opens the second
  * column ({@link twoColumnsFrom}). Each range sets the rows of the switches
- * and of the ghost, which gives the panel its width, and cuts the switches
- * ({@link cutRules}). A coarse pointer puts a gap between the rows, so its
+ * and of the ghost, which gives the panel its width where the body does not
+ * ({@link contentBodyRules}), and cuts the switches ({@link cutRules}). A coarse pointer puts a gap between the rows, so its
  * ranges come after, under a media query.
  *
  * @param id - The value of the `data-legend-range` attribute of the column,
@@ -447,15 +648,14 @@ function columnRangeRules(
 ): string {
 	const row = `[data-legend-range="${id}"]`
 
-	// The rules read a root font size of 16 px, as the table of text widths does.
-	const from = twoColumnsFrom(widest, share, COLUMN_GAP, 16)
+	const from = twoColumnsQueryWidth(widest, share)
 
 	const widths =
-		from === Number.POSITIVE_INFINITY
+		from === null
 			? [{ query: '', columns: 1 }]
 			: [
-					{ query: ` and (width < ${from}px)`, columns: 1 },
-					{ query: ` and (width >= ${from}px)`, columns: LEGEND_MAX_COLUMNS },
+					{ query: ` and (width < ${from})`, columns: 1 },
+					{ query: ` and (width >= ${from})`, columns: LEGEND_MAX_COLUMNS },
 				]
 
 	const grids = (gap: number) =>
@@ -467,7 +667,10 @@ function columnRangeRules(
 					.map((range, index) => {
 						const next = ranges[index + 1]
 
-						const height = [`(height >= ${range.from}px)`, next && `(height < ${next.from}px)`]
+						const height = [
+							`(height >= ${rangeHeight(range.from, gap)})`,
+							next && `(height < ${rangeHeight(next.from, gap)})`,
+						]
 							.filter(Boolean)
 							.join(' and ')
 
@@ -549,7 +752,7 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 	return legendColumns(
 		controls.length,
 		panel ? layoutHeight(panel) : 0,
-		controls[0]?.offsetHeight ?? 0,
+		controls[0] ? layoutHeight(controls[0]) : 0,
 		rowGap,
 		maxColumns,
 	)
@@ -1645,6 +1848,8 @@ export function ChartLegend({
 
 	const legendWidth = useChartLegendWidth()
 
+	const reserve = useChartPlotReserve()
+
 	const rangeId = useId()
 
 	const { focusSeries: setSeriesFocus } = useChartActions()
@@ -1737,6 +1942,8 @@ export function ChartLegend({
 	if (column) {
 		return (
 			<ChartLegendColumn
+				id={rangeId}
+				bodyRules={contentBodyRules(rangeId, pageItems, reserve, detailRoom)}
 				rootProps={rootProps}
 				ghostRef={series.ghostRef}
 				ghost={items.map((item) => renderEntry(item, true))}
@@ -1825,6 +2032,10 @@ function legendCap(panel: boolean, beside: boolean, maxRows: number | undefined)
 
 /** Props for {@link ChartLegendColumn}. @internal */
 type ChartLegendColumnProps = {
+	/** The value of the `data-legend-panel` attribute of the panel, which {@link contentBodyRules} find. */
+	id: string
+	/** The rules that give the chart body its height, or `null` for a body that has one ({@link contentBodyRules}). */
+	bodyRules: string | null
 	/** The ref, the slot, and the toolbar props of the legend. */
 	rootProps: ComponentProps<'div'>
 	/** The ref of the ghost, which the fit measures. */
@@ -1856,6 +2067,9 @@ type ChartLegendColumnProps = {
  * Until the first fit, the rules of the server set them on the switches and on
  * the ghost at the size of the chart ({@link columnRangeRules}), so the server
  * paint has the grid and the width that the fit keeps.
+ * A pie with callouts fits the height of its plot to its width. Beside that
+ * plot, the rules of the body give the panel its width, not the ghost
+ * ({@link contentBodyRules}). The panel can then be wider than its switches.
  *
  * Below `@sm`, the panel is under the plot, at the full width. The switches are
  * a centered row in the flow, which wraps, and the panel takes their height.
@@ -1869,6 +2083,8 @@ type ChartLegendColumnProps = {
  * @internal
  */
 function ChartLegendColumn({
+	id,
+	bodyRules,
 	rootProps,
 	ghostRef,
 	ghost,
@@ -1888,6 +2104,7 @@ function ChartLegendColumn({
 	return (
 		<div
 			data-slot="chart-legend-panel"
+			data-legend-panel={bodyRules === null ? undefined : id}
 			className={cn(
 				'relative min-w-0 shrink-0 self-stretch @sm:max-w-(--legend-panel-max)',
 				'[--touch-target-gap-x:0px] [--touch-target-gap-y:0px]',
@@ -1916,6 +2133,8 @@ function ChartLegendColumn({
 			>
 				{ghost}
 			</div>
+
+			{bodyRules && <style>{bodyRules}</style>}
 
 			{beforeFit && <style>{beforeFit.rules}</style>}
 

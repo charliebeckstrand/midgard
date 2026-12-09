@@ -4,7 +4,7 @@ import { CHART_LEGEND_ROW_HEIGHT } from '../../modules/chart/engine/chart-tier'
 import { PieChart } from '../../modules/chart/pie-chart'
 import { SeatChart } from '../../modules/chart/seat-chart'
 import { attach, frames, getSlot } from '../helpers'
-import { legendPlaces, sideLegendPlaces } from '../helpers/chart-legend'
+import { legendPlaces, plotFitHeights, sideLegendPlaces } from '../helpers/chart-legend'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 const DATA = [
@@ -351,9 +351,9 @@ function countryPie(
  * container, and a container query gives the panel its grid at the size of the
  * chart: the rows that fit its height, a second column where the width of the
  * chart holds two, and the `+N` chip. Hydration then moves no switch, and the
- * panel and the plot keep their boxes. A pie with callouts sizes its body to
- * its content, so its body is no size container: its plot keeps a height, and
- * no rule shows the chip. The coarse half is in
+ * panel and the plot keep their boxes. A pie with callouts fits its plot to
+ * its width. The rules of the legend give the body the height of that fit,
+ * at the width that the panel leaves. The coarse half is in
  * `coarse/chart-first-paint-tier.test.tsx`.
  */
 describe('chart first paint side legend columns (real browser)', () => {
@@ -373,6 +373,12 @@ describe('chart first paint side legend columns (real browser)', () => {
 		...[400, 480, 640].map((width) => ({
 			name: 'fill',
 			chart: countryPie({ aspectRatio: false }),
+			width,
+			height: 240,
+		})),
+		...[640, 800].map((width) => ({
+			name: 'capped callouts',
+			chart: countryPie({ labels: { callouts: true } }),
 			width,
 			height: 240,
 		})),
@@ -401,8 +407,8 @@ describe('chart first paint side legend columns (real browser)', () => {
 		},
 	)
 
-	it.for([400, 640])(
-		'keeps the plot of a pie with callouts and a side legend at %i px',
+	it.for([384, 400, 520, 640, 700, 760, 780, 800, 900])(
+		'places the callouts side legend at %i px before and after hydration',
 		async (width, { signal }) => {
 			const chart = countryPie({ labels: { callouts: true } })
 
@@ -414,17 +420,68 @@ describe('chart first paint side legend columns (real browser)', () => {
 
 			signal.throwIfAborted()
 
-			const plot = () => getSlot(container, 'chart-plot').getBoundingClientRect().height
+			const before = sideLegendPlaces(container)
 
-			expect(plot()).toBeGreaterThan(0)
-
-			expect(legendPlaces(container).has('+N')).toBe(false)
+			const heights = plotFitHeights(container)
 
 			hydrate(container, chart)
 
 			await frames()
 
-			expect(plot()).toBeGreaterThan(0)
+			expect(before).toEqual(sideLegendPlaces(container))
+
+			expect(heights.fit).toBe(heights.panel)
+		},
+	)
+
+	it.for([
+		...[640, 900].map((width) => ({ name: 'ratio', chart: countryPie(), width })),
+		...[520, 560, 680, 900].map((width) => ({
+			name: 'callouts',
+			chart: countryPie({ labels: { callouts: true } }),
+			width,
+		})),
+	])(
+		'places the $name side legend at $width px at a root font size of 20 px, with each name whole',
+		async ({ chart, width }, { onTestFinished, signal }) => {
+			document.documentElement.style.fontSize = '20px'
+
+			onTestFinished(() => {
+				document.documentElement.style.fontSize = ''
+			})
+
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			signal.throwIfAborted()
+
+			const before = sideLegendPlaces(container)
+
+			hydrate(container, chart)
+
+			await frames()
+
+			expect(before).toEqual(sideLegendPlaces(container))
+
+			const names = [
+				...container.querySelectorAll<HTMLElement>('[data-slot="chart-legend-item"] .truncate'),
+			].filter((name) => name.getClientRects().length > 0)
+
+			expect(names.length).toBeGreaterThan(0)
+
+			// The extent of the text against the box of the name, with their fractions.
+			const cut = names.filter((name) => {
+				const range = document.createRange()
+
+				range.selectNodeContents(name)
+
+				return range.getBoundingClientRect().width > name.getBoundingClientRect().width + 0.01
+			})
+
+			expect(cut).toEqual([])
 		},
 	)
 })

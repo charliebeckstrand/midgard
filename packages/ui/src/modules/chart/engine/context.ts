@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../../core/create-context'
 import type { Vec } from '../../../plot/coords'
+import type { FrameReserve } from '../../../plot/use-plot-frame'
 import type { ValueStore } from '../../../utilities/emitter'
 import type { ChartTier } from './chart-tier'
 
@@ -375,4 +376,18 @@ export const [ChartTierContext, useChartTier] = createContext<ChartTier>('ChartT
 export const [ChartLegendWidthContext, useChartLegendWidth] = createContext<number | undefined>(
 	'ChartLegendWidth',
 	{ default: undefined },
+)
+
+/**
+ * How the plot box of the frame reserves its height from its width
+ * (`ChartFrameBox.reserve`). A side panel beside a `content` reserve gives the
+ * chart body the height of that fit, so the body can be a size container. It
+ * is `null` when the box reserves no height from its width, and outside a
+ * frame.
+ *
+ * @internal
+ */
+export const [ChartPlotReserveContext, useChartPlotReserve] = createContext<FrameReserve | null>(
+	'ChartPlotReserve',
+	{ default: null },
 )
