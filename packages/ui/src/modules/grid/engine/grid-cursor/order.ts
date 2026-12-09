@@ -77,6 +77,14 @@ function hasRowKey<T>(leaf: GridLeaf<T>): boolean {
 }
 
 /**
+ * The key of a manual group header in the cursor's order, from `getKey`, or
+ * `undefined` for a header with no key, which the order skips. @internal
+ */
+export function manualHeaderKey<T>(header: GridLeaf<T>): string | undefined {
+	return hasRowKey(header) ? groupItemKey(header.id) : undefined
+}
+
+/**
  * The cursor's order of a manually grouped body: each group header, then its
  * leaves when the group is open. A leading run with no header gives its leaves
  * with no parent, and it is always open. The segments come in the order that
@@ -104,11 +112,9 @@ export function manualCursorRows<T>(
 
 		const { header, info } = segment
 
-		let parent: string | undefined
+		const parent = header ? manualHeaderKey(header) : undefined
 
-		if (header && info && hasRowKey(header)) {
-			parent = groupItemKey(header.id)
-
+		if (parent && info) {
 			rows.push({ key: parent, kind: 'group', expanded: open, toggle: () => toggle(info.key) })
 		} else if (header) skipped += 1
 

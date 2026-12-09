@@ -482,6 +482,20 @@ describe('Grid cursor under manual grouping', () => {
 
 		expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('getKey'))
 	})
+
+	it('leaves a header with no key out of the order, with its button in the tab order', () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const keyless = { ...manualRows[0], id: undefined } as unknown as Row
+
+		renderManual({ onRowClick: vi.fn(), rows: [keyless, ...rows] })
+
+		const header = headerRow(screen.getByRole('treegrid'))
+
+		expect(header.querySelector('[role="gridcell"]')).toBeNull()
+
+		expect(screen.getByRole('button', { name: /All/ })).not.toHaveAttribute('tabindex')
+	})
 })
 
 describe("Grid table props beside the grid's own keyboard", () => {

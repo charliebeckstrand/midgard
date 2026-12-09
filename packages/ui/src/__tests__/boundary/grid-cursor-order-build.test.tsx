@@ -140,25 +140,28 @@ describe('Grid cursor order builds', () => {
 
 		const manualRows = [header, ...rows.slice(0, 3)]
 
-		const view = (hover: boolean) => (
+		// A change of the selection renders the body again.
+		const view = (selected: number[]) => (
 			<Grid
 				navigable
-				hover={hover}
-				columns={columns}
+				columns={[{ id: 'select', selectable: true }, ...columns]}
 				rows={manualRows}
 				getKey={getKey}
 				groupBy={groupBy}
+				selection={{ value: new Set(selected) }}
 			/>
 		)
 
-		const { rerender } = renderUI(view(false))
+		const { rerender } = renderUI(view([]))
 
 		// The mount built the order, so the later `toBe(0)` can fail.
 		expect(builds.manual).toBeGreaterThan(0)
 
 		builds.manual = 0
 
-		rerender(view(true))
+		rerender(view([1]))
+
+		expect(document.querySelector('tr[data-grid-row="1"]')).toHaveAttribute('data-selected')
 
 		expect(builds.manual).toBe(0)
 	})

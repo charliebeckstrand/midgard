@@ -619,20 +619,29 @@ export function useGridDataRender<T>(
 		[groups, groupOrder],
 	)
 
-	const groupLeaves = useMemo(() => {
-		if (manualRows && manualGroupBody) {
-			const segments = shownManualSegments(
-				manualRows,
-				manualGroupBody.groupRow,
-				manualGroupSort,
-				locale,
-			)
+	// The segments of a manual grouping, in the order that the body shows them.
+	// A sort on the grouped column reorders the group blocks by value, in the
+	// locale of the nearest `LocaleProvider`, as the flat sort does. The leaf
+	// order of the backend, and any leading run with no header, stand. One list
+	// for each change of the rows or the sort, so a render that keeps both gives
+	// the body, and the cursor order, no new list.
+	const manualSegments = useMemo(
+		() =>
+			manualRows && manualGroupBody
+				? shownManualSegments(manualRows, manualGroupBody.groupRow, manualGroupSort, locale)
+				: null,
+		[manualRows, manualGroupBody, manualGroupSort, locale],
+	)
 
-			return leafKeys(segments, (segment) => manualSegmentOpen(segment, manualGroupBody.expanded))
+	const groupLeaves = useMemo(() => {
+		if (manualSegments && manualGroupBody) {
+			return leafKeys(manualSegments, (segment) =>
+				manualSegmentOpen(segment, manualGroupBody.expanded),
+			)
 		}
 
 		return orderedGroups ? leafKeys(orderedGroups, (group) => group.expanded) : null
-	}, [manualRows, manualGroupBody, manualGroupSort, locale, orderedGroups])
+	}, [manualSegments, manualGroupBody, orderedGroups])
 
 	const shownLeafKeys = groupLeaves?.shown
 
@@ -798,10 +807,9 @@ export function useGridDataRender<T>(
 				reduceMotion,
 				groups: orderedGroups,
 				toggleGroup: toggleClientGroup,
-				manualRows,
+				manualSegments,
 				manualGroup: manualGroupBody,
 				groupColumnId: grouping,
-				manualGroupSort,
 				groupRenderHeader,
 				rowGroupPresentation: rowManager.presentation,
 				groupTotalRow,

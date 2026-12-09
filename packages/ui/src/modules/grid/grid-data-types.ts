@@ -1648,9 +1648,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *   viewport. The other rows show at once.
 	 * - A detail panel above the viewport opens and closes at once.
 	 *
-	 * Manual grouping stays unwindowed, and it also turns the keyboard cursor
-	 * ({@link GridDataProps.navigable}) off. The cursor stays on under the window
-	 * of a flat, client-grouped, or master-detail grid. Infinite scroll
+	 * Manual grouping stays unwindowed. The keyboard cursor
+	 * ({@link GridDataProps.navigable}) stays on under the window of a flat,
+	 * client-grouped, or master-detail grid. Infinite scroll
 	 * implies a window, but only on a flat grid. It does not window a grouped
 	 * or master-detail grid.
 	 */
@@ -1702,9 +1702,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * rather than its whole row through {@link GridEditableConfig.scope}. Omit for
 	 * a read-only grid.
 	 *
-	 * Manual grouping ({@link GridGroupBy.manual}) turns editing off, and a dev
-	 * build warns. The editors mount through the keyboard cursor, and manual
-	 * grouping turns the cursor off.
+	 * Under manual grouping ({@link GridGroupBy.manual}), the leaves edit as
+	 * flat rows do, and a commit names each leaf by its key.
 	 */
 	editable?: GridEditableConfig
 
