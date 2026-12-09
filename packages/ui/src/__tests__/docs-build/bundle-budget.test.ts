@@ -29,6 +29,9 @@ const SHELL_PAGE = path.join(CLIENT_DIR, '__spa-fallback.html')
 // A `modulepreload` link to a chunk of the build.
 const MODULE_PRELOAD = /<link rel="modulepreload" href="\/assets\/([^"]+)"/g
 
+// A `@font-face` rule of a minified stylesheet.
+const FONT_FACE = /@font-face\{[^}]*\}/g
+
 // A string that only the parser of `@formatjs/icu-messageformat-parser` holds,
 // not its `no-parser` entry.
 const PARSER_MARK = 'EXPECT_ARGUMENT_CLOSING_BRACE'
@@ -157,5 +160,36 @@ describe('the bundle of the docs app', () => {
 		expect(critical?.[1]?.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2)
 
 		expect(html).not.toMatch(/<link[^>]+(?:as="font"|\.woff2)/)
+	})
+
+	// The `<style>` of the critical CSS stays in the head after hydration and
+	// after a route change, so the full stylesheet needs no second copy of the
+	// `@font-face` rules. The basic faces are `data:` URLs, and gzip cannot make
+	// their bytes smaller (`inlineCriticalCss`).
+	it('keeps the font faces in the critical CSS of each page, and not in the full stylesheet', () => {
+		const [stylesheet, ...others] = fs.globSync('app-*.css', { cwd: ASSETS_DIR })
+
+		expect(others).toEqual([])
+
+		expect(fs.readFileSync(path.join(ASSETS_DIR, String(stylesheet)), 'utf8')).not.toContain(
+			'@font-face',
+		)
+
+		const faces = (file: string) =>
+			fs
+				.readFileSync(path.join(CLIENT_DIR, file), 'utf8')
+				.match(/<style data-precedence="default" data-href="critical">.*?<\/style>/s)?.[0]
+				.match(FONT_FACE)
+				?.join('')
+
+		const shell = faces(path.basename(SHELL_PAGE))
+
+		expect(shell).toMatch(/url\(data:font\/woff2;base64,/)
+
+		const missing = fs
+			.globSync('**/*.html', { cwd: CLIENT_DIR })
+			.filter((file) => faces(file) !== shell)
+
+		expect(missing, 'pages whose critical CSS lacks the font faces').toEqual([])
 	})
 })
