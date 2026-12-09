@@ -200,23 +200,9 @@ describe('Textarea autoResize (real browser)', () => {
 		expect(height(getSlot(auto, 'textarea'))).toBe(height(getSlot(fixed, 'textarea')))
 	})
 
-	it('grows under headless context, which renders no recipe classes', async () => {
-		const { container } = renderUI(
-			<HeadlessProvider>
-				<Textarea autoResize rows={1} />
-			</HeadlessProvider>,
-		)
-
-		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
-
-		const start = height(textarea)
-
-		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
-
-		expect(height(textarea)).toBeGreaterThan(start)
-	})
-
-	it('grows in a frame with actions where the script fits the field', async () => {
+	// A browser below the enhanced tier has no `field-sizing`, which the class
+	// stands in for. The field keeps the rows height and scrolls.
+	it('keeps the rows height and scrolls where CSS does not size the field', async () => {
 		const { container } = renderUI(
 			<Textarea
 				autoResize
@@ -232,9 +218,29 @@ describe('Textarea autoResize (real browser)', () => {
 
 		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
 
-		expect(height(textarea)).toBeGreaterThan(start)
+		expect(height(textarea)).toBe(start)
 
-		expect(textarea.scrollHeight).toBe(textarea.clientHeight)
+		expect(textarea.scrollHeight).toBeGreaterThan(textarea.clientHeight)
+
+		expect(textarea.style.height).toBe('')
+	})
+
+	// Headless context renders no recipe classes, so the CSS of the consumer
+	// sizes the field.
+	it('keeps the rows height under headless context', async () => {
+		const { container } = renderUI(
+			<HeadlessProvider>
+				<Textarea autoResize rows={1} />
+			</HeadlessProvider>,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBe(start)
 	})
 
 	// CSS sizes the field, so a render of a bound field reads no style.

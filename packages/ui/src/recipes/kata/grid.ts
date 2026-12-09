@@ -998,7 +998,8 @@ export const k = {
 		// editor in the height of the cell. An editor that is taller than the
 		// slot starts at its top edge, so its first line shows. A text area
 		// shows one line in the cell, so the row keeps its height. It shows
-		// each line when it grows (`grown`).
+		// each line when it grows (`grown`), where the browser supports
+		// `field-sizing`. Without it, the grown text area scrolls.
 		//
 		// In the automatic table layout, the editor is content of its column.
 		// Its least width is the width that shows its value in full, with its
@@ -1010,8 +1011,7 @@ export const k = {
 		// (`k.fit.kept`), the slot contains its inline size. A new value then
 		// does not widen the column, and the editor does not overflow the cell.
 		// A text area keeps the width of its `cols` (`field-sizing: fixed`), so a
-		// long line does not widen the column, and a script fits its height
-		// (`useTextareaAutoResize`).
+		// long line does not widen the column.
 		slot: [
 			'col-start-1 row-start-1',
 			flex.col,
@@ -1029,12 +1029,17 @@ export const k = {
 		// the cell, so the text stays where it was, and the opaque fill of the
 		// grid, so the cells under it do not show. It draws the ring of the cell
 		// with focus, or the red ring of a refused value, which the host carries.
-		// A text area shows each line. One that is taller than the space in the
-		// scroll area scrolls in the slot.
+		// A text area takes the height of its content (`field-sizing: content`),
+		// so it shows each line, and the width of the slot. One that is taller
+		// than the space in the scroll area scrolls in the slot. The slot takes the
+		// width of the host until `useGridEditGrow` sets its width. Thus the first
+		// layout of the text area has the width of the cell, and the first measure
+		// of the slot reads the height of its lines.
 		grown: [
 			'z-[4]',
+			'w-full',
 			'overflow-y-auto',
-			'[&_textarea]:max-h-none [&_textarea]:overflow-auto',
+			'[&_textarea]:field-sizing-content [&_textarea]:max-h-none [&_textarea]:overflow-auto',
 			dan.space.cell.x,
 			dan.space.cell.y,
 			hostSurface,
