@@ -149,7 +149,9 @@ describe('the bundle of the docs app', () => {
 
 	// The critical CSS of each page holds the bytes of the basic font faces,
 	// which most text uses (`scripts/fonts/build.ts`). The first paint thus has
-	// those faces, and no font file loads before it.
+	// those faces, and no font file loads before it. Each face also has its
+	// font file as a second source, which the docs server gives in place of
+	// the bytes to a reader who has the file (`src/docs/plugin/font-files.ts`).
 	it('holds the basic font faces in the critical CSS, and loads no font file before the first paint', () => {
 		const html = fs.readFileSync(SHELL_PAGE, 'utf8')
 
@@ -158,6 +160,14 @@ describe('the bundle of the docs app', () => {
 		)
 
 		expect(critical?.[1]?.match(/url\(data:font\/woff2;base64,/g)).toHaveLength(2)
+
+		const files = [
+			...(critical?.[1] ?? '').matchAll(/,url\(\/assets\/(embedded-font-[0-9a-f]{16}\.woff2)\)/g),
+		]
+
+		expect(files).toHaveLength(2)
+
+		for (const [, file = ''] of files) expect(fs.existsSync(path.join(ASSETS_DIR, file))).toBe(true)
 
 		expect(html).not.toMatch(/<link[^>]+(?:as="font"|\.woff2)/)
 	})

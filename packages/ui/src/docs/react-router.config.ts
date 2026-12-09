@@ -1,6 +1,7 @@
 import path from 'node:path'
 import type { Config } from '@react-router/dev/config'
 import { LOCALES, localeFile } from './app/language.ts'
+import { writeFontFiles } from './plugin/font-files.ts'
 import { prerenderLocales } from './plugin/locale-pages.ts'
 import { inlineCriticalCss } from './plugin/styles.ts'
 import { docsTarget, moveUnderBase } from './plugin/target.ts'
@@ -40,6 +41,9 @@ const config: Config = {
 		await inlineCriticalCss(path.join(clientDir, base), stylesheet, (page) =>
 			LOCALES.slice(1).map((locale) => localeFile(page, locale)),
 		)
+
+		// After the critical CSS, which holds the basic font faces (`plugin/font-files.ts`).
+		writeFontFiles(path.join(clientDir, base), base)
 	},
 }
 

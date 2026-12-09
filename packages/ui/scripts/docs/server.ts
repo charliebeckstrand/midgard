@@ -28,13 +28,19 @@
  * header. Thus a shortcut hint shows the key of that platform from the first
  * paint ({@link shortcutRootClasses}).
  *
+ * An HTML file holds the bytes of the basic font faces until the reader gets
+ * the font files of the faces. The response of each font file sets a cookie,
+ * and with that cookie the page loads the file from the cache
+ * (`src/docs/plugin/font-files.ts`).
+ *
  * ```sh
  * pnpm --filter ui docs:preview   # http://localhost:3456
  * ```
  *
  * A text file, such as HTML, a script, or a stylesheet, goes compressed with
  * brotli, or with gzip for a client that takes no brotli ({@link pickEncoding}).
- * The server compresses each file one time, and keeps the result in memory.
+ * The server compresses each file one time for each set of root marks and
+ * font files, and keeps the result in memory.
  * Each file that is found has an entity tag, so a client that has a current
  * copy gets 304 and no body ({@link isFresh}).
  *
@@ -55,14 +61,17 @@ import type { RootMarks } from '../../src/server/root-marks.ts'
 import { rootMarks } from '../../src/server/root-marks.ts'
 import {
 	CLIENT_DIR,
+	NO_FONTS,
 	NO_MARKS,
 	cacheHeaders,
-	contentType,
+	fileHeaders,
+	fontsKey,
 	isFallback,
 	listen,
 	marksKey,
 	pickEncoding,
 	readBody,
+	readerFonts,
 	resolveFile,
 } from './build.ts'
 
@@ -88,16 +97,19 @@ function docsMarks(headers: IncomingHttpHeaders): RootMarks {
 
 /**
  * The validator of `file`: a weak entity tag from the size and the time of the
- * file, and the key of the marks on the root of an HTML file. Each body of the
- * file, in each coding, is the same content, so one weak tag covers all of
- * them. A new build writes the file again, which changes the tag. A change of
- * the settings of the reader changes the marks, and thus the tag.
+ * file, the key of the marks on the root of an HTML file, and the key of the
+ * font files that the reader has. Each body of the file, in each coding, is
+ * the same content, so one weak tag covers all of them. A new build writes the
+ * file again, which changes the tag. A change of the settings of the reader
+ * changes the marks, and thus the tag. A font file that the reader gets
+ * changes the font sources of the page, and thus the tag.
  */
 export function entityTag(
 	{ size, mtimeMs }: { size: number; mtimeMs: number },
 	marks: RootMarks = NO_MARKS,
+	fonts: ReadonlySet<string> = NO_FONTS,
 ): string {
-	const key = marksKey(marks)
+	const key = [marksKey(marks), fontsKey(fonts)].filter(Boolean).join('-')
 
 	return `W/"${size.toString(16)}-${Math.trunc(mtimeMs).toString(16)}${key ? `-${key}` : ''}"`
 }
@@ -139,7 +151,11 @@ async function respond(
 		return
 	}
 
-	const marks = file.endsWith('.html') ? docsMarks(request.headers) : NO_MARKS
+	const html = file.endsWith('.html')
+
+	const marks = html ? docsMarks(request.headers) : NO_MARKS
+
+	const fonts = await readerFonts(file, request.headers.cookie).catch(() => NO_FONTS)
 
 	const missing = isFallback(file)
 
@@ -155,7 +171,7 @@ async function respond(
 	// A file that the client has a current copy of gets 304 and no body, so a
 	// reload of a page does not download the page again. The not-found page
 	// has no validator.
-	const etag = missing ? undefined : entityTag(stats, marks)
+	const etag = missing ? undefined : entityTag(stats, marks, fonts)
 
 	if (etag !== undefined && isFresh(request.headers['if-none-match'], etag)) {
 		response.writeHead(304, { etag, ...cacheHeaders(file) }).end()
@@ -165,7 +181,7 @@ async function respond(
 
 	const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
-	const body = await readBody(file, encoding, marks).catch(() => undefined)
+	const body = await readBody(file, encoding, marks, fonts).catch(() => undefined)
 
 	if (body === undefined) {
 		response.writeHead(500).end()
@@ -174,11 +190,9 @@ async function respond(
 	}
 
 	response.writeHead(missing ? 404 : 200, {
-		'content-type': contentType(file),
 		'content-length': body.length,
 		...(etag && { etag }),
-		...(encoding && { 'content-encoding': encoding }),
-		...cacheHeaders(file),
+		...fileHeaders(file, encoding),
 	})
 
 	response.end(request.method === 'HEAD' ? undefined : body)

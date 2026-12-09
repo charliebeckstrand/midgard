@@ -33,7 +33,9 @@
  * basic subset is small, because each byte of it comes before the first
  * paint. Brotli and gzip compress the base64 text to about the size of the
  * font file. The other subsets stay files, which the browser downloads only
- * for a page that uses them.
+ * for a page that uses them. The docs server sends the bytes of the basic
+ * faces only until the reader gets them as files, and then the cache of the
+ * browser gives the faces (`src/docs/plugin/font-files.ts`).
  *
  * Capsize reads the metrics of a font: the ascent, the descent, the line
  * gap, and the average width of the letters by their frequency in text. It
@@ -54,7 +56,9 @@
  *
  * The faces of the mono family use `font-display: swap`. Code in a subset that
  * is a file thus paints at once in the fallback face, and the swap to the font
- * moves little, because the fallback face has the metrics of the font.
+ * moves little, because the fallback face has the metrics of the font. When the
+ * docs server sends a basic face as a file only, it changes the face to
+ * `block` (`src/docs/plugin/font-files.ts`).
  */
 
 import { execFileSync } from 'node:child_process'
