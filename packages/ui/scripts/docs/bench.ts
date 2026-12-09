@@ -43,16 +43,15 @@ import { createSecureServer } from 'node:http2'
 import { parseArgs } from 'node:util'
 import type { Browser, CDPSession, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
-import { cachedFonts } from '../../src/docs/plugin/font-files.ts'
 import {
 	CLIENT_DIR,
-	NO_FONTS,
 	NO_MARKS,
 	fileHeaders,
 	isFallback,
 	listen,
 	pickEncoding,
 	readBody,
+	readerFonts,
 	resolveFile,
 } from './build.ts'
 import { HYDRATED } from './probes.ts'
@@ -292,8 +291,8 @@ function utcTime(date: Date): Buffer {
 /**
  * A certificate for `localhost` that signs itself, with an ECDSA P-256 key,
  * and the hash of its public key. Chromium needs TLS for HTTP/2. Chromium
- * keeps nothing in its cache from a response with a certificate error, so the
- * bench gives Chromium the hash of the key, and Chromium trusts the
+ * keeps nothing in its cache from a response with a certificate error. The
+ * bench thus gives Chromium the hash of the key, and Chromium trusts the
  * certificate (`--ignore-certificate-errors-spki-list`).
  */
 function createCertificate(): { tls: SecureServerOptions; spki: string } {
@@ -361,7 +360,7 @@ async function serve(tls: SecureServerOptions): Promise<{ origin: string; close:
 		// The server of the docs compresses each file one time, as a CDN does.
 		const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
-		const fonts = file.endsWith('.html') ? cachedFonts(request.headers.cookie) : NO_FONTS
+		const fonts = await readerFonts(file, request.headers.cookie)
 
 		const body = await readBody(file, encoding, NO_MARKS, fonts)
 
@@ -494,7 +493,8 @@ async function tap(page: Page, cdp: CDPSession, target: Locator): Promise<void> 
 
 /**
  * One cold run: the load of the page, and then a page switch with a click,
- * one with a tap, and one with a pick in the search.
+ * one with a tap, and one with a pick in the search. Then a warm load of the
+ * page, with the files of the first load in the cache.
  */
 async function run(browser: Browser, origin: string): Promise<Sample> {
 	const context = await browser.newContext({

@@ -13,7 +13,12 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { localeFile } from '../../src/docs/app/language.ts'
-import { fontFileCookie, serveFonts } from '../../src/docs/plugin/font-files.ts'
+import {
+	cachedFonts,
+	fontFileCookie,
+	fontHashes,
+	serveFonts,
+} from '../../src/docs/plugin/font-files.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { markRoot, rootMarks } from '../../src/server/root-marks.ts'
 import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
@@ -162,6 +167,32 @@ export const NO_MARKS = rootMarks()
 
 /** No font file of a basic face in the cache of the reader. */
 export const NO_FONTS: ReadonlySet<string> = new Set()
+
+/** The hashes of the font files of each page, by the file, its time, and its size. */
+const pageFonts = new Map<string, Promise<ReadonlySet<string>>>()
+
+/**
+ * The font files of the basic faces of `file` that the reader got, from the
+ * `Cookie` header of a request ({@link cachedFonts}). Only the hashes of the
+ * page count. Thus a cookie with another hash adds no body to the memory of
+ * the server, and no entity tag.
+ */
+export async function readerFonts(
+	file: string,
+	cookies: string | undefined,
+): Promise<ReadonlySet<string>> {
+	const cached = cachedFonts(cookies)
+
+	if (!file.endsWith('.html') || cached.size === 0) return NO_FONTS
+
+	const { mtimeMs, size } = await stat(file)
+
+	const hashes = await getOrCompute(pageFonts, `${file}:${mtimeMs}:${size}`, () =>
+		readFile(file, 'utf8').then(fontHashes),
+	)
+
+	return new Set([...hashes].filter((hash) => cached.has(hash)))
+}
 
 /** A key that names the font files in `fonts`: empty with no files. */
 export function fontsKey(fonts: ReadonlySet<string>): string {

@@ -28,7 +28,7 @@
  * header. Thus a shortcut hint shows the key of that platform from the first
  * paint ({@link shortcutRootClasses}).
  *
- * An HTML file holds the bytes of the basic font faces until the reader has
+ * An HTML file holds the bytes of the basic font faces until the reader gets
  * the font files of the faces. The response of each font file sets a cookie,
  * and with that cookie the page loads the file from the cache
  * (`src/docs/plugin/font-files.ts`).
@@ -39,7 +39,8 @@
  *
  * A text file, such as HTML, a script, or a stylesheet, goes compressed with
  * brotli, or with gzip for a client that takes no brotli ({@link pickEncoding}).
- * The server compresses each file one time, and keeps the result in memory.
+ * The server compresses each file one time for each set of root marks and
+ * font files, and keeps the result in memory.
  * Each file that is found has an entity tag, so a client that has a current
  * copy gets 304 and no body ({@link isFresh}).
  *
@@ -56,7 +57,6 @@ import { requestLocale } from '../../src/docs/app/language.ts'
 import { rootRedirect } from '../../src/docs/app/root-redirect.ts'
 import { sectionRootClasses } from '../../src/docs/app/section-marks.ts'
 import { shortcutRootClasses } from '../../src/docs/kit/shortcut-marks.ts'
-import { cachedFonts } from '../../src/docs/plugin/font-files.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { rootMarks } from '../../src/server/root-marks.ts'
 import {
@@ -71,6 +71,7 @@ import {
 	marksKey,
 	pickEncoding,
 	readBody,
+	readerFonts,
 	resolveFile,
 } from './build.ts'
 
@@ -154,7 +155,7 @@ async function respond(
 
 	const marks = html ? docsMarks(request.headers) : NO_MARKS
 
-	const fonts = html ? cachedFonts(request.headers.cookie) : NO_FONTS
+	const fonts = await readerFonts(file, request.headers.cookie).catch(() => NO_FONTS)
 
 	const missing = isFallback(file)
 

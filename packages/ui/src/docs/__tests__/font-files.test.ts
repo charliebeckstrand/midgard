@@ -3,12 +3,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { readerFonts } from '../../../scripts/docs/build.ts'
 import { serveDocs } from '../../../scripts/docs/server.ts'
 import { cachedFonts, fontFileCookie, serveFonts, writeFontFiles } from '../plugin/font-files.ts'
 
 // The critical CSS of a page holds the bytes of each basic font face. The
 // build writes the bytes to a font file, which each face gets as a second
-// source. The server keeps the bytes in the page until the reader has the
+// source. The server keeps the bytes in the page until the reader gets the
 // file, so the next page that the reader opens is smaller.
 
 /** The bytes of a font file in the test, as base64. */
@@ -98,6 +99,18 @@ describe('the font files of the basic faces', () => {
 		expect(cachedFonts(undefined).size).toBe(0)
 	})
 
+	it('keeps only the font files of the page from the cookies', async () => {
+		const { hash } = await readBuild()
+
+		const page = path.join(dir, 'button', 'index.html')
+
+		expect([
+			...(await readerFonts(page, `docs-font-${hash}=1; docs-font-0123456789abcdef=1`)),
+		]).toEqual([hash])
+
+		expect((await readerFonts(page, 'docs-font-0123456789abcdef=1')).size).toBe(0)
+	})
+
 	it('sets the cookie with the response of a font file, and of no other file', () => {
 		expect(fontFileCookie('/client/docs/assets/embedded-font-0123456789abcdef.woff2')).toBe(
 			'docs-font-0123456789abcdef=1; Path=/; Max-Age=31536000; SameSite=Lax',
@@ -127,6 +140,13 @@ describe('the font files of the basic faces', () => {
 			expect(await next.text()).not.toContain('data:font')
 
 			expect(next.headers.get('etag')).not.toBe(first.headers.get('etag'))
+
+			// A cookie with a hash that the page does not have changes nothing.
+			const forged = await fetch(`${origin}/button`, {
+				headers: { cookie: 'docs-font-0123456789abcdef=1' },
+			})
+
+			expect(forged.headers.get('etag')).toBe(first.headers.get('etag'))
 		} finally {
 			server.close()
 		}
