@@ -75,6 +75,18 @@ export type VirtualWindowOptions = {
 	 * @defaultValue []
 	 */
 	keep?: readonly number[]
+	/**
+	 * Whether the window also renders the items of its first window: the items
+	 * that it rendered in the first commit that held items. In a server render
+	 * and in the hydration render, that is the window that
+	 * {@link FIRST_WINDOW_RECT} gives. A caller that reads the rendered items
+	 * sets it for the commits of a read, so that the read sees the items that
+	 * its first read saw. Each item renders at its true position, as a kept
+	 * item does (see `keep`). Before the first window, it adds no item.
+	 *
+	 * @defaultValue false
+	 */
+	keepFirst?: boolean
 }
 
 /**
@@ -501,9 +513,12 @@ function syncScrollHeight(instance: Virtualizer<HTMLElement, Element>): void {
  * The range extractor of a window that keeps items out of view. It gives the
  * default range, plus each kept index in the list, in index order. @internal
  */
-function keepRange(keep: readonly number[]): (range: Range) => number[] {
+function keepRange(
+	keep: readonly number[],
+	base: (range: Range) => number[] = defaultRangeExtractor,
+): (range: Range) => number[] {
 	return (range) => {
-		const indexes = new Set(defaultRangeExtractor(range))
+		const indexes = new Set(base(range))
 
 		for (const index of keep) if (index >= 0 && index < range.count) indexes.add(index)
 
@@ -554,7 +569,11 @@ type WindowVirtualizerOptions = Omit<
  * render: its items, the total size, and its window state.
  * @internal
  */
-function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: boolean) {
+function useWindowVirtualizer(
+	options: WindowVirtualizerOptions,
+	adjustAbove: boolean,
+	keepFirst: boolean,
+) {
 	'use no memo'
 
 	const [, rerender] = useReducer((x: number) => x + 1, 0)
@@ -563,12 +582,25 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 	// render that React discards does not change it.
 	const shown = useRef<WindowState | null>(null)
 
+	// The indices of the first window that held items (see `keepFirst`). It is
+	// written once, in a layout effect, so a render that React discards does not
+	// change it.
+	const first = useRef<readonly number[] | null>(null)
+
+	const firstKept = keepFirst ? first.current : null
+
+	const rangeExtractor = useMemo(
+		() => (firstKept ? keepRange(firstKept, options.rangeExtractor) : options.rangeExtractor),
+		[firstKept, options.rangeExtractor],
+	)
+
 	const resolved: VirtualizerOptions<HTMLElement, Element> = {
 		observeElementRect,
 		observeElementOffset,
 		scrollToFn: elementScroll,
 		measureElement: measureLive,
 		...options,
+		rangeExtractor,
 		onChange: (instance, sync) => {
 			const prev = shown.current
 
@@ -651,6 +683,10 @@ function useWindowVirtualizer(options: WindowVirtualizerOptions, adjustAbove: bo
 
 	useLayoutEffect(() => {
 		shown.current = rendered
+
+		if (first.current === null && virtualItems.length > 0) {
+			first.current = virtualItems.map((item) => item.index)
+		}
 	})
 
 	return { virtualizer: instance, scrollToIndex, rerender, virtualItems, totalSize, rendered }
@@ -823,7 +859,8 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * at its true position, and its gap in `gaps` stands in for the rows between
  * it and the window. `virtualItems` holds the kept items, so `topSpacer`
  * stands before the first rendered item and `bottomSpacer` after the last,
- * kept items included. `lastIndex` stays that of the window.
+ * kept items included. `lastIndex` stays that of the window. `keepFirst`
+ * keeps the items of the first window in the same way.
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
@@ -861,6 +898,7 @@ export function useVirtualWindow({
 	scrollPaddingStart,
 	scrollPaddingEnd,
 	keep,
+	keepFirst = false,
 	getItemKey,
 	anchorTo,
 	followOnAppend,
@@ -913,6 +951,7 @@ export function useVirtualWindow({
 				followOnAppend,
 			},
 			getItemKey != null,
+			keepFirst,
 		)
 
 	// The start anchor. virtual-core 3.19 holds only the end edge. The measured

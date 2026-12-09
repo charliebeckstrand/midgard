@@ -595,6 +595,57 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 
 		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
 	})
+	it('reads the first window again when the structure changes after a scroll', async () => {
+		// The wide name is in the first window, and the rows in view after the
+		// scroll are narrow.
+		const people = Array.from({ length: 200 }, (_, index) => ({
+			id: index + 1,
+			name: index === 2 ? 'Bartholomew Montgomery-Smythe' : 'Ann Lee',
+			note: 'A note that is wider than the frame on its own, so no spare width',
+		}))
+
+		type Person = (typeof people)[number]
+
+		const nameColumns = (): GridColumn<Person>[] => [
+			{ id: 'name', title: 'Name', cell: (row) => row.name },
+			{ id: 'note', title: 'Note', cell: (row) => row.note },
+		]
+
+		const view = (cols: GridColumn<Person>[]) => (
+			<div style={{ width: '400px' }}>
+				<Grid columns={cols} rows={people} getKey={(row) => row.id} maxHeight="240px" virtualize />
+			</div>
+		)
+
+		const { container, rerender } = renderUI(view(nameColumns()))
+
+		const wide = () =>
+			[
+				...container.querySelectorAll<HTMLElement>('td[data-grid-col="name"] [data-grid-content]'),
+			].find((leaf) => leaf.textContent === 'Bartholomew Montgomery-Smythe')
+
+		await waitFor(() => expect(wide()).toBeDefined())
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		scroll.scrollTop = scroll.scrollHeight / 2
+
+		await waitFor(() => expect(wide()).toBeUndefined())
+
+		// New columns with the same ids are a change of the structure, so the pass
+		// reads the least widths again.
+		rerender(view(nameColumns()))
+
+		await frames()
+
+		scroll.scrollTop = 0
+
+		await waitFor(() => expect(wide()).toBeDefined())
+
+		const leaf = wide() as HTMLElement
+
+		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
+	})
 })
 
 /**

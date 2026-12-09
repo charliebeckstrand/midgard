@@ -75,6 +75,13 @@ type GridColumnSizingOptions<T> = {
 	 */
 	freezeOnRowChange: boolean
 	/**
+	 * Whether the body is windowed. A window unmounts the rows out of view, but
+	 * the least widths hold the content of the rows that the first pass read. A
+	 * pass that reads the least widths again therefore reads the first window
+	 * too (see {@link GridColumnSizingResult.firstWindow}).
+	 */
+	windowed: boolean
+	/**
 	 * Widths the consumer seeded (a restored/persisted `columnSizing`). The grid
 	 * then mounts in manual mode, with those columns held. Empty (a first-time
 	 * grid) mounts in auto mode. Read once at mount.
@@ -117,6 +124,14 @@ type GridColumnSizingResult = {
 	 */
 	endDrag: (travel: number) => void
 	fitRenderedRows: () => void
+	/**
+	 * Whether a windowed body renders the rows of its first window now, as well
+	 * as the rows in view. It is true for the commit of a pass that reads the
+	 * least widths again, after a font load, a change of the structure, or a
+	 * reset. The pass then reads the rows that the first pass read, so that no
+	 * row of them truncates when it scrolls back into view.
+	 */
+	firstWindow: boolean
 	/** Whether the sizer is in `manual` mode: a user width change holds the columns. */
 	manual: boolean
 	/**
@@ -239,6 +254,12 @@ export function flagged(ref: RefObject<boolean>, write: () => void): void {
  * pass is provisional, and `fitRenderedRows` measures again from the body's own
  * layout effect the moment real rows render, before they paint.
  *
+ * A windowed body unmounts the rows out of view, and the least widths hold the
+ * rows of its first window, which the first pass read. A later pass that reads
+ * the least widths again thus waits one commit, in which the body also renders
+ * its first window (see `firstWindow`). A font load, a change of the structure,
+ * and a reset therefore read those rows too, before the paint.
+ *
  * A drag that moves a column takes width control for the user. A press on the
  * handle that moves nothing does not.
  *
@@ -258,6 +279,7 @@ export function useGridColumnSizing<T>({
 	resizing,
 	columnFloors,
 	freezeOnRowChange,
+	windowed,
 	initialSizing,
 	autoSizingRef,
 	clearPreference,
@@ -315,8 +337,17 @@ export function useGridColumnSizing<T>({
 	)
 
 	// The struct signature the sizer's cached content belongs to. A change drops
-	// that cache, because the columns or their padding changed under it.
+	// that cache, because the columns or their padding changed under it. A font
+	// load clears it, because the text changed under it.
 	const cacheSignatureRef = useRef('')
+
+	// Whether a windowed body renders its first window for a pass (see
+	// `firstWindow`).
+	const [firstWindow, setFirstWindow] = useState(false)
+
+	// Whether a pass has read rows. The first pass reads the rendered rows, and
+	// they are the first window.
+	const readRef = useRef(false)
 
 	// What the sizer reads for one command, or `null` with no layout (jsdom,
 	// display:none, a collapsed panel), where a DOM read measures nothing.
@@ -410,7 +441,18 @@ export function useGridColumnSizing<T>({
 	 */
 	const refit = useCallback(
 		(fresh: boolean, replace: boolean) => {
-			const env = automatic ? readEnv() : null
+			if (!automatic) return
+
+			// A pass that reads the least widths again in a windowed body waits for the
+			// commit that renders the first window (see `firstWindow`). The pass of
+			// that commit runs from the effect below.
+			if (windowed && replace && readRef.current && !firstWindow) {
+				setFirstWindow(true)
+
+				return
+			}
+
+			const env = readEnv()
 
 			// No layout, or nothing to size. The ResizeObserver or the next trigger runs
 			// the pass in the frame that shows the grid.
@@ -425,17 +467,28 @@ export function useGridColumnSizing<T>({
 				setLeast(sizer.least())
 
 				copyLayout()
+			} else {
+				const write = sizer.refit(env, fresh)
 
-				return
+				publishFloors()
+
+				commit(write)
 			}
 
-			const write = sizer.refit(env, fresh)
-
-			publishFloors()
-
-			commit(write)
+			if (sizer.measured()) readRef.current = true
 		},
-		[automatic, auto, readEnv, hasDrag, sizer, commit, publishFloors, copyLayout],
+		[
+			automatic,
+			windowed,
+			firstWindow,
+			auto,
+			readEnv,
+			hasDrag,
+			sizer,
+			commit,
+			publishFloors,
+			copyLayout,
+		],
 	)
 
 	// Runs one auto-size action. The actions run under a controlled binding too:
@@ -610,7 +663,9 @@ export function useGridColumnSizing<T>({
 			.then(() => {
 				if (canceled) return
 
-				sizer.forget()
+				// The pass drops the cached content when it reads (see `readEnv`). A
+				// windowed body reads it in the commit of its first window.
+				cacheSignatureRef.current = ''
 
 				refitLatest(true, true)
 			})
@@ -619,7 +674,18 @@ export function useGridColumnSizing<T>({
 		return () => {
 			canceled = true
 		}
-	}, [automatic, refitLatest, sizer])
+	}, [automatic, refitLatest])
+
+	// The pass of the first window. The layout effects of the body ran first in
+	// this commit, so the rows of the first window are in the document. The pass
+	// lands before the paint, and the next commit renders the window alone again.
+	useLayoutEffect(() => {
+		if (!firstWindow) return
+
+		refitLatest(true, true)
+
+		setFirstWindow(false)
+	}, [firstWindow, refitLatest])
 
 	// Copies each width that the browser lays out into the sizing state (see
 	// `copyLayout`). A copy is not visual, so it commits in its own frame. A grid
@@ -658,6 +724,7 @@ export function useGridColumnSizing<T>({
 		syncWidths,
 		endDrag,
 		fitRenderedRows,
+		firstWindow,
 		manual,
 		fit: layoutAuto ? fitMode : null,
 		least: layoutAuto ? least : NO_LEAST,
