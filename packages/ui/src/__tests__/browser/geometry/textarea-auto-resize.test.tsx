@@ -215,4 +215,25 @@ describe('Textarea autoResize (real browser)', () => {
 
 		expect(height(textarea)).toBeGreaterThan(start)
 	})
+
+	it('grows in a frame with actions where the script fits the field', async () => {
+		const { container } = renderUI(
+			<Textarea
+				autoResize
+				rows={1}
+				className="field-sizing-fixed"
+				actions={<button type="button">Send</button>}
+			/>,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBeGreaterThan(start)
+
+		expect(textarea.scrollHeight).toBe(textarea.clientHeight)
+	})
 })
