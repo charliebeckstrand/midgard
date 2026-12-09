@@ -6,15 +6,15 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { clearCookies } from '../../__tests__/helpers/clear-cookies'
 import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import { tick } from '../../__tests__/helpers/frames'
-import { stubResizeObserver } from '../../__tests__/helpers/stub-resize-observer'
 import { writeCookie } from '../../core/cookie.ts'
 import { UIProvider } from '../../providers/ui'
 import { clamp } from '../../utilities/clamp.ts'
-import { RAIL_PARTS, RAIL_RULES, railRootClasses } from '../app/index-rail/mode.ts'
+import { RAIL_PARTS, RAIL_RULES, railHeightRules, railRootClasses } from '../app/index-rail/mode.ts'
 import {
 	bandAt,
 	getEntries,
 	getGroups,
+	getHeights,
 	getLetters,
 	hasGap,
 	toKey,
@@ -296,58 +296,53 @@ describe('getGroups', () => {
 	const WITH_ICONS = RAIL_PARTS['rail-icons']
 
 	it('gives each section, with the letters of each open section', () => {
-		expect(getGroups(SECTIONS, isModules, undefined, WITH_ICONS)).toEqual([
+		expect(getGroups(SECTIONS, isModules, WITH_ICONS)).toEqual([
 			{ section: 'components', letters: [] },
 			{ section: 'modules', letters: ['C', 'E', 'F', 'G'] },
 		])
 	})
 
-	// Two icons of 1.75rem and four dots of 0.375rem at the smallest: 5rem.
-	it('keeps the letters while each dot keeps half of its height', () => {
-		expect(
-			getGroups(SECTIONS, isModules, 5, WITH_ICONS).map(({ letters }) => letters.length),
-		).toEqual([0, 4])
-	})
-
-	it('gives the sections only when the dots do not fit, and no section when the icons do not', () => {
-		expect(
-			getGroups(SECTIONS, isModules, 4.9, WITH_ICONS).map(({ letters }) => letters.length),
-		).toEqual([0, 0])
-
-		expect(getGroups(SECTIONS, isModules, 3.4, WITH_ICONS)).toEqual([])
+	// Two icons of 1.75rem and four dots of 0.375rem at the smallest: 5rem for
+	// the letters, and 3.5rem for the sections only.
+	it('gives the heights of the letters and of the sections with the icons', () => {
+		expect(getHeights(SECTIONS, isModules, WITH_ICONS)).toEqual({ letters: 5, sections: 3.5 })
 	})
 
 	// Without the icons, four dots of 0.375rem at the smallest: 1.5rem. No
 	// section with letters comes before the modules, so no gap is above them.
-	it('gives no section without the icons when the dots do not fit', () => {
-		expect(
-			getGroups(SECTIONS, isModules, 1.5, RAIL_PARTS.rail).map(({ letters }) => letters.length),
-		).toEqual([0, 4])
+	// The sections without letters have no entry, so both heights are the same.
+	it('gives one height without the icons', () => {
+		expect(getHeights(SECTIONS, isModules, RAIL_PARTS.rail)).toEqual({
+			letters: 1.5,
+			sections: 1.5,
+		})
 
-		expect(getGroups(SECTIONS, isModules, 1.4, RAIL_PARTS.rail)).toEqual([])
+		// A gap of 0.5rem comes before the modules, after the letters of the components.
+		expect(getHeights(SECTIONS, () => true, RAIL_PARTS.rail)).toEqual({
+			letters: 4.25,
+			sections: 4.25,
+		})
 	})
 
 	// A gap is not an entry, so a rail without the icons and no open section has no entry.
 	it('gives no entry without the icons when no section is open', () => {
 		expect(
 			getEntries(
-				getGroups(SECTIONS, () => false, undefined, RAIL_PARTS.rail),
+				getGroups(SECTIONS, () => false, RAIL_PARTS.rail),
 				RAIL_PARTS.rail,
 			),
 		).toEqual([])
 
-		expect(getGroups(SECTIONS, () => false, undefined, WITH_ICONS)).toHaveLength(2)
+		expect(getGroups(SECTIONS, () => false, WITH_ICONS)).toHaveLength(2)
 	})
 
 	it('gives the sections only without the letters, and no entry with neither part', () => {
-		expect(getGroups(SECTIONS, isModules, undefined, RAIL_PARTS.icons)).toEqual([
+		expect(getGroups(SECTIONS, isModules, RAIL_PARTS.icons)).toEqual([
 			{ section: 'components', letters: [] },
 			{ section: 'modules', letters: [] },
 		])
 
-		expect(
-			getEntries(getGroups(SECTIONS, isModules, undefined, RAIL_PARTS.none), RAIL_PARTS.none),
-		).toEqual([])
+		expect(getEntries(getGroups(SECTIONS, isModules, RAIL_PARTS.none), RAIL_PARTS.none)).toEqual([])
 	})
 })
 
@@ -1141,42 +1136,32 @@ describe('IndexRail', () => {
 		expect(body.scrollTop).toBe(0)
 	})
 
-	describe('short', () => {
-		/** Gives the rail a height of `rem`. The root font size of jsdom is 16px. */
-		function shorten(rem: number) {
-			const observers = stubResizeObserver()
+	// jsdom has no container queries, so the docs build checks the hidden parts
+	// on a short sidebar in a browser (`docs-build/index-rail.test.ts`).
+	it('hides the parts that its height does not hold with the rules of its height', () => {
+		const { rail } = renderSidebar()
 
-			const sidebar = renderSidebar()
+		const scope = `[data-rail-id="${rail.dataset.railId}"]`
 
-			act(() => {
-				for (const observer of observers) {
-					const entry = { contentRect: DOMRect.fromRect({ width: 28, height: rem * 16 }) }
-
-					observer.callback([entry as ResizeObserverEntry], observer as unknown as ResizeObserver)
-				}
-			})
-
-			return sidebar
-		}
+		expect(rail.classList.contains('@container-size')).toBe(true)
 
 		// Two icons of 1.75rem keep their height, and ten dots shrink to 0.375rem: 7.25rem.
-		it('shows each mark while each dot keeps half of its height', () => {
-			const { marks } = shorten(7.25)
+		const rules = rail.querySelector('style')?.textContent
 
-			expect(marks()).toEqual(['components', ...LETTERS, ...MODULES])
-		})
+		const root = ':root:not(.docs-rail-icons,.docs-rail-none)'
 
-		it('shows the sections only when the dots do not fit', () => {
-			const { marks } = shorten(7.2)
+		expect(rules).toContain(
+			`@container index-rail (height<7.25rem){${root} ${scope} [data-docs-rail]{display:none}}`,
+		)
 
-			expect(marks()).toEqual(['components', 'modules'])
-		})
+		expect(rules).toContain(
+			`@container index-rail (height<3.5rem){${root} ${scope} [data-slot="index-rail-track"]{display:none}}`,
+		)
 
-		it('shows no mark when the sections do not fit', () => {
-			const { rail } = shorten(3.4)
-
-			expect(rail.querySelector('[data-slot="index-rail-track"]')).toBeNull()
-		})
+		// In the panel, the row is a size container, and the rail hides with its room.
+		expect(rules).toContain(
+			`@container index-rail-row (height<3.5rem){${root} ${scope}{display:none}}`,
+		)
 	})
 })
 
@@ -1407,6 +1392,34 @@ describe('the choice of the rail', () => {
 		expect(localStorage.getItem('docs-rail')).toBe('none')
 
 		expect(document.cookie).toContain('docs-rail=none')
+	})
+})
+
+describe('railHeightRules', () => {
+	const heights = ({ icons, letters }: { icons: boolean; letters: boolean }) => ({
+		letters: (icons ? 4 : 2) + (letters ? 1 : 0),
+		sections: icons ? 4 : 2 + (letters ? 1 : 0),
+	})
+
+	// The server markup has the default rail, and the root class has the stored
+	// choice until the choice changes. The rules of each choice apply while the
+	// root class has it, and the rules of the render while no root class has another choice.
+	it('gives the rules of the rendered choice and of each choice of a root class', () => {
+		expect(railHeightRules('.rail', 'rail', heights)).toBe(
+			[
+				'@container index-rail (height<3rem){:root:not(.docs-rail-rail-icons,.docs-rail-icons,.docs-rail-none) .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<3rem){:root:not(.docs-rail-rail-icons,.docs-rail-icons,.docs-rail-none) .rail{display:none}}',
+				'@container index-rail (height<5rem){:root.docs-rail-rail-icons .rail [data-docs-rail]{display:none}}',
+				'@container index-rail (height<4rem){:root.docs-rail-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<4rem){:root.docs-rail-rail-icons .rail{display:none}}',
+				'@container index-rail (height<4rem){:root.docs-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<4rem){:root.docs-rail-icons .rail{display:none}}',
+			].join(''),
+		)
+	})
+
+	it('gives no rule to a choice with no part', () => {
+		expect(railHeightRules('.rail', 'none', heights)).not.toContain(':root:not(')
 	})
 })
 

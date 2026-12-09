@@ -4,8 +4,8 @@ import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // The index rail of the docs sidebar (`docs/app/index-rail/`) in the build:
-// the press area of its track, and the collapse of the letters of a section
-// that closes.
+// the press area of its track, the parts that the height of the rail holds,
+// and the collapse of the letters of a section that closes.
 
 const origin = inject('docsOrigin')
 
@@ -39,6 +39,85 @@ describe('the index rail of the docs build', () => {
 			})
 
 		await expect.poll(hits).toEqual([true, true])
+	})
+
+	// The rules of the height hide the parts in the server markup, so the first
+	// paint has them with no script, and the hydration keeps them. A rail that
+	// hides has no box, so it takes no room from the body. Each section
+	// is open. The six icons need 10.5rem (168 px), and the letters of the docs
+	// need more than 300 px. The rail is 350 px high in a 500 px viewport, and
+	// 150 px high in a 300 px viewport.
+	it.for([
+		[1400, 'rail', { rail: true, letters: true }],
+		[300, 'rail', { rail: false, letters: false }],
+		[1400, 'rail-icons', { rail: true, letters: true }],
+		[500, 'rail-icons', { rail: true, letters: false }],
+		[300, 'rail-icons', { rail: false, letters: false }],
+	] as const)(
+		'shows the parts that a %i px viewport holds with the %s choice',
+		async ([height, choice, expected], context) => {
+			const { expect } = context
+
+			const parts = async (javaScriptEnabled: boolean) => {
+				const tab = await launch({ viewport: { width: 1280, height }, javaScriptEnabled }, context)
+
+				await tab.context().addCookies([{ name: 'docs-rail', value: choice, url: origin }])
+
+				await tab.goto(`${origin}/button`)
+
+				if (javaScriptEnabled) await tab.waitForFunction(STYLED)
+
+				return tab
+					.locator('[data-slot="sidebar"]')
+					.first()
+					.locator('[data-slot="index-rail"]')
+					.evaluate((rail) => {
+						const shown = (selector: string) =>
+							[...rail.querySelectorAll(selector)].some(
+								(element) => element.getBoundingClientRect().height > 0,
+							)
+
+						return {
+							rail: rail.getBoundingClientRect().width > 0,
+							letters: shown('[data-docs-rail]'),
+						}
+					})
+			}
+
+			expect(await parts(false)).toEqual(expected)
+
+			expect(await parts(true)).toEqual(expected)
+		},
+	)
+
+	// The floating sheet of the offcanvas sidebar has a definite height, as the
+	// panel has. A rail too short for its sections hides there with its room.
+	it('hides a short rail with its room in the floating sheet', async (context) => {
+		const { expect } = context
+
+		const tab = await launch({ viewport: { width: 1280, height: 300 } }, context)
+
+		await tab.context().addCookies([
+			{ name: 'sidebar', value: 'offcanvas', url: origin },
+			{ name: 'docs-rail', value: 'rail', url: origin },
+		])
+
+		await tab.goto(`${origin}/button`)
+
+		await tab.waitForFunction(STYLED)
+
+		// A mouse that comes onto the start edge opens the sheet.
+		await tab.mouse.move(600, 150)
+
+		await tab.mouse.move(1, 150)
+
+		const rail = tab
+			.locator('[data-slot="sidebar"]:not([data-slot="sidebar-panel"] *)')
+			.locator('[data-slot="index-rail"]')
+
+		await expect.poll(() => rail.count()).toBe(1)
+
+		expect(await rail.evaluate((element) => element.getBoundingClientRect().width)).toBe(0)
 	})
 
 	it('collapses the letters of a section that closes', async (context) => {

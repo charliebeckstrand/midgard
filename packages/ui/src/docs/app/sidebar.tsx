@@ -22,7 +22,7 @@ import type { PageLink } from '../plugin/pages.ts'
 import { SearchButton } from '../search/ui/search-button.tsx'
 import { appMessages, sectionLabel } from './app-messages.ts'
 import { IndexRail } from './index-rail/index-rail.tsx'
-import { RAIL_PARTS, RAIL_RULES } from './index-rail/mode.ts'
+import { RAIL_RULES } from './index-rail/mode.ts'
 import { getInitial, toKey } from './index-rail/model.ts'
 import { useRailMode } from './index-rail/use-rail-mode.ts'
 import { SectionIcon } from './section-icon.tsx'
@@ -123,8 +123,16 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 				</Heading>
 			</SidebarHeader>
 			<SearchButton />
-			{/* The rail takes its room in the padding at the end of the sidebar, by the choice (`IndexRail`). */}
-			<Flex align="stretch" className="min-h-0 flex-1">
+			{/*
+			 * The rail takes its room in the padding at the end of the sidebar, by the choice (`IndexRail`).
+			 * In the panel and in the floating sheet, the row has a definite height, so it is a size container,
+			 * and a short rail hides with its room (`railHeightRules`). The drawer takes the height of its
+			 * content, so its row is not.
+			 */}
+			<Flex
+				align="stretch"
+				className="min-h-0 flex-1 not-in-data-[slot=drawer]:[container-type:size] [container-name:index-rail-row]"
+			>
 				<SidebarBody ref={bodyRef} className="min-w-0">
 					{sections.map(({ section, links }) => {
 						const label = sectionLabel(intl, section)
@@ -172,12 +180,7 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 						)
 					})}
 				</SidebarBody>
-				<IndexRail
-					sections={sections}
-					isOpen={isOpen}
-					parts={RAIL_PARTS[railMode]}
-					bodyRef={bodyRef}
-				/>
+				<IndexRail sections={sections} isOpen={isOpen} mode={railMode} bodyRef={bodyRef} />
 			</Flex>
 		</Sidebar>
 	)

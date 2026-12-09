@@ -1,12 +1,14 @@
 import type { RefObject } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useId } from 'react'
 import { cn } from 'ui/core'
 import { MotionRoot } from 'ui/primitives/motion'
 import { holdTouchScroll } from '../../../primitives/touch/touch-axis-intent.ts'
 import { hannou } from '../../../recipes/kiso/index.ts'
 import { scrollToEntry } from './body.ts'
-import type { RailEntry, RailParts, RailSection } from './model.ts'
-import { getEntries, getGroups, hasGap, toKey } from './model.ts'
+import type { RailMode } from './mode.ts'
+import { RAIL_PARTS, railHeightRules } from './mode.ts'
+import type { RailEntry, RailSection } from './model.ts'
+import { getEntries, getGroups, getHeights, hasGap, toKey } from './model.ts'
 import { RailBubble } from './rail-bubble.tsx'
 import { RailSectionMarks } from './rail-section.tsx'
 import { useRailGesture } from './use-rail-gesture.ts'
@@ -45,36 +47,6 @@ import { useRailGesture } from './use-rail-gesture.ts'
 // - `rail-bubble.tsx`: the bubble of a gesture or of a mouse.
 
 /**
- * The height of the rail, in rem, from the size of `ref`. A server render and
- * jsdom make no measure. A mark scales with the font size of the root.
- */
-function useRoom(ref: RefObject<HTMLDivElement | null>) {
-	const [room, setRoom] = useState<number | undefined>(undefined)
-
-	useEffect(() => {
-		const rail = ref.current
-
-		if (!rail) return
-
-		// The observer reports the first size after `observe`, so the effect does not
-		// read the size itself.
-		const observer = new ResizeObserver(([entry]) => {
-			if (!entry) return
-
-			const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-
-			setRoom(entry.contentRect.height / rem)
-		})
-
-		observer.observe(rail)
-
-		return () => observer.disconnect()
-	}, [ref])
-
-	return room
-}
-
-/**
  * The index rail. Each page item in `bodyRef` carries `data-rail-mark` with
  * the key of its letter (`toKey`, `getInitial`). Each section carries its
  * folder in `data-docs-section`.
@@ -86,31 +58,42 @@ function useRoom(ref: RefObject<HTMLDivElement | null>) {
  * At rest, an open section shows a line. While a gesture holds the rail, or
  * while a mouse is on it, the section under the pointer shows the dots of its
  * letters in place of its line. A rail too short for the letters shows the
- * sections only, and a rail too short for the sections shows no mark.
+ * sections only, and a rail too short for the sections shows no mark. The
+ * rail is a size container, and the rules of its height hide these parts
+ * (`railHeightRules`). A row around the rail with a definite height can be a
+ * size container too. There, a rail too short for the sections hides with its
+ * room. Thus the server markup has each part, and the first paint
+ * shows the parts that fit, with no measure. Until the stored state applies,
+ * a section that the root marks as closed still counts in the heights. Thus a
+ * short rail can show fewer parts until then.
  *
  * The rail is in the padding at the end of the sidebar, with a gap to the
- * body, while `parts` has a part. The room follows the choice only, and not
- * the marks that the rail has room for or the sections that are open. The
- * server knows the choice but not these, so the first paint has the final
- * room (CONVENTIONS §3.13). With no part, the body keeps the padding.
+ * body, while `parts` has a part. The room follows the choice and the rules of
+ * the height only, and not the sections that are open. The server knows the
+ * choice, and the rules of the height apply at the first paint, so the first
+ * paint has the final room (CONVENTIONS §3.13). With no part, or on a rail
+ * that hides with its room, the body keeps the padding.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
- * @param parts - The parts of the rail: the mark of the icon of each section, or a gap that is not a mark, and the dots of the letters.
+ * @param mode - The choice of the rail, which gives its parts (`RAIL_PARTS`). The parts are the mark of the icon of each section, or a gap, and the dots of the letters.
  */
 export function IndexRail({
 	sections,
 	isOpen,
-	parts,
+	mode,
 	bodyRef,
 }: {
 	sections: readonly RailSection[]
 	isOpen: (section: string) => boolean
-	parts: RailParts
+	mode: RailMode
 	bodyRef: RefObject<HTMLDivElement | null>
 }) {
-	const railRef = useRef<HTMLDivElement>(null)
+	const parts = RAIL_PARTS[mode]
 
-	const groups = getGroups(sections, isOpen, useRoom(railRef), parts)
+	// The rules of the height select this rail only, because each copy of the sidebar has a rail.
+	const id = useId()
+
+	const groups = getGroups(sections, isOpen, parts)
 
 	const entries = getEntries(groups, parts)
 
@@ -125,16 +108,23 @@ export function IndexRail({
 
 	return (
 		<div
-			ref={railRef}
 			aria-hidden
 			data-slot="index-rail"
+			data-rail-id={id}
 			// The gap is the `sm` gap of a flex row, and the end margin reaches into the padding of the sidebar.
 			// The rail is as wide as a mark also when it shows no mark, so that the room does not change.
+			// It is a size container for the rules of its height.
 			className={cn(
 				'flex flex-col justify-center',
-				(parts.icons || parts.letters) && 'density-ms-[1,1.5,2,2.5,3] -me-4 w-7',
+				(parts.icons || parts.letters) &&
+					'density-ms-[1,1.5,2,2.5,3] -me-4 w-7 @container-size [container-name:index-rail]',
 			)}
 		>
+			<style>
+				{railHeightRules(`[data-rail-id="${id}"]`, mode, (choice) =>
+					getHeights(sections, isOpen, choice),
+				)}
+			</style>
 			{entries.length > 0 && (
 				<div
 					ref={holdTouchScroll}

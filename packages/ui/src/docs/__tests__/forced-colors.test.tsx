@@ -3,7 +3,6 @@ import { useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import { getSlot } from '../../__tests__/helpers/slot-queries.ts'
 import { IndexRail } from '../app/index-rail/index-rail.tsx'
-import { RAIL_PARTS } from '../app/index-rail/mode.ts'
 import { ExampleFrame } from '../kit/example/example.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 
@@ -25,7 +24,7 @@ function Rail() {
 		<IndexRail
 			sections={[{ section: 'components', links: [page('Accordion'), page('Badge')] }]}
 			isOpen={() => true}
-			parts={RAIL_PARTS['rail-icons']}
+			mode="rail-icons"
 			bodyRef={bodyRef}
 		/>
 	)

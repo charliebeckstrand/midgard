@@ -1,6 +1,6 @@
 import { readCookie } from '../../../core/cookie.ts'
 import type { StoredChoice } from '../../../utilities/stored-choice.ts'
-import type { RailParts } from './model.ts'
+import type { RailHeights, RailParts } from './model.ts'
 import { ICON } from './model.ts'
 
 // The reader chooses how the index rail shows in the settings: the rail
@@ -108,3 +108,60 @@ function modeRules(mode: RailMode): string[] {
  * hidden while their exit runs, and the icons do not move.
  */
 export const RAIL_RULES = RAIL_CHOICE.values.flatMap(modeRules).join('')
+
+/**
+ * The rules that hide the parts of the rail in `scope` that its height does
+ * not hold. The rail is a size container (`index-rail`). Lower than the
+ * height of the letters, the letters hide, and lower than the height of the
+ * sections, the track hides ({@link RailHeights}). A row with a definite
+ * height around the rail can be a size container too (`index-rail-row`). There,
+ * a rail too short for the sections hides with its room. The row of a
+ * sidebar that takes the height of its content cannot be a size container,
+ * because size containment would give it no height. `toHeights` gives the heights of a choice,
+ * and the rail renders the choice `mode`.
+ *
+ * The rules of each choice apply while the root class has the choice. The
+ * first paint has the parts of the default choice and the root class of the
+ * stored choice. Thus it has the heights of the stored choice. The rules of
+ * `mode` apply while no root class has another choice.
+ */
+export function railHeightRules(
+	scope: string,
+	mode: RailMode,
+	toHeights: (parts: RailParts) => RailHeights,
+): string {
+	const marked = RAIL_CHOICE.values.filter((choice) => choice !== RAIL_CHOICE.fallback)
+
+	const others = marked
+		.filter((choice) => choice !== mode)
+		.map((choice) => `.${CLASS_PREFIX}${choice}`)
+
+	const roots: [RailMode, string][] = [
+		[mode, others.length > 0 ? `:root:not(${others.join(',')})` : ':root'],
+		...marked
+			.filter((choice) => choice !== mode)
+			.map((choice): [RailMode, string] => [choice, `:root.${CLASS_PREFIX}${choice}`]),
+	]
+
+	return roots
+		.flatMap(([choice, root]) => {
+			const parts = RAIL_PARTS[choice]
+
+			if (!parts.icons && !parts.letters) return []
+
+			const heights = toHeights(parts)
+
+			const rail = `${root} ${scope}`
+
+			return [
+				...(heights.letters > heights.sections
+					? [
+							`@container index-rail (height<${heights.letters}rem){${rail} [data-docs-rail]{display:none}}`,
+						]
+					: []),
+				`@container index-rail (height<${heights.sections}rem){${rail} [data-slot="index-rail-track"]{display:none}}`,
+				`@container index-rail-row (height<${heights.sections}rem){${rail}{display:none}}`,
+			]
+		})
+		.join('')
+}
