@@ -3,6 +3,7 @@ import { Profiler, createContext, createRef, use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { OptionSelectionContext } from '../../primitives/option/option'
 import { Option, createSelectOption } from '../../primitives/option/option'
+import { OptionDescription, OptionText } from '../../primitives/option/option-text'
 import { useOptionSelection } from '../../primitives/option/use-option-selection'
 import { createKeyedStore } from '../../utilities/keyed-store'
 import { bySlot, fireEvent, noop, renderUI, screen } from '../helpers'
@@ -197,12 +198,7 @@ const TestContext: FC<{
 	)
 }
 
-const {
-	Option: SelectOption,
-	Label,
-	Text,
-	Description,
-} = createSelectOption({
+const { Option: SelectOption, Label } = createSelectOption({
 	slotPrefix: 'test',
 	useSelection: () => use(SelectionContext),
 })
@@ -265,10 +261,10 @@ describe('createSelectOption', () => {
 		expect(screen.getByRole('option')).toHaveAttribute('aria-selected', 'true')
 	})
 
-	it('Description renders with its data-slot', () => {
+	it('OptionDescription renders with its data-slot', () => {
 		const { container } = renderUI(
 			<TestContext>
-				<Description>My Desc</Description>
+				<OptionDescription data-slot="test-description">My Desc</OptionDescription>
 			</TestContext>,
 		)
 
@@ -279,14 +275,14 @@ describe('createSelectOption', () => {
 		expect(screen.getByText('My Desc')).toBeInTheDocument()
 	})
 
-	it('Text renders with its data-slot and holds the label over the description', () => {
+	it('OptionText renders with its data-slot and holds the label over the description', () => {
 		const { container } = renderUI(
 			<TestContext>
-				<Text>
+				<OptionText data-slot="test-text">
 					<Label>My Label</Label>
 
-					<Description>My Desc</Description>
-				</Text>
+					<OptionDescription data-slot="test-description">My Desc</OptionDescription>
+				</OptionText>
 			</TestContext>,
 		)
 
