@@ -181,7 +181,7 @@ const READ_HASH = `(() => {
 
 // A reload in Chromium keeps the old scroll of the window and goes to no hash.
 // The element of the hash is the initial scroll target of the box of the docs
-// (`root.tsx`), so the server markup of a reload paints at the hash, and no
+// (`root.tsx`). Thus the server markup of a reload paints at the hash, and no
 // script scrolls the box (`useNavigationScroll`).
 describe('the hash of the docs build', () => {
 	it('paints at its element on a reload as on a load, before hydration', async (context) => {
