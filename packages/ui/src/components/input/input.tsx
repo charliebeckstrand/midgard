@@ -5,6 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
+import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useHeadlessSlots } from '../../primitives/headless/use-headless-slots'
 import { useIntl } from '../../primitives/intl/context'
@@ -28,6 +29,16 @@ const CLEAR_DEFAULTS: ClearableOptions = {}
  * `:placeholder-shown`, so only these types can show one.
  */
 const PLACEHOLDER_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number'])
+
+/**
+ * Moves the focus from the clear button to the input when the button has it.
+ * CSS hides the button when the value empties, and React removes it when
+ * `clearable` turns off. Then the focus goes to the input and not to <body>
+ * (WCAG 2.4.3).
+ */
+function returnFocus(button: HTMLButtonElement | null, input: HTMLInputElement | null) {
+	if (button && button.ownerDocument.activeElement === button) focusFromInput(input)
+}
 
 /** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` feature, and `invalid` override atop native `<input>` attributes. */
 export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
@@ -53,7 +64,8 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	 * Shows a clear button in the suffix while the input holds a value. The
 	 * button empties the value through a native `input` event, so `onChange`
 	 * and a bound field see the clear as an edit. A disabled or read-only
-	 * input shows no clear button. The `label` option names the button, by
+	 * input shows no clear button, and neither does a type that takes no
+	 * placeholder, such as `date`. The `label` option names the button, by
 	 * default `'Clear'` in the language of the reader.
 	 * @defaultValue false
 	 */
@@ -146,32 +158,34 @@ export function Input({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	const setRefs = useComposedRefs(inputRef, ref)
-
-	// The clear button can go away while it holds the focus, when the caller
-	// turns clearable off. The focus then goes to the input and not to <body>
-	// (WCAG 2.4.3). The cleanup runs before React removes the button, so the
-	// button is still the active element.
 	const clearRef = useRef<HTMLButtonElement | null>(null)
 
+	// A form reset empties an uncontrolled value with no render, and can come
+	// from a script while the button has the focus.
+	const resetRef = useFormResetSync(field.attrs.value === undefined, (input) => {
+		if (input.value === '') returnFocus(clearRef.current, input)
+	})
+
+	const setRefs = useComposedRefs(inputRef, resetRef, ref)
+
+	// The cleanup runs before React removes the button, so the button is still
+	// the active element when it goes away with the focus, such as when
+	// `clearable` turns off.
 	const clearButtonRef = useCallback((button: HTMLButtonElement) => {
 		clearRef.current = button
 
 		return () => {
-			clearRef.current = null
+			returnFocus(button, inputRef.current)
 
-			if (button.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
+			clearRef.current = null
 		}
 	}, [])
 
-	// A controlled value can empty while the clear button has the focus. CSS
-	// then hides the button, so the focus goes to the input and not to <body>.
+	// A controlled value can empty while the button has the focus.
 	const emptied = field.attrs.value !== undefined && `${field.attrs.value}` === ''
 
 	useLayoutEffect(() => {
-		const button = clearRef.current
-
-		if (emptied && button?.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
+		if (emptied) returnFocus(clearRef.current, inputRef.current)
 	}, [emptied])
 
 	const editable = !field.attrs.disabled && !field.attrs.readOnly

@@ -5,7 +5,7 @@ import { Field, Label } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { Form } from '../../modules/form'
 import { HeadlessProvider } from '../../providers/headless'
-import { bySlot, getSlot, renderUI, screen, setupUser } from '../helpers'
+import { act, bySlot, getSlot, renderUI, screen, setupUser } from '../helpers'
 
 describe('Input', () => {
 	it('renders an input with data-slot="input"', () => {
@@ -290,6 +290,32 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			rerender(<Input clearable value="" onChange={() => {}} aria-label="Search" />)
 
 			expect(getSlot(container, 'input')).toHaveFocus()
+		})
+
+		it('moves the focus to the input when a script resets the form while the clear button has it', async () => {
+			const user = setupUser()
+
+			const { container } = renderUI(
+				<form>
+					<Input clearable aria-label="Search" />
+				</form>,
+			)
+
+			const input = getSlot<HTMLInputElement>(container, 'input')
+
+			await user.type(input, 'abc')
+
+			await user.tab()
+
+			expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus()
+
+			input.form?.reset()
+
+			// The browser reverts the input after the event, and the input reads it
+			// on the next frame.
+			await act(() => new Promise(requestAnimationFrame))
+
+			expect(input).toHaveFocus()
 		})
 
 		it('puts the clear button before the suffix', () => {
