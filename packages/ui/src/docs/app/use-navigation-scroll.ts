@@ -63,8 +63,8 @@ export function useNavigationScroll(page: string) {
 	}, [])
 
 	// At a load of the server HTML, the browser and the initial scroll target
-	// of the content (`root.tsx`) scroll the box to the element of the hash, and
-	// that element is the target of the document. The dev server renders the
+	// of the content (`root.tsx`) scroll the box to the element of the hash.
+	// That element is the target of the document. The dev server renders the
 	// page in the browser after the browser looked for the element. There, the
 	// element is not the target, and the box scrolls to it here.
 	useLayoutEffect(() => {

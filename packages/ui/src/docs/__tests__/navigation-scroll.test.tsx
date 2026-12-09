@@ -117,8 +117,8 @@ describe('useNavigationScroll', () => {
 	})
 
 	// At a load of the server HTML, the browser and the initial scroll target
-	// of the content (`root.tsx`) scroll the box to the element of the hash. jsdom matches no
-	// element with `:target`, so the test gives the match.
+	// of the content (`root.tsx`) scroll the box to the hash. Here, jsdom
+	// matches no element with `:target`, so the test gives the match.
 	it('does not scroll at the load to the element that the browser targets', () => {
 		loadHash('/button#disabled')
 
