@@ -158,5 +158,5 @@ The spike found no work in these areas: the structure units, `AuthLayout`, the s
 An uncontrolled JsonTree opens its search matches at the first paint.
 A controlled JsonTree shows the open set of its parent, and it reports the matches in an effect after the mount.
 A parent that wants the matches open at the first paint puts them in its first set.
-The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same (S7).
+The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same.
 The other consumers load only on an input.

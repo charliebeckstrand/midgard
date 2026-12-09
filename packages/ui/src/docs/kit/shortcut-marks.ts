@@ -2,7 +2,7 @@ import { isApplePlatform } from '../../utilities/apple-platform.ts'
 
 // The build cannot know the platform of the reader, so the markup of a
 // `ShortcutHint` holds ⌘ and ⌃ in one box and shows ⌘. The headers of a
-// request name the platform, so the docs server writes a class on the root
+// request name the platform. Thus the docs server writes a class on the root
 // element for a platform that is not Apple ({@link shortcutRootClasses}). A
 // rule of `ShortcutHint` then shows ⌃ from the first paint. The markup does
 // not change, so the hydration render matches it, and the client then shows

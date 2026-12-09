@@ -25,7 +25,7 @@
  * of the request hold them ({@link rootMarks}). Thus the first paint shows the
  * settings with no script. The root element also takes the platform of the
  * reader from the `Sec-CH-UA-Platform` header, else from the `User-Agent`
- * header, so a shortcut hint shows the key of that platform from the first
+ * header. Thus a shortcut hint shows the key of that platform from the first
  * paint ({@link shortcutRootClasses}).
  *
  * ```sh
