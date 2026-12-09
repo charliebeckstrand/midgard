@@ -51,6 +51,7 @@ export function calloutPart(
  * could draw its text one pixel off. A browser with no CSS `round()` places
  * the anchor as fitted.
  *
+ * @fallback round-mod-rem until floor
  * @internal
  */
 const SNAPPED_ANCHOR = cn(

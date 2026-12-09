@@ -30,7 +30,8 @@ import { srcDir, srcRelative, uiRoot, workspaceRoot } from '../helpers/walk-sour
 //
 // A file that has a known shape of a fallback, and no tag, also fails. The
 // shapes are a reference to an API of the floor plugin
-// (`no-api-above-browser-floor.grit`) in code or in prose, a feature query,
+// (`no-api-above-browser-floor.grit`) in code or in prose, a feature query
+// (`CSS.supports`, `@supports`, or the `supports-[…]` variant of Tailwind),
 // and the legacy build of pdf.js. The plugin stops a direct call of each API,
 // so each other reference is a guard, a stand-in, or the prose of one.
 
@@ -177,7 +178,7 @@ function buildShapes(): { label: string; regex: RegExp; prose: boolean }[] {
 		},
 		{
 			label: 'a feature query',
-			regex: /CSS\.supports\b|@supports\b|CSSStartingStyleRule/,
+			regex: /CSS\.supports\b|@supports\b|\bsupports-\[|CSSStartingStyleRule/,
 			prose: false,
 		},
 		{ label: 'the legacy build of pdf.js', regex: /pdfjs-dist\/legacy\//, prose: false },

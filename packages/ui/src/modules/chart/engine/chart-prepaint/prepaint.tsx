@@ -103,6 +103,7 @@ const CONTAINER = 'chart-prepaint'
  * so no label moves when the measured SVG takes the place of the prepaint. A
  * browser with no `round()` reads the box as it is.
  *
+ * @fallback round-mod-rem until floor
  * @internal
  */
 const DRAWING_SIZE = cn(

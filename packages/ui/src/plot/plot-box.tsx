@@ -38,6 +38,7 @@ type PlotBoxProps = {
  * that the height reads, as for a `content` reserve. A browser with no
  * `round()` takes the ratio as it is.
  *
+ * @fallback round-mod-rem until floor
  * @internal
  */
 const WHOLE_ASPECT =
