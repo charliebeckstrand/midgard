@@ -110,6 +110,10 @@ export function useSignaturePadState({
 	// runs the sync effect, and the effect wipes the stroke.
 	const [shown, setShown] = useState<string | null>(null)
 
+	// The value that the canvas holds: the last stroke that the pad emitted, or
+	// the value that the canvas painted once its image decoded.
+	const [painted, setPainted] = useState<string | null>(null)
+
 	const [empty, setEmpty] = useState(current == null)
 
 	const { forgetDrawing } = useSignaturePadCanvasSizing({
@@ -155,7 +159,11 @@ export function useSignaturePadState({
 			return
 		}
 
-		cancelDraw.current = drawSnapshot(canvas, current, forgetDrawing)
+		cancelDraw.current = drawSnapshot(canvas, current, () => {
+			forgetDrawing()
+
+			setPainted(current)
+		})
 
 		setEmpty(false)
 
@@ -170,6 +178,8 @@ export function useSignaturePadState({
 	const emit = useCallback(
 		(next: string | null) => {
 			setShown(next)
+
+			setPainted(next)
 
 			setCurrent(next)
 
@@ -224,6 +234,9 @@ export function useSignaturePadState({
 		containerRef,
 		canvasRef,
 		empty,
+		// The value that the canvas does not hold yet. The pad shows it as an image
+		// under the canvas, from the server markup until the canvas paints it.
+		pendingValue: current === painted ? null : current,
 		disabled: control.disabled === true,
 		readOnly: control.readOnly === true,
 		describedBy: control['aria-describedby'],

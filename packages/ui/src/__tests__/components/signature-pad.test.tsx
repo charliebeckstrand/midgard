@@ -19,6 +19,7 @@ import {
 	screen,
 	setupUser,
 } from '../helpers'
+import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 
 describe('SignaturePad', () => {
 	it('renders the canvas slot', () => {
@@ -370,6 +371,55 @@ describe('drawSnapshot', () => {
 		;(captured as HTMLImageElement | null)?.onload?.(new Event('load'))
 
 		expect(drawImage).toHaveBeenCalledExactlyOnceWith(captured, 0, 0, 200, 80)
+	})
+})
+
+describe('SignaturePad value on the server', () => {
+	const value = 'data:image/png;base64,c2lnbg=='
+
+	it('paints the value as an image in the server markup', () => {
+		const markup = serverMarkup(<SignaturePad defaultValue={value} />)
+
+		expect(getSlot(markup, 'signature-pad-value')).toHaveAttribute('src', value)
+
+		expect(bySlot(markup, 'signature-pad-placeholder')).toBeNull()
+	})
+
+	it('keeps the image through hydration, until the canvas paints the value', () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
+
+		let decode: HTMLImageElement | null = null
+
+		vi.stubGlobal(
+			'Image',
+			class extends Image {
+				constructor() {
+					super()
+
+					decode = this
+				}
+			},
+		)
+
+		const { container, onRecoverableError } = hydrateServerRender(
+			<SignaturePad defaultValue={value} />,
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		// The image of the value decodes after hydration, so the image stays.
+		expect(getSlot(container, 'signature-pad-value')).toHaveAttribute('src', value)
+
+		act(() => {
+			;(decode as HTMLImageElement | null)?.onload?.(new Event('load'))
+		})
+
+		// The canvas shows the value now.
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
+
+	it('paints no image for an empty pad', () => {
+		expect(bySlot(serverMarkup(<SignaturePad />), 'signature-pad-value')).toBeNull()
 	})
 })
 

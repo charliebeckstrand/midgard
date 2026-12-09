@@ -168,7 +168,9 @@ export type SignaturePadProps = Omit<
  * names the canvas through `aria-labelledby`, unless an `aria-label` is given.
  * On clear, focus moves to the canvas as the clear button unmounts
  * (WCAG 2.4.3), and the pad shows a focus ring while the canvas has the
- * keyboard focus. The backing store is
+ * keyboard focus. A `value` paints as an image under the canvas in the server
+ * markup and the first render, until the canvas paints it, so the pad does not
+ * show blank while the value decodes. The backing store is
  * `string | null`; `undefined` is never emitted. The pad puts no value in a
  * native form, so a native form reset does not clear it. The reset of a
  * `<Form>` sets a bound pad back to the default of its field.
@@ -220,6 +222,7 @@ export function SignaturePad({
 		containerRef,
 		canvasRef,
 		empty,
+		pendingValue,
 		disabled: resolvedDisabled,
 		readOnly: resolvedReadOnly,
 		describedBy,
@@ -257,6 +260,17 @@ export function SignaturePad({
 			data-readonly={dataAttr(resolvedReadOnly)}
 			className={cn(k().base, className)}
 		>
+			{pendingValue && (
+				// The same box as the canvas, and the same stretch as the paint of the
+				// canvas, so the swap to the canvas paints the same pixels.
+				<img
+					data-slot="signature-pad-value"
+					src={pendingValue}
+					alt=""
+					draggable={false}
+					className={k().value}
+				/>
+			)}
 			<canvas
 				id={id}
 				ref={canvasRef}
