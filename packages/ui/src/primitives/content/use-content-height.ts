@@ -4,7 +4,7 @@ import { useContentHeightBox } from './context'
 
 /**
  * Claims the height of its content for the enclosing box, such as a dashboard
- * tile, when the widget wants it. A widget that scrolls inside a box of fixed
+ * tile that its `mount` does not hold back, when the widget wants it. A widget that scrolls inside a box of fixed
  * height calls it. When it returns `true`, the widget stamps
  * `data-content-height` on its root. The box then takes the height of its
  * content where it can, as a tile does in the re-pack of a narrow board, so the

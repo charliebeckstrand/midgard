@@ -6,8 +6,8 @@ const contentHeight = createContext<boolean>('ContentHeight', { default: false }
 
 /**
  * Whether the enclosing box can take the height of its content, such as a
- * dashboard tile. The box provides `true`, and a widget claims the height with
- * `useContentHeightClaim`.
+ * dashboard tile that its `mount` does not hold back. The box provides `true`,
+ * and a widget claims the height with `useContentHeightClaim`.
  */
 export const ContentHeightContext = contentHeight[0]
 
