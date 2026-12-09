@@ -399,28 +399,19 @@ export function useGridEditGrow(cell: HTMLElement | null): {
 
 	const ref = useComposedRefs<HTMLElement>(setSlot, refs.setFloating, slotRef)
 
-	// `size` writes the width and the heights on the node. Until it runs, the
-	// slot takes the width of the cell, so a field that takes the size of its
-	// content (`field-sizing: content`) does not wrap at the shrink-to-fit width
-	// of the slot. The slot goes back to the flow of the cell as the growth
-	// ends, so the sizes go too.
+	// `size` writes the width and the heights on the node. The slot goes back
+	// to the flow of the cell as the growth ends, so they go too.
 	useLayoutEffect(() => {
 		const node = slotRef.current
 
-		if (!node) return
-
-		if (grown) {
-			if (cell && !node.style.width) node.style.width = `${cell.getBoundingClientRect().width}px`
-
-			return
-		}
+		if (grown || !node) return
 
 		node.style.width = ''
 
 		node.style.minHeight = ''
 
 		node.style.maxHeight = ''
-	}, [grown, cell])
+	}, [grown])
 
 	return { ref, style: grown ? floatingStyles : undefined, grown, slot }
 }

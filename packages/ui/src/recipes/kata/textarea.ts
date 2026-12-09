@@ -39,6 +39,12 @@ export const k = defineKata(
 				},
 				/** The floor of the minimum height of `autoResize`: the height of an Input. */
 				variant: framed(dan.size.textarea.floor),
+				/**
+				 * The frame with actions is a column, and the field fills it
+				 * (`flex-1`). A basis of 0 would hide the height of the field, so the
+				 * basis is the height, which `autoResize` sets.
+				 */
+				actions: { true: 'basis-auto', false: [] },
 			},
 			/**
 			 * The touch grip: a bar on the edge that the drag moves, the bottom edge

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Textarea } from '../../../components/textarea'
+import { HeadlessProvider } from '../../../providers/headless'
 import { getSlot, renderUI, setupUser } from '../../helpers'
 
 /**
@@ -197,5 +198,21 @@ describe('Textarea autoResize (real browser)', () => {
 		const { container: auto } = renderUI(<Textarea variant="bare" autoResize rows={3} />)
 
 		expect(height(getSlot(auto, 'textarea'))).toBe(height(getSlot(fixed, 'textarea')))
+	})
+
+	it('grows under headless context, which renders no recipe classes', async () => {
+		const { container } = renderUI(
+			<HeadlessProvider>
+				<Textarea autoResize rows={1} />
+			</HeadlessProvider>,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBeGreaterThan(start)
 	})
 })

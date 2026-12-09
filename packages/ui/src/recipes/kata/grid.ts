@@ -1019,6 +1019,9 @@ export const k = {
 		// holds the least widths (`k.fit.held`), or the column keeps a `width`
 		// (`k.fit.kept`), the slot contains its inline size. A new value then
 		// does not widen the column, and the editor does not overflow the cell.
+		// A text area keeps the width of its `cols` (`field-sizing: fixed`), so a
+		// long line does not widen the column, and a script fits its height
+		// (`useTextareaAutoResize`).
 		slot: [
 			'col-start-1 row-start-1',
 			flex.col,
@@ -1027,7 +1030,7 @@ export const k = {
 			'in-data-grid-fit-layout:min-w-max',
 			'in-data-grid-fit-held:contain-inline-size',
 			'[&_input]:field-sizing-content',
-			'[&_textarea]:max-h-lh [&_textarea]:overflow-hidden',
+			'[&_textarea]:field-sizing-fixed [&_textarea]:max-h-lh [&_textarea]:overflow-hidden',
 		],
 		// The slot while its focused text editor grows past the cell
 		// (`useGridEditGrow`). It floats over the cell from its start edge, above
