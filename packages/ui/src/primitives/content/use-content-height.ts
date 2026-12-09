@@ -1,5 +1,6 @@
 'use client'
 
+import { usePortalScope } from '../portal/context'
 import { useContentHeightBox } from './context'
 
 /**
@@ -17,7 +18,8 @@ import { useContentHeightBox } from './context'
  *
  * @param wants - Whether the widget can show its content in the flow.
  * @returns `true` in a box that can take the height of its content when the
- * widget wants it, else `false`.
+ * widget wants it, else `false`. A widget in a portal that the box opens, such
+ * as a dialog, is not in the box.
  *
  * @example
  * ```tsx
@@ -29,5 +31,8 @@ import { useContentHeightBox } from './context'
 export function useContentHeightClaim(wants: boolean): boolean {
 	const box = useContentHeightBox()
 
-	return wants && box
+	const scope = usePortalScope()
+
+	// A portal between the box and the widget ends the box.
+	return wants && box?.scope === scope
 }
