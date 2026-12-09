@@ -278,9 +278,8 @@ export async function inlineCriticalCss(
 		await pool.destroy()
 	}
 
-	// The critical CSS of each page holds the `@font-face` rules, and its
-	// `<style>` stays in the head, so the full stylesheet needs no copy of
-	// them. The basic faces are `data:` URLs, and gzip cannot make their bytes
-	// smaller.
+	// The critical CSS of each page holds the `@font-face` rules. Its `<style>`
+	// stays in the head, so the full stylesheet needs no copy of them. The basic
+	// faces are `data:` URLs, and gzip cannot make their bytes smaller.
 	writeFileSync(built, builtCss.replace(FONT_FACE, ''))
 }

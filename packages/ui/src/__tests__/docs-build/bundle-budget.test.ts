@@ -163,7 +163,7 @@ describe('the bundle of the docs app', () => {
 	})
 
 	// The `<style>` of the critical CSS stays in the head after hydration and
-	// after a route change, so the full stylesheet needs no second copy of the
+	// after a route change. Thus the full stylesheet needs no second copy of the
 	// `@font-face` rules. The basic faces are `data:` URLs, and gzip cannot make
 	// their bytes smaller (`inlineCriticalCss`).
 	it('keeps the font faces in the critical CSS of each page, and not in the full stylesheet', () => {
