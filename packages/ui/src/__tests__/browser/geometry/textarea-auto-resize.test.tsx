@@ -1,12 +1,15 @@
 import type { ComponentProps } from 'react'
 import { useState } from 'react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Textarea } from '../../../components/textarea'
+import { HeadlessProvider } from '../../../providers/headless'
 import { getSlot, renderUI, setupUser } from '../../helpers'
 
 /**
  * An `autoResize` textarea keeps the height of its content, and `rows` sets the
- * minimum height.
+ * minimum height. Chromium supports `field-sizing: content`, so CSS sizes the
+ * field here, and the server markup paints the final height.
  *
  * Rides the real browser because the claim is a layout one: jsdom has no
  * `scrollHeight` and loads no stylesheet.
@@ -160,5 +163,77 @@ describe('Textarea autoResize (real browser)', () => {
 		textarea.form?.reset()
 
 		await expect.poll(() => height(textarea)).toBe(min)
+	})
+
+	it('paints the content height from the server markup, before any script runs', () => {
+		const host = document.createElement('div')
+
+		document.body.append(host)
+
+		host.innerHTML = renderToString(<Textarea autoResize rows={1} defaultValue={'a\nb\nc'} />)
+
+		expect(height(getSlot(host, 'textarea'))).toBe(floor({ rows: 3 }))
+
+		host.remove()
+	})
+
+	it('grows in a frame with actions', async () => {
+		const { container } = renderUI(
+			<Textarea autoResize rows={1} actions={<button type="button">Send</button>} />,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBeGreaterThan(start)
+
+		expect(textarea.scrollHeight).toBe(textarea.clientHeight)
+	})
+
+	it('keeps the rows height as the minimum of a bare field', () => {
+		const { container: fixed } = renderUI(<Textarea variant="bare" rows={3} />)
+		const { container: auto } = renderUI(<Textarea variant="bare" autoResize rows={3} />)
+
+		expect(height(getSlot(auto, 'textarea'))).toBe(height(getSlot(fixed, 'textarea')))
+	})
+
+	it('grows under headless context, which renders no recipe classes', async () => {
+		const { container } = renderUI(
+			<HeadlessProvider>
+				<Textarea autoResize rows={1} />
+			</HeadlessProvider>,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBeGreaterThan(start)
+	})
+
+	it('grows in a frame with actions where the script fits the field', async () => {
+		const { container } = renderUI(
+			<Textarea
+				autoResize
+				rows={1}
+				className="field-sizing-fixed"
+				actions={<button type="button">Send</button>}
+			/>,
+		)
+
+		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
+
+		const start = height(textarea)
+
+		await setupUser().type(textarea, 'one{Enter}two{Enter}three')
+
+		expect(height(textarea)).toBeGreaterThan(start)
+
+		expect(textarea.scrollHeight).toBe(textarea.clientHeight)
 	})
 })

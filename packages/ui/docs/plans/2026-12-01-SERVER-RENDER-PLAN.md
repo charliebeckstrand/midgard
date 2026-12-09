@@ -75,8 +75,6 @@ Order them by the reach of the unit.
 |---|---|---|---|---|---|
 | U4 | DatePicker trigger and relative chips (`components/date-picker`) | The trigger and the chips paint pending text, then the real text. The chips wrap, so a change of width can change the row count and the height of the trigger. | Accept a server `DateText` for the trigger label and the chips, as DateTime does. | M | |
 | U5 | TimeAgo (`components/time-ago`) | The placeholder has a width of `10ch`, and the real text has another width, so the line reflows. | Reserve the width of the real text. A server function writes the text from the clock of the server into a hidden sizer, and the client swaps the text inside it. | M | Spike S9. |
-| U6 | Textarea `autoResize` (`components/textarea`) | Layout effects set the height after hydration, so a textarea with a value of many lines grows after the paint. | Use `field-sizing: content` behind `@supports`, with a minimum height from `rows`. Keep the JS fit only where the browser has no support. | M | Spike S10. The comment in `textarea.tsx` gives a reason against `field-sizing`; check it again. |
-| U7 | Toolbar separators (`components/toolbar/toolbar.tsx`) | A layout effect hides each separator that starts or ends a wrapped row. The removed width makes the items reflow. | Draw the separator with no inline size (a pseudo-element in the gap), so a hidden separator changes the paint and not the layout. | M | Spike S11. |
 | U10 | JsonTree (`components/json-tree`) | An initial `search` expands the matched branches in an effect, so rows appear after hydration. A virtual tree has no `initialRect`. | Seed the expansion from the matches in the state initializer. The window comes with F8. | S | |
 | U11 | List (`components/list`) | The window measure can drop the window or change the estimate after mount. The lazy dnd-kit chunk mounts the `ul` again in its sortable context. | The window comes with F8. The chunk renders the same `ul`, with the same tag and classes. | M | Spike S3. |
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
@@ -141,8 +139,6 @@ It changes no shipped code.
 | S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
 | S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |
 | S9 | A sizer with server text reserves the width of the relative time text in each locale. | U5 |
-| S10 | `field-sizing: content` gives the same box as the JS fit in the supported browsers, and the reason in `textarea.tsx` no longer holds. | U6 |
-| S11 | A separator with no inline size keeps the look of the toolbar in each mode. | U7 |
 | S12 | The server can read the size of the first page of a PDF at an acceptable cost. | U16 |
 | S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
 | S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
@@ -151,6 +147,17 @@ It changes no shipped code.
 | S18 | `scroll-initial-target` on `:target` works in a nested scroller at parse time. | D4 |
 | S19 | The critical CSS step finds the generated rules of a short class, and the cut in bytes of the sidebar. | D5 |
 | S20 | One page and one tab build in RSC mode with `ssr: false`, prerender, and the base path. The `buildEnd` steps run after the build. The Spanish HTML and `.rsc` files build and serve. A static `entry.ssr` works. The page chunk loses the API JSON. The HTML grows by less than an agreed limit. The frame before hydration equals the frame after. The inline payload scripts agree with `inline-script-boundary.test.ts`. | D8 |
+
+## Spikes that failed
+
+S11 failed, so U7 is not done.
+A toolbar separator takes the toolbar gap as a margin on each side, so its space is about four gaps.
+That space must belong to the separator, to the item before it, or to the item after it.
+On the separator, the separator can start a row, as it does now.
+On the item after it, that item is indented when it starts a row.
+With no space of its own, the separator has one gap, which changes the look.
+CSS also cannot find where a flex row wraps, so a script must still hide the rule at the end of a row.
+The toolbar keeps its row marks (`markRowEdges`).
 
 ## Already stable
 

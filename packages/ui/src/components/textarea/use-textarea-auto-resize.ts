@@ -5,6 +5,17 @@ import { useLayoutEffect, useRef } from 'react'
 import { measureContentBox } from '../../utilities/measure-box'
 
 /**
+ * Whether CSS sizes `textarea` to its content (`field-sizing: content`). A
+ * browser without the property, a headless field with no recipe classes, and
+ * a host that sets `field-sizing: fixed` read `false`.
+ *
+ * @internal
+ */
+function isContentSized(textarea: HTMLTextAreaElement): boolean {
+	return getComputedStyle(textarea).fieldSizing === 'content'
+}
+
+/**
  * Set the height of a textarea to the height of its content.
  *
  * @remarks The `auto` reset lets the `rows` height be the floor, so the field
@@ -47,9 +58,9 @@ function fitTextarea(textarea: HTMLTextAreaElement): void {
  * The browser restores the value after the `reset` event. When `enabled`
  * becomes false, the hook removes the inline height.
  *
- * The hook sets the height in script and does not use `field-sizing: content`,
- * because Safari below 26.2 and Firefox do not support that property. The
- * property also ignores `rows`.
+ * The hook does nothing while CSS sizes the field to its content, which the
+ * recipe of the field does with `field-sizing: content` (`autoResize` in the
+ * Textarea kata). Safari below 26.2 and Firefox do not support the property.
  *
  * @internal
  */
@@ -67,7 +78,8 @@ export function useTextareaAutoResize(
 		if (
 			!enabled ||
 			!textarea ||
-			(textarea.value === fitted.current?.value && textarea.rows === fitted.current.rows)
+			(textarea.value === fitted.current?.value && textarea.rows === fitted.current.rows) ||
+			isContentSized(textarea)
 		)
 			return
 
@@ -79,7 +91,7 @@ export function useTextareaAutoResize(
 	useLayoutEffect(() => {
 		const textarea = ref.current
 
-		if (!enabled || !textarea) return
+		if (!enabled || !textarea || isContentSized(textarea)) return
 
 		const fit = () => {
 			fitted.current = { value: textarea.value, rows: textarea.rows }
