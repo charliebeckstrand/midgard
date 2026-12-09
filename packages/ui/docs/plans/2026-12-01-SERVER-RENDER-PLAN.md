@@ -72,7 +72,6 @@ Order them by the reach of the unit.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| U4 | DatePicker trigger and relative chips (`components/date-picker`) | The trigger and the chips paint pending text, then the real text. The chips wrap, so a change of width can change the row count and the height of the trigger. | Accept a server `DateText` for the trigger label and the chips, as DateTime does. | M | |
 | U5 | TimeAgo (`components/time-ago`) | The placeholder has a width of `10ch`, and the real text has another width, so the line reflows. | Reserve the width of the real text. A server function writes the text from the clock of the server into a hidden sizer, and the client swaps the text inside it. | M | Spike S9. |
 | U11 | List (`components/list`) | A row measures to a height that is not the estimate, so the spacers and the scroll height change after mount. The lazy dnd-kit chunk mounts the `ul` again in its sortable context. | A row height that CSS fixes, so the estimate is exact. The chunk renders the same `ul`, with the same tag and classes. | M | |
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
