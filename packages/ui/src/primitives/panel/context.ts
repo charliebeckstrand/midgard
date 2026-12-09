@@ -33,8 +33,8 @@ export type PanelA11yContextValue = {
 
 /**
  * Broadcasts the panel's accessible-name ids and registration callbacks from
- * `useA11yPanel` to the Title / Description slots, which adopt the ids and
- * register their presence.
+ * the `useA11yScope` of `PanelSurface` to the Title / Description slots, which
+ * adopt the ids and register their presence.
  *
  * @internal
  */

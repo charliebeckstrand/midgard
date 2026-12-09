@@ -1,11 +1,19 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { useA11yControl } from '../../hooks/a11y/use-a11y-control'
+import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
+import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { useMountedRef } from '../../hooks/use-mounted-ref'
 import { useControlDisabled, useControlLock } from '../../primitives/control/context'
 import type { ControlContextValue, ControlSeverity, ControlVariant } from './context'
 import { useControl } from './context'
+
+/** The Label names the field, and the Description and the error Message describe it. */
+const CONTROL_SLOTS = {
+	label: 'labelledby',
+	description: 'describedby',
+	error: 'describedby',
+} as const satisfies Record<string, A11yRelation>
 
 /**
  * The axes a field wrapper can layer over the inherited cascade. Every other
@@ -26,8 +34,8 @@ type ControlFieldOverrides = {
 
 /**
  * Builds the `ControlContext` value a field wrapper broadcasts. It inherits the
- * parent control cascade and spreads the `useA11yControl` bundle off the field
- * id. That bundle is the label, description, and error slots.
+ * parent control cascade and adds the `useA11yScope` of the field id, with
+ * the label, description, and error slots.
  *
  * The field wrappers share it. {@link ControlField} (the envelope behind
  * `CheckboxField` / `RadioField` / `SwitchField`) passes no overrides and
@@ -52,7 +60,7 @@ export function useControlFieldContext(
 	// a read-only ancestor does.
 	const locked = useControlLock()
 
-	const a11y = useA11yControl(id)
+	const scope = useA11yScope({ id, slots: CONTROL_SLOTS })
 
 	// React runs the effects of a child before the effects of its parent. A slot
 	// that mounts in the first commit of the field thus reads `false`, and a slot
@@ -75,7 +83,14 @@ export function useControlFieldContext(
 			severity: severity ?? parent?.severity,
 			variant: variant ?? parent?.variant,
 			isMounted,
-			...a11y,
+			describedBy: scope.ariaProps['aria-describedby'],
+			labelledBy: scope.ariaProps['aria-labelledby'],
+			labelId: scope.ids.label,
+			descriptionId: scope.ids.description,
+			messageId: scope.ids.error,
+			registerLabel: scope.register.label,
+			registerDescription: scope.register.description,
+			registerMessage: scope.register.error,
 		}),
 		[
 			id,
@@ -89,7 +104,7 @@ export function useControlFieldContext(
 			fieldsetDisabled,
 			locked,
 			isMounted,
-			a11y,
+			scope,
 		],
 	)
 }

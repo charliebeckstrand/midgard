@@ -86,14 +86,14 @@ function bucketAriaIds(
  * Universal accessibility scope: a stable id plus slot-driven `aria-labelledby`
  * / `aria-describedby` wiring. Declare named slots and the relation each feeds.
  * The matching part registers on mount, and the composed attributes reference
- * only the slots present in the DOM, never a dangling id. Specialized hooks
- * (`useA11yPanel`, `useA11yControl`) layer their slot vocabulary over this base.
+ * only the slots present in the DOM, never a dangling id. Each caller declares
+ * its slots. A field declares the label, description, and error slots
+ * (`useControlFieldContext`). A dialog root declares the title and description
+ * slots (`PanelSurface`).
  *
  * @typeParam Slot - Union of declared slot names; keys `ids` and `register`.
  * @returns An `A11yScope`: the stable `id` and `sub` deriver, per-slot `ids`,
  * the per-slot `register` mount registrars, and the composed `ariaProps`.
- * @see {@link useA11yPanel}
- * @see {@link useA11yControl}
  *
  * @internal
  */
