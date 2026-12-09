@@ -73,7 +73,7 @@ export function cacheHeaders(file: string): Record<string, string> {
 	else if (file.includes(ASSETS)) control = 'public, max-age=31536000, immutable'
 
 	const vary = [
-		...(html ? ['Cookie', 'Accept-Language'] : []),
+		...(html ? ['Cookie', 'Accept-Language', 'Sec-CH-UA-Platform', 'User-Agent'] : []),
 		...(COMPRESSED.has(path.extname(file)) ? ['Accept-Encoding'] : []),
 	]
 
