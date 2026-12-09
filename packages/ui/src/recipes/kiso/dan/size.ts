@@ -241,6 +241,14 @@ export const size = {
 		 */
 		width: 'density-set-[64,72,80,88,96]/[--ui-toast-width]',
 	},
+	textarea: {
+		/**
+		 * The floor of a textarea, in `--ui-textarea-floor`: the control height
+		 * (`control.floor`). The minimum height of a field that takes the height of
+		 * its content reads it.
+		 */
+		floor: 'density-set-[6.5,8,9.5,11,12.5]/[--ui-textarea-floor]',
+	},
 	/** The height of a chart skeleton with no ratio. */
 	chart: 'density-h-[20,40,60,80,100]',
 	tree: {

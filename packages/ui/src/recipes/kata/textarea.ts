@@ -1,6 +1,6 @@
 import type { VariantProps } from '../../core/recipe'
 import { defineKata } from '../../core/recipe'
-import { hannou, kokkaku, sen } from '../kiso'
+import { dan, hannou, kokkaku, sen } from '../kiso'
 import { framed, multiline } from '../kumi/control'
 
 export { scale } from '../kumi/control'
@@ -38,7 +38,7 @@ export const k = defineKata(
 					false: [],
 				},
 				/** The floor of the minimum height of `autoResize`: the height of an Input. */
-				variant: framed('density-set-[6.5,8,9.5,11,12.5]/[--ui-textarea-floor]'),
+				variant: framed(dan.size.textarea.floor),
 			},
 			/**
 			 * The touch grip: a bar on the edge that the drag moves, the bottom edge
