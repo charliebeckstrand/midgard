@@ -565,41 +565,68 @@ function referenceSpots(
 
 /**
  * The heights, as the centers of a label, that a label across a rule can take,
- * from the top of the plot down: the top of the plot, and the height that
- * keeps exactly {@link LABEL_ROOM} under the bottom of each thing of
- * `bottoms`. The cost of a spot ({@link spotCost}) changes only where the
- * clearance to a thing passes a bound, so the most open height is one of
- * these. Each height is a bottom of a thing plus a fixed length, so it follows
- * the size of the plot, as the prepaint fits it.
+ * from the top of the plot down: the top of the plot, the height that keeps
+ * exactly {@link LABEL_ROOM} under the bottom of each thing, and the middle
+ * of each window between the bottom of a thing (or the top of the plot) and
+ * the next top (or the bottom of the plot). The cost of a spot
+ * ({@link spotCost}) changes only where the clearance to a thing passes
+ * {@link LABEL_GAP} or {@link LABEL_ROOM}. Thus a height under a thing at the
+ * room is the most open height where a window has the room, and the middle
+ * is the most open height where a window is too narrow for it. Each height is
+ * an edge of a thing plus a fixed length, or the middle of two edges, so it
+ * follows the size of the plot, as the prepaint fits it.
  *
  * @internal
  */
-function labelRows(plot: PlotRect, bottoms: readonly number[]): number[] {
+function labelRows(plot: PlotRect, { tops, bottoms }: ThingEdges): number[] {
 	const top = plot.y + LABEL_HALF
 
 	const last = plot.y + plot.height - LABEL_HALF
 
+	const floor = plot.y + plot.height
+
 	const rows = bottoms.map((bottom) => bottom + LABEL_ROOM + LABEL_HALF)
 
-	return [...new Set([top, ...rows])].filter((y) => y >= top && y <= last).sort((a, b) => a - b)
+	const middles = [plot.y, ...bottoms].map((bottom) => {
+		const next = tops.reduce((near, y) => (y > bottom && y < near ? y : near), floor)
+
+		return (bottom + next) / 2
+	})
+
+	return [...new Set([top, ...rows, ...middles])]
+		.filter((y) => y >= top && y <= last)
+		.sort((a, b) => a - b)
 }
 
+/** The tops and the bottoms of the things that a label keeps room from. @internal */
+type ThingEdges = { tops: number[]; bottoms: number[] }
+
 /**
- * The bottom of each thing that a label in the column of `box` keeps room
+ * The edges of each thing that a label in the column of `box` keeps room
  * from: the data marks of the column, the other rules, and the labels and the
  * edges of the plot.
  *
  * @internal
  */
-function thingBottoms(box: LabelBox, scene: LabelScene): number[] {
-	const { highs, lines } = scene.column(box, LABEL_ROOM)
+function thingEdges(box: LabelBox, scene: LabelScene): ThingEdges {
+	const { lows, highs, lines } = scene.column(box, LABEL_ROOM)
 
-	return [
-		...highs,
-		...lines.flatMap((spans) => spans.map(([, high]) => high)),
-		...scene.rules.map((line) => line.y1),
-		...scene.labels.map((other) => other.y1),
-	]
+	const spans = lines.flat()
+
+	return {
+		tops: [
+			...lows,
+			...spans.map(([low]) => low),
+			...scene.rules.map((line) => line.y0),
+			...scene.labels.map((other) => other.y0),
+		],
+		bottoms: [
+			...highs,
+			...spans.map(([, high]) => high),
+			...scene.rules.map((line) => line.y1),
+			...scene.labels.map((other) => other.y1),
+		],
+	}
 }
 
 /**
@@ -851,8 +878,9 @@ function crosses(thing: LabelBox, box: LabelBox): boolean {
 
 /**
  * The clearance short of which a thing crowds a label: {@link LABEL_ROOM},
- * less a slack far below a device pixel. A height of {@link labelRows} keeps
- * exactly the room, and the rounding of the floats can put it a hair short.
+ * less a very small length. A height of {@link labelRows} keeps exactly the
+ * room under a thing, but the float sum of the height can be a very small
+ * length short of the room. This length is far below a device pixel.
  *
  * @internal
  */
@@ -1107,7 +1135,7 @@ export function referenceLabels(
 			rule.width,
 			rule.orientation ?? orientation,
 			plot,
-			(box) => labelRows(plot, thingBottoms(box, scene)),
+			(box) => labelRows(plot, thingEdges(box, scene)),
 		)
 
 		// Each spot, and then its cut where it crosses a rule that a cut clears.

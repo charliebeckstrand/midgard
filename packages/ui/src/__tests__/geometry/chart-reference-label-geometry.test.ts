@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { LABEL_ROOM } from '../../modules/chart/engine/chart-constants'
+import { LABEL_GAP, LABEL_ROOM } from '../../modules/chart/engine/chart-constants'
 import type {
 	LabelBox,
 	LabelLine,
@@ -30,6 +30,19 @@ function series(points: [number, number, number][]): ValueLabelSeries {
 
 /** The center of the first label in a horizontal chart that keeps the room from the top of the plot. */
 const OPEN_TOP = PLOT.y + LABEL_ROOM + LABEL_HEIGHT / 2
+
+/** A straight line across the plot at each height of `heights`. */
+function flatLines(heights: number[]) {
+	return plotOccupancy({
+		lines: heights.map((y) => ({
+			points: [
+				{ x: 0, y },
+				{ x: 200, y },
+			],
+			smooth: false,
+		})),
+	})
+}
 
 /** Two boxes share area. */
 function overlaps(a: LabelBox, b: LabelBox): boolean {
@@ -269,20 +282,43 @@ describe('referenceLabels', () => {
 			[{ at: 100, width: 42 }],
 			'horizontal',
 			PLOT,
-			plotOccupancy({
-				lines: [
-					{
-						points: [
-							{ x: 0, y: 15.7 },
-							{ x: 200, y: 15.7 },
-						],
-						smooth: false,
-					},
-				],
-			}),
+			flatLines([15.7]),
 		)
 
 		expect(underLine?.box.y0).toBeNear(15.7 + LABEL_ROOM, FLOAT)
+	})
+
+	it('keeps the spot under a line at exactly the room over a free spot lower down', () => {
+		// A data mark at exactly the room does not crowd the label, so the label stays high.
+		const [, label] = referenceLabels(
+			[
+				{ at: 60, width: 28 },
+				{ at: 100, width: 42, orientation: 'horizontal' },
+			],
+			'vertical',
+			PLOT,
+			flatLines([15.7]),
+		)
+
+		expect(label?.box.y0).toBeNear(15.7 + LABEL_ROOM, FLOAT)
+	})
+
+	it('centers a label between two lines that are too near for the room', () => {
+		// Each window between the lines is 24 high: room for the label and the gap, not the room.
+		const [label] = referenceLabels(
+			[{ at: 100, width: 42 }],
+			'horizontal',
+			{ ...PLOT, height: 70 },
+			flatLines([5, 29, 53]),
+		)
+
+		expect(label?.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
+
+		for (const y of [5, 29, 53]) {
+			expect(
+				Math.min(Math.abs(y - (label?.box.y0 ?? 0)), Math.abs(y - (label?.box.y1 ?? 0))),
+			).toBeGreaterThan(LABEL_GAP)
+		}
 	})
 
 	it('crosses a rule where every spot does, rather than drop the label', () => {
