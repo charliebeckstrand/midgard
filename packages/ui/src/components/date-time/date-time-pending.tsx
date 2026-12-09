@@ -8,11 +8,11 @@ import { Placeholder } from '../placeholder'
  * of `Calendar`, and the value of `DatePicker` show it in the server render and
  * in the hydration render (§3.13).
  *
- * The text can be the text of `Intl`, such as the month label of `Calendar` in
- * the locale of the calendar. Another engine can write other text for it in the
- * hydration render. React then keeps the text of the server
- * (`suppressHydrationWarning`) and does not render the tree again. The text
- * only gives the skeleton its size, so the text of the server is correct.
+ * The text is the text of `Intl` in the locale of the label. Another engine can
+ * write other text for it in the hydration render. React then keeps the text of
+ * the server (`suppressHydrationWarning`) and does not render the tree again.
+ * The text only gives the skeleton its size, so the text of the server is
+ * correct.
  *
  * @remarks Static leaf: renders in React Server Components.
  * @internal

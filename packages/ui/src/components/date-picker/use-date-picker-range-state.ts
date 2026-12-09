@@ -15,28 +15,25 @@ import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { datePickerMessages } from './date-picker-messages'
 import { datePickerRangeReducer, initialDatePickerRangeState } from './date-picker-range-reducer'
-import { formatRange, resolveFooter, serverLabel, standRange } from './date-picker-utilities'
+import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities'
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
 
 /**
  * The trigger label of a range: empty with no range, and else the range in the
- * locale of the reader once hydrated. Before hydration it writes the stand
- * form, which the server render matches.
+ * locale of the provider. Before hydration, the trigger shows the label in a
+ * skeleton (`pending`).
  *
  * @internal
  */
 function rangeLabel(
 	value: readonly [Date, Date] | null | undefined,
-	hydrated: boolean,
 	ambient: ReturnType<typeof useLocale>,
 ): string {
 	if (!value) return ''
 
-	return hydrated
-		? formatRange(value[0], value[1], ambient.locale, ambient.dateFormat)
-		: standRange(value[0], value[1], ambient.dateFormat)
+	return formatRange(value[0], value[1], ambient.locale, ambient.dateFormat)
 }
 
 /**
@@ -224,7 +221,7 @@ export function useDatePickerRangeState({
 		returnFocusRef,
 		hasValue: value != null,
 		onClear: handleClear,
-		displayValue: serverText ?? rangeLabel(value, hydrated, ambient),
+		displayValue: serverText ?? rangeLabel(value, ambient),
 		pending: value != null && serverText === undefined && !hydrated,
 		open,
 		onOpenChange,

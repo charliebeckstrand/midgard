@@ -10,8 +10,8 @@ import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
 import type { DateText } from '../../server/date-text'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { resolveOption } from '../../utilities/resolve-option'
-import { clampDay, sameDay, stepDay } from '../calendar/calendar-utilities'
-import { standDayText, toUtcDay } from '../date-time/date-time-stand'
+import { toUtcDay } from '../../utilities/wall-date'
+import { clampDay, stepDay } from '../calendar/calendar-utilities'
 import type { DatePickerFooterOptions } from './date-picker'
 
 /** The buttons of the footer that `footer` gives as `true`. */
@@ -65,34 +65,6 @@ export function formatRange(
 	options?: Intl.DateTimeFormatOptions,
 ): string {
 	return dateFormatter(locale, options).formatRange(start, end)
-}
-
-/**
- * The text that gives the skeleton of the label of {@link formatDate} its
- * size, before hydration. The text of `Intl` waits for hydration, as in
- * `Calendar`, and the code writes this text without `Intl` (`standText`).
- *
- * @internal
- */
-export function standDate(date: Date, options: Intl.DateTimeFormatOptions = {}): string {
-	return standDayText(date, options)
-}
-
-/**
- * The text that gives the skeleton of the label of {@link formatRange} its
- * size, before hydration. A range of one day gives the text of that one date.
- * See {@link standDate}.
- *
- * @internal
- */
-export function standRange(
-	start: Date,
-	end: Date,
-	options: Intl.DateTimeFormatOptions = {},
-): string {
-	const from = standDayText(start, options)
-
-	return sameDay(start, end) ? from : `${from} – ${standDayText(end, options)}`
 }
 
 /**
