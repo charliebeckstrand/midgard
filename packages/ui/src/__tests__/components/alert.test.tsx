@@ -14,6 +14,7 @@ import {
 	screen,
 	within,
 } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 
 describe('Alert', () => {
 	it('renders the title in a div', () => {
@@ -237,6 +238,38 @@ describe('Alert', () => {
 		expect(bySlot(container, 'icon')).not.toBeInTheDocument()
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Boom')
+	})
+
+	it('renders nothing for an alert that starts closed and has no way to open', () => {
+		const { container } = renderUI(<Alert defaultOpen={false} title="Hidden" />)
+
+		expect(container).toBeEmptyDOMElement()
+	})
+
+	it('keeps the open-state props off the root of a static alert', () => {
+		const { container } = renderUI(
+			<Alert closable={false} defaultOpen announceOnMount severity="error" title="Failed" />,
+		)
+
+		const root = bySlot(container, 'alert')
+
+		for (const name of ['closable', 'defaultopen', 'announceonmount']) {
+			expect(root).not.toHaveAttribute(name)
+		}
+	})
+
+	it('renders the frame, the severity icon, and the role of a static alert in the server markup', () => {
+		const markup = serverMarkup(
+			<Alert severity="error" title="Payment failed" description="Try another card." />,
+		)
+
+		const root = bySlot(markup, 'alert')
+
+		expect(root).toHaveRole('alert')
+
+		expect(root).toHaveTextContent('Payment failedTry another card.')
+
+		expect(root?.querySelector('svg')).not.toBeNull()
 	})
 
 	it('dismisses when close button is clicked', () => {
