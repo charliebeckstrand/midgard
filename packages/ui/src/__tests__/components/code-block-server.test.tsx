@@ -62,6 +62,7 @@ describe('CodeBlock in a React Server Component', () => {
 		{ code: '\n\nconst answer: number = 42\n', lang: 'ts' as BundledLanguage },
 		{ code: 'let light = true', lang: 'ts' as BundledLanguage, theme: 'github-light' as const },
 		{ code: 'plain-token', lang: 'no-such-grammar' as BundledLanguage, copy: false },
+		{ code: 'const Tag = () => <b />' },
 	])('gives the output of the client CodeBlock for $code', async (props) => {
 		const markup = await prerenderToString(<CodeBlockServer {...props} />)
 
