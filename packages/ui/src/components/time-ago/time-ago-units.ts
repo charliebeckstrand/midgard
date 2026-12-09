@@ -17,14 +17,19 @@ function getFormatter(locale: string | undefined) {
 // Each unit's rollover is the rounded magnitude at which it becomes the next
 // unit up. Bucketing on the *rounded* value (not the raw lower edge) keeps a
 // value that rounds up from announcing "60 seconds"/"24 hours"/"7 days" ago.
-const UNIT_STEPS: readonly { unit: Unit; ms: number; rollover: number }[] = [
+type UnitStep = { unit: Unit; ms: number; rollover: number }
+
+// A year has no rollover, so it is the last step.
+const YEAR_STEP: UnitStep = { unit: 'year', ms: YEAR, rollover: Number.POSITIVE_INFINITY }
+
+const UNIT_STEPS: readonly UnitStep[] = [
 	{ unit: 'second', ms: SECOND, rollover: 60 },
 	{ unit: 'minute', ms: MINUTE, rollover: 60 },
 	{ unit: 'hour', ms: HOUR, rollover: 24 },
 	{ unit: 'day', ms: DAY, rollover: 7 },
 	{ unit: 'week', ms: WEEK, rollover: Math.round(MONTH / WEEK) },
 	{ unit: 'month', ms: MONTH, rollover: 12 },
-	{ unit: 'year', ms: YEAR, rollover: Number.POSITIVE_INFINITY },
+	YEAR_STEP,
 ]
 
 /** The index in {@link UNIT_STEPS} of the unit that writes an age of `absMs`. */
@@ -44,7 +49,7 @@ function stepIndex(absMs: number): number {
  * @internal
  */
 export function formatTimeAgo(locale: string | undefined, diffMs: number): string {
-	const { unit, ms } = UNIT_STEPS[stepIndex(Math.abs(diffMs))] ?? UNIT_STEPS[0]
+	const { unit, ms } = UNIT_STEPS[stepIndex(Math.abs(diffMs))] ?? YEAR_STEP
 
 	const count = Math.round(Math.abs(diffMs) / ms)
 

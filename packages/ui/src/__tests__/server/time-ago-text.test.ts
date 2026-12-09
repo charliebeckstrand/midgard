@@ -50,7 +50,9 @@ describe('formatTimeAgoText', () => {
 	})
 
 	it('writes each text with formatValue, from the age', () => {
-		const formatValue = vi.fn((diffMs: number) => `${Math.round(diffMs / MINUTE)}m`)
+		const formatValue = vi.fn(
+			(diffMs: number, _now: Date, _then: Date) => `${Math.round(diffMs / MINUTE)}m`,
+		)
 
 		const text = formatTimeAgoText(NOW - 5 * MINUTE, { now: NOW, formatValue })
 
