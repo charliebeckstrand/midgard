@@ -117,6 +117,10 @@ const STATIC_COMPONENT_FILES = [
 	'table/table-row.tsx',
 	'table/table.tsx',
 	'text/text.tsx',
+	'timeline/timeline-description.tsx',
+	'timeline/timeline-item.tsx',
+	'timeline/timeline-timestamp.tsx',
+	'timeline/timeline-title.tsx',
 	'tooltip/tooltip.tsx',
 ] as const
 

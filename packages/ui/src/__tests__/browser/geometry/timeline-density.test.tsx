@@ -82,6 +82,26 @@ describe('Timeline density', () => {
 		expect(getComputedStyle(last).paddingBottom).toBe('0px')
 	})
 
+	it('lets a last: class that the consumer gives the last item win over the list rule', () => {
+		const { container } = renderUI(
+			<Timeline>
+				<TimelineItem>
+					<TimelineTitle>Project kicked off</TimelineTitle>
+				</TimelineItem>
+				<TimelineItem className="last:pb-4">
+					<TimelineTitle>Beta released</TimelineTitle>
+				</TimelineItem>
+			</Timeline>,
+		)
+
+		const last = present(
+			container.querySelector('[data-slot="timeline-item"]:last-child'),
+			'the last item',
+		)
+
+		expect(getComputedStyle(last).paddingBottom).toBe('16px')
+	})
+
 	it.each(levels)('pads a horizontal item at the step of a %s provider', (density) => {
 		expect(measure(density, 'horizontal').spacing).toBe(EXPECTED[density].spacing)
 	})

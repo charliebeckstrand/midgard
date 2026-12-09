@@ -171,8 +171,8 @@ export const gap = {
 	/** The gap between the value and the icon of a date picker trigger, and of its skeleton. */
 	datePicker: 'density-gap-[1.75,2.25,2.75,3.25,3.75]',
 	timeline: {
-		/** The inline gap of a timeline item. */
-		x: scaleX.lg,
+		/** The inline gap of a vertical timeline item, which the list projects onto its items. */
+		x: '[&>li]:density-gap-x-[2,3,4,5,6]',
 	},
 	/** The gap of a control. */
 	control: narrow,

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
 	Timeline,
+	TimelineDescription,
 	TimelineItem,
 	TimelineSkeleton,
 	TimelineTimestamp,
 	TimelineTitle,
 } from '../../components/timeline'
-import { bySlot, renderUI, screen } from '../helpers'
+import { bySlot, getSlot, renderUI, screen } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 
 describe('Timeline', () => {
 	it('renders with data-slot="timeline"', () => {
@@ -111,7 +113,7 @@ describe('TimelineTimestamp', () => {
 		expect(el).not.toHaveAttribute('datetime')
 	})
 
-	it('reads horizontal orientation from the Timeline context', () => {
+	it('keeps its place in a horizontal Timeline, which orders the parts of an item', () => {
 		const { container } = renderUI(
 			<Timeline orientation="horizontal">
 				<TimelineItem>
@@ -205,6 +207,49 @@ describe('TimelineItem marker', () => {
 		)
 
 		expect(bySlot(container, 'timeline-marker')).toHaveClass('absolute', 'top-0')
+	})
+})
+
+describe('TimelineItem variant', () => {
+	it('gives the variant of the row to its marker over the variant of the list', () => {
+		const { container } = renderUI(
+			<Timeline variant="outline">
+				<TimelineItem variant="solid" color="blue" />
+				<TimelineItem color="blue" />
+			</Timeline>,
+		)
+
+		const [own, inherited] = container.querySelectorAll('[data-slot="swatch"]')
+
+		expect(own).not.toHaveClass('border-2')
+
+		expect(inherited).toHaveClass('border-2')
+	})
+})
+
+describe('TimelineItem server render', () => {
+	// The item and its text parts are static, so a server module renders them.
+	it('renders the item, its marker, and its text parts in the server markup', () => {
+		const markup = serverMarkup(
+			<Timeline>
+				<TimelineItem color="green">
+					<TimelineTitle>Shipped</TimelineTitle>
+					<TimelineDescription>The order left the warehouse.</TimelineDescription>
+					<TimelineTimestamp dateTime="2026-12-09">Dec 9</TimelineTimestamp>
+				</TimelineItem>
+			</Timeline>,
+		)
+
+		const item = getSlot(markup, 'timeline-item')
+
+		for (const slot of [
+			'timeline-marker',
+			'timeline-title',
+			'timeline-description',
+			'timeline-timestamp',
+		]) {
+			expect(item).toContainElement(getSlot(markup, slot))
+		}
 	})
 })
 
