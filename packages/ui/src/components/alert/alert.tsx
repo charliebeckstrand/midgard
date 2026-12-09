@@ -46,8 +46,7 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 		actions?: ReactNode
 		/**
 		 * Shows a close button that closes the alert. Give it for the life of the
-		 * alert: a value of `undefined` after the mount makes the alert static, and
-		 * the static alert opens again.
+		 * alert, as the remarks of {@link Alert} say.
 		 *
 		 * @defaultValue false
 		 */
@@ -57,7 +56,7 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
 		/**
 		 * Controlled open state. A controlled alert stays open until `open` changes,
 		 * so pass `onOpenChange` with it to let the close button close the alert.
-		 * Give it for the life of the alert, as `closable`.
+		 * Give it for the life of the alert, as the remarks of {@link Alert} say.
 		 *
 		 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
 		 */
@@ -114,9 +113,10 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
  *
  * An alert that takes `closable`, `open`, or `announceOnMount` renders through
  * a client tier, which holds the open state. An alert that takes none of these
- * props is static, so it renders on the server. A caller that removes one of
- * these props after the mount swaps the tier, and the alert mounts again with
- * `defaultOpen`.
+ * props is static, so it renders on the server. When the last of these props
+ * becomes `undefined` after the mount, the alert becomes static and shows by
+ * `defaultOpen`, so a closed alert can open again. Give them for the life of
+ * the alert.
  *
  * Polite severities (`info`/`success`, `role="status"`) are re-announced
  * through the persistent announcer when they open after the mount.
