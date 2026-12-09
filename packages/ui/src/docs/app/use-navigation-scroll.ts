@@ -61,11 +61,15 @@ export function useNavigationScroll(page: string) {
 		return () => box.removeEventListener('scroll', save)
 	}, [])
 
-	// The browser restores the scroll of the window, not of the box, so a load
-	// starts at the top. On a reload, Chromium restores the scroll and does not
-	// go to the hash, so the box scrolls to the element of the hash at hydration.
+	// At a load of the server HTML, the browser and the initial scroll target
+	// of the content (`root.tsx`) scroll the box to the element of the hash, and
+	// that element is the target of the document. The dev server renders the
+	// page in the browser after the browser looked for the element, so the
+	// element is not the target, and the box scrolls to it here.
 	useLayoutEffect(() => {
-		document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+		const target = document.getElementById(window.location.hash.slice(1))
+
+		if (target && !target.matches(':target')) target.scrollIntoView()
 	}, [])
 
 	useLayoutEffect(() => {

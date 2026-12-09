@@ -39,6 +39,26 @@ function renderPage(path: string) {
 	return router
 }
 
+// Gives the window the location of a load, as the hook reads the hash of the
+// load from the window.
+function loadHash(path: string) {
+	const { href } = window.location
+
+	window.history.replaceState(null, '', path)
+
+	onTestFinished(() => window.history.replaceState(null, '', href))
+}
+
+function renderLoad(path: string) {
+	const router = createMemoryRouter([{ path: '/button', Component: Page }], {
+		initialEntries: [path],
+	})
+
+	onTestFinished(() => router.dispose())
+
+	render(<RouterProvider router={router} />)
+}
+
 describe('useNavigationScroll', () => {
 	it('focuses the link of a heading of the hash, without a second scroll', async () => {
 		const router = renderPage('/button')
@@ -87,23 +107,44 @@ describe('useNavigationScroll', () => {
 	})
 
 	it('keeps the focus at the load of a hash', () => {
-		const { href } = window.location
-
-		window.history.replaceState(null, '', '/button#disabled')
-
-		onTestFinished(() => window.history.replaceState(null, '', href))
+		loadHash('/button#disabled')
 
 		const before = document.activeElement
 
-		const router = createMemoryRouter([{ path: '/button', Component: Page }], {
-			initialEntries: ['/button#disabled'],
-		})
-
-		onTestFinished(() => router.dispose())
-
-		render(<RouterProvider router={router} />)
+		renderLoad('/button#disabled')
 
 		expect(document.activeElement).toBe(before)
+	})
+
+	// At a load of the server HTML, the browser and the initial scroll target
+	// of the content (`root.tsx`) scroll the box to the element of the hash. jsdom matches no
+	// element with `:target`, so the test gives the match.
+	it('does not scroll at the load to the element that the browser targets', () => {
+		loadHash('/button#disabled')
+
+		const { matches } = Element.prototype
+
+		vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selector) {
+			return selector === ':target' ? this.id === 'disabled' : matches.call(this, selector)
+		})
+
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		renderLoad('/button#disabled')
+
+		expect(scroll).not.toHaveBeenCalled()
+	})
+
+	// The dev server renders the page in the browser after the browser looked
+	// for the element of the hash, so the hook scrolls to it.
+	it('scrolls at the load to the element of the hash that the browser did not target', () => {
+		loadHash('/button#disabled')
+
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+
+		renderLoad('/button#disabled')
+
+		expect(scroll.mock.contexts).toEqual([document.getElementById('disabled')])
 	})
 
 	it('restores the scroll of a page on a move back and forward through the history', async () => {
