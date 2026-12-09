@@ -33,7 +33,8 @@
  * basic subset is small, because each byte of it comes before the first
  * paint. Brotli and gzip compress the base64 text to about the size of the
  * font file. The other subsets stay files, which the browser downloads only
- * for a page that uses them.
+ * for a page that uses them. The docs server sends the bytes of the basic
+ * faces only until the reader has them as files (`src/docs/plugin/font-files.ts`).
  *
  * Capsize reads the metrics of a font: the ascent, the descent, the line
  * gap, and the average width of the letters by their frequency in text. It
