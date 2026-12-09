@@ -178,6 +178,10 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 				() => <Input clearable readOnly defaultValue="a" aria-label="Photo" />,
 			],
 			['clearable is off', () => <Input defaultValue="a" aria-label="Photo" />],
+			[
+				'the type takes no placeholder',
+				() => <Input clearable type="date" defaultValue="2026-12-09" aria-label="Day" />,
+			],
 		])('shows no clear button when %s', (_name, ui) => {
 			renderUI(ui())
 
@@ -250,6 +254,40 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			rerender(<Input clearable={false} defaultValue="abc" aria-label="Search" />)
 
 			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
+
+			expect(getSlot(container, 'input')).toHaveFocus()
+		})
+
+		it.each([
+			['no placeholder', {}],
+			['a forwarded undefined placeholder', { placeholder: undefined }],
+			['an empty placeholder', { placeholder: '' }],
+		])('gives a clearable input with %s a placeholder of one space', (_name, props) => {
+			const { container } = renderUI(<Input clearable aria-label="Photo" {...props} />)
+
+			expect(getSlot(container, 'input')).toHaveAttribute('placeholder', ' ')
+		})
+
+		it('keeps the placeholder of the caller', () => {
+			const { container } = renderUI(<Input clearable placeholder="Find" aria-label="Photo" />)
+
+			expect(getSlot(container, 'input')).toHaveAttribute('placeholder', 'Find')
+		})
+
+		it('moves the focus to the input when a controlled value empties while the clear button has it', async () => {
+			const user = setupUser()
+
+			const { container, rerender } = renderUI(
+				<Input clearable value="abc" onChange={() => {}} aria-label="Search" />,
+			)
+
+			await user.click(getSlot(container, 'input'))
+
+			await user.tab()
+
+			expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus()
+
+			rerender(<Input clearable value="" onChange={() => {}} aria-label="Search" />)
 
 			expect(getSlot(container, 'input')).toHaveFocus()
 		})

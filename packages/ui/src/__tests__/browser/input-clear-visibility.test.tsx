@@ -1,11 +1,11 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Input } from '../../components/input'
-import { act, getSlot, present, renderUI, screen, setupUser } from '../helpers'
+import { getSlot, present, renderUI, screen, setupUser } from '../helpers'
 
 /**
  * CSS shows the clear button of a clearable Input while the field holds a
- * value (`:placeholder-shown`), so the server paints it, and a value that the
+ * value (`:placeholder-shown`). Thus the server paints it. A value that the
  * browser restores or a form reset writes shows it with no event.
  *
  * Rides the real browser because the claim is a computed style: jsdom loads no
@@ -92,8 +92,6 @@ describe('the clear button of a clearable Input (real browser)', () => {
 		expect(clearButton()).not.toBeVisible()
 
 		await user.click(screen.getByRole('button', { name: 'Reset' }))
-
-		await act(() => new Promise(requestAnimationFrame))
 
 		expect(getSlot(container, 'input')).toHaveValue('seed')
 

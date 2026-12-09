@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useCallback, useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -22,6 +22,12 @@ import { useInputControl } from './use-input-control'
 
 /** The defaults of `clearable`: the label comes from the intl catalog at render. */
 const CLEAR_DEFAULTS: ClearableOptions = {}
+
+/**
+ * The types that take a placeholder. CSS hides the clear button on
+ * `:placeholder-shown`, so only these types can show one.
+ */
+const PLACEHOLDER_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number'])
 
 /** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` feature, and `invalid` override atop native `<input>` attributes. */
 export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
@@ -83,13 +89,14 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
  * An explicit `invalid` sets the invalid state on or off. When `invalid` is
  * omitted, the state comes from the bound field and any ambient Control error.
  * The clear button of `clearable` comes before the `suffix`. CSS shows it while
- * the input holds a value (`:placeholder-shown`), so the server paints it, and
- * it follows a value that the browser restores or that a form reset writes. A
- * clearable input with no placeholder takes a placeholder of one space, which
- * the selector needs. Under headless context the button has no classes, so the
- * styles of the caller hide it. The button keeps the focus in the input. When
- * `clearable` turns off while the button has the focus, the focus goes to the
- * input.
+ * the input holds a value (`:placeholder-shown`). Thus the server paints it.
+ * It also follows a value that the browser restores or a form reset writes.
+ * The selector needs a placeholder, so a clearable input with no placeholder
+ * takes a placeholder of one space. A type with no placeholder, such as
+ * `date`, shows no clear button. Under headless context the button has no
+ * classes, so the styles of the caller hide it. The button keeps the focus in
+ * the input. When the button hides or goes away while it has the focus, the
+ * focus goes to the input.
  * @see {@link InputFrame}
  */
 export function Input({
@@ -145,15 +152,34 @@ export function Input({
 	// turns clearable off. The focus then goes to the input and not to <body>
 	// (WCAG 2.4.3). The cleanup runs before React removes the button, so the
 	// button is still the active element.
+	const clearRef = useRef<HTMLButtonElement | null>(null)
+
 	const clearButtonRef = useCallback((button: HTMLButtonElement) => {
+		clearRef.current = button
+
 		return () => {
+			clearRef.current = null
+
 			if (button.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
 		}
 	}, [])
 
+	// A controlled value can empty while the clear button has the focus. CSS
+	// then hides the button, so the focus goes to the input and not to <body>.
+	const emptied = field.attrs.value !== undefined && `${field.attrs.value}` === ''
+
+	useLayoutEffect(() => {
+		const button = clearRef.current
+
+		if (emptied && button?.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
+	}, [emptied])
+
 	const editable = !field.attrs.disabled && !field.attrs.readOnly
 
-	const clear = editable ? resolveOption(clearable, CLEAR_DEFAULTS) : false
+	const clear =
+		editable && PLACEHOLDER_TYPES.has(type ?? 'text')
+			? resolveOption(clearable, CLEAR_DEFAULTS)
+			: false
 
 	const slots = useHeadlessSlots(k, {
 		variant: field.variant,
@@ -190,7 +216,7 @@ export function Input({
 			type={type}
 			// CSS shows the clear button while the input holds a value
 			// (`:placeholder-shown`), and that needs a placeholder.
-			placeholder={placeholder ?? (clear ? ' ' : undefined)}
+			placeholder={clear && !placeholder ? ' ' : placeholder}
 			{...rest}
 			{...field.attrs}
 			className={cn(slots.field, className)}
