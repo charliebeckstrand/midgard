@@ -1,6 +1,19 @@
 # The floor the shipped code already stands on, written down rather than
 # inferred.
 #
+# The file gives two tiers. The floor is the top of the file, and each tool
+# that reads the file without an environment reads only the floor. Each
+# behavior works at the floor: focus, dismissal, the keyboard, announcements,
+# and data. The `[enhanced]` section is the enhanced tier. There the page also
+# looks and moves as designed. A cosmetic feature (sizing, paint, motion, or a
+# polish of placement) needs only the enhanced tier, and ships CSS only. A
+# behavior feature needs the floor, or a fallback (CONVENTIONS §11.3).
+#
+# Each fallback names the tier that it waits for, and
+# `fallback-ledger-boundary.test.ts` fails when that tier supports its feature.
+# The test also maps each Opera and Samsung Internet version of a tier to its
+# Chromium version, so a raise of a tier adds that version to the test.
+#
 # The stylesheet sets Chrome and Firefox. Tailwind 4 emits `@property`, which
 # Firefox shipped in 128, and `color-mix()`, which Chrome shipped in 111. The
 # `has-[]` utilities emit `:has()`, which Firefox shipped in 121. A browser
@@ -37,3 +50,19 @@ samsung >= 22
 and_chr >= 111
 and_ff >= 128
 android >= 111
+
+# The enhanced tier. Each engine is at the first release that has both
+# `field-sizing` and invoker commands: Chrome 135, Firefox 152, and Safari 26.2.
+# Opera 120 ships Chromium 135. Samsung Internet 29 ships Chromium 136, and no
+# release ships 135.
+[enhanced]
+chrome >= 135
+edge >= 135
+firefox >= 152
+safari >= 26.2
+ios_saf >= 26.2
+opera >= 120
+samsung >= 29
+and_chr >= 135
+and_ff >= 152
+android >= 135

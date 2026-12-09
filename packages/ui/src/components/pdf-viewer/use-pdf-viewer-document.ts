@@ -36,6 +36,11 @@ import type { PdfViewerSlot } from './types'
  * polyfill for each one. It makes this chunk and the worker larger, and both load only when a
  * PDF opens. Its polyfills go on the globals, and only where a
  * built-in is missing.
+ *
+ * @fallback promise-try until floor
+ * @fallback getorinsert until floor
+ * @fallback math-sum-precise until floor
+ * @fallback uint8array-base64-hex until floor
  * @internal
  */
 function loadPdfjs() {

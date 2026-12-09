@@ -31,6 +31,8 @@ const FOLDER = /^[a-z][a-z0-9-]*$/
  * box inside a box of the other direction is correct. Chrome 111 to 119 has no
  * `:dir()` and drops that rule. There the `@supports` rule reads a `dir="rtl"`
  * attribute on the element or on an ancestor.
+ *
+ * @fallback dir-pseudo until floor
  */
 function rtlRules(selector: string, declarations: string): string {
 	return `${selector}:dir(rtl){${declarations}}@supports not selector(:dir(rtl)){${selector}:where([dir="rtl"],[dir="rtl"] *){${declarations}}}`

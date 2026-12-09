@@ -53,6 +53,7 @@ export function requestSignal(
  * floor does not cover. Each listener is bound to the combined signal, so the
  * first abort removes all of them.
  *
+ * @fallback abortsignal-any until floor
  * @internal
  */
 function anySignal(signals: readonly AbortSignal[]): AbortSignal {

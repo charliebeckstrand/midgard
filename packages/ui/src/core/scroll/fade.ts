@@ -101,7 +101,11 @@ function animate(axis: 'inline' | 'block') {
 	}
 }
 
-/** The test for scroll-driven animations. */
+/**
+ * The test for scroll-driven animations.
+ *
+ * @fallback scroll-driven-animations until enhanced
+ */
 const SCROLL_TIMELINE = '@supports (animation-timeline: scroll())'
 
 /**

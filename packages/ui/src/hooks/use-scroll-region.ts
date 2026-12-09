@@ -28,6 +28,7 @@ function scrollsOn(node: HTMLElement): boolean {
  * can scroll the container from such an element, so the container needs no
  * Tab stop of its own. A control in a hidden subtree does not count.
  *
+ * @fallback check-visibility until floor
  * @internal
  */
 function holdsTabStop(node: HTMLElement): boolean {

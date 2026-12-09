@@ -93,6 +93,7 @@ export function queryItems(container: HTMLElement | null, selector: string): HTM
  * The caller makes sure that `container` itself has no inert ancestor, so the
  * `[inert] *` clause reads only the subtree.
  *
+ * @fallback check-visibility until floor
  * @internal
  */
 function reachableItems(

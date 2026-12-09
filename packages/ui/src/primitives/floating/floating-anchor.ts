@@ -64,6 +64,7 @@ const FALLBACK_TOP = '--floating-anchor-top'
  * Whether the browser supports CSS anchor positioning. The server and jsdom
  * have no `CSS.supports`, so they read `false`.
  *
+ * @fallback anchor-positioning until enhanced
  * @internal
  */
 export const anchorPositioning =

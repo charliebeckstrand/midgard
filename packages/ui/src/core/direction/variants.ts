@@ -23,6 +23,8 @@
  * `:lang()` selectors in its place, and that list does not read the `dir`
  * attribute. Thus a build of these classes keeps `:dir()`, as the Tailwind
  * optimizer does.
+ *
+ * @fallback dir-pseudo until floor
  */
 
 import type { PluginAPI, PluginCreator } from 'tailwindcss/plugin'

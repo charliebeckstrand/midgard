@@ -6,6 +6,7 @@ import { noop } from './noop'
  * A module that loads on use, and the state of its load. A page shares one
  * load for each module, so each reader after the first gets the module at once.
  *
+ * @fallback requestidlecallback until floor
  * @internal
  */
 export type LazyModule<M> = {

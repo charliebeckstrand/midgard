@@ -15,6 +15,8 @@
  *
  * A browser that does not read the trim keeps the classes with no variant. The
  * root selector is in `:where()`, so the variant adds no specificity.
+ *
+ * @fallback text-box until enhanced
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'

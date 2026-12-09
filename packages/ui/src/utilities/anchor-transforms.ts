@@ -18,6 +18,7 @@ let follows: boolean | undefined
  * result.
  *
  * @remarks Call it only in a browser that supports anchor positioning.
+ * @fallback bug an engine anchors a box to its anchor before the transforms until enhanced
  * @internal
  */
 export function anchorFollowsTransforms(): boolean {

@@ -9,6 +9,7 @@ import { measureContentBox } from '../../utilities/measure-box'
  * browser without the property, a headless field with no recipe classes, and
  * a host that sets `field-sizing: fixed` read `false`.
  *
+ * @fallback field-sizing until floor
  * @internal
  */
 function isContentSized(textarea: HTMLTextAreaElement): boolean {

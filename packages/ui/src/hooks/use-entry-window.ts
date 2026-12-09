@@ -51,6 +51,8 @@ export type EntryWindow = {
  *
  * @param opens - Whether the group opens a window. Its first render decides,
  * and a later `false` closes the window.
+ *
+ * @fallback starting-style until floor
  * @internal
  */
 export function useEntryWindow(opens: boolean): EntryWindow {
