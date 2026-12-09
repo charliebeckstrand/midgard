@@ -85,12 +85,20 @@ describe('Grid master-detail', () => {
 		expect(detailRow(container, 1)).toHaveAttribute('aria-hidden', 'true')
 	})
 
-	it('ties the expander to its panel through aria-controls', () => {
+	it('ties the expander of an open row to its panel through aria-controls', async () => {
+		const user = setupUser()
+
 		const { container } = renderUI(
 			<Grid columns={columns} rows={people} getKey={getKey} expandable={{ render: detail }} />,
 		)
 
 		const toggle = screen.getByRole('button', { name: 'Details for row 1', expanded: false })
+
+		// A closed panel rests in a hidden Activity, which the server does not
+		// render. The client names it no more than the server, so the two agree.
+		expect(toggle).not.toHaveAttribute('aria-controls')
+
+		await user.click(toggle)
 
 		const panelId = toggle.getAttribute('aria-controls') ?? ''
 

@@ -6,7 +6,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useIntl } from '../../primitives/intl/context'
-import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { hasChildOfType, partitionByType } from '../../utilities/children'
 import type { StepState } from './context'
 import { StepperStepContext, useStepper } from './context'
@@ -121,29 +120,19 @@ export function StepperStep({
 	children,
 	...props
 }: StepperStepProps) {
-	const {
-		value: currentValue,
-		onValueChange,
-		slots,
-		linear,
-		baseId,
-		hasPanels,
-		mount,
-	} = useStepper()
+	const { value: currentValue, onValueChange, slots, linear, baseId, hasPanels } = useStepper()
 
 	const intl = useIntl()
 
 	const state = computeState(value, currentValue)
 
-	const inactiveMounted = useInactiveMounted(mount)
-
 	// Shares baseId + value with StepperPanel; the two derive matching ids. The
-	// current panel is in the DOM, and every panel under a policy that mounts
-	// them all, after hydration. The server markup holds the current panel only.
+	// step names the current panel only: another panel is absent or rests in a
+	// hidden Activity, which the server does not render.
 	const { triggerId, triggerProps } = useA11yDisclosure({
 		id: baseId,
 		key: value,
-		present: hasPanels && (state === 'current' || inactiveMounted),
+		present: hasPanels && state === 'current',
 	})
 
 	const classes = cn(slots.step, className)

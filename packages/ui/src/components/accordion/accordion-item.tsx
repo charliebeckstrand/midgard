@@ -7,7 +7,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
-import { useInactiveMounted } from '../../primitives/mount/use-mount'
 import { k } from '../../recipes/kata/accordion'
 import { AccordionItemContext, useAccordion } from './context'
 
@@ -44,7 +43,6 @@ export function AccordionItem({
 }: AccordionItemProps) {
 	const {
 		variant,
-		mount,
 		region,
 		collapsible,
 		openStore,
@@ -61,12 +59,10 @@ export function AccordionItem({
 		if (!disabled) toggleValue(value)
 	}, [disabled, toggleValue, value])
 
-	const inactiveMounted = useInactiveMounted(mount)
-
-	// A generated scope per item namespaces the trigger/panel ids. An open panel
-	// is in the DOM, and a closed panel only under `mount="always"` after
-	// hydration, because the server markup does not hold it.
-	const disclosure = useA11yDisclosure({ expanded: open, present: open || inactiveMounted })
+	// A generated scope per item namespaces the trigger/panel ids. The header
+	// names the panel only while it is open: a closed panel is absent or rests in
+	// a hidden Activity, which the server does not render.
+	const disclosure = useA11yDisclosure({ expanded: open, present: open })
 
 	// A disabled button loses the focus, and the browser moves it to the body.
 	// The header gives it to the next enabled header first.

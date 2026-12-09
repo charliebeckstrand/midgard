@@ -1,17 +1,14 @@
 import { act, useEffect, useRef, useState } from 'react'
-import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import type { Mount } from '../../primitives/mount'
-import { MountHold, useInactiveMounted, useMountHold } from '../../primitives/mount'
-import { mountsInactive } from '../../primitives/mount/mount'
+import { MountHold, useMountHold } from '../../primitives/mount'
 import type { MountPresenceMotion } from '../../primitives/mount/mount-presence'
 import { MountPresence } from '../../primitives/mount/mount-presence'
 import { panelMotion } from '../../primitives/mount/mount-presence-motion'
 import type { MountHoldState } from '../../primitives/mount/use-mount'
 import { noop } from '../../utilities/noop'
-import { attach, renderUI, screen, setupUser } from '../helpers'
-import { hydrate, serverMarkup } from '../helpers/hydrate'
+import { renderUI, screen, setupUser } from '../helpers'
 
 /**
  * The shared mount hold behind the current cascade, the disclosure panels, and
@@ -309,59 +306,6 @@ describe('useMountHold', () => {
 		rerender(<Panel mount="always" defer />)
 
 		expect(screen.getByTestId('body')).not.toBeVisible()
-	})
-})
-
-/**
- * The reading that a trigger takes before it points `aria-controls` at a panel
- * that it does not render. The server renders no hidden Activity, so the reading
- * waits for hydration.
- */
-describe('useInactiveMounted', () => {
-	/** Renders the reading as text, and records each value that a render reads. */
-	function Probe({ mount, seen }: { mount: Mount; seen?: boolean[] }) {
-		const inactiveMounted = useInactiveMounted(mount)
-
-		seen?.push(inactiveMounted)
-
-		return <p>{inactiveMounted ? 'inactive mounted' : 'active only'}</p>
-	}
-
-	it.each([
-		['always', true],
-		['lazy', false],
-		['active', false],
-	] as const)(
-		'agrees with mountsInactive for %s in a render that does not hydrate',
-		(mount, expected) => {
-			const seen: boolean[] = []
-
-			renderUI(<Probe mount={mount} seen={seen} />)
-
-			expect(seen[0]).toBe(expected)
-
-			expect(mountsInactive(mount)).toBe(expected)
-		},
-	)
-
-	it('is false on the server under always', () => {
-		expect(renderToString(<Probe mount="always" />)).toContain('active only')
-	})
-
-	it('is false in the hydration render under always, and true after it, with no mismatch', () => {
-		const container = attach(serverMarkup(<Probe mount="always" />))
-
-		const seen: boolean[] = []
-
-		const { onRecoverableError } = hydrate(container, <Probe mount="always" seen={seen} />)
-
-		expect(onRecoverableError).not.toHaveBeenCalled()
-
-		expect(seen[0]).toBe(false)
-
-		expect(seen.at(-1)).toBe(true)
-
-		expect(container).toHaveTextContent('inactive mounted')
 	})
 })
 

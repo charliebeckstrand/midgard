@@ -39,7 +39,7 @@ type AccordionItemContextValue = {
 	disabled: boolean
 	/**
 	 * The props of the header button: its `id` and `aria-expanded`. The
-	 * `aria-controls` names the panel only while the panel is in the DOM. The
+	 * `aria-controls` names the panel only while the panel is open. The
 	 * `aria-disabled` marks an open section that a toggle cannot close. The
 	 * `data-slot` and `onKeyDown` put the button in the arrow keys of the
 	 * accordion. A custom header that sets its own `onKeyDown` composes this
