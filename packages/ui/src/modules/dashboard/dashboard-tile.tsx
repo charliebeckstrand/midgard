@@ -159,7 +159,8 @@ export type DashboardTileProps = {
 	 * flow, the chart takes the height that its ratio gives its width. In a tile of
 	 * fixed height, it fills the room that the stat leaves. A widget that
 	 * claims the height of its content with `useContentHeightClaim` gets the
-	 * same height from the first paint.
+	 * same height from the first paint. A tile under `lazy` or `active` keeps
+	 * the height of its cell (`mount`).
 	 * @defaultValue false
 	 */
 	fitContent?: boolean
@@ -194,6 +195,11 @@ export type DashboardTileProps = {
 	 * back until the tile comes near the viewport, and then keeps it. `active` also
 	 * unmounts it when the tile leaves. A held tile shows its `fallback`, and its
 	 * cell keeps the space.
+	 *
+	 * A held tile keeps the size of its cell also in the re-pack of a narrow
+	 * board. The size of the content is unknown until it mounts, so `fitContent`
+	 * and a claim of the height of the content do not apply under `lazy` and
+	 * `active`. Thus the content does not move the board when it mounts.
 	 *
 	 * @remarks
 	 * Under `lazy` and `active`, the server renders the fallback. The content
@@ -286,6 +292,9 @@ export type DashboardTileProps = {
  * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
  * shows pages of 10 rows at each width. Either way, the document has no scroll
  * region inside a scroll region, and CSS sets the height from the first paint.
+ * A tile under `lazy` or `active` keeps the size of its cell, because its
+ * content is not there to give a height. In that tile, the `Grid` claims
+ * nothing, and it shows each row in the scroll region of the cell.
  *
  * The header row of the tile draws the controls of its widget when the app
  * names them with `widgetActions`, such as the View data button of a chart and
@@ -417,7 +426,11 @@ export function DashboardTile(props: DashboardTileProps) {
 				padding: 'calc(var(--dashboard-gap) / 2)',
 				transform: carried ? `translate3d(${carried.x}px, ${carried.y}px, 0)` : undefined,
 			}}
-			className={cn(k({ fit: fitContent, lifted: drag.dragging || resizing }).tile, className)}
+			// A held tile keeps the size of its cell (`mount`).
+			className={cn(
+				k({ fit: fitContent && mount === 'always', lifted: drag.dragging || resizing }).tile,
+				className,
+			)}
 		>
 			<DashboardTileCard
 				id={id}

@@ -61,6 +61,7 @@ const fit = 'min-h-auto! contain-none!'
  * A tile with `fitContent` takes the height of its content, and so does a tile
  * whose widget stamps `data-content-height` on its root (`useContentHeightClaim`).
  * The widget stamps it in render, so the first paint has the final height.
+ * A tile under `lazy` or `active` takes neither, and keeps the size of its cell.
  *
  * A gliding tile (`data-gliding`) sits at z-index 20. It is over the chrome of the
  * later tiles at 10, and under the lifted tile at 30. A dropped tile has lost its

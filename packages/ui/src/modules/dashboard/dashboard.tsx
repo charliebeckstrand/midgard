@@ -343,7 +343,8 @@ export type DashboardProps = AccessibleName &
  * around the board. A tile that a component renders hides from that read, so it
  * takes its place only when it mounts, and in development it logs an error. A
  * tile with `fitContent`, or a tile whose widget claims the height of its
- * content, takes that height from the first paint.
+ * content, takes that height from the first paint. A tile under `lazy` or
+ * `active` keeps the size of its cell.
  *
  * @example
  * ```tsx
