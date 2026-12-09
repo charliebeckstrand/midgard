@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { VirtualOptions } from '../../primitives/virtual'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
-import { act, frames, renderUI, waitFor } from '../helpers'
+import { act, frames, getSlot, renderUI, waitFor } from '../helpers'
 
 /**
  * Virtualization windowing (real browser). With a real layout engine the
@@ -348,6 +348,69 @@ function CappedList({ estimateSize }: { estimateSize: number | ((index: number) 
 
 /** A function estimate: rows alternate between 20 and 40 pixels. */
 const alternating = (index: number) => (index % 2 === 0 ? 20 : 40)
+
+/** A measured list over `useVirtualWindow` with a CSS pitch, whose rows break the pitch: 30, 60, or 90 px. */
+function PitchedList({ count }: { count: number }) {
+	const scrollRef = useRef<HTMLDivElement>(null)
+
+	const getItemKey = useCallback((index: number) => index, [])
+
+	const { virtualItems, topSpacer, bottomSpacer, measureRef } = useVirtualWindow({
+		count,
+		getScrollElement: () => scrollRef.current,
+		estimateSize: MIXED_ESTIMATE,
+		overscan: 2,
+		getItemKey,
+		pitch: `${MIXED_ESTIMATE}px`,
+	})
+
+	return (
+		<div ref={scrollRef} data-slot="pitched-list" style={{ height: 300, overflow: 'auto' }}>
+			<div style={{ height: topSpacer }} />
+			{virtualItems.map((virtualItem) => (
+				<div
+					key={virtualItem.key}
+					ref={measureRef}
+					data-index={virtualItem.index}
+					data-slot="pitched-row"
+					data-start={virtualItem.start}
+					style={{ height: mixedHeight(virtualItem.index) }}
+				>
+					Row {virtualItem.index}
+				</div>
+			))}
+			<div style={{ height: bottomSpacer }} />
+		</div>
+	)
+}
+
+describe('useVirtualWindow with a pitch', () => {
+	it('moves to pixel spacers when a row measures off its pitch', async () => {
+		const { container } = renderUI(<PitchedList count={500} />)
+
+		const scroller = getSlot(container, 'pitched-list')
+
+		await waitFor(() => expect(container.querySelector('[data-slot="pitched-row"]')).not.toBeNull())
+
+		// The rows of the head measured off the pitch. A step down puts them above the
+		// window, so the top spacer stands in for their measured heights.
+		scroller.scrollTop = 600
+
+		scroller.dispatchEvent(new Event('scroll'))
+
+		await waitFor(() => {
+			const origin = scroller.getBoundingClientRect().top - scroller.scrollTop
+
+			const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-slot="pitched-row"]'))
+
+			expect(rows[0]?.dataset.index).not.toBe('0')
+
+			for (const row of rows) {
+				expect(Math.round(row.getBoundingClientRect().top - origin)).toBe(Number(row.dataset.start))
+			}
+		})
+	})
+})
 
 describe('useVirtualWindow under a max-height cap alone', () => {
 	it.each([

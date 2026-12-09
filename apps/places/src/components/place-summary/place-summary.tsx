@@ -22,7 +22,7 @@ import { DayText, useDayText } from '../day-text'
 import type { VisitActions } from '../place-menu'
 import { PlaceMenu, visitMenuItems } from '../place-menu'
 import { SummaryFact, SummaryPhotos } from '../summary-drawer'
-import { PlaceRow } from './place-row'
+import { PLACE_ROW_CONTENT, PlaceRow } from './place-row'
 
 /**
  * The way from a visit to the trip that it was on: the trips by id, the address
@@ -275,7 +275,7 @@ export function PlaceList({
 					No places match the selected {categories.length > 1 ? 'categories' : 'category'}.
 				</Text>
 			) : (
-				<List items={shown} virtualize getKey={(place) => place.id}>
+				<List items={shown} virtualize getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
 					{(place) => <PlaceRow place={place} onOpen={onOpen} />}
 				</List>
 			)}

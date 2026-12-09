@@ -56,6 +56,42 @@ export const k = defineKata(
 			horizontal: 'flex-row w-max min-w-full',
 			vertical: '',
 		},
+		// A windowed list gives each row one height in CSS, `--list-row`, so the
+		// spacers of the window are exact on the server paint. The height is the
+		// content of the row, its block padding, and its border. The content is a
+		// label line and a description line, unless the caller sets
+		// `--list-row-content-height`. A card row has a border at each edge, and a
+		// divided row has one divider.
+		windowed: {
+			true: [
+				'*:h-(--list-row)',
+				'[--list-row:calc(var(--list-row-content-height,2.75rem)+var(--list-row-padding,0px)+var(--list-row-border,0px))]',
+			],
+			false: '',
+		},
+		compound: [
+			{
+				variant: 'separated',
+				windowed: true,
+				class: [dan.space.list.window.box, dan.gap.list, '[--list-row-border:2px]'],
+			},
+			{
+				variant: 'solid',
+				windowed: true,
+				class: [dan.space.list.window.box, dan.gap.list, '[--list-row-border:2px]'],
+			},
+			{
+				variant: 'outline',
+				windowed: true,
+				class: [dan.space.list.window.box, '[--list-row-border:1px]'],
+			},
+			{
+				variant: 'plain',
+				windowed: true,
+				class: [dan.space.list.window.plain, '[--list-row-border:1px]'],
+			},
+			{ variant: 'bare', windowed: true, class: dan.gap.list },
+		],
 		slots: {
 			// The scroll container of a horizontal list. While the row overflows, the
 			// edge with more rows behind it fades. dnd-kit scrolls this box when a
@@ -240,6 +276,7 @@ export const k = defineKata(
 		defaults: {
 			variant: 'separated',
 			orientation: 'vertical',
+			windowed: false,
 			lifted: false,
 			interactive: false,
 			stretched: false,

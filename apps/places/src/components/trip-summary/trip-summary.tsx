@@ -60,6 +60,12 @@ export function TripDetails({
 }
 
 /**
+ * The height of the content of a trip row in a windowed list: the name, the
+ * days, and the number of places, with the gaps between them.
+ */
+const TRIP_ROW_CONTENT = 'density-set-[20,21,22,23,24]/[--list-row-content-height]'
+
+/**
  * The trips of a group: one row per trip, in the order given, with its days and
  * its number of places.
  */
@@ -75,7 +81,7 @@ export function TripList({
 	const intl = useIntl()
 
 	return (
-		<List items={shown} virtualize getKey={(trip) => trip.id}>
+		<List items={shown} virtualize getKey={(trip) => trip.id} className={TRIP_ROW_CONTENT}>
 			{(trip) => (
 				<SummaryRow
 					name={trip.name}

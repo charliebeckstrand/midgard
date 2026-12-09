@@ -115,6 +115,25 @@ export type MeasuredVirtualWindowOptions = VirtualWindowOptions & {
 }
 
 /**
+ * The row pitch of {@link useVirtualWindow}, on either path.
+ *
+ * @internal
+ */
+export type VirtualWindowPitch = {
+	/**
+	 * The height of a row plus the gap after it, as a CSS length, such as
+	 * `calc(var(--row) + var(--gap))`, or `undefined` for pixel spacers. Each row
+	 * must have this height in CSS while the caller gives it. On the measured
+	 * path, the spacers also go back to pixels when a row measures to a size that
+	 * is not its estimate. The uniform path does not measure, so a caller whose
+	 * rows can be taller gives the pitch only until it knows the row height.
+	 * Until then each spacer is a CSS length: its rows times this pitch. A server
+	 * render thus paints the scroll height that the rows give after hydration.
+	 */
+	pitch: string | undefined
+}
+
+/**
  * Tells the virtualizer to adjust the scroll offset when a row above the
  * viewport changes size, in each scroll direction. The library default makes
  * no adjustment while the reader scrolls up, so the content in view drifts by
@@ -686,6 +705,21 @@ type MeasuredVirtualWindow = VirtualWindow & {
 	measureRef: (node: Element | null) => void
 }
 
+/** A window with a row pitch: its spacers are CSS lengths or pixels (see {@link VirtualWindowPitch}). */
+type PitchedVirtualWindow<W extends VirtualWindow> = Omit<W, 'topSpacer' | 'bottomSpacer'> & {
+	/** The top spacer: a CSS length while the window is pitched, else pixels. */
+	topSpacer: number | string
+	/** The bottom spacer: a CSS length while the window is pitched, else pixels. */
+	bottomSpacer: number | string
+}
+
+/**
+ * The CSS length of `rows` rows at `pitch`, or 0 for no row. @internal
+ */
+export function pitchLength(rows: number, pitch: string): number | string {
+	return rows > 0 ? `calc(${rows} * ${pitch})` : 0
+}
+
 /**
  * Drives a vertical windowed list from `@tanstack/virtual-core`, and gives the
  * visible items and the heights of the top and bottom spacers. The spacers
@@ -762,10 +796,17 @@ type MeasuredVirtualWindow = VirtualWindow & {
  * paints the rows in view, and the first client render matches them. A window
  * anchored to its end is empty until then. The window is also empty while the
  * scroller measures zero. While the window is empty, `bottomSpacer` holds the height of every
- * row: `count` times a number estimate, or the sum of a function estimate. A
+ * row: `count` times a number estimate, the sum of a function estimate, or
+ * `count` rows at the `pitch` below. A
  * scroller that only `maxHeight` bounds thus grows to its cap, and the first
  * window can resolve. A caller that draws stand-in rows while the window is
  * empty, such as a skeleton, can leave this spacer out until rows render.
+ *
+ * A server render cannot measure a row, so a pixel spacer counts each row at
+ * its estimate. A caller whose rows CSS gives one height passes that height as
+ * `pitch` (see {@link VirtualWindowPitch}). Each spacer is then a CSS length of
+ * its rows, and the server paint has the scroll height that the rows give
+ * after hydration.
  *
  * A caller can keep items mounted out of view through `keep`, as the
  * `rangeExtractor` of TanStack Virtual does for a pinned index. A grid body
@@ -793,6 +834,14 @@ type MeasuredVirtualWindow = VirtualWindow & {
  */
 export function useVirtualWindow(options: VirtualWindowOptions): VirtualWindow
 
+export function useVirtualWindow(
+	options: VirtualWindowOptions & VirtualWindowPitch,
+): PitchedVirtualWindow<VirtualWindow>
+
+export function useVirtualWindow(
+	options: MeasuredVirtualWindowOptions & VirtualWindowPitch,
+): PitchedVirtualWindow<MeasuredVirtualWindow>
+
 export function useVirtualWindow(options: MeasuredVirtualWindowOptions): MeasuredVirtualWindow
 
 export function useVirtualWindow({
@@ -808,7 +857,10 @@ export function useVirtualWindow({
 	getItemKey,
 	anchorTo,
 	followOnAppend,
-}: VirtualWindowOptions & Partial<MeasuredVirtualWindowOptions>): MeasuredVirtualWindow {
+	pitch,
+}: VirtualWindowOptions & Partial<MeasuredVirtualWindowOptions & VirtualWindowPitch>):
+	| VirtualWindow
+	| PitchedVirtualWindow<MeasuredVirtualWindow> {
 	// The virtualizer reads these getters off the options object each cycle; a
 	// fresh closure per render busts its internal option identity. A function
 	// estimate passes through as it is, so it keeps the caller's identity.
@@ -882,14 +934,24 @@ export function useVirtualWindow({
 	// not. The spacers sit below the content above the list, so they subtract it.
 	const margin = scrollMargin ?? 0
 
-	const topSpacer = (virtualItems[0]?.start ?? margin) - margin
-
 	const lastItem = virtualItems.at(-1)
+
+	// While each row holds its estimate, the rows have the height that CSS gives
+	// them, so a pitched spacer is a CSS length that the server paints the same.
+	const pitched = pitch !== undefined && rendered.sizes === 0
+
+	const topSpacer = pitched
+		? pitchLength(virtualItems[0]?.index ?? 0, pitch)
+		: (virtualItems[0]?.start ?? margin) - margin
 
 	// An empty window has no row to measure from, so the bottom spacer holds the
 	// full height. A scroller that only `maxHeight` bounds then grows to its cap.
 	// Without this it measures zero, and the window stays empty for good.
-	const bottomSpacer = lastItem ? totalSize - (lastItem.end - margin) : totalSize
+	const rowsAfter = count - (lastItem ? lastItem.index + 1 : 0)
+
+	const bottomPixels = lastItem ? totalSize - (lastItem.end - margin) : totalSize
+
+	const bottomSpacer = pitched ? pitchLength(rowsAfter, pitch) : bottomPixels
 
 	// The items are in index order. Two neighbors of the window touch, so only a
 	// kept item out of view has a gap to the item before it.

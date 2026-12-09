@@ -137,6 +137,7 @@ export const geometry = {
 	'size.control.base': boxHeight,
 	'size.button.icon': bareBox,
 	'size.button.row': bareBox,
+	'size.button.window': bareBox,
 	'size.badge.base': badgeHeight,
 	'radius.control': controlRadius,
 	'radius.button': controlRadius,

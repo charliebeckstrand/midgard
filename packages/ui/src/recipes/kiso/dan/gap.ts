@@ -78,6 +78,12 @@ const touchY = {
  */
 const breadcrumb = 'in-data-collapse:density-set-[1,1.5,2,2.5,3]/[--ui-breadcrumb-gap]'
 
+/**
+ * The `sm` gap of `scale` as `--list-row-gap`, in a windowed list. The spacers
+ * of the window read it beside the gap of the same stop.
+ */
+const list = 'density-set-[1,1.5,2,2.5,3]/[--list-row-gap]'
+
 /** The gap of a control and of a badge: the `xs` stop of `scale`, half of the block padding of a control. */
 const narrow = scale.xs
 
@@ -91,6 +97,7 @@ export const gap = {
 	 */
 	tree: 'density-set-[1,1.5,2,2.5,3]/[--nest-gap]',
 	breadcrumb,
+	list,
 	/** The block gap at each stop of `scale` above `0`. */
 	y: scaleY,
 	touch: {

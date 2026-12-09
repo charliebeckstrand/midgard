@@ -49,7 +49,7 @@ type GridVirtualizedBodyProps<T> = GridRowsProps<T> & GridRowWindow
  * @internal
  */
 export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
-	const { scrollRef, rows, visibleColumns, estimateSize, overscan, pinning } = props
+	const { scrollRef, rows, visibleColumns, estimateSize, pitch, overscan, pinning } = props
 
 	// Stable getter for the scroll element; the ref object never changes.
 	const getScrollElement = useCallback(() => scrollRef.current, [scrollRef])
@@ -82,6 +82,7 @@ export function GridVirtualizedBody<T>(props: GridVirtualizedBodyProps<T>) {
 			scrollPaddingStart,
 			scrollPaddingEnd,
 			keep,
+			pitch,
 		})
 
 	// Fire the infinite-scroll load-more as the last rendered row nears the loaded

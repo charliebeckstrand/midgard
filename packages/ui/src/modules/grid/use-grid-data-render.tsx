@@ -11,7 +11,12 @@ import type { TextDirection } from '../../primitives/direction/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
-import { EMPTY_SET, FIRST_ROW_ESTIMATE } from './engine/grid-constants'
+import {
+	EMPTY_SET,
+	FIRST_ROW_ESTIMATE,
+	GRID_EXPANDER_ROW_PITCH,
+	GRID_ROW_PITCH,
+} from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'
@@ -36,6 +41,7 @@ import { GridFooterBar } from './grid-footer-bar'
 import { GridPagination as GridPaginationFooter } from './grid-pagination'
 import { GridOverlayDensityContext, GridRegion } from './grid-region'
 import { GridToolbar } from './grid-toolbar'
+import type { GridColumn } from './types'
 import { useGridColumnGroupMenu } from './use-grid-column-group-menu'
 import type { GridCursor } from './use-grid-cursor'
 import { useGridDataFrame } from './use-grid-data-frame'
@@ -80,6 +86,31 @@ function leafKeys<G extends { leaves: readonly { key: string | number }[] }>(
 	}
 
 	return { shown, hiddenAfter }
+}
+
+/**
+ * The row size of a windowed body: the consumer's `estimateSize`, else the
+ * measured row. Until either is known, the window assumes `FIRST_ROW_ESTIMATE`
+ * for its first window. Its spacers then count each row at the height that CSS
+ * gives a row of one line, or a row with a detail expander.
+ *
+ * @internal
+ */
+function windowRowSize<T>(
+	estimateSize: number | undefined,
+	rowHeight: number | null,
+	columns: readonly GridColumn<T>[],
+): { estimate: number; pitch: string | undefined } {
+	const known = estimateSize ?? rowHeight
+
+	if (known !== null) return { estimate: known, pitch: undefined }
+
+	const expander = columns.some((column) => column.expander)
+
+	return {
+		estimate: FIRST_ROW_ESTIMATE,
+		pitch: expander ? GRID_EXPANDER_ROW_PITCH : GRID_ROW_PITCH,
+	}
 }
 
 /**
@@ -669,7 +700,11 @@ export function useGridDataRender<T>(
 	)
 
 	const windowed = gated.virtualize
-	const windowEstimate = estimateSize ?? rowHeight ?? FIRST_ROW_ESTIMATE
+	const { estimate: windowEstimate, pitch: windowPitch } = windowRowSize(
+		estimateSize,
+		rowHeight,
+		visibleColumns,
+	)
 
 	// One window binding while its parts hold, so the memoized body does not
 	// render again.
@@ -679,6 +714,7 @@ export function useGridDataRender<T>(
 				? {
 						scrollRef,
 						estimateSize: windowEstimate,
+						pitch: windowPitch,
 						overscan,
 						scrollIntoViewRef: scrollRowIntoViewRef,
 						infiniteScroll,
@@ -690,6 +726,7 @@ export function useGridDataRender<T>(
 			windowed,
 			scrollRef,
 			windowEstimate,
+			windowPitch,
 			overscan,
 			scrollRowIntoViewRef,
 			infiniteScroll,

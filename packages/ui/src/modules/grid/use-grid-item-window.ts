@@ -25,6 +25,14 @@ export type GridItemWindowOptions = {
 	 * uses it as the first guess for each row that is not closing.
 	 */
 	estimateSize: number
+	/**
+	 * The height that CSS gives a row, as a CSS length: `GRID_ROW_PITCH`, or
+	 * `GRID_EXPANDER_ROW_PITCH` with a detail expander. It is `undefined` when a
+	 * row measures or the consumer gives `estimateSize`. The window gives its
+	 * spacers as CSS lengths of this height. Thus the server paint has the
+	 * scroll height that those rows give after hydration.
+	 */
+	pitch: string | undefined
 	overscan: number
 	/**
 	 * Re-fits the columns once the window's rows render, for the fit that had no
@@ -186,7 +194,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 	recordRef: RefObject<GridWindowRecord>,
 	closing: GridItemWindowClosing<I, K>,
 ) {
-	const { scrollRef, estimateSize, overscan, fitRenderedRows, stickyHeader } = options
+	const { scrollRef, estimateSize, pitch, overscan, fitRenderedRows, stickyHeader } = options
 
 	const bodyRef = useRef<HTMLTableSectionElement>(null)
 
@@ -221,6 +229,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		...offsets,
 		getItemKey,
 		keep,
+		pitch,
 	})
 
 	// The autosizer fits the columns again once the window's rows render.

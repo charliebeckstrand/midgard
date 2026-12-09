@@ -14,10 +14,14 @@ import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 const COUNT = 200
 
-/** Rows of three heights, so the window measures rather than trusting its guess. */
+/**
+ * Rows of one line in the height that CSS gives a windowed row, which is taller
+ * than the first guess of the window. The window thus measures rather than
+ * trusting its guess.
+ */
 const items = Array.from({ length: COUNT }, (_, index) => ({
 	id: `row-${index}`,
-	label: `Row ${index}. ${'late stops rose '.repeat(1 + (index % 3) * 8)}`,
+	label: `Row ${index}`,
 }))
 
 type Item = (typeof items)[number]
@@ -118,8 +122,8 @@ describe('a virtual list', () => {
 	it('shows the last row at the foot of the region at the end', async () => {
 		const { container, region } = await renderFrame()
 
-		// The rows measure as they come into view, so the end moves while the
-		// region scrolls to it. A reader who keeps scrolling reaches it.
+		// The case scrolls to the end until the offset holds, so a late measure of
+		// the region or of a row cannot leave it short of the end.
 		await waitFor(async () => {
 			const before = region.scrollTop
 
@@ -225,9 +229,9 @@ describe('a virtual list', () => {
 	})
 
 	it('goes from its first rows to its window in one step in a scroller that grows to a cap', async () => {
-		// Rows much shorter than the first guess of the window, in a scroller that
-		// only a maximum height bounds, as the body of a sheet holds a log of short
-		// lines. The first rows do not fill the cap.
+		// Rows of one line, much shorter than the first guess of the window, in a
+		// scroller that only a maximum height bounds, as the body of a sheet holds a
+		// log of short lines. The first rows do not fill the cap.
 		const lines = Array.from({ length: COUNT }, (_, index) => ({ id: `line-${index}` }))
 
 		// The count of drawn rows at each commit, with no repeat.
@@ -242,7 +246,13 @@ describe('a virtual list', () => {
 		const { container } = renderUI(
 			<Profiler id="list" onRender={record}>
 				<div data-scroll-region style={{ maxHeight: 900, width: 360, overflowY: 'auto' }}>
-					<List items={lines} virtualize getKey={(line) => line.id}>
+					<List
+						items={lines}
+						virtualize
+						getKey={(line) => line.id}
+						variant="plain"
+						className="[--list-row-content-height:1.5rem]"
+					>
 						{(line) => <ListItem>{line.id}</ListItem>}
 					</List>
 				</div>
