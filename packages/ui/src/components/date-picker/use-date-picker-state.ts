@@ -18,6 +18,7 @@ import {
 	clampDate,
 	formatDate,
 	resolveFooter,
+	serverLabel,
 	standDate,
 	startOfDay,
 	stepDate,
@@ -87,6 +88,7 @@ export function useDatePickerState({
 	onOpenChange: onOpenChangeProp,
 	input = false,
 	format,
+	dateText,
 }: DatePickerBaseProps & DatePickerSingleProps & PickerResetOption) {
 	// Without a `format`, the trigger label reads the same ambient locale as the
 	// Calendar beside it.
@@ -253,11 +255,14 @@ export function useDatePickerState({
 		onFooterActivate,
 	})
 
-	// The text of `Intl` waits for hydration, as in `Calendar`. Until then the
-	// trigger shows a skeleton of the label. A pinned `format` writes no `Intl` text.
+	// The text of the server shows from the first paint. Other text of `Intl`
+	// waits for hydration, as in `Calendar`. Until then the trigger shows a
+	// skeleton of the label. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()
 
-	const pending = value != null && !format && !hydrated
+	const serverText = value ? serverLabel(dateText, value, value) : undefined
+
+	const pending = value != null && serverText === undefined && !format && !hydrated
 
 	return {
 		...field,
@@ -269,7 +274,7 @@ export function useDatePickerState({
 		hasValue: value != null,
 		onClear: handleClear,
 		// A pinned `format` writes the label as the typed field writes the date.
-		displayValue: dateLabel(value, format, hydrated, ambient),
+		displayValue: serverText ?? dateLabel(value, format, hydrated, ambient),
 		pending,
 		open,
 		onOpenChange,

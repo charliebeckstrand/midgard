@@ -1,16 +1,18 @@
 import { CATALOG_LOCALES } from '../primitives/intl/intl-language'
 
 /**
- * An instant and the text that a server wrote for it, such as
+ * An instant, or a span, and the text that a server wrote for it, such as
  * `{ at: '2026-11-04T01:00:00.000Z', text: 'Nov 3, 2026, 7:00 PM CST' }`.
- * Give it to `DateTime` as its `value`, and the browser shows the text of the
- * server in each render.
+ * Give it to `DateTime` as its `value`, or to `DatePicker` as its `dateText`,
+ * and the browser shows the text of the server in each render.
  *
  * @see {@link formatDateText}
  */
 export type DateText = {
 	/** The instant, as an ISO string. For a span, the start of the span. */
 	at: string
+	/** The end of a span, as an ISO string. A single instant has none. */
+	to?: string
 	/** The text that the server wrote. */
 	text: string
 }
@@ -68,8 +70,7 @@ export function formatDateText(
 
 	const formatter = new Intl.DateTimeFormat(locale, format)
 
-	return {
-		at: start.toISOString(),
-		text: end === undefined ? formatter.format(start) : formatter.formatRange(start, end),
-	}
+	if (end === undefined) return { at: start.toISOString(), text: formatter.format(start) }
+
+	return { at: start.toISOString(), to: end.toISOString(), text: formatter.formatRange(start, end) }
 }

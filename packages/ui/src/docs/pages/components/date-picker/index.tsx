@@ -14,6 +14,7 @@ import DatePickerPlayground from './playground.tsx'
 import RangesAsText from './ranges-as-text.tsx'
 import ReadOnly from './read-only.tsx'
 import RelativeRanges from './relative-ranges.tsx'
+import ServerText from './server-text.tsx'
 import TypedInput from './typed-input.tsx'
 
 export default function DatePickerPage() {
@@ -30,6 +31,7 @@ export default function DatePickerPage() {
 			<Example of={MultipleRanges} />
 			<Example of={RangesAsText} />
 			<Example of={FooterButtons} />
+			<Example of={ServerText} />
 			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={ReadOnly} />
