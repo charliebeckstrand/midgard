@@ -5389,7 +5389,7 @@
 	},
 	"docs.demo.e1cb6d30fa3f": {
 		"defaultMessage": "Due date",
-		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/disabled.tsx, components/date-picker/footer-buttons.tsx and 4 more."
+		"description": "Text of a demo in the docs as aria-label, in components/date-picker/controlled.tsx, components/date-picker/disabled.tsx, components/date-picker/footer-buttons.tsx and 5 more."
 	},
 	"docs.demo.e1ffebaac249": {
 		"defaultMessage": "Double-tap a cell or tap the pencil to edit its row. On a phone the row opens in a drawer, with Cancel and Save.",
@@ -9538,6 +9538,10 @@
 	"docs.title.server-sorting": {
 		"defaultMessage": "Server sorting",
 		"description": "The title of an example on a page of the docs. It comes from the file name server-sorting.tsx."
+	},
+	"docs.title.server-text": {
+		"defaultMessage": "Server text",
+		"description": "The title of an example on a page of the docs. It comes from the file name server-text.tsx."
 	},
 	"docs.title.settings-button": {
 		"defaultMessage": "Settings button",
