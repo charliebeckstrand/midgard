@@ -119,9 +119,11 @@ const FALLBACK_CELL = { position: 'absolute', inset: 0 } as const
  * Once the content is revealed and the crossfade settles, the fallback is held
  * in `<Activity mode="hidden">`. It is kept in the DOM with state preserved,
  * but `display: none`, with its effects torn down, its skeleton pulse stopped,
- * and re-rendering deferred. The content layer, by contrast, stays live and in
- * flow in every state. With the fallback positioned absolutely over it, it is
- * the only layer that sizes the cell. The reserved box therefore matches the
+ * and re-rendering deferred. A reveal that mounts loaded renders no fallback
+ * until `loading` first turns on, so the server markup holds the content
+ * alone. The content layer, by contrast, stays live and in flow in every
+ * state. With the fallback positioned absolutely over it, it is the only
+ * layer that sizes the cell. The reserved box therefore matches the
  * real content's dimensions, whether or not it has loaded. The swap holds its
  * place to the pixel, no matter how the fallback's silhouette is sized. A
  * skeleton drawn a shade shorter or taller than the content it fills in for
@@ -170,9 +172,19 @@ export function Reveal({
 	// fallback can drop into a hidden Activity. Cleared in render when `loading`
 	// flips (the adjust-state-during-render form) so the fallback is live in the
 	// same pass the crossfade starts; its own fade-out completion sets it again.
-	// Starts false, so the fallback layer mounts once, even when the reveal
-	// mounts already loaded. The mount effect below then rests it.
-	const [settled, setSettled] = useState(false)
+	// A reveal that mounts loaded starts at rest, so the server render and the
+	// hydration render agree, and no render follows the mount.
+	const [settled, setSettled] = useState(!loading)
+
+	// Whether the fallback layer is in the tree. A reveal that mounts loaded
+	// mounts the fallback when `loading` first turns on. Motion does not
+	// animate a layer whose first mount was in a hidden Activity. A fallback
+	// that mounted at rest would thus stay at the hidden target. The box would
+	// then show neither layer.
+	const [fallbackMounted, setFallbackMounted] = useState(loading)
+
+	// A fallback that mounts after the reveal fades in from the hidden target.
+	const [loadedAtMount] = useState(!loading)
 
 	const [prevLoading, setPrevLoading] = useState(loading)
 
@@ -180,20 +192,9 @@ export function Reveal({
 		setPrevLoading(loading)
 
 		setSettled(false)
+
+		if (loading) setFallbackMounted(true)
 	}
-
-	// A reveal mounted already loaded plays no entrance (`initial={false}`), so
-	// no fade-out lands to rest the fallback. Rest it here, before the first
-	// paint. The fallback layer must mount before it rests: Motion does not
-	// animate a layer whose first mount comes after it left a hidden Activity.
-	// Such a fallback stays at the hidden target when `loading` turns on, and
-	// the box shows neither layer. A later `loading` flip rests through the
-	// fade-out completion, so this reads `loading` at mount.
-	const [loadedAtMount] = useState(!loading)
-
-	useLayoutEffect(() => {
-		if (loadedAtMount) setSettled(true)
-	}, [loadedAtMount])
 
 	// The element that holds the focus in either layer, tracked through the
 	// bubbled focusin and focusout. A `loading` flip can drop that focus to the
@@ -292,37 +293,39 @@ export function Reveal({
 				style={style ? { ...style, ...ROOT_GRID } : ROOT_GRID}
 			>
 				<Activity mode={!loading && settled ? 'hidden' : 'visible'}>
-					<m.div
-						ref={fallbackRef}
-						data-skeleton={skeleton}
-						// Track the focused element in each layer (focusin and focusout
-						// bubble here), so the effect can tell whether the deactivating
-						// layer held focus.
-						onFocus={trackFocus}
-						onBlur={forgetFocus}
-						aria-hidden={!loading}
-						// `inert` keeps the hidden layer's descendants out of the Tab
-						// order and off the a11y tree, and swallows pointer events.
-						inert={!loading}
-						animate={loading ? FALLBACK_VISIBLE : FALLBACK_HIDDEN}
-						initial={false}
-						transition={k.transition}
-						// Rest only after the fade-out that hides the fallback lands
-						// (`loading` off); the guard skips its fade-in when `loading`
-						// turns on.
-						onAnimationComplete={() => {
-							if (loading) return
+					{fallbackMounted && (
+						<m.div
+							ref={fallbackRef}
+							data-skeleton={skeleton}
+							// Track the focused element in each layer (focusin and focusout
+							// bubble here), so the effect can tell whether the deactivating
+							// layer held focus.
+							onFocus={trackFocus}
+							onBlur={forgetFocus}
+							aria-hidden={!loading}
+							// `inert` keeps the hidden layer's descendants out of the Tab
+							// order and off the a11y tree, and swallows pointer events.
+							inert={!loading}
+							animate={loading ? FALLBACK_VISIBLE : FALLBACK_HIDDEN}
+							initial={loadedAtMount ? FALLBACK_HIDDEN : false}
+							transition={k.transition}
+							// Rest only after the fade-out that hides the fallback lands
+							// (`loading` off); the guard skips its fade-in when `loading`
+							// turns on.
+							onAnimationComplete={() => {
+								if (loading) return
 
-							setSettled(true)
+								setSettled(true)
 
-							// The same landing the latch reads: the fallback is out, so the
-							// content is what the reader is looking at.
-							onRevealComplete?.()
-						}}
-						style={FALLBACK_CELL}
-					>
-						{fallback}
-					</m.div>
+								// The same landing the latch reads: the fallback is out, so the
+								// content is what the reader is looking at.
+								onRevealComplete?.()
+							}}
+							style={FALLBACK_CELL}
+						>
+							{fallback}
+						</m.div>
+					)}
 				</Activity>
 				{/* The content layer is never rested. It stays live and in flow, so
 				    the grid cell always reserves the real content's size. That holds

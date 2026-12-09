@@ -22,10 +22,10 @@ describe('Reveal crossfade (real Motion)', () => {
 		return layer
 	}
 
-	it('rests the fallback of a reveal that mounts loaded', async () => {
+	it('renders no fallback for a reveal that mounts loaded', () => {
 		renderUI(reveal(true))
 
-		await waitFor(() => expect(getComputedStyle(getLayer('p')).display).toBe('none'))
+		expect(document.querySelector('[data-testid="p"]')).toBeNull()
 
 		expect(getComputedStyle(getLayer('c')).opacity).toBe('1')
 	})
@@ -33,12 +33,13 @@ describe('Reveal crossfade (real Motion)', () => {
 	it('fades the fallback in when a reveal that mounted loaded starts loading', async () => {
 		const { rerender } = renderUI(reveal(true))
 
-		await waitFor(() => expect(getComputedStyle(getLayer('p')).display).toBe('none'))
-
 		rerender(reveal(false))
 
-		// Before the fix, the fallback stayed at opacity 0 and the content faded
-		// out, so the box showed neither layer.
+		// The fallback mounts at the hidden target, so it fades in.
+		expect(getComputedStyle(getLayer('p')).opacity).toBe('0')
+
+		// A fallback that first mounted in a hidden Activity stayed at opacity 0
+		// while the content faded out, so the box showed neither layer.
 		await waitFor(() => {
 			expect(getComputedStyle(getLayer('p')).opacity).toBe('1')
 

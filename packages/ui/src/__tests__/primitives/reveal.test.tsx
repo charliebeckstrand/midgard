@@ -8,6 +8,7 @@ import {
 	renderUI,
 	screen,
 } from '../helpers'
+import { hydrateServerRender } from '../helpers/hydrate'
 
 describe('Reveal', () => {
 	it('renders children content', () => {
@@ -33,15 +34,53 @@ describe('Reveal', () => {
 	})
 
 	it('sets aria-hidden on the fallback when loaded', () => {
-		renderUI(
-			<Reveal loading={false} fallback={<span>P</span>}>
+		const reveal = (loading: boolean) => (
+			<Reveal loading={loading} fallback={<span>P</span>}>
 				<span>C</span>
-			</Reveal>,
+			</Reveal>
 		)
+
+		const { rerender } = renderUI(reveal(true))
+
+		rerender(reveal(false))
 
 		const fallback = screen.getByText('P').parentElement
 
 		expect(fallback).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	// The server markup and the hydration render agree, so no render follows
+	// the hydration.
+	it('renders no fallback for a reveal that mounts loaded, on the server and after hydration', () => {
+		const reveal = (
+			<Reveal loading={false} fallback={<span>P</span>}>
+				<span>C</span>
+			</Reveal>
+		)
+
+		const { html, container, onRecoverableError, consoleError } = hydrateServerRender(reveal)
+
+		expect(html).not.toContain('>P<')
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(container).not.toHaveTextContent('P')
+	})
+
+	it('mounts the fallback when loading first turns on', () => {
+		const reveal = (loading: boolean) => (
+			<Reveal loading={loading} fallback={<span>P</span>}>
+				<span>C</span>
+			</Reveal>
+		)
+
+		const { rerender } = renderUI(reveal(false))
+
+		rerender(reveal(true))
+
+		expect(screen.getByText('P').parentElement).toHaveAttribute('aria-hidden', 'false')
 	})
 
 	it('writes its skeleton fill on the fallback layer', () => {
