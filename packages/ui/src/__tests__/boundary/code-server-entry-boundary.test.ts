@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { runtimeFiles } from '../helpers/import-graph'
+import { parseImports } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
 // A React Server Component that imports `ui/code` gets the server `CodeBlock`
@@ -51,5 +53,20 @@ describe('code server entry', () => {
 		expect(files).not.toContain('components/code/code-shiki.ts')
 
 		expect(files).not.toContain('components/code/code-shiki-port.ts')
+	})
+
+	it('Markdown takes the code unit through #code, so a server render gets the server CodeBlock', () => {
+		const source = readFileSync(
+			join(srcDir, 'components', 'markdown', 'markdown-renderer.tsx'),
+			'utf8',
+		)
+
+		const specifiers = parseImports(source)
+			.filter(({ runtime }) => runtime)
+			.map(({ specifier }) => specifier)
+
+		expect(specifiers).toContain('#code')
+
+		expect(specifiers).not.toContain('../code')
 	})
 })
