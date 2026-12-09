@@ -7,7 +7,8 @@ paths:
 
 9.1 In apps, use the `@/*` alias in place of three or more `../` segments.
 From `packages/ui`, import per-component entries (`ui/button`) and the nested paths of `ui/core`, `ui/hooks`, `ui/layouts`, `ui/modules/*`, `ui/structure/*`, `ui/primitives/*`, `ui/providers/*`, `ui/server`, and `ui/code/server`.
-`ui/code/server` is the one entry of a component that is not its barrel. It gives `CodeBlockServer`, so a client import of `ui/code` does not reach the highlighter of the server.
+`ui/code/server` is the one entry of a component that is not its barrel.
+It gives `CodeBlockServer`, so a client import of `ui/code` does not reach the highlighter of the server.
 No root barrel, and `src/types`, `src/recipes`, `src/utilities`, and `src/plot` stay package-internal (`internal-barrel-boundary.test.ts`).
 
 9.2 A file holds what its name says: a `types.ts` file exports types only (`types-file-boundary.test.ts`).
