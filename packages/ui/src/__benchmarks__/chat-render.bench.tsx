@@ -216,7 +216,7 @@ const chart: ChatEmbedRenderer = () => (
 
 const embedRenderers = { trend: chart }
 
-/** The same transcript with a view on every assistant reply. */
+/** The same transcript with a view on every assistant reply. A policy holds back only a view of known height. */
 function withEmbeds(messages: ChatMessageData[]): ChatMessageData[] {
 	return messages.map((message, index) =>
 		message.sender === 'assistant'
@@ -224,7 +224,7 @@ function withEmbeds(messages: ChatMessageData[]): ChatMessageData[] {
 					...message,
 					content: [
 						{ kind: 'text' as const, id: 't', text: String(message.content) },
-						{ kind: 'embed' as const, id: `e-${index}`, name: 'trend', data: null },
+						{ kind: 'embed' as const, id: `e-${index}`, name: 'trend', data: null, height: 160 },
 					],
 				}
 			: message,

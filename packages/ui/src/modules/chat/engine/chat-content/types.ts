@@ -92,13 +92,13 @@ export type ChatEmbedPart = {
 	data: unknown
 	/**
 	 * The height of the view, in pixels. The placeholder holds that space while
-	 * the `lazy` mount policy holds the renderer back.
+	 * the `lazy` or `active` mount policy holds the renderer back.
 	 *
 	 * Only the caller knows this: the module has not drawn the view yet, and
 	 * asking the renderer would mean mounting the thing being deferred. With no
-	 * height, the placeholder takes the default of the module. A view of another
-	 * height then moves the transcript by the difference when a reader first
-	 * reaches it.
+	 * height, the module has no size to reserve, so the view draws at once under
+	 * each policy. Give the height of the view: a view of another height moves
+	 * the transcript by the difference when a reader first reaches it.
 	 */
 	height?: number
 }

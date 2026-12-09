@@ -15,15 +15,6 @@ import type { ChatEmbedPart } from './engine/chat-content/types'
 import type { ChatEmbedRenderer } from './types'
 
 /**
- * The space a held-back embed reserves, in pixels, when its part names no
- * height. A chart at the package's standard tier runs to about this, so a
- * transcript scrolled through settles rather than lurching at every block.
- *
- * @internal
- */
-const DEFERRED_HEIGHT = 160
-
-/**
  * The line a block draws when no renderer claims its name. It names the block,
  * because the name is the one fact both the reader and the developer can act
  * on. One can say what is missing, the other can register it.
@@ -68,6 +59,10 @@ export type ChatEmbedProps = {
  * there. That covers a transcript with no {@link ChatEmbedProvider} above it at
  * all. A provider's own `fallback` replaces the module's line.
  *
+ * A held block shows a placeholder of the height of its part. With no
+ * height, the size of the view is unknown until it draws, so the block draws
+ * at once under each policy, and the first paint is final.
+ *
  * Under `lazy`, the block defers once. When it first comes into view, the
  * provider records its address. The module's stated fallback does not defer
  * under any policy, because it is one line of text. A windowed transcript
@@ -98,9 +93,10 @@ export function ChatEmbed({ part, className }: ChatEmbedProps) {
 	// `always` pays the mount up front, so the view is live from the first render.
 	// It takes no observer and no hold: a held view would sit hidden, with its
 	// effects paused and no space reserved, until the reader reached it. The
-	// stated fallback is one line of text with nothing to hold back. Its
-	// placeholder would only collapse to the line and move the transcript.
-	if (mount === 'always' || render === statedFallback) {
+	// stated fallback is one line of text with nothing to hold back. A part with
+	// no height gives no size to reserve. In both cases a placeholder would
+	// change size when the view draws, and move the transcript.
+	if (mount === 'always' || render === statedFallback || part.height === undefined) {
 		return (
 			<div data-slot="chat-embed" data-embed={part.name} className={cn(slots.base, className)}>
 				{render(part)}
@@ -165,14 +161,9 @@ function HeldChatEmbed({ part, className, mount, render, address, reached }: Hel
 			{hold.present ? (
 				<MountHold hold={hold}>{render(part)}</MountHold>
 			) : (
-				// The placeholder holds the space while the renderer is held back, so the
-				// height of the transcript does not jump as a reader scrolls into one. A
-				// caller that knows the height of the view says so on the part. The
-				// default is the height of a chart.
-				<Placeholder
-					className={slots.placeholder}
-					style={{ height: part.height ?? DEFERRED_HEIGHT }}
-				/>
+				// The placeholder holds the height of the part while the renderer is held
+				// back, so the transcript does not move as a reader scrolls into one.
+				<Placeholder className={slots.placeholder} style={{ height: part.height }} />
 			)}
 		</div>
 	)

@@ -23,6 +23,7 @@ const embed = (overrides: Partial<ChatEmbedPart> = {}): ChatEmbedPart => ({
 	id: 'e1',
 	name: 'trend',
 	data: null,
+	height: 160,
 	...overrides,
 })
 
@@ -55,7 +56,7 @@ describe('a held-back embed', () => {
 		expect(screen.queryByTestId('chart')).not.toBeInTheDocument()
 	})
 
-	it('holds its space with a placeholder, so the transcript does not lurch as one lands', () => {
+	it('holds the height of its part with a placeholder, so the transcript does not move as one lands', () => {
 		const { container } = renderUI(<Message />)
 
 		const block = getSlot(container, 'chat-embed')
@@ -73,6 +74,22 @@ describe('a held-back embed', () => {
 		)
 
 		expect(getSlot(container, 'placeholder').style.height).toBe('320px')
+	})
+
+	// With no height, a placeholder has no size to hold, and the view would move
+	// the transcript when it drew. The block draws at once, as under `always`.
+	it('draws at once when its part gives no height, with no placeholder', () => {
+		const { container } = renderUI(
+			<ChatEmbedProvider renderers={renderers}>
+				<ChatMessage>{[embed({ height: undefined })]}</ChatMessage>
+			</ChatEmbedProvider>,
+		)
+
+		expect(screen.getByTestId('chart')).toBeInTheDocument()
+
+		expect(bySlot(container, 'chat-embed')).not.toHaveAttribute('data-deferred')
+
+		expect(bySlot(container, 'placeholder')).not.toBeInTheDocument()
 	})
 
 	it('stops reserving space once it has drawn', () => {
