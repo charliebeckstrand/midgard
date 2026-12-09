@@ -97,6 +97,10 @@ export function useTextareaAutoResize(
 			frame = requestAnimationFrame(fit)
 		}
 
+		// The first fit comes before the observer reads its start, so the start
+		// holds the box of the fit. A fit can remove a scrollbar and widen the box.
+		fit()
+
 		// The content box and the inline height at the last observation. A new
 		// inline height is a write of the hook (or a drag of the resize handle), so
 		// the change it causes needs no fit. A change with the same inline height
