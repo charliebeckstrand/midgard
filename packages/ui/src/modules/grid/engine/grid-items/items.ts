@@ -248,65 +248,42 @@ function closingSize(motions: ReadonlyMap<string, GridRowMotion>, key: string): 
  */
 type Walk<T> = GridBodyItemsOptions & { items: GridBodyItem<T>[]; position: number }
 
-/** The kind-specific part of an item, which {@link pushRow} completes. @internal */
-type ItemFields<T> =
-	GridBodyItem<T> extends infer I
-		? I extends GridBodyItem<T>
-			? Omit<I, keyof ItemBase>
-			: never
-		: never
-
 /**
- * Pushes one row under its open key `reactKey`. An open row takes the next
- * position when `counted`. A row that is not open is a `closed` item under
- * `keepCollapsed`, a `closing` item while `motions` marks it as closing, and
- * no item otherwise. @internal
+ * Pushes one row, an item that the caller builds open under its open key with
+ * no position. An open row takes the next position when `counted`. A row that
+ * is not open is a `closed` item under `keepCollapsed`, a `closing` item under
+ * its closing key while `motions` marks it as closing, and no item otherwise.
+ * The walk sets the fields of the new item in place, because a copy of each
+ * item makes the list of a large body slower. @internal
  */
-function pushRow<T>(
-	walk: Walk<T>,
-	reactKey: string,
-	open: boolean,
-	fields: ItemFields<T>,
-	counted = true,
-): void {
+function pushRow<T>(walk: Walk<T>, item: GridBodyItem<T>, open: boolean, counted = true): void {
 	if (open) {
-		const position = counted ? walk.position++ : -1
+		if (counted) item.position = walk.position++
 
-		walk.items.push({
-			...fields,
-			key: reactKey,
-			reactKey,
-			position,
-			phase: 'open',
-		} as GridBodyItem<T>)
+		walk.items.push(item)
 
 		return
 	}
 
 	if (walk.keepCollapsed) {
-		walk.items.push({
-			...fields,
-			key: reactKey,
-			reactKey,
-			position: -1,
-			phase: 'closed',
-		} as GridBodyItem<T>)
+		item.phase = 'closed'
+
+		walk.items.push(item)
 
 		return
 	}
 
-	const size = closingSize(walk.motions, reactKey)
+	const size = closingSize(walk.motions, item.reactKey)
 
 	if (size === undefined) return
 
-	walk.items.push({
-		...fields,
-		key: `closing:${reactKey}`,
-		reactKey,
-		position: -1,
-		phase: 'closing',
-		size,
-	} as GridBodyItem<T>)
+	item.key = `closing:${item.reactKey}`
+
+	item.phase = 'closing'
+
+	item.size = size
+
+	walk.items.push(item)
 }
 
 /**
@@ -330,16 +307,25 @@ function pushRows<T>(
 
 		const parent = rowItemKey(rowKey)
 
-		pushRow(walk, parent, true, { kind: 'data', row, dataIndex })
+		pushRow(
+			walk,
+			{ position: -1, phase: 'open', kind: 'data', key: parent, reactKey: parent, row, dataIndex },
+			true,
+		)
 
 		// A row that `rowExpandable` rejects has no panel, so `render` never sees it.
 		if (!expansion?.rowExpandable(row)) return
 
+		const open = expansion.expanded.has(rowKey)
+
+		if (!open && !visitsClosed(walk)) return
+
+		const key = detailItemKey(rowKey)
+
 		pushRow(
 			walk,
-			detailItemKey(rowKey),
-			expansion.expanded.has(rowKey),
-			{ kind: 'detail', row, dataIndex, parent },
+			{ position: -1, phase: 'open', kind: 'detail', key, reactKey: key, row, dataIndex, parent },
+			open,
 			expansion.indexed,
 		)
 	})
@@ -350,7 +336,20 @@ function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean):
 	groups.forEach((group, place) => {
 		const parent = groupItemKey(group.id)
 
-		pushRow(walk, parent, true, { kind: 'groupHeader', group, place, setSize: groups.length })
+		pushRow(
+			walk,
+			{
+				position: -1,
+				phase: 'open',
+				kind: 'groupHeader',
+				key: parent,
+				reactKey: parent,
+				group,
+				place,
+				setSize: groups.length,
+			},
+			true,
+		)
 
 		const open = group.expanded
 
@@ -359,17 +358,35 @@ function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean):
 		const setSize = group.leaves.length
 
 		group.leaves.forEach((leaf, leafPlace) => {
-			pushRow(walk, leafItemKey(leaf.id), open, {
-				kind: 'leaf',
-				leaf,
-				group,
-				parent,
-				place: leafPlace,
-				setSize,
-			})
+			const key = leafItemKey(leaf.id)
+
+			pushRow(
+				walk,
+				{
+					position: -1,
+					phase: 'open',
+					kind: 'leaf',
+					key,
+					reactKey: key,
+					leaf,
+					group,
+					parent,
+					place: leafPlace,
+					setSize,
+				},
+				open,
+			)
 		})
 
-		if (totaled) pushRow(walk, totalItemKey(group.id), open, { kind: 'total', group, parent })
+		if (!totaled) return
+
+		const key = totalItemKey(group.id)
+
+		pushRow(
+			walk,
+			{ position: -1, phase: 'open', kind: 'total', key, reactKey: key, group, parent },
+			open,
+		)
 	})
 }
 
@@ -392,15 +409,25 @@ function pushSegments<T>(
 		const { header, info } = segment
 
 		if (header && info) {
-			pushRow(walk, groupItemKey(header.id), true, {
-				kind: 'manualHeader',
-				header,
-				info,
-				expanded: open,
-				// A page holds only some of the groups, so a header of a page gives no place.
-				place: source.paged ? undefined : place,
-				setSize: source.paged ? undefined : headed,
-			})
+			const key = groupItemKey(header.id)
+
+			pushRow(
+				walk,
+				{
+					position: -1,
+					phase: 'open',
+					kind: 'manualHeader',
+					key,
+					reactKey: key,
+					header,
+					info,
+					expanded: open,
+					// A page holds only some of the groups, so a header of a page gives no place.
+					place: source.paged ? undefined : place,
+					setSize: source.paged ? undefined : headed,
+				},
+				true,
+			)
 
 			place += 1
 		}
@@ -427,23 +454,38 @@ function pushSegmentRows<T>(
 		if (!open) return
 
 		for (const key of manualRowKeys(segment)) {
-			pushRow(walk, key, true, { kind: 'placeholder', parent }, false)
+			pushRow(
+				walk,
+				{ position: -1, phase: 'open', kind: 'placeholder', key, reactKey: key, parent },
+				true,
+				false,
+			)
 		}
 
 		return
 	}
 
 	segment.leaves.forEach((leaf, leafPlace) => {
-		pushRow(walk, leafItemKey(leaf.id), open, {
-			kind: 'leaf',
-			leaf,
-			group: null,
-			parent,
-			// The backend counts the leaves of a group. A leading run can continue a
-			// group of an earlier page, so its place is not known.
-			place: info ? leafPlace : undefined,
-			setSize: info?.count,
-		})
+		const key = leafItemKey(leaf.id)
+
+		pushRow(
+			walk,
+			{
+				position: -1,
+				phase: 'open',
+				kind: 'leaf',
+				key,
+				reactKey: key,
+				leaf,
+				group: null,
+				parent,
+				// The backend counts the leaves of a group. A leading run can continue a
+				// group of an earlier page, so its place is not known.
+				place: info ? leafPlace : undefined,
+				setSize: info?.count,
+			},
+			open,
+		)
 	})
 }
 

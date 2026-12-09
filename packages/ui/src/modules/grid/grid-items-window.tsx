@@ -1,8 +1,9 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
-import type { GridBodySource } from './engine/grid-items/items'
+import type { GridBodySource, GridRowMotion } from './engine/grid-items/items'
 import {
+	NO_MOTIONS,
 	detailItemKey,
 	gridBodyItems,
 	groupItemKey,
@@ -202,6 +203,13 @@ function openUnit(
 	change.entering.push(...keys.slice(0, bound))
 }
 
+/** Whether a row of `motions` closes. @internal */
+function hasClosing(motions: ReadonlyMap<string, GridRowMotion>): boolean {
+	for (const motion of motions.values()) if (motion.phase === 'closing') return true
+
+	return false
+}
+
 /** Props for {@link GridItemsWindow}. @internal */
 type GridItemsWindowProps<T> = Omit<GridItemsRender<T>, 'motions'> & {
 	/** What the body shows. */
@@ -259,9 +267,19 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 		rowWindow.scrollRef,
 	)
 
+	// The open items, which the cursor walks. They build only when the applied
+	// source changes, so a motion that starts or lands builds no new order.
+	const openItems = useMemo(
+		() => gridBodyItems(applied, { keepCollapsed: false, motions: NO_MOTIONS }),
+		[applied],
+	)
+
+	// The items that the window renders: the open items, plus each closing row
+	// while one closes.
 	const items = useMemo(
-		() => gridBodyItems(applied, { keepCollapsed: false, motions }),
-		[applied, motions],
+		() =>
+			hasClosing(motions) ? gridBodyItems(applied, { keepCollapsed: false, motions }) : openItems,
+		[applied, motions, openItems],
 	)
 
 	const flat = applied.kind === 'flat'
@@ -273,7 +291,7 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 	})
 
 	// The cursor walks the open rows. A scroll frame keeps the same items.
-	useGridCursorOrder(flat ? null : items, context.toggleCursor)
+	useGridCursorOrder(flat ? null : openItems, context.toggleCursor)
 
 	// Fire the infinite-scroll load-more as the last rendered row nears the
 	// loaded end; inert when `infiniteScroll` is null, as it is outside a flat
