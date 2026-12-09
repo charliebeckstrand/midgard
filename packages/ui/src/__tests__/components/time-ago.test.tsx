@@ -2,6 +2,7 @@ import { describe, expect, vi } from 'vitest'
 import { TimeAgo } from '../../components/time-ago'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { LocaleProvider } from '../../providers/locale'
+import { formatTimeAgoText } from '../../server/time-ago-text'
 import { act, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'
 import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
@@ -189,6 +190,52 @@ describe('TimeAgo', () => {
 		expect(onRecoverableError).not.toHaveBeenCalled()
 
 		expect(consoleError).not.toHaveBeenCalled()
+	})
+
+	it('shows the text of the server over its sizer from the server markup', () => {
+		const past = new Date(Date.now() - 5 * MINUTE)
+
+		const value = formatTimeAgoText(past, { locale: 'en-US' })
+
+		if (value === null) throw new Error('expected a text')
+
+		const time = getSlot(serverMarkup(<TimeAgo value={value} locale="en-US" />), 'time-ago')
+
+		expect(bySlot(time, 'placeholder')).toBeNull()
+
+		expect(time.querySelector(':scope > span:not([aria-hidden])')).toHaveTextContent(
+			'5 minutes ago',
+		)
+
+		expect(time.querySelectorAll(':scope > span[aria-hidden="true"]')).toHaveLength(
+			value.sizer.length,
+		)
+	})
+
+	it('writes the text of the clock of the reader after the hydration, inside the sizer', ({
+		clock,
+	}) => {
+		const value = formatTimeAgoText(new Date(Date.now() - 5 * MINUTE), { locale: 'en-US' })
+
+		if (value === null) throw new Error('expected a text')
+
+		clock.set(new Date(Date.now() + 2 * MINUTE))
+
+		const { container, onRecoverableError, consoleError } = hydrateServerRender(
+			<TimeAgo value={value} locale="en-US" />,
+		)
+
+		const time = getSlot(container, 'time-ago')
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+
+		expect(time.querySelector(':scope > span:not([aria-hidden])')).toHaveTextContent(
+			'7 minutes ago',
+		)
+
+		expect(value.sizer).toContain('7 minutes ago')
 	})
 
 	it('renders a plain <span> (not an empty <time>) when the date is invalid', () => {
