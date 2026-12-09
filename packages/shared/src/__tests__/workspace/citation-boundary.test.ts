@@ -3,7 +3,7 @@ import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
-// Reviews, roadmaps, rule documents, and commands cite a clause of CLAUDE.md or
+// Reviews, rule documents, and commands cite a clause of CLAUDE.md or
 // of CONVENTIONS.md by its number. When a clause moves, a citation that keeps
 // the old number points at no clause, or at a different clause. This test holds
 // the first case: each citation must name a clause that the document has. The

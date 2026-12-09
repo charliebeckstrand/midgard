@@ -51,8 +51,8 @@ export const LIVING_MARKDOWN = [
 ]
 
 /**
- * Every Markdown file in the package: the living Markdown, the module
- * roadmaps and design records, the benchmark notes, and the plans. The scan
+ * Every Markdown file in the package: the living Markdown, the design
+ * records, the benchmark notes, and the plans. The scan
  * reads the list from the tree, so a new file comes into the scan with no edit
  * here. Paths are relative to the package root.
  */
