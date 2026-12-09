@@ -9,7 +9,7 @@ import { noop } from '../../utilities/noop.ts'
 // A `@font-face` rule of a minified stylesheet. The rule holds no nested block.
 const FONT_FACE = /@font-face\{[^}]*\}/g
 
-// The text of the built copy of `stylesheet` in `clientDir`.
+// The path of the built copy of `stylesheet` in `clientDir`.
 function builtStylesheet(clientDir: string, stylesheet: string): string {
 	const [built, ...others] = globSync(`assets/${path.basename(stylesheet, '.css')}-*.css`, {
 		cwd: clientDir,
@@ -17,7 +17,7 @@ function builtStylesheet(clientDir: string, stylesheet: string): string {
 
 	if (!built || others.length > 0) throw new Error(`docs: no single built copy of ${stylesheet}`)
 
-	return readFileSync(path.join(clientDir, built), 'utf8')
+	return path.join(clientDir, built)
 }
 
 // The characters that React escapes in the HTML that it renders, by reference.
@@ -229,7 +229,7 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * The `<style>` takes the `default` precedence of React, so React puts the
  * full stylesheet after it, and a rule of the full stylesheet wins over the
  * same rule here. Only Vite knows the hashed URL of a font file, so the
- * `@font-face` rules come from the built stylesheet.
+ * `@font-face` rules come from the built stylesheet, and then leave it.
  *
  * The `@source inline(...)` rules of `ui` add the breakpoint classes that a
  * structure unit makes at run time. The full stylesheet needs each of them,
@@ -250,7 +250,11 @@ export async function inlineCriticalCss(
 	stylesheet: string,
 	copies: (page: string) => string[],
 ): Promise<void> {
-	const fontFaces = builtStylesheet(clientDir, stylesheet).match(FONT_FACE)?.join('') ?? ''
+	const built = builtStylesheet(clientDir, stylesheet)
+
+	const builtCss = readFileSync(built, 'utf8')
+
+	const fontFaces = builtCss.match(FONT_FACE)?.join('') ?? ''
 
 	const threads = availableParallelism()
 
@@ -273,4 +277,9 @@ export async function inlineCriticalCss(
 	} finally {
 		await pool.destroy()
 	}
+
+	// The critical CSS of each page holds the `@font-face` rules. Its `<style>`
+	// stays in the head, so the full stylesheet needs no copy of them. The basic
+	// faces are `data:` URLs, and gzip cannot make their bytes smaller.
+	writeFileSync(built, builtCss.replace(FONT_FACE, ''))
 }
