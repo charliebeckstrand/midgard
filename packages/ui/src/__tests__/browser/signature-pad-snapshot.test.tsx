@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SignaturePad } from '../../components/signature-pad'
-import { bySlot, present, renderUI } from '../helpers'
+import { bySlot, present, renderUI, waitFor } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 
 /** Whether a canvas holds an opaque pixel. */
@@ -55,6 +55,54 @@ describe('SignaturePad snapshot (real browser)', () => {
 		rerender(<SignaturePad value={solidImage()} />)
 
 		rerender(<SignaturePad value={null} />)
+
+		for (let frame = 0; frame < 10; frame++) await nextPaint()
+
+		expect(bySlot(container, 'signature-pad')).toHaveAttribute('data-empty', '')
+
+		expect(hasInk(canvas)).toBe(false)
+	})
+
+	it('paints a value that came while its container was hidden, once it shows', async () => {
+		const value = solidImage()
+
+		const { container } = renderUI(
+			<div data-testid="host" hidden>
+				<SignaturePad value={value} />
+			</div>,
+		)
+
+		const canvas = present<HTMLCanvasElement>(bySlot(container, 'signature-pad-canvas'), 'canvas')
+
+		// The paint waits while the canvas has no size.
+		for (let frame = 0; frame < 10; frame++) await nextPaint()
+
+		// The canvas waits, so the value image still shows the value.
+		expect(bySlot(container, 'signature-pad-value')).not.toBeNull()
+
+		container.querySelector<HTMLElement>('[data-testid="host"]')?.removeAttribute('hidden')
+
+		await waitFor(() => expect(bySlot(container, 'signature-pad-value')).toBeNull())
+
+		expect(hasInk(canvas)).toBe(true)
+	})
+
+	it('does not paint a value that a reset replaced while its container was hidden', async () => {
+		const host = (value: string | null) => (
+			<div data-testid="host" hidden>
+				<SignaturePad value={value} />
+			</div>
+		)
+
+		const { container, rerender } = renderUI(host(solidImage()))
+
+		const canvas = present<HTMLCanvasElement>(bySlot(container, 'signature-pad-canvas'), 'canvas')
+
+		await nextPaint()
+
+		rerender(host(null))
+
+		container.querySelector<HTMLElement>('[data-testid="host"]')?.removeAttribute('hidden')
 
 		for (let frame = 0; frame < 10; frame++) await nextPaint()
 

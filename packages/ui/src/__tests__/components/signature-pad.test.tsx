@@ -386,6 +386,11 @@ describe('SignaturePad value on the server', () => {
 	})
 
 	it('keeps the image through hydration, until the canvas paints the value', () => {
+		// A canvas with no size waits to paint (a hidden pad).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+			DOMRect.fromRect({ width: 384, height: 158 }),
+		)
+
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
 
 		let decode: HTMLImageElement | null = null
@@ -419,6 +424,11 @@ describe('SignaturePad value on the server', () => {
 	})
 
 	it('shows the image again while a value that the canvas held decodes again', () => {
+		// A canvas with no size waits to paint (a hidden pad).
+		vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+			DOMRect.fromRect({ width: 384, height: 158 }),
+		)
+
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
 
 		const decodes: HTMLImageElement[] = []
@@ -471,6 +481,10 @@ describe('SignaturePad value on the server', () => {
 	})
 
 	it('drops the decode of a value when a stroke commits before it ends', () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+			DOMRect.fromRect({ width: 384, height: 158 }),
+		)
+
 		const drawImage = vi.fn()
 
 		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
@@ -499,6 +513,8 @@ describe('SignaturePad value on the server', () => {
 		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
 
 		fireEvent.pointerUp(canvas, { pointerId: 1 })
+
+		expect(decode).not.toBeNull()
 
 		act(() => {
 			;(decode as HTMLImageElement | null)?.onload?.(new Event('load'))
