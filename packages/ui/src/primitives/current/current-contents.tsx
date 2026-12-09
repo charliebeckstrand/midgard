@@ -143,8 +143,8 @@ export function CurrentContents({
 	const state = useMemo<CurrentContentsState>(
 		() =>
 			animate === false
-				? { ...STILL_CURRENT_CONTENTS, contained: true, mount }
-				: { contained: true, animation: animate, mount, settled: settledRef, direction },
+				? { ...STILL_CURRENT_CONTENTS, mount }
+				: { animation: animate, mount, settled: settledRef, direction },
 		[animate, mount, direction],
 	)
 

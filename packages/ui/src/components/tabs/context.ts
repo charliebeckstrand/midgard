@@ -2,7 +2,6 @@
 
 import { createContext } from '../../core/create-context'
 import type { Orientation } from '../../types/orientation'
-import type { TabsPanels } from './use-tabs-panels'
 
 /** Visual treatment of a tab group: underlined `tab` triggers or a segmented control. */
 export type TabsVariant = 'tab' | 'segment'
@@ -14,11 +13,6 @@ type TabsContextValue = {
 	orientation: TabsOrientation
 	/** Base id a `Tab` and its `TabContent` derive a matched id pair from, keyed by `value`. */
 	baseId: string
-	/**
-	 * The registered panels of the group. A store and not a context value,
-	 * because the counts change after the mount ({@link TabsPanels}).
-	 */
-	panels: TabsPanels
 	/**
 	 * Whether the group picks a value, as a set of radios does: a `Segment` with
 	 * `automatic` activation. Its list is then a `radiogroup` of `radio` items.
