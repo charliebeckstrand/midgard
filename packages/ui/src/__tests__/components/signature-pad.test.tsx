@@ -418,6 +418,38 @@ describe('SignaturePad value on the server', () => {
 		expect(bySlot(container, 'signature-pad-value')).toBeNull()
 	})
 
+	it('shows the image again while a value that the canvas held decodes again', () => {
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(makeCanvasContext())
+
+		const decodes: HTMLImageElement[] = []
+
+		vi.stubGlobal(
+			'Image',
+			class extends Image {
+				constructor() {
+					super()
+
+					decodes.push(this)
+				}
+			},
+		)
+
+		const { container, rerender } = renderUI(<SignaturePad value={value} />)
+
+		act(() => {
+			decodes[0]?.onload?.(new Event('load'))
+		})
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+
+		rerender(<SignaturePad value={null} />)
+
+		rerender(<SignaturePad value={value} />)
+
+		// The clear wiped the canvas, so the image shows the value until it decodes.
+		expect(getSlot(container, 'signature-pad-value')).toHaveAttribute('src', value)
+	})
+
 	it('paints no image for an empty pad', () => {
 		expect(bySlot(serverMarkup(<SignaturePad />), 'signature-pad-value')).toBeNull()
 	})

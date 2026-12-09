@@ -151,6 +151,8 @@ export function useSignaturePadState({
 
 		forgetDrawing()
 
+		setPainted(null)
+
 		if (!current) {
 			setEmpty(true)
 
