@@ -155,7 +155,6 @@ describe('DateInput', () => {
 
 	it.for<[string, DateInputProps]>([
 		['with clearable={false}', { clearable: false, defaultValue: new Date(2026, 5, 15) }],
-		['when the field is empty', {}],
 		['when set but disabled', { disabled: true, defaultValue: new Date(2026, 5, 15) }],
 	])('omits the clear button %s', ([, props]) => {
 		renderUI(<DateInput {...props} />)
@@ -219,7 +218,7 @@ describe('DateInput', () => {
 		// The lock hides the clear button, so the calendar icon takes its slot.
 		expect(screen.queryByRole('button', { name: 'Clear date' })).toBeNull()
 
-		expect(container.querySelector('[data-slot=suffix] [data-slot=icon]')).toBeInTheDocument()
+		expect(container.querySelector('[data-slot=suffix] > [data-slot=icon]')).toBeInTheDocument()
 
 		await act(async () => {
 			pending.resolve()
@@ -229,11 +228,11 @@ describe('DateInput', () => {
 	it('renders a calendar icon suffix by default and removes it with suffix={false}', () => {
 		const { container } = renderUI(<DateInput />)
 
-		expect(container.querySelector('[data-slot=suffix] [data-slot=icon]')).toBeInTheDocument()
+		expect(container.querySelector('[data-slot=suffix] > [data-slot=icon]')).toBeInTheDocument()
 
 		const { container: bare } = renderUI(<DateInput suffix={false} />)
 
-		expect(bare.querySelector('[data-slot=suffix]')).not.toBeInTheDocument()
+		expect(bare.querySelector('[data-slot=suffix] > [data-slot=icon]')).not.toBeInTheDocument()
 	})
 
 	it('masks typed digits and emits the parsed Date once complete', async () => {

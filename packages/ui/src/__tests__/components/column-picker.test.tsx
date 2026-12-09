@@ -432,6 +432,9 @@ describe('ColumnPicker', () => {
 		await user.tab()
 		await user.tab()
 		await user.tab()
+		// jsdom loads no stylesheet, so the hidden clear button of the empty search
+		// takes a Tab stop too.
+		await user.tab()
 
 		expect(checkbox('Acme Foods')).toHaveFocus()
 
@@ -463,6 +466,9 @@ describe('ColumnPicker', () => {
 		await user.tab()
 		await user.tab()
 		await user.tab()
+		await user.tab()
+		// jsdom loads no stylesheet, so the hidden clear button of the empty search
+		// takes a Tab stop too.
 		await user.tab()
 
 		await user.keyboard('{Enter}')
@@ -588,6 +594,9 @@ describe('ColumnPicker', () => {
 		await user.tab()
 		await user.tab()
 		await user.tab()
+		await user.tab()
+		// jsdom loads no stylesheet, so the hidden clear button of the empty search
+		// takes a Tab stop too.
 		await user.tab()
 
 		await user.keyboard('{Enter}')

@@ -169,7 +169,6 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 
 	describe('clearable', () => {
 		it.each([
-			['the input is empty', () => <Input clearable aria-label="Photo" />],
 			[
 				'the input is disabled',
 				() => <Input clearable disabled defaultValue="a" aria-label="Photo" />,
@@ -179,13 +178,17 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 				() => <Input clearable readOnly defaultValue="a" aria-label="Photo" />,
 			],
 			['clearable is off', () => <Input defaultValue="a" aria-label="Photo" />],
+			[
+				'the type takes no placeholder',
+				() => <Input clearable type="date" defaultValue="2026-12-09" aria-label="Day" />,
+			],
 		])('shows no clear button when %s', (_name, ui) => {
 			renderUI(ui())
 
 			expect(screen.queryByRole('button')).not.toBeInTheDocument()
 		})
 
-		it('empties an uncontrolled input, keeps the focus, and hides the button', async () => {
+		it('empties an uncontrolled input and keeps the focus', async () => {
 			const user = setupUser()
 
 			const { container } = renderUI(<Input clearable defaultValue="abc" aria-label="Photo" />)
@@ -197,12 +200,6 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			expect(getSlot(container, 'input')).toHaveValue('')
 
 			expect(getSlot(container, 'input')).toHaveFocus()
-
-			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
-
-			await user.type(getSlot(container, 'input'), 'x')
-
-			expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
 		})
 
 		it('names the clear button with the label option', () => {
@@ -232,93 +229,6 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			await user.click(screen.getByRole('button', { name: 'Clear' }))
 
 			expect(getSlot(container, 'input')).toHaveValue('')
-
-			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
-		})
-
-		it('hides the clear button when a native form reset empties the input', async () => {
-			const user = setupUser()
-
-			const { container } = renderUI(
-				<form>
-					<Input clearable aria-label="Photo" />
-					<button type="reset">Reset</button>
-				</form>,
-			)
-
-			await user.type(getSlot(container, 'input'), 'abc')
-
-			expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
-
-			await user.click(screen.getByRole('button', { name: 'Reset' }))
-
-			// The browser reverts the input after the event, and the input reads it
-			// on the next frame.
-			await act(() => new Promise(requestAnimationFrame))
-
-			expect(getSlot(container, 'input')).toHaveValue('')
-
-			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
-		})
-
-		it('shows the clear button again when a native form reset restores defaultValue', async () => {
-			const user = setupUser()
-
-			const { container } = renderUI(
-				<form>
-					<Input clearable defaultValue="seed" aria-label="Photo" />
-					<button type="reset">Reset</button>
-				</form>,
-			)
-
-			await user.click(screen.getByRole('button', { name: 'Clear' }))
-
-			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
-
-			await user.click(screen.getByRole('button', { name: 'Reset' }))
-
-			await act(() => new Promise(requestAnimationFrame))
-
-			expect(getSlot(container, 'input')).toHaveValue('seed')
-
-			expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
-		})
-
-		it('shows the clear button over text typed while clearable was off', async () => {
-			const user = setupUser()
-
-			const { container, rerender } = renderUI(<Input clearable={false} aria-label="Photo" />)
-
-			await user.type(getSlot(container, 'input'), 'abc')
-
-			rerender(<Input clearable aria-label="Photo" />)
-
-			expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
-		})
-
-		it('shows no clear button after a form reset that ran while clearable was off', async () => {
-			const user = setupUser()
-
-			const form = (clearable: boolean) => (
-				<form>
-					<Input clearable={clearable} aria-label="Photo" />
-					<button type="reset">Reset</button>
-				</form>
-			)
-
-			const { container, rerender } = renderUI(form(false))
-
-			await user.type(getSlot(container, 'input'), 'abc')
-
-			await user.click(screen.getByRole('button', { name: 'Reset' }))
-
-			await act(() => new Promise(requestAnimationFrame))
-
-			rerender(form(true))
-
-			expect(getSlot(container, 'input')).toHaveValue('')
-
-			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
 		})
 
 		it('moves the focus to the input when the focused clear button goes away', async () => {
@@ -346,6 +256,66 @@ describe('Input defaultValue under a binding (§7.2)', () => {
 			expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument()
 
 			expect(getSlot(container, 'input')).toHaveFocus()
+		})
+
+		it.each([
+			['no placeholder', {}],
+			['a forwarded undefined placeholder', { placeholder: undefined }],
+			['an empty placeholder', { placeholder: '' }],
+		])('gives a clearable input with %s a placeholder of one space', (_name, props) => {
+			const { container } = renderUI(<Input clearable aria-label="Photo" {...props} />)
+
+			expect(getSlot(container, 'input')).toHaveAttribute('placeholder', ' ')
+		})
+
+		it('keeps the placeholder of the caller', () => {
+			const { container } = renderUI(<Input clearable placeholder="Find" aria-label="Photo" />)
+
+			expect(getSlot(container, 'input')).toHaveAttribute('placeholder', 'Find')
+		})
+
+		it('moves the focus to the input when a controlled value empties while the clear button has it', async () => {
+			const user = setupUser()
+
+			const { container, rerender } = renderUI(
+				<Input clearable value="abc" onChange={() => {}} aria-label="Search" />,
+			)
+
+			await user.click(getSlot(container, 'input'))
+
+			await user.tab()
+
+			expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus()
+
+			rerender(<Input clearable value="" onChange={() => {}} aria-label="Search" />)
+
+			expect(getSlot(container, 'input')).toHaveFocus()
+		})
+
+		it('moves the focus to the input when a script resets the form while the clear button has it', async () => {
+			const user = setupUser()
+
+			const { container } = renderUI(
+				<form>
+					<Input clearable aria-label="Search" />
+				</form>,
+			)
+
+			const input = getSlot<HTMLInputElement>(container, 'input')
+
+			await user.type(input, 'abc')
+
+			await user.tab()
+
+			expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus()
+
+			input.form?.reset()
+
+			// The browser reverts the input after the event, and the input reads it
+			// on the next frame.
+			await act(() => new Promise(requestAnimationFrame))
+
+			expect(input).toHaveFocus()
 		})
 
 		it('puts the clear button before the suffix', () => {

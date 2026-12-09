@@ -1,8 +1,8 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, ComponentProps, ReactNode } from 'react'
-import { useCallback, useRef, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
@@ -23,6 +23,22 @@ import { useInputControl } from './use-input-control'
 
 /** The defaults of `clearable`: the label comes from the intl catalog at render. */
 const CLEAR_DEFAULTS: ClearableOptions = {}
+
+/**
+ * The types that take a placeholder. CSS hides the clear button on
+ * `:placeholder-shown`, so only these types can show one.
+ */
+const PLACEHOLDER_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number'])
+
+/**
+ * Moves the focus from the clear button to the input when the button has it.
+ * CSS hides the button when the value empties, and React removes it when
+ * `clearable` turns off. Then the focus goes to the input and not to <body>
+ * (WCAG 2.4.3).
+ */
+function returnFocus(button: HTMLButtonElement | null, input: HTMLInputElement | null) {
+	if (button && button.ownerDocument.activeElement === button) focusFromInput(input)
+}
 
 /** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` feature, and `invalid` override atop native `<input>` attributes. */
 export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
@@ -48,7 +64,8 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	 * Shows a clear button in the suffix while the input holds a value. The
 	 * button empties the value through a native `input` event, so `onChange`
 	 * and a bound field see the clear as an edit. A disabled or read-only
-	 * input shows no clear button. The `label` option names the button, by
+	 * input shows no clear button, and neither does a type that takes no
+	 * placeholder, such as `date`. The `label` option names the button, by
 	 * default `'Clear'` in the language of the reader.
 	 * @defaultValue false
 	 */
@@ -83,10 +100,15 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
  * a bound input ignores it (§7.2).
  * An explicit `invalid` sets the invalid state on or off. When `invalid` is
  * omitted, the state comes from the bound field and any ambient Control error.
- * The clear button of `clearable` comes before the `suffix`. It keeps the focus
- * in the input. When the button goes away while it has the focus, the focus
- * goes to the input. On an
- * uncontrolled input, it follows a native form reset.
+ * The clear button of `clearable` comes before the `suffix`. CSS shows it while
+ * the input holds a value (`:placeholder-shown`). Thus the server paints it.
+ * It also follows a value that the browser restores or a form reset writes.
+ * The selector needs a placeholder, so a clearable input with no placeholder
+ * takes a placeholder of one space. A type with no placeholder, such as
+ * `date`, shows no clear button. Under headless context the button has no
+ * classes, so the styles of the caller hide it. The button keeps the focus in
+ * the input. When the button hides or goes away while it has the focus, the
+ * focus goes to the input.
  * @see {@link InputFrame}
  */
 export function Input({
@@ -109,6 +131,7 @@ export function Input({
 	defaultValue,
 	onChange,
 	onBlur,
+	placeholder,
 	ref,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
@@ -135,53 +158,60 @@ export function Input({
 
 	const inputRef = useRef<HTMLInputElement>(null)
 
-	// An uncontrolled input keeps its value in the element, so the input follows
-	// each edit to know when it is empty. It does this also while clearable is
-	// off, so the clear button is correct when clearable turns on.
-	const [ownFilled, setOwnFilled] = useState(() => `${defaultValue ?? ''}` !== '')
+	const clearRef = useRef<HTMLButtonElement | null>(null)
 
-	const uncontrolled = field.attrs.value === undefined
-
-	const filled = uncontrolled ? ownFilled : `${field.attrs.value}` !== ''
-
-	// A native form reset reverts the uncontrolled input without firing onChange,
-	// so the input reads the reverted value.
-	const resetRef = useFormResetSync(uncontrolled, (input) => setOwnFilled(input.value !== ''))
+	// A form reset can empty an uncontrolled value with no render, and it can
+	// come from a script while the button has the focus.
+	const resetRef = useFormResetSync(field.attrs.value === undefined, (input) => {
+		if (input.value === '') returnFocus(clearRef.current, input)
+	})
 
 	const setRefs = useComposedRefs(inputRef, resetRef, ref)
 
-	// The clear button can go away while it holds the focus, for example when
-	// the value empties or the caller turns clearable off. The focus then goes
-	// to the input and not to <body> (WCAG 2.4.3). The cleanup runs before React
-	// removes the button, so the button is still the active element.
+	// The cleanup runs before React removes the button, so the button is still
+	// the active element when it goes away with the focus, such as when
+	// `clearable` turns off.
 	const clearButtonRef = useCallback((button: HTMLButtonElement) => {
+		clearRef.current = button
+
 		return () => {
-			if (button.ownerDocument.activeElement === button) focusFromInput(inputRef.current)
+			returnFocus(button, inputRef.current)
+
+			clearRef.current = null
 		}
 	}, [])
 
-	const handleChange = uncontrolled
-		? (event: ChangeEvent<HTMLInputElement>) => {
-				field.attrs.onChange?.(event)
+	// A controlled value can empty while the button has the focus.
+	const emptied = field.attrs.value !== undefined && `${field.attrs.value}` === ''
 
-				setOwnFilled(event.target.value !== '')
-			}
-		: field.attrs.onChange
+	useLayoutEffect(() => {
+		if (emptied) returnFocus(clearRef.current, inputRef.current)
+	}, [emptied])
 
 	const editable = !field.attrs.disabled && !field.attrs.readOnly
 
-	const clear = resolveOption(clearable, CLEAR_DEFAULTS)
+	const clear =
+		editable && PLACEHOLDER_TYPES.has(type ?? 'text')
+			? resolveOption(clearable, CLEAR_DEFAULTS)
+			: false
 
-	const clearButton =
-		clear && filled && editable ? (
-			<InputClearButton
-				ref={clearButtonRef}
-				label={clear.label ?? intl.formatMessage(intlMessages.clear)}
-				// Keep the focus in the input, so that no blur runs before the clear.
-				onMouseDown={(event) => event.preventDefault()}
-				onClick={() => clearNativeInput(inputRef.current)}
-			/>
-		) : undefined
+	const slots = useHeadlessSlots(k, {
+		variant: field.variant,
+		affixed: hasContent(prefix) || Boolean(clear) || hasContent(suffix),
+		width,
+		clearOnly: Boolean(clear) && !hasContent(suffix),
+	})
+
+	const clearButton = clear ? (
+		<InputClearButton
+			ref={clearButtonRef}
+			label={clear.label ?? intl.formatMessage(intlMessages.clear)}
+			className={slots.clear}
+			// Keep the focus in the input, so that no blur runs before the clear.
+			onMouseDown={(event) => event.preventDefault()}
+			onClick={() => clearNativeInput(inputRef.current)}
+		/>
+	) : undefined
 
 	const frameSuffix =
 		clearButton && hasContent(suffix) ? (
@@ -193,20 +223,16 @@ export function Input({
 			(clearButton ?? suffix)
 		)
 
-	const slots = useHeadlessSlots(k, {
-		variant: field.variant,
-		affixed: hasContent(prefix) || hasContent(frameSuffix),
-		width,
-	})
-
 	const inputEl = (
 		<input
 			ref={setRefs}
 			data-slot="input"
 			type={type}
+			// CSS shows the clear button while the input holds a value
+			// (`:placeholder-shown`), and that needs a placeholder.
+			placeholder={clear && !placeholder ? ' ' : placeholder}
 			{...rest}
 			{...field.attrs}
-			onChange={handleChange}
 			className={cn(slots.field, className)}
 		/>
 	)
