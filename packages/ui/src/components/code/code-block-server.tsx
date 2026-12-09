@@ -24,8 +24,9 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  * block keeps the plain code.
  *
  * The block does not read or fill the cache of `primeCodeBlock`, which is a
- * cache of the client. A client component cannot import this block. It
- * renders `CodeBlock`.
+ * cache of the client. A client component must not import this block, because
+ * the highlighter of the server then goes into a browser chunk. A client
+ * component renders `CodeBlock`.
  *
  * The tokenizer of Shiki reads `Date.now()` for each line. Some frameworks
  * refuse the current time in a static prerender, such as Next.js with

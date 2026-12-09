@@ -86,9 +86,9 @@ function regionName(intl: IntlShape, lang: string | undefined): string {
  * the language of `lang`.
  *
  * @remarks
- * The client part of the code of each `CodeBlock`. The server `CodeBlock`
- * gives the markup of the code as `children`, so the markup never goes to the
- * client as a prop of a client component.
+ * The client part of the code of `CodeBlock` and of `CodeBlockServer`. The
+ * markup of the code is its `children`. `CodeBlockServer` thus renders the
+ * markup on the server, and the region only measures it.
  *
  * @internal
  */
