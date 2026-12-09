@@ -67,10 +67,7 @@ Each item is a known change of the painted layout after hydration in one unit.
 Most are small.
 Order them by the reach of the unit.
 
-| # | Element | Problem | Method | Scope | Notes |
-|---|---|---|---|---|---|
-| U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
-| U17 | Currency affix (`components/currency-input`) | The ICU data of the server and of the browser can give a different symbol, such as `US$` and `$`, so the width of the affix changes. | Write the affix on the server, as `formatDateText` writes a date. | M | Spike S13. |
+No item is open.
 
 ## Phase 3: grow the server tier
 
@@ -103,13 +100,11 @@ These cores can run on the server today, so each module can render its markup on
 | M13 | Wysiwyg static (`modules/wysiwyg`) | `WysiwygStatic` draws on the server but sits behind a client gate. | A read-only static export. Watch the trailing break and the whitespace that ProseMirror writes. | S | |
 | M14 | Kanban (`modules/kanban`) | The board is client for the drag. | Server columns and cards from the pure board engine, with the drag and the keyboard as an island. | L | Low priority. |
 | D2 | API entry for a hash (`docs/kit/api-table.tsx`) | On a load with a `#prop` hash, an effect opens the entry and scrolls after hydration. | Accept. A native open needs the content of each closed entry in the HTML. On 2026-12-09 that added a median of 58 kB raw and 3.5 kB Brotli to the 168 pages with a reference, and 755 kB raw and 19 kB Brotli to each chart page. The content then hydrates with its Markdown. React 19.3 also writes `hidden="until-found"` as `hidden=""`. | none | Record only. |
-| D3 | Index rail room (`docs/app/index-rail`) | The server draws each mark. A resize observer then drops letters and icons on a short sidebar. | Container height queries on the rail hide the letters or the icons. Drop the measure. | M | |
-| D4 | Main scroll on a hash load (`docs/app/use-navigation-scroll.ts`) | A layout effect scrolls the main box to the hash after the paint. | `:target { scroll-initial-target: nearest }` on the scroll box. | S | Spike S18. |
 | D5 | Sidebar HTML weight (`docs/app/sidebar.tsx`) | Each page carries the full sidebar markup, mostly the same long class strings on each row. A big page paints half parsed for a frame. | Give the recipe a short stable class for a sidebar row and a section trigger, with the utilities in a generated rule. Or style the rows from the list with a descendant selector. | M | Spike S19. `content-visibility` on the sections is a second spike. |
 | D6 | Closed sidebar sections (`docs/app/use-sections-open.ts`) | The prerender has each section open. The root marks of the docs server hide the closed ones, so the static preview collapses them at hydration. | Accept: the docs server is the host. | none | Record only. |
 | D7 | Docs shell (`docs/app/root.tsx`) | The document layout and the shell are client. `SidebarLayout` is a static frame, but the shell around it is client. | A server layout with client parts: the `AppearanceProvider` leaf, the toggle button, the link and path of `UIProvider`, and the scroll box. `SidebarLayout` takes server children through slots. | L | After D8 proves the mode. |
-| D8 | React Server Components mode of the docs app | React Router 8.5 has an experimental RSC framework mode that can prerender with `ssr: false`. It refuses `buildEnd`, which the docs config uses to move the build, prerender the locales, and inline the critical CSS. It needs `@vitejs/plugin-rsc` and `react-server-dom-webpack`. It writes the RSC payload inline in each HTML page, so the HTML grows. | Move the `buildEnd` steps to a Vite plugin hook or a script after the build. Rewrite the locale prerender against the RSC handler. Serve the `.rsc` files from the docs server. Write a custom `entry.ssr` that keeps the static `prerender`. Keep the sidebar a client component with a small prop, so the payload does not repeat it. | XL | Spike S20. The gain is JS (the API data, the code highlights, the kit), not HTML weight. |
-| D9 | API reference and example code on the server | The API JSON and the highlighted example code load into the client chunk of each page. | Under D8, render the API rows and the highlighted code as server markup inside client disclosure parts. | M | After D8. |
+| D8 | React Server Components mode of the docs app | React Router 8.5 has an experimental RSC framework mode that can prerender with `ssr: false`. It refuses `buildEnd`, which the docs config uses to move the build, prerender the locales, and inline the critical CSS. It needs `@vitejs/plugin-rsc` and `react-server-dom-webpack`. It writes the RSC payload inline in each HTML page, so the HTML grows. | Move the `buildEnd` steps to a Vite plugin hook or a script after the build. Rewrite the locale prerender against the RSC handler. Serve the `.rsc` files from the docs server. Write a custom `entry.ssr` that keeps the static `prerender`. Keep the sidebar a client component with a small prop, so the payload does not repeat it. | XL | Blocked: spike S20 failed. The gain is JS (the API data, the code highlights, the kit), not HTML weight. |
+| D9 | API reference and example code on the server | The API JSON and the highlighted example code load into the client chunk of each page. | Under D8, render the API rows and the highlighted code as server markup inside client disclosure parts. | M | After D8. Blocked: spike S20 failed. |
 
 ## Spikes
 
@@ -118,15 +113,15 @@ It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
-| S13 | The server and the browsers write the same currency affix, or a server affix removes the difference. | U17 |
 | S14 | The surface defaults of Button and the ids of the field parts can cross as DOM and as deterministic ids, with no change of the API. | T9, T10 |
 | S15 | `<details name>` with `interpolate-size` gives the behavior and the motion of Accordion, and keeps the API. | T11 |
 | S17 | A server grid with a delegated client cursor keeps roving, selection, and the editing chunk. | M10 |
-| S18 | `scroll-initial-target` on `:target` works in a nested scroller at parse time. | D4 |
 | S19 | The critical CSS step finds the generated rules of a short class, and the cut in bytes of the sidebar. | D5 |
-| S20 | One page and one tab build in RSC mode with `ssr: false`, prerender, and the base path. The `buildEnd` steps run after the build. The Spanish HTML and `.rsc` files build and serve. A static `entry.ssr` works. The page chunk loses the API JSON. The HTML grows by less than an agreed limit. The frame before hydration equals the frame after. The inline payload scripts agree with `inline-script-boundary.test.ts`. | D8 |
 
 ## Spikes that failed
+
+S20 failed, so D8 and D9 are blocked.
+On `/button`, RSC mode increased TBT from 487 ms to 580 ms and a page switch from 449 ms to 1027 ms, and it saved only approximately 2 KB of JS.
 
 S11 failed, so U7 is not done.
 A toolbar separator takes the toolbar gap as a margin on each side, so its space is about four gaps.
