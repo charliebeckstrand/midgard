@@ -343,10 +343,10 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		regionPointer?: boolean
 		/**
-		 * Animates the map in on mount. The neutral geography paints at once, then
-		 * region color washes in. Routes and zone outlines draw themselves. Points
-		 * pop in by registration order. A marker pops its start pin, draws its line,
-		 * then pops its end pin. The geography itself never fades, so the map is
+		 * Animates the map in on mount. The geography paints at once, and the color
+		 * of the regions washes in from the neutral. Routes and zone outlines draw
+		 * themselves. Points pop in by registration order. A marker pops its start
+		 * pin, draws its line, then pops its end pin. The geography itself never fades, so the map is
 		 * legible immediately and only the data animates on.
 		 *
 		 * The marks enter through CSS, and a reader who asks for reduced motion
@@ -358,9 +358,9 @@ type MapPlatBaseProps = AccessibleName &
 		 * washes at once.
 		 *
 		 * @remarks The marks enter when they first draw, after the measure. The
-		 * points that the server painted rest, and do not enter again after
-		 * hydration. A legend toggle that shows a mark again enters it. A browser
-		 * with no `@starting-style` shows the marks at rest.
+		 * regions and the points that the server painted rest, and do not enter
+		 * again after hydration. A legend toggle that shows a mark again enters it. A browser
+		 * with no `@starting-style` shows the regions and the marks at rest.
 		 * @defaultValue false
 		 */
 		animate?: boolean | 'sweep'

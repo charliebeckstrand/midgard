@@ -12,6 +12,11 @@ import { whenLanded } from '../utilities/transition-landed'
  * the list equal to the chart classes, and `map-entry.test.ts` holds each
  * property of the map classes in the list.
  *
+ * A color wash, of a heatmap cell or a map region, is not an entry class. The
+ * mark keeps its own `fill` transition, and the window gives only the
+ * `@starting-style` that the wash starts from. The window therefore does not
+ * wait for the wash, and the wash runs on after the window closes.
+ *
  * @internal
  */
 export const ENTRY_PROPERTIES = ['scale', 'clip-path', 'stroke-dasharray', 'opacity', 'translate']

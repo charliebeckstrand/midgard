@@ -190,26 +190,23 @@ describe('MapPlat', () => {
 
 		expect(alpha?.getAttribute('style') ?? '').not.toContain('opacity')
 
-		// The category color resolves once the reveal flag flips post-mount.
+		// The region takes its color on the first render. The neutral that the
+		// color washes in from is the `@starting-style` of the entry window.
 		expect(alpha?.getAttribute('class')).toContain('fill-blue-600')
 	})
 
-	it('sweeps the reveal from east to west, then washes a later toggle at once', async () => {
-		const wash = stubRunningTransitions('fill')
+	it('paints the category colors in the server markup under animate', () => {
+		const html = renderToString(categoricalPlat({ animate: 'sweep' }))
 
-		const { container } = renderUI(categoricalPlat({ animate: 'sweep' }))
+		const alpha = /<path data-region-index="0"[^>]*>/.exec(html)?.[0] ?? ''
 
-		const delays = () => allRegions(container).map((region) => region.style.transitionDelay)
+		// The first paint is the final frame: no neutral beat, no sweep delay,
+		// and no entry window for the hydration to replay.
+		expect(alpha).toContain('fill-blue-600')
 
-		// Alpha is the most western region and Gamma the most eastern, so the
-		// wave starts at Gamma and ends at Alpha.
-		expect(delays()).toEqual(['300ms', '160ms', '0ms'])
+		expect(alpha).not.toContain('transition-delay')
 
-		await wash.land()
-
-		// The delays belong to the reveal. Left in place, they would hold back each
-		// later legend toggle by the place of the region.
-		expect(delays()).toEqual(['', '', ''])
+		expect(html).not.toMatch(/ data-entry=/)
 	})
 
 	it('washes every region in at once, on the fade the legend hold waits out', () => {

@@ -1,8 +1,11 @@
 'use client'
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode, RefObject } from 'react'
-import { Fragment, memo, useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { Fragment, memo, useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
+import type { EntryWindow } from '../../hooks/use-entry-window'
+import { useEntryWindow } from '../../hooks/use-entry-window'
+import { useHydrated } from '../../hooks/use-hydrated'
 import type { ChartPress } from '../../plot/press'
 import { clickPress } from '../../plot/press'
 import type { WashDelay } from '../../plot/use-plot-sweep'
@@ -180,11 +183,11 @@ type RegionProps = {
 /**
  * One region path. A categorical slot fills by Tailwind class; a numeric bin
  * fills by a `fill` attribute color from the consumer's `colorRange`.
- * No-data (and the pre-reveal beat under `animate`) takes the neutral class.
+ * No-data takes the neutral class.
  *
- * Memoized on its resolved primitives. A legend toggle or the reveal flip
- * re-renders the categories whose paint changed, and every other region holds
- * its last render. The sweep delays are shared objects, so a region outside
+ * Memoized on its resolved primitives. A legend toggle re-renders the
+ * categories whose paint changed, and every other region holds its last
+ * render. The sweep delays are shared objects, so a region outside
  * the change compares equal on its style too, until the sweep retires.
  *
  * @internal
@@ -247,10 +250,9 @@ type MapRegionsBaseProps = MapRegionLayer & {
  * emphasis. The pointed mark and the legend focus recede this layer from
  * outside ({@link MapRegions}). On a county atlas the three-thousand-path tree
  * therefore never re-renders while the pointer travels, or a legend chip is
- * held. Only a toggle, the reveal's flip, the end of a sweep, or new geometry
- * re-maps it. The paint table arrives resolved from the parent, so the memo
- * compares one stable reference where it once compared the four inputs behind
- * it.
+ * held. Only a toggle, the end of a sweep, or new geometry re-maps it. The
+ * paint table arrives resolved from the parent, so the memo compares one
+ * stable reference where it once compared the four inputs behind it.
  *
  * @internal
  */
@@ -327,11 +329,13 @@ const MapRegionsBase = memo(function MapRegionsBase({
  * adds one element, not one element for each region.
  *
  * @remarks Under `animate` the geography paints solid at once, and only the
- * category color washes in. Every region's fill crossfades from the neutral
- * backdrop to its slot color at once. It is a CSS color transition on a plain
- * `<path>`, not a motion fade. The geometry itself therefore never fades, a
- * many-region atlas never draws out the reveal, and the region layer carries no
- * motion runtime.
+ * category color washes in. A layer that the client mounts opens an entry
+ * window ({@link useEntryWindow}), and every region's fill crossfades from the
+ * neutral backdrop to its slot color at once. A layer that the server painted
+ * opens none, so its first paint shows the colors. It is a CSS color
+ * transition on a plain `<path>`, not a motion fade. The geometry itself
+ * therefore never fades, a many-region atlas never draws out the reveal, and
+ * the region layer carries no motion runtime.
  *
  * `motion-reduce` drops the transition. A later legend toggle crossfades on the
  * same tempo. Under `animate="sweep"` the reveal alone washes
@@ -369,19 +373,16 @@ export const MapRegions = memo(function MapRegions({
 	// renders nothing in this layer.
 	const pointed = useMapPointed((mark) => (recede ? mark : null))
 
-	// The color reveal: static maps color at once; an animated map holds the
-	// neutral backdrop for the first beat, then flips to the category fills so
-	// the CSS color transition washes them in over the already-painted
-	// geography. The plat mounts the layer only once a fitted geography lands, and
-	// the `paths` guard holds the flip if the layer ever mounts with nothing to
-	// draw. A one-way flag: it never resets, so a resize never replays the wash.
-	const [revealed, setRevealed] = useState(!animate)
+	// The color reveal. The regions take their colors on the first render, so a
+	// map that the server painted shows its final frame. A layer that the client
+	// mounts opens an entry window, and the regions wash in from the neutral
+	// (`k.entry.region.wash`). The window opens once, so a resize never replays
+	// the wash.
+	const hydrated = useHydrated()
 
-	useEffect(() => {
-		if (animate && paths.length > 0) setRevealed(true)
-	}, [animate, paths.length])
+	const { open, props: entry } = useEntryWindow(animate && hydrated)
 
-	const delay = usePlotSweep(sweep, revealed, layer)
+	const delay = usePlotSweep(sweep, open, layer)
 
 	const clickable = onRegionClick !== undefined
 
@@ -393,8 +394,8 @@ export const MapRegions = memo(function MapRegions({
 	const patternBase = `map-${useId()}`
 
 	const paints = useMemo(
-		() => resolveRegionPaints(categories, patternBase, hidden, revealed, animate, clickable),
-		[categories, patternBase, hidden, revealed, animate, clickable],
+		() => resolveRegionPaints(categories, patternBase, hidden, animate, clickable),
+		[categories, patternBase, hidden, animate, clickable],
 	)
 
 	// With no recede, the layer never dims, and no lit copy renders.
@@ -412,6 +413,7 @@ export const MapRegions = memo(function MapRegions({
 	return (
 		<MapRegionsGroup
 			frame={frame}
+			entry={entry}
 			// The cursor rides the group and inherits down, so thousands of paths carry
 			// no per-region class.
 			className={cn(clickable && k.clickable, ...(loading ? k.region.loading : []))}
@@ -458,6 +460,8 @@ export const MapRegions = memo(function MapRegions({
 type MapRegionsGroupProps = {
 	/** The view transform the paths are drawn under, `null` where they already sit in the drawn frame. */
 	frame: MapTransform | null
+	/** The props of the entry window of the layer ({@link useEntryWindow}). */
+	entry: EntryWindow['props']
 	className: string
 	onPointerLeave: () => void
 	/** `regionDelegate`'s return: the delegated reporters, which resolve the region from the event target. */
@@ -495,6 +499,7 @@ type MapRegionsGroupProps = {
  */
 function MapRegionsGroup({
 	frame,
+	entry,
 	className,
 	onPointerLeave,
 	onClick,
@@ -508,6 +513,7 @@ function MapRegionsGroup({
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: a pointer delegation surface, not an interactive control. The SVG is aria-hidden under the plot's role="img". That role is itself the tab stop carrying the click's keyboard counterpart (see use-map-keyboard).
 		<g
+			{...entry}
 			data-slot="map-regions"
 			className={className}
 			transform={frame === null ? undefined : transformAttribute(frame)}
