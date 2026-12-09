@@ -154,3 +154,6 @@ It changes no shipped code.
 ## Already stable
 
 The spike found no work in these areas: the structure units, `AuthLayout`, the static leaves of the gate, `DensityProvider`, the overlays that open after mount, the gesture and store hooks, the focus and a11y hooks (they write attributes only), `useTruncation`, Resizable, Slider, Odometer, Tree, Wysiwyg toolbar state (#4577), and CodeBlock highlight at the first paint (#4579).
+An uncontrolled JsonTree opens its search matches at the first paint.
+A controlled JsonTree shows the open set of its parent, and it reports the matches in an effect after the mount.
+A parent that wants the matches open at the first paint puts them in its first set.

@@ -44,6 +44,14 @@ describe('ShinyText', () => {
 		expect(el?.style.backgroundSize).toContain('200%')
 	})
 
+	it('keeps a consumer play state while the text is in view', () => {
+		const { container } = renderUI(
+			<ShinyText style={{ animationPlayState: 'paused' }}>Shine</ShinyText>,
+		)
+
+		expect(bySlot(container, 'shiny-text')?.style.animationPlayState).toBe('paused')
+	})
+
 	// The gradient is twice the width of the text, so a position of p% puts the
 	// shine at (1 - p/100) of the text width. At rest the shine is past the edge
 	// where the sweep starts. jsdom applies no class, so the cases read the

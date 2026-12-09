@@ -132,7 +132,7 @@ export function ShinyText({
 				backgroundImage: `linear-gradient(${spread}deg, ${color} 0%, ${color} 35%, ${shineColor} 50%, ${color} 65%, ${color} 100%)`,
 				backgroundSize: '200% auto',
 				animationDuration: `${speed}s`,
-				animationPlayState: offScreen ? 'paused' : undefined,
+				animationPlayState: offScreen ? 'paused' : style?.animationPlayState,
 			}}
 		>
 			{children}
