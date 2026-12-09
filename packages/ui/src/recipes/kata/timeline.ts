@@ -46,7 +46,10 @@ export const k = defineKata(
 		/**
 		 * The list projects the layout of its orientation onto its direct `li`
 		 * items, so an item reads no orientation and renders on the server. The
-		 * direct-child selectors keep a nested timeline independent. The item
+		 * direct-child selectors keep a nested timeline independent. A plain rule
+		 * has no specificity (`:where`), and a density step sits in the `density`
+		 * layer, so a class that a consumer gives an item still wins. The rule of
+		 * the last item keeps its specificity, as the `last:` class did. The item
 		 * spacing takes the step of the nearest density scope. At `md` an item is
 		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. The
 		 * marker and the gap between horizontal columns keep one size.
@@ -56,7 +59,7 @@ export const k = defineKata(
 			// only part in it.
 			vertical: [
 				flex.col,
-				'[&>li]:grid [&>li]:grid-cols-[auto_1fr]',
+				'[:where(&>li)]:grid [:where(&>li)]:grid-cols-[auto_1fr]',
 				dan.gap.timeline.x,
 				dan.space.timeline.bottom,
 				'[&>li:last-child]:pb-0',
@@ -69,7 +72,7 @@ export const k = defineKata(
 			horizontal: [
 				'flex flex-row',
 				...rail,
-				'[&>li]:flex [&>li]:flex-col [&>li]:min-w-48 [&>li]:ps-[6.5px] [&>li]:pe-8 [&>li:last-child]:pe-0',
+				'[:where(&>li)]:flex [:where(&>li)]:flex-col [:where(&>li)]:min-w-48 [:where(&>li)]:ps-[6.5px] [:where(&>li)]:pe-8 [&>li:last-child]:pe-0',
 				dan.space.timeline.top,
 			],
 		},

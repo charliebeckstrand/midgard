@@ -19,7 +19,7 @@ export type TimelineTitleProps = Omit<ComponentProps<'div'>, 'ref'> & {
 }
 
 /**
- * Headline of a `<TimelineItem>`, beside the marker.
+ * Headline of a `<TimelineItem>`; spaced against the marker in each orientation.
  *
  * @remarks Static leaf: renders in React Server Components. It reads no
  * orientation: it carries its place in each layout of the item.

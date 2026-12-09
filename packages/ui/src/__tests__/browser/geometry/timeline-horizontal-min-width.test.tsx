@@ -41,4 +41,24 @@ describe('horizontal Timeline in a narrow box', () => {
 
 		expect(root?.scrollWidth).toBeGreaterThan(root?.clientWidth ?? 0)
 	})
+	it('lets a class that the consumer gives an item win over the width that the list projects', () => {
+		const { container } = renderUI(
+			<div style={{ width: 320 }}>
+				<Timeline orientation="horizontal">
+					<TimelineItem className="min-w-64">
+						<TimelineTitle>Project kicked off</TimelineTitle>
+					</TimelineItem>
+					<TimelineItem>
+						<TimelineTitle>Beta released</TimelineTitle>
+					</TimelineItem>
+				</Timeline>
+			</div>,
+		)
+
+		const [wide, plain] = Array.from(
+			container.querySelectorAll<HTMLElement>('[data-slot="timeline-item"]'),
+		).map((item) => getComputedStyle(item).minWidth)
+
+		expect({ wide, plain }).toEqual({ wide: '256px', plain: '192px' })
+	})
 })
