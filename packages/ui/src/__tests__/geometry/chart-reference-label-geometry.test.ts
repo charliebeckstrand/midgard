@@ -14,6 +14,7 @@ import {
 } from '../../modules/chart/engine/chart-geometry/label'
 import type { OccupantKind } from '../../modules/chart/engine/chart-geometry/occupancy'
 import { plotOccupancy } from '../../modules/chart/engine/chart-geometry/occupancy'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 /** The plot box of the tests: 200 units wide and 100 units high. A label is 7 units wide for each character. */
 const PLOT = { x: 0, y: 0, width: 200, height: 100 }
@@ -262,7 +263,7 @@ describe('referenceLabels', () => {
 			PLOT,
 		)
 
-		expect(underRule?.box.y0).toBeCloseTo(20.3 + LABEL_ROOM, 5)
+		expect(underRule?.box.y0).toBeNear(20.3 + LABEL_ROOM, FLOAT)
 
 		const [underLine] = referenceLabels(
 			[{ at: 100, width: 42 }],
@@ -281,7 +282,7 @@ describe('referenceLabels', () => {
 			}),
 		)
 
-		expect(underLine?.box.y0).toBeCloseTo(15.7 + LABEL_ROOM, 5)
+		expect(underLine?.box.y0).toBeNear(15.7 + LABEL_ROOM, FLOAT)
 	})
 
 	it('crosses a rule where every spot does, rather than drop the label', () => {
