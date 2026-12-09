@@ -67,7 +67,6 @@ const STATIC_COMPONENT_FILES = [
 	'code/code-block-frame.tsx',
 	'code/code-block-server.tsx',
 	'code/code.tsx',
-	'code/index.server.ts',
 	'column-picker/column-picker-layout.tsx',
 	'combobox/combobox-text.tsx',
 	'date-time/date-time.tsx',

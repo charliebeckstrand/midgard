@@ -1,52 +1,37 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { runtimeFiles } from '../helpers/import-graph'
-import { parseImports } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
-// A React Server Component that imports `ui/code` gets the server `CodeBlock`
-// through the `react-server` condition, and `Markdown` gets it through the
-// `#code` import. The server `CodeBlock` writes the markup on the server, so its
-// module graph holds no client of the Shiki worker up to a client boundary.
+// A React Server Component imports `CodeBlockServer` from `ui/code/server`,
+// which writes the markup on the server. Its module graph holds no client of
+// the Shiki worker, up to a client boundary. The graph of `ui/code` does not
+// reach the highlighter of the server, so a client chunk does not load it.
 
 const packageDir = join(srcDir, '..')
 
-const serverEntry = join(srcDir, 'components', 'code', 'index.server.ts')
+const codeDir = join(srcDir, 'components', 'code')
 
-/** The file that Node resolves for `specifier` from this package, with `conditions`. */
-function resolveWith(specifier: string, conditions: string[]): string {
-	const flags = conditions.map((condition) => `--conditions=${condition}`)
+/** Whether a source is a client boundary: a module that opens with `'use client'`. */
+const isClient = (_file: string, source: string) => /^['"]use client['"]/.test(source)
 
-	const url = execFileSync(
-		process.execPath,
-		[
-			...flags,
-			'--input-type=module',
-			'-e',
-			`console.log(import.meta.resolve(${JSON.stringify(specifier)}))`,
-		],
-		{ cwd: packageDir, encoding: 'utf8' },
-	).trim()
-
-	return srcRelative(new URL(url).pathname)
-}
+/** Each file that the runtime imports of `entry` reach, up to a client boundary. */
+const graph = (entry: string) => [...runtimeFiles([entry], isClient)].map(srcRelative)
 
 describe('code server entry', () => {
-	it.for(['ui/code', '#code'])(
-		'%s resolves to the server entry under react-server',
-		(specifier) => {
-			expect(resolveWith(specifier, ['react-server'])).toBe('components/code/index.server.ts')
+	it('ui/code/server resolves to the server CodeBlock', () => {
+		const url = execFileSync(
+			process.execPath,
+			['--input-type=module', '-e', "console.log(import.meta.resolve('ui/code/server'))"],
+			{ cwd: packageDir, encoding: 'utf8' },
+		).trim()
 
-			expect(resolveWith(specifier, [])).toBe('components/code/index.ts')
-		},
-	)
+		expect(srcRelative(new URL(url).pathname)).toBe('components/code/code-block-server.tsx')
+	})
 
-	it('the server entry reaches no client of the Shiki worker', () => {
-		const files = [
-			...runtimeFiles([serverEntry], (_file, source) => /^['"]use client['"]/.test(source)),
-		].map(srcRelative)
+	it('the server CodeBlock reaches no client of the Shiki worker', () => {
+		const files = graph(join(codeDir, 'code-block-server.tsx'))
 
 		expect(files).toContain('components/code/code-shiki-server.ts')
 
@@ -55,18 +40,11 @@ describe('code server entry', () => {
 		expect(files).not.toContain('components/code/code-shiki-port.ts')
 	})
 
-	it('Markdown takes the code unit through #code, so a server render gets the server CodeBlock', () => {
-		const source = readFileSync(
-			join(srcDir, 'components', 'markdown', 'markdown-renderer.tsx'),
-			'utf8',
-		)
+	it('ui/code does not reach the highlighter of the server', () => {
+		const files = [...runtimeFiles([join(codeDir, 'index.ts')])].map(srcRelative)
 
-		const specifiers = parseImports(source)
-			.filter(({ runtime }) => runtime)
-			.map(({ specifier }) => specifier)
+		expect(files).not.toContain('components/code/code-shiki-server.ts')
 
-		expect(specifiers).toContain('#code')
-
-		expect(specifiers).not.toContain('../code')
+		expect(files).not.toContain('components/code/code-block-server.tsx')
 	})
 })

@@ -50,9 +50,9 @@ Their size and spacing come from explicit props, or from the nearest density sco
 The boundary rule: ambient styling state crosses the server/client boundary through the DOM, never through React context.
 Context cannot reach a server-rendered child passed through a client parent; data attributes and CSS can.
 
-One unit has a server entry of its own.
-Under the `react-server` condition, `ui/code` gives a server `CodeBlock` with the same props, which writes the highlighted markup on the server.
-`Markdown` imports the unit through the `#code` import, so a fence in a server render also gets the server `CodeBlock`.
+One unit has a server variant of its own.
+`ui/code/server` gives `CodeBlockServer`, a React Server Component with the props of `CodeBlock`, which writes the highlighted markup on the server.
+It has its own entry, so a client import of `ui/code` does not reach the highlighter of the server.
 
 ### Projections
 
@@ -131,7 +131,6 @@ packages/ui/src/components/<name>/
   Prop/data types       types.ts
   Recipe config         variants.ts
   Barrel                index.ts (re-exports only)
-  Server barrel         index.server.ts (the react-server entry, rare)
 ```
 
 When the folder name is plural, the singular stem prefixes its sub-files (`tabs/` → `tab.tsx`, `tab-list.tsx`).

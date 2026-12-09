@@ -14,7 +14,6 @@ No root barrel, and `src/types`, `src/recipes`, `src/utilities`, and `src/plot` 
 9.3 Import a name from the file that declares it.
 The one exception is a name in the main file or a component file of another unit, which comes through the barrel of that unit.
 No file in `ui` imports the `core` or `hooks` barrel, and only a barrel or a lazy chunk entry re-exports (`import-home-boundary.test.ts`, `core-home-boundary.test.ts`).
-A barrel is the `index.ts` of a unit, or its `index.server.ts`, the entry of the `react-server` condition.
 
 9.4 A layer that only some uses of a unit need loads in a chunk of its own, through `import()`.
 No static import reaches it.

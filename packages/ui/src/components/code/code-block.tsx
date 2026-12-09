@@ -281,11 +281,9 @@ export function hasCodeBlockHighlight(
  * nearest density scope. An explicit `size` opens a scope on the block.
  *
  * @remarks
- * A client component (`'use client'`). A React Server Component that imports
- * `ui/code` gets the server `CodeBlock` in place of this one, through the
- * `react-server` condition of the import. That block has the same props. It
- * writes the highlighted markup on the server, and only its scroll region and
- * its CopyButton are client parts, so the client loads no worker for it.
+ * A client component (`'use client'`). In a React Server Component,
+ * `CodeBlockServer` from `ui/code/server` writes the highlighted markup on the
+ * server, so the client loads no worker for it.
  *
  * On the client, the worker loads Shiki,
  * each grammar, and each theme on first use, so the main thread never loads a
