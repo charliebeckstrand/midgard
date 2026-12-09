@@ -125,12 +125,13 @@ export const DocsSidebar = memo(function DocsSidebar({ pages }: { pages: readonl
 			<SearchButton />
 			{/*
 			 * The rail takes its room in the padding at the end of the sidebar, by the choice (`IndexRail`).
-			 * In the panel, the row has the height of the panel, so it is a size container, and a short rail
-			 * hides with its room (`railHeightRules`). The drawer takes the height of its content, so its row is not.
+			 * In the panel and in the floating sheet, the row has a definite height, so it is a size container,
+			 * and a short rail hides with its room (`railHeightRules`). The drawer takes the height of its
+			 * content, so its row is not.
 			 */}
 			<Flex
 				align="stretch"
-				className="min-h-0 flex-1 in-data-[slot=sidebar-panel]:[container-type:size] [container-name:index-rail-row]"
+				className="min-h-0 flex-1 not-in-data-[slot=drawer]:[container-type:size] [container-name:index-rail-row]"
 			>
 				<SidebarBody ref={bodyRef} className="min-w-0">
 					{sections.map(({ section, links }) => {

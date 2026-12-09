@@ -90,6 +90,36 @@ describe('the index rail of the docs build', () => {
 		},
 	)
 
+	// The floating sheet of the offcanvas sidebar has a definite height, as the
+	// panel has. A rail too short for its sections hides there with its room.
+	it('hides a short rail with its room in the floating sheet', async (context) => {
+		const { expect } = context
+
+		const tab = await launch({ viewport: { width: 1280, height: 300 } }, context)
+
+		await tab.context().addCookies([
+			{ name: 'sidebar', value: 'offcanvas', url: origin },
+			{ name: 'docs-rail', value: 'rail', url: origin },
+		])
+
+		await tab.goto(`${origin}/button`)
+
+		await tab.waitForFunction(STYLED)
+
+		// A mouse that comes onto the start edge opens the sheet.
+		await tab.mouse.move(600, 150)
+
+		await tab.mouse.move(1, 150)
+
+		const rail = tab
+			.locator('[data-slot="sidebar"]:not([data-slot="sidebar-panel"] *)')
+			.locator('[data-slot="index-rail"]')
+
+		await expect.poll(() => rail.count()).toBe(1)
+
+		expect(await rail.evaluate((element) => element.getBoundingClientRect().width)).toBe(0)
+	})
+
 	it('collapses the letters of a section that closes', async (context) => {
 		const { expect } = context
 

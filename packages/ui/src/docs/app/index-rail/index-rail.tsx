@@ -60,9 +60,9 @@ import { useRailGesture } from './use-rail-gesture.ts'
  * letters in place of its line. A rail too short for the letters shows the
  * sections only, and a rail too short for the sections shows no mark. The
  * rail is a size container, and the rules of its height hide these parts
- * (`railHeightRules`). Where the row around the rail has a definite height, the
- * row is a size container too, and a rail too short for the sections hides
- * with its room. Thus the server markup has each part, and the first paint
+ * (`railHeightRules`). A row around the rail with a definite height can be a
+ * size container too. There, a rail too short for the sections hides with its
+ * room. Thus the server markup has each part, and the first paint
  * shows the parts that fit, with no measure. Until the stored state applies,
  * a section that the root marks as closed still counts in the heights. Thus a
  * short rail can show fewer parts until then.
