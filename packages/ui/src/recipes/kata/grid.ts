@@ -998,7 +998,8 @@ export const k = {
 		// editor in the height of the cell. An editor that is taller than the
 		// slot starts at its top edge, so its first line shows. A text area
 		// shows one line in the cell, so the row keeps its height. It shows
-		// each line when it grows (`grown`).
+		// each line when it grows (`grown`), where the browser supports
+		// `field-sizing`. Without it, the grown text area scrolls.
 		//
 		// In the automatic table layout, the editor is content of its column.
 		// Its least width is the width that shows its value in full, with its

@@ -189,6 +189,9 @@ export type GridColumn<T> = {
 	 * grows past the cell, as a text input does, when its text has more than
 	 * one line or a line is wider than the cell. It grows down, or up from a
 	 * row near the bottom of the scroll area, and a long line wraps at 28rem.
+	 * The grown text area takes the height of its content in CSS
+	 * (`field-sizing: content`). A browser without the property keeps the grown
+	 * editor at the height of the cell, and the text area scrolls.
 	 * Enter in it starts a new line. Under a grid-owned session, Tab and F2
 	 * commit.
 	 */
