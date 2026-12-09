@@ -82,10 +82,14 @@ export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
  * a bound input ignores it (§7.2).
  * An explicit `invalid` sets the invalid state on or off. When `invalid` is
  * omitted, the state comes from the bound field and any ambient Control error.
- * The clear button of `clearable` comes before the `suffix`. It keeps the focus
- * in the input. When the button goes away while it has the focus, the focus
- * goes to the input. On an
- * uncontrolled input, it follows a native form reset.
+ * The clear button of `clearable` comes before the `suffix`. CSS shows it while
+ * the input holds a value (`:placeholder-shown`), so the server paints it, and
+ * it follows a value that the browser restores or that a form reset writes. A
+ * clearable input with no placeholder takes a placeholder of one space, which
+ * the selector needs. Under headless context the button has no classes, so the
+ * styles of the caller hide it. The button keeps the focus in the input. When
+ * `clearable` turns off while the button has the focus, the focus goes to the
+ * input.
  * @see {@link InputFrame}
  */
 export function Input({
@@ -108,6 +112,7 @@ export function Input({
 	defaultValue,
 	onChange,
 	onBlur,
+	placeholder,
 	ref,
 	'aria-labelledby': ariaLabelledby,
 	'aria-describedby': ariaDescribedBy,
@@ -185,7 +190,7 @@ export function Input({
 			type={type}
 			// CSS shows the clear button while the input holds a value
 			// (`:placeholder-shown`), and that needs a placeholder.
-			placeholder={clear ? ' ' : undefined}
+			placeholder={placeholder ?? (clear ? ' ' : undefined)}
 			{...rest}
 			{...field.attrs}
 			className={cn(slots.field, className)}
