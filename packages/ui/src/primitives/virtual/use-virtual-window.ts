@@ -528,7 +528,8 @@ function keepRange(keep: readonly number[]): (range: Range) => number[] {
 /**
  * The range extractor of a window that also keeps its first window (see
  * `keepFirst`). It gives the range of `base`, each item that starts within
- * `height` of the list start, and the overscan after them, in index order. The
+ * the larger of `height` and the scroller height now from the list start, and
+ * the overscan after them, in index order. The
  * extractor runs after the virtualizer computes the item positions, so
  * `measurementsCache` holds the positions of this range. @internal
  */
