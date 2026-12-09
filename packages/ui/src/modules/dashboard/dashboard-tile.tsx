@@ -293,7 +293,8 @@ export type DashboardTileProps = {
  * shows pages of 10 rows at each width. Either way, the document has no scroll
  * region inside a scroll region, and CSS sets the height from the first paint.
  * A tile under `lazy` or `active` keeps the size of its cell, because its
- * content is not there to give a height.
+ * content is not there to give a height. In that tile, the `Grid` claims
+ * nothing, and it shows each row in the scroll region of the cell.
  *
  * The header row of the tile draws the controls of its widget when the app
  * names them with `widgetActions`, such as the View data button of a chart and
