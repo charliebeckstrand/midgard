@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TimeAgo } from '../../../components/time-ago'
 import { formatTimeAgoText } from '../../../server/time-ago-text'
 import { attach, renderUI } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { serverMarkup } from '../../helpers/hydrate'
 
 /**
@@ -35,12 +36,12 @@ describe('sizer of a TimeAgo (real browser)', () => {
 
 		const before = widths(server)
 
-		expect(before.time).toBeCloseTo(before.widest, 0)
+		expect(before.time).toBeNear(before.widest, HALF_PIXEL)
 
 		const mounted = renderUI(element).container.querySelector('[data-slot="time-ago"]')
 
 		if (mounted === null) throw new Error('expected a time')
 
-		expect(mounted.getBoundingClientRect().width).toBeCloseTo(before.time, 0)
+		expect(mounted.getBoundingClientRect().width).toBeNear(before.time, HALF_PIXEL)
 	})
 })
