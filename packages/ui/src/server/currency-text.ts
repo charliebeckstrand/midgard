@@ -4,8 +4,9 @@ import { CATALOG_LOCALES } from '../primitives/intl/intl-language'
 /**
  * A currency, a locale, and the affix that a server wrote for them, such as
  * `{ currency: 'USD', locale: 'en-CA', symbol: 'US$', symbolIsPrefix: true }`.
- * Give it to `CurrencyInput` as its `currencyText`, and the browser shows the
- * affix of the server in each render.
+ * Give it to `CurrencyInput` as its `currencyText`. While it is for the
+ * currency and the locale of the field, the browser shows the affix of the
+ * server in each render.
  *
  * @see {@link formatCurrencyText}
  */
@@ -34,6 +35,8 @@ export type CurrencyText = {
  * @param currency - The ISO 4217 code of the field.
  * @param locale - The locale of the field: its `locale`, or the locale of its
  * `LocaleProvider`. The default is the source locale of the catalogs of ui.
+ * A field with no locale reads the default of the runtime, so no text is for
+ * it.
  * @returns The {@link CurrencyText}.
  * @example
  * ```ts

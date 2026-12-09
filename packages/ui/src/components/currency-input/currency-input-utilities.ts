@@ -29,9 +29,9 @@ export function currencyParts(currency: string, locale: string | undefined): Cur
 	// fraction digits (JPY, `precision` 0) writes no decimal part. The fallback
 	// "." is the group of some locales (de-DE), and the editor then reads a
 	// group as the decimal. A large sample forces the group and the decimal
-	// parts into the output: formatToParts(0) writes neither, which would wire
-	// comma-decimal locales (de-DE: group '.', decimal ',') to the en-US
-	// fallbacks and make parseEditing strip the decimal comma as a group.
+	// parts into the output. formatToParts(0) writes neither part. Then a
+	// locale with a decimal comma (de-DE) gets the en-US fallbacks, and
+	// parseEditing removes the decimal comma as a group.
 	const parts = new Intl.NumberFormat(locale, {
 		style: 'currency',
 		currency,
