@@ -242,7 +242,7 @@ export function DatePickerContent({
 	}
 
 	return (
-		// `useFloatingUi`'s `returnFocusTo` restores focus on Escape or selection, but
+		// `useFloatingDisclosure`'s `returnFocusTo` restores focus on Escape or selection, but
 		// not on an outside press, where focus follows the pointer.
 		<FloatingSurface
 			open={open}

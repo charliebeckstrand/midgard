@@ -3,18 +3,17 @@
 import type {
 	ElementProps,
 	ExtendedRefs,
-	FloatingRootContext,
 	OpenChangeReason,
 	ReferenceType,
 } from '@floating-ui/react'
-import type { CSSProperties, RefObject } from 'react'
+import type { RefObject } from 'react'
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import { useControllableFlag } from '../../hooks/use-controllable'
 import type { FloatingRole } from './use-floating-dismissal'
 import { useFloatingDismissal } from './use-floating-dismissal'
 import { useFloatingFocusReturn, useFloatingFocusReturnReason } from './use-floating-focus-return'
 import type { FloatingPanelOptions } from './use-floating-panel'
 import { useFloatingPanel } from './use-floating-panel'
+import type { FloatingPositionResult } from './use-floating-position'
 
 type FloatingDisclosureGate = (
 	next: boolean,
@@ -23,14 +22,13 @@ type FloatingDisclosureGate = (
 ) => boolean
 
 /**
- * Options for {@link useFloatingDisclosure}: the panel options, the open-state triad, the role, the gate, and the dismiss flag.
+ * Options for {@link useFloatingDisclosure}: the panel options with the open
+ * state of the caller, the role, the gate, the dismiss flag, and the focus
+ * return.
  *
  * @internal
  */
-export type FloatingDisclosureOptions = Omit<FloatingPanelOptions, 'open' | 'onOpenChange'> & {
-	open?: boolean
-	defaultOpen?: boolean
-	onOpenChange?: (open: boolean) => void
+export type FloatingDisclosureOptions = FloatingPanelOptions & {
 	/**
 	 * Popup role floating-ui stamps on the floating element plus the reference's
 	 * `aria-haspopup`/`aria-controls`/`aria-expanded`. Omit it when the
@@ -57,117 +55,119 @@ export type FloatingDisclosureOptions = Omit<FloatingPanelOptions, 'open' | 'onO
 	 * @defaultValue true
 	 */
 	dismissable?: boolean
+	/**
+	 * When the panel closes, give the focus back to this element
+	 * (`useFloatingFocusReturn`). A close by an outside press or by a focus-out
+	 * gives nothing back, and neither does a close that left the focus on
+	 * another element. With no element, no close gives the focus back.
+	 */
+	returnFocusTo?: RefObject<HTMLElement | null>
 }
 
 // Explicit return type: `@floating-ui/react-dom` is a transitive dep TS
 // can't express in a portable `.d.ts` (TS2742); same constraint as `useFloatingPosition`.
 /**
- * Return shape of {@link useFloatingDisclosure}. It holds the open state and
- * its setters, the trigger ref, the floating-ui wiring, and the dismiss and role
+ * Return shape of {@link useFloatingDisclosure}: the result of the position
+ * engine, the gated setters of the open state, and the dismiss and role
  * interactions.
  *
  * @internal
  */
-export type FloatingDisclosureResult = {
-	open: boolean
+export type FloatingDisclosureResult = FloatingPositionResult & {
+	/** Asks the caller for an open state, through the gate. */
 	setOpen: (open: boolean) => void
+	/** `setOpen(false)`. */
 	close: () => void
-	triggerRef: RefObject<HTMLElement | null>
-	refs: ExtendedRefs<ReferenceType>
-	floatingStyles: CSSProperties
-	context: FloatingRootContext
-	/** The element that the panel opened from (`FloatingPositionResult.getReference`). */
-	getReference: () => Element | null
 	dismiss: ElementProps
 	role: ElementProps
 }
 
+/** Whether `gate` lets the open state go to `next`. With no gate or no refs yet, it does. */
+function isAllowed(
+	gate: FloatingDisclosureGate | undefined,
+	refs: ExtendedRefs<ReferenceType> | null,
+	next: boolean,
+	reason?: OpenChangeReason,
+): boolean {
+	return !gate || !refs || gate(next, refs, reason)
+}
+
 /**
- * Disclosure-level wrapper around `useFloatingPanel`: owns controllable
- * `open` state, the trigger ref, focus restoration, and the
- * dismiss + role interactions every floating overlay needs. Consumers
- * layer their own interaction hooks (hover, click, clientPoint, …) over
- * the returned `context` and combine them with `dismiss` + `role` via
- * `useInteractions`. A surface that renders inline rather than as a dismissable
- * overlay opts out of both dismiss affordances with `dismissable: false`.
+ * A floating panel beside its reference that opens and closes: the position
+ * engine of `useFloatingPanel`, the dismiss and role interactions, the gate,
+ * and the focus return. The caller owns the open state, and gives it as
+ * `open` and `onOpenChange`.
  *
- * @returns `{ open, setOpen, close, triggerRef, refs, floatingStyles, context,
- * getReference, dismiss, role }`. These are the resolved open flag with its gated setter /
- * `close` shortcut, and the trigger ref focus restores to. They also carry
- * floating-ui's `refs` / `floatingStyles` / `context`. The `dismiss` and `role`
- * `ElementProps` come pre-built, to merge with the consumer's own interaction
- * hooks.
+ * Each open-state request goes through one chain. The outer handler records
+ * the reason of a close for the focus return
+ * (`useFloatingFocusReturnReason`). The gate comes next, and then the
+ * `onOpenChange` of the caller. The interaction hooks, the dismiss listeners,
+ * and `FloatingFocusManager` send their requests through `context.onOpenChange`,
+ * the outer handler. The returned `setOpen` and `close` go through the gate
+ * and record no reason, so their close gives the focus back.
+ *
+ * Callers layer their own interaction hooks (hover, click, clientPoint, …)
+ * over the returned `context`, and combine them with `dismiss` and `role`
+ * through `useInteractions`. A surface that renders inline rather than as a
+ * dismissable overlay opts out of both dismiss affordances with
+ * `dismissable: false`.
+ *
+ * @returns The result of `useFloatingPanel`, plus the gated `setOpen` and
+ * `close`, and the `dismiss` and `role` interactions.
  *
  * @internal
  */
 export function useFloatingDisclosure({
-	open: openProp,
-	defaultOpen,
 	onOpenChange,
 	role: roleProp,
 	gate,
 	dismissable = true,
+	returnFocusTo,
 	...panelOptions
 }: FloatingDisclosureOptions): FloatingDisclosureResult {
-	const [open, setOpenInner] = useControllableFlag({
-		value: openProp,
-		defaultValue: defaultOpen,
-		onValueChange: onOpenChange,
-	})
-
 	// Refs, not effect events. A caller can call `setOpen` during render, as an
-	// adjustment, and an effect event throws when render calls it. `gate` is also optional, and
-	// `setOpen` tests it for presence, which an effect event cannot express.
+	// adjustment, and an effect event throws when render calls it. `gate` is
+	// also optional, and `isAllowed` tests it for presence, which an effect event
+	// cannot express.
 	const gateRef = useRef(gate)
+
+	const onOpenChangeRef = useRef(onOpenChange)
 
 	const refsRef = useRef<ExtendedRefs<ReferenceType> | null>(null)
 
-	// Floating-ui calls it with the event and the reason of the change. The gate
-	// gets the reason.
-	const setOpen = useCallback(
-		(next: boolean, _event?: Event, reason?: OpenChangeReason) => {
-			if (gateRef.current && refsRef.current && !gateRef.current(next, refsRef.current, reason))
-				return
-
-			setOpenInner(next)
-		},
-		[setOpenInner],
-	)
+	const setOpen = useCallback((next: boolean) => {
+		if (isAllowed(gateRef.current, refsRef.current, next)) onOpenChangeRef.current?.(next)
+	}, [])
 
 	const close = useCallback(() => setOpen(false), [setOpen])
 
-	const triggerRef = useRef<HTMLElement | null>(null)
+	// A plain closure, as in `useFloatingFocusReturnReason`: the engine calls the
+	// newest one, so a request from an interaction hook reads the gate and the
+	// owner of the current render.
+	const requestOpen = (next: boolean, event?: Event, reason?: OpenChangeReason) => {
+		if (isAllowed(gate, refsRef.current, next, reason)) onOpenChange?.(next, event, reason)
+	}
 
-	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(setOpen)
+	const [handleOpenChange, closeReasonRef] = useFloatingFocusReturnReason(requestOpen)
 
-	const { refs, floatingStyles, context, getReference } = useFloatingPanel({
-		...panelOptions,
-		open,
-		onOpenChange: handleOpenChange,
-	})
+	const panel = useFloatingPanel({ ...panelOptions, onOpenChange: handleOpenChange })
 
-	useFloatingFocusReturn(context, triggerRef, closeReasonRef)
+	useFloatingFocusReturn(panel.context, returnFocusTo, closeReasonRef)
 
 	// Synced before paint, not during render. Events run after the commit. A set
-	// during render reads the gate and the refs of the last commit.
+	// during render reads the gate, the owner, and the refs of the last commit.
 	useLayoutEffect(() => {
 		gateRef.current = gate
 
-		refsRef.current = refs
+		onOpenChangeRef.current = onOpenChange
+
+		refsRef.current = panel.refs
 	})
 
-	const { dismiss, role } = useFloatingDismissal(context, refs, { role: roleProp, dismissable })
+	const { dismiss, role } = useFloatingDismissal(panel.context, panel.refs, {
+		role: roleProp,
+		dismissable,
+	})
 
-	return {
-		open,
-		setOpen,
-		close,
-		triggerRef,
-		refs,
-		floatingStyles,
-		context,
-		getReference,
-		dismiss,
-		role,
-	}
+	return { ...panel, setOpen, close, dismiss, role }
 }

@@ -1,11 +1,12 @@
 'use client'
 
+import { useInteractions } from '@floating-ui/react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { useCallback, useId, useRef } from 'react'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { useFloatingReference } from '../../primitives/floating/use-floating-reference'
-import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
 
 type PickerPopoverOptions = {
 	placement: FloatingPlacement
@@ -45,7 +46,9 @@ type PickerPopoverOptions = {
  * closed panel, as on Listbox. `onTriggerKeyDown` holds this rule. A disabled
  * trigger is natively disabled and gets no key event.
  *
- * @returns The {@link useFloatingUi} result, plus `open`, `openPicker`,
+ * @returns The `refs`, `floatingStyles`, `context`, and `getReference` of
+ * {@link useFloatingDisclosure}, the prop getters of its dismiss interaction,
+ * and `open`, `openPicker`,
  * `closePicker`, `onOpenChange`, `onTriggerKeyDown`, `triggerRef`,
  * `returnFocusRef` (the element that gets focus when the dialog closes),
  * `setReference`, and `dialogId`.
@@ -109,7 +112,7 @@ export function useControlPickerPopover({
 
 	const returnFocusRef = returnFocusTo ?? triggerRef
 
-	const floating = useFloatingUi({
+	const { refs, floatingStyles, context, getReference, dismiss } = useFloatingDisclosure({
 		placement,
 		open,
 		onOpenChange: handleOpenChange,
@@ -120,7 +123,7 @@ export function useControlPickerPopover({
 		returnFocusTo: returnFocusRef,
 	})
 
-	const { context, refs } = floating
+	const { getReferenceProps, getFloatingProps } = useInteractions([dismiss])
 
 	// The panel takes this id, and the trigger names it in `aria-controls`.
 	const dialogId = useId()
@@ -138,7 +141,12 @@ export function useControlPickerPopover({
 	const setReference = useFloatingReference<HTMLElement>(refs.setReference, triggerRef, undefined)
 
 	return {
-		...floating,
+		refs,
+		floatingStyles,
+		context,
+		getReference,
+		getReferenceProps,
+		getFloatingProps,
 		open,
 		openPicker,
 		closePicker,

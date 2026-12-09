@@ -4,7 +4,7 @@ language js
 // names the whole object as a dependency therefore changes identity on each
 // `autoUpdate` tick, and everything downstream of that identity renders again.
 // `context.onOpenChange` is the own effect event of floating-ui, one identity
-// for the whole mount, so it is safe to name alone (`primitives/floating/use-floating-ui.ts`).
+// for the whole mount, so it is safe to name alone (`primitives/floating/use-floating-disclosure.ts`).
 //
 // A dependency array that names bare `context`, in a callback whose body only
 // reads `context.<member>`, is a break: the member is the dependency. A body

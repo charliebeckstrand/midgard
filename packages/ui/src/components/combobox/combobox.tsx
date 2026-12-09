@@ -1,5 +1,6 @@
 'use client'
 
+import { useInteractions } from '@floating-ui/react'
 import { useComposedRefs } from 'motion/react'
 import type { ClipboardEventHandler, ComponentProps, ReactNode, Ref } from 'react'
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
@@ -11,7 +12,7 @@ import { useKeyboardSettled } from '../../hooks/use-keyboard-settled'
 import { useSelectableValueChange } from '../../hooks/use-selectable-value-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
-import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
@@ -551,18 +552,18 @@ export function Combobox<T>({
 		setOpen(true)
 	}, [resolvedReadOnly, flushPending, anchorSelectionOnOpen, setOpen])
 
-	const { refs, floatingStyles, getReference, getReferenceProps, getFloatingProps } = useFloatingUi(
-		{
-			placement,
-			open,
-			// An outside press or an Escape closes through close(), as a blur does.
-			onOpenChange: routeFloatingOpenChange(setOpenGuarded, close),
-			matchReferenceWidth: true,
-			// A panel taller than the space on its side of the trigger shrinks into that
-			// space and scrolls, as a menu does.
-			fitHeight: true,
-		},
-	)
+	const { refs, floatingStyles, getReference, dismiss } = useFloatingDisclosure({
+		placement,
+		open,
+		// An outside press or an Escape closes through close(), as a blur does.
+		onOpenChange: routeFloatingOpenChange(setOpenGuarded, close),
+		matchReferenceWidth: true,
+		// A panel taller than the space on its side of the trigger shrinks into that
+		// space and scrolls, as a menu does.
+		fitHeight: true,
+	})
+
+	const { getReferenceProps, getFloatingProps } = useInteractions([dismiss])
 
 	const inputDisplay = resolveInputDisplay({
 		editing,

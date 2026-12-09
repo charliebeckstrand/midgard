@@ -15,8 +15,7 @@ import { getSlot, noop, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * Each dismissable floating surface sends the overlay signal when it opens, and
- * an open tooltip closes on it. These surfaces run on `useFloatingUi`, not on
- * `useFloatingDisclosure`. The test opens each one from the keyboard while the
+ * an open tooltip closes on it. The test opens each one from the keyboard while the
  * mouse stays on the trigger of a tooltip, so only the signal closes it.
  *
  * It runs in a real browser, because the tooltip opens on a real hover. The

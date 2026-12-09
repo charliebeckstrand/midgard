@@ -4,8 +4,8 @@ import { renderUI, screen, waitFor } from '../../helpers'
 import { FruitCombobox } from '../helpers/fruit-combobox'
 
 /**
- * Combobox ARIA roles (real floating engine). Verifies that `useFloatingUi`,
- * which takes no role, keeps floating-ui's `useRole` from nesting duplicate widgets
+ * Combobox ARIA roles (real floating engine). Verifies that `useFloatingDisclosure`,
+ * given no role, keeps floating-ui's `useRole` from nesting duplicate widgets
  * inside the Combobox's hand-rolled `role="combobox"` input and `role="listbox"`
  * panel via the positioning/reference wrappers. jsdom mocks `useRole` away, so
  * only the real engine exercises this path.

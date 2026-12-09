@@ -29,8 +29,7 @@ type FloatingDismissalOptions = {
 }
 
 /**
- * The dismiss and role wiring that {@link useFloatingUi} and
- * `useFloatingDisclosure` share.
+ * The dismiss and role wiring of `useFloatingDisclosure`.
  *
  * Escape and the outside press go through the layer stack, not through the
  * flat document listeners of floating-ui. Then a surface inside a Dialog or a

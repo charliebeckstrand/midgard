@@ -236,14 +236,14 @@ export function useComboboxState<T>({
 
 /**
  * Builds the open-state callback that the combobox root gives to
- * `useFloatingUi`. The floating-ui hooks report each dismissal there: an
+ * `useFloatingDisclosure`. The floating-ui hooks report each dismissal there: an
  * outside press or an Escape.
  *
  * @param setOpen - The guarded setter of the root. An open goes through it, so
  *   a read-only or a disabled combobox stays closed.
  * @param close - The `close` of {@link useComboboxState}. A close goes through
  *   it, so the query and the editing flag reset, as on a blur.
- * @returns The `onOpenChange` callback for `useFloatingUi`.
+ * @returns The `onOpenChange` callback for `useFloatingDisclosure`.
  * @internal
  */
 export function routeFloatingOpenChange(

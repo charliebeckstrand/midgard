@@ -14,6 +14,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
+import { useControllableFlag } from '../../hooks/use-controllable'
 import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
@@ -194,15 +195,23 @@ export function useTooltipState({
 
 	const openDelay = warm ? 0 : delay
 
-	const { open, setOpen, triggerRef, refs, floatingStyles, context, getReference, dismiss, role } =
+	const [open, setOpenFlag] = useControllableFlag({
+		value: isTooltipOpen(enabled, held, requested, heldDisabled),
+		onValueChange: setRequested,
+	})
+
+	const triggerRef = useRef<HTMLElement | null>(null)
+
+	const { setOpen, refs, floatingStyles, context, getReference, dismiss, role } =
 		useFloatingDisclosure({
 			role: dialog ? 'dialog' : 'tooltip',
 			placement,
 			offset: 8,
 			// A wrapped line leaves no empty band at the end of the bubble.
 			fitText: true,
-			open: isTooltipOpen(enabled, held, requested, heldDisabled),
-			onOpenChange: setRequested,
+			open,
+			onOpenChange: setOpenFlag,
+			returnFocusTo: triggerRef,
 			// A hover opens the tooltip only for the pointer that the trigger recorded
 			// (`hoverOpens`). The `mouseOnly` gate of `useHover` reads only the
 			// pointer events after the state mounts. A tap that starts the state of a
@@ -269,7 +278,7 @@ export function useTooltipState({
 	// the panel takes a focus.
 	useLayoutEffect(() => {
 		if (open) triggerRef.current = null
-	}, [open, triggerRef])
+	}, [open])
 
 	const subscribeDisabled = useCallback(
 		(onChange: () => void) =>

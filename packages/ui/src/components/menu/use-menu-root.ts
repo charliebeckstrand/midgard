@@ -5,6 +5,7 @@ import type { KeyboardEvent, MouseEvent } from 'react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { isVirtualClick } from '../../core/virtual-click'
 import { queryItems } from '../../hooks/a11y/use-a11y-roving'
+import { useControllableFlag } from '../../hooks/use-controllable'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { PHONE_QUERY } from '../../utilities/media-query'
@@ -155,11 +156,19 @@ export function useMenuRoot({
 	// `aria-controls` to the real menu panel.
 	const menuId = useId()
 
-	const { open, setOpen, close, triggerRef, refs, floatingStyles, context, getReference, dismiss } =
+	const [open, setOpenFlag] = useControllableFlag({
+		value: openProp,
+		defaultValue: defaultOpen !== false,
+		onValueChange: onOpenChange,
+	})
+
+	const triggerRef = useRef<HTMLElement | null>(null)
+
+	const { setOpen, close, refs, floatingStyles, context, getReference, dismiss } =
 		useFloatingDisclosure({
-			open: openProp,
-			defaultOpen: defaultOpen !== false,
-			onOpenChange,
+			open,
+			onOpenChange: setOpenFlag,
+			returnFocusTo: triggerRef,
 			placement: placement ?? 'bottom-start',
 			matchReferenceWidth: isDropdown,
 			// A menu taller than the space on its side of the trigger shrinks into
@@ -224,7 +233,7 @@ export function useMenuRoot({
 		mountedByKey.current = false
 
 		if (isContextMenu) triggerRef.current = null
-	}, [open, isContextMenu, triggerRef, dataRef])
+	}, [open, isContextMenu, dataRef])
 
 	// Whether a key opened the menu. A key opens the menu on its first row,
 	// as the menu button pattern of the APG tells (`firstMenuRow`). A press of
@@ -236,7 +245,7 @@ export function useMenuRoot({
 		if (isContextMenu) return triggerRef.current !== null
 
 		return mountedByKey.current || isKeyOpen(dataRef.current.openEvent)
-	}, [isContextMenu, triggerRef, dataRef])
+	}, [isContextMenu, dataRef])
 
 	// Toggling the menu is floating-ui's, not the trigger's: `useClick` supplies
 	// the keyboard activation a cloned non-button child never gets from the
@@ -270,7 +279,7 @@ export function useMenuRoot({
 
 			setOpen(true)
 		},
-		[setOpen, refs, isContextMenu, triggerRef],
+		[setOpen, refs, isContextMenu],
 	)
 
 	const handleContextMenu = useCallback(
@@ -346,7 +355,6 @@ export function useMenuRoot({
 			dismissToTab,
 			openedByKey,
 			isStatic,
-			triggerRef,
 			refs.setReference,
 			refs.setFloating,
 			getReference,

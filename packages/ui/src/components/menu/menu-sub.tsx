@@ -1,6 +1,7 @@
 'use client'
 
 import type { OpenChangeReason } from '@floating-ui/react'
+import { useInteractions } from '@floating-ui/react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { FocusEvent, KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
@@ -13,7 +14,7 @@ import { useReportedChange } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { useFloatingDeferredReference } from '../../primitives/floating/use-floating-deferred-reference'
-import { useFloatingUi } from '../../primitives/floating/use-floating-ui'
+import { useFloatingDisclosure } from '../../primitives/floating/use-floating-disclosure'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
@@ -350,28 +351,33 @@ function MenuSubFloating({
 
 	const panelId = useId()
 
-	const { refs, floatingStyles, getReference, getReferenceProps, getFloatingProps } = useFloatingUi(
-		{
-			// Beside the parent row, on the side with more space at each reposition. A
-			// submenu above or below its row would cover the menu it came from. A
-			// panel that fits on neither side covers a part of that menu and stays on
-			// the screen, as a native submenu does.
-			placement: 'right-start',
-			sides: 'roomier',
-			// A panel taller than the viewport shrinks to fit it, and scrolls. Its last
-			// visible row is cut at the middle.
-			fitHeight: snapMenuHeight,
-			open,
-			// Only dismissals arrive here: the only composed interaction is
-			// `useDismiss`, which never reports an open.
-			onOpenChange: (_open, event, reason) => dismiss(event, reason),
-			// No `returnFocusTo`: a close the pointer drove never held focus, and
-			// restoring it to this row would drag the cursor backwards onto a submenu
-			// the user has already left. Worse, it would blur whichever row the pointer
-			// has since opened, and so close it. The keyboard paths that *do* owe a
-			// return (`collapse`) seat it on the trigger themselves.
-		},
-	)
+	const {
+		refs,
+		floatingStyles,
+		getReference,
+		dismiss: dismissal,
+	} = useFloatingDisclosure({
+		// Beside the parent row, on the side with more space at each reposition. A
+		// submenu above or below its row would cover the menu it came from. A
+		// panel that fits on neither side covers a part of that menu and stays on
+		// the screen, as a native submenu does.
+		placement: 'right-start',
+		sides: 'roomier',
+		// A panel taller than the viewport shrinks to fit it, and scrolls. Its last
+		// visible row is cut at the middle.
+		fitHeight: snapMenuHeight,
+		open,
+		// Only dismissals arrive here: the only composed interaction is
+		// `useDismiss`, which never reports an open.
+		onOpenChange: (_open, event, reason) => dismiss(event, reason),
+		// No `returnFocusTo`: a close the pointer drove never held focus, and
+		// restoring it to this row would drag the cursor backwards onto a submenu
+		// the user has already left. Worse, it would blur whichever row the pointer
+		// has since opened, and so close it. The keyboard paths that *do* owe a
+		// return (`collapse`) seat it on the trigger themselves.
+	})
+
+	const { getReferenceProps, getFloatingProps } = useInteractions([dismissal])
 
 	const openWithFocus = useCallback(() => {
 		// Already open, from a hover the pointer left standing: the panel has
