@@ -29,8 +29,9 @@ const OVERSCAN = 6
  * Rows drawn while the window holds none: the first this many.
  *
  * @remarks
- * The window is empty while the scroller measures zero, such as in jsdom or
- * under a `display: none` ancestor. The rows from the top stand in for it.
+ * The window is empty before the scroller measures in a mount after the
+ * hydration, and while the scroller measures zero, such as in jsdom or under a
+ * `display: none` ancestor. The rows from the top stand in for it.
  *
  * @internal
  */

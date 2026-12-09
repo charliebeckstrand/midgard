@@ -11,6 +11,7 @@ import {
 } from '@tanstack/virtual-core'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { clamp } from '../../utilities/clamp'
 
 /**
@@ -225,8 +226,12 @@ let measuring = false
 
 /**
  * The size in pixels that a window anchored to its start assumes for the
- * scroller until the scroller measures. A server render thus paints the first
- * rows, and the first client render matches them. The window needs only an
+ * scroller in a server render and in the hydration render. A server render thus
+ * paints the first rows, and the hydration render matches them. A window that
+ * mounts after the hydration assumes no size, because no server markup waits
+ * for it. Its first window then holds no rows, and the scroller measures before
+ * the paint. A larger first window there costs the mount of each row past the
+ * real height. The window needs only an
  * upper bound of the height in view, because the rows past the real height
  * unmount out of view when the scroller measures. The height is that of a
  * tall screen. A scroller that shows more of its height than this, such as a
@@ -656,7 +661,8 @@ type VirtualWindow = {
 	 * The items currently in the viewport plus overscan, and each item that
 	 * `keep` holds out of view, in index order. The window is empty while the
 	 * virtualizer has no scroller size. That is before the scroller measures,
-	 * for a window anchored to its end, and while the scroller measures zero,
+	 * for a window that mounts after the hydration or that is anchored to its
+	 * end, and while the scroller measures zero,
 	 * such as under a `display: none` ancestor. A caller that holds items must not read an empty
 	 * window as no items.
 	 */
@@ -791,10 +797,11 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * margin, so the caller renders them as before. Each defaults to zero, and the
  * call is then the same as before.
  *
- * Until the scroller measures, a window anchored to its start assumes the
- * height of a tall screen ({@link FIRST_WINDOW_RECT}). A server render thus
- * paints the rows in view, and the first client render matches them. A window
- * anchored to its end is empty until then. The window is also empty while the
+ * In a server render and in the hydration render, a window anchored to its
+ * start assumes the height of a tall screen ({@link FIRST_WINDOW_RECT}). A
+ * server render thus paints the rows in view, and the hydration render matches
+ * them. A window that mounts after the hydration, and a window anchored to its
+ * end, are empty until the scroller measures. The window is also empty while the
  * scroller measures zero. While the window is empty, `bottomSpacer` holds the height of every
  * row: `count` times a number estimate, the sum of a function estimate, or
  * `count` rows at the `pitch` below. A
@@ -883,6 +890,11 @@ export function useVirtualWindow({
 	// virtualizer drops undefined options rather than writing them over its
 	// defaults. The same rule keeps the start anchor and no follow on the uniform
 	// path, and a zero scroll margin and paddings where the caller gives none.
+	// Only a window that hydrates server markup takes the first window. The
+	// virtualizer keeps the size of its first window until the scroller measures,
+	// so a later value of this flag changes nothing.
+	const hydrated = useHydrated()
+
 	const { virtualizer, scrollToIndex, rerender, virtualItems, totalSize, rendered } =
 		useWindowVirtualizer(
 			{
@@ -894,7 +906,7 @@ export function useVirtualWindow({
 				gap,
 				scrollPaddingStart,
 				scrollPaddingEnd,
-				initialRect: anchorTo === 'end' ? undefined : FIRST_WINDOW_RECT,
+				initialRect: hydrated || anchorTo === 'end' ? undefined : FIRST_WINDOW_RECT,
 				rangeExtractor,
 				getItemKey,
 				anchorTo,
