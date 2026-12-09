@@ -1146,12 +1146,21 @@ describe('IndexRail', () => {
 		expect(rail.classList.contains('@container-size')).toBe(true)
 
 		// Two icons of 1.75rem keep their height, and ten dots shrink to 0.375rem: 7.25rem.
-		expect(rail.querySelector('style')?.textContent).toContain(
-			`@container (height<7.25rem){:root:not(.docs-rail-icons,.docs-rail-none) ${scope} [data-docs-rail]{display:none}}`,
+		const rules = rail.querySelector('style')?.textContent
+
+		const root = ':root:not(.docs-rail-icons,.docs-rail-none)'
+
+		expect(rules).toContain(
+			`@container index-rail (height<7.25rem){${root} ${scope} [data-docs-rail]{display:none}}`,
 		)
 
-		expect(rail.querySelector('style')?.textContent).toContain(
-			`@container (height<3.5rem){:root:not(.docs-rail-icons,.docs-rail-none) ${scope} [data-slot="index-rail-track"]{display:none}}`,
+		expect(rules).toContain(
+			`@container index-rail (height<3.5rem){${root} ${scope} [data-slot="index-rail-track"]{display:none}}`,
+		)
+
+		// In the panel, the row is a size container, and the rail hides with its room.
+		expect(rules).toContain(
+			`@container index-rail-row (height<3.5rem){${root} ${scope}{display:none}}`,
 		)
 	})
 })
@@ -1398,10 +1407,13 @@ describe('railHeightRules', () => {
 	it('gives the rules of the rendered choice and of each choice of a root class', () => {
 		expect(railHeightRules('.rail', 'rail', heights)).toBe(
 			[
-				'@container (height<3rem){:root:not(.docs-rail-rail-icons,.docs-rail-icons,.docs-rail-none) .rail [data-slot="index-rail-track"]{display:none}}',
-				'@container (height<5rem){:root.docs-rail-rail-icons .rail [data-docs-rail]{display:none}}',
-				'@container (height<4rem){:root.docs-rail-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
-				'@container (height<4rem){:root.docs-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail (height<3rem){:root:not(.docs-rail-rail-icons,.docs-rail-icons,.docs-rail-none) .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<3rem){:root:not(.docs-rail-rail-icons,.docs-rail-icons,.docs-rail-none) .rail{display:none}}',
+				'@container index-rail (height<5rem){:root.docs-rail-rail-icons .rail [data-docs-rail]{display:none}}',
+				'@container index-rail (height<4rem){:root.docs-rail-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<4rem){:root.docs-rail-rail-icons .rail{display:none}}',
+				'@container index-rail (height<4rem){:root.docs-rail-icons .rail [data-slot="index-rail-track"]{display:none}}',
+				'@container index-rail-row (height<4rem){:root.docs-rail-icons .rail{display:none}}',
 			].join(''),
 		)
 	})

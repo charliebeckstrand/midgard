@@ -41,17 +41,18 @@ describe('the index rail of the docs build', () => {
 		await expect.poll(hits).toEqual([true, true])
 	})
 
-	// The rules of the room hide the parts in the server markup, so the first
-	// paint has them with no script, and the hydration keeps them. Each section
+	// The rules of the height hide the parts in the server markup, so the first
+	// paint has them with no script, and the hydration keeps them. A rail that
+	// hides has no box, so it takes no room from the body. Each section
 	// is open. The six icons need 10.5rem (168 px), and the letters of the docs
 	// need more than 300 px. The rail is 350 px high in a 500 px viewport, and
 	// 150 px high in a 300 px viewport.
 	it.for([
-		[1400, 'rail', { track: true, letters: true }],
-		[300, 'rail', { track: false, letters: false }],
-		[1400, 'rail-icons', { track: true, letters: true }],
-		[500, 'rail-icons', { track: true, letters: false }],
-		[300, 'rail-icons', { track: false, letters: false }],
+		[1400, 'rail', { rail: true, letters: true }],
+		[300, 'rail', { rail: false, letters: false }],
+		[1400, 'rail-icons', { rail: true, letters: true }],
+		[500, 'rail-icons', { rail: true, letters: false }],
+		[300, 'rail-icons', { rail: false, letters: false }],
 	] as const)(
 		'shows the parts that a %i px viewport holds with the %s choice',
 		async ([height, choice, expected], context) => {
@@ -77,7 +78,7 @@ describe('the index rail of the docs build', () => {
 							)
 
 						return {
-							track: shown('[data-slot="index-rail-track"]'),
+							rail: rail.getBoundingClientRect().width > 0,
 							letters: shown('[data-docs-rail]'),
 						}
 					})

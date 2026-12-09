@@ -60,16 +60,19 @@ import { useRailGesture } from './use-rail-gesture.ts'
  * letters in place of its line. A rail too short for the letters shows the
  * sections only, and a rail too short for the sections shows no mark. The
  * rail is a size container, and the rules of its height hide these parts
- * (`railHeightRules`). Thus the server markup has each part, and the first paint
+ * (`railHeightRules`). Where the row around the rail has a definite height, the
+ * row is a size container too, and a rail too short for the sections hides
+ * with its room. Thus the server markup has each part, and the first paint
  * shows the parts that fit, with no measure. Until the stored state applies,
  * a section that the root marks as closed still counts in the heights. Thus a
  * short rail can show fewer parts until then.
  *
  * The rail is in the padding at the end of the sidebar, with a gap to the
- * body, while `parts` has a part. The room follows the choice only, and not
- * the marks that the rail has room for or the sections that are open. The
- * server knows the choice but not these, so the first paint has the final
- * room (CONVENTIONS §3.13). With no part, the body keeps the padding.
+ * body, while `parts` has a part. The room follows the choice and the rules of
+ * the height only, and not the sections that are open. The server knows the
+ * choice, and the rules of the height apply at the first paint, so the first
+ * paint has the final room (CONVENTIONS §3.13). With no part, or on a rail
+ * that hides with its room, the body keeps the padding.
  *
  * @param isOpen - Whether a section is open, which gives it a dot for each letter.
  * @param mode - The choice of the rail, which gives its parts (`RAIL_PARTS`). The parts are the mark of the icon of each section, or a gap, and the dots of the letters.
@@ -113,7 +116,8 @@ export function IndexRail({
 			// It is a size container for the rules of its height.
 			className={cn(
 				'flex flex-col justify-center',
-				(parts.icons || parts.letters) && 'density-ms-[1,1.5,2,2.5,3] -me-4 w-7 @container-size',
+				(parts.icons || parts.letters) &&
+					'density-ms-[1,1.5,2,2.5,3] -me-4 w-7 @container-size [container-name:index-rail]',
 			)}
 		>
 			<style>
