@@ -1,22 +1,16 @@
 'use client'
 
-import type { CSSProperties, ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { Suspense, use, useEffect, useRef, useState } from 'react'
 import type { BundledLanguage, BundledTheme } from 'shiki'
 import { highlightCode, highlightsOnServer } from '#code-highlight'
-import { announce } from '../../core/announcer'
-import { cn } from '../../core/cn'
 import { useHydrated } from '../../hooks/use-hydrated'
-import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { useIntl } from '../../primitives/intl/context'
-import { defineMessage, defineMessages } from '../../primitives/intl/intl-messages'
-import type { IntlShape } from '../../primitives/intl/types'
 import type { CodeBlockVariants } from '../../recipes/kata/code'
-import { k } from '../../recipes/kata/code'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { CopyButton } from '../copy-button'
-import { DEFAULT_LANG, DEFAULT_THEME, trimBlankLines } from './code-shiki'
+import { CodeBlockContent, CodeBlockFrame } from './code-block-parts'
 import type { ShikiHighlight } from './code-shiki-highlighter'
+import type { SnippetHighlight } from './code-snippet'
+import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-snippet'
 
 const MAX_CACHE_SIZE = 200
 
@@ -28,8 +22,6 @@ const MAX_CACHE_SIZE = 200
  * it. The worker gives the highlight of a miss.
  */
 const highlightCache = new Map<string, ShikiHighlight>()
-
-const cacheKey = (code: string, lang: string, theme: string) => `${theme}\u0000${lang}\u0000${code}`
 
 /**
  * Stores one tokenized snippet, evicting the oldest insertion once the cache is
@@ -47,83 +39,6 @@ function cacheSet(key: string, value: ShikiHighlight) {
 	}
 
 	highlightCache.set(key, value)
-}
-
-/**
- * The display name of each language that names a code region, keyed by each
- * Shiki id and alias of the language. The names are the Shiki display names.
- * It is a `Map`, so a fence name such as `constructor` finds no name.
- */
-const languageNames: ReadonlyMap<string, string> = new Map(
-	(
-		[
-			['TSX', ['tsx']],
-			['TypeScript', ['typescript', 'ts', 'cts', 'mts']],
-			['JSX', ['jsx']],
-			['JavaScript', ['javascript', 'js', 'cjs', 'mjs']],
-			['JSON', ['json']],
-			['JSON with Comments', ['jsonc']],
-			['JSON5', ['json5']],
-			['HTML', ['html']],
-			['CSS', ['css']],
-			['SCSS', ['scss']],
-			['Less', ['less']],
-			['Markdown', ['markdown', 'md']],
-			['MDX', ['mdx']],
-			['Shell', ['shellscript', 'bash', 'sh', 'shell', 'zsh']],
-			['PowerShell', ['powershell', 'ps', 'ps1', 'pwsh']],
-			['Python', ['python', 'py']],
-			['Ruby', ['ruby', 'rb']],
-			['Go', ['go']],
-			['Rust', ['rust', 'rs']],
-			['Java', ['java']],
-			['Kotlin', ['kotlin', 'kt', 'kts']],
-			['Swift', ['swift']],
-			['C', ['c']],
-			['C++', ['cpp', 'c++']],
-			['C#', ['csharp', 'c#', 'cs']],
-			['PHP', ['php']],
-			['SQL', ['sql']],
-			['GraphQL', ['graphql', 'gql']],
-			['YAML', ['yaml', 'yml']],
-			['TOML', ['toml']],
-			['XML', ['xml']],
-			['Dockerfile', ['docker', 'dockerfile']],
-			['Diff', ['diff']],
-			['Vue', ['vue']],
-			['Svelte', ['svelte']],
-		] satisfies [string, BundledLanguage[]][]
-	).flatMap(([name, ids]) => ids.map((id) => [id, name] as const)),
-)
-
-const messages = defineMessages({
-	region: {
-		id: 'ui.codeBlock.region',
-		defaultMessage: 'Code',
-		description: 'The name of a scrollable block of code whose language is not known.',
-	},
-	copyFailed: {
-		id: 'ui.codeBlock.copyFailed',
-		defaultMessage: 'Copy failed',
-		description: 'Spoken when the copy button of a code block could not copy the code.',
-	},
-})
-
-/** The name of a block of code in a known language, such as "TypeScript code". */
-const languageRegionMessage = defineMessage<{ language: string }>({
-	id: 'ui.codeBlock.languageRegion',
-	defaultMessage: '{language} code',
-	description:
-		'The name of a scrollable block of code in a known language, such as "TypeScript code". The language is a name, such as TypeScript.',
-})
-
-/** "<Language> code" for a `lang` that the map names, else "Code". @internal */
-function regionName(intl: IntlShape, lang: string | undefined): string {
-	const name = lang === undefined ? undefined : languageNames.get(lang)
-
-	return name === undefined
-		? intl.formatMessage(messages.region)
-		: intl.formatMessage(languageRegionMessage, { language: name })
 }
 
 /**
@@ -208,7 +123,7 @@ export function primeCodeBlock({
 	theme = DEFAULT_THEME,
 	...highlight
 }: Pick<CodeBlockProps, 'code' | 'lang' | 'theme'> & ShikiHighlight): void {
-	cacheSet(cacheKey(trimBlankLines(code), lang, theme), highlight)
+	cacheSet(snippetKey(trimBlankLines(code), lang, theme), highlight)
 }
 
 // A promise that never settles. The hydration render of a block suspends on it
@@ -294,7 +209,7 @@ export function warmCodeBlock(
 ): Promise<void> | undefined {
 	const trimmed = trimBlankLines(code)
 
-	const key = cacheKey(trimmed, lang, theme)
+	const key = snippetKey(trimmed, lang, theme)
 
 	if (highlightCache.has(key)) return undefined
 
@@ -354,7 +269,7 @@ export function hasCodeBlockHighlight(
 	lang: string = DEFAULT_LANG,
 	theme: string = DEFAULT_THEME,
 ): boolean {
-	return highlightCache.has(cacheKey(trimBlankLines(code), lang, theme))
+	return highlightCache.has(snippetKey(trimBlankLines(code), lang, theme))
 }
 
 /**
@@ -365,7 +280,13 @@ export function hasCodeBlockHighlight(
  * nearest density scope. An explicit `size` opens a scope on the block.
  *
  * @remarks
- * A client component (`'use client'`). On the client, the worker loads Shiki,
+ * A client component (`'use client'`). A React Server Component that imports
+ * `ui/code` gets the server `CodeBlock` in place of this one, through the
+ * `react-server` condition of the import. That block has the same props. It
+ * writes the highlighted markup on the server, and only its scroll region and
+ * its CopyButton are client parts, so the client loads no worker for it.
+ *
+ * On the client, the worker loads Shiki,
  * each grammar, and each theme on first use, so the main thread never loads a
  * grammar or a regex engine. {@link loadShiki} starts the worker ahead of the first block. A Vite
  * app must set `worker.format` to `'es'`. The default `'iife'` cannot split a
@@ -434,27 +355,12 @@ export function CodeBlock({
 	copy = true,
 	size,
 	label,
-	className,
 	...props
 }: CodeBlockProps) {
-	const intl = useIntl()
-
 	const code = trimBlankLines(rawCode)
 
-	// After a refused write, the CopyButton stays at rest, and the rest glyph
-	// also means "not copied yet". CodeBlock has no prop for the error, so the
-	// block reports the failure itself.
-	const announceCopyError = () => announce(intl.formatMessage(messages.copyFailed))
-
-	const slots = k()
-
 	return (
-		<div
-			data-slot="code-block"
-			data-density={size}
-			className={cn(slots.block.base, className)}
-			{...props}
-		>
+		<CodeBlockFrame code={code} copy={copy} size={size} {...props}>
 			{/*
 			 * Only the code suspends, so the frame and the CopyButton hydrate at once.
 			 * The block suspends only on the server and in the hydration render. On
@@ -462,35 +368,24 @@ export function CodeBlock({
 			 * wait, such as `renderToString`. In the hydration render, the server
 			 * output stays until the highlight is in the cache.
 			 */}
-			<Suspense fallback={<CodeContent code={code} lang={lang} label={label} highlight={null} />}>
+			<Suspense
+				fallback={<CodeBlockContent code={code} lang={lang} label={label} highlight={null} />}
+			>
 				<ReadCodeBlock code={code} lang={lang} theme={theme} label={label} />
 			</Suspense>
-			{copy && (
-				<div className={slots.block.copy.line}>
-					<CopyButton
-						text={code}
-						size="sm"
-						className={slots.block.copy.button}
-						onCopyError={announceCopyError}
-					/>
-				</div>
-			)}
-		</div>
+		</CodeBlockFrame>
 	)
 }
 
 /** The props of the code of a block. `code` is trimmed. */
 type SnippetProps = Pick<CodeBlockProps, 'code' | 'lang' | 'theme' | 'label'>
 
-/** The highlight of one snippet, with the cache key of the snippet. */
-type SnippetHighlight = { key: string; highlight: ShikiHighlight }
-
 /**
  * The snippet of a block: the code, the language and the theme with their
  * defaults, and the cache key of the three.
  */
 function readSnippet({ code, lang = DEFAULT_LANG, theme = DEFAULT_THEME }: SnippetProps) {
-	return { code, lang, theme, key: cacheKey(code, lang, theme) }
+	return { code, lang, theme, key: snippetKey(code, lang, theme) }
 }
 
 /**
@@ -624,60 +519,5 @@ function HighlightedCodeBlock({
 		run()
 	}, [key, code, lang, theme])
 
-	return <CodeContent code={code} lang={props.lang} label={props.label} highlight={current} />
-}
-
-/**
- * The code of a block: the canvas of the theme of `highlight`, and the scroll
- * region with the markup or the plain code. With no highlight, the frame under
- * it paints the canvas of the default theme.
- */
-function CodeContent({
-	code,
-	lang,
-	label,
-	highlight: current,
-}: Omit<SnippetProps, 'theme'> & { highlight: SnippetHighlight | null }) {
-	const intl = useIntl()
-
-	// The default grammar does not say what the code is, so only a `lang` that
-	// the caller gives names the region.
-	const scrollRegionRef = useScrollRegion({ label: label ?? regionName(intl, lang) })
-
-	const slots = k()
-
-	const highlight = current?.highlight
-
-	return (
-		<>
-			{highlight && (
-				<span
-					aria-hidden="true"
-					// The CopyButton reads the type of the theme from this attribute.
-					data-canvas={highlight.type}
-					className={slots.block.canvas}
-					// With no background in the theme, the canvas of the default theme shows.
-					style={highlight.bg ? ({ '--code-canvas': highlight.bg } as CSSProperties) : undefined}
-				/>
-			)}
-			{/* Code reads left to right in each locale, so an RTL ancestor must not mirror it. */}
-			<div ref={scrollRegionRef} dir="ltr" className={slots.block.content}>
-				{current ? (
-					<div
-						// The cache key gives each snippet its own element. A switch between two
-						// cached snippets thus replaces the child, and the scroll region measures
-						// again. An update in place can keep the size of each box, so no resize
-						// reports a new line width.
-						key={current.key}
-						// biome-ignore lint/security/noDangerouslySetInnerHtml: the markup is Shiki output or primed markup that the app trusts
-						dangerouslySetInnerHTML={{ __html: current.highlight.html }}
-					/>
-				) : (
-					<pre className={slots.block.fallback} tabIndex={-1}>
-						<code>{code}</code>
-					</pre>
-				)}
-			</div>
-		</>
-	)
+	return <CodeBlockContent code={code} lang={props.lang} label={props.label} highlight={current} />
 }

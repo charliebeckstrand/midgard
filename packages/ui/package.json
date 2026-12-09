@@ -6,6 +6,11 @@
 	"license": "MIT",
 	"sideEffects": false,
 	"imports": {
+		"#code": {
+			"types": "./src/components/code/index.ts",
+			"react-server": "./src/components/code/index.server.ts",
+			"default": "./src/components/code/index.ts"
+		},
 		"#code-highlight": {
 			"types": "./src/components/code/code-shiki.ts",
 			"browser": "./src/components/code/code-shiki.ts",
@@ -61,6 +66,11 @@
 		"./scripts/source/*": {
 			"types": "./scripts/source/*.ts",
 			"default": "./scripts/source/*.ts"
+		},
+		"./code": {
+			"types": "./src/components/code/index.ts",
+			"react-server": "./src/components/code/index.server.ts",
+			"default": "./src/components/code/index.ts"
 		},
 		"./*": {
 			"types": "./src/components/*/index.ts",

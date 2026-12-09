@@ -50,6 +50,10 @@ Their size and spacing come from explicit props, or from the nearest density sco
 The boundary rule: ambient styling state crosses the server/client boundary through the DOM, never through React context.
 Context cannot reach a server-rendered child passed through a client parent; data attributes and CSS can.
 
+One unit has a server entry of its own.
+Under the `react-server` condition, `ui/code` gives a server `CodeBlock` with the same props, which writes the highlighted markup on the server.
+`Markdown` imports the unit through the `#code` import, so a fence in a server render also gets the server `CodeBlock`.
+
 ### Projections
 
 A host styles its descendants through recipe projections: data attributes and CSS selectors.
