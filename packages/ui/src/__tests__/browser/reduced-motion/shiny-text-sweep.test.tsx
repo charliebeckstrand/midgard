@@ -13,11 +13,11 @@ describe('ShinyText sweep under reduced motion (real browser)', () => {
 	it.each(['start', 'end'] as const)('runs no sweep toward the %s', async (direction) => {
 		const { container } = renderUI(<ShinyText direction={direction}>Shine</ShinyText>)
 
-		// The class waits for the in-view report, so the text must be in view
-		// first for the empty list to mean anything.
-		await expect
-			.poll(() => bySlot(container, 'shiny-text')?.className)
-			.toMatch(/(^| )motion-safe:animate-shiny-text/)
+		// The class is on from the first render, so the empty list means that
+		// the platform setting holds the sweep.
+		expect(bySlot(container, 'shiny-text')?.className).toMatch(
+			/(^| )motion-safe:animate-shiny-text/,
+		)
 
 		expect(animationNames(getSlot(container, 'shiny-text'))).toEqual([])
 	})
