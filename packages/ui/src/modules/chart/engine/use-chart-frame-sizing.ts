@@ -270,7 +270,13 @@ type FramePolicyInput = SparkSizing & {
 	/** A `beside` panel bands beside the plot in a figure that carries the ratio. */
 	beside: boolean
 	/** The measured box ({@link usePlotFrame}). */
-	box: { width: number; height: number; natural: number; containerHeight: number }
+	box: {
+		width: number
+		height: number
+		natural: number
+		containerWidth: number
+		containerHeight: number
+	}
 	/** The fixed width of the caller, where it sets one. */
 	fixedWidth: number | undefined
 }
@@ -282,7 +288,9 @@ type FramePolicyInput = SparkSizing & {
  * width, so the floor box keeps a cap that is under the height that the
  * sizing gives the floor. The `fitHeight` is the drawing at the floor: in a
  * stacked figure that carries the ratio, the floor figure less the measured
- * chrome. Thus the label fits do not read the estimate of the chrome.
+ * chrome. Thus the label fits do not read the estimate of the chrome. A plot
+ * that shares its box with a side legend reads the spark tier from the floor of
+ * that box, which the legend does not change.
  *
  * @internal
  */
@@ -291,10 +299,12 @@ export function framePolicy({
 	aspect,
 	chrome,
 	beside,
-	box: { width, height, natural, containerHeight },
+	box: { width, height, natural, containerWidth, containerHeight },
 	fixedWidth,
 }: FramePolicyInput): ChartPolicy {
 	const floor = frameFloor(width, fixedWidth)
+
+	const sharedFloor = containerWidth > 0 ? frameFloor(containerWidth, fixedWidth) : floor
 
 	const share = floorShare(sizing, width, floor)
 
@@ -317,6 +327,7 @@ export function framePolicy({
 				besidePlot,
 				false,
 				Math.min(figurePlotHeight(besidePlot, besideFigure, chrome), floor),
+				sharedFloor,
 			),
 			fitHeight: besidePlot,
 		}
@@ -333,6 +344,7 @@ export function framePolicy({
 			policyPlotHeight(floorPlot, floor, aspect, chrome, containerHeight),
 			sizing.mode === 'fill',
 			policyPlotHeight(natural * share, floor, aspect, chrome),
+			sharedFloor,
 		),
 		fitHeight: floorFigure > 0 ? Math.max(0, floorFigure - (containerHeight - height)) : floorPlot,
 	}
@@ -363,7 +375,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	const { sizing, aspect } = chartFrameLayout(input.sizing, aside, input.beside)
 
-	const { ref, width, height, natural, containerHeight, reserve } = usePlotFrame(
+	const { ref, width, height, natural, containerWidth, containerHeight, reserve } = usePlotFrame(
 		input.width,
 		sizing,
 		aside,
@@ -388,7 +400,7 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 		aspect,
 		chrome,
 		beside: aside && input.beside === true,
-		box: { width, height, natural, containerHeight },
+		box: { width, height, natural, containerWidth, containerHeight },
 		fixedWidth: input.width,
 	})
 
@@ -396,9 +408,9 @@ export function useChartFrameSizing(input: ChartFrameSizingInput): ChartFrameSiz
 
 	// The server has no width, so the frame paints the chrome of both sides of the
 	// spark width, and a container query shows one. The query reads the width of
-	// the chart, and the policy reads the width of the plot. A side legend takes a
-	// part of that width from the container step of the figure, so the plot can be
-	// spark where the chart is wide: a frame with a side legend gets no query.
+	// the chart, and the policy reads the width of the plot. The policy of a plot
+	// with a side legend reads the box that the plot shares with the legend, and
+	// the query does not read that box, so a frame with a side legend gets no query.
 	const sparkSizing = { sizing, aspect, chrome }
 
 	const sparkWidth =

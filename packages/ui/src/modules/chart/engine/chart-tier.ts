@@ -298,6 +298,11 @@ function sparkFrame(width: number, height: number, fill: boolean): boolean {
  * remainder that the chrome leaves in the cap. The plot-internal anatomy reads
  * the capped `height`, which the drawing fills. A cap thus changes the drawing,
  * not the chrome. The default is `height`, for a box with no cap.
+ * @param sharedWidth - The width of the box that the plot shares with a side
+ * legend. The spark decision reads it, because the spark tier drops the legend,
+ * and the plot then takes the whole box. A decision that read the width of the
+ * plot would flip each time that the legend comes and goes. The default is
+ * `width`, for a plot that shares no box.
  * @remarks A `width` of `0` is a box that has no measurement yet: the server
  * render, and the client render before the first measure. It is spark only
  * when a height known before the measure (a fixed `height`) is under the spark
@@ -315,8 +320,9 @@ export function chartPolicy(
 	height: number,
 	fill = false,
 	natural = height,
+	sharedWidth = width,
 ): ChartPolicy {
-	if (sparkFrame(width, natural, fill)) {
+	if (sparkFrame(sharedWidth, natural, fill)) {
 		return {
 			tier: 'spark',
 			width,

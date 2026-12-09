@@ -357,10 +357,9 @@ function isColumnGrid(ghost: HTMLElement): boolean {
  * The widths that cap the side panel of a pie from `@sm`. A name gets no wider
  * than `16rem` or 40% of the chart. The share after it holds its own room, so a
  * share does not take the width of a name. The panel leaves the plot the spark
- * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px). A narrower plot
- * would strip to a sparkline, which drops the legend, and the plot would then
- * widen and frame again: a loop with no end. Each cap is a function of the
- * container alone. {@link twoColumnsFrom} reads the same values.
+ * width (`SPARK_WIDTH`, 160px) and the gap of the row (8px at a root font size
+ * of 16px), so the pie keeps a size that it can read. Each cap is a function of
+ * the container alone. {@link twoColumnsFrom} reads the same values.
  */
 const PANEL_MAX = { rem: 16, share: 0.4, plotRoom: 168 } as const
 
@@ -1360,8 +1359,8 @@ export type ChartLegendProps = {
 	 * With `panel`, the panel and the plot are one group (`legendBeside` of
 	 * the frame). From `@sm`, the panel sits beside the plot. It takes the width
 	 * of its columns. A name is no wider than `min(16rem, 40cqw)`, and a longer
-	 * name truncates. The panel always leaves the plot the spark width, so the
-	 * legend cannot strip the plot to a sparkline. It takes the height of the
+	 * name truncates. The spark tier reads the box that the panel and the plot
+	 * share, so the legend cannot strip the plot to a sparkline. It takes the height of the
 	 * plot and adds none. The switches fill a column, then a second column.
 	 * Below `@sm`, the panel is a centered row under the plot that wraps to two
 	 * rows. Either way, the switches that do not fit fold into a `+N` chip,
