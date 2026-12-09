@@ -106,6 +106,12 @@ export const size = {
 		icon: 'density-size-[5.5,6.5,7.5,8.5,9.5]',
 		/** The height of a bare icon button, as the floor of a row that can hold one. */
 		row: 'density-min-h-[5.5,6.5,7.5,8.5,9.5]',
+		/**
+		 * The height of a bare icon button as `--grid-row-control`. A windowed grid
+		 * with a detail expander adds the cell padding to it, to give the height of
+		 * a row that holds the expander.
+		 */
+		window: 'density-set-[5.5,6.5,7.5,8.5,9.5]/[--grid-row-control]',
 	},
 	pagination: {
 		/** The square of each button in a pagination skeleton: the height of a button. */

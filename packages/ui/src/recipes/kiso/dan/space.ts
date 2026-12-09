@@ -87,6 +87,12 @@ export const space = {
 		x: scale.px.sm,
 		/** The block padding of a table cell. */
 		y: scale.py.sm,
+		/**
+		 * The block padding of a table cell at both edges, as
+		 * `--grid-row-padding`. A windowed grid adds the line height to it, to
+		 * give the height of a row of one line.
+		 */
+		window: 'density-set-[2,3,4,5,6]/[--grid-row-padding]',
 	},
 	nav: {
 		/** The padding of a nav item. */

@@ -54,6 +54,7 @@ describe('useGridItemWindow (real browser)', () => {
 			{
 				scrollRef,
 				estimateSize: 44,
+				pitch: undefined,
 				overscan: 4,
 				fitRenderedRows: () => {},
 				stickyHeader: true,
@@ -74,7 +75,7 @@ describe('useGridItemWindow (real browser)', () => {
 						</tr>
 					</thead>
 					<tbody ref={itemWindow.bodyRef}>
-						{itemWindow.topSpacer > 0 && (
+						{itemWindow.topSpacer !== 0 && (
 							<tr>
 								<td style={{ height: itemWindow.topSpacer, padding: 0 }} />
 							</tr>
@@ -84,7 +85,7 @@ describe('useGridItemWindow (real browser)', () => {
 								<td style={{ height: getHeight(item.index), padding: 0 }}>{item.index}</td>
 							</tr>
 						))}
-						{itemWindow.bottomSpacer > 0 && (
+						{itemWindow.bottomSpacer !== 0 && (
 							<tr>
 								<td style={{ height: itemWindow.bottomSpacer, padding: 0 }} />
 							</tr>
