@@ -440,7 +440,7 @@ describe('Grid cursor under manual grouping', () => {
 	})
 
 	it('puts a leaf of a leading run with no header at level 1, and seats on it first', () => {
-		renderManual({ onRowClick: vi.fn(), rows: [rows[0] as Row, ...manualRows] })
+		renderManual({ onRowClick: vi.fn(), rows: [{ ...(rows[0] as Row), id: 0 }, ...manualRows] })
 
 		const grid = screen.getByRole('treegrid')
 

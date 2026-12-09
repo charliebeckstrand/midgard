@@ -3,8 +3,8 @@ import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { renderUI } from '../helpers'
 
-// Counts the builds of each cursor order.
-const builds = vi.hoisted(() => ({ grouped: 0, detail: 0, manual: 0 }))
+// Counts the builds of the cursor order.
+const builds = vi.hoisted(() => ({ order: 0 }))
 
 vi.mock('../../modules/grid/engine/grid-cursor/order', async (importOriginal) => {
 	const actual =
@@ -12,21 +12,11 @@ vi.mock('../../modules/grid/engine/grid-cursor/order', async (importOriginal) =>
 
 	return {
 		...actual,
-		groupedCursorRows: ((...args: Parameters<typeof actual.groupedCursorRows>) => {
-			builds.grouped++
+		cursorRows: ((...args: Parameters<typeof actual.cursorRows>) => {
+			builds.order++
 
-			return actual.groupedCursorRows(...args)
-		}) as typeof actual.groupedCursorRows,
-		manualCursorRows: ((...args: Parameters<typeof actual.manualCursorRows>) => {
-			builds.manual++
-
-			return actual.manualCursorRows(...args)
-		}) as typeof actual.manualCursorRows,
-		detailCursorRows: ((...args: Parameters<typeof actual.detailCursorRows>) => {
-			builds.detail++
-
-			return actual.detailCursorRows(...args)
-		}) as typeof actual.detailCursorRows,
+			return actual.cursorRows(...args)
+		}) as typeof actual.cursorRows,
 	}
 })
 
@@ -67,13 +57,13 @@ describe('Grid cursor order builds', () => {
 		const { rerender } = renderUI(view(false))
 
 		// The mount built the order, so the later `toBe(0)` can fail.
-		expect(builds.grouped).toBeGreaterThan(0)
+		expect(builds.order).toBeGreaterThan(0)
 
-		builds.grouped = 0
+		builds.order = 0
 
 		rerender(view(true))
 
-		expect(builds.grouped).toBe(0)
+		expect(builds.order).toBe(0)
 	})
 
 	it('builds no grouped order again under a group order of the row manager', () => {
@@ -93,13 +83,13 @@ describe('Grid cursor order builds', () => {
 
 		const { rerender } = renderUI(view(false))
 
-		expect(builds.grouped).toBeGreaterThan(0)
+		expect(builds.order).toBeGreaterThan(0)
 
-		builds.grouped = 0
+		builds.order = 0
 
 		rerender(view(true))
 
-		expect(builds.grouped).toBe(0)
+		expect(builds.order).toBe(0)
 	})
 
 	it('builds no detail order again when the rows and the expansion hold', () => {
@@ -119,13 +109,13 @@ describe('Grid cursor order builds', () => {
 		const { rerender } = renderUI(view(false))
 
 		// The mount built the order, so the later `toBe(0)` can fail.
-		expect(builds.detail).toBeGreaterThan(0)
+		expect(builds.order).toBeGreaterThan(0)
 
-		builds.detail = 0
+		builds.order = 0
 
 		rerender(view(true))
 
-		expect(builds.detail).toBe(0)
+		expect(builds.order).toBe(0)
 	})
 
 	it('builds no manual order again when the rows and the expansion hold', () => {
@@ -155,14 +145,14 @@ describe('Grid cursor order builds', () => {
 		const { rerender } = renderUI(view([]))
 
 		// The mount built the order, so the later `toBe(0)` can fail.
-		expect(builds.manual).toBeGreaterThan(0)
+		expect(builds.order).toBeGreaterThan(0)
 
-		builds.manual = 0
+		builds.order = 0
 
 		rerender(view([1]))
 
 		expect(document.querySelector('tr[data-grid-row="1"]')).toHaveAttribute('data-selected')
 
-		expect(builds.manual).toBe(0)
+		expect(builds.order).toBe(0)
 	})
 })

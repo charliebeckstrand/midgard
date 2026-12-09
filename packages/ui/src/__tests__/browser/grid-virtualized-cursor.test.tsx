@@ -359,6 +359,58 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 
 		expect(cell).toHaveTextContent('Detail 200')
 	})
+
+	it('windows a manual grouping, and scrolls its last leaf into the window', async () => {
+		type Entry = Row & { group?: string }
+
+		// 20 server groups of 10 leaves, each header before its leaves.
+		const entries: Entry[] = Array.from({ length: 20 }, (_, group) => [
+			{ id: -(group + 1), name: `Group ${group + 1}`, team: '', n: 0, group: `g${group + 1}` },
+			...rows.slice(group * 10, group * 10 + 10),
+		]).flat()
+
+		const expanded = new Set(entries.flatMap((entry) => (entry.group ? [entry.group] : [])))
+
+		renderUI(
+			<div style={{ width: '480px' }}>
+				<Grid<Entry>
+					navigable
+					virtualize={{ estimateSize: 36 }}
+					maxHeight="240px"
+					columns={columns}
+					rows={entries}
+					getKey={getKey}
+					groupBy={{
+						manual: true,
+						value: 'name',
+						expanded,
+						groupRow: (entry) =>
+							entry.group ? { key: entry.group, value: entry.name, count: 10 } : null,
+					}}
+				/>
+			</div>,
+		)
+
+		const grid = screen.getByRole('treegrid')
+
+		await waitFor(() => expect(screen.queryByText('Name 1')).not.toBeNull())
+
+		// The window renders only some of the 220 rows.
+		expect(grid.querySelectorAll(':scope > tbody > tr[data-grid-row]').length).toBeLessThan(100)
+
+		expect(grid).toHaveAttribute('aria-rowcount', String(1 + entries.length))
+
+		const cell = await jumpToEnd(grid)
+
+		const row = present(cell.closest('tr'), 'the row of the cell')
+
+		expect(row).toHaveTextContent('Name 200')
+
+		// The last row of the sequence, the 10th leaf of its group.
+		expect(row).toHaveAttribute('aria-rowindex', String(1 + entries.length))
+
+		expect(row).toHaveAttribute('aria-posinset', '10')
+	})
 })
 
 /**

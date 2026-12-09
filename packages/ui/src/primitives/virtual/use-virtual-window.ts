@@ -934,6 +934,19 @@ export function useVirtualWindow(
 
 export function useVirtualWindow(options: MeasuredVirtualWindowOptions): MeasuredVirtualWindow
 
+/**
+ * The window of a caller that measures its rows only sometimes: it gives
+ * `getItemKey` to measure, and `undefined` to stay on the uniform path. Its
+ * `measureRef` is absent on the uniform path.
+ *
+ * @internal
+ */
+export function useVirtualWindow(
+	options: VirtualWindowOptions &
+		VirtualWindowPitch &
+		Partial<Pick<MeasuredVirtualWindowOptions, 'getItemKey'>>,
+): PitchedVirtualWindow<VirtualWindow & Partial<MeasuredVirtualWindow>>
+
 export function useVirtualWindow({
 	count,
 	getScrollElement,

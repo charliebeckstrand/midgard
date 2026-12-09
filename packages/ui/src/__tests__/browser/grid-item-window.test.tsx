@@ -45,7 +45,12 @@ describe('useGridItemWindow (real browser)', () => {
 		const scrollIntoViewRef = useRef<GridScrollRowIntoView>(null)
 
 		const items = useMemo(
-			() => Array.from({ length: 300 }, (_, index) => ({ key: `leaf:${index}`, kind: 'leaf' })),
+			() =>
+				Array.from({ length: 300 }, (_, index) => ({
+					key: `leaf:${index}`,
+					reactKey: `leaf:${index}`,
+					phase: 'open' as const,
+				})),
 			[],
 		)
 
@@ -60,9 +65,10 @@ describe('useGridItemWindow (real browser)', () => {
 				firstWindow: false,
 				stickyHeader: true,
 				scrollIntoViewRef,
+				measured: true,
 			},
 			snapshot,
-			{ motions: new Map(), key: (item) => item.key, release: () => {}, retain: () => {} },
+			{ motions: new Map(), release: () => {}, retain: () => {} },
 		)
 
 		handle.scrollToIndex = itemWindow.scrollToIndex

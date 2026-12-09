@@ -5,7 +5,8 @@ import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
-import type { GridRowMotion } from './engine/grid-items/items'
+import type { GridItemPhase, GridRowMotion } from './engine/grid-items/items'
+import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { REVEAL_PROPERTY } from './use-grid-reveal-hold'
@@ -52,22 +53,32 @@ export type GridItemWindowOptions = {
 }
 
 /**
- * The closing rows of a windowed body, as {@link useGridItemWindow} reads
- * them. `motions` holds the motion of each row, by motion key. `key` gives the
- * motion key of an item. `release` drops a closing row whose reveal landed.
- * `retain` drops each closing row whose key is not in the set.
+ * The window wiring that the grid gives a windowed body: the item window
+ * options, and the infinite-scroll gates, which only a flat body reads.
  *
  * @internal
  */
-export type GridItemWindowClosing<I, K> = {
-	motions: ReadonlyMap<K, GridRowMotion>
-	key: (item: I) => K
-	release: (key: K) => void
-	retain: (keys: ReadonlySet<K>) => void
+export type GridRowWindow = GridItemWindowOptions & {
+	/** Infinite-scroll gates driving end-detection and the trailing loading/end/error row, or `null` when off. */
+	infiniteScroll: ResolvedInfiniteScroll | null
+}
+
+/**
+ * The closing rows of a windowed body, as {@link useGridItemWindow} reads
+ * them, by the React key of each item. `motions` holds the motion of each row.
+ * `release` drops a closing row whose reveal landed. `retain` drops each
+ * closing row whose key is not in the set.
+ *
+ * @internal
+ */
+export type GridItemWindowClosing = {
+	motions: ReadonlyMap<string, GridRowMotion>
+	release: (key: string) => void
+	retain: (keys: ReadonlySet<string>) => void
 }
 
 /** The part of a window item that the window reads. @internal */
-type WindowItem = { key: string; size?: number; phase?: 'open' | 'closing' }
+type WindowItem = { key: string; reactKey: string; size?: number; phase: GridItemPhase }
 
 /**
  * What each commit records of its window: the rendered items, the item list,
@@ -164,26 +175,29 @@ export function gridWindowView(
 }
 
 /**
- * Drives the measured window of a grouped or master-detail body over its item
- * list. It returns the body ref, the rendered items, the two spacer heights,
- * and the measure ref that each rendered row attaches. After each commit it
- * writes the window to `recordRef`. It releases a closing row when its reveal
- * lands, and it drops each closing row that the commit does not render (see
+ * Drives the window of a Grid body over its item list. It returns the body ref,
+ * the rendered items, the two spacer heights, and the measure ref that each
+ * rendered row of a measured window attaches. After each commit it writes the
+ * window to `recordRef`. It releases a closing row when its reveal lands, and
+ * it drops each closing row that the commit does not render (see
  * {@link GridItemWindowClosing}).
  *
- * @remarks Each item has a prefixed key, and the virtualizer caches each
- * measured height against it. Before a row measures, a closing row guesses the
- * height that it had in view, so its new key moves no row. Every other row
- * guesses `estimateSize`. The scroll margin and the paddings come from
- * {@link useGridWindowOffsets}, and the columns fit again through
- * {@link useGridFitRenderedRows}, as on the flat windowed body.
+ * @remarks A `measured` window caches each measured height against the item
+ * key. Before a row measures, a closing row guesses the height that it had in
+ * view, so its new key moves no row. Every other row guesses `estimateSize`. A
+ * window that does not measure, the window of a flat body, assumes the uniform
+ * `estimateSize` for each row, and it keys each row by its index. The scroll
+ * margin and the paddings come from {@link useGridWindowOffsets}, and the
+ * columns fit again through {@link useGridFitRenderedRows}.
  *
  * An insert or a removal above the first row in view does not move that row.
- * The start anchor of `useVirtualWindow` holds it still.
+ * The start anchor of a measured `useVirtualWindow` holds it still.
  *
  * The window keeps the row of the cursor and the row that holds focus mounted
- * out of view (see {@link useGridWindowKeep}). The body names each item by its
- * key, and each row carries its index as `data-index`.
+ * out of view (see {@link useGridWindowKeep}). The cursor names a row by its
+ * item key, or by its data row index when it walks data rows only, which in a
+ * flat body is the index of its item. Each row carries its index as
+ * `data-index`.
  *
  * The scroller of a windowed master-detail or grouped body has
  * `overflow-anchor: none` (see `k.sticky.wrapper.windowed`), so the start anchor is
@@ -193,14 +207,22 @@ export function gridWindowView(
  *
  * @internal
  */
-export function useGridItemWindow<I extends WindowItem, K>(
+export function useGridItemWindow<I extends WindowItem>(
 	items: readonly I[],
-	options: GridItemWindowOptions,
+	options: GridItemWindowOptions & { measured: boolean },
 	recordRef: RefObject<GridWindowRecord>,
-	closing: GridItemWindowClosing<I, K>,
+	closing: GridItemWindowClosing,
 ) {
-	const { scrollRef, estimateSize, pitch, overscan, fitRenderedRows, firstWindow, stickyHeader } =
-		options
+	const {
+		scrollRef,
+		estimateSize,
+		pitch,
+		overscan,
+		fitRenderedRows,
+		firstWindow,
+		stickyHeader,
+		measured,
+	} = options
 
 	const bodyRef = useRef<HTMLTableSectionElement>(null)
 
@@ -209,31 +231,45 @@ export function useGridItemWindow<I extends WindowItem, K>(
 	const offsets = useGridWindowOffsets(bodyRef, scrollRef, stickyHeader)
 
 	// Each new item list gives a new key getter and a new estimate. The
-	// virtualizer then rebuilds the row positions, which a new list needs.
-	const getItemKey = useCallback((index: number) => items[index]?.key ?? index, [items])
+	// virtualizer then rebuilds the row positions, which a new list needs. A
+	// window that does not measure keys each row by its index.
+	const getItemKey = useCallback(
+		(index: number): string | number => (measured ? (items[index]?.key ?? index) : index),
+		[measured, items],
+	)
 
 	const estimate = useCallback(
 		(index: number) => items[index]?.size ?? estimateSize,
 		[items, estimateSize],
 	)
 
+	// A flat body names its rows by index, so it needs no map of its keys.
 	const indexByKey = useMemo(
-		() => new Map<string | number, number>(items.map((item, index) => [item.key, index])),
-		[items],
+		() =>
+			measured ? new Map<string, number>(items.map((item, index) => [item.key, index])) : null,
+		[measured, items],
 	)
 
-	const keep = useGridWindowKeep(bodyRef, {
-		getItemKey,
-		findIndex: (key) => indexByKey.get(key) ?? -1,
-	})
+	const count = items.length
+
+	const findIndex = useCallback(
+		(key: string | number) => {
+			if (typeof key === 'number') return key < count ? key : -1
+
+			return indexByKey?.get(key) ?? -1
+		},
+		[count, indexByKey],
+	)
+
+	const keep = useGridWindowKeep(bodyRef, { getItemKey, findIndex })
 
 	const virtualWindow = useVirtualWindow({
-		count: items.length,
+		count,
 		getScrollElement,
-		estimateSize: estimate,
+		estimateSize: measured ? estimate : estimateSize,
 		overscan,
 		...offsets,
-		getItemKey,
+		getItemKey: measured ? getItemKey : undefined,
 		keep,
 		keepFirst: firstWindow,
 		pitch,
@@ -269,7 +305,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 
 		if (keys.length === 0) return
 
-		const rendered = new Set<K>()
+		const rendered = new Set<string>()
 
 		const cancels: (() => void)[] = []
 
@@ -278,7 +314,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 
 			if (item?.phase !== 'closing') continue
 
-			const key = closing.key(item)
+			const key = item.reactKey
 
 			rendered.add(key)
 
@@ -294,15 +330,15 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		}
 	})
 
-	// The cursor names an item by its key. While this body is mounted, it scrolls
-	// the item with that key into the window before the cursor points at it.
+	// While this body is mounted, it scrolls the row that the cursor names into
+	// the window before the cursor points at it.
 	const { scrollIntoViewRef } = options
 
 	const { scrollToIndex } = virtualWindow
 
 	useEffect(() => {
-		scrollIntoViewRef.current = (_, key) => {
-			const index = recordRef.current.items.findIndex((item) => item.key === key)
+		scrollIntoViewRef.current = (rowIndex, key) => {
+			const index = findIndex(key ?? rowIndex)
 
 			if (index >= 0) scrollToIndex(index, { align: 'auto' })
 		}
@@ -310,7 +346,7 @@ export function useGridItemWindow<I extends WindowItem, K>(
 		return () => {
 			scrollIntoViewRef.current = null
 		}
-	}, [scrollIntoViewRef, scrollToIndex, recordRef])
+	}, [scrollIntoViewRef, scrollToIndex, findIndex])
 
 	return { bodyRef, ...virtualWindow }
 }

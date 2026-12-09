@@ -412,11 +412,9 @@ export type GridSemantics = { enabled: boolean; rowOffset: number; selectAllLabe
  * the role, not just the windowing. Under pagination the select-all checkbox
  * toggles only the current page, so its label says so rather than overclaiming
  * "all rows". A plain, non-navigable table conveys all this natively and stays
- * a table. Manual grouping withholds the semantics outright. Its body
- * interleaves group-header and leaf rows with no global index bookkeeping (the
- * virtualization already stands down under it). Even a manually
- * paginated grouped grid therefore stays a native table, rather than
- * advertising indices it doesn't emit.
+ * a table. Under manual grouping, each row of a page takes its index from the
+ * page offset and its position among the rows of the page, headers included,
+ * because the backend pages the grouped sequence.
  *
  * @internal
  */
@@ -425,10 +423,9 @@ export function resolveSemantics(
 	virtualizeEnabled: boolean,
 	pagination: GridPaginationView | null,
 	cursorEnabled: boolean,
-	manualGrouped = false,
 ): GridSemantics {
 	return {
-		enabled: !manualGrouped && (virtualizeEnabled || pagination != null || cursorEnabled),
+		enabled: virtualizeEnabled || pagination != null || cursorEnabled,
 		rowOffset: pagination ? pageOffset(pagination.pageIndex, pagination.pageSize) : 0,
 		selectAllLabel: intl.formatMessage(
 			pagination ? gridMessages.selectAllOnPage : gridMessages.selectAll,

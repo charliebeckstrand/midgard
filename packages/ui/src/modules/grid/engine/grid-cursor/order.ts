@@ -1,14 +1,5 @@
-import type { GridManualGroupSegment } from '../grid-group/segments'
-import { manualSegmentOpen } from '../grid-group/segments'
-import type { GridGroup } from '../grid-group/tree'
 import { hasLeafKey } from '../grid-group/tree'
-import {
-	detailItemKey,
-	eachGroupRow,
-	groupItemKey,
-	leafItemKey,
-	rowItemKey,
-} from '../grid-items/items'
+import type { GridBodyItem } from '../grid-items/items'
 import type { Coord } from './position'
 import { chromeRow } from './position'
 
@@ -19,7 +10,7 @@ import { chromeRow } from './position'
  * kinds are one stop each. The cursor keeps its column while it sits on one.
  * A step past a group header thus lands in the same column again.
  *
- * The keys are the item keys of the windowed bodies. A windowed body thus
+ * The keys are the item keys of the body (see `gridBodyItems`). A window thus
  * finds the row that the cursor names without an index map of its own.
  *
  * @internal
@@ -31,126 +22,78 @@ export type GridCursorRow =
 	| { key: string; kind: 'detail'; parent: string }
 
 /**
- * The cursor's order of a client-grouped body: each group header, then its
- * leaves and its total when the group is open. A closed group contributes its
- * header only. The groups come in the order the body renders them.
+ * The cursor's order of a body: each open row of its item list (see
+ * `gridBodyItems`), in display order. A header of a client or a server group,
+ * a group total, and a detail panel are one stop each. A data row and a leaf
+ * are data rows. A closed or closing row, and a loading row of a server group,
+ * are not stops.
  *
- * @param toggle - Opens or closes a group, by its id.
+ * @param toggle - Opens or closes a group, by the id of a client group or by
+ *   the key of the `GridGroupHeaderRow` of a server group.
  * @internal
  */
-export function groupedCursorRows<T>(
-	groups: GridGroup<T>[],
-	totaled: boolean,
-	toggle: (id: string) => void,
+export function cursorRows<T>(
+	items: readonly GridBodyItem<T>[],
+	toggle: (key: string | number) => void,
 ): GridCursorRow[] {
 	const rows: GridCursorRow[] = []
 
-	for (const group of groups) {
-		const key = groupItemKey(group.id)
+	for (const item of items) {
+		if (item.phase !== 'open') continue
 
-		const { expanded } = group
+		const entry = cursorRow(item, toggle)
 
-		rows.push({ key, kind: 'group', expanded, toggle: () => toggle(group.id) })
-
-		if (!expanded) continue
-
-		eachGroupRow(group, totaled, (rowKey, leaf) => {
-			rows.push(
-				leaf
-					? { key: rowKey, kind: 'data', row: leaf.row, parent: key }
-					: { key: rowKey, kind: 'total', parent: key },
-			)
-		})
+		if (entry) rows.push(entry)
 	}
 
 	return rows
 }
 
-/**
- * The cursor's order of a manually grouped body, and the count of its rows
- * that `getKey` gives no key. @internal
- */
-export type ManualCursorOrder = { rows: GridCursorRow[]; keyless: number }
-
-/**
- * The cursor's order of a manually grouped body: each group header, then its
- * leaves when the group is open. A leading run with no header gives its leaves
- * with no parent, and it is always open. The segments come in the order that
- * the body shows them. A placeholder row of a loading group is not a stop.
- *
- * Each key comes from the id of the leaf, for a header and for a leaf alike.
- * The id is the key that `getKey` gives, or the place of a row with no key
- * (see `toManualRowLeaf`). The order counts such rows in `keyless`.
- *
- * @param toggle - Opens or closes a group, by the key of its
- *   `GridGroupHeaderRow`.
- * @internal
- */
-export function manualCursorRows<T>(
-	segments: readonly GridManualGroupSegment<T>[],
-	expanded: ReadonlySet<string | number>,
+/** The cursor row of one open item, or `null` for a row that is not a stop. @internal */
+function cursorRow<T>(
+	item: GridBodyItem<T>,
 	toggle: (key: string | number) => void,
-): ManualCursorOrder {
-	const rows: GridCursorRow[] = []
+): GridCursorRow | null {
+	const { key } = item
 
-	for (const segment of segments) {
-		const open = manualSegmentOpen(segment, expanded)
+	switch (item.kind) {
+		case 'data':
+			return { key, kind: 'data', row: item.row }
+		case 'leaf':
+			return { key, kind: 'data', row: item.leaf.row, parent: item.parent }
+		case 'groupHeader': {
+			const { group } = item
 
-		const { header, info } = segment
-
-		const parent = header ? groupItemKey(header.id) : undefined
-
-		if (parent && info) {
-			rows.push({ key: parent, kind: 'group', expanded: open, toggle: () => toggle(info.key) })
+			return { key, kind: 'group', expanded: group.expanded, toggle: () => toggle(group.id) }
 		}
+		case 'manualHeader': {
+			const { info } = item
 
-		if (!open) continue
-
-		for (const leaf of segment.leaves) {
-			rows.push({ key: leafItemKey(leaf.id), kind: 'data', row: leaf.row, parent })
+			return { key, kind: 'group', expanded: item.expanded, toggle: () => toggle(info.key) }
 		}
+		case 'total':
+			return { key, kind: 'total', parent: item.parent }
+		case 'detail':
+			return { key, kind: 'detail', parent: item.parent }
+		default:
+			return null
 	}
-
-	return { rows, keyless: keylessCount(segments) }
 }
 
-/** The count of the headers and leaves of `segments` that have no key. */
-function keylessCount<T>(segments: readonly GridManualGroupSegment<T>[]): number {
+/**
+ * The count of the rows of a server grouping in `items` that `getKey` gives no
+ * key. Each takes an id from its place (see `toManualRowLeaf`). @internal
+ */
+export function keylessCount<T>(items: readonly GridBodyItem<T>[]): number {
 	let count = 0
 
-	for (const { header, leaves } of segments) {
-		if (header && !hasLeafKey(header)) count += 1
+	for (const item of items) {
+		if (item.kind === 'manualHeader' && !hasLeafKey(item.header)) count += 1
 
-		for (const leaf of leaves) if (!hasLeafKey(leaf)) count += 1
+		if (item.kind === 'leaf' && item.group === null && !hasLeafKey(item.leaf)) count += 1
 	}
 
 	return count
-}
-
-/**
- * The cursor's order of a master-detail body: each data row, then its detail
- * panel when the panel is open.
- *
- * @internal
- */
-export function detailCursorRows<T>(
-	rows: readonly T[],
-	rowKeys: (string | number)[],
-	open: (row: T, rowKey: string | number) => boolean,
-): GridCursorRow[] {
-	const order: GridCursorRow[] = []
-
-	rows.forEach((row, index) => {
-		const rowKey = rowKeys[index] as string | number
-
-		const key = rowItemKey(rowKey)
-
-		order.push({ key, kind: 'data', row })
-
-		if (open(row, rowKey)) order.push({ key: detailItemKey(rowKey), kind: 'detail', parent: key })
-	})
-
-	return order
 }
 
 /** Whether two orders name the same rows, in the same order, with the same state. @internal */

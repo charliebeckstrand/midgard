@@ -5,7 +5,7 @@ import { Grid } from '../../modules/grid'
 import { bySlot, renderUI } from '../helpers'
 
 /**
- * `virtualize` on the client-grouped and master-detail bodies. jsdom lays
+ * `virtualize` on the client-grouped, manual-grouped, and master-detail bodies. jsdom lays
  * nothing out, so the window holds no rows here. These cases hold the gates,
  * the row count, and the table role. The browser suite holds the window
  * itself (`grid-virtualized-grouped`, `grid-virtualized-detail`).
@@ -117,7 +117,7 @@ describe('Grid virtualize on a self-rendering body', () => {
 		expect(container.querySelectorAll('tr[data-grid-row]')).toHaveLength(people.length)
 	})
 
-	it('keeps manual grouping unwindowed', () => {
+	it('windows a manual grouping and counts its header and open leaves', () => {
 		type Entry = Person & { header?: boolean }
 
 		const entries: Entry[] = [
@@ -141,8 +141,10 @@ describe('Grid virtualize on a self-rendering body', () => {
 			/>,
 		)
 
-		expect(container.querySelector('table')).not.toHaveAttribute('aria-rowcount')
+		// The header row, 1 group header, and 5 leaves.
+		expect(container.querySelector('table')).toHaveAttribute('aria-rowcount', String(1 + 1 + 5))
 
-		expect(container.querySelectorAll('tr[data-grid-row]')).toHaveLength(5)
+		// The window holds no rows in jsdom, so no leaf renders.
+		expect(container.querySelectorAll('tr[data-grid-row]')).toHaveLength(0)
 	})
 })

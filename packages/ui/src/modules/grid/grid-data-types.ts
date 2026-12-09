@@ -245,9 +245,9 @@ export type GridGroupHeaderRow = {
  * Either mode renders its own body, so grouping stands
  * {@link GridProps.infiniteScroll} down. Client grouping keeps the
  * {@link GridProps.navigable} cursor. It also windows its rows when the
- * consumer sets {@link GridProps.virtualize}. A window that infinite scroll
- * implies does not apply. Manual grouping keeps the cursor and editing
- * ({@link GridProps.editable}), and stands `virtualize` down. Sorting,
+ * consumer sets {@link GridProps.virtualize}, and so does manual grouping. A
+ * window that infinite scroll implies does not apply. Manual grouping keeps
+ * the cursor and editing ({@link GridProps.editable}). Sorting,
  * filtering, search, selection, resizing, and pinning still apply.
  *
  * Client grouping also stands {@link GridProps.pagination} down. Manual
@@ -302,7 +302,10 @@ export type GridGroupBy<T = unknown> = {
 	 * and skips a row that `getKey` gives no key. Sorting the grouped column reorders
 	 * the group blocks client-side, by group value, and each header's
 	 * children move with it. Sorting any other column stays manual, emitted
-	 * through the `sort` binding for the backend to honor.
+	 * through the `sort` binding for the backend to honor. Under manual
+	 * pagination the backend pages the grouped sequence, so each row takes its
+	 * `aria-rowindex` from the page offset. The page size and `rowCount` then
+	 * count the rows of that sequence, headers included.
 	 * @defaultValue false
 	 */
 	manual?: boolean
@@ -902,9 +905,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Grouping renders its own body. Under client grouping, the
 	 * {@link GridDataProps.navigable} cursor stops once on each group header and
 	 * each group total. Under manual grouping, it stops once on each group
-	 * header, and {@link GridDataProps.editable} edits the leaves. Client grouping
-	 * windows its rows under an explicit {@link GridDataProps.virtualize}, and
-	 * manual grouping stands the window down. Sorting, filtering, search, selection,
+	 * header, and {@link GridDataProps.editable} edits the leaves. Either mode
+	 * windows its rows under an explicit {@link GridDataProps.virtualize}.
+	 * Sorting, filtering, search, selection,
 	 * resizing, and pinning still apply. Client grouping also stands
 	 * {@link GridDataProps.pagination} down; manual grouping composes with
 	 * manual pagination and forces sort/search/filter manual.
@@ -1634,11 +1637,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * ~500 rows initial render and column-state changes become slow. Enable
 	 * virtualization at that scale.
 	 *
-	 * @remarks A client-grouped grid ({@link GridDataProps.groupBy}) and a
-	 * master-detail grid ({@link GridDataProps.expandable}) also take a window.
-	 * Each row then measures its own height, so a group header, a total, and a
-	 * detail panel can differ from the estimate. The window changes these
-	 * behaviors of those two grids:
+	 * @remarks A grouped grid ({@link GridDataProps.groupBy}), client or
+	 * manual, and a master-detail grid ({@link GridDataProps.expandable}) also
+	 * take a window. Each row then measures its own height, so a group header, a
+	 * total, and a detail panel can differ from the estimate. The window changes
+	 * these behaviors of those grids:
 	 *
 	 * - A row outside the window unmounts.
 	 * - A closed detail panel unmounts, so it loses its state.
@@ -1646,11 +1649,10 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 *   `aria-rowindex` on each rendered row.
 	 * - A group expands with an animation only over the rows that fit in one
 	 *   viewport. The other rows show at once.
-	 * - A detail panel above the viewport opens and closes at once.
+	 * - A group or a detail panel above the viewport opens and closes at once.
 	 *
-	 * Manual grouping stays unwindowed. The keyboard cursor
-	 * ({@link GridDataProps.navigable}) stays on under the window of a flat,
-	 * client-grouped, or master-detail grid. Infinite scroll
+	 * The keyboard cursor ({@link GridDataProps.navigable}) stays on under each
+	 * window. Infinite scroll
 	 * implies a window, but only on a flat grid. It does not window a grouped
 	 * or master-detail grid.
 	 */

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useIntl } from '../../primitives/intl/context'
+import { useLocale } from '../../providers/locale/context'
 import type { GridSortState } from './context'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import type { GridGroupResult } from './engine/grid-group/resolve'
@@ -11,8 +12,10 @@ import {
 	resolveGroupHeaderRow,
 	resolveManualGroupBody,
 } from './engine/grid-group/resolve'
-import type { GridGroup } from './engine/grid-group/tree'
-import { bodyRowCount } from './engine/grid-items/items'
+import type { GridManualGroupSegment } from './engine/grid-group/segments'
+import { shownManualSegments } from './engine/grid-group/segments'
+import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
+import { bodyRowCount, groupTotaled } from './engine/grid-items/items'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
@@ -37,9 +40,10 @@ import type { useGridRowGrouping } from './use-grid-row-grouping'
 type RowGrouping<T> = ReturnType<typeof useGridRowGrouping<T>>
 
 /**
- * {@link bodyRowCount}, memoized. A grouped or master-detail body walks each
- * group or row to count its rows. The count therefore runs again
- * only when the rows, the columns, or an expansion change. @internal
+ * {@link bodyRowCount}, memoized. A grouped, server-grouped, or master-detail
+ * body walks each group, segment, or row to count its rows. The count
+ * therefore runs again only when the rows, the columns, or an expansion
+ * change. @internal
  */
 function useBodyRowCount<T>(args: {
 	rows: readonly T[]
@@ -48,25 +52,59 @@ function useBodyRowCount<T>(args: {
 	groups: GridGroup<T>[] | null
 	groupTotalRow: boolean | undefined
 	columns: GridColumn<T>[]
-	expanded: ReadonlySet<string | number> | undefined
-	rowExpandable: ((row: T) => boolean) | undefined
+	expansion: GridRowsProps<T>['expansion']
+	/** The segments of a server grouping and its expanded keys, or `null`. */
+	manualSegments: GridManualGroupSegment<T>[] | null
+	manualExpanded: ReadonlySet<string | number> | undefined
 }): number {
-	const { rows, rowKeys, groups, groupTotalRow, columns } = args
+	const { rows, rowKeys, groups, groupTotalRow, columns, manualSegments, manualExpanded } = args
 
-	const { expanded, rowExpandable } = args
+	const expanded = args.expansion?.expanded
 
-	return useMemo(
-		() =>
-			bodyRowCount({
+	const rowExpandable = args.expansion?.rowExpandable
+
+	const indexed = args.expansion?.indexed ?? false
+
+	return useMemo(() => {
+		if (manualSegments && manualExpanded) {
+			return bodyRowCount({
+				kind: 'manual',
+				segments: manualSegments,
+				expanded: manualExpanded,
+				paged: false,
+			})
+		}
+
+		if (groups) {
+			return bodyRowCount({
+				kind: 'grouped',
+				groups,
+				totaled: groupTotaled(groupTotalRow, columns),
+			})
+		}
+
+		if (expanded && rowExpandable) {
+			return bodyRowCount({
+				kind: 'detail',
 				rows,
 				rowKeys,
-				groups,
-				groupTotalRow,
-				columns,
-				expansion: expanded && rowExpandable ? { expanded, rowExpandable } : null,
-			}),
-		[rows, rowKeys, groups, groupTotalRow, columns, expanded, rowExpandable],
-	)
+				expansion: { expanded, rowExpandable, indexed },
+			})
+		}
+
+		return rows.length
+	}, [
+		manualSegments,
+		manualExpanded,
+		groups,
+		groupTotalRow,
+		columns,
+		expanded,
+		rowExpandable,
+		indexed,
+		rows,
+		rowKeys,
+	])
 }
 
 /**
@@ -80,6 +118,7 @@ function useBodyRowCount<T>(args: {
 export function useGridDataFrame<T>({
 	rows,
 	renderRows,
+	manualRows,
 	rowKeys,
 	visibleColumns,
 	loading,
@@ -136,6 +175,8 @@ export function useGridDataFrame<T>({
 > & {
 	/** The rows the body renders, in display order. */
 	renderRows: readonly T[]
+	/** The rows of a manual grouping, headers included, in data order, or `null` outside it. */
+	manualRows: GridLeaf<T>[] | null
 	rowKeys: (string | number)[]
 	/** The visible columns, in display order. */
 	visibleColumns: GridColumn<T>[]
@@ -230,6 +271,43 @@ export function useGridDataFrame<T>({
 		rows: grandTotalRows,
 	})
 
+	// Manual-grouping body wiring for `GridBody`, or `null` outside manual mode.
+	const manualGroupBody = useMemo(
+		() =>
+			resolveManualGroupBody({
+				active: manualGroupingActive,
+				groupRow,
+				expanded: manualExpanded,
+				toggle: toggleGroup,
+			}),
+		[manualGroupingActive, groupRow, manualExpanded, toggleGroup],
+	)
+
+	// Sorting the grouped column reorders the group blocks client-side (the engine
+	// keeps the rows manual so children stay under their headers); the direction,
+	// or `null` when the grouped column isn't sorted, drives that reorder in the body.
+	const manualGroupSort = manualGroupSortDirection({
+		active: manualGroupingActive,
+		sort,
+		grouping,
+	})
+
+	// The segments of a manual grouping, in the order that the body shows them.
+	// A sort on the grouped column reorders the group blocks by value, in the
+	// locale of the nearest `LocaleProvider`, as the flat sort does. The leaf
+	// order of the backend, and any leading run with no header, stand. One list
+	// for each change of the rows or the sort, so a render that keeps both gives
+	// the body, and the cursor order, no new list.
+	const { locale } = useLocale()
+
+	const manualSegments = useMemo(
+		() =>
+			manualRows && manualGroupBody
+				? shownManualSegments(manualRows, manualGroupBody.groupRow, manualGroupSort, locale)
+				: null,
+		[manualRows, manualGroupBody, manualGroupSort, locale],
+	)
+
 	// The new-row slot of an editable grid is a real row of the grid, so it
 	// counts too. It shows only over a body that shows data or its empty state.
 	const newRowPlace = placeNewRow(cursorNewRow, loading, showingError)
@@ -249,8 +327,9 @@ export function useGridDataFrame<T>({
 			groups,
 			groupTotalRow,
 			columns: visibleColumns,
-			expanded: expansion?.expanded,
-			rowExpandable: expansion?.rowExpandable,
+			expansion,
+			manualSegments,
+			manualExpanded: manualGroupBody?.expanded,
 		}),
 		groupRowOffset +
 			Number(grandTotal.active) +
@@ -284,15 +363,7 @@ export function useGridDataFrame<T>({
 
 	// Grid semantics (role="grid" + global indices) and the select-all label,
 	// derived together from the rendered-window mode; see `resolveSemantics`.
-	// The manual grouped body interleaves header and leaf rows without index
-	// bookkeeping, so it stays a native table like the client grouped body.
-	const semantics = resolveSemantics(
-		intl,
-		virtualized,
-		pagination,
-		cursorEnabled,
-		manualGroupingActive,
-	)
+	const semantics = resolveSemantics(intl, virtualized, pagination, cursorEnabled)
 
 	// The `aria-rowindex` offset of the first row of the body: the rows of the
 	// pages before this one, the group band, and a new-row slot at the top.
@@ -326,27 +397,6 @@ export function useGridDataFrame<T>({
 	// preference, or the first client read of it, mounts no row again.
 	const animateSortRows = animateSort && !virtualized && !grouped && !expansion
 
-	// Manual-grouping body wiring for `GridBody`, or `null` outside manual mode.
-	const manualGroupBody = useMemo(
-		() =>
-			resolveManualGroupBody({
-				active: manualGroupingActive,
-				groupRow,
-				expanded: manualExpanded,
-				toggle: toggleGroup,
-			}),
-		[manualGroupingActive, groupRow, manualExpanded, toggleGroup],
-	)
-
-	// Sorting the grouped column reorders the group blocks client-side (the engine
-	// keeps the rows manual so children stay under their headers); the direction,
-	// or `null` when the grouped column isn't sorted, drives that reorder in the body.
-	const manualGroupSort = manualGroupSortDirection({
-		active: manualGroupingActive,
-		sort,
-		grouping,
-	})
-
 	// The group-by wiring, or `null` while `groupBy.groupButton` is off: the
 	// header buttons then render nothing.
 	const groupButton = groupByConfig?.groupButton === true
@@ -377,7 +427,7 @@ export function useGridDataFrame<T>({
 		reorderActive,
 		animateSortRows,
 		manualGroupBody,
-		manualGroupSort,
+		manualSegments,
 		groupByContext,
 	}
 }

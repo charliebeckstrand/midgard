@@ -8,7 +8,6 @@ import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
-import { useLocale } from '../../providers/locale/context'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
 import {
@@ -22,7 +21,7 @@ import { hasErrorSlot } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'
 import { manualGroupPredicate } from './engine/grid-group/resolve'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
-import { manualSegmentOpen, shownManualSegments } from './engine/grid-group/segments'
+import { manualSegmentOpen } from './engine/grid-group/segments'
 import { getGroupKey } from './engine/grid-items/items'
 import { resolveReorder } from './engine/grid-reorder-compute'
 import { composeCellDoubleClick } from './engine/grid-row/bridges'
@@ -553,11 +552,12 @@ export function useGridDataRender<T>(
 		reorderActive,
 		animateSortRows,
 		manualGroupBody,
-		manualGroupSort,
+		manualSegments,
 		groupByContext,
 	} = useGridDataFrame<T>({
 		rows,
 		renderRows,
+		manualRows,
 		rowKeys,
 		visibleColumns,
 		loading,
@@ -608,9 +608,6 @@ export function useGridDataRender<T>(
 	// body give the order, and the leaves of a closed group are left out. A span
 	// of the selection runs over them. With no groups, the span runs over the
 	// rows of the engine, which are the rows that the body shows.
-	// The manual body collates the sort of its groups in this locale (see `GridBody`).
-	const { locale } = useLocale()
-
 	// The client groups in the order of the row manager, which the body shows.
 	// The manual order applies while the overlay covers every group (see
 	// `useGridRowManager`), and the order of the engine stands otherwise. One
@@ -619,20 +616,6 @@ export function useGridDataRender<T>(
 	const orderedGroups = useMemo(
 		() => groups && applyRowKeyOrder(groups, groupOrder ?? undefined, getGroupKey),
 		[groups, groupOrder],
-	)
-
-	// The segments of a manual grouping, in the order that the body shows them.
-	// A sort on the grouped column reorders the group blocks by value, in the
-	// locale of the nearest `LocaleProvider`, as the flat sort does. The leaf
-	// order of the backend, and any leading run with no header, stand. One list
-	// for each change of the rows or the sort, so a render that keeps both gives
-	// the body, and the cursor order, no new list.
-	const manualSegments = useMemo(
-		() =>
-			manualRows && manualGroupBody
-				? shownManualSegments(manualRows, manualGroupBody.groupRow, manualGroupSort, locale)
-				: null,
-		[manualRows, manualGroupBody, manualGroupSort, locale],
 	)
 
 	const groupLeaves = useMemo(() => {
@@ -813,6 +796,7 @@ export function useGridDataRender<T>(
 				toggleGroup: toggleClientGroup,
 				manualSegments,
 				manualGroup: manualGroupBody,
+				paged: pagination != null,
 				groupColumnId: grouping,
 				groupRenderHeader,
 				rowGroupPresentation: rowManager.presentation,

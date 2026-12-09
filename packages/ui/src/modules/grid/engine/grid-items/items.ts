@@ -1,18 +1,27 @@
+import type { GridGroupHeaderRow } from '../../grid-data-types'
 import type { GridColumn } from '../../types'
 import { hasAggregation } from '../grid-aggregate'
+import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../grid-constants'
+import type { GridManualGroupSegment } from '../grid-group/segments'
+import { manualSegmentOpen } from '../grid-group/segments'
 import type { GridGroup, GridLeaf } from '../grid-group/tree'
 
 /**
- * The phase of a leaf, a total, or a detail panel in a window. An open row is
- * in view as usual. A closing row stays as an item until its reveal lands, or
- * until it leaves the window.
+ * The phase of a row of the body.
+ *
+ * - An `open` row is in view as usual.
+ * - A `closed` row is the row of a closed group or panel that a body without a
+ *   window keeps mounted, so that its reveal plays when it opens again.
+ * - A `closing` row is the row of a closed group or panel that a window keeps
+ *   until its reveal lands, or until it leaves the window.
  *
  * @internal
  */
-type GridItemPhase = 'open' | 'closing'
+export type GridItemPhase = 'open' | 'closed' | 'closing'
 
 /**
- * The motion of one row, as a windowed body tracks it.
+ * The motion of one row, as a windowed body tracks it, by the React key of its
+ * item.
  *
  * - A closing row stays as an item until its reveal lands, or until it leaves
  *   the window. `size` is the height it had in view, which is its first height guess under its closing key.
@@ -23,13 +32,13 @@ type GridItemPhase = 'open' | 'closing'
 export type GridRowMotion = { phase: 'closing'; size: number } | { phase: 'entering' }
 
 /**
- * The part of an item that each windowed body shares. `key` is the virtual
- * key, which caches the measured height. `reactKey` stays the open key while a
- * row closes, so React keeps its node and its transition. A closing row takes
- * a `closing:` key of its own, so its shrinking height does not replace the
- * open height. `size` is the first height guess of a closing row. `position`
- * is the 0-based place among the rows that assistive tech sees, and it is `-1`
- * for a closing row.
+ * The part of an item that each kind shares. `key` is the item key: the cursor
+ * names a row by it, and a window caches the measured height against it.
+ * `reactKey` stays the open key while a row closes, so React keeps its node and
+ * its transition. A closing row takes the key `closing:<reactKey>`, so its
+ * shrinking height does not replace the open height. `size` is the first height
+ * guess of a closing row. `position` is the 0-based place among the rows that
+ * assistive tech sees, and it is `-1` for a row that it does not see.
  *
  * @internal
  */
@@ -42,35 +51,101 @@ type ItemBase = {
 }
 
 /**
- * One row of a windowed grouped body. Each kind has a prefixed key, because a
- * consumer key can look like a group id.
+ * One row of a Grid body. Each kind has a prefixed key, because a consumer key
+ * can look like a group id.
  *
- * - A group header is `group:<group.id>`.
- * - An open leaf is `leaf:<leaf.id>`, and a closing leaf is `closing:<leaf.id>`.
- * - An open group total is `total:<group.id>`, and a closing one is
- *   `closing-total:<group.id>`.
+ * - `data` is a row of a flat or a master-detail body: `row:<rowKey>`.
+ *   `dataIndex` is its index in the rows of the body.
+ * - `detail` is the panel of a master-detail row: `detail:<rowKey>`. `parent`
+ *   is the item key of its row.
+ * - `groupHeader` is the header of a client group: `group:<group.id>`.
+ * - `leaf` is a row of a client or a server group: `leaf:<leaf.id>`. `group`
+ *   is its client group, or `null` under server grouping. `parent` is the item
+ *   key of its header, or `undefined` in a leading run with no header.
+ * - `total` is the total row of a client group: `total:<group.id>`.
+ * - `manualHeader` is the header of a server group: `group:<header.id>`.
+ * - `placeholder` is a loading row of an open server group whose leaves did not
+ *   arrive: `placeholder:<header.id>:<index>`. Assistive tech does not see it.
  *
- * `place` is the 0-based place of a header among the groups, or of a leaf
- * among the leaves of its group. A treegrid gives it to assistive tech,
- * because the window renders only some rows of each set.
+ * A header and a leaf give their place in their set (`place`, 0-based, and
+ * `setSize`) when the body knows it. A treegrid gives it to assistive tech,
+ * because a window renders only some rows of each set.
  *
  * @internal
  */
-export type GridGroupedWindowItem<T> = ItemBase &
+export type GridBodyItem<T> = ItemBase &
 	(
-		| { kind: 'group'; group: GridGroup<T>; place: number }
-		| { kind: 'leaf'; group: GridGroup<T>; leaf: GridLeaf<T>; place: number }
-		| { kind: 'total'; group: GridGroup<T> }
+		| { kind: 'data'; row: T; dataIndex: number }
+		| { kind: 'detail'; row: T; dataIndex: number; parent: string }
+		| { kind: 'groupHeader'; group: GridGroup<T>; place: number; setSize: number }
+		| {
+				kind: 'leaf'
+				leaf: GridLeaf<T>
+				group: GridGroup<T> | null
+				parent: string | undefined
+				place: number | undefined
+				setSize: number | undefined
+		  }
+		| { kind: 'total'; group: GridGroup<T>; parent: string }
+		| {
+				kind: 'manualHeader'
+				header: GridLeaf<T>
+				info: GridGroupHeaderRow
+				expanded: boolean
+				place: number | undefined
+				setSize: number | undefined
+		  }
+		| { kind: 'placeholder'; parent: string }
 	)
 
+/** The master-detail wiring that the item builders read. @internal */
+type DetailWiring<T> = {
+	expanded: ReadonlySet<string | number>
+	rowExpandable: (row: T) => boolean
+}
+
 /**
- * One row of a windowed master-detail body. A data row is `row:<rowKey>`. An
- * open detail panel is `detail:<rowKey>`, and a closing one is
- * `closing:<rowKey>`. `dataIndex` is the row's index in the source rows.
+ * What one body shows, as {@link gridBodyItems} reads it.
+ *
+ * - `flat`: the rows, each a `data` item.
+ * - `detail`: the rows, each followed by its panel. `indexed` tells whether an
+ *   open panel takes a place (see `GridDetailExpansion.indexed`).
+ * - `grouped`: the client groups, in display order. `totaled` tells whether
+ *   each group shows a total row.
+ * - `manual`: the segments of a server grouping, in display order, and the
+ *   expanded group keys. `paged` tells whether the backend pages the rows.
+ *   A page holds only some of the groups, so a header then gives no place.
  *
  * @internal
  */
-export type GridDetailWindowItem = ItemBase & { kind: 'row' | 'detail'; dataIndex: number }
+export type GridBodySource<T> =
+	| { kind: 'flat'; rows: readonly T[]; rowKeys: (string | number)[] }
+	| {
+			kind: 'detail'
+			rows: readonly T[]
+			rowKeys: (string | number)[]
+			expansion: DetailWiring<T> & { indexed: boolean }
+	  }
+	| { kind: 'grouped'; groups: GridGroup<T>[]; totaled: boolean }
+	| {
+			kind: 'manual'
+			segments: readonly GridManualGroupSegment<T>[]
+			expanded: ReadonlySet<string | number>
+			paged: boolean
+	  }
+
+/**
+ * How {@link gridBodyItems} treats the rows of a closed group or panel.
+ * `keepCollapsed` keeps each as a `closed` item. A body without a window sets
+ * it, because it keeps every row mounted. A window does not, and it keeps only
+ * the rows that `motions` marks as closing.
+ *
+ * @internal
+ */
+export type GridBodyItemsOptions = {
+	keepCollapsed: boolean
+	motions: ReadonlyMap<string, GridRowMotion>
+}
 
 /** The text key of a group (see {@link GridGroup.key}), which keys its color and its order. @internal */
 export function getGroupKey<T>(group: GridGroup<T>): string | number {
@@ -98,12 +173,12 @@ export function totalItemKey(groupId: string): string {
 	return `total:${groupId}`
 }
 
-/** The key of a group header, which is also its React key. @internal */
+/** The key of a group header, client or server, which is also its React key. @internal */
 export function groupItemKey(groupId: string): string {
 	return `group:${groupId}`
 }
 
-/** The key of a data row in a master-detail body, which is also its React key. @internal */
+/** The key of a data row, which is also its React key. @internal */
 export function rowItemKey(rowKey: string | number): string {
 	return `row:${rowKey}`
 }
@@ -113,316 +188,336 @@ export function detailItemKey(rowKey: string | number): string {
 	return `detail:${rowKey}`
 }
 
-/**
- * Visits the rows of a group in display order: each leaf under its open key,
- * then the total when `totaled` is true. A total comes with no leaf. The
- * caller decides whether the group is open. @internal
- */
-export function eachGroupRow<T>(
-	group: GridGroup<T>,
-	totaled: boolean,
-	visit: (key: string, leaf: GridLeaf<T> | undefined) => void,
-): void {
-	for (const leaf of group.leaves) visit(leafItemKey(leaf.id), leaf)
-
-	if (totaled) visit(totalItemKey(group.id), undefined)
+/** The keys of a loading row of a server group, in their order. @internal */
+function placeholderItemKeys(headerId: string, count: number): string[] {
+	return Array.from(
+		{ length: Math.min(count, MANUAL_GROUP_PLACEHOLDER_ROWS) },
+		(_, index) => `placeholder:${headerId}:${index}`,
+	)
 }
 
-/** The open keys of the rows of a group, in display order (see {@link eachGroupRow}). @internal */
+/** The open keys of the rows of a client group, in display order. @internal */
 export function groupRowKeys<T>(group: GridGroup<T>, totaled: boolean): string[] {
-	const keys: string[] = []
+	const keys = group.leaves.map((leaf) => leafItemKey(leaf.id))
 
-	eachGroupRow(group, totaled, (key) => keys.push(key))
+	if (totaled) keys.push(totalItemKey(group.id))
 
 	return keys
 }
 
+/**
+ * The open keys of the rows of a server group, in display order: its leaves,
+ * or its loading rows while its leaves did not arrive (see
+ * {@link manualShowsPlaceholder}). @internal
+ */
+export function manualRowKeys<T>(segment: GridManualGroupSegment<T>): string[] {
+	if (segment.header && manualShowsPlaceholder(segment)) {
+		return placeholderItemKeys(segment.header.id, segment.info?.count ?? 0)
+	}
+
+	return segment.leaves.map((leaf) => leafItemKey(leaf.id))
+}
+
+/**
+ * Whether a server group shows loading rows in place of its leaves: the
+ * backend counts its leaves, and none arrived yet (the `onGroupExpand` fetch is
+ * in flight). A group that the backend reports empty shows nothing. @internal
+ */
+function manualShowsPlaceholder<T>(segment: GridManualGroupSegment<T>): boolean {
+	return segment.info !== null && segment.leaves.length === 0 && segment.info.count > 0
+}
+
+/**
+ * Whether the panel of `row` is open: its key is expanded, and the row can
+ * expand. @internal
+ */
+export function detailOpen<T>(row: T, key: string | number, expansion: DetailWiring<T>): boolean {
+	return expansion.expanded.has(key) && expansion.rowExpandable(row)
+}
+
 /** The size of a closing row in `motions`, or `undefined` when the row is not closing. @internal */
-function closingSize<K>(motions: ReadonlyMap<K, GridRowMotion>, key: K): number | undefined {
+function closingSize(motions: ReadonlyMap<string, GridRowMotion>, key: string): number | undefined {
 	const motion = motions.get(key)
 
 	return motion?.phase === 'closing' ? motion.size : undefined
 }
 
 /**
- * Builds the item list of a windowed grouped body. An expanded group gives its
- * header, its leaves, and its total. A collapsed group gives its header, plus
- * the rows that `motions` marks as closing. Those are the rows that were in
- * view when the group collapsed, and they stay until their reveal lands.
- *
- * @param groups - The groups, in display order.
- * @param args.totaled - Whether each group shows a total row.
- * @param args.motions - The motion of each row, by open key.
- * @internal
+ * The state of one walk of {@link gridBodyItems}: the item list, the next
+ * position, and the options. @internal
  */
-export function groupedWindowItems<T>(
-	groups: GridGroup<T>[],
-	args: { totaled: boolean; motions: ReadonlyMap<string, GridRowMotion> },
-): GridGroupedWindowItem<T>[] {
-	const items: GridGroupedWindowItem<T>[] = []
+type Walk<T> = GridBodyItemsOptions & { items: GridBodyItem<T>[]; position: number }
 
-	const cursor = { position: 0 }
-
-	for (let place = 0; place < groups.length; place++) {
-		const group = groups[place] as GridGroup<T>
-
-		const groupKey = groupItemKey(group.id)
-
-		items.push({
-			kind: 'group',
-			key: groupKey,
-			reactKey: groupKey,
-			position: cursor.position++,
-			phase: 'open',
-			group,
-			place,
-		})
-
-		if (group.expanded) pushOpenRows(items, cursor, group, args.totaled)
-		// A collapsed group gives only its closing rows. With no motion there are
-		// none, so its leaves cost nothing.
-		else if (args.motions.size > 0) pushClosingRows(items, group, args.totaled, args.motions)
-	}
-
-	return items
-}
+/** The kind-specific part of an item, which {@link pushRow} completes. @internal */
+type ItemFields<T> =
+	GridBodyItem<T> extends infer I
+		? I extends GridBodyItem<T>
+			? Omit<I, keyof ItemBase>
+			: never
+		: never
 
 /**
- * Pushes the leaves and the total of an expanded group, each at the next
- * position. This path and {@link pushClosingRows} walk the leaves in a loop and
- * not through {@link eachGroupRow}, because a callback for each row makes the
- * item list of a large grouped window slower. @internal
+ * Pushes one row under its open key `reactKey`. An open row takes the next
+ * position when `counted`. A row that is not open is a `closed` item under
+ * `keepCollapsed`, a `closing` item while `motions` marks it as closing, and
+ * no item otherwise. @internal
  */
-function pushOpenRows<T>(
-	items: GridGroupedWindowItem<T>[],
-	cursor: { position: number },
-	group: GridGroup<T>,
-	totaled: boolean,
+function pushRow<T>(
+	walk: Walk<T>,
+	reactKey: string,
+	open: boolean,
+	fields: ItemFields<T>,
+	counted = true,
 ): void {
-	for (let place = 0; place < group.leaves.length; place++) {
-		const leaf = group.leaves[place] as GridLeaf<T>
+	if (open) {
+		const position = counted ? walk.position++ : -1
 
-		const key = leafItemKey(leaf.id)
-
-		items.push({
-			kind: 'leaf',
-			key,
-			reactKey: key,
-			position: cursor.position++,
+		walk.items.push({
+			...fields,
+			key: reactKey,
+			reactKey,
+			position,
 			phase: 'open',
-			group,
-			leaf,
-			place,
-		})
+		} as GridBodyItem<T>)
+
+		return
 	}
 
-	if (!totaled) return
-
-	const key = totalItemKey(group.id)
-
-	items.push({
-		kind: 'total',
-		key,
-		reactKey: key,
-		position: cursor.position++,
-		phase: 'open',
-		group,
-	})
-}
-
-/**
- * Pushes the closing rows of a collapsed group: each leaf and total that
- * `motions` marks as closing, under its closing key, with its size and no
- * position. @internal
- */
-function pushClosingRows<T>(
-	items: GridGroupedWindowItem<T>[],
-	group: GridGroup<T>,
-	totaled: boolean,
-	motions: ReadonlyMap<string, GridRowMotion>,
-): void {
-	for (let place = 0; place < group.leaves.length; place++) {
-		const leaf = group.leaves[place] as GridLeaf<T>
-
-		const reactKey = leafItemKey(leaf.id)
-
-		const size = closingSize(motions, reactKey)
-
-		if (size === undefined) continue
-
-		items.push({
-			kind: 'leaf',
-			key: `closing:${leaf.id}`,
+	if (walk.keepCollapsed) {
+		walk.items.push({
+			...fields,
+			key: reactKey,
 			reactKey,
 			position: -1,
-			phase: 'closing',
-			size,
-			group,
-			leaf,
-			place,
-		})
+			phase: 'closed',
+		} as GridBodyItem<T>)
+
+		return
 	}
 
-	if (!totaled) return
-
-	const reactKey = totalItemKey(group.id)
-
-	const size = closingSize(motions, reactKey)
+	const size = closingSize(walk.motions, reactKey)
 
 	if (size === undefined) return
 
-	items.push({
-		kind: 'total',
-		key: `closing-total:${group.id}`,
+	walk.items.push({
+		...fields,
+		key: `closing:${reactKey}`,
 		reactKey,
 		position: -1,
 		phase: 'closing',
 		size,
-		group,
+	} as GridBodyItem<T>)
+}
+
+/**
+ * Whether the walk visits the rows of a closed group: under `keepCollapsed`, or
+ * while a row closes. With no motion a window has no closing row, so the rows
+ * of a closed group cost nothing. @internal
+ */
+function visitsClosed<T>(walk: Walk<T>): boolean {
+	return walk.keepCollapsed || walk.motions.size > 0
+}
+
+/** Pushes the rows of a flat or a master-detail body. @internal */
+function pushRows<T>(
+	walk: Walk<T>,
+	source: Extract<GridBodySource<T>, { kind: 'flat' | 'detail' }>,
+): void {
+	const expansion = source.kind === 'detail' ? source.expansion : null
+
+	source.rows.forEach((row, dataIndex) => {
+		const rowKey = source.rowKeys[dataIndex] as string | number
+
+		const parent = rowItemKey(rowKey)
+
+		pushRow(walk, parent, true, { kind: 'data', row, dataIndex })
+
+		// A row that `rowExpandable` rejects has no panel, so `render` never sees it.
+		if (!expansion?.rowExpandable(row)) return
+
+		pushRow(
+			walk,
+			detailItemKey(rowKey),
+			expansion.expanded.has(rowKey),
+			{ kind: 'detail', row, dataIndex, parent },
+			expansion.indexed,
+		)
+	})
+}
+
+/** Pushes each client group: its header, then its leaves and its total. @internal */
+function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean): void {
+	groups.forEach((group, place) => {
+		const parent = groupItemKey(group.id)
+
+		pushRow(walk, parent, true, { kind: 'groupHeader', group, place, setSize: groups.length })
+
+		const open = group.expanded
+
+		if (!open && !visitsClosed(walk)) return
+
+		const setSize = group.leaves.length
+
+		group.leaves.forEach((leaf, leafPlace) => {
+			pushRow(walk, leafItemKey(leaf.id), open, {
+				kind: 'leaf',
+				leaf,
+				group,
+				parent,
+				place: leafPlace,
+				setSize,
+			})
+		})
+
+		if (totaled) pushRow(walk, totalItemKey(group.id), open, { kind: 'total', group, parent })
 	})
 }
 
 /**
- * Counts the rows that assistive tech sees in a windowed grouped body: each
- * header, plus the leaves and the total of each expanded group. It equals the
- * count of {@link groupedWindowItems} with no closing rows, and it needs no
- * item list.
- *
+ * Pushes each segment of a server grouping: its header, then its rows (see
+ * {@link pushSegmentRows}). A leading run with no header is always open.
  * @internal
  */
-export function groupedWindowRowCount<T>(groups: GridGroup<T>[], totaled: boolean): number {
-	let count = 0
+function pushSegments<T>(
+	walk: Walk<T>,
+	source: Extract<GridBodySource<T>, { kind: 'manual' }>,
+): void {
+	const headed = source.segments.filter((segment) => segment.header !== null).length
 
-	for (const group of groups) {
-		count += 1
+	let place = 0
 
-		if (group.expanded) count += group.leaves.length + Number(totaled)
-	}
+	for (const segment of source.segments) {
+		const open = manualSegmentOpen(segment, source.expanded)
 
-	return count
-}
+		const { header, info } = segment
 
-/** The master-detail wiring that the item builders read. @internal */
-type DetailWiring<T> = {
-	expanded: ReadonlySet<string | number>
-	rowExpandable: (row: T) => boolean
-}
-
-/**
- * Whether the detail panel of `row` is open: its key is expanded, and the row
- * can expand. @internal
- */
-export function detailOpen<T>(row: T, key: string | number, expansion: DetailWiring<T>): boolean {
-	return expansion.expanded.has(key) && expansion.rowExpandable(row)
-}
-
-/**
- * Builds the item list of a windowed master-detail body. Each data row is an
- * item. An open detail panel follows its row as an item. A closed one is not
- * an item, except while `motions` marks it as closing.
- *
- * @param args.motions - The motion of each detail panel, by row key.
- * @param args.indexed - Whether an open panel takes a place. Without one, its
- *   position is `-1`, and it carries no row index.
- * @internal
- */
-export function detailWindowItems<T>(args: {
-	rows: readonly T[]
-	rowKeys: (string | number)[]
-	expansion: DetailWiring<T>
-	motions: ReadonlyMap<string | number, GridRowMotion>
-	indexed: boolean
-}): GridDetailWindowItem[] {
-	const items: GridDetailWindowItem[] = []
-
-	let position = 0
-
-	args.rows.forEach((row, dataIndex) => {
-		const rowKey = args.rowKeys[dataIndex] as string | number
-
-		const key = rowItemKey(rowKey)
-
-		items.push({ kind: 'row', key, reactKey: key, position: position++, phase: 'open', dataIndex })
-
-		const reactKey = detailItemKey(rowKey)
-
-		if (detailOpen(row, rowKey, args.expansion)) {
-			items.push({
-				kind: 'detail',
-				key: reactKey,
-				reactKey,
-				position: args.indexed ? position++ : -1,
-				phase: 'open',
-				dataIndex,
+		if (header && info) {
+			pushRow(walk, groupItemKey(header.id), true, {
+				kind: 'manualHeader',
+				header,
+				info,
+				expanded: open,
+				// A page holds only some of the groups, so a header of a page gives no place.
+				place: source.paged ? undefined : place,
+				setSize: source.paged ? undefined : headed,
 			})
 
-			return
+			place += 1
 		}
 
-		const size = closingSize(args.motions, rowKey)
-
-		if (size === undefined) return
-
-		items.push({
-			kind: 'detail',
-			key: `closing:${rowKey}`,
-			reactKey,
-			position: -1,
-			phase: 'closing',
-			size,
-			dataIndex,
-		})
-	})
-
-	return items
+		if (open || visitsClosed(walk)) pushSegmentRows(walk, segment, open)
+	}
 }
 
 /**
- * Counts the rows that assistive tech sees in a windowed master-detail body:
- * each data row, plus each open detail panel. It equals the count of
- * {@link detailWindowItems} with no closing panels.
- *
- * @internal
+ * Pushes the rows of one server segment: its leaves, or the loading rows of an
+ * open group whose leaves did not arrive. A loading row takes no position, and
+ * a closed group drops it at once. @internal
  */
-export function detailWindowRowCount<T>(
-	rows: readonly T[],
-	rowKeys: (string | number)[],
-	expansion: DetailWiring<T>,
-): number {
-	let count = rows.length
+function pushSegmentRows<T>(
+	walk: Walk<T>,
+	segment: GridManualGroupSegment<T>,
+	open: boolean,
+): void {
+	const { header, info } = segment
 
-	rows.forEach((row, index) => {
-		if (detailOpen(row, rowKeys[index] as string | number, expansion)) count += 1
-	})
+	const parent = header ? groupItemKey(header.id) : undefined
 
-	return count
-}
+	if (parent && manualShowsPlaceholder(segment)) {
+		if (!open) return
 
-/**
- * The count of data-body rows that `aria-rowcount` spans. A grouped or
- * master-detail body counts its exposed rows: {@link groupedWindowRowCount} or
- * {@link detailWindowRowCount}. A windowed body and a plain body count the
- * same rows. Every other body counts its data rows.
- *
- * @internal
- */
-export function bodyRowCount<T>(args: {
-	rows: readonly T[]
-	rowKeys: (string | number)[]
-	/** The client groups, or `null` outside client grouping. */
-	groups: GridGroup<T>[] | null
-	/** The `groupTotalRow` flag, which gives each group a total row while a column aggregates. */
-	groupTotalRow: boolean | undefined
-	/** The visible columns. */
-	columns: GridColumn<T>[]
-	/** The master-detail wiring, or `null` when the grid is not expandable. */
-	expansion: DetailWiring<T> | null | undefined
-}): number {
-	if (args.groups) {
-		return groupedWindowRowCount(args.groups, groupTotaled(args.groupTotalRow, args.columns))
+		for (const key of manualRowKeys(segment)) {
+			pushRow(walk, key, true, { kind: 'placeholder', parent }, false)
+		}
+
+		return
 	}
 
-	if (args.expansion) return detailWindowRowCount(args.rows, args.rowKeys, args.expansion)
+	segment.leaves.forEach((leaf, leafPlace) => {
+		pushRow(walk, leafItemKey(leaf.id), open, {
+			kind: 'leaf',
+			leaf,
+			group: null,
+			parent,
+			// The backend counts the leaves of a group. A leading run can continue a
+			// group of an earlier page, so its place is not known.
+			place: info ? leafPlace : undefined,
+			setSize: info?.count,
+		})
+	})
+}
 
-	return args.rows.length
+/**
+ * Builds the item list of a Grid body: the rows that it renders, in display
+ * order, each with its key, its position, and its phase. The body renders the
+ * list, a window renders a part of it, and the cursor walks its open rows (see
+ * `cursorRows`).
+ *
+ * A closed group or panel gives its rows as `closed` items under
+ * `keepCollapsed`, and else only the rows that `motions` marks as closing.
+ *
+ * @internal
+ */
+export function gridBodyItems<T>(
+	source: GridBodySource<T>,
+	options: GridBodyItemsOptions,
+): GridBodyItem<T>[] {
+	const walk: Walk<T> = { ...options, items: [], position: 0 }
+
+	if (source.kind === 'grouped') pushGroups(walk, source.groups, source.totaled)
+	else if (source.kind === 'manual') pushSegments(walk, source)
+	else pushRows(walk, source)
+
+	return walk.items
+}
+
+/** The motion of no row: the motions of a body without a window. @internal */
+export const NO_MOTIONS: ReadonlyMap<string, GridRowMotion> = new Map()
+
+/**
+ * Counts the rows that assistive tech sees in a body: the open items of
+ * {@link gridBodyItems} that take a position. It builds no item list.
+ *
+ * @internal
+ */
+export function bodyRowCount<T>(source: GridBodySource<T>): number {
+	if (source.kind === 'flat') return source.rows.length
+
+	if (source.kind === 'detail') {
+		const { rows, rowKeys, expansion } = source
+
+		let count = rows.length
+
+		if (!expansion.indexed) return count
+
+		rows.forEach((row, index) => {
+			if (detailOpen(row, rowKeys[index] as string | number, expansion)) count += 1
+		})
+
+		return count
+	}
+
+	if (source.kind === 'grouped') {
+		let count = 0
+
+		for (const group of source.groups) {
+			count += 1
+
+			if (group.expanded) count += group.leaves.length + Number(source.totaled)
+		}
+
+		return count
+	}
+
+	let count = 0
+
+	for (const segment of source.segments) {
+		count += Number(segment.header !== null)
+
+		if (manualSegmentOpen(segment, source.expanded) && !manualShowsPlaceholder(segment)) {
+			count += segment.leaves.length
+		}
+	}
+
+	return count
 }

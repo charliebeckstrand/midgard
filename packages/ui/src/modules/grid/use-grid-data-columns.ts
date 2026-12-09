@@ -149,8 +149,8 @@ export function useGridDataColumns<T>({
 		paginationConfig != null,
 	)
 
-	// Manual grouping stands virtualization down, and client grouping and
-	// master-detail keep an explicit `virtualize`. Client grouping stands
+	// Grouping, client or manual, and master-detail keep an explicit
+	// `virtualize`. Client grouping stands
 	// pagination down, manual grouping keeps a manual one, and master-detail keeps
 	// any (see `resolveGroupingGates`).
 	const gated = resolveGroupingGates({
