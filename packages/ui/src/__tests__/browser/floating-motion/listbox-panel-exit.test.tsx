@@ -6,7 +6,7 @@ import { Listbox } from '../../../components/listbox'
 import { ListboxOption } from '../../../components/listbox/listbox-option'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
-import { fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
+import { fireEvent, frames, present, renderUI, screen, waitFor } from '../../helpers'
 import { EXIT_MOTION_CASES, expectExiting, focusedElement, gone } from '../helpers/exit'
 
 /**
@@ -91,6 +91,54 @@ describe('Listbox panel exit (real engine, real Motion)', () => {
 
 		expect(panel).toContainElement(focusedElement())
 	})
+
+	// A pick of a shorter option shrinks the trigger as it closes the panel. The
+	// panel is at least as wide as the trigger, but a closing panel is not placed
+	// again, so it keeps its width while it animates out.
+	it.each(EXIT_MOTION_CASES)(
+		'keeps its width when the trigger shrinks under $name',
+		async ({ reduced }) => {
+			renderUI(
+				<Motion reduced={reduced}>
+					<div style={{ display: 'flex' }}>
+						<Listbox
+							aria-label="Trigger"
+							defaultValue="Contextmenu"
+							displayValue={(value: string) => `Trigger ${value}`}
+						>
+							<ListboxOption value="Contextmenu">Contextmenu</ListboxOption>
+							<ListboxOption value="Hover">Hover</ListboxOption>
+						</Listbox>
+					</div>
+				</Motion>,
+			)
+
+			const trigger = screen.getByRole('combobox', { name: 'Trigger' })
+
+			await userEvent.click(trigger)
+
+			const panel = await waitFor(() =>
+				present(document.querySelector<HTMLElement>(panelSelector), 'the panel'),
+			)
+
+			await waitFor(() => expect(panel).toContainElement(focusedElement()))
+
+			const { offsetWidth: triggerWidth } = trigger
+
+			const { offsetWidth: width } = panel
+
+			fireEvent.click(screen.getByRole('option', { name: 'Hover' }))
+
+			// The resize observer reports the shorter trigger.
+			await frames()
+
+			expectExiting(panel)
+
+			expect(trigger.offsetWidth).toBeLessThan(triggerWidth)
+
+			expect(panel.offsetWidth).toBe(width)
+		},
+	)
 })
 
 describe('Combobox panel exit (real engine, real Motion)', () => {
