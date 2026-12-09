@@ -170,8 +170,8 @@ export function Stepper({
 	const interactive = onValueChange !== undefined || defaultValue !== undefined
 
 	// CSS picks the layout at each breakpoint, so the server render and the first
-	// paint already match the viewport. Only `aria-orientation` reads the
-	// viewport in JavaScript.
+	// paint already match the viewport. Only `aria-orientation` and
+	// `data-orientation` read the viewport in JavaScript.
 	const resolvedOrientation = useResponsiveValue<StepperOrientation>(orientation, 'vertical')
 
 	const { rowChildren, panelsChildren } = useMemo(() => partitionChildren(children), [children])

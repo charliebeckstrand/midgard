@@ -6,7 +6,7 @@ import { createSlot } from '../../utilities/create-slot'
 export type StepperTitleProps = ComponentProps<'span'>
 
 /**
- * The primary label of a {@link StepperStep}. A styled `<span>` slot carrying `data-slot="stepper-title"`. The row
- * of the stepper projects its axis onto it, and an interactive row its hover and current colors.
+ * The primary label of a {@link StepperStep}. A styled `<span>` slot with `data-slot="stepper-title"`. The row of
+ * the stepper projects its axis onto it. The list of an interactive row gives it its hover and current colors.
  */
 export const StepperTitle = createSlot('span', 'stepper-title', k().title)

@@ -314,8 +314,12 @@ export const k = defineKata(
 	{ skeleton: kokkaku.stepper },
 )
 
-/** Recipe variant props for {@link StepperTitle}: its `interactive` axis, for consumers composing custom slots. */
+/**
+ * Recipe variant props for {@link StepperTitle}: its `interactive` axis, for consumers composing custom slots.
+ *
+ * @deprecated The title has no variant. The list of an interactive row gives the title its hover and current colors.
+ */
 export type StepperTitleVariants = {
-	/** Whether the step is a button, so that the title brightens on hover. @defaultValue false */
+	/** Whether the step is a button. The title does not read it. @defaultValue false */
 	interactive?: VariantProps<typeof k>['interactive']
 }
