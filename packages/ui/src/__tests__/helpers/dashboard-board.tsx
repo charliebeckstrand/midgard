@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Mock } from 'vitest'
-import { afterEach, beforeEach, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, vi } from 'vitest'
 import type {
 	DashboardLayoutBinding,
 	DashboardLayoutItem,
@@ -267,4 +267,21 @@ export function Counter() {
 			{`Count ${count}`}
 		</button>
 	)
+}
+
+/**
+ * Expects the development error of each tile that a component renders, which
+ * the board cannot paint before hydration, and no other error. Call it in a
+ * test whose board puts a tile in a component on purpose.
+ */
+export function expectHiddenTiles(): void {
+	const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+	onTestFinished(() => {
+		expect(error).toHaveBeenCalled()
+
+		for (const [message] of error.mock.calls) {
+			expect(message).toMatch(/^Dashboard: a component renders the tile /)
+		}
+	})
 }

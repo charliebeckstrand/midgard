@@ -258,10 +258,18 @@ describe('DashboardWidget limits', () => {
 	const TILES: DashboardSpecTile[] = [{ id: 'units', widget: 'stat', title: 'Units' }]
 
 	it('hands the limits of the kind to each of its tiles', () => {
-		const onLayout = renderLimited(
-			[{ id: 'units', x: 0, y: 0, w: 5, h: 10 }],
+		const onLayout = vi.fn()
+
+		renderUI(
 			<DashboardWidgetProvider widgets={WIDGETS}>
-				<DashboardTiles tiles={TILES} />
+				<ControlledDashboard
+					aria-label="Board"
+					editing
+					initial={[{ id: 'units', x: 0, y: 0, w: 5, h: 10 }]}
+					onLayout={onLayout}
+				>
+					<DashboardTiles tiles={TILES} />
+				</ControlledDashboard>
 			</DashboardWidgetProvider>,
 		)
 

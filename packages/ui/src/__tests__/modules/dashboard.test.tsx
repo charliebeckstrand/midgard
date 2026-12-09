@@ -59,6 +59,7 @@ import {
 	SalesBoard,
 	StoreProbe,
 	carryTile,
+	expectHiddenTiles,
 	pressSplitter,
 	settlePointerDrags,
 	stubCanvasWidth,
@@ -121,9 +122,12 @@ function renderGrid() {
 
 /**
  * Counts the renders of each tile. `Counted` wraps a tile in a `Profiler` that
- * adds one to the count of its `id` each time the tile renders.
+ * adds one to the count of its `id` each time the tile renders. The `Profiler`
+ * hides the tile from the board.
  */
 function tileCounter() {
+	expectHiddenTiles()
+
 	const renders = new Map<string, number>()
 
 	function Counted({ id, children }: { id: string; children: ReactNode }) {
@@ -2497,7 +2501,7 @@ describe('Dashboard tile ids', () => {
 	})
 
 	it('stays silent when two tiles swap their ids, or a tile replaces another, in one commit', () => {
-		const error = vi.spyOn(console, 'error')
+		expectHiddenTiles()
 
 		const { rerender } = renderUI(<Pair ids={['a', 'b']} />)
 
@@ -2505,8 +2509,6 @@ describe('Dashboard tile ids', () => {
 		rerender(<Pair ids={['b', 'a']} />)
 
 		rerender(<Pair ids={['b', 'a']} keys={['3', '2']} />)
-
-		expect(error).not.toHaveBeenCalled()
 
 		// A tile with no entry paints only while it is registered, so both tiles stay registered.
 		expect(screen.getByRole('group', { name: 'a' })).toBeInTheDocument()

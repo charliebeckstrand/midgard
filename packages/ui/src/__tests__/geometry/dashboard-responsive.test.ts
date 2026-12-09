@@ -99,7 +99,7 @@ describe('projectionSteps', () => {
 			editing: false,
 			layout,
 			demands: playground,
-			declared: new Set(),
+			declared: new Map(),
 			width,
 			gesture: null,
 			filter: undefined,

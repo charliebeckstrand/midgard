@@ -20,7 +20,7 @@ const initial = (patch: Partial<DashboardState> = {}): DashboardState => ({
 		['b', {}],
 		['c', {}],
 	]),
-	declared: new Set(),
+	declared: new Map(),
 	width: 0,
 	gesture: null,
 	filter: undefined,
@@ -401,7 +401,7 @@ describe('createDashboardStore', () => {
 		]
 
 		const store = createDashboardStore(
-			initial({ demands: new Map(), declared: new Set(['new']), selections }),
+			initial({ demands: new Map(), declared: new Map([['new', {}]]), selections }),
 		)
 
 		// The children of the board declare the tile, so the server counts it with no saved entry.

@@ -312,8 +312,10 @@ export type DashboardTileProps = {
  * @remarks
  * A tile with a layout entry renders on the server at its saved cell. A tile
  * with no entry takes a new row under the lowest tile, at its `defaultSize` and
- * in markup order. It first renders on the client, because the board must know
- * each mounted tile to place it.
+ * in markup order. The board reads its children to place each tile on the
+ * server, so put each tile in the children of the board, also inside a
+ * Fragment, or in a `DashboardTiles`. A tile that a component renders takes its
+ * place only when it mounts, and in development it logs an error.
  *
  * The header row stays in the flow above the content at each size, so a small
  * tile, such as a sparkline or a KPI, always shows its title.
