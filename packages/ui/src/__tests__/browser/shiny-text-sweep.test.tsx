@@ -6,8 +6,8 @@ import { holdRootClass } from './helpers/root-state'
 
 /**
  * Real-browser check of the ShinyText sweep. A CSS animation of
- * `ui/tailwind.css` runs the sweep, behind `motion-safe:`. The class comes on
- * when the text is in the viewport.
+ * `ui/tailwind.css` runs the sweep, behind `motion-safe:`. The class is on
+ * from the first render, and the sweep pauses while the text is off screen.
  */
 describe('ShinyText sweep (real browser)', () => {
 	function readSweep(container: HTMLElement) {
@@ -36,13 +36,24 @@ describe('ShinyText sweep (real browser)', () => {
 
 		const sweep = readSweep(container)
 
-		// The class waits for the in-view report, so the text must be in view
-		// first for the empty list to mean anything.
-		await expect
-			.poll(() => bySlot(container, 'shiny-text')?.className)
-			.toContain('motion-safe:animate-shiny-text')
+		// The class is on from the first render, so the empty list means that
+		// the root setting holds the sweep.
+		expect(bySlot(container, 'shiny-text')).toHaveClass('motion-safe:animate-shiny-text')
 
 		expect(sweep()).toEqual([])
+	})
+
+	it('pauses the sweep while the text is off screen', async () => {
+		const { container } = renderUI(
+			<>
+				<div style={{ height: '300vh' }} />
+				<ShinyText>Shine</ShinyText>
+			</>,
+		)
+
+		const text = bySlot(container, 'shiny-text')
+
+		await expect.poll(() => text?.getAnimations()[0]?.playState).toBe('paused')
 	})
 
 	// The text is transparent, and the gradient alone paints the glyphs. A print

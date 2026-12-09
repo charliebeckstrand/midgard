@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ShinyText, ShinyTextSkeleton } from '../../components/shiny-text'
 import { bySlot, getSlot, renderUI } from '../helpers'
@@ -41,6 +42,14 @@ describe('ShinyText', () => {
 
 		// jsdom normalizes `200% auto` to `200%`.
 		expect(el?.style.backgroundSize).toContain('200%')
+	})
+
+	it('keeps a consumer play state while the text is in view', () => {
+		const { container } = renderUI(
+			<ShinyText style={{ animationPlayState: 'paused' }}>Shine</ShinyText>,
+		)
+
+		expect(bySlot(container, 'shiny-text')?.style.animationPlayState).toBe('paused')
 	})
 
 	// The gradient is twice the width of the text, so a position of p% puts the
@@ -89,22 +98,34 @@ describe('ShinyText', () => {
 		expect(bySlot(container, 'shiny-text')?.style.animationDuration).toBe('3s')
 	})
 
-	it('stops the sweep off screen and starts it again in view', () => {
+	it('sweeps in the server markup, before an observer reports', () => {
+		const html = renderToString(<ShinyText>Shine</ShinyText>)
+
+		expect(html).toContain(SWEEP)
+
+		expect(html).not.toContain('animation-play-state')
+	})
+
+	it('pauses the sweep off screen and runs it again in view', () => {
 		const observer = installControlledObserver()
 
 		const { container } = renderUI(<ShinyText>Shine</ShinyText>)
 
 		const el = bySlot(container, 'shiny-text')
 
-		expect(el).not.toHaveClass(SWEEP)
-
-		observer.report(true)
-
 		expect(el).toHaveClass(SWEEP)
+
+		expect(el?.style.animationPlayState).toBe('')
 
 		observer.report(false)
 
-		expect(el).not.toHaveClass(SWEEP)
+		expect(el).toHaveClass(SWEEP)
+
+		expect(el?.style.animationPlayState).toBe('paused')
+
+		observer.report(true)
+
+		expect(el?.style.animationPlayState).toBe('')
 	})
 
 	it('renders static text and runs no sweep when disabled', () => {

@@ -1,8 +1,8 @@
 'use client'
 
-import { useComposedRefs, useInView } from 'motion/react'
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/shiny-text'
 
@@ -52,10 +52,10 @@ export type ShinyTextProps = {
  * The class is behind `motion-safe:`, so ShinyText renders static text under
  * reduced motion (WCAG 2.3.3).
  *
- * The sweep runs only while the text is in the viewport. Off screen it stops,
- * and it starts again from the start position when the text comes back.
- * Chromium paints an animated background in each frame also off screen, so the
- * class comes off when the text leaves the viewport.
+ * The sweep runs from the first paint, also in the server markup. Off screen
+ * it pauses, and it goes on from the same position when the text comes back.
+ * Chromium paints an animated background in each frame also off screen, so a
+ * paused sweep saves that work.
  *
  * The span keeps its gradient in print (`print-color-adjust: exact`). The
  * glyphs are transparent, so a print with no background graphics otherwise
@@ -83,10 +83,27 @@ export function ShinyText({
 	style,
 	...props
 }: ShinyTextProps) {
-	// An infinite loop runs on every frame. Off screen nobody sees it, so it stops.
+	// An infinite loop runs on every frame. Off screen nobody sees it, so it
+	// pauses. The sweep runs until the observer reports, so the server render
+	// and the hydration render agree. The observer reports each change, also a
+	// text that mounts off screen, which `useInView` does not report.
 	const own = useRef<HTMLSpanElement>(null)
 
-	const inView = useInView(own)
+	const [offScreen, setOffScreen] = useState(false)
+
+	useEffect(() => {
+		const text = own.current
+
+		if (!text) return
+
+		const observer = new IntersectionObserver(([entry]) => {
+			if (entry) setOffScreen(!entry.isIntersecting)
+		})
+
+		observer.observe(text)
+
+		return () => observer.disconnect()
+	}, [])
 
 	const composedRef = useComposedRefs(ref, own)
 
@@ -106,7 +123,7 @@ export function ShinyText({
 				'[--shiny-text-shine:var(--color-zinc-950)] dark:[--shiny-text-shine:var(--color-white)]',
 				// At rest the shine is past the edge where the sweep starts.
 				sweep.rest,
-				inView && !disabled && sweep.run,
+				!disabled && sweep.run,
 				className,
 			)}
 			{...props}
@@ -115,6 +132,7 @@ export function ShinyText({
 				backgroundImage: `linear-gradient(${spread}deg, ${color} 0%, ${color} 35%, ${shineColor} 50%, ${color} 65%, ${color} 100%)`,
 				backgroundSize: '200% auto',
 				animationDuration: `${speed}s`,
+				animationPlayState: offScreen ? 'paused' : style?.animationPlayState,
 			}}
 		>
 			{children}
