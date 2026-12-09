@@ -15,7 +15,9 @@ import path from 'node:path'
 // file, and the response of each file sets a cookie. With the cookie of a
 // file, the server removes the `data:` URL of its face. The browser then loads
 // the file from its cache. A browser that removed the file from its cache
-// loads it again before it shows the text of that face, and the cookie stays.
+// loads it again, and the cookie stays. Until the file loads, the sans faces
+// (`font-display: block`) show no text, and the mono faces (`swap`) show code
+// in the fallback font.
 
 /** The cookie that tells the server that the reader got the font file with `hash`. */
 const fontCookieName = (hash: string): string => `docs-font-${hash}`
