@@ -102,6 +102,7 @@ function AlertContent({
  * `open`, and no `announceOnMount` renders on the server. The client tier
  * renders the same frame, and gives it the close button.
  *
+ * @remarks Static leaf: renders in React Server Components.
  * @internal
  */
 export function AlertFrame({

@@ -23,7 +23,8 @@ export type PaginationNavProps<Omitted extends PropertyKey = never> = {
 /**
  * Plain-variant {@link Button} backing the Previous/Next controls.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Previous/Next sit beside {@link PaginationList} as direct children of the
  * pagination `<nav>`, not inside its `<ol>`.
  *

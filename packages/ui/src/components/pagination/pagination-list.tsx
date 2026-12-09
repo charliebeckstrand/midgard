@@ -19,7 +19,8 @@ export type PaginationListProps = ComponentProps<'ol'> & {
 /**
  * Ordered list of pagination items; scopes the `Mark` of the current page, so it travels between siblings.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Give a list of more than five pages a {@link PaginationPages}. It keeps seven slots at the
  * `sm` width of the {@link Pagination} container and above, and five slots below it.
  * Below the `2xs` width, the list shows only the current page.

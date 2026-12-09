@@ -46,7 +46,9 @@ export type BannerProps = Omit<AlertProps, 'closable'> & {
  * (`title`, `description`, `actions`, and `children`), and the open-state
  * controls of Alert.
  *
- * @remarks Unlike Alert, `closable` defaults to `true`.
+ * @remarks Static leaf: renders in React Server Components.
+ *
+ * Unlike Alert, `closable` defaults to `true`.
  */
 export function Banner({ sticky = false, closable = true, className, ...props }: BannerProps) {
 	return (

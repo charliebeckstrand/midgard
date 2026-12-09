@@ -100,7 +100,8 @@ export type AlertProps = Omit<AlertVariants, 'color'> &
  * and runs controlled or uncontrolled via `open`/`defaultOpen`. A `closable`
  * close button can return focus to `returnFocusTo` when it closes the alert.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * The content is props here, and not the compound children §3.6 prefers
  * elsewhere, which is a deliberate reversal. Toast renders an Alert from a
  * queue entry (data, with no children to compose), so the prop form is the

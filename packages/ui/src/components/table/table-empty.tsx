@@ -36,6 +36,8 @@ const TableEmptyAlert = () => (
  * Empty-state body for a {@link Table}: a single row whose cell spans all
  * `columns` and shows the empty message. Render in place of {@link TableBody}
  * when there are no rows.
+ *
+ * @remarks Static leaf: renders in React Server Components.
  */
 export function TableEmpty({ columns, children, ...props }: TableEmptyProps) {
 	// The default resolves in the body. The React Compiler cannot compile a JSX

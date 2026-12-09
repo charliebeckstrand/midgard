@@ -71,7 +71,8 @@ function defaultRangeRenderer({ range }: MarkdownRangePiece, children: ReactNode
  * Render a flat list of marked tokens (block or inline) to React nodes,
  * recursing through each token's inline children.
  *
- * @remarks
+ * @remarks Static leaf: renders in React Server Components.
+ *
  * Pure and hook-free itself, so the {@link Markdown} leaf that mounts it stays
  * static and server-renderable. A fenced code token renders through
  * {@link CodeBlock} (a `'use client'` leaf that lazily syntax-highlights), and
