@@ -4,23 +4,40 @@ import { useLocale } from '../../providers/locale/context'
 import { useDateFormat } from '../../providers/locale/use-date-format'
 import type { DateTimeProps } from './date-time'
 import { DateTimePending } from './date-time-pending'
-import { standText } from './date-time-stand'
 
 /** Props for {@link DateTimeValue}: the props of `DateTime` with a raw `value`. */
 type DateTimeValueProps = Omit<DateTimeProps, 'value'> & { value: Date | string | number }
 
 /**
+ * The text of `date` in `locale`, in the zone of the format, else `timeZone`,
+ * else the zone of the runtime. It gives the skeleton of a raw value its size.
+ */
+function pendingText(
+	date: Date,
+	locale: string | undefined,
+	format: Intl.DateTimeFormatOptions,
+	timeZone: string | undefined,
+): string {
+	return new Intl.DateTimeFormat(locale, {
+		...format,
+		timeZone: format.timeZone ?? timeZone,
+	}).format(date)
+}
+
+/**
  * The client leaf of `DateTime` for a raw `value`. The browser writes the text
  * after hydration, in the locale and the zone of `useDateFormat`. The server
- * render and the hydration render show a skeleton that holds `standText` as
- * text that does not show. An invalid `value` renders an empty `<span>`.
+ * render and the hydration render show a skeleton that holds the text of the
+ * locale as text that does not show (`DateTimePending`). The server does not
+ * know the zone of the reader, so the skeleton text can name another day or
+ * hour, with about the same width. An invalid `value` renders an empty `<span>`.
  *
  * @internal
  */
 export function DateTimeValue({ value, format, className, ...props }: DateTimeValueProps) {
 	const formatter = useDateFormat(format)
 
-	const { dateFormat } = useLocale()
+	const { locale, dateFormat, timeZone } = useLocale()
 
 	const date = new Date(value)
 
@@ -31,7 +48,9 @@ export function DateTimeValue({ value, format, className, ...props }: DateTimeVa
 	return (
 		<time data-slot="date-time" dateTime={date.toISOString()} className={className} {...props}>
 			{formatter === undefined ? (
-				<DateTimePending>{standText(date, format ?? dateFormat ?? {})}</DateTimePending>
+				<DateTimePending>
+					{pendingText(date, locale, format ?? dateFormat ?? {}, timeZone)}
+				</DateTimePending>
 			) : (
 				formatter.format(date)
 			)}

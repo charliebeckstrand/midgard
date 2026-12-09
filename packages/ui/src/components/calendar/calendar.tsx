@@ -25,9 +25,7 @@ import {
 	getDayState,
 	getFirstDayColumn,
 	getMonthLabels,
-	getMonthStand,
 	getWeekdayLabels,
-	getWeekdayStands,
 	isDayInRange,
 	sameDay,
 } from './calendar-utilities'
@@ -334,7 +332,8 @@ export type CalendarProps = Omit<
  * the server would then differ from the text of the hydration render, and
  * React would render the tree again from the start. So the server render and
  * the hydration render show a skeleton of each label, which has about the size
- * of the label (see `DateTime`). The day numbers do not wait.
+ * of the label, because it holds the label of the locale as text that does not
+ * show (see `DateTime`). The day numbers do not wait.
  */
 export function Calendar({
 	name,
@@ -503,10 +502,7 @@ export function Calendar({
 	// The labels of `Intl` wait for hydration (see above).
 	const hydrated = useHydrated()
 
-	const weekdays = useMemo(
-		() => (hydrated ? getWeekdayLabels(localeTag) : getWeekdayStands(localeTag)),
-		[hydrated, localeTag],
-	)
+	const weekdays = useMemo(() => getWeekdayLabels(localeTag), [localeTag])
 
 	const monthLabels = useMemo(() => getMonthLabels(localeTag), [localeTag])
 
@@ -529,8 +525,6 @@ export function Calendar({
 
 	// Before hydration, the header shows the skeleton of the label, and the day
 	// listbox has no name.
-	const headerLabel = shown && !hydrated ? getMonthStand(viewDate) : shownLabel
-
 	const gridLabel = hydrated ? shownLabel : ''
 
 	const shownDays = shown ? days : NO_DAYS
@@ -554,7 +548,7 @@ export function Calendar({
 				year={year}
 				month={month}
 				today={today}
-				monthLabel={headerLabel}
+				monthLabel={shownLabel}
 				pending={!hydrated}
 				monthLabels={monthLabels}
 				localeTag={localeTag}

@@ -5,8 +5,8 @@ import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports } from '../helpers/source-imports'
 import { srcDir, srcRelative } from '../helpers/walk-source'
 
-// A `DateTime` formats its value with `Intl` and sizes its skeleton with the
-// native `Date` (`date-time-stand.ts`), so it does not need
+// A `DateTime` formats its value and the text of its skeleton with `Intl`, so
+// it does not need
 // `@internationalized/date`. A bundler keeps each static import, so one runtime
 // import of the date library in the module graph of `DateTime` loads it on each
 // page that shows a timestamp. This test walks that graph.
