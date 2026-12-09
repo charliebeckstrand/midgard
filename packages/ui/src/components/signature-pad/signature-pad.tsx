@@ -168,9 +168,9 @@ export type SignaturePadProps = Omit<
  * names the canvas through `aria-labelledby`, unless an `aria-label` is given.
  * On clear, focus moves to the canvas as the clear button unmounts
  * (WCAG 2.4.3), and the pad shows a focus ring while the canvas has the
- * keyboard focus. A `value` paints as an image under the canvas in the server
- * markup and the first render, until the canvas paints it, so the pad does not
- * show blank while the value decodes. The backing store is
+ * keyboard focus. The server markup shows a `value` as an image under the
+ * canvas. The image stays until the canvas paints the value, so the pad is
+ * not blank while the value decodes. The backing store is
  * `string | null`; `undefined` is never emitted. The pad puts no value in a
  * native form, so a native form reset does not clear it. The reset of a
  * `<Form>` sets a bound pad back to the default of its field.

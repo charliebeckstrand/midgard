@@ -450,6 +450,26 @@ describe('SignaturePad value on the server', () => {
 		expect(getSlot(container, 'signature-pad-value')).toHaveAttribute('src', value)
 	})
 
+	it('paints no image for a stroke, which the canvas already holds', () => {
+		const { container } = renderUI(<SignaturePad />)
+
+		const canvas = getSlot(container, 'signature-pad-canvas') as HTMLCanvasElement
+
+		vi.spyOn(canvas, 'getContext').mockReturnValue(
+			makeCanvasContext() as unknown as CanvasRenderingContext2D,
+		)
+
+		vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:,stroke')
+
+		fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, isPrimary: true })
+
+		fireEvent.pointerUp(canvas, { pointerId: 1 })
+
+		expect(container.firstElementChild).not.toHaveAttribute('data-empty')
+
+		expect(bySlot(container, 'signature-pad-value')).toBeNull()
+	})
+
 	it('paints no image for an empty pad', () => {
 		expect(bySlot(serverMarkup(<SignaturePad />), 'signature-pad-value')).toBeNull()
 	})
