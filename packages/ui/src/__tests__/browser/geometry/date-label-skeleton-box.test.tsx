@@ -99,6 +99,8 @@ describe('skeleton of a DatePicker label in another locale (real browser)', () =
 	// The trigger fills its container, so its box does not show the width of the
 	// label. The skeleton bar must have the width of the text that replaces it:
 	// `15–20 jun 2026` is much shorter than the English `Jun 15 – 20, 2026`.
+	// The numeric default writes the same characters in both locales, so the
+	// provider sets a medium date.
 	it.each([
 		['a date', <DatePicker key="date" aria-label="Due" value={START} />],
 		[
@@ -106,7 +108,11 @@ describe('skeleton of a DatePicker label in another locale (real browser)', () =
 			<DatePicker key="range" aria-label="Stay" range value={[START, new Date(2026, 5, 20)]} />,
 		],
 	])('gives the skeleton of %s the width of the label in es-ES', (_, element) => {
-		const page = <LocaleProvider locale="es-ES">{element}</LocaleProvider>
+		const page = (
+			<LocaleProvider locale="es-ES" dateFormat={{ dateStyle: 'medium' }}>
+				{element}
+			</LocaleProvider>
+		)
 
 		const server = attach(serverMarkup(page))
 
