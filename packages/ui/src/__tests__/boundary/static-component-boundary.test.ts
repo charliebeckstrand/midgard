@@ -47,6 +47,8 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // Curated component paths are relative to `src/components`.
 const STATIC_COMPONENT_FILES = [
 	'alert/alert-body.tsx',
+	'alert/alert-frame.tsx',
+	'alert/alert.tsx',
 	'aspect-ratio/aspect-ratio.tsx',
 	'avatar/avatar-group.tsx',
 	'avatar/avatar.tsx',
