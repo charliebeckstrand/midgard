@@ -336,6 +336,21 @@ describe('referenceLabels', () => {
 		for (const label of drawn(labels)) expect(label.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
 	})
 
+	it('keeps a label near the column, but past the gap, from cutting the free space of a label', () => {
+		// The first label ends 5 units short of the only spot of the second label.
+		const labels = referenceLabels(
+			[
+				{ at: 30, width: 42 },
+				{ at: 83, width: 42 },
+			],
+			'horizontal',
+			{ ...PLOT, width: 110, height: 40 },
+			flatLines([5, 29]),
+		)
+
+		for (const label of drawn(labels)) expect(label.box.y0).toBeNear(17 - LABEL_HEIGHT / 2, FLOAT)
+	})
+
 	it('crosses a rule where every spot does, rather than drop the label', () => {
 		// A plot two label heights high, with a value rule through its middle.
 		const plot = { ...PLOT, height: 2 * LABEL_HEIGHT }

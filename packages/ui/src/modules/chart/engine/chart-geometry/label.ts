@@ -597,30 +597,41 @@ function labelRows(plot: PlotRect, { tops, bottoms }: ThingEdges): number[] {
 		.sort((a, b) => a - b)
 }
 
-/** The tops and the bottoms of the things that a label keeps room from. @internal */
+/**
+ * The edges that make the heights of {@link labelRows}: the tops of the things
+ * that a label can cross, and the bottoms of the things that it keeps room
+ * from. A window ends only at a thing that a label can cross.
+ *
+ * @internal
+ */
 type ThingEdges = { tops: number[]; bottoms: number[] }
 
 /**
- * The edges of each thing that a label in the column of `box` keeps room
- * from: the data marks of the column, and the rules and the labels that come
- * nearer to the column than {@link LABEL_ROOM}.
+ * The edges of the things near the column of `box`: the data marks of the
+ * column, and the rules and the labels. A top comes from a thing nearer along
+ * x than {@link LABEL_GAP}, and a bottom from a thing nearer than
+ * {@link LABEL_ROOM}.
  *
  * @internal
  */
 function thingEdges(box: LabelBox, scene: LabelScene): ThingEdges {
-	const { lows, highs, lines } = scene.column(box, LABEL_ROOM)
+	const near = (reach: number) => {
+		const { lows, highs, lines } = scene.column(box, reach)
 
-	const spans = lines.flat()
+		const spans = lines.flat()
 
-	// A rule or a label farther than the room along x cannot crowd the box.
-	const near = [...scene.rules, ...scene.labels].filter(
-		(thing) => Math.max(thing.x0 - box.x1, box.x0 - thing.x1) < LABEL_ROOM,
-	)
+		// A rule or a label farther than the reach along x cannot cross or crowd the box.
+		const things = [...scene.rules, ...scene.labels].filter(
+			(thing) => Math.max(thing.x0 - box.x1, box.x0 - thing.x1) <= reach,
+		)
 
-	return {
-		tops: [...lows, ...spans.map(([low]) => low), ...near.map((thing) => thing.y0)],
-		bottoms: [...highs, ...spans.map(([, high]) => high), ...near.map((thing) => thing.y1)],
+		return {
+			tops: [...lows, ...spans.map(([low]) => low), ...things.map((thing) => thing.y0)],
+			bottoms: [...highs, ...spans.map(([, high]) => high), ...things.map((thing) => thing.y1)],
+		}
 	}
+
+	return { tops: near(LABEL_GAP).tops, bottoms: near(LABEL_ROOM).bottoms }
 }
 
 /**
