@@ -205,9 +205,8 @@ export function useSignaturePadState({
 		onInk: forgetDrawing,
 	})
 
+	// `emit` drops a decode that is still pending.
 	const clear = useCallback(() => {
-		cancelPendingDraw()
-
 		const canvas = canvasRef.current
 
 		if (canvas) {
@@ -221,7 +220,7 @@ export function useSignaturePadState({
 		setEmpty(true)
 
 		emit(null)
-	}, [cancelPendingDraw, forgetDrawing, emit])
+	}, [forgetDrawing, emit])
 
 	useImperativeHandle(
 		ref,
