@@ -3,9 +3,9 @@
  * measure the trigger and the query plumbing alone (what a page pays for a
  * combobox nobody has touched) and the open rungs add the rendered options.
  * The virtualized pair mounts the same open panel through `VirtualOptions`.
- * jsdom lays nothing out, so the window keeps the height that it assumes before
- * the scroller measures. The rung prices the rows of that first window. The
- * browser is where the rows of a real window show. The selection rung times a value change on an open panel alone. Each
+ * jsdom lays nothing out, so its window is empty, and the rung prices the
+ * virtualizer with no rows. The browser is where the rows of a real window
+ * show. The selection rung times a value change on an open panel alone. Each
  * option reads its selection from a keyed store, so only the two options whose
  * state changes render again, and a regression that reaches every row shows
  * here.

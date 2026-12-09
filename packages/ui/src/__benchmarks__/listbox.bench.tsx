@@ -4,10 +4,9 @@
  * through the `open` prop, so they add the rendered options. Bare
  * `role="option"` divs in a matching container are the floor that a rendered
  * `ListboxOption` cannot beat. The virtualized rung mounts the open panel
- * through `VirtualOptions`. jsdom lays nothing out, so the window keeps the
- * height that it assumes before the scroller measures. The rung prices the rows
- * of that first window. The browser is where the rows of a real window
- * show.
+ * through `VirtualOptions`. jsdom lays nothing out, so its window is empty, and
+ * the rung prices the virtualizer with no rows. The browser is where the rows
+ * of a real window show.
  */
 
 import type { ReactNode } from 'react'

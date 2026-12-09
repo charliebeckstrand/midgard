@@ -26,7 +26,7 @@ import {
 	screen,
 	setupUser,
 } from '../helpers'
-import { serverMarkup } from '../helpers/hydrate'
+import { hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 import { stubResizeObserver } from '../helpers/stub-resize-observer'
 
 type Item = { id: string; label: string }
@@ -184,6 +184,44 @@ describe('List: virtualize', () => {
 		expect(getSlot(markup, 'list').getAttribute('style')).toBe(
 			`padding-top:0;padding-bottom:calc(${rest} * calc(var(--list-row) + var(--list-row-gap, 0px)))`,
 		)
+	})
+
+	it('hydrates the rows of the server window with no mismatch', () => {
+		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
+
+		const { onRecoverableError, consoleError } = hydrateServerRender(
+			<div data-scroll-region>
+				<List items={many} getKey={(i) => i.id} virtualize>
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</div>,
+		)
+
+		expect(onRecoverableError).not.toHaveBeenCalled()
+
+		expect(consoleError).not.toHaveBeenCalled()
+	})
+
+	it('renders no window of a tall screen in a mount after the hydration', () => {
+		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
+
+		const drawn = new Set<string>()
+
+		renderUI(
+			<div data-scroll-region>
+				<List items={many} getKey={(i) => i.id} virtualize>
+					{(item) => {
+						drawn.add(item.id)
+
+						return <ListItem>{item.label}</ListItem>
+					}}
+				</List>
+			</div>,
+		)
+
+		// No server markup waits for the rows, so the first commit draws only the rows
+		// that stand in for an empty window, and the scroller measures before the paint.
+		expect(drawn.size).toBe(12)
 	})
 
 	it('observes each ancestor from the parent of the list up to the child of the scroller', () => {

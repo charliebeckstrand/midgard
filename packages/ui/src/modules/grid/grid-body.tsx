@@ -486,8 +486,8 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		return renderGrouped(props, groups, groupColumnId, virtualize)
 	}
 
-	// The windowed body paints a first window before its scroller measures, which
-	// includes a server render (see `GridWindowBody`). Master-detail under a window
+	// The windowed body paints a first window before its scroller measures in a
+	// server render and in the hydration render (see `GridWindowBody`). Master-detail under a window
 	// renders each data row and each open panel as an item of one measured window
 	// (see `GridVirtualizedDetailBody`).
 	if (virtualize) return renderWindowed(props, virtualize)
