@@ -69,8 +69,6 @@ export function useSignaturePadCanvasSizing({
 			const { width = 0, height = 0 } = canvas?.getBoundingClientRect() ?? {}
 
 			if (width > 0 && height > 0) {
-				waiting.current = null
-
 				paint()
 
 				return () => {}
