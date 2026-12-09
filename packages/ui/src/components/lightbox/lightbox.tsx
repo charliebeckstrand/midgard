@@ -147,9 +147,9 @@ export type LightboxProps = {
  *
  * The open photo is controlled (`index`/`onIndexChange`) or uncontrolled
  * (`defaultIndex`). Give each photo a `width` and a `height` when they are
- * known, so its box is correct before it loads. Without them, the root reads
- * the size of the thumbnail when it loads, and the thumbnail is disabled until
- * then. A thumbnail that does not load stays as a still placeholder, and the
+ * known, so its box is correct before it loads. Without them, the thumbnail
+ * is square, the root reads the size of the thumbnail when it loads, and the
+ * thumbnail is disabled until then. A thumbnail that does not load stays as a still placeholder, and the
  * viewer steps over its photo.
  *
  * @example

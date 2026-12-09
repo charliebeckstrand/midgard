@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, Ref } from 'react'
+import type { CSSProperties, ComponentProps, Ref } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -27,14 +27,17 @@ export type LightboxTriggerProps = {
  * rises from the thumbnail to the stage, and it goes back into the thumbnail
  * when the viewer closes. The thumbnail is empty while its photo is up.
  *
- * The image fills the button with `object-fit: cover`. Without a size, the
- * button takes the full width of its line and the aspect ratio of the photo. A
- * size class on the button, such as `aspect-square w-32`, crops the photo to
- * that box. The alternative text of the photo names the button.
+ * The image fills the button with `object-fit: cover`. Without a size class,
+ * the button takes the aspect ratio of the photo, and the full width of its
+ * line in a flex or grid parent that stretches it. A block parent does not
+ * stretch a button, so give the button a width there. A photo with no `width` and `height` gets a square box, because its
+ * aspect ratio is not known before it loads. A size class on the button, such
+ * as `aspect-video w-32`, crops the photo to that box. The alternative text of
+ * the photo names the button.
  *
- * A photo with no `width` and `height` takes the size of its thumbnail when
- * the thumbnail loads. Until then, a placeholder pulses in the button, and the
- * button is disabled. A thumbnail that does not load leaves a still
+ * The viewer reads the size of a photo with no `width` and `height` from its
+ * thumbnail when the thumbnail loads. Until then, a placeholder pulses in the
+ * button, and the button is disabled. A thumbnail that does not load leaves a still
  * placeholder in the box of the button, and no button. The alternative text
  * of the photo names the placeholder.
  *
@@ -64,6 +67,16 @@ export function LightboxTrigger({
 
 	const ready = getSize(photo, load) !== undefined
 
+	// The server knows the box of a photo only from its size. A photo with none
+	// gets a square box, so the thumbnail does not move the layout when it loads.
+	// The placeholder of a failed thumbnail has no image, so the size also goes
+	// to the box as an aspect ratio.
+	const sized = Boolean(photo.width && photo.height)
+
+	const aspect = sized
+		? ({ '--lightbox-aspect': `${photo.width} / ${photo.height}` } as CSSProperties)
+		: undefined
+
 	// A thumbnail that did not load, or that loaded with no size and gives the
 	// photo none, leaves the photo with no box for the viewer.
 	if (load === 'failed' || (load !== undefined && !ready)) {
@@ -73,7 +86,8 @@ export function LightboxTrigger({
 				role={photo.alt ? 'img' : undefined}
 				aria-label={photo.alt || undefined}
 				aria-hidden={ariaAttr(!photo.alt)}
-				className={cn(k().trigger.base, className)}
+				style={{ ...aspect, ...props.style }}
+				className={cn(k({ sized }).trigger.base, className)}
 			/>
 		)
 	}
@@ -89,7 +103,8 @@ export function LightboxTrigger({
 			data-disabled={dataAttr(!ready || props.disabled === true)}
 			onClick={composeEventHandlers(onClick, () => show(index))}
 			aria-haspopup="dialog"
-			className={cn(k({ interactive: true }).trigger.base, className)}
+			style={{ ...aspect, ...props.style }}
+			className={cn(k({ interactive: true, sized }).trigger.base, className)}
 		>
 			{ready ? null : <Placeholder className={k().trigger.placeholder} />}
 			<img
