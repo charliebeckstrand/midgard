@@ -190,8 +190,7 @@ export function mountsAtRest(entry: ChartMarkEntry, still: boolean): boolean {
  *
  * A group of the first drawing of a chart that the client mounted
  * ({@link ChartEntryContext}) opens the window, so its first marks enter
- * through CSS. A browser with no `@starting-style` opens no window, so Motion
- * enters them. A group of the first drawing of a chart that the server
+ * through CSS. A group of the first drawing of a chart that the server
  * painted opens no window, and its first marks rest. After the first marks,
  * and in a group that mounts after the first drawing, such as value labels
  * that a later prop turns on, Motion enters each mark.

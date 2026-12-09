@@ -33,7 +33,7 @@ function scrollsOn(node: HTMLElement): boolean {
 function holdsTabStop(node: HTMLElement): boolean {
 	// The walk stops at the first stop, so a page of controls costs one match.
 	for (const element of node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) {
-		if (isTabbable(element) && (element.checkVisibility?.() ?? true)) return true
+		if (isTabbable(element) && element.checkVisibility()) return true
 	}
 
 	return false

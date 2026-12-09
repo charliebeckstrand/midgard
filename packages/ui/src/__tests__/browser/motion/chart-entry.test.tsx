@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { AreaChart } from '../../../modules/chart/area-chart'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { HeatmapChart } from '../../../modules/chart/heatmap-chart'
@@ -255,16 +255,6 @@ describe('chart entry window (real browser)', () => {
 		expect(closedEarly).toBe(false)
 
 		await waitFor(() => expect(group).not.toHaveAttribute('data-entry'), SETTLE)
-	})
-
-	it('enters through Motion in a browser with no @starting-style', () => {
-		vi.stubGlobal('CSSStartingStyleRule', undefined)
-
-		const { container } = renderUI(BARS)
-
-		expect(marks(container)).not.toHaveAttribute('data-entry')
-
-		expect(entries(marks(container), 'scale')).toEqual([])
 	})
 
 	// y is down the screen, so a rise is positive; x is across it, so a

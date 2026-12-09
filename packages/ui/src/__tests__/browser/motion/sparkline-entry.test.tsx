@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Sparkline } from '../../../components/sparkline'
 import { frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { hydrateServerRender } from '../../helpers/hydrate'
@@ -98,24 +98,6 @@ describe('Sparkline entry window (real browser)', () => {
 		expect(group).not.toHaveAttribute('data-entry')
 
 		expect(group.getAnimations({ subtree: true })).toEqual([])
-	})
-
-	it('shows the marks at rest in a browser with no @starting-style', () => {
-		vi.stubGlobal('CSSStartingStyleRule', undefined)
-
-		const { container } = renderUI(
-			<Sparkline data={DATA} shape="bar" width={96} height={32} aria-label="Trend" animate />,
-		)
-
-		const group = marks(container)
-
-		expect(group).not.toHaveAttribute('data-entry')
-
-		expect(group.getAnimations({ subtree: true })).toEqual([])
-
-		const tallest = present(container.querySelectorAll('rect')[3], 'the tallest bar')
-
-		expect(tallest.getBoundingClientRect().height).toBeCloseTo(28.5, 0)
 	})
 
 	it('runs no entry on the marks of a sparkline that the server painted', async () => {

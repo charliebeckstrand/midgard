@@ -44,6 +44,11 @@ if (typeof window !== 'undefined') {
 		disconnect() {}
 	}
 
+	// jsdom has no layout, so it cannot answer whether an element renders. The
+	// roving focus of a list skips an element that does not render. When the
+	// suite cannot tell, it shows the element.
+	Element.prototype.checkVisibility ??= () => true
+
 	// jsdom has no layout, and a trail measures the text of its crumbs.
 	Range.prototype.getBoundingClientRect ??= () => new DOMRect()
 

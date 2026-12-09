@@ -16,17 +16,10 @@ language js
 // Reach is the `includes` beside this plugin in `biome.json`: the source that
 // ships to a browser, minus tests, benchmarks, and server-only code.
 or {
-	`AbortSignal.any($...)`,
-	`URL.canParse($...)`,
 	`URL.parse($...)`,
 	`new CloseWatcher($...)`,
 	`requestIdleCallback($...)`,
 	`$_.requestIdleCallback($...)`,
-	`$_.checkVisibility($...)`,
-	`$_.startViewTransition($...)`,
-	`$_.showPopover($...)`,
-	`$_.hidePopover($...)`,
-	`$_.togglePopover($...)`,
 	`$_.moveBefore($...)`,
 	`$_.setHTMLUnsafe($...)`,
 	`$_.caretPositionFromPoint($...)`

@@ -68,7 +68,7 @@ function rowControls(
 ): HTMLElement[] {
 	return (
 		queryItems(row, `${itemSelector}, ${actionSelector}`)
-			.filter((el) => !el.matches(':disabled') && (el.checkVisibility?.() ?? true))
+			.filter((el) => !el.matches(':disabled') && el.checkVisibility())
 			// Spec orders selector-list matches by document position, but jsdom
 			// (nwsapi) groups them by selector; sort so arrow order is the DOM order.
 			.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
@@ -102,7 +102,7 @@ function reachableItems(
 ): HTMLElement[] {
 	const items = queryItems(container, `:is(${selector}):not([inert], [inert] *)`)
 
-	return virtual ? items : items.filter((item) => item.checkVisibility?.() ?? true)
+	return virtual ? items : items.filter((item) => item.checkVisibility())
 }
 
 /**

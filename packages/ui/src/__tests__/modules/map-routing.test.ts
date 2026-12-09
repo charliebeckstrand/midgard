@@ -409,26 +409,6 @@ describe('fetchOsrmRoute', () => {
 })
 
 describe('requestSignal', () => {
-	it('combines the two signals without `AbortSignal.any`, which the browser floor lacks', () => {
-		// `.browserslistrc` admits browsers that ship no `AbortSignal.any`, and a
-		// call there throws before the request goes out.
-		const any = vi.spyOn(AbortSignal, 'any').mockImplementation(() => {
-			throw new TypeError('AbortSignal.any is not a function')
-		})
-
-		const caller = new AbortController()
-
-		const { signal } = requestSignal(caller.signal, 5000)
-
-		expect(signal?.aborted).toBe(false)
-
-		caller.abort()
-
-		expect(signal?.aborted).toBe(true)
-
-		expect(any).not.toHaveBeenCalled()
-	})
-
 	it('passes on the reason of the signal that fired', async () => {
 		const caller = new AbortController()
 

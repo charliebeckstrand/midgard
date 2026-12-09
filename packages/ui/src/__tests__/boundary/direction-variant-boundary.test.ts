@@ -8,8 +8,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // variants of `core/direction/variants.ts`, and `directionRules` for a plugin
 // that writes its own CSS. These read the nearest `dir` attribute through
 // `:dir()`. A selector that reads `[dir="rtl"] *` also matches a
-// left-to-right box inside a right-to-left box, and a `:dir()` rule written by
-// hand needs the fallback for Chrome 111 to 119. Thus no other file writes
+// left-to-right box inside a right-to-left box. Thus no other file writes
 // `:dir(` or a `[dir="rtl"]` or `[dir="ltr"]` selector.
 
 /** The one file that owns the rule. */
