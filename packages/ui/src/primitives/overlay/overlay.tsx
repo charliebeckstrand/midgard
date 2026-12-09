@@ -128,8 +128,9 @@ export type OverlayProps = {
  * with the server HTML. Hydration then moves it into its portal at rest, with
  * no enter animation, and the panel does not report an arrival. Until the
  * move, an ancestor with a `transform`, a `filter`, or `contain` is the
- * containing block of the overlay. A closed overlay renders nothing on the
- * server.
+ * containing block of the overlay. The move mounts the panel again, so a value
+ * that the reader types, or a scroll of the panel, before hydration does not
+ * stay. A closed overlay renders nothing on the server.
  *
  * Renders into the explicit `container`, else the ambient `<UIProvider>` portal node, else
  * `document.body`. In a viewport frame, the frame is the container when no
