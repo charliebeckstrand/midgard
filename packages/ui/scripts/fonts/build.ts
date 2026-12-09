@@ -56,7 +56,9 @@
  *
  * The faces of the mono family use `font-display: swap`. Code in a subset that
  * is a file thus paints at once in the fallback face, and the swap to the font
- * moves little, because the fallback face has the metrics of the font.
+ * moves little, because the fallback face has the metrics of the font. When the
+ * docs server sends a basic face as a file only, it changes the face to
+ * `block` (`src/docs/plugin/font-files.ts`).
  */
 
 import { execFileSync } from 'node:child_process'

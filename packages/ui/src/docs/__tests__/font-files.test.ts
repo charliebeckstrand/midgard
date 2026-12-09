@@ -16,7 +16,7 @@ import { cachedFonts, fontFileCookie, serveFonts, writeFontFiles } from '../plug
 const BYTES = Buffer.of(0x77, 0x4f, 0x46, 0x32, 1, 2, 3).toString('base64')
 
 /** The `@font-face` rule of a basic face in the critical CSS, as the build writes it. */
-const FACE = `@font-face{font-family:Sans;src:url(data:font/woff2;base64,${BYTES})format("woff2-variations");unicode-range:U+20-7E}`
+const FACE = `@font-face{font-family:Sans;font-display:swap;src:url(data:font/woff2;base64,${BYTES})format("woff2-variations");unicode-range:U+20-7E}`
 
 /** A page with `css` in its head. */
 const makePage = (css: string) => `<html><head><style>${css}</style></head><body></body></html>`
@@ -69,19 +69,19 @@ describe('the font files of the basic faces', () => {
 
 		const served = serveFonts(html, new Set())
 
-		expect(served).toContain(`url(data:font/woff2;base64,${BYTES})`)
+		expect(served).toContain(`font-display:swap;src:url(data:font/woff2;base64,${BYTES})`)
 
 		expect(served).toContain(
 			`<link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin=""></head>`,
 		)
 	})
 
-	it('gives the file alone to a reader who has it', async () => {
+	it('gives the file alone to a reader who has it, and blocks the text until the file loads', async () => {
 		const { html, url, hash } = await readBuild()
 
 		const served = serveFonts(html, cachedFonts(`theme=dark; docs-font-${hash}=1`))
 
-		expect(served).toContain(`src:url(${url})format("woff2-variations");`)
+		expect(served).toContain(`font-display:block;src:url(${url})format("woff2-variations");`)
 
 		expect(served).not.toContain('data:font')
 

@@ -15,8 +15,8 @@ import path from 'node:path'
 // file, and the response of each file sets a cookie. With the cookie of a
 // file, the server removes the `data:` URL of its face. The browser then loads
 // the file from its cache. A browser that removed the file from its cache
-// loads it again, and the cookie stays. Until the file loads, the sans faces
-// (`font-display: block`) show no text, and the mono faces (`swap`) show code
+// loads it again, and the cookie stays. A face with only its file thus gets
+// `font-display: block`, so that the text waits for the file and does not show
 // in the fallback font.
 
 /** The cookie that tells the server that the reader got the font file with `hash`. */
@@ -35,6 +35,12 @@ const DATA_SOURCE = /url\(data:font\/woff2;base64,([A-Za-z0-9+/=]+)\)(format\("[
  */
 const FACE_SOURCES =
 	/url\(data:font\/woff2;base64,[A-Za-z0-9+/=]+\)(?:format\("[^"]*"\))?,(url\(([^)]*\/embedded-font-([0-9a-f]{16})\.woff2)\)(?:format\("[^"]*"\))?)/g
+
+/** An `@font-face` rule in the critical CSS. */
+const FONT_FACE = /@font-face\{[^}]*\}/g
+
+/** The `font-display` descriptor of an `@font-face` rule. */
+const FONT_DISPLAY = /font-display:[^;}]*/
 
 /** The cookie has the age that the cache headers give a hashed file (`cacheHeaders` in `scripts/docs/build.ts`). */
 const COOKIE_AGE = 31_536_000
@@ -94,21 +100,36 @@ export function fontHashes(html: string): ReadonlySet<string> {
 /**
  * The HTML of a page for a reader who got the font file of each hash in
  * `cached`. A face whose file the reader got loses its `data:` URL, so the
- * browser loads the file from its cache. For each other face, the page keeps
+ * browser loads the file from its cache. That face gets `font-display: block`.
+ * A browser can remove the file from its cache, and the text must then wait for
+ * the file, not show in the fallback font. For each other face, the page keeps
  * the `data:` URL and prefetches the file. Thus the next page that the reader
  * opens is smaller.
  */
 export function serveFonts(html: string, cached: ReadonlySet<string>): string {
 	const prefetches: string[] = []
 
-	const result = html.replace(FACE_SOURCES, (sources, file: string, url: string, hash: string) => {
-		if (cached.has(hash)) return file
+	const result = html.replace(FONT_FACE, (face) => {
+		let fileOnly = false
 
-		prefetches.push(
-			`<link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin="">`,
+		const served = face.replace(
+			FACE_SOURCES,
+			(sources, file: string, url: string, hash: string) => {
+				if (cached.has(hash)) {
+					fileOnly = true
+
+					return file
+				}
+
+				prefetches.push(
+					`<link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin="">`,
+				)
+
+				return sources
+			},
 		)
 
-		return sources
+		return fileOnly ? served.replace(FONT_DISPLAY, 'font-display:block') : served
 	})
 
 	return prefetches.length > 0 ? result.replace('</head>', `${prefetches.join('')}</head>`) : result
