@@ -371,7 +371,7 @@ type ReferenceRuleProps = {
 /** The two endpoints of a rule's drawn line, in `viewBox` user units. @internal */
 type RulePoints = { x1: number; y1: number; x2: number; y2: number }
 
-/** The radius of the hole that a point marker cuts in a rule: its reach and the gap. @internal */
+/** The half length of the hole that a point marker cuts in a rule: its reach and the gap. @internal */
 const POINT_BREAK = MARKER_REACH + LABEL_GAP
 
 /**
@@ -414,7 +414,8 @@ function textSpan(label: PlacedReferenceLabel): { x0: number; x1: number } {
  * than {@link LABEL_GAP}, not only for its own. Thus no dash shows through,
  * or runs along, a label that another rule passes under. It
  * also breaks around each point marker in `points` that sits on it
- * ({@link pointsOnRule}), and for each box of `texts` that it crosses or comes
+ * ({@link pointsOnRule}), {@link POINT_BREAK} to each side of the marker
+ * along the rule, and for each box of `texts` that it crosses or comes
  * nearer to than the gap: the bar values (`RULE_BREAKS` of
  * `chart-geometry/occupancy.ts`). Each break
  * clears its label, its text, or its marker by {@link LABEL_GAP} on each side.
@@ -435,8 +436,6 @@ export function ruleBreaks(
 
 	// The position along the rule, and across it, of a point of the plot.
 	const along = (x: number, y: number) => (across ? y - from.y : x - from.x)
-
-	const offset = (point: Vec) => (across ? point.x - from.x : point.y - from.y)
 
 	const [x0, x1] = [Math.min(from.x, to.x), Math.max(from.x, to.x)]
 
@@ -474,12 +473,13 @@ export function ruleBreaks(
 					: { from: along(box.x0, 0) - LABEL_GAP, to: along(box.x1, 0) + LABEL_GAP },
 		)
 
+	// A hole of one length for each marker on the rule, wherever it sits across
+	// the rule, so each end of the hole follows the size of the plot as the
+	// marker does (the prepaint fits it).
 	const pointBreaks = pointsOnRule(points, from, to).map((point): RuleBreak => {
-		const half = Math.sqrt(Math.max(POINT_BREAK ** 2 - offset(point) ** 2, 0))
-
 		const at = along(point.x, point.y)
 
-		return { from: at - half, to: at + half }
+		return { from: at - POINT_BREAK, to: at + POINT_BREAK }
 	})
 
 	return [...labelBreaks, ...textBreaks, ...pointBreaks]
