@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { createContext } from '../../core/create-context'
 import { usePortalScope } from '../portal/context'
 
@@ -31,7 +32,12 @@ export type ContentHeightProviderProps = {
 export function ContentHeightProvider({ value, children }: ContentHeightProviderProps) {
 	const scope = usePortalScope()
 
-	return <ContentHeightContext value={value ? { scope } : null}>{children}</ContentHeightContext>
+	// The box keeps its identity across renders. A new value of a context makes
+	// React hydrate each Suspense boundary under it that did not hydrate yet, all
+	// at once, in one long task.
+	const box = useMemo(() => (value ? { scope } : null), [value, scope])
+
+	return <ContentHeightContext value={box}>{children}</ContentHeightContext>
 }
 
 /**
