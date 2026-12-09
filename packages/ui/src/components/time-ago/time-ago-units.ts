@@ -14,14 +14,14 @@ function getFormatter(locale: string | undefined) {
 	)
 }
 
-// Each unit's rollover is the rounded magnitude at which it becomes the next
-// unit up. Bucketing on the *rounded* value (not the raw lower edge) keeps a
-// value that rounds up from announcing "60 seconds"/"24 hours"/"7 days" ago.
 type UnitStep = { unit: Unit; ms: number; rollover: number }
 
 // A year has no rollover, so it is the last step.
 const YEAR_STEP: UnitStep = { unit: 'year', ms: YEAR, rollover: Number.POSITIVE_INFINITY }
 
+// Each unit's rollover is the rounded magnitude at which it becomes the next
+// unit up. Bucketing on the *rounded* value (not the raw lower edge) keeps a
+// value that rounds up from announcing "60 seconds"/"24 hours"/"7 days" ago.
 const UNIT_STEPS: readonly UnitStep[] = [
 	{ unit: 'second', ms: SECOND, rollover: 60 },
 	{ unit: 'minute', ms: MINUTE, rollover: 60 },
