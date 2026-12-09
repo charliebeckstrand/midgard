@@ -48,17 +48,13 @@ export function calloutPart(
  * The anchor of a callout on a whole pixel, as the measured callout rounds it.
  * HTML text snaps its glyphs to whole pixels, and the fitted anchor can miss
  * the measured one by a small fraction of a pixel, so a badge on a half pixel
- * could draw its text one pixel off. A browser with no CSS `round()` places
- * the anchor as fitted.
+ * could draw its text one pixel off.
  *
  * @internal
  */
 const SNAPPED_ANCHOR = cn(
 	// biome-ignore lint/plugin/no-physical-side: the drawing keeps its physical axis, so the anchor counts from the left edge of the plot
-	'left-(--callout-x) top-(--callout-y)',
-	// biome-ignore lint/plugin/no-physical-side: the drawing keeps its physical axis, so the anchor counts from the left edge of the plot
-	'supports-[left:round(1px,1px)]:left-[round(var(--callout-x),1px)]',
-	'supports-[top:round(1px,1px)]:top-[round(var(--callout-y),1px)]',
+	'left-[round(var(--callout-x),1px)] top-[round(var(--callout-y),1px)]',
 )
 
 /**

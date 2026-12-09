@@ -7,8 +7,7 @@ import { srcDir, srcRelative } from '../helpers/walk-source'
 // The CSS entry of a mark acts only in the entry window of its group: the
 // `data-entry` attribute that `useEntryWindow` writes, and closes when the
 // entry lands. `hooks/use-entry-window.ts` is the one home of the window. So
-// no other source file writes the attribute or reads the support of
-// `@starting-style`, and each reader of the hook is on the list below.
+// no other source file writes the attribute, and each reader of the hook is on the list below.
 
 /** The one file that owns the window. */
 const HOME = 'hooks/use-entry-window.ts'

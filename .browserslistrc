@@ -2,14 +2,14 @@
 # behavior: focus, dismissal, the keyboard, announcements, and data.
 #
 # Safari 18.0 sets the floor of WebKit. It ships same-document view
-# transitions and `content-visibility`, and each API that the floor of 16.4
-# needed a guard or a stand-in for: the Popover API, `checkVisibility`,
-# `AbortSignal.any`, `URL.canParse`, `@starting-style`, and the inheritance of
-# `::backdrop` from its element.
+# transitions and `content-visibility`. The floor of 16.4 needed a guard or a
+# stand-in for some APIs, and 18.0 ships each of them. Examples are the Popover
+# API, `checkVisibility`, `AbortSignal.any`, `@starting-style`, and the
+# alternative text of `content`.
 #
-# Chrome 125 sets the floor of Chromium. It ships `:dir()` (120), the `v` flag
-# of a RegExp (112), and the inheritance of `::backdrop` (122). Firefox 146 sets
-# the floor of Gecko, and ships `@scope`.
+# Chrome 125 sets the floor of Chromium. It ships `round()` (125), `:dir()`
+# (120), the `cap` unit (118), and the inheritance of `::backdrop` (122).
+# Firefox 146 sets the floor of Gecko, and ships `@scope`.
 #
 # Tailwind 4 emits `@property`, `color-mix()`, and `:has()`, and the floor holds
 # each of them. The floor also holds the ES2023 change-by-copy array methods,

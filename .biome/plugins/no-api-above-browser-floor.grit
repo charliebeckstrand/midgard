@@ -10,7 +10,7 @@ language js
 //
 // Each entry is a call or a construction that throws below the floor. MDN
 // browser-compat data is the source for each version. An optional call such
-// as `el.checkVisibility?.()` does not match, because it is the guard. When the
+// as `parent.moveBefore?.(el, null)` does not match, because it is the guard. When the
 // floor rises, delete each entry that the new floor covers.
 //
 // Reach is the `includes` beside this plugin in `biome.json`: the source that
