@@ -41,13 +41,15 @@ export const k = defineKata(
 			 * The thumbnail button. The reader presses it to raise the photo. The image
 			 * fills it and takes its radius, so a size class on the button crops the
 			 * photo. A thumbnail that does not load is a placeholder with the same box,
-			 * and it is not `interactive`. A photo with no size (`sized: false`) gets a
-			 * square box, because the server cannot know the aspect ratio of the photo.
-			 * The box then stays the same when the thumbnail loads.
+			 * and it is not `interactive`. A photo with a size (`sized`) gives the
+			 * aspect ratio through `--lightbox-aspect`, so the placeholder keeps it with
+			 * no image. A photo with none gets a square box, because the server cannot
+			 * know its aspect ratio. The box then stays the same when the thumbnail
+			 * loads or fails. The auto height clears the line height of `Placeholder`.
 			 */
 			trigger: {
-				base: ['relative block overflow-hidden', rounded.lg],
-				sized: { true: '', false: 'aspect-square' },
+				base: ['relative block h-auto overflow-hidden', rounded.lg],
+				sized: { true: 'aspect-(--lightbox-aspect)', false: 'aspect-square' },
 				interactive: { true: ['cursor-zoom-in disabled:cursor-default', focus.ring], false: '' },
 				slots: {
 					/** The placeholder over a thumbnail that loads. */

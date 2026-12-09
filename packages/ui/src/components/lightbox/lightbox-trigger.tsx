@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, Ref } from 'react'
+import type { CSSProperties, ComponentProps, Ref } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -68,7 +68,13 @@ export function LightboxTrigger({
 
 	// The server knows the box of a photo only from its size. A photo with none
 	// gets a square box, so the thumbnail does not move the layout when it loads.
+	// The placeholder of a failed thumbnail has no image, so the size also goes
+	// to the box as an aspect ratio.
 	const sized = Boolean(photo.width && photo.height)
+
+	const aspect = sized
+		? ({ '--lightbox-aspect': `${photo.width} / ${photo.height}` } as CSSProperties)
+		: undefined
 
 	// A thumbnail that did not load, or that loaded with no size and gives the
 	// photo none, leaves the photo with no box for the viewer.
@@ -79,6 +85,7 @@ export function LightboxTrigger({
 				role={photo.alt ? 'img' : undefined}
 				aria-label={photo.alt || undefined}
 				aria-hidden={ariaAttr(!photo.alt)}
+				style={aspect}
 				className={cn(k({ sized }).trigger.base, className)}
 			/>
 		)
@@ -95,6 +102,7 @@ export function LightboxTrigger({
 			data-disabled={dataAttr(!ready || props.disabled === true)}
 			onClick={composeEventHandlers(onClick, () => show(index))}
 			aria-haspopup="dialog"
+			style={{ ...aspect, ...props.style }}
 			className={cn(k({ interactive: true, sized }).trigger.base, className)}
 		>
 			{ready ? null : <Placeholder className={k().trigger.placeholder} />}

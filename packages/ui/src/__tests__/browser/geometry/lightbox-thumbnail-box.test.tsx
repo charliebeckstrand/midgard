@@ -16,7 +16,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000">
 
 const src = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 
-function box(photo: LightboxPhoto) {
+/** An image that the browser cannot decode, so its thumbnail fails to load. */
+const broken = 'data:image/png;base64,AAAA'
+
+function render(photo: LightboxPhoto) {
 	renderUI(
 		<div style={{ display: 'grid', width: 300 }}>
 			<Lightbox photos={[photo]}>
@@ -24,8 +27,22 @@ function box(photo: LightboxPhoto) {
 			</Lightbox>
 		</div>,
 	)
+}
+
+function box(photo: LightboxPhoto) {
+	render(photo)
 
 	return page.getByRole('button', { name: photo.alt })
+}
+
+/** The still placeholder that a thumbnail that fails leaves, with its box. */
+async function failedBox(photo: LightboxPhoto) {
+	render({ ...photo, src: broken })
+
+	// The button holds an image of the same name until the load fails.
+	await expect.element(page.getByRole('button', { name: photo.alt })).not.toBeInTheDocument()
+
+	return page.getByRole('img', { name: photo.alt }).element().getBoundingClientRect()
 }
 
 describe('LightboxTrigger box', () => {
@@ -49,6 +66,21 @@ describe('LightboxTrigger box', () => {
 		const trigger = box({ src, alt: 'Teal field', width: 1500, height: 1000 })
 
 		const { width, height } = trigger.element().getBoundingClientRect()
+
+		expect(width).toBe(300)
+
+		expect(height).toBe(200)
+	})
+	it('keeps the square box of a photo with no size when its thumbnail fails', async () => {
+		const { width, height } = await failedBox({ src, alt: 'Teal field' })
+
+		expect(width).toBe(300)
+
+		expect(height).toBe(300)
+	})
+
+	it('keeps the aspect ratio of a photo with a size when its thumbnail fails', async () => {
+		const { width, height } = await failedBox({ src, alt: 'Teal field', width: 1500, height: 1000 })
 
 		expect(width).toBe(300)
 
