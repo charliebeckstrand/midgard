@@ -1,15 +1,12 @@
-'use client'
-
 import type { ComponentProps } from 'react'
-import { cn } from '../../core/cn'
-import { useStepper } from './context'
+import { k } from '../../recipes/kata/stepper'
+import { createSlot } from '../../utilities/create-slot'
 
 /** Props for {@link StepperTitle}: native `<span>` attributes. */
 export type StepperTitleProps = ComponentProps<'span'>
 
-/** The primary label of a {@link StepperStep}. Picks up orientation- and interactivity-aware styling from stepper context. */
-export function StepperTitle({ className, ...props }: StepperTitleProps) {
-	const { slots } = useStepper()
-
-	return <span data-slot="stepper-title" className={cn(slots.title, className)} {...props} />
-}
+/**
+ * The primary label of a {@link StepperStep}. A styled `<span>` slot carrying `data-slot="stepper-title"`. The row
+ * of the stepper projects its axis onto it, and an interactive row its hover and current colors.
+ */
+export const StepperTitle = createSlot('span', 'stepper-title', k().title)

@@ -153,6 +153,22 @@ describe('Stepper', () => {
 		expect(document.activeElement).toBe(second)
 	})
 
+	// The title and the separator read no context, so they render in React Server Components.
+	it('renders a title and a separator outside a stepper', () => {
+		const html = renderToString(
+			<ol>
+				<StepperSeparator />
+				<li>
+					<StepperTitle>Account</StepperTitle>
+				</li>
+			</ol>,
+		)
+
+		expect(html).toContain('data-slot="stepper-separator"')
+
+		expect(html).toContain('data-slot="stepper-title"')
+	})
+
 	it('runs the onKeyDown of the consumer, and roving still moves the focus', () => {
 		const onKeyDown = vi.fn()
 

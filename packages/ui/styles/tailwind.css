@@ -304,7 +304,7 @@
 @source inline('{sm,md,lg,xl,2xl}:[&>dt]:pb-{0,(--ui-pair-y)}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dt+dd]:pt-{(--ui-pair-y),(--ui-details-top)}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dd+dt+dd]:border-t-{0,(length:--ui-pair-rule)}');
-/* Stepper `orientation`: the row, a step, an item, a title, a separator, and the content column (`flex-row` and `flex-col` are lines above). */
+/* Stepper `orientation`: the row and the custom properties that it projects onto its parts (`flex-row` and `flex-col` are lines above). */
 @source inline('{sm,md,lg,xl,2xl}:{ps-4,ps-0,pe-4,pe-0,py-4,py-0,py-1}');
 @source inline('{sm,md,lg,xl,2xl}:{@container/stepper,@container-normal/stepper}');
 @source inline('{sm,md,lg,xl,2xl}:[&>li:is(:first-child,:last-child)]:[--stepper-edge:{auto,0px}]');
@@ -317,9 +317,18 @@
 @source inline('lg:[--stepper-text-wide:min(12rem,(4rem+(100cqi-8rem)/max(var(--stepper-count,1)-1,1))*2/3)]');
 @source inline('xl:[--stepper-text-wide:min(12rem,(4rem+(100cqi-8rem)/max(var(--stepper-count,1)-1,1))*2/3)]');
 @source inline('2xl:[--stepper-text-wide:min(12rem,(4rem+(100cqi-8rem)/max(var(--stepper-count,1)-1,1))*2/3)]');
-@source inline('{sm,md,lg,xl,2xl}:{min-w-20,min-w-auto,w-32,w-full,w-auto,text-center,text-start}');
-@source inline('{sm,md,lg,xl,2xl}:gap-{0.5,(--ui-stepper-gap)}');
-@source inline('{sm,md,lg,xl,2xl}:{mt-2,mt-0,block,hidden,contents,flex}');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-flow:{column,row}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-content:{contents,flex}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-rule:{block,none}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-step-min:{--spacing(20),auto}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-step-w:{--spacing(32),100%}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-item-w:{auto,100%}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-step-gap:{--spacing(0.5),var(--ui-stepper-gap)}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-step-y:{0px,--spacing(1)}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-align:{center,start}]');
+@source inline('{sm,md,lg,xl,2xl}:[--stepper-title-top:{--spacing(2),0px}]');
+/* Classes that several axes below read: Dialog, offcanvas, QueryBuilder, Sheet, and SidebarLayout. */
+@source inline('{sm,md,lg,xl,2xl}:{min-w-auto,w-full,mt-0,block,hidden,flex}');
 /* Dialog `align`: the insets and the margins that place the panel, and its look (`mt-0` is a line above). */
 @source inline('{sm,md,lg,xl,2xl}:{inset-0,inset-4,mt-auto,mb-0,mb-auto}');
 @source inline('{sm,md,lg,xl,2xl}:max-h-[calc(100%-2rem)]');

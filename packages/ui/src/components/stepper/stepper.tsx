@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { CSSProperties, HTMLAttributes, ReactNode, Ref } from 'react'
-import { useId, useMemo, useRef } from 'react'
+import { useCallback, useId, useMemo, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
@@ -124,10 +124,11 @@ function partitionChildren(children: ReactNode): {
  * @remarks
  * Client component (`'use client'`). By default the row is `vertical` at
  * each width. A per-breakpoint `orientation` makes it horizontal from a
- * breakpoint up. CSS picks the layout at each breakpoint, so the server
- * render does not shift after hydration. The arrow-key axis and
- * `aria-orientation` read the same `orientation` at the viewport in JavaScript
- * (`useResponsiveValue`). When `onValueChange` is set, steps
+ * breakpoint up. CSS picks the layout at each breakpoint, and the row projects
+ * it onto its parts, so the server render does not shift after hydration. The
+ * arrow keys read the axis that the row paints, at each key.
+ * `aria-orientation` reads the same `orientation` at the viewport in
+ * JavaScript (`useResponsiveValue`). When `onValueChange` is set, steps
  * render as buttons and the row is a single Tab stop with roving arrow-key
  * navigation; `linear` then disables upcoming steps. That row has
  * `role="toolbar"`. A display-only stepper (`value` with no `onValueChange` and
@@ -169,8 +170,8 @@ export function Stepper({
 	const interactive = onValueChange !== undefined || defaultValue !== undefined
 
 	// CSS picks the layout at each breakpoint, so the server render and the first
-	// paint already match the viewport. Only the keyboard axis and
-	// `aria-orientation` read the viewport in JavaScript.
+	// paint already match the viewport. Only `aria-orientation` reads the
+	// viewport in JavaScript.
 	const resolvedOrientation = useResponsiveValue<StepperOrientation>(orientation, 'vertical')
 
 	const { rowChildren, panelsChildren } = useMemo(() => partitionChildren(children), [children])
@@ -185,13 +186,24 @@ export function Stepper({
 
 	const rowRef = useRef<HTMLDivElement>(null)
 
+	const listRef = useRef<HTMLOListElement>(null)
+
+	// The arrow keys follow the axis that the list paints, so they are right from the first key after hydration.
+	const readPaintedOrientation = useCallback((): StepperOrientation => {
+		const list = listRef.current
+
+		return list && getComputedStyle(list).flexDirection.startsWith('row')
+			? 'horizontal'
+			: 'vertical'
+	}, [])
+
 	const composedRef = useComposedRefs<HTMLElement>(ref, rowRef)
 
 	const baseId = useId()
 
 	const handleKeyDown = useA11yRoving(rowRef, {
 		itemSelector: 'button[data-slot="stepper-step"]:not(:disabled)',
-		orientation: resolvedOrientation,
+		orientation: readPaintedOrientation,
 		// Step row is a single Tab stop (role="toolbar"); arrows move across steps,
 		// resting on the current step. Gated to interactive steppers (matching the
 		// keydown below): a display-only stepper renders no step buttons, so the
@@ -202,22 +214,19 @@ export function Stepper({
 
 	const hasPanels = panelsChildren.length > 0
 
-	const slots = k({ orientation, interactive })
-
 	const contextValue = useMemo(
 		() => ({
 			value: current,
 			onValueChange: interactive ? setCurrent : undefined,
-			slots,
 			linear,
 			baseId,
 			hasPanels,
 			mount,
 		}),
-		[current, interactive, setCurrent, slots, linear, baseId, hasPanels, mount],
+		[current, interactive, setCurrent, linear, baseId, hasPanels, mount],
 	)
 
-	const rowClassName = cn(slots.base, className)
+	const rowClassName = cn(k({ orientation }).base, className)
 
 	// The steps are an ordered list, so AT gives the count and the position of
 	// each step. An interactive row also groups its step buttons as a toolbar,
@@ -238,7 +247,7 @@ export function Stepper({
 			})}
 			className="w-full"
 		>
-			<ol data-slot="stepper-list" className={rowClassName}>
+			<ol ref={listRef} data-slot="stepper-list" className={rowClassName}>
 				{rowChildren}
 			</ol>
 		</div>

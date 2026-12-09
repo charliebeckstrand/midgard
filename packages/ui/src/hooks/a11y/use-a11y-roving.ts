@@ -4,6 +4,7 @@ import type { RefObject } from 'react'
 import { useCallback, useEffect } from 'react'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import type { Orientation } from '../../types/orientation'
 import type { NavigationConfig } from '../../utilities/keyboard-navigation'
 import { crossAxisDelta, nextIndexForKey, wrap } from '../../utilities/keyboard-navigation'
 import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
@@ -1210,12 +1211,22 @@ function handleMainAxisNav(
 	moveTo(nextIndex, context)
 }
 
+/** The axis of `orientation` at this key: the value, or the result of the function. @internal */
+function resolveOrientation(orientation: RovingOptions['orientation']): Orientation | undefined {
+	return typeof orientation === 'function' ? orientation() : orientation
+}
+
 /**
  * Options for {@link useA11yRoving}: the item selector, the navigation axis, Tab-stop ownership, and the virtual-item source a windowed list supplies.
  *
  * @internal
  */
-export type RovingOptions = NavigationConfig & {
+export type RovingOptions = Omit<NavigationConfig, 'orientation'> & {
+	/**
+	 * Axis for 1D navigation. Ignored when `cols` is set. A function gives the
+	 * axis at each key, for a container whose axis CSS sets at each width.
+	 */
+	orientation?: Orientation | (() => Orientation)
 	/** CSS selector for navigable items inside the container. */
 	itemSelector: string
 	/**
@@ -1529,6 +1540,8 @@ export function useA11yRoving(
 
 			const { context, active, currentIndex } = resolved
 
+			const axis = resolveOrientation(orientation)
+
 			// A horizontal arrow steps in the reading order of the container, so it
 			// mirrors in a right-to-left layout. Every arrow path below reads `key`.
 			const key = logicalArrowKey(event.key, context.container)
@@ -1538,7 +1551,7 @@ export function useA11yRoving(
 				itemSelector,
 				actionSelector,
 				rowSelector,
-				orientation,
+				orientation: axis,
 				cols,
 				virtual: context.virtual,
 			})
@@ -1554,7 +1567,7 @@ export function useA11yRoving(
 
 			handleMainAxisNav(event, key, rowResult.currentIndex, context, {
 				cols,
-				orientation,
+				orientation: axis,
 				focusOnEmpty,
 			})
 		},

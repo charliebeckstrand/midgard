@@ -1,16 +1,17 @@
-'use client'
-
 import type { ComponentProps } from 'react'
 import { cn } from '../../core/cn'
-import { useStepper } from './context'
+import { k } from '../../recipes/kata/stepper'
+
+const { separator } = k()
 
 /** Props for {@link StepperSeparator}: `className` plus `<li>` attributes, `ref` included. */
 export type StepperSeparatorProps = ComponentProps<'li'>
 
 /**
- * Decorative connector rule drawn between adjacent {@link StepperStep}s,
- * oriented along the stepper's axis from context. It is `aria-hidden`, so it
- * carries no semantics for assistive tech.
+ * Decorative connector rule drawn between adjacent {@link StepperStep}s of a
+ * horizontal row. The row of the stepper projects its axis onto it, and a
+ * vertical row hides it. It is `aria-hidden`, so it carries no semantics for
+ * assistive tech.
  *
  * @remarks
  * It is an `<li>`, because the steps are in an `<ol>` in an interactive and in
@@ -18,9 +19,7 @@ export type StepperSeparatorProps = ComponentProps<'li'>
  * The `ref` gets the `<li>` as an `HTMLLIElement`.
  */
 export function StepperSeparator({ className, ...props }: StepperSeparatorProps) {
-	const { slots } = useStepper()
-
-	const classes = cn(slots.separator, className)
+	const classes = cn(separator, className)
 
 	// The row is an <ol>, which holds only <li> children.
 	return <li data-slot="stepper-separator" aria-hidden="true" className={classes} {...props} />

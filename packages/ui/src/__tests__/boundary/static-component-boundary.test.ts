@@ -101,6 +101,8 @@ const STATIC_COMPONENT_FILES = [
 	'status/status-dot.tsx',
 	'stepper/stepper-description.tsx',
 	'stepper/stepper-panels.tsx',
+	'stepper/stepper-separator.tsx',
+	'stepper/stepper-title.tsx',
 	'swatch/swatch.tsx',
 	'table/table-body.tsx',
 	'table/table-caption.tsx',

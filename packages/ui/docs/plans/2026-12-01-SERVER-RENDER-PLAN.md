@@ -59,7 +59,6 @@ Each fix stabilizes its consumers at once, so this phase comes first.
 
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
-| F4 | `useResponsiveValue` (`hooks/use-responsive-value.ts`) | The server snapshot is the widest named breakpoint. Below it, the value flips after hydration. Stepper reads its orientation from it, so its markup changes. Dialog, Toast, and the offcanvas layouts already paint their layout from CSS. Their JS reads choose only the motion preset, the stack order, and the hidden Activity copy that runs. Below the breakpoint, PdfViewer swaps its rail, which CSS hides, for a sheet after hydration. Its frame changes come from the load of the PDF (U16). | Move the orientation of Stepper to a CSS variant (`@media` or `@container`). Read the breakpoint in JS only for behavior, at the event. | M | Stepper needs spike S2. |
 | F7 | `useHydrated` consumers (`hooks/use-hydrated.ts`) | The hook flips by design. A consumer is stable only when its placeholder has the size of its content. The color eyedropper removes its button after hydration where the browser has no EyeDropper. The locale date format swaps text. `useMountViewportHold` mounts content only after hydration (chat embed, dashboard tile content). | Review each consumer against rule 3. The eyedropper keeps its slot and shows a disabled state that has the same box. A date takes server text from `formatDateText`. A viewport hold reserves the size of its content. | M | One pull request for each consumer group. |
 | F8 | Virtual window (`primitives/virtual/use-virtual-window.ts`) | With no `initialRect`, the server paints an empty or short window, and the rows come in after mount. List, JsonTree, and the chat transcript pass none. The grid passes a fixed guess. | Derive `initialRect` from a size that the markup gives (`maxHeight` or an explicit height) and from a row height that CSS fixes, so the estimate is exact. Make the rule part of the primitive, not of each caller. | M to L | Spike S3. |
 | F14 | `useApplePlatform` (`hooks/use-apple-platform.ts`) | The server snapshot is `true`. On another platform, the shortcut hints swap their text after hydration. | Give both key sets the same box, or read the platform on the server from a client hint in `ui/server`. | M | Spike S6. |
@@ -90,7 +89,7 @@ None changes the layout.
 | # | Element | Problem | Method | Scope | Notes |
 |---|---|---|---|---|---|
 | T3 | Intl label as the only client reason | Pagination, the nav bar, the PivotTable total, the Timeline marker, and `QuerySummary` are client only to read a message. | Render the text with `IntlMessage`, and a client part for a translated attribute, as Breadcrumb does. | M | One pull request for each unit. |
-| T4 | Layout flags in context | `useNavBar`, the sidebar mini and list contexts, the Timeline orientation and variant, and the Stepper slots carry layout flags through context. | Make each a DOM projection: a `data-*` attribute on the root and a descendant selector in the kata. The parts then become static. | M | Timeline first: high confidence. Stepper needs spike S2. |
+| T4 | Layout flags in context | `useNavBar`, the sidebar mini and list contexts, and the Timeline orientation and variant carry layout flags through context. | Make each a DOM projection: a `data-*` attribute on the root and a descendant selector in the kata. The parts then become static. | M | Timeline first: high confidence. |
 | T5 | Option text parts (`primitives/option/option.tsx`) | `OptionLabel`, `OptionDescription`, and `OptionText` have no hooks but sit in a client file. | Move them to a static file. | S | |
 | T7 | Static Link (`components/link`) | `Link` is client for the registered router and the tooltip. | A static link leaf through `PolymorphicStatic` for a link with no tooltip. | S | A new export: surface first. |
 | T8 | Alert (`components/alert`) | An alert with no close button is client for the close state and the announcer. | A static frame and content, with client parts for the close button and the announcer. | M | |
@@ -131,7 +130,6 @@ It changes no shipped code.
 
 | # | Proves | For |
 |---|---|---|
-| S2 | A Stepper can take its orientation and its slots from CSS and projections, and keep the keyboard axis right after hydration. | F4, T4 |
 | S3 | A virtual window seeded from a size in the markup gives the same rows in the server and the client render, and a chat tail can pin to the end with `scroll-initial-target`. | F8, U11, M12 |
 | S6 | A client hint gives the platform to the server, or both key sets fit one box with no visible change. | F14 |
 | S7 | Which consumers of `useLazyModule` paint the gated UI at mount, and whether Suspense in both renders keeps them stable. | F15 |

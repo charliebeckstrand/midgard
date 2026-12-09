@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yDisclosure } from '../../hooks/a11y/use-a11y-disclosure'
 import { useIntl } from '../../primitives/intl/context'
+import { k } from '../../recipes/kata/stepper'
 import { hasChildOfType, partitionByType } from '../../utilities/children'
 import type { StepState } from './context'
 import { StepperStepContext, useStepper } from './context'
@@ -120,7 +121,9 @@ export function StepperStep({
 	children,
 	...props
 }: StepperStepProps) {
-	const { value: currentValue, onValueChange, slots, linear, baseId, hasPanels } = useStepper()
+	const { value: currentValue, onValueChange, linear, baseId, hasPanels } = useStepper()
+
+	const slots = k({ interactive: onValueChange !== undefined })
 
 	const intl = useIntl()
 

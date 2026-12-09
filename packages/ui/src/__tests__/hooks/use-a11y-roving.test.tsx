@@ -222,6 +222,28 @@ describe('useA11yRoving', () => {
 		expect(document.activeElement).toBe(items[1])
 	})
 
+	it('reads an orientation function at each key', () => {
+		const container = makeContainer(3)
+
+		const items = container.querySelectorAll('button')
+
+		;(items[0] as HTMLButtonElement).focus()
+
+		let axis: 'horizontal' | 'vertical' = 'vertical'
+
+		const result = renderRoving(container, { orientation: () => axis })
+
+		result.current(makeKeyEvent('ArrowRight'))
+
+		expect(document.activeElement).toBe(items[0])
+
+		axis = 'horizontal'
+
+		result.current(makeKeyEvent('ArrowRight'))
+
+		expect(document.activeElement).toBe(items[1])
+	})
+
 	// Such a chord is for the browser, such as Alt+ArrowLeft for its history.
 	it.each([
 		['ArrowDown', { altKey: true }],
