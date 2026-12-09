@@ -44,9 +44,9 @@ type DatePickerTriggerProps = {
 	/** Text label for the selected value; ignored when `children` is provided. */
 	displayValue?: string
 	/**
-	 * Whether `displayValue` is the text of its skeleton. The text of `Intl`
-	 * waits for hydration, as in `Calendar`, so the trigger shows a skeleton of
-	 * the label until then.
+	 * Whether the label waits for hydration. The text of `Intl` waits for
+	 * hydration, as in `Calendar`, so the trigger shows `displayValue` in a
+	 * skeleton until then.
 	 */
 	pending?: boolean
 	placeholder: string

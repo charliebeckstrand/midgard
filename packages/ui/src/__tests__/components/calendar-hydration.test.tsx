@@ -107,7 +107,7 @@ describe('Calendar hydration when the browser writes other date text', () => {
 		</LocaleProvider>
 	)
 
-	it('puts a skeleton of each label in the server markup, and no date text of Intl', () => {
+	it('puts a skeleton of each label in the server markup', () => {
 		const server = serverMarkup(element)
 
 		const header = server.querySelector('[data-slot="calendar-header"]')
@@ -143,5 +143,26 @@ describe('Calendar hydration when the browser writes other date text', () => {
 		expect(
 			screen.getByRole('option', { name: `Sunday, June 15, 2025${OTHER_DATE_MARK}` }),
 		).toBeInTheDocument()
+	})
+})
+
+describe('Calendar month skeleton in the locale of the calendar', () => {
+	it('holds the month and weekday labels of the locale, so they have the width of the labels', () => {
+		const server = serverMarkup(
+			<LocaleProvider locale="es-ES">
+				<Calendar value={new Date(2025, 5, 15)} />
+			</LocaleProvider>,
+		)
+
+		const header = server.querySelector('[data-slot="calendar-header"]')
+
+		expect(header?.querySelector('[data-slot="placeholder"]')).toHaveTextContent('junio de 2025')
+
+		// The weekday row starts on Monday in es-ES.
+		const weekday = server.querySelector(
+			'[data-slot="calendar-header"] ~ * [data-slot="placeholder"]',
+		)
+
+		expect(weekday).toHaveTextContent('lun')
 	})
 })

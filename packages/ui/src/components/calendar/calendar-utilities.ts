@@ -3,7 +3,7 @@ import { CalendarDate, endOfMonth, getDayOfWeek, startOfWeek } from '@internatio
 import { fromCalendarDate, toCalendarDate, toIsoDay } from '../../core/iso-day'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { getOrCompute } from '../../utilities/get-or-compute'
-import { standDayText, toUtcDay } from '../date-time/date-time-stand'
+import { toUtcDay } from '../../utilities/wall-date'
 import type { CalendarDayContextValue, CalendarDayProps } from './calendar'
 
 /**
@@ -293,26 +293,6 @@ export function getWeekdayLabels(locale: string): string[] {
 	const formatter = new Intl.DateTimeFormat(locale, WEEKDAY)
 
 	return getReferenceWeek(locale).map((day) => formatter.format(day))
-}
-
-/**
- * The text that gives the skeleton of each weekday label its size, in the order
- * of {@link getWeekdayLabels}. The code writes it without `Intl` (`standText`).
- *
- * @internal
- */
-export function getWeekdayStands(locale: string): string[] {
-	return getReferenceWeek(locale).map((day) => standDayText(day, WEEKDAY))
-}
-
-/**
- * The text that gives the skeleton of the month label its size, such as
- * `June 2025`. The code writes it without `Intl` (`standText`).
- *
- * @internal
- */
-export function getMonthStand(date: Date): string {
-	return standDayText(date, MONTH)
 }
 
 /** Short month labels (Jan through Dec), in calendar order, for the locale. */
