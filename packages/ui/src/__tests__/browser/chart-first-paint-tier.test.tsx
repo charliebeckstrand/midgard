@@ -407,7 +407,7 @@ describe('chart first paint side legend columns (real browser)', () => {
 		},
 	)
 
-	it.for([384, 400, 520, 640, 700, 760, 800, 900])(
+	it.for([384, 400, 520, 640, 700, 760, 780, 800, 900])(
 		'places the callouts side legend at %i px before and after hydration',
 		async (width, { signal }) => {
 			const chart = countryPie({ labels: { callouts: true } })

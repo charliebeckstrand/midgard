@@ -433,16 +433,15 @@ const TOUCH_ROW_GAP = 12
 const PLOT_GAP = 8
 
 /**
- * A CSS height that is `atOrAbove` where the CSS length `x` is at least
- * `from`, and `below` where it is less. CSS has no condition in a value, so a
- * shortfall stands in for one: it is `0px` where `x` is at least `from`, and at
- * least 15625 px where `x` is one unit of the layout (1/64 px) or more below
- * `from`. That is more than any height of a chart. Thus it picks one of two
- * heights at a size that only CSS knows.
+ * A CSS length that is `atOrAbove` where the CSS length `x` is at least
+ * `from`, else `below`. CSS has no condition in a value, so a shortfall stands
+ * in for one. The shortfall is `0px` where `x` is at least `from`. Where `x`
+ * is 1/64 px (one unit of the layout) or more below `from`, it is at least
+ * 15625 px, more than any size of a chart. The two lengths must be less.
  *
  * @internal
  */
-function heightFrom(x: string, from: string, atOrAbove: string, below: string): string {
+function lengthFrom(x: string, from: string, atOrAbove: string, below: string): string {
 	const shortfall = `clamp(0px, (${from} - ${x}) * 1000000, 1000000px)`
 
 	return `max(${atOrAbove} - ${shortfall}, min(${below}, ${shortfall}))`
@@ -460,7 +459,7 @@ function contentFitHeight(reserve: ContentReserve, width: string): string {
 
 	if (!reserve.wide) return narrow
 
-	return heightFrom(
+	return lengthFrom(
 		width,
 		`${reserve.wide.from - 0.5}px`,
 		contentHeight(reserve.wide, width),
@@ -508,14 +507,15 @@ function widestSwitch(
 
 /**
  * The rules that give the chart body of a pie with a `content` reserve the
- * height of its plot from `@sm`, so that the body is a size container, and the
+ * height of its plot from `@sm`. The body is then a size container, and the
  * rules of the panel apply ({@link columnRangeRules}). The fit of the plot
- * takes its height from the width of the plot, and the plot takes the width
- * that the panel leaves. The panel holds every switch in one column where
- * one column shows them all, else in two ({@link ChartLegendColumn}). The body
- * thus takes the height of one column where that height shows every switch,
- * else the height of two. A coarse pointer puts a gap between the rows, so it
- * shows every switch from a greater height.
+ * takes its height from the width of the plot. The plot takes the width that
+ * the panel leaves. Where the fit beside a panel of one column shows every
+ * switch, the panel has the width of one column. Else it has the width of two,
+ * also where the taller fit beside two columns shows every switch in one.
+ * The rules give the panel its width, so the ghost cannot make the plot
+ * wider than the fit that they choose. A coarse pointer puts a gap between
+ * the rows, so it shows every switch from a greater height.
  *
  * @param id - The value of the `data-legend-panel` attribute of the panel.
  * @param reserve - How the plot box reserves its height ({@link useChartPlotReserve}).
@@ -538,19 +538,28 @@ function contentBodyRules(
 	const room = `100cqw - ${PANEL_MAX.plotRoom}px`
 
 	const fit = (panel: string) =>
-		`calc(${contentFitHeight(reserve, `(100cqw - min(${panel}, ${room}) - ${PLOT_GAP}px)`)})`
+		`calc(${contentFitHeight(reserve, `(100cqw - var(${panel}) - ${PLOT_GAP}px)`)})`
 
-	const height = (gap: number) => {
-		const all = `${items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap}px`
-
-		return `height:${heightFrom('var(--legend-one-column)', all, 'var(--legend-one-column)', 'var(--legend-two-columns)')}`
-	}
+	const vars = [
+		`--legend-one-panel:min(${widest}, ${room})`,
+		`--legend-two-panel:min(2 * ${widest} + ${COLUMN_GAP}px, ${room})`,
+		`--legend-one-fit:${fit('--legend-one-panel')}`,
+		`--legend-two-fit:${fit('--legend-two-panel')}`,
+	].join(';')
 
 	const body = `[data-slot="chart-body"]:has(>[data-legend-panel="${id}"])`
 
-	const vars = `--legend-widest:${widest};--legend-one-column:${fit('var(--legend-widest)')};--legend-two-columns:${fit(`(2 * var(--legend-widest) + ${COLUMN_GAP}px)`)}`
+	const panel = `[data-legend-panel="${id}"]`
 
-	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars};${height(0)}}@media (pointer: coarse){${body}{${height(TOUCH_ROW_GAP)}}}}`
+	const sizes = (gap: number) => {
+		const all = `${items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap}px`
+
+		const pick = (one: string, two: string) => lengthFrom('var(--legend-one-fit)', all, one, two)
+
+		return `${body}{height:${pick('var(--legend-one-fit)', 'var(--legend-two-fit)')}}${panel}{width:${pick('var(--legend-one-panel)', 'var(--legend-two-panel)')}}`
+	}
+
+	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars}}${sizes(0)}@media (pointer: coarse){${sizes(TOUCH_ROW_GAP)}}}`
 }
 
 /**
