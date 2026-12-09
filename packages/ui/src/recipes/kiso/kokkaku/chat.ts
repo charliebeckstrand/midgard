@@ -20,19 +20,19 @@
  */
 
 /**
- * The room on each side of the rows of a transcript, and below the last row.
- * The ring of a bubble that the composer edits sits 4px out of the bubble, and
- * the scroll clips what is past its edge. Above each row, the gap of the row
- * holds the ring.
+ * The room on each side of the rows of a transcript (`side`), and below the
+ * last row (`end`). The ring of a bubble that the composer edits sits 4px out
+ * of the bubble, and the scroll clips what is past its edge. Above each row,
+ * the gap of the row holds the ring.
  */
-const room = 'px-1 pb-1'
+const room = { side: 'px-1', end: 'pb-1' }
 
 const width = 'w-fit max-w-[min(100%,max(85%,--spacing(48)))]'
 
 const box = ['px-4 py-3', 'rounded-2xl'] as const
 
 export const chat = {
-	root: ['min-h-0 flex-1 overflow-hidden', room],
+	root: ['min-h-0 flex-1 overflow-hidden', room.side, room.end],
 	room,
 	/**
 	 * The 24px gap above each row of a transcript, the first row too. It holds
