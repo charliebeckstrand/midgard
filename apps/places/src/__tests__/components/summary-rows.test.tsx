@@ -26,7 +26,13 @@ describe('summary rows in a windowed list', () => {
 			'density-set-[18.5,19.5,20.5,21.5,22.5]/[--list-row-content-height]',
 		)
 
-		expect(screen.getByText('A very long name of a place')).toHaveClass('truncate')
+		const name = screen.getByText('A very long name of a place')
+
+		expect(name).toHaveClass('truncate')
+
+		// The row of a place with no rating has one line less, so its lines fill
+		// the height and sit in its middle.
+		expect(name.parentElement?.parentElement).toHaveClass('grow')
 	})
 
 	it('sets the content height of a trip row', () => {
