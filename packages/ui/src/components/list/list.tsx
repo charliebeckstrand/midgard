@@ -136,10 +136,10 @@ export type ListProps<T> = BaseListProps<T> &
  * {@link ListDescription} line. For rows of other content, set the height of
  * that content as the CSS property `--list-row-content-height` on the list,
  * such as `[--list-row-content-height:4rem]`, and keep the content of each row
- * inside it. The row adds its padding and its border. The padding of the list stands in for the
- * rows outside the window, at the height of a row and the gap. A server render
- * thus paints the scroll height that the list has after hydration. Each row carries `aria-posinset` and
- * `aria-setsize`, because a screen reader cannot count rows that are not in the
+ * inside it. The row adds its padding and its border. The padding of the list
+ * stands in for the rows outside the window, at the height of a row and the
+ * gap. A server render thus paints the scroll height that the list has after
+ * hydration. Each row carries `aria-posinset` and `aria-setsize`, because a screen reader cannot count rows that are not in the
  * DOM. A focused row scrolls into view, so Tab reaches the rows past the window.
  * Where no scroll region holds the list, every row renders. Until the scroller
  * lays out, the rows that fill a tall screen render, so a server render paints
