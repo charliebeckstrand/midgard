@@ -28,12 +28,12 @@ export type A11yDisclosureOptions = {
 	 */
 	expanded?: boolean
 	/**
-	 * Whether the panel is in the DOM. An id reference needs its target, so
-	 * `aria-controls` names the panel only while this is `true`. Pass `false`
-	 * while the panel is not in the DOM, for example a closed panel that its
-	 * mount policy removes. Also pass `false` for a closed panel that rests in a
-	 * hidden `<Activity>`: the server does not render it, and the server and the
-	 * hydration renders must agree. Defaults to `true`.
+	 * Whether each render, the server render too, holds the panel. An id
+	 * reference needs its target, so `aria-controls` names the panel only while
+	 * this is `true`. Pass `false` for a closed panel that its mount policy
+	 * removes. Also pass `false` for a closed panel that rests in a hidden
+	 * `<Activity>`: the client holds it, but the server does not render it, and
+	 * the server and the hydration renders must agree. Defaults to `true`.
 	 */
 	present?: boolean
 }
