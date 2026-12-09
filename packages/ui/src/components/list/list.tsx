@@ -142,8 +142,8 @@ export type ListProps<T> = BaseListProps<T> &
  * hydration. Each row carries `aria-posinset` and `aria-setsize`, because a screen reader cannot count rows that are not in the
  * DOM. A focused row scrolls into view, so Tab reaches the rows past the window.
  * Where no scroll region holds the list, every row renders. In a server render
- * and in the hydration render, the rows that fill a tall screen render, so a
- * server render paints the rows in view. A list that mounts after the hydration
+ * and in the hydration render, the rows that fill a tall screen render. A
+ * server render thus paints the rows in view. A list that mounts after the hydration
  * renders the first twelve rows until the scroller lays out, before the paint.
  * Where the scroller measures zero, such as in jsdom, the first twelve rows
  * render too. A reorderable or horizontal list
