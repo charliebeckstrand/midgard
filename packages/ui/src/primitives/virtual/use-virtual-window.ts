@@ -76,13 +76,14 @@ export type VirtualWindowOptions = {
 	 */
 	keep?: readonly number[]
 	/**
-	 * Whether the window also renders the items of its first window: the items
-	 * that it rendered in the first commit that held items. In a server render
-	 * and in the hydration render, that is the window that
-	 * {@link FIRST_WINDOW_RECT} gives. A caller that reads the rendered items
-	 * sets it for the commits of a read, so that the read sees the items that
-	 * its first read saw. Each item renders at its true position, as a kept
-	 * item does (see `keep`). Before the first window, it adds no item.
+	 * Whether the window also renders the items of its first window. The first
+	 * window is the indices that the window rendered in the first commit that
+	 * held items. In a server render and in the hydration render, the window
+	 * that {@link FIRST_WINDOW_RECT} gives holds them. A caller that measures
+	 * the rendered items sets it for the commit of a measurement. The
+	 * measurement then sees the items at the start of the list, as the first
+	 * measurement did. Each item renders at its true position, as a kept item
+	 * does (see `keep`). Before the first window, it adds no item.
 	 *
 	 * @defaultValue false
 	 */
@@ -511,7 +512,8 @@ function syncScrollHeight(instance: Virtualizer<HTMLElement, Element>): void {
 
 /**
  * The range extractor of a window that keeps items out of view. It gives the
- * default range, plus each kept index in the list, in index order. @internal
+ * range of `base`, plus each kept index in the list, in index order. `base` is
+ * the default range when the caller gives none. @internal
  */
 function keepRange(
 	keep: readonly number[],
@@ -695,7 +697,7 @@ function useWindowVirtualizer(
 type VirtualWindow = {
 	/**
 	 * The items currently in the viewport plus overscan, and each item that
-	 * `keep` holds out of view, in index order. The window is empty while the
+	 * `keep` or `keepFirst` holds out of view, in index order. The window is empty while the
 	 * virtualizer has no scroller size. A window that mounts after the hydration
 	 * has no size until the scroller measures. A window anchored to its end has
 	 * none either. The window is also empty while the scroller measures zero,
@@ -718,7 +720,7 @@ type VirtualWindow = {
 	 * For each item of `virtualItems`, the height in pixels of the rows that the
 	 * window does not render between that item and the previous item. It is 0
 	 * for the first item, because `topSpacer` comes before it. Only an item that
-	 * `keep` holds out of view makes a gap larger than 0.
+	 * `keep` or `keepFirst` holds out of view makes a gap larger than 0.
 	 */
 	gaps: readonly number[]
 	/**

@@ -128,8 +128,9 @@ type GridColumnSizingResult = {
 	 * Whether a windowed body renders the rows of its first window now, as well
 	 * as the rows in view. It is true for the commit of a pass that reads the
 	 * least widths again, after a font load, a change of the structure, or a
-	 * reset. The pass then reads the rows that the first pass read, so that no
-	 * row of them truncates when it scrolls back into view.
+	 * reset. The pass then reads the rows at the start of the list, as a fresh
+	 * mount reads them. A row of them thus does not truncate when it scrolls
+	 * back into view.
 	 */
 	firstWindow: boolean
 	/** Whether the sizer is in `manual` mode: a user width change holds the columns. */
@@ -337,8 +338,7 @@ export function useGridColumnSizing<T>({
 	)
 
 	// The struct signature the sizer's cached content belongs to. A change drops
-	// that cache, because the columns or their padding changed under it. A font
-	// load clears it, because the text changed under it.
+	// that cache, because the columns or their padding changed under it.
 	const cacheSignatureRef = useRef('')
 
 	// Whether a windowed body renders its first window for a pass (see
@@ -645,10 +645,11 @@ export function useGridColumnSizing<T>({
 	// lands before those rows paint. Once a pass has read rows this is a bail, and
 	// the windowed scroll holds the widths.
 	const fitRenderedRows = useCallback(() => {
-		if (!automatic || sizer.measured()) return
+		// The pass of the first window reads these rows (see `firstWindow`).
+		if (!automatic || sizer.measured() || firstWindow) return
 
 		refitLatest(true, false)
-	}, [automatic, sizer, refitLatest])
+	}, [automatic, sizer, firstWindow, refitLatest])
 
 	// Web fonts reflow text after a pass that ran while they loaded, so read again
 	// once they settle. Only a pass that ran during a load needs it: when the fonts
@@ -663,9 +664,7 @@ export function useGridColumnSizing<T>({
 			.then(() => {
 				if (canceled) return
 
-				// The pass drops the cached content when it reads (see `readEnv`). A
-				// windowed body reads it in the commit of its first window.
-				cacheSignatureRef.current = ''
+				sizer.forget()
 
 				refitLatest(true, true)
 			})
@@ -674,7 +673,7 @@ export function useGridColumnSizing<T>({
 		return () => {
 			canceled = true
 		}
-	}, [automatic, refitLatest])
+	}, [automatic, refitLatest, sizer])
 
 	// The pass of the first window. The layout effects of the body ran first in
 	// this commit, so the rows of the first window are in the document. The pass

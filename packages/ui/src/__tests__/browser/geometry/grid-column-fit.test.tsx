@@ -595,6 +595,7 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 
 		expect(leaf.scrollWidth).toBeLessThanOrEqual(leaf.clientWidth)
 	})
+
 	it('reads the first window again when the structure changes after a scroll', async () => {
 		// The wide name is in the first window, and the rows in view after the
 		// scroll are narrow.
