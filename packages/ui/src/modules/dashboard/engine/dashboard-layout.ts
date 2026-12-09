@@ -319,7 +319,7 @@ export function gridArea(cell: DashboardCell): string {
 export type DashboardShelfPaint = {
 	gridArea: string
 	minHeight: string
-	contain: 'size' | 'none'
+	contain: 'size'
 }
 
 /**
