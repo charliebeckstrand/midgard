@@ -27,8 +27,8 @@ export const k = defineKata(
 				 * minimum height gives the height of `rows` lines: the floor holds the
 				 * first line and its inset, and each other line adds `1lh`. A `bare`
 				 * field has no floor and no inset, so its first line is `1lh`. A
-				 * browser without `field-sizing` ignores the property, and a script
-				 * sets the height (`useTextareaAutoResize`).
+				 * browser without `field-sizing` ignores the property, so the field
+				 * keeps the minimum height and scrolls.
 				 */
 				autoResize: {
 					true: [

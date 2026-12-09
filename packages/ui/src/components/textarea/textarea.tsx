@@ -14,7 +14,6 @@ import { hasContent } from '../../utilities/children'
 import type { ControlVariant } from '../control/context'
 import { useInputControl } from '../input/use-input-control'
 import { TextareaGrip } from './textarea-grip'
-import { useTextareaAutoResize } from './use-textarea-auto-resize'
 
 /** Props for {@link Textarea}: density `size`, `variant`, `autoResize`, an `actions` slot, an `invalid` override, and the remaining `<textarea>` surface. */
 export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
@@ -35,7 +34,10 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
 	variant?: ControlVariant
 	/**
 	 * Grows and shrinks the field with its content. `rows` sets the minimum
-	 * height, and a `max-height` class sets the maximum height.
+	 * height, and a `max-height` class sets the maximum height. CSS sizes the
+	 * field (`field-sizing: content`). A browser without the property keeps the
+	 * `rows` height and scrolls. Under `<HeadlessProvider>`, the CSS of the
+	 * consumer sizes the field.
 	 * @defaultValue false
 	 */
 	autoResize?: boolean
@@ -81,9 +83,9 @@ export type TextareaProps = Omit<TextareaVariants, 'size' | 'variant'> & {
  * With `autoResize`, the textarea takes the height of its content through
  * `field-sizing: content`, so the server paints the final height. A minimum
  * height gives back the `rows` lines that the property ignores. A browser
- * without the property measures the content before paint, on each input, and
- * when the width changes. With `actions`, the frame stacks the field above a right-justified
- * actions row.
+ * without the property keeps the `rows` height, and the field scrolls (the
+ * enhanced tier, CONVENTIONS §11.3). With `actions`, the frame stacks the field
+ * above a right-justified actions row.
  * The actions row is a {@link ControlActions}: a press on a button in the
  * row, or on the empty part of the row, does not move the focus. Thus a press
  * does not show the focus ring of the frame, and it does not take the focus
@@ -139,8 +141,6 @@ export function Textarea({
 	const fieldRef = useRef<HTMLTextAreaElement>(null)
 
 	const composedRef = useComposedRefs(fieldRef, ref)
-
-	useTextareaAutoResize(fieldRef, autoResize)
 
 	// An empty slot renders no row.
 	const hasActions = hasContent(actions)
