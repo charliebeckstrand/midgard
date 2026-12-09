@@ -1,5 +1,6 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import type { RefObject } from 'react'
+import { createElement, useLayoutEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { FloatingDisclosureOptions } from '../../../primitives/floating/use-floating-disclosure'
 import { useFloatingDisclosure } from '../../../primitives/floating/use-floating-disclosure'
@@ -133,6 +134,40 @@ describe('useFloatingDisclosure', () => {
 			expect(first).not.toHaveBeenCalled()
 
 			expect(second).toHaveBeenCalledExactlyOnceWith(true)
+		})
+
+		// A child runs its layout effects before the hook syncs its refs, so a
+		// request from there in the commit of a new owner reaches the new owner.
+		it('gives a request of the engine to the onOpenChange of the current render', () => {
+			function Request({ request }: { request: (open: boolean) => void }) {
+				useLayoutEffect(() => request(false))
+
+				return null
+			}
+
+			function Owner({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+				const { context } = useFloatingDisclosure({
+					placement: 'bottom-start',
+					open: true,
+					onOpenChange,
+				})
+
+				return createElement(Request, { request: context.onOpenChange })
+			}
+
+			const first = vi.fn()
+
+			const second = vi.fn()
+
+			const { rerender } = render(createElement(Owner, { onOpenChange: first }))
+
+			first.mockClear()
+
+			rerender(createElement(Owner, { onOpenChange: second }))
+
+			expect(first).not.toHaveBeenCalled()
+
+			expect(second).toHaveBeenCalledWith(false, undefined, undefined)
 		})
 	})
 
