@@ -17,7 +17,6 @@
  * `interactive` is true when the steps are buttons. A title reads it from the
  * list of an interactive row (`stepper-list`).
  */
-import type { VariantProps } from '../../core/recipe'
 import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, kokkaku, narabi, sen } from '../kiso'
 
@@ -313,14 +312,3 @@ export const k = defineKata(
 	},
 	{ skeleton: kokkaku.stepper },
 )
-
-/**
- * The `interactive` axis of the step recipe, which the title of a step does not read.
- *
- * @deprecated The title has no variant. The list of an interactive row gives it the current color, and an enabled
- * step button gives it the hover color.
- */
-export type StepperTitleVariants = {
-	/** Whether the step is a button. The title does not read it. @defaultValue false */
-	interactive?: VariantProps<typeof k>['interactive']
-}
