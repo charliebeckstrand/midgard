@@ -133,10 +133,10 @@ export type ListProps<T> = BaseListProps<T> &
  * `data-scroll-region`, such as the body of a drawer, a sheet, or a dialog, so
  * content above the list scrolls with it. Each row has one height in CSS: by
  * default the height of a row with one {@link ListLabel} line and one
- * {@link ListDescription} line. For rows of other content, set the height of
- * that content in the CSS property `--list-row-content-height` of the list,
- * such as `[--list-row-content-height:4rem]`. Keep the content of each row in
- * that height. The row adds its padding and its border. The padding of the list
+ * {@link ListDescription} line. For rows of other content, set the CSS
+ * property `--list-row-content-height` of the list to the content height, such
+ * as `[--list-row-content-height:4rem]`. Keep the content of each row in that
+ * height. The row adds its padding and its border. The padding of the list
  * stands in for the rows outside the window, at the height of a row and the
  * gap. A server render thus paints the scroll height that the list has after
  * hydration. Each row carries `aria-posinset` and `aria-setsize`, because a screen reader cannot count rows that are not in the

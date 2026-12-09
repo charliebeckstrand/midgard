@@ -122,8 +122,8 @@ describe('a virtual list', () => {
 	it('shows the last row at the foot of the region at the end', async () => {
 		const { container, region } = await renderFrame()
 
-		// The rows measure as they come into view, so the end moves while the
-		// region scrolls to it. A reader who keeps scrolling reaches it.
+		// The case scrolls to the end until the offset holds, so a late measure of
+		// the region or of a row cannot leave it short of the end.
 		await waitFor(async () => {
 			const before = region.scrollTop
 
