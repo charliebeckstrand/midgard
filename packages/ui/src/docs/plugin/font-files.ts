@@ -17,7 +17,7 @@ import path from 'node:path'
 // face, and the browser loads the file from its cache.
 
 /** The cookie that tells the server that the reader has the font file with `hash`. */
-export const fontCookieName = (hash: string): string => `docs-font-${hash}`
+const fontCookieName = (hash: string): string => `docs-font-${hash}`
 
 /** The font file of a basic face, and the hash of its bytes. */
 const FONT_FILE = /\/embedded-font-([0-9a-f]{16})\.woff2$/
