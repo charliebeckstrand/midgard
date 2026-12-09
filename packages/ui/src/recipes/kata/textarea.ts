@@ -1,7 +1,7 @@
 import type { VariantProps } from '../../core/recipe'
 import { defineKata } from '../../core/recipe'
 import { hannou, kokkaku, sen } from '../kiso'
-import { multiline } from '../kumi/control'
+import { framed, multiline } from '../kumi/control'
 
 export { scale } from '../kumi/control'
 
@@ -21,6 +21,24 @@ export const k = defineKata(
 					vertical: 'resize-y pointer-coarse:resize-none',
 					horizontal: 'resize-x pointer-coarse:resize-none',
 				},
+				/**
+				 * The field takes the height of its content in CSS, so the server
+				 * paints the final height. `field-sizing` ignores `rows`, so the
+				 * minimum height gives the height of `rows` lines: the floor holds the
+				 * first line and its inset, and each other line adds `1lh`. A `bare`
+				 * field has no floor and no inset, so its first line is `1lh`. A
+				 * browser without `field-sizing` ignores the property, and a script
+				 * sets the height (`useTextareaAutoResize`).
+				 */
+				autoResize: {
+					true: [
+						'field-sizing-content',
+						'min-h-[calc(var(--ui-textarea-floor,1lh)+(var(--ui-textarea-rows)-1)*1lh)]',
+					],
+					false: [],
+				},
+				/** The floor of the minimum height of `autoResize`: the height of an Input. */
+				variant: framed('density-set-[6.5,8,9.5,11,12.5]/[--ui-textarea-floor]'),
 			},
 			/**
 			 * The touch grip: a bar on the edge that the drag moves, the bottom edge
@@ -50,13 +68,16 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { resize: 'none' },
+		defaults: { resize: 'none', autoResize: false },
 	},
 	{ skeleton: textarea },
 )
 
 /** Recipe variant props for {@link Textarea}: the `resize` and `variant` axes of its kata, for consumers composing custom slots. */
-export type TextareaVariants = Omit<VariantProps<typeof k>, 'resize' | 'variant' | 'actions'> & {
+export type TextareaVariants = Omit<
+	VariantProps<typeof k>,
+	'resize' | 'variant' | 'actions' | 'autoResize'
+> & {
 	/**
 	 * The axis on which the reader can resize the field. `none` keeps the size
 	 * fixed. Where the primary pointer is coarse, a touch grip on the bottom edge
