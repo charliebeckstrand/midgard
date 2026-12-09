@@ -51,9 +51,8 @@ function stepIndex(absMs: number): number {
 export function formatTimeAgo(locale: string | undefined, diffMs: number): string {
 	const { unit, ms } = UNIT_STEPS[stepIndex(Math.abs(diffMs))] ?? YEAR_STEP
 
-	const count = Math.round(Math.abs(diffMs) / ms)
-
-	return getFormatter(locale).format(diffMs > 0 ? count : -count, unit)
+	// The signed value rounds, so half a unit in the past rounds toward now.
+	return getFormatter(locale).format(Math.round(diffMs / ms), unit)
 }
 
 /** The ages, in milliseconds and with no sign, of each count of the step at `index`. */
@@ -76,8 +75,8 @@ function stepAges(index: number, count: number): number[] {
  * The ages of each text that an age of `diffMs` can show before its width
  * changes unit: each count of its unit, and each count of the next unit in the
  * direction of time. A past age grows into a coarser unit, and a future age
- * shrinks into a finer unit. An age that rounds to zero can move to either
- * side, so it takes both signs.
+ * shrinks into a finer unit. An age that rounds to zero, or a future age of
+ * seconds, can pass now, so it takes both signs.
  *
  * @param diffMs - The age in milliseconds, negative for the past.
  * @returns The signed ages, in milliseconds.
@@ -90,7 +89,8 @@ export function sizerAges(diffMs: number): number[] {
 
 	const count = Math.round(absMs / (UNIT_STEPS[index]?.ms ?? SECOND))
 
-	if (index === 0 && count === 0) {
+	// A future age of seconds can pass now before the mount.
+	if (index === 0 && (count === 0 || diffMs > 0)) {
 		const ages = [...stepAges(0, 0), ...stepAges(1, 0)]
 
 		return [...ages.map((age) => -age), ...ages]

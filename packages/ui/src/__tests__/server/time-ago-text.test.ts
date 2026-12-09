@@ -41,6 +41,18 @@ describe('formatTimeAgoText', () => {
 		expect(sizer).toEqual(expect.arrayContaining(['now', '59 seconds ago', 'in 59 seconds']))
 	})
 
+	it('holds the texts of both signs for a future age of seconds', () => {
+		const sizer = formatTimeAgoText(NOW + 2000, { now: NOW })?.sizer
+
+		expect(sizer).toEqual(expect.arrayContaining(['in 59 seconds', '59 seconds ago']))
+	})
+
+	it('rounds half a unit in the past toward now', () => {
+		expect(formatTimeAgoText(NOW - 2.5 * MINUTE, { now: NOW })?.text).toBe('2 minutes ago')
+
+		expect(formatTimeAgoText(NOW - 500, { now: NOW })?.text).toBe('now')
+	})
+
 	it('holds each year with as many digits as the count', () => {
 		const sizer = formatTimeAgoText(NOW - 3 * 365 * 24 * 60 * MINUTE, { now: NOW })?.sizer
 

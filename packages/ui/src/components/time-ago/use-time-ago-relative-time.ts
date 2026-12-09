@@ -66,7 +66,7 @@ type RelativeTimeResult = {
 	 * mount, with a server text, and for an invalid date.
 	 */
 	pending: boolean
-	/** Formatted relative string; empty before mount or for an invalid date. */
+	/** Formatted relative string; `serverText` before the mount, else empty there, and empty for an invalid date. */
 	text: string
 }
 
