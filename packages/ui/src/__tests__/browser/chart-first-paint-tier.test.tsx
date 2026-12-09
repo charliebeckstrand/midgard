@@ -433,4 +433,35 @@ describe('chart first paint side legend columns (real browser)', () => {
 			expect(heights.fit).toBe(heights.panel)
 		},
 	)
+
+	it.for([640, 900])(
+		'gives each name of the callouts side legend its whole width at a root font size of 20 px at %i px',
+		async (width, { onTestFinished }) => {
+			document.documentElement.style.fontSize = '20px'
+
+			onTestFinished(() => {
+				document.documentElement.style.fontSize = ''
+			})
+
+			const chart = countryPie({ labels: { callouts: true } })
+
+			const container = attach(serverMarkup(chart))
+
+			container.style.width = `${width}px`
+
+			await document.fonts.ready
+
+			hydrate(container, chart)
+
+			await frames()
+
+			const names = [
+				...container.querySelectorAll<HTMLElement>('[data-slot="chart-legend-item"] .truncate'),
+			].filter((name) => name.getClientRects().length > 0)
+
+			expect(names.length).toBeGreaterThan(0)
+
+			expect(names.filter((name) => name.scrollWidth > name.clientWidth)).toEqual([])
+		},
+	)
 })
