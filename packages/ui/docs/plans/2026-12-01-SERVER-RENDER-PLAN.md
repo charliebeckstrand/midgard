@@ -73,7 +73,6 @@ Order them by the reach of the unit.
 | U12 | Lightbox photos (`components/lightbox`) | A photo with no `width` and `height` takes its size from the load of the thumbnail, so the grid shifts. | Require a size or an aspect ratio in the markup, or render a placeholder of the same size. | S | A required prop is a breaking change: surface it first. |
 | U16 | PdfViewer frame (`components/pdf-viewer`) | A PDF whose aspect differs from the reserved size resizes the frame when the first page loads. | Add a function to `ui/server` that reads the size of the first page, so the markup gives the box. | L | Spike S12. |
 | U17 | Currency affix (`components/currency-input`) | The ICU data of the server and of the browser can give a different symbol, such as `US$` and `$`, so the width of the affix changes. | Write the affix on the server, as `formatDateText` writes a date. | M | Spike S13. |
-| U18 | Dialog open at the server (`primitives/panel/panel-surface.tsx`) | A panel that is open in the server render moves into its portal after hydration. | Render a panel that is open at the server in place, with no move. | M | Low priority. |
 
 ## Phase 3: grow the server tier
 
@@ -150,3 +149,6 @@ A controlled JsonTree shows the open set of its parent, and it reports the match
 A parent that wants the matches open at the first paint puts them in its first set.
 The consumers of `useLazyModule` that load at mount (the grid reorder, the List reorder, the drag of the query builder, and the Wysiwyg engine) mount again when the module arrives, and the frame stays the same.
 The other consumers load only on an input.
+An overlay that is open in the server render paints in place with the server HTML, and hydration moves it into its portal with no frame that lacks it.
+The move mounts the panel again, so a value that the reader types, or a scroll of the panel, before hydration does not stay.
+The overlay stays in its portal for this reason: an overlay that stays in place until it closes keeps the stacking context, the inherited text styles, and the DOM event path of its place, so it differs from the same overlay that opens on the client.
