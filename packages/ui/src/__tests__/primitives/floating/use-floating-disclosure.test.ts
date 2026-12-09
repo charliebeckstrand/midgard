@@ -169,6 +169,35 @@ describe('useFloatingDisclosure', () => {
 
 			expect(second).toHaveBeenCalledWith(false, undefined, undefined)
 		})
+
+		it('gives a request of the engine to the gate of the current render', () => {
+			function Request({ request }: { request: (open: boolean) => void }) {
+				useLayoutEffect(() => request(false))
+
+				return null
+			}
+
+			function Owner({ gate }: { gate: FloatingDisclosureOptions['gate'] }) {
+				const { context } = useFloatingDisclosure({
+					placement: 'bottom-start',
+					open: true,
+					onOpenChange,
+					gate,
+				})
+
+				return createElement(Request, { request: context.onOpenChange })
+			}
+
+			const onOpenChange = vi.fn()
+
+			const { rerender } = render(createElement(Owner, { gate: () => true }))
+
+			onOpenChange.mockClear()
+
+			rerender(createElement(Owner, { gate: () => false }))
+
+			expect(onOpenChange).not.toHaveBeenCalled()
+		})
 	})
 
 	describe('outside-press dismissal', () => {
