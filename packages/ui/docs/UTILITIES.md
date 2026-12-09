@@ -240,7 +240,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
 | `isComposing` | Whether an input method composes a key press. It accepts a React or a DOM keyboard event. |
-| `isApplePlatform` | Whether the reader is on an Apple platform, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
+| `isApplePlatform` | Whether a platform is Apple, where the `$mod` key of a shortcut is Command. Elsewhere it is Control. The default is the platform of the reader, and a server can give the `User-Agent` header. It is the test that tinykeys and ProseMirror use. Import it from `utilities/apple-platform`. |
 
 ## Collections & data
 

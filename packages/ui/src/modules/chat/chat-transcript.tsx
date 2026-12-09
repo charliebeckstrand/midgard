@@ -8,7 +8,9 @@ import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { dataAttr } from '../../core/data-attr'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
+import { useInitialTarget } from '../../hooks/use-initial-target'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -210,10 +212,14 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * row position and does not rebuild them.
  *
  * The transcript scrolls only on the block axis. It opens at its newest row with
- * no animation, and it is then pinned to the end. While it is pinned, a new row
- * smooth-scrolls into view, and a row that grows keeps the end in view. The pin
- * is the intent of the reader, not the scroll position. Thus the transcript
- * also follows a reply that opens while the glide to the last message runs.
+ * no animation, and it is then pinned to the end. The server paint opens there
+ * too, where the browser supports `scroll-initial-target`. Elsewhere, the
+ * server paint shows the newest rows at the top until the hydration.
+ *
+ * While the transcript is pinned, a new row smooth-scrolls into view, and a
+ * row that grows keeps the end in view. The pin is the intent of the reader,
+ * not the scroll position. Thus the transcript also follows a reply that opens
+ * while the glide to the last message runs.
  *
  * Only a scroll of the reader toward the start releases the pin. A reader who
  * scrolled up to read is thus not pulled down. A transcript that gets back to
@@ -406,6 +412,11 @@ export function ChatTranscript({
 
 	const measured = virtualItems.length > 0
 
+	// The rows that stand in at the mount are the initial scroll target, so the
+	// server paint opens at the end. A window that drops its rows later, as under
+	// a `display: none` ancestor, does not make them a target again.
+	const initialTarget = useInitialTarget(!measured)
+
 	// The button leaves as the glide starts, so the focus goes to the transcript
 	// and does not fall to the body.
 	const goToNewest = () => {
@@ -434,7 +445,7 @@ export function ChatTranscript({
 			aria-live="off"
 			className={cn(slots.base, className)}
 		>
-			<div ref={contentRef}>
+			<div ref={contentRef} data-initial-target={dataAttr(initialTarget)} className={slots.rows}>
 				{measured && topSpacer > 0 && <div aria-hidden="true" style={{ height: topSpacer }} />}
 				{indexes.map((index) => {
 					const message = messages[index]

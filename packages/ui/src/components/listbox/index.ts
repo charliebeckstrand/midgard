@@ -1,12 +1,14 @@
 export { Listbox, type ListboxProps } from './listbox'
 export {
-	ListboxDescription,
-	type ListboxDescriptionProps,
 	ListboxLabel,
 	type ListboxLabelProps,
 	ListboxOption,
 	type ListboxOptionProps,
+} from './listbox-option'
+export {
+	ListboxDescription,
+	type ListboxDescriptionProps,
 	ListboxText,
 	type ListboxTextProps,
-} from './listbox-option'
+} from './listbox-text'
 export type { TruncateOptions } from './listbox-truncate'
