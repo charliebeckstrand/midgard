@@ -45,7 +45,7 @@ export type TimeAgoProps = TooltipProp &
 	}
 
 /** Whether `value` is the text that a server wrote. */
-function isTimeAgoText(value: TimeAgoProps['value']): value is TimeAgoText {
+function isServerText(value: TimeAgoProps['value']): value is TimeAgoText {
 	return typeof value === 'object' && !(value instanceof Date)
 }
 
@@ -85,10 +85,10 @@ export function TimeAgo({
 }: TimeAgoProps) {
 	const ambient = useLocale()
 
-	const server = isTimeAgoText(value) ? value : undefined
+	const server = isServerText(value) ? value : undefined
 
 	const { then, valid, pending, text } = useTimeAgoRelativeTime({
-		value: isTimeAgoText(value) ? value.at : value,
+		value: isServerText(value) ? value.at : value,
 		formatValue,
 		locale: locale ?? ambient.locale,
 		interval,
