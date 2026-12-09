@@ -115,20 +115,22 @@ export type MeasuredVirtualWindowOptions = VirtualWindowOptions & {
 }
 
 /**
- * Options for the measured path of {@link useVirtualWindow} with rows that CSS
- * gives one height: the measured options plus that height as a CSS length.
+ * The row pitch of {@link useVirtualWindow}, on either path.
  *
  * @internal
  */
-export type PitchedVirtualWindowOptions = MeasuredVirtualWindowOptions & {
+export type VirtualWindowPitch = {
 	/**
 	 * The height of a row plus the gap after it, as a CSS length, such as
-	 * `calc(var(--row) + var(--gap))`. Each row must have this height in CSS.
-	 * Until a row measures to a size that is not its estimate, each spacer is a
-	 * CSS length: its rows times this pitch. A server render thus paints the
-	 * scroll height that the rows give after hydration.
+	 * `calc(var(--row) + var(--gap))`, or `undefined` for pixel spacers. Each row
+	 * must have this height in CSS while the caller gives it. On the measured
+	 * path, the spacers also go back to pixels when a row measures to a size that
+	 * is not its estimate. The uniform path does not measure, so a caller whose
+	 * rows can be taller gives the pitch only until it knows the row height.
+	 * Until then each spacer is a CSS length: its rows times this pitch. A server
+	 * render thus paints the scroll height that the rows give after hydration.
 	 */
-	pitch: string
+	pitch: string | undefined
 }
 
 /**
@@ -703,10 +705,11 @@ type MeasuredVirtualWindow = VirtualWindow & {
 	measureRef: (node: Element | null) => void
 }
 
-type PitchedVirtualWindow = Omit<MeasuredVirtualWindow, 'topSpacer' | 'bottomSpacer'> & {
-	/** The top spacer: a CSS length until a row measures to a size that is not its estimate, then pixels. */
+/** A window with a row pitch: its spacers are CSS lengths or pixels (see {@link VirtualWindowPitch}). */
+type PitchedVirtualWindow<W extends VirtualWindow> = Omit<W, 'topSpacer' | 'bottomSpacer'> & {
+	/** The top spacer: a CSS length while the window is pitched, else pixels. */
 	topSpacer: number | string
-	/** The bottom spacer: a CSS length until a row measures to a size that is not its estimate, then pixels. */
+	/** The bottom spacer: a CSS length while the window is pitched, else pixels. */
 	bottomSpacer: number | string
 }
 
@@ -800,10 +803,10 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * empty, such as a skeleton, can leave this spacer out until rows render.
  *
  * A server render cannot measure a row, so a pixel spacer counts each row at
- * its estimate. A measured caller whose rows CSS gives one height passes that
- * height as `pitch`. Until a row measures to a size that is not its estimate,
- * each spacer is then a CSS length of its rows, and the server paint has the
- * scroll height that the rows give after hydration.
+ * its estimate. A caller whose rows CSS gives one height passes that height as
+ * `pitch` (see {@link VirtualWindowPitch}). Each spacer is then a CSS length of
+ * its rows, and the server paint has the scroll height that the rows give
+ * after hydration.
  *
  * A caller can keep items mounted out of view through `keep`, as the
  * `rangeExtractor` of TanStack Virtual does for a pinned index. A grid body
@@ -831,7 +834,13 @@ export function pitchLength(rows: number, pitch: string): number | string {
  */
 export function useVirtualWindow(options: VirtualWindowOptions): VirtualWindow
 
-export function useVirtualWindow(options: PitchedVirtualWindowOptions): PitchedVirtualWindow
+export function useVirtualWindow(
+	options: VirtualWindowOptions & VirtualWindowPitch,
+): PitchedVirtualWindow<VirtualWindow>
+
+export function useVirtualWindow(
+	options: MeasuredVirtualWindowOptions & VirtualWindowPitch,
+): PitchedVirtualWindow<MeasuredVirtualWindow>
 
 export function useVirtualWindow(options: MeasuredVirtualWindowOptions): MeasuredVirtualWindow
 
@@ -849,9 +858,9 @@ export function useVirtualWindow({
 	anchorTo,
 	followOnAppend,
 	pitch,
-}: VirtualWindowOptions & Partial<PitchedVirtualWindowOptions>):
+}: VirtualWindowOptions & Partial<MeasuredVirtualWindowOptions & VirtualWindowPitch>):
 	| VirtualWindow
-	| PitchedVirtualWindow {
+	| PitchedVirtualWindow<MeasuredVirtualWindow> {
 	// The virtualizer reads these getters off the options object each cycle; a
 	// fresh closure per render busts its internal option identity. A function
 	// estimate passes through as it is, so it keeps the caller's identity.

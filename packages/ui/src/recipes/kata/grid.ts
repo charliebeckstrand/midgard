@@ -220,8 +220,10 @@ export const k = {
 	// width. The autosizer reads only the rows that render (see
 	// `createColumnSizer`), and a windowed body keeps those widths while it
 	// scrolls. Thus an ID that scrolls in later fits the width of the IDs that the
-	// autosizer read.
-	table: 'tabular-nums',
+	// autosizer read. The table also gives the block padding of a cell and the
+	// height of a bare icon button to the spacers of a windowed body
+	// (`GRID_ROW_PITCH`, `GRID_EXPANDER_ROW_PITCH`).
+	table: ['tabular-nums', dan.space.cell.window, dan.size.button.window],
 	wrapper: {
 		// `isolate` scopes the grid's internal sticky/pinned z-indices to its own
 		// stacking context: the frozen header rides `z-20` and the sticky header

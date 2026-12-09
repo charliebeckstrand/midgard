@@ -8,6 +8,20 @@ export const DEFAULT_OVERSCAN = 10
 export const FIRST_ROW_ESTIMATE = 40
 
 /**
+ * The height of a row of one line, as a CSS length: the block padding of a
+ * cell and the line height of the cell that reads it (see `k.table`). A row
+ * with taller content, such as a badge, is taller. @internal
+ */
+export const GRID_ROW_PITCH = 'calc(var(--grid-row-padding) + 1lh)'
+
+/**
+ * The height of a row that holds a detail expander, as a CSS length: the block
+ * padding of a cell and the taller of one line and a bare icon button. @internal
+ */
+export const GRID_EXPANDER_ROW_PITCH =
+	'calc(var(--grid-row-padding) + max(1lh, var(--grid-row-control)))'
+
+/**
  * The selector for the grid's cursor tab stop. A client-grouped grid is a
  * `treegrid`, and every other grid with a cursor is a `grid`. @internal
  */

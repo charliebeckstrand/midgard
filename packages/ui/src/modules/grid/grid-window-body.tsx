@@ -12,10 +12,10 @@ type GridWindowBodyProps<T> = {
 	bodyRef: RefObject<HTMLTableSectionElement | null>
 	columns: GridColumn<T>[]
 	pinning: GridColumnPinning | null
-	/** The height of the rows above the window, in pixels. */
-	topSpacer: number
-	/** The height of the rows below the window, in pixels. */
-	bottomSpacer: number
+	/** The height of the rows above the window: pixels, or a CSS length (see `GridItemWindowOptions.pitch`). */
+	topSpacer: number | string
+	/** The height of the rows below the window: pixels, or a CSS length. */
+	bottomSpacer: number | string
 	/** The count of items in the whole list. */
 	itemCount: number
 	/** The items that the window renders, in index order, with each kept item. */
@@ -40,8 +40,8 @@ const GAP_KEY = 'grid-window-gap:'
  *
  * @internal
  */
-function GridWindowSpacer({ height, colSpan }: { height: number; colSpan: number }) {
-	if (height <= 0) return null
+function GridWindowSpacer({ height, colSpan }: { height: number | string; colSpan: number }) {
+	if (typeof height === 'number' && height <= 0) return null
 
 	return (
 		// biome-ignore lint/a11y/noAriaHiddenOnFocusable: the spacer is an empty, non-focusable layout filler that must not be exposed as a table row
