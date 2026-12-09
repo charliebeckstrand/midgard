@@ -39,9 +39,6 @@ export type EntryWindow = {
  * holds the window open. The marks then carry no CSS transition. Under reduced
  * motion, no transition runs, so the window closes at once.
  *
- * A browser with no `@starting-style`, which the supported floor allows,
- * opens no window.
- *
  * A server mark is in the page before its stylesheet, so a `@starting-style`
  * does not apply to it. A window that the server markup opened would still
  * enter the marks that hydration mounts, so the caller opens a window only for
@@ -61,8 +58,7 @@ export function useEntryWindow(opens: boolean): EntryWindow {
 		group.current = node
 	}, [])
 
-	// The client alone opens a window, so the hydration does not read the browser.
-	const [open, setOpen] = useState(() => opens && typeof window.CSSStartingStyleRule === 'function')
+	const [open, setOpen] = useState(opens)
 
 	useEffect(() => {
 		if (!open) return

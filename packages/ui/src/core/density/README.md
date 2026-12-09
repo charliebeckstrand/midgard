@@ -55,8 +55,6 @@ Each stepped class is one rule, and its value is a `calc()` of the weights, for 
 Thus a stepped class takes the step of its nearest scope at each depth, with no limit of depth.
 A pseudo-element inherits the weights, so a stepped class after a pseudo-element variant takes the step of its element, for example `before:density-rounded-ring-[1,1.5,2,2.5,3]`.
 The rule names no scope, so a stepped class takes each other variant as a core utility does.
-`backdrop:` is the exception: before Chrome 122, `::backdrop` does not inherit from its element, so it reads no weights.
-`density-native-boundary.test.ts` forbids it.
 
 Each stepped rule is in the nested layer `density` of `utilities`.
 A plain utility is in `utilities` itself, and it outranks each nested layer, so a consumer `className` wins over each stepped class.

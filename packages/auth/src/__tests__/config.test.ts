@@ -33,10 +33,6 @@ describe('withAuth', () => {
 		await expect(withAuth({ headers: async () => [own] }).headers?.()).resolves.toEqual([own])
 	})
 
-	it('keeps `:dir()` in the CSS of the app', () => {
-		expect(appConfig.experimental?.lightningCssFeatures?.exclude).toContain('dir-selector')
-	})
-
 	it('keeps the other fields of the config', () => {
 		expect(withAuth({ devIndicators: false }).devIndicators).toBe(false)
 	})

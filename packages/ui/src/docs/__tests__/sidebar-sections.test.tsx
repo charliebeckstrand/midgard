@@ -286,43 +286,39 @@ describe('DocsSidebar sections', () => {
 		}
 	})
 
-	it.each([
-		[true, [true, false, false]],
-		[false, [true, false, true]],
-	])(
-		'turns the chevron of a closed title the other way in a right-to-left box (`:dir()`: %s)',
-		(dir, turned) => {
-			const markup = document.body.appendChild(document.createElement('div'))
+	it('turns the chevron of a closed title the other way only in a right-to-left box', () => {
+		const markup = document.body.appendChild(document.createElement('div'))
 
-			const html = renderToString(sidebar('/button'))
+		const html = renderToString(sidebar('/button'))
 
-			markup.innerHTML = `<div dir="rtl">${html}</div><div dir="ltr">${html}</div><div dir="rtl"><div dir="ltr">${html}</div></div>`
+		markup.innerHTML = `<div dir="rtl">${html}</div><div dir="ltr">${html}</div><div dir="rtl"><div dir="ltr">${html}</div></div>`
 
-			const style = document.head.appendChild(document.createElement('style'))
+		const style = document.head.appendChild(document.createElement('style'))
 
-			style.textContent = sectionRules(['modules'])
+		style.textContent = sectionRules(['modules'])
 
-			document.documentElement.classList.add('docs-section-closed-modules')
+		document.documentElement.classList.add('docs-section-closed-modules')
 
-			const rules = appliedRules(style.sheet?.cssRules ?? [], dir)
+		const rules = appliedRules(style.sheet?.cssRules ?? [])
 
-			const chevrons = [
-				...markup.querySelectorAll('[data-docs-section="modules"] [data-docs-chevron]'),
-			]
+		const chevrons = [
+			...markup.querySelectorAll('[data-docs-section="modules"] [data-docs-chevron]'),
+		]
 
-			try {
-				expect(chevrons.map((chevron) => setsProperty(chevron, rules, 'rotate', '90deg'))).toEqual(
-					turned,
-				)
-			} finally {
-				document.documentElement.classList.remove('docs-section-closed-modules')
+		try {
+			expect(chevrons.map((chevron) => setsProperty(chevron, rules, 'rotate', '90deg'))).toEqual([
+				true,
+				false,
+				false,
+			])
+		} finally {
+			document.documentElement.classList.remove('docs-section-closed-modules')
 
-				style.remove()
+			style.remove()
 
-				markup.remove()
-			}
-		},
-	)
+			markup.remove()
+		}
+	})
 })
 
 describe('sectionRootClasses', () => {

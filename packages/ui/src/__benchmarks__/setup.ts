@@ -117,6 +117,10 @@ if (typeof window !== 'undefined') {
 	if (typeof Element.prototype.scrollIntoView !== 'function') {
 		Element.prototype.scrollIntoView = vi.fn()
 	}
+
+	if (typeof Element.prototype.checkVisibility !== 'function') {
+		Element.prototype.checkVisibility = () => true
+	}
 }
 
 // An editable grid and a reorderable List each render from a chunk of their

@@ -27,7 +27,7 @@ export type RequestSignal = {
 
 /**
  * The signal to hand `fetch`: the caller's, a fresh timeout, or both combined
- * through {@link anySignal}. `AbortSignal.timeout` throws on a value that is not
+ * through `AbortSignal.any`. `AbortSignal.timeout` throws on a value that is not
  * a finite count of zero or more. Thus a timeout signal is built only for such a
  * `timeoutMs`, and any other value sets no limit. A fired timeout rejects the
  * fetch, which {@link routeFetch} reads back as its own failure kind.
@@ -44,33 +44,7 @@ export function requestSignal(
 
 	const timeout = AbortSignal.timeout(timeoutMs)
 
-	return { signal: signal === undefined ? timeout : anySignal([signal, timeout]), timeout }
-}
-
-/**
- * A signal that aborts when the first of `signals` aborts, with that signal's
- * reason. It does the work of `AbortSignal.any`, which the `.browserslistrc`
- * floor does not cover. Each listener is bound to the combined signal, so the
- * first abort removes all of them.
- *
- * @internal
- */
-function anySignal(signals: readonly AbortSignal[]): AbortSignal {
-	const controller = new AbortController()
-
-	for (const source of signals) {
-		if (source.aborted) {
-			controller.abort(source.reason)
-
-			break
-		}
-
-		source.addEventListener('abort', () => controller.abort(source.reason), {
-			signal: controller.signal,
-		})
-	}
-
-	return controller.signal
+	return { signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]), timeout }
 }
 
 /**

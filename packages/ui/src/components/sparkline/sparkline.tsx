@@ -86,8 +86,7 @@ export type SparklineProps = AccessibleName &
 		 *
 		 * @remarks The entry plays on a client mount. A sparkline that the server
 		 * renders arrives at rest, so the marks are visible before the script
-		 * loads, and they do not enter again after hydration. A browser with no
-		 * `@starting-style` shows the marks at rest.
+		 * loads, and they do not enter again after hydration.
 		 * @defaultValue false
 		 */
 		animate?: boolean

@@ -14,10 +14,9 @@ import { getOrCompute } from '../../utilities/get-or-compute.ts'
 // The engine is the JavaScript regex engine, not the Oniguruma WASM engine,
 // which is a 622 kB chunk. The grammars are the plain bundled grammars, not
 // the precompiled ones. A precompiled grammar writes each pattern as a RegExp
-// literal with the `v` flag, which Chrome 111 and Safari 16.4 cannot parse.
-// Both browsers are in the floor of `.browserslistrc`. The precompiled form
-// halves the first tokenization, but that cost is in the worker, not on the
-// page, so the smaller and wider form wins.
+// literal with the `v` flag. The precompiled form halves the first
+// tokenization, but that cost is in the worker, not on the page, so the smaller
+// form wins.
 
 /**
  * A request to the worker. A request with no `code` loads the grammar and the

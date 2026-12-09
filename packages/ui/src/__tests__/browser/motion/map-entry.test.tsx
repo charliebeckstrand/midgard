@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { MapGeofence, MapMarker, MapPlat, MapPoints, MapRoute } from '../../../modules/map'
 import { act, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
@@ -203,21 +203,6 @@ describe('map entry window (real browser)', () => {
 		expect(entries(container, 'fill')).toEqual([])
 
 		expect(getComputedStyle(alpha).fill).toBe(painted)
-	})
-
-	it('shows the regions and the marks at rest in a browser with no @starting-style', () => {
-		vi.stubGlobal('CSSStartingStyleRule', undefined)
-
-		const { container } = renderUI(
-			categoricalPlat({
-				animate: 'sweep',
-				children: <MapPoints label="Stops" points={POINTS} />,
-			}),
-		)
-
-		expect(container.querySelector('[data-entry]')).toBeNull()
-
-		expect(container.getAnimations({ subtree: true })).toEqual([])
 	})
 
 	it('runs no entry on the dots that the server painted', async () => {
