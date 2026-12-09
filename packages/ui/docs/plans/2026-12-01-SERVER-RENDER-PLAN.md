@@ -69,8 +69,8 @@ No item is open.
 
 ## Phase 3: grow the server tier
 
-These items move static markup out of client files, so a server render ships less JS.
-None changes the layout.
+This phase moves static markup out of client files, so a server render ships less JS.
+No item changes the layout.
 
 CodeBlock renders on the server through the opt-in `CodeBlockServer` export from `ui/code/server`.
 The client `CodeBlock` does not change.
