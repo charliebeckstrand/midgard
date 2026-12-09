@@ -73,7 +73,7 @@ describe('Segment', () => {
 		['automatic', 'radiogroup', 'radio'],
 		['manual', 'tablist', 'tab'],
 	] as const)(
-		'keeps the server roles of %s activation as the panels register',
+		'keeps the server roles of %s activation after hydration',
 		(activation, listRole, itemRole) => {
 			const segment = (
 				<Segment activation={activation} defaultValue="a">
@@ -97,7 +97,7 @@ describe('Segment', () => {
 
 			expect(onRecoverableError).not.toHaveBeenCalled()
 
-			// The panels registered in an effect, and the roles stay.
+			// The roles stay after hydration.
 			expect(bySlot(container, 'tab-list')).toHaveRole(listRole)
 
 			for (const item of allBySlot(container, 'tab')) expect(item).toHaveRole(itemRole)

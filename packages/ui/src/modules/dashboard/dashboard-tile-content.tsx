@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { Suspense, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { ContentHeightContext } from '../../primitives/content/context'
+import { ContentHeightProvider } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
 import { useMountViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
@@ -52,11 +52,11 @@ export function DashboardTileContent({
 }: DashboardTileContentProps) {
 	const body = (
 		<DashboardTileContext value={id}>
-			<ContentHeightContext value={contentHeight && mount === 'always'}>
+			<ContentHeightProvider value={contentHeight && mount === 'always'}>
 				<DashboardTileBoundary label={label} onError={onError}>
 					<Suspense fallback={fallback}>{children}</Suspense>
 				</DashboardTileBoundary>
-			</ContentHeightContext>
+			</ContentHeightProvider>
 		</DashboardTileContext>
 	)
 

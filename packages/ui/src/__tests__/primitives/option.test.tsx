@@ -3,6 +3,7 @@ import { Profiler, createContext, createRef, use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { OptionSelectionContext } from '../../primitives/option/option'
 import { Option, createSelectOption } from '../../primitives/option/option'
+import { OptionDescription, OptionText } from '../../primitives/option/option-text'
 import { useOptionSelection } from '../../primitives/option/use-option-selection'
 import { createKeyedStore } from '../../utilities/keyed-store'
 import { bySlot, fireEvent, noop, renderUI, screen } from '../helpers'
@@ -197,12 +198,7 @@ const TestContext: FC<{
 	)
 }
 
-const {
-	Option: SelectOption,
-	Label,
-	Text,
-	Description,
-} = createSelectOption({
+const { Option: SelectOption, Label } = createSelectOption({
 	slotPrefix: 'test',
 	useSelection: () => use(SelectionContext),
 })
@@ -263,40 +259,6 @@ describe('createSelectOption', () => {
 		)
 
 		expect(screen.getByRole('option')).toHaveAttribute('aria-selected', 'true')
-	})
-
-	it('Description renders with its data-slot', () => {
-		const { container } = renderUI(
-			<TestContext>
-				<Description>My Desc</Description>
-			</TestContext>,
-		)
-
-		const description = bySlot(container, 'test-description')
-
-		expect(description).toBeInTheDocument()
-
-		expect(screen.getByText('My Desc')).toBeInTheDocument()
-	})
-
-	it('Text renders with its data-slot and holds the label over the description', () => {
-		const { container } = renderUI(
-			<TestContext>
-				<Text>
-					<Label>My Label</Label>
-
-					<Description>My Desc</Description>
-				</Text>
-			</TestContext>,
-		)
-
-		const text = bySlot(container, 'test-text')
-
-		expect(text).toContainElement(bySlot(container, 'test-label'))
-
-		expect(text).toContainElement(bySlot(container, 'test-description'))
-
-		expect(text).toHaveClass('flex-col')
 	})
 
 	it('Label capitalizes a string label when the host asks for it', () => {
@@ -380,4 +342,40 @@ describe('createSelectOption', () => {
 			)
 		},
 	)
+})
+
+describe('OptionText and OptionDescription', () => {
+	it('OptionDescription renders with its data-slot', () => {
+		const { container } = renderUI(
+			<TestContext>
+				<OptionDescription data-slot="test-description">My Desc</OptionDescription>
+			</TestContext>,
+		)
+
+		const description = bySlot(container, 'test-description')
+
+		expect(description).toBeInTheDocument()
+
+		expect(screen.getByText('My Desc')).toBeInTheDocument()
+	})
+
+	it('OptionText renders with its data-slot and holds the label over the description', () => {
+		const { container } = renderUI(
+			<TestContext>
+				<OptionText data-slot="test-text">
+					<Label>My Label</Label>
+
+					<OptionDescription data-slot="test-description">My Desc</OptionDescription>
+				</OptionText>
+			</TestContext>,
+		)
+
+		const text = bySlot(container, 'test-text')
+
+		expect(text).toContainElement(bySlot(container, 'test-label'))
+
+		expect(text).toContainElement(bySlot(container, 'test-description'))
+
+		expect(text).toHaveClass('flex-col')
+	})
 })

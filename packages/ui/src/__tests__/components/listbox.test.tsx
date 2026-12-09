@@ -3,11 +3,12 @@ import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label } from '../../components/fieldset'
-import { Listbox, ListboxOption } from '../../components/listbox'
+import { Listbox, ListboxDescription, ListboxOption, ListboxText } from '../../components/listbox'
 import { Form } from '../../modules/form'
 import { VirtualOptions } from '../../primitives/virtual'
 import { act, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
+import { serverMarkup } from '../helpers/hydrate'
 
 const option = (
 	<div role="option" tabIndex={-1} aria-selected="false">
@@ -836,5 +837,18 @@ describe('Listbox ref', () => {
 		expect(ref.current).toBe(bySlot(container, 'listbox-button'))
 
 		expect(ref.current).toBeInstanceOf(HTMLButtonElement)
+	})
+})
+
+describe('ListboxText and ListboxDescription', () => {
+	// Both are static, so a server module renders them with no Listbox around them.
+	it('render their slots in the server markup', () => {
+		const markup = serverMarkup(
+			<ListboxText>
+				<ListboxDescription>Unlimited projects</ListboxDescription>
+			</ListboxText>,
+		)
+
+		expect(getSlot(markup, 'listbox-text')).toContainElement(getSlot(markup, 'listbox-description'))
 	})
 })

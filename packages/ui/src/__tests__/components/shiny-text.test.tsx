@@ -135,6 +135,18 @@ describe('ShinyText', () => {
 
 		expect(bySlot(container, 'shiny-text')).not.toHaveClass(SWEEP)
 	})
+
+	it('watches the viewport only while the sweep runs', () => {
+		const observer = installControlledObserver()
+
+		const { rerender } = renderUI(<ShinyText disabled>Shine</ShinyText>)
+
+		expect(observer.observed()).toBe(0)
+
+		rerender(<ShinyText>Shine</ShinyText>)
+
+		expect(observer.observed()).toBe(1)
+	})
 })
 
 describe('ShinyTextSkeleton', () => {

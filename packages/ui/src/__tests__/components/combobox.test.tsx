@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from 'vitest'
 import {
 	Combobox,
 	ComboboxCreateOption,
+	ComboboxDescription,
 	ComboboxLabel,
 	ComboboxOption,
+	ComboboxText,
 } from '../../components/combobox'
 import { ComboboxPanel } from '../../components/combobox/combobox-panel'
 import { followOptions, highlightSelection } from '../../components/combobox/use-combobox-highlight'
@@ -37,6 +39,7 @@ import {
 	within,
 } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
+import { serverMarkup } from '../helpers/hydrate'
 
 /** The icon of the default chevron in the suffix. */
 const chevron = (container: HTMLElement) => getSlot(getSlot(container, 'suffix'), 'icon')
@@ -2029,5 +2032,20 @@ describe('Combobox ref', () => {
 		expect(ref.current).toBe(bySlot(container, 'combobox-input'))
 
 		expect(ref.current).toBeInstanceOf(HTMLInputElement)
+	})
+})
+
+describe('ComboboxText and ComboboxDescription', () => {
+	// Both are static, so a server module renders them with no Combobox around them.
+	it('render their slots in the server markup', () => {
+		const markup = serverMarkup(
+			<ComboboxText>
+				<ComboboxDescription>Unlimited projects</ComboboxDescription>
+			</ComboboxText>,
+		)
+
+		expect(getSlot(markup, 'combobox-text')).toContainElement(
+			getSlot(markup, 'combobox-description'),
+		)
 	})
 })

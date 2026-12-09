@@ -91,10 +91,11 @@ export function ShinyText({
 
 	const [offScreen, setOffScreen] = useState(false)
 
+	// A disabled text runs no sweep, so it watches nothing.
 	useEffect(() => {
 		const text = own.current
 
-		if (!text) return
+		if (disabled || !text) return
 
 		const observer = new IntersectionObserver(([entry]) => {
 			if (entry) setOffScreen(!entry.isIntersecting)
@@ -103,7 +104,7 @@ export function ShinyText({
 		observer.observe(text)
 
 		return () => observer.disconnect()
-	}, [])
+	}, [disabled])
 
 	const composedRef = useComposedRefs(ref, own)
 
