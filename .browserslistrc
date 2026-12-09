@@ -5,7 +5,7 @@
 # that reads the file without an environment reads only the floor. Each
 # behavior works at the floor: focus, dismissal, the keyboard, announcements,
 # and data. The `[enhanced]` section is the enhanced tier. There the page also
-# looks and moves as designed. A cosmetic feature (sizing, paint, motion, or a
+# looks and moves as designed. A cosmetic feature (size, paint, motion, or a
 # polish of placement) needs only the enhanced tier, and ships CSS only. A
 # behavior feature needs the floor, or a fallback (CONVENTIONS §11.3).
 #

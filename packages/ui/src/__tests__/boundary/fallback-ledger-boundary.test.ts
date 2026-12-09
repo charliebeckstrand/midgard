@@ -272,17 +272,17 @@ describe('the fallback ledger', () => {
 				if (floor && compare(line.version, floor.version) < 0) {
 					problems.push(`${tier}: ${line.name} ${line.version} is below the floor ${floor.version}`)
 				}
+
+				// A version above the last release gives no browser, and browserslist does not throw.
+				if (browserslist(`${line.name} >= ${line.version}`).length === 0) {
+					problems.push(
+						`${tier}: browserslist knows no ${line.name} release at ${line.version} or later`,
+					)
+				}
 			}
 		}
 
 		expect(problems).toEqual([])
-
-		// Each query resolves to browsers that browserslist knows.
-		for (const tier of TIERS) {
-			expect(
-				browserslist(tiers[tier].map((line) => `${line.name} >= ${line.version}`)).length,
-			).toBeGreaterThan(0)
-		}
 	})
 
 	it('writes each tag in its form', () => {
