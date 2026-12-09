@@ -7,7 +7,6 @@ import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
 import { MotionRoot } from '../../primitives/motion'
 import { GridReorderKitContext } from './context'
-import { manualHeaderKey } from './engine/grid-cursor/order'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import { manualSegmentOpen } from './engine/grid-group/segments'
@@ -15,6 +14,7 @@ import type { GridGroup } from './engine/grid-group/tree'
 import {
 	detailOpen,
 	getGroupKey,
+	groupItemKey,
 	groupTotaled,
 	groupedWindowRowCount,
 	totalItemKey,
@@ -276,7 +276,7 @@ function renderManualSegment<T>(
 					expanded={open}
 					toggle={args.toggle}
 					pinning={props.pinning}
-					navKey={manualHeaderKey(segment.header)}
+					navKey={groupItemKey(segment.header.id)}
 				/>
 			)}
 			{segment.leaves.map((leaf) => (

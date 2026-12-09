@@ -58,6 +58,30 @@ export function toRowLeaf<T>(
 	return { id: String(key), key, row }
 }
 
+/** Whether a {@link GridLeaf} has a key, which `getKey` gives. @internal */
+export function hasLeafKey<T>(leaf: GridLeaf<T>): boolean {
+	return leaf.key != null && leaf.key !== ''
+}
+
+/**
+ * The {@link GridLeaf} of a row of a manual grouping, a header or a leaf. Its
+ * id is the stringified key, as in {@link toRowLeaf}. A row that `getKey` gives
+ * no key takes an id from its place in `rows`, so that it stays one item of the
+ * body and one stop of the cursor. Such an id does not follow the row when the
+ * rows change, so the grid warns in development.
+ *
+ * @internal
+ */
+export function toManualRowLeaf<T>(
+	row: T,
+	index: number,
+	getKey: (row: T, index: number) => string | number,
+): GridLeaf<T> {
+	const leaf = toRowLeaf(row, index, getKey)
+
+	return hasLeafKey(leaf) ? leaf : { ...leaf, id: `#keyless:${index}` }
+}
+
 /**
  * Which groups of a client-grouped grid are open. The state keeps the default
  * and the groups that differ from it, not the open state of each group. A group

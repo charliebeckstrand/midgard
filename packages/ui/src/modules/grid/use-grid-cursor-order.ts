@@ -64,11 +64,11 @@ export function useGroupedCursorOrder<T>(
 }
 
 /**
- * The warning for a row of a manual grouping with no key. The cursor skips the
- * row (see `manualCursorRows`). @internal
+ * The warning for a row of a manual grouping with no key. The row takes a key
+ * from its place (see `toManualRowLeaf`). @internal
  */
 const MANUAL_ROW_KEY_WARNING =
-	'<Grid groupBy.manual>: `getKey` gave no key for a row, so the keyboard cursor skips it. Give each header and each leaf a stable, unique key.'
+	'<Grid groupBy.manual>: `getKey` gave no key for a row, so the keyboard cursor follows it by its place, and loses it when the rows change. Give each header and each leaf a stable, unique key.'
 
 /**
  * Gives the cursor the memoized order of a manually grouped body (see
@@ -80,12 +80,12 @@ export function useManualCursorOrder<T>(
 	expanded: ReadonlySet<string | number>,
 	toggle: (key: string | number) => void,
 ): void {
-	const { rows, skipped } = useMemo(
+	const { rows, keyless } = useMemo(
 		() => manualCursorRows(segments, expanded, toggle),
 		[segments, expanded, toggle],
 	)
 
-	useDevWarning(skipped > 0, MANUAL_ROW_KEY_WARNING)
+	useDevWarning(keyless > 0, MANUAL_ROW_KEY_WARNING)
 
 	useGridCursorOrder(rows)
 }

@@ -242,7 +242,7 @@ describe('manualCursorRows', () => {
 		rows.map((entry) => [entry.key, entry.kind, 'parent' in entry ? entry.parent : undefined])
 
 	it('gives each header, then the leaves of an open group, with keys from `getKey`', () => {
-		const { rows, skipped } = manualCursorRows(segments, new Set(['a']), toggle)
+		const { rows, keyless } = manualCursorRows(segments, new Set(['a']), toggle)
 
 		expect(shape(rows)).toEqual([
 			['leaf:1', 'data', undefined],
@@ -252,7 +252,7 @@ describe('manualCursorRows', () => {
 			['group:g:b', 'group', undefined],
 		])
 
-		expect(skipped).toBe(0)
+		expect(keyless).toBe(0)
 	})
 
 	it('toggles a group by the key of its descriptor', () => {
@@ -265,16 +265,28 @@ describe('manualCursorRows', () => {
 		expect(toggled).toEqual(['a', 'b'])
 	})
 
-	it('skips and counts a header or a leaf with no key', () => {
-		const { rows, skipped } = manualCursorRows(
-			[{ ...header('g:a', 'a'), header: leaf(undefined), leaves: [leaf(''), leaf(2)] }],
+	it('keeps a header or a leaf with no key under the id of its place, and counts it', () => {
+		const keyed = (id: string) => ({ ...leaf(undefined), id })
+
+		const { rows, keyless } = manualCursorRows(
+			[
+				{
+					...header('g:a', 'a'),
+					header: keyed('#keyless:0'),
+					leaves: [keyed('#keyless:1'), leaf(2)],
+				},
+			],
 			new Set(['a']),
 			toggle,
 		)
 
-		expect(shape(rows)).toEqual([['leaf:2', 'data', undefined]])
+		expect(shape(rows)).toEqual([
+			['group:#keyless:0', 'group', undefined],
+			['leaf:#keyless:1', 'data', 'group:#keyless:0'],
+			['leaf:2', 'data', 'group:#keyless:0'],
+		])
 
-		expect(skipped).toBe(2)
+		expect(keyless).toBe(2)
 	})
 })
 

@@ -37,12 +37,8 @@ type GridManualGroupRowProps<T> = {
 	toggle: (key: string | number) => void
 	/** Frozen-column controls, so the cells over a pinned column stick like its data cells. `null` when none. */
 	pinning: GridColumnPinning | null
-	/**
-	 * The key of the header in the order of the cursor (see `manualCursorRows`),
-	 * or `undefined` for a header that `getKey` gives no key. Such a header is no
-	 * stop, and its disclosure button stays in the tab order.
-	 */
-	navKey: string | undefined
+	/** The key of the header in the order of the cursor (see `manualCursorRows`). */
+	navKey: string
 }
 
 /**
@@ -74,7 +70,7 @@ function GridManualGroupRowImpl<T>({
 	pinning,
 	navKey,
 }: GridManualGroupRowProps<T>) {
-	const stopProps = useGridNavStopProps(navKey ?? '')
+	const stopProps = useGridNavStopProps(navKey)
 
 	// The cursor makes a manually grouped grid a treegrid. The header is its top level.
 	const tree = useGridNavContext().enabled
@@ -93,7 +89,7 @@ function GridManualGroupRowImpl<T>({
 			aria-expanded={tree ? expanded : undefined}
 		>
 			<TableCell
-				{...(navKey === undefined ? undefined : stopProps)}
+				{...stopProps}
 				colSpan={span}
 				className={cn(k.row.group.rail.neutral, k.row.group.cell, k.nav.cell, pinned.className)}
 				style={pinned.style}
@@ -107,7 +103,7 @@ function GridManualGroupRowImpl<T>({
 					expanded={expanded}
 					onToggle={() => toggle(info.key)}
 				/>
-				{navKey !== undefined && <GridNavCell stop={navKey} />}
+				<GridNavCell stop={navKey} />
 			</TableCell>
 
 			{aggregated && (

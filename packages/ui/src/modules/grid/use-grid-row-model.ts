@@ -1,7 +1,7 @@
 'use client'
 import { useMemo } from 'react'
 import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
-import { toRowLeaf } from './engine/grid-group/tree'
+import { toManualRowLeaf } from './engine/grid-group/tree'
 import { materializeSort } from './engine/grid-sort/utilities'
 import type { ClientView } from './engine/grid-table/client-view'
 import { buildLeaves } from './engine/grid-table/client-view'
@@ -49,7 +49,7 @@ export function useGridRowModel<T>(args: {
 	// The manual body segments the consumer's sequence by position, so it takes
 	// every row, headers included, in data order.
 	const manualRows = useMemo(
-		() => (manualGroupRow ? rows.map((row, index) => toRowLeaf(row, index, getKey)) : null),
+		() => (manualGroupRow ? rows.map((row, index) => toManualRowLeaf(row, index, getKey)) : null),
 		[manualGroupRow, rows, getKey],
 	)
 

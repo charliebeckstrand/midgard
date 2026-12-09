@@ -463,38 +463,34 @@ describe('Grid cursor under manual grouping', () => {
 		expect(table.querySelector('tr[aria-level], tr[aria-expanded]')).toBeNull()
 	})
 
-	it('skips a row with no key, and warns once in development', () => {
+	it('keeps a row with no key a stop under its place, and warns once in development', () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
 		const keyless = { id: undefined, name: 'Nobody', role: 'User' } as unknown as Row
 
 		const grid = renderOwned({ onRowClick: vi.fn(), rows: [...manualRows, keyless] })
 
-		press(grid, 'ArrowDown')
+		for (let step = 0; step < 4; step++) press(grid, 'ArrowDown')
 
-		press(grid, 'ArrowDown')
-
-		press(grid, 'ArrowDown')
-
-		press(grid, 'ArrowDown')
-
-		expect(activeCell(grid)?.closest('tr')).toHaveTextContent('Carol')
+		expect(activeCell(grid)?.closest('tr')).toHaveTextContent('Nobody')
 
 		expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('getKey'))
 	})
 
-	it('leaves a header with no key out of the order, with its button in the tab order', () => {
+	it('keeps a header with no key a stop, which its keys toggle', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {})
 
 		const keyless = { ...manualRows[0], id: undefined } as unknown as Row
 
-		renderManual({ onRowClick: vi.fn(), rows: [keyless, ...rows] })
+		const grid = renderOwned({ onRowClick: vi.fn(), rows: [keyless, ...rows] })
 
-		const header = headerRow(screen.getByRole('treegrid'))
+		const header = headerRow(grid)
 
-		expect(header.querySelector('[role="gridcell"]')).toBeNull()
+		expect(activeCell(grid)?.closest('tr')).toBe(header)
 
-		expect(screen.getByRole('button', { name: /All/ })).not.toHaveAttribute('tabindex')
+		press(grid, 'ArrowLeft')
+
+		expect(header).toBeCollapsed()
 	})
 })
 

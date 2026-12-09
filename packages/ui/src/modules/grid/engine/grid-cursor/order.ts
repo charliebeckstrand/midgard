@@ -1,6 +1,7 @@
 import type { GridManualGroupSegment } from '../grid-group/segments'
 import { manualSegmentOpen } from '../grid-group/segments'
-import type { GridGroup, GridLeaf } from '../grid-group/tree'
+import type { GridGroup } from '../grid-group/tree'
+import { hasLeafKey } from '../grid-group/tree'
 import {
 	detailItemKey,
 	eachGroupRow,
@@ -66,23 +67,10 @@ export function groupedCursorRows<T>(
 }
 
 /**
- * The cursor's order of a manually grouped body, and the count of the rows
- * that it skips. @internal
+ * The cursor's order of a manually grouped body, and the count of its rows
+ * that `getKey` gives no key. @internal
  */
-export type ManualCursorOrder = { rows: GridCursorRow[]; skipped: number }
-
-/** Whether a row of a manual grouping has a key, which `getKey` gives. */
-function hasRowKey<T>(leaf: GridLeaf<T>): boolean {
-	return leaf.key != null && leaf.key !== ''
-}
-
-/**
- * The key of a manual group header in the cursor's order, from `getKey`, or
- * `undefined` for a header with no key, which the order skips. @internal
- */
-export function manualHeaderKey<T>(header: GridLeaf<T>): string | undefined {
-	return hasRowKey(header) ? groupItemKey(header.id) : undefined
-}
+export type ManualCursorOrder = { rows: GridCursorRow[]; keyless: number }
 
 /**
  * The cursor's order of a manually grouped body: each group header, then its
@@ -90,9 +78,9 @@ export function manualHeaderKey<T>(header: GridLeaf<T>): string | undefined {
  * with no parent, and it is always open. The segments come in the order that
  * the body shows them. A placeholder row of a loading group is not a stop.
  *
- * Each key comes from `getKey`, through the id of the leaf, for a header and
- * for a leaf alike. A row with no key cannot hold the cursor across a new
- * order, so the order skips it and counts it in `skipped`.
+ * Each key comes from the id of the leaf, for a header and for a leaf alike.
+ * The id is the key that `getKey` gives, or the place of a row with no key
+ * (see `toManualRowLeaf`). The order counts such rows in `keyless`.
  *
  * @param toggle - Opens or closes a group, by the key of its
  *   `GridGroupHeaderRow`.
@@ -105,33 +93,38 @@ export function manualCursorRows<T>(
 ): ManualCursorOrder {
 	const rows: GridCursorRow[] = []
 
-	let skipped = 0
-
 	for (const segment of segments) {
 		const open = manualSegmentOpen(segment, expanded)
 
 		const { header, info } = segment
 
-		const parent = header ? manualHeaderKey(header) : undefined
+		const parent = header ? groupItemKey(header.id) : undefined
 
 		if (parent && info) {
 			rows.push({ key: parent, kind: 'group', expanded: open, toggle: () => toggle(info.key) })
-		} else if (header) skipped += 1
+		}
 
 		if (!open) continue
 
 		for (const leaf of segment.leaves) {
-			if (!hasRowKey(leaf)) {
-				skipped += 1
-
-				continue
-			}
-
 			rows.push({ key: leafItemKey(leaf.id), kind: 'data', row: leaf.row, parent })
 		}
 	}
 
-	return { rows, skipped }
+	return { rows, keyless: keylessCount(segments) }
+}
+
+/** The count of the headers and leaves of `segments` that have no key. */
+function keylessCount<T>(segments: readonly GridManualGroupSegment<T>[]): number {
+	let count = 0
+
+	for (const { header, leaves } of segments) {
+		if (header && !hasLeafKey(header)) count += 1
+
+		for (const leaf of leaves) if (!hasLeafKey(leaf)) count += 1
+	}
+
+	return count
 }
 
 /**
