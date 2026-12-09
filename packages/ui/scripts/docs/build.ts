@@ -13,6 +13,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants, gzip } from 'node:zlib'
 import { localeFile } from '../../src/docs/app/language.ts'
+import { fontFileCookie, serveFonts } from '../../src/docs/plugin/font-files.ts'
 import type { RootMarks } from '../../src/server/root-marks.ts'
 import { markRoot, rootMarks } from '../../src/server/root-marks.ts'
 import { getOrCompute } from '../../src/utilities/get-or-compute.ts'
@@ -82,6 +83,23 @@ export function cacheHeaders(file: string): Record<string, string> {
 		: { 'cache-control': control }
 }
 
+/**
+ * The headers of a response with the body of `file` in `encoding`: its
+ * content type, its coding, and its cache headers. The response of a font
+ * file of a basic face also sets the cookie that tells the server that the
+ * reader has the file (`src/docs/plugin/font-files.ts`).
+ */
+export function fileHeaders(file: string, encoding: Encoding | undefined): Record<string, string> {
+	const cookie = fontFileCookie(file)
+
+	return {
+		'content-type': contentType(file),
+		...(encoding && { 'content-encoding': encoding }),
+		...(cookie && { 'set-cookie': cookie }),
+		...cacheHeaders(file),
+	}
+}
+
 /** The content codings of the server, in the order that it prefers them. */
 const ENCODINGS = ['br', 'gzip'] as const
 
@@ -120,41 +138,58 @@ export function marksKey({ classes }: RootMarks): string {
 	return classes.join('+')
 }
 
-/** The compressed bodies, by coding, file, the time and size of the file, and the marks of the root. */
+/** The compressed bodies, by coding, file, the time and size of the file, the marks of the root, and the font files of the reader. */
 const bodies = new Map<string, Promise<Buffer>>()
 
-/** The content of `file`, with `marks` on the root element of an HTML file. */
-async function readContent(file: string, marks: RootMarks): Promise<Buffer> {
+/**
+ * The content of `file`. An HTML file has `marks` on its root element, and the
+ * font sources for a reader who has the font files of `fonts` ({@link serveFonts}).
+ */
+async function readContent(
+	file: string,
+	marks: RootMarks,
+	fonts: ReadonlySet<string>,
+): Promise<Buffer> {
 	const data = await readFile(file)
 
-	return file.endsWith('.html') && marksKey(marks) !== ''
-		? Buffer.from(markRoot(data.toString('utf8'), marks))
-		: data
+	if (!file.endsWith('.html')) return data
+
+	return Buffer.from(serveFonts(markRoot(data.toString('utf8'), marks), fonts))
 }
 
 /** No marks on the root element. */
 export const NO_MARKS = rootMarks()
 
+/** No font file of a basic face in the cache of the reader. */
+export const NO_FONTS: ReadonlySet<string> = new Set()
+
+/** A key that names the font files in `fonts`: empty with no files. */
+export function fontsKey(fonts: ReadonlySet<string>): string {
+	return [...fonts].sort().join('+')
+}
+
 /**
  * The body of `file` in `encoding`, or as it is on the disk with no coding,
- * with `marks` on the root element of an HTML file ({@link markRoot}). The
- * server compresses a file one time for each set of marks, as a CDN keeps the
- * compressed file. The key holds the time and the size of the file, so a new
+ * with `marks` on the root element of an HTML file ({@link markRoot}), and the
+ * font sources for a reader who has the font files of `fonts`. The server
+ * compresses a file one time for each set of marks and fonts, as a CDN keeps
+ * the compressed file. The key holds the time and the size of the file, so a new
  * build at the same path gets new bodies. A compression that fails is not kept.
  */
 export async function readBody(
 	file: string,
 	encoding?: Encoding,
 	marks: RootMarks = NO_MARKS,
+	fonts: ReadonlySet<string> = NO_FONTS,
 ): Promise<Buffer> {
-	if (encoding === undefined) return readContent(file, marks)
+	if (encoding === undefined) return readContent(file, marks, fonts)
 
 	const { mtimeMs, size } = await stat(file)
 
-	const key = `${encoding}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? marksKey(marks) : ''}`
+	const key = `${encoding}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
 
 	const body = getOrCompute(bodies, key, () =>
-		readContent(file, marks).then((data) =>
+		readContent(file, marks, fonts).then((data) =>
 			encoding === 'br'
 				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
 				: gzipAsync(data, { level: 9 }),

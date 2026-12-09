@@ -23,6 +23,9 @@
  *   the search `spinner` to the frame that shows the heading. The bench types
  *   one key each {@link KEY_GAP} ms. It moves to the first result with the
  *   down arrow {@link READ} ms after the last key, and then presses Enter.
+ * - FCP of a warm load: the FCP of `/button` again, after the page switches,
+ *   with each file of the first load in the cache, and the HTML not in the
+ *   cache. A reader who opens a page from a link loads it so.
  *
  * ```sh
  * pnpm turbo run docs:bench --filter=ui                    # 9 runs
@@ -33,17 +36,19 @@
  * the script before the first run.
  */
 
-import { X509Certificate, generateKeyPairSync, sign } from 'node:crypto'
+import { X509Certificate, createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import type { Http2ServerResponse, SecureServerOptions } from 'node:http2'
 import { createSecureServer } from 'node:http2'
 import { parseArgs } from 'node:util'
 import type { Browser, CDPSession, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
+import { cachedFonts } from '../../src/docs/plugin/font-files.ts'
 import {
 	CLIENT_DIR,
-	cacheHeaders,
-	contentType,
+	NO_FONTS,
+	NO_MARKS,
+	fileHeaders,
 	isFallback,
 	listen,
 	pickEncoding,
@@ -245,6 +250,7 @@ type Sample = {
 	switch: number
 	tap: number
 	search: number
+	warm: number
 }
 
 type Metric = keyof Sample
@@ -284,11 +290,13 @@ function utcTime(date: Date): Buffer {
 }
 
 /**
- * A certificate for `localhost` that signs itself, with an ECDSA P-256 key.
- * Chromium needs TLS for HTTP/2, and the bench tells it to accept this
- * certificate.
+ * A certificate for `localhost` that signs itself, with an ECDSA P-256 key,
+ * and the hash of its public key. Chromium needs TLS for HTTP/2. Chromium
+ * keeps nothing in its cache from a response with a certificate error, so the
+ * bench gives Chromium the hash of the key, and Chromium trusts the
+ * certificate (`--ignore-certificate-errors-spki-list`).
  */
-function createCertificate(): SecureServerOptions {
+function createCertificate(): { tls: SecureServerOptions; spki: string } {
 	const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
 
 	// ecdsa-with-SHA256 (1.2.840.10045.4.3.2).
@@ -320,9 +328,16 @@ function createCertificate(): SecureServerOptions {
 
 	const body = der(0x30, certificate, algorithm, der(0x03, Buffer.of(0), signature))
 
+	const spki = createHash('sha256')
+		.update(publicKey.export({ type: 'spki', format: 'der' }))
+		.digest('base64')
+
 	return {
-		key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
-		cert: new X509Certificate(body).toString(),
+		tls: {
+			key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+			cert: new X509Certificate(body).toString(),
+		},
+		spki,
 	}
 }
 
@@ -346,16 +361,14 @@ async function serve(tls: SecureServerOptions): Promise<{ origin: string; close:
 		// The server of the docs compresses each file one time, as a CDN does.
 		const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
-		const body = await readBody(file, encoding)
+		const fonts = file.endsWith('.html') ? cachedFonts(request.headers.cookie) : NO_FONTS
+
+		const body = await readBody(file, encoding, NO_MARKS, fonts)
 
 		// The browser closes the streams of a run that ends.
 		if (response.stream.closed) return
 
-		response.writeHead(isFallback(file) ? 404 : 200, {
-			'content-type': contentType(file),
-			...(encoding && { 'content-encoding': encoding }),
-			...cacheHeaders(file),
-		})
+		response.writeHead(isFallback(file) ? 404 : 200, fileHeaders(file, encoding))
 
 		downlink.send({
 			...parsePriority(request.headers.priority),
@@ -427,7 +440,7 @@ function watchSwitch(trigger: string, heading: string): string {
 }
 
 /** Reads the load values of the page. */
-function readLoad(): Omit<Sample, 'switch' | 'tap' | 'search'> {
+function readLoad(): Omit<Sample, 'switch' | 'tap' | 'search' | 'warm'> {
 	const { lcp, longTasks, hydrated = 0 } = window.__bench
 
 	const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0
@@ -559,7 +572,20 @@ async function run(browser: Browser, origin: string): Promise<Sample> {
 
 		await page.keyboard.press('Enter')
 
-		return { ...load, switch: click, tap: touch, search: await switchTime(page) }
+		const search = await switchTime(page)
+
+		// The page again, with each file of the first load in the cache, as for
+		// a reader who opens a page from a link. The bench server sends the HTML
+		// again, as for a page that is not in the cache.
+		await page.goto(`${origin}${PAGE}`)
+
+		await page.waitForFunction(() => window.__bench.hydrated !== undefined, null, {
+			timeout: 60_000,
+		})
+
+		const { fcp: warm } = await page.evaluate(readLoad)
+
+		return { ...load, switch: click, tap: touch, search, warm }
 	} finally {
 		await context.close()
 	}
@@ -586,6 +612,7 @@ function table(samples: readonly Sample[]): string {
 		['Page switch', 'switch', 'ms', ''],
 		['Page switch (tap)', 'tap', 'ms', ''],
 		['Page switch (search)', 'search', 'ms', ''],
+		['FCP of a warm load', 'warm', 'ms', ''],
 	]
 
 	const lines = rows.map(([label, metric, unit, budget]) => {
@@ -609,11 +636,11 @@ if (!Number.isInteger(runs) || runs < 1 || extra.length > 0) {
 	)
 }
 
-const tls = createCertificate()
+const { tls, spki } = createCertificate()
 
 const { origin, close } = await serve(tls)
 
-const browser = await chromium.launch()
+const browser = await chromium.launch({ args: [`--ignore-certificate-errors-spki-list=${spki}`] })
 
 const samples: Sample[] = []
 
