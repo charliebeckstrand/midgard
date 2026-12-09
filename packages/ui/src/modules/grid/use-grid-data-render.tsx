@@ -286,6 +286,7 @@ export function useGridDataRender<T>(
 		resize,
 		settle,
 		fitRenderedRows,
+		firstWindow,
 		globalFilter,
 		filters,
 		pinning,
@@ -325,6 +326,7 @@ export function useGridDataRender<T>(
 		// `resolveInfiniteScroll` already defaulted the flag; `useGridTable` treats an
 		// absent binding (undefined) as off.
 		stableColumnWidths: infiniteScroll?.stableColumnWidths,
+		windowed: gated.virtualize,
 		columnSizing: columnSizingConfig,
 		globalFilter: searchConfig,
 		columnFilters: columnFiltersConfig,
@@ -719,6 +721,7 @@ export function useGridDataRender<T>(
 						scrollIntoViewRef: scrollRowIntoViewRef,
 						infiniteScroll,
 						fitRenderedRows,
+						firstWindow,
 						stickyHeader,
 					}
 				: null,
@@ -731,6 +734,7 @@ export function useGridDataRender<T>(
 			scrollRowIntoViewRef,
 			infiniteScroll,
 			fitRenderedRows,
+			firstWindow,
 			stickyHeader,
 		],
 	)

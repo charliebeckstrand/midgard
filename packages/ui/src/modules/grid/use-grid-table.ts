@@ -106,6 +106,8 @@ type GridTableParams<T> = {
 	fitContent?: boolean
 	/** Hold the auto-fit column widths steady against appended rows (infinite scroll); the initial fit, structural changes, and container resizes still apply. */
 	stableColumnWidths?: boolean
+	/** Whether the body is windowed, so a fit that reads the rows again reads the first window too. */
+	windowed?: boolean
 	columnSizing?: GridColumnSizing
 	globalFilter?: GridSearch
 	columnFilters?: GridColumnFilters
@@ -176,6 +178,11 @@ type GridTableResult<T> = {
 	 * and when the autosizer stands down.
 	 */
 	fitRenderedRows: () => void
+	/**
+	 * Whether a windowed body renders the rows of its first window now, for the
+	 * fit that reads them (see `useGridColumnSizing`).
+	 */
+	firstWindow: boolean
 	/** Global-filter view, or `null` when filtering is not configured. */
 	globalFilter: GridGlobalFilterView | null
 	/** Per-column filter controls, or `null` when no column is filterable. */
@@ -536,6 +543,7 @@ export function useGridTable<T>({
 	resizable = false,
 	fitContent = false,
 	stableColumnWidths = false,
+	windowed = false,
 	columnSizing: columnSizingConfig,
 	globalFilter: globalFilterConfig,
 	columnFilters: columnFiltersConfig,
@@ -821,6 +829,7 @@ export function useGridTable<T>({
 		syncWidths,
 		endDrag,
 		fitRenderedRows,
+		firstWindow,
 		manual: manualWidths,
 		fit,
 		least,
@@ -844,6 +853,7 @@ export function useGridTable<T>({
 		columnFloors,
 		// Infinite scroll's stable widths hold the fit against each appended batch.
 		freezeOnRowChange: stableColumnWidths,
+		windowed,
 		// Restored/persisted widths start held, and the autosizer flags its own
 		// writes so they stay off the consumer's `onValueChange`.
 		initialSizing,
@@ -955,6 +965,7 @@ export function useGridTable<T>({
 		resize,
 		settle,
 		fitRenderedRows,
+		firstWindow,
 		globalFilter,
 		filters,
 		pinning,

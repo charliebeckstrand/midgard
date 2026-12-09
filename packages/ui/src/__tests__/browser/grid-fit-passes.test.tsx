@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridSortState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { frames, present, renderUI, screen, waitFor } from '../helpers'
+import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 
 /**
  * The triggers of the column fit, against a real layout engine. Each fit pass reads
@@ -91,6 +91,96 @@ describe('grid fit passes (real browser)', () => {
 
 		// The synchronous fit at mount. The observer's first tick finds the widths it
 		// wrote and moves nothing, and nothing waits on the fonts.
+		expect(passes).toBe(1)
+	})
+
+	it('measures a grid that web fonts loaded under while it was hidden, when it shows again', async () => {
+		let settle = () => {}
+
+		const ready = new Promise<FontFaceSet>((resolve) => {
+			settle = () => resolve(document.fonts)
+		})
+
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
+
+		const view = (hidden: boolean) => (
+			<div style={{ width: '600px', display: hidden ? 'none' : 'block' }}>
+				<Grid columns={columns} rows={rows} getKey={getKey} />
+			</div>
+		)
+
+		const { rerender } = renderUI(view(false))
+
+		await waitFor(() => expect(screen.queryByText('Person 01')).not.toBeNull())
+
+		await frames()
+
+		rerender(view(true))
+
+		await frames()
+
+		// The fonts settle while the grid has no layout, so their pass reads nothing.
+		settle()
+
+		await ready
+
+		await frames()
+
+		countPasses()
+
+		rerender(view(false))
+
+		await frames()
+
+		// The first width of the grid reads the text of the loaded fonts.
+		expect(passes).toBe(1)
+	})
+
+	it('measures a windowed grid once when web fonts settle after a scroll', async () => {
+		let settle = () => {}
+
+		const ready = new Promise<FontFaceSet>((resolve) => {
+			settle = () => resolve(document.fonts)
+		})
+
+		vi.spyOn(document.fonts, 'status', 'get').mockReturnValue('loading')
+
+		vi.spyOn(document.fonts, 'ready', 'get').mockReturnValue(ready)
+
+		const many = Array.from({ length: 200 }, (_, index) => ({
+			id: index + 1,
+			name: `Person ${index + 1}`,
+			role: 'Developer',
+		}))
+
+		const { container } = renderUI(
+			<div style={{ width: '600px' }}>
+				<Grid columns={columns} rows={many} getKey={getKey} maxHeight="240px" virtualize />
+			</div>,
+		)
+
+		await waitFor(() => expect(screen.queryByText('Person 1')).not.toBeNull())
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		scroll.scrollTop = scroll.scrollHeight / 2
+
+		await waitFor(() => expect(screen.queryByText('Person 1')).toBeNull())
+
+		await frames()
+
+		countPasses()
+
+		settle()
+
+		await ready
+
+		await frames()
+
+		// The pass of the first window reads its rows, and the rows that it mounts
+		// start no second pass.
 		expect(passes).toBe(1)
 	})
 
