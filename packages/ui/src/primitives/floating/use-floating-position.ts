@@ -19,6 +19,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from 'react'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { isCoveredByOverlay, subscribeLayers } from '../../utilities/layer-stack'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import type { AnchorOffset } from './floating-anchor'
@@ -71,7 +72,7 @@ export type FloatingPositionResult = {
 }
 
 /**
- * Keeps a panel on its reference while both are mounted: `autoUpdate` of
+ * Keeps an open panel on its reference: `autoUpdate` of
  * floating-ui, with a resize observer that pauses for the rest of each
  * delivery.
  *
@@ -196,7 +197,7 @@ export type FloatingPositionOptions = {
 	 */
 	onOpenChange?: (open: boolean, event?: Event, reason?: OpenChangeReason) => void
 	/**
-	 * Reposition strategy while mounted. `'auto'` wires `autoUpdate`
+	 * Reposition strategy while open. `'auto'` wires `autoUpdate`
 	 * (ResizeObserver plus ancestor scroll/resize listeners), the right default
 	 * for a DOM-anchored panel whose reference moves independently. Its observer
 	 * stops for the rest of each delivery, so the size that the middleware writes
@@ -283,11 +284,7 @@ export function useFloatingPosition({
 	const shownRef = useRef<string | undefined>(undefined)
 
 	// The open state for the tracker (see `trackPanel`).
-	const openRef = useRef(open)
-
-	useLayoutEffect(() => {
-		openRef.current = open
-	}, [open])
+	const isOpen = useStableEvent(() => open)
 
 	// The tracker runs the position passes of floating-ui with the same options.
 	// A change of an option gives floating-ui a new `update`, which starts a new
@@ -300,9 +297,9 @@ export function useFloatingPosition({
 				update,
 				{ placement, strategy, middleware: resolvedMiddleware },
 				() => shownRef.current,
-				() => openRef.current,
+				isOpen,
 			),
-		[placement, strategy, resolvedMiddleware],
+		[placement, strategy, resolvedMiddleware, isOpen],
 	)
 
 	const {
