@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import { Suspense, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
-import { ContentHeightProvider } from '../../primitives/content/context'
 import type { Mount } from '../../primitives/mount'
 import { MountHold } from '../../primitives/mount'
 import { useMountViewportHold } from '../../primitives/mount/use-mount-viewport-hold'
@@ -22,13 +21,6 @@ export type DashboardTileContentProps = {
 	inert: boolean
 	/** What the tile shows while the content suspends or is held back. */
 	fallback: ReactNode
-	/**
-	 * Whether the box can take the height of its content, so a widget can claim
-	 * it. It is `false` where the box keeps its size, as in the expand dialog.
-	 * The tile gives `false` for a held box too, because the hold cannot know the
-	 * height of the content.
-	 */
-	contentHeight: boolean
 	/** The widget. */
 	children?: ReactNode
 } & Pick<DashboardTileBoundaryProps, 'label' | 'onError'>
@@ -47,16 +39,13 @@ export function DashboardTileContent({
 	inert,
 	fallback,
 	onError,
-	contentHeight,
 	children,
 }: DashboardTileContentProps) {
 	const body = (
 		<DashboardTileContext value={id}>
-			<ContentHeightProvider value={contentHeight}>
-				<DashboardTileBoundary label={label} onError={onError}>
-					<Suspense fallback={fallback}>{children}</Suspense>
-				</DashboardTileBoundary>
-			</ContentHeightProvider>
+			<DashboardTileBoundary label={label} onError={onError}>
+				<Suspense fallback={fallback}>{children}</Suspense>
+			</DashboardTileBoundary>
 		</DashboardTileContext>
 	)
 

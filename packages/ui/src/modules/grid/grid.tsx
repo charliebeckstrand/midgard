@@ -1,7 +1,6 @@
 'use client'
 
 import { memo, useMemo } from 'react'
-import { useContentHeightClaim } from '../../primitives/content/use-content-height'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
@@ -26,13 +25,12 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * navigation.
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
-	 * `maxHeight="fill"` in a box that can take the height of its content, such
-	 * as a dashboard tile under `mount="always"`. That grid shows pages of 10
-	 * rows at each width, so its markup is the same on the server and after the
-	 * re-pack. In the re-pack of a narrow board, the tile grows to hold the 10
-	 * rows, so the document has no scroll region inside a scroll region. On a
-	 * wide board, the 10 rows scroll in the tile. Pass `false` to keep all the
-	 * rows in the scroll region of the box.
+	 * `maxHeight="fill"` and no `virtualize` or `infiniteScroll`. That grid shows
+	 * pages of 10 rows, and stamps `data-content-height`, so a box that can grow
+	 * takes the height of a page. An example is a dashboard tile in the re-pack
+	 * of a narrow board: the document then has no scroll region inside a scroll
+	 * region. In a box of fixed height, the 10 rows scroll. Pass `false` to keep
+	 * all the rows in the scroll region of the box.
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives
@@ -41,13 +39,13 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * grid on a page its own name, so that each nav also has its own name.
 	 *
 	 * @see {@link GridPaginationOptions}
-	 * @defaultValue no pages, except in a box that can take the height of its content (see above)
+	 * @defaultValue no pages, except under `maxHeight="fill"` (see above)
 	 */
 	pagination?: boolean | GridPaginationOptions
 }
 
-/** The pages of a grid that claims the height of its content from its box. */
-const CLAIM_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
+/** The pages of a grid that fills its box, with `pagination` unset. */
+const FILL_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
 
 /** The pagination of `pagination={true}`: client mode, at the default page size. */
 const DEFAULT_PAGINATION: GridPaginationOptions = {}
@@ -103,14 +101,13 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * @typeParam T - Shape of a single row.
  */
 function GridImpl<T>({ pagination, ...props }: GridProps<T>) {
-	// A grid that fills a box which can grow shows pages, which the box can hold.
+	// A grid that fills its box shows pages, so a box that can grow holds them.
 	// A window of rows needs its scroll region, so a virtual or an infinite grid keeps it.
-	const claims = useContentHeightClaim(
+	const pages =
 		pagination === undefined &&
-			props.maxHeight === 'fill' &&
-			!props.virtualize &&
-			props.infiniteScroll === undefined,
-	)
+		props.maxHeight === 'fill' &&
+		!props.virtualize &&
+		props.infiniteScroll === undefined
 
 	const resolved = useMemo(
 		() => resolveOption(pagination, DEFAULT_PAGINATION) ?? undefined,
@@ -118,11 +115,7 @@ function GridImpl<T>({ pagination, ...props }: GridProps<T>) {
 	)
 
 	return (
-		<GridData<T>
-			{...props}
-			pagination={claims ? CLAIM_PAGINATION : resolved}
-			contentHeight={claims}
-		/>
+		<GridData<T> {...props} pagination={pages ? FILL_PAGINATION : resolved} contentHeight={pages} />
 	)
 }
 

@@ -1,9 +1,7 @@
 import { hydrateRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
-import { dataAttr } from '../../core/data-attr'
 import type { DashboardLayoutItem } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
-import { useContentHeightClaim } from '../../primitives/content'
 import type { Mount } from '../../primitives/mount'
 import { act, attach, frames, getSlot, unmountAtCleanup } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
@@ -140,10 +138,8 @@ describe('dashboard first paint (real browser)', () => {
 
 // A widget that claims the height of its content, as a `Grid` with `maxHeight="fill"` does.
 function Claim() {
-	const claims = useContentHeightClaim(true)
-
 	return (
-		<div data-content-height={dataAttr(claims)} style={{ height: 300 }}>
+		<div data-content-height="" style={{ height: 300 }}>
 			Claim
 		</div>
 	)
