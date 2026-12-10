@@ -242,8 +242,9 @@ const READ_PANES = `(() => {
 })()`
 
 // The panes of the example stack in a frame that is narrower than `@lg`, by a
-// container query. A panel there has no box, so the case reads the boxes of the panes. Thus the server paints the layout of the width, and the
-// hydration keeps it.
+// container query, so the server paints the layout of the width, and the
+// hydration keeps it. A panel of a stack has no box, so the case reads the
+// boxes of the panes.
 describe.concurrent('the map-and-chart example of the chat in the docs build', () => {
 	it.for([
 		{ width: 390, stacked: true },
