@@ -65,9 +65,9 @@ const slots = k()
  * @remarks
  * For active-descendant lists it mints a stable `id` and `preventDefault`s
  * mousedown to keep DOM focus on the owning input; an explicit `id` wins. In
- * a row of an option list (`VirtualOptions`), the row gives the id and the
- * set position. With `commitOnTab`, an unselected option commits on Tab before the
- * keystroke leaves the widget. A consumer `onClick`, `onKeyDown`, or
+ * a row of an option list (`VirtualOptions`), the row gives the id and the set
+ * position. With `commitOnTab`, an unselected option commits on Tab before
+ * the keystroke leaves the widget. A consumer `onClick`, `onKeyDown`, or
  * `onMouseDown` runs first. Its `preventDefault()` does not cancel selection,
  * which is the activation the row exists to perform. The row and its check
  * icon follow the nearest density scope through stepped classes, and they read
@@ -111,8 +111,7 @@ function OptionImpl({
 			// After the spread: a consumer prop must not drop the row out of the
 			// list (role), the roving model (tabIndex), or its state.
 			role="option"
-			aria-setsize={row?.setSize ?? props['aria-setsize']}
-			aria-posinset={row?.posInSet ?? props['aria-posinset']}
+			{...(row && { 'aria-setsize': row.setSize, 'aria-posinset': row.posInSet })}
 			aria-selected={selected}
 			aria-disabled={ariaAttr(disabled)}
 			data-selected={dataAttr(selected)}
