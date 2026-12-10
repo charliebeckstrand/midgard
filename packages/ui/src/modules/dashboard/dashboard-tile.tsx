@@ -32,6 +32,17 @@ const selectEditable = (view: DashboardView) => view.editable
 /** Whether the board paints the responsive re-pack. */
 const selectProjected = (view: DashboardView) => view.projected
 
+/**
+ * The height of a tile in the re-pack. A held tile keeps the size of its cell,
+ * because its content is not there to give a height (`mount`). Another tile
+ * takes the height of its content, with `fitContent` or when its widget claims it.
+ */
+function tileHeight(mount: Mount, fitContent: boolean) {
+	if (mount !== 'always') return 'cell'
+
+	return fitContent ? 'fit' : 'claim'
+}
+
 /** Whether a gesture runs in the responsive re-pack. */
 const selectStacked = (view: DashboardView, state: DashboardState) =>
 	view.projected && state.gesture !== null
@@ -408,10 +419,6 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	if (cell === undefined) return null
 
-	// A held tile keeps the size of its cell, because its content is not there to
-	// give a height (`mount`).
-	const contentHeight = mount === 'always'
-
 	const carried = drag.carried
 
 	// The re-pack paints shelves, and the saved layout paints the grid area of the cell.
@@ -433,8 +440,7 @@ export function DashboardTile(props: DashboardTileProps) {
 			}}
 			className={cn(
 				k({
-					fit: fitContent && contentHeight,
-					claim: contentHeight,
+					height: tileHeight(mount, fitContent),
 					lifted: drag.dragging || resizing,
 				}).tile,
 				className,

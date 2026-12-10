@@ -38,11 +38,13 @@ import type { DashboardCommit } from './dashboard-gesture'
 import { DashboardPlaceholder } from './dashboard-placeholder'
 import type { DashboardTileProps } from './dashboard-tile'
 import { DEFAULT_MIN_WIDTH, DashboardTile } from './dashboard-tile'
-import { DashboardTiles, findWidget } from './dashboard-tiles'
+import type { DashboardTilePlacement } from './dashboard-tiles'
+import { DashboardTiles, findWidget, specTileDemands } from './dashboard-tiles'
 import type {
 	DashboardCell,
 	DashboardLayoutItem,
 	DashboardTileDemands,
+	DashboardTileRank,
 } from './engine/dashboard-layout'
 import {
 	DEFAULT_COLUMNS,
@@ -121,32 +123,23 @@ function declaredTiles(
 ): Map<string, DashboardTileDemands> {
 	const declared = new Map<string, DashboardTileDemands>()
 
-	const add = (id: string, demands: DashboardTileDemands) => {
-		declared.set(id, usableDemands(demands))
+	// The demands that the tile registers from these props (`DashboardTile`).
+	const add = (
+		id: string,
+		{ ratio, minWidth = DEFAULT_MIN_WIDTH, defaultSize, minSize, maxSize }: DashboardTilePlacement,
+		rank: DashboardTileRank,
+	) => {
+		declared.set(id, usableDemands({ ratio, minWidth, defaultSize, minSize, maxSize, rank }))
 	}
 
 	flattenBoardChildren(children).forEach((node, slot) => {
-		if (isElementOfType(node, DashboardTile)) {
-			const { id, ratio, minWidth = DEFAULT_MIN_WIDTH, defaultSize, minSize, maxSize } = node.props
-
-			add(id, { ratio, minWidth, defaultSize, minSize, maxSize, rank: [slot, 0, 0] })
-		}
+		if (isElementOfType(node, DashboardTile)) add(node.props.id, node.props, [slot, 0, 0])
 
 		if (isElementOfType(node, DashboardTiles)) {
 			node.props.tiles.forEach((tile, index) => {
 				const widget = findWidget(widgets, tile.widget)
 
-				// The props that `DashboardTiles` gives the tile of this kind.
-				const minWidth = widget === undefined ? 0 : (widget.minWidth ?? DEFAULT_MIN_WIDTH)
-
-				add(tile.id, {
-					ratio: widget?.ratio,
-					minWidth,
-					defaultSize: tile.defaultSize ?? widget?.defaultSize,
-					minSize: widget?.minSize,
-					maxSize: widget?.maxSize,
-					rank: [slot, 0, index],
-				})
+				add(tile.id, specTileDemands(tile, widget), [slot, 0, index])
 			})
 		}
 	})
