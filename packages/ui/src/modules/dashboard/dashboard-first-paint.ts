@@ -48,8 +48,7 @@ function px(value: number): string {
  * rules, because the class of the tile passes them (`shelfPaint`). A rule
  * selects a tile by `data-tile-id`,
  * under the board whose `data-dashboard` is `scope`. The canvas spans the
- * container plus one gutter, so each step reads the container at its width
- * less the gutter.
+ * container, so each step reads the container at its width.
  *
  * @internal
  */
@@ -82,7 +81,7 @@ export function firstPaintRules(
 			rules += `${canvas}>[data-tile-id=${cssString(cell.id)}]{${declarations}}`
 		}
 
-		if (rules !== '') sheet += `@container (width < ${px(step.below - gap)}){${rules}}`
+		if (rules !== '') sheet += `@container (width < ${px(step.below)}){${rules}}`
 	})
 
 	return sheet

@@ -40,8 +40,6 @@ const guides = [
  * root is the inline-size container that the row unit reads.
  */
 const canvas = {
-	// No explicit width: a block grows into its negative margins, which is how the
-	// canvas reaches half a gutter past the container on each side.
 	base: ['relative grid'],
 	editable: { true: guides, false: '' },
 }

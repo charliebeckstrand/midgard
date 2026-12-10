@@ -78,10 +78,11 @@ const EMPTY_LAYOUT: readonly DashboardLayoutItem[] = []
 const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
 
 /**
- * The inline style of the canvas. Each tile insets half the gutter on each side,
- * so the canvas reaches half a gutter past the container on each side. The outer
- * cards then line up with the content around the dashboard. The row unit divides
- * that wider span, so a row stays a quarter of the column pitch.
+ * The inline style of the canvas. The canvas fills the container and does not
+ * go past it, so a board flush with the viewport or a scroll box adds no
+ * scroll. Each tile insets half the gutter on each side, so the outer cards
+ * sit half a gutter in from the edges of the container. The row unit divides
+ * the width of the container, so a row stays a quarter of the column pitch.
  *
  * The re-pack (`projected`) paints each shelf as one row of auto height, and
  * each tile takes at least the height of its row span or of its content. Each
@@ -89,10 +90,9 @@ const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
  */
 function canvasStyle(columns: number, projected: boolean): CSSProperties {
 	return {
-		margin: -GAP / 2,
 		gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
 		gridAutoRows: projected ? 'auto' : 'var(--dashboard-row)',
-		['--dashboard-row' as string]: `calc((100cqi + ${GAP}px) / ${columns * ROW_SUBDIVISION})`,
+		['--dashboard-row' as string]: `calc(100cqi / ${columns * ROW_SUBDIVISION})`,
 		['--dashboard-gap' as string]: `${GAP}px`,
 		['--dashboard-columns' as string]: columns,
 	}
@@ -486,8 +486,8 @@ export function Dashboard({
 
 	const canvasRef = useRef<HTMLDivElement>(null)
 
-	// The canvas is the measured box: it spans the container plus the two outer
-	// half-gutters, so its width divides into the true column pitch.
+	// The canvas is the measured box: it fills the container, so its width over the
+	// column count is the column pitch.
 	useResizeObserver(canvasRef, () => {
 		const width = canvasRef.current?.clientWidth ?? 0
 
