@@ -1587,7 +1587,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Stamps `data-content-height` on the root, so the box around the grid takes
-	 * the height of its content where it can (`useContentHeightClaim`). `Grid`
+	 * the height of its content where it can, such as a dashboard tile. `Grid`
 	 * sets it.
 	 */
 	contentHeight?: boolean
