@@ -160,9 +160,10 @@ describe('SheetClose', () => {
 		expect(onOpenChange).toHaveBeenCalledWith(false)
 	})
 
-	// A `top` or `bottom` sheet spans the screen. A width step is a cap across a
-	// side-docked panel, so no step can apply here, the default `md` included.
-	it.each(['top', 'bottom'] as const)('keeps a %s sheet full-width at every step', (side) => {
+	// A `top` or `bottom` sheet spans the screen, less its insets when it floats.
+	// A width step is a cap across a side-docked panel, so no step can apply
+	// here, the default `md` included.
+	it.each(['top', 'bottom'] as const)('gives a %s sheet no width cap at any step', (side) => {
 		renderUI(
 			<Sheet open onOpenChange={() => {}}>
 				<SheetPanel side={side} aria-label="Banner">
