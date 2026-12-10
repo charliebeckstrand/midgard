@@ -49,7 +49,7 @@ function spaces(mark: HTMLElement) {
  * The text of a key has the same space above its cap height and below its
  * baseline. A key is a block container, so it trims its text box where the
  * browser reads the trim. With no trim, the box of the text is the ascent and
- * the descent of the font, so text with no descender had more space below it
+ * the descent of the font. Thus text with no descender has more space below it
  * than above it.
  *
  * Rides the real browser because the claim is a computed one: jsdom loads no stylesheet.
