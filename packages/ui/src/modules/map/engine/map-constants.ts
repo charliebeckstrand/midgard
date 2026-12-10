@@ -1,3 +1,4 @@
+import type { MapOverlayKind } from './map-overlay/entry'
 import type { MapPointShape, MapSwatchShape } from './types'
 
 /**
@@ -357,6 +358,18 @@ export const POINT_SWATCH = {
 	circle: 'dot',
 	square: 'rect',
 } as const satisfies Record<MapPointShape, MapSwatchShape>
+
+/**
+ * The swatch of each mark kind that keeps one shape. A point takes
+ * {@link POINT_SWATCH} by its shape. The marks and the walk of the children of
+ * the plat read it, so the legend draws one swatch for a mark before and after
+ * it registers. @internal
+ */
+export const OVERLAY_SWATCH = {
+	route: 'line',
+	marker: 'line',
+	geofence: 'rect',
+} as const satisfies Record<Exclude<MapOverlayKind, 'point'>, MapSwatchShape>
 
 /**
  * The narrowest frame, in device pixels, that a `MapPoints` groups its dots for

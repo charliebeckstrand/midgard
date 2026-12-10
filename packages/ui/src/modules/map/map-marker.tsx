@@ -5,7 +5,12 @@ import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
 import { ownGround } from './engine/map-cluster/ground'
-import { PIN_RADIUS, POINT_HIT_RADIUS, ROUTE_STROKE_WIDTH } from './engine/map-constants'
+import {
+	OVERLAY_SWATCH,
+	PIN_RADIUS,
+	POINT_HIT_RADIUS,
+	ROUTE_STROKE_WIDTH,
+} from './engine/map-constants'
 import { lineAnchor, linePath } from './engine/map-geometry/mark'
 import { MARKER_DRAW, MARKER_END_POP } from './engine/map-motion'
 import type { MapEntryDot } from './engine/map-overlay/entry'
@@ -123,7 +128,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 	} = useMapOverlay({
 		...shared,
 		kind: 'marker',
-		swatch: 'line',
+		swatch: OVERLAY_SWATCH.marker,
 		stops,
 		dots,
 	})
@@ -159,7 +164,7 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 		return [clip(from, `${clipId}-start-hit`), clip(to, `${clipId}-end-hit`)] as const
 	}, [from, to, neighbors, unitsPerPixel, clipId])
 
-	if (slot === undefined || hidden || !drawn) return null
+	if (hidden || !drawn) return null
 
 	const paint = k.series[slot]
 

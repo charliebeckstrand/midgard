@@ -69,8 +69,9 @@ export type MapEntryDot = { radius: number } & ({ at: LngLat } | { drawn: MapPoi
 
 /**
  * One overlay mark's registration: what the legend draws for it, and what the
- * keyboard cursor needs to stand on it. The plat resolves slot colors across
- * the registered order, after the region categories.
+ * keyboard cursor needs to stand on it. The mark registers the slot color of
+ * its place in the children of the plat, so the ledger and the first render of
+ * the mark give one color.
  *
  * The ledger is one list rather than two. A second registry for the cursor would
  * double the state writes per mark. It would also split one identity across
@@ -93,8 +94,10 @@ export type MapOverlayEntry = {
 	 * together. Absent, the mark holds an entry of its own.
 	 */
 	group?: string
-	/** Named mark color override; defaults to the next slot after the categories. */
-	color?: MapSeriesColor
+	/** The slot color the mark paints in, from its place in the children of the plat (`MapOverlaySlot`). */
+	slot: MapSeriesColor
+	/** The position of the mark's child in the children of the plat. The ledger keeps this order. */
+	index: number
 	/** A trailing readout: a route's mileage, a point's value. */
 	detail?: string
 	/**
@@ -213,7 +216,7 @@ export type MapOverlayEntry = {
 const ANCHOR_FIELDS = [
 	'id',
 	'group',
-	'color',
+	'slot',
 	'stopsAt',
 	'dotsAt',
 	'spare',

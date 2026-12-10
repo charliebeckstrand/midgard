@@ -155,8 +155,8 @@ export const [MapZoomScaleContext, useMapZoomScale] = createContext<number>('Map
  * as a closure, legend registration, and the resolved slot color per
  * registered entry. It also provides the legend's toggle state (`hidden`) and
  * the standing pick. The legend emphasis goes through the pointed-mark store
- * ({@link MapPointedStore}). An overlay renders nothing until its id gains a
- * color: the beat after its registration effect runs.
+ * ({@link MapPointedStore}). An overlay takes its own slot color from
+ * {@link MapOverlaySlotContext}, so it draws before it registers.
  *
  * @internal
  */
@@ -165,10 +165,8 @@ export type MapPlatContextValue = {
 	project: MapProjector
 	/** Registers an overlay's legend entry; returns the unregister cleanup. */
 	register: (entry: MapOverlayEntry) => () => void
-	/** Resolved slot color per registered entry id; marks derive their paint from it. */
+	/** The slot color per registered entry id, for a reader that paints the marks of other sets. */
 	colors: ReadonlyMap<string, MapSeriesColor>
-	/** Registration ordinal per entry id, so a mount reveal can stagger by it. */
-	order: ReadonlyMap<string, number>
 	/** Legend ids toggled off; a hidden overlay unmounts its marks. */
 	hidden: ReadonlySet<string>
 	/**
@@ -271,3 +269,25 @@ export type MapPlatContextValue = {
 }
 
 export const [MapPlatContext, useMapPlat] = createContext<MapPlatContextValue>('MapPlat')
+
+/**
+ * The place of one child of {@link MapPlat} in the order of its overlays, from
+ * the walk of its children (`declareOverlays`). Each mark under that child
+ * reads its slot color and its stagger here in its first render, so the server
+ * draws the mark, and the ledger gives the same answer when the mark registers.
+ *
+ * @internal
+ */
+export type MapOverlaySlot = {
+	/** The position of the child among the elements that the plat holds. */
+	index: number
+	/** How many elements the plat holds. */
+	count: number
+	/** The slot color of the child: its own `color`, its group's, or the next slot. */
+	color: MapSeriesColor
+}
+
+export const [MapOverlaySlotContext, useMapOverlaySlot] = createContext<MapOverlaySlot>(
+	'MapOverlaySlot',
+	{ within: 'MapPlat' },
+)

@@ -2,14 +2,14 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import type { MapOverlaySelection } from '../../modules/map'
-import { MapPlat, MapPoint, MapPoints } from '../../modules/map'
+import { MapPlat, MapPoints } from '../../modules/map'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 
 /**
  * The server markup of a plat that measures its own box.
  *
- * The server has no width, so the dots cannot group for one width. A mark that
- * knows its color draws the groups of every width, each with a container query
+ * The server has no width, so the dots cannot group for one width. The set
+ * draws the groups of every width, each with a container query
  * on the plot that shows it in its range of widths alone. The first paint then
  * shows the dots before the scripts run.
  */
@@ -65,21 +65,6 @@ describe('MapPoints server markup', () => {
 		expect(last).toMatch(/^transform:scale\(calc\(\d+px \/ min\(100cqw/)
 
 		expect(count(html, 'transform-origin:')).toBe(4)
-	})
-
-	it('draws nothing for a mark whose color comes from the ledger', () => {
-		// The slot of such a mark is known only after it registers.
-		const html = markup(<MapPoints id="stops" label="Stops" points={POINTS} />)
-
-		expect(html).not.toContain('data-slot="map-points"')
-	})
-
-	it('leaves the other marks to the hydration', () => {
-		// The early color is for the dots of a set alone. The other marks draw their
-		// paths in the measured frame.
-		const html = markup(<MapPoint id="depot" label="Depot" color="blue" at={[5, 5]} />)
-
-		expect(html).not.toContain('data-slot="map-point"')
 	})
 
 	it('draws each dot alone where the grouping is off', () => {

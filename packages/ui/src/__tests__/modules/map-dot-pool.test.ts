@@ -44,6 +44,8 @@ function entry(
 		label: id,
 		kind,
 		swatch: 'dot',
+		slot: 'blue',
+		index: 0,
 		stopsAt,
 		dotsAt: kind === 'route' || kind === 'geofence' ? undefined : drawn,
 		getStop: () => 0,

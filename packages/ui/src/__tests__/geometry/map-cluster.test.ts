@@ -493,6 +493,8 @@ describe('createClusterStore', () => {
 		label: 'Stops',
 		kind: 'point',
 		swatch: 'dot',
+		slot: 'blue',
+		index: 0,
 		stopsAt: () => [],
 		getStop: (index) => index,
 		clusterAt: () => input,
@@ -547,6 +549,8 @@ describe('sameClusterEntries', () => {
 		label: 'Stops',
 		kind: 'point',
 		swatch: 'dot',
+		slot: 'blue',
+		index: 0,
 		stopsAt: () => [],
 		getStop: (index) => index,
 		clusterAt,
@@ -557,6 +561,8 @@ describe('sameClusterEntries', () => {
 		label: 'Leg',
 		kind: 'route',
 		swatch: 'line',
+		slot: 'blue',
+		index: 0,
 		stopsAt: () => [],
 		getStop: () => 0,
 	}
@@ -586,6 +592,8 @@ describe('sameAnchors', () => {
 		label: 'Stops',
 		kind: 'point',
 		swatch: 'dot',
+		slot: 'blue',
+		index: 0,
 		stopsAt,
 		dotsAt: () => [],
 		getStop: (index) => index,
@@ -610,7 +618,7 @@ describe('sameAnchors', () => {
 
 		expect(sameAnchors([set], [{ ...set, group: 'fleet' }])).toBe(false)
 
-		expect(sameAnchors([set], [{ ...set, color: 'blue' }])).toBe(false)
+		expect(sameAnchors([set], [{ ...set, slot: 'red' }])).toBe(false)
 
 		expect(sameAnchors([set], [{ ...set, stopsAt: () => [] }])).toBe(false)
 
