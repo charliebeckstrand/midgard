@@ -106,6 +106,7 @@ The `Claude review` workflow (`claude-review.yml`) reviews a pull request when i
 A draft that becomes ready gets no second review.
 A comment of a collaborator that starts with `@claude review` also starts a review.
 A pull request from a fork gets no review, and the job passes with a notice.
+A pull request that a bot opened, such as one from Renovate, gets no review, also from a comment.
 A push does not start a review.
 The review only writes comments, and a merge does not require it.
 It follows the rules of [`.claude/skills/review/rules.md`](../../.claude/skills/review/rules.md), and the [`review`](../../.claude/skills/review/SKILL.md) skill applies the same rules before a pull request opens ([`workflow`](../../.claude/skills/workflow/SKILL.md) §5).
