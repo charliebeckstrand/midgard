@@ -249,7 +249,7 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
-	// On iOS Chrome, the window gets smaller with the keyboard, and gets its height
+	// On iOS Chrome, the window gets smaller with the keyboard. It gets its height
 	// back one frame at a time after the keyboard starts to go down. Chromium
 	// does not change its window, so the case reads the height that the backdrop
 	// asks for.
@@ -293,6 +293,23 @@ describe('overlay with the on-screen keyboard', () => {
 		renderDrawer()
 
 		focusField()
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
+	// A pinch zoom makes the visual viewport smaller, but no keyboard is on screen.
+	it('keeps the focus on the field when the page loses the focus in a pinch zoom', () => {
+		renderDrawer()
+
+		focusField()
+
+		vi.spyOn(VisualViewport.prototype, 'scale', 'get').mockReturnValue(2)
+
+		setViewportHeight(window.innerHeight / 2)
 
 		act(() => {
 			window.dispatchEvent(new FocusEvent('blur'))

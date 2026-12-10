@@ -18,12 +18,12 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * visual viewport, and follows each change of the visual viewport.
  *
  * While the hook is active, the backdrop starts at the top of the layout
- * viewport and is as tall as the largest viewport, also when the box is not
- * fitted. Thus the page under a translucent keyboard stays dim, and so does
- * the page that the keyboard shows as it goes down. On iOS Chrome, the window
- * gets smaller with the keyboard and gets its height back one frame at a time
+ * viewport. It is as tall as the largest viewport, also when the box is not
+ * fitted. Thus the page under a translucent keyboard stays dim. The page that
+ * the keyboard shows as it goes down also stays dim. On iOS Chrome, the window
+ * gets smaller with the keyboard. It gets its height back one frame at a time
  * after the keyboard starts to go down. A backdrop with the height of the
- * window would thus show the page under the keyboard for those frames.
+ * window would show the page under the keyboard for those frames.
  *
  * The box follows only the keyboard of its own field. The visual viewport also
  * changes for a keyboard that the page does not own, such as the keyboard of
@@ -48,10 +48,16 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * page, but the field stays the focused element of the page. The next tap
  * gives the focus back to the page and thus to the field, and the field shows
  * its focus ring again. So, when the page loses the focus while the keyboard
- * of a field in the box is on screen, the hook blurs the field. The keyboard
- * is on screen while the visual viewport is smaller than the largest height
- * that the hook read for it. A desktop browser has no such keyboard, so a
- * field keeps the focus when the reader goes to another window and back.
+ * of a field in the box is on screen, the hook blurs the field.
+ *
+ * The hook knows that the keyboard is on screen when the visual viewport at no
+ * zoom is shorter than the backdrop, which has the height of the largest
+ * viewport. On a phone, a toolbar of the browser also makes the visual
+ * viewport shorter. The field then also loses the focus when the reader goes
+ * to another app. A desktop browser has no keyboard and no such toolbar. The
+ * largest viewport there is the window, also after a resize. So a field keeps
+ * the focus when the reader goes to another window and back. With no
+ * backdrop, the field keeps the focus.
  *
  * A pinch zoom also makes the visual viewport smaller, but the page is then
  * larger, not covered. The box then keeps the full viewport.
@@ -71,8 +77,6 @@ export function useOverlayViewportFit(
 
 		if (!active || !node || !viewport) return
 
-		const backdrop = backdropRef.current
-
 		// The visual viewport of the last write, or `null` while the box keeps the
 		// full viewport. A write that changes nothing is skipped.
 		let fitted: VisualBox | null = null
@@ -85,14 +89,18 @@ export function useOverlayViewportFit(
 
 			setBox(node, box)
 
-			if (backdrop) setBackdrop(backdrop, box)
+			if (backdropRef.current) setBackdrop(backdropRef.current, box)
 		}
 
-		if (backdrop) setBackdrop(backdrop, null)
+		if (backdropRef.current) setBackdrop(backdropRef.current, null)
 
-		// The largest height of the visual viewport at no zoom. A smaller visual
-		// viewport has a keyboard on screen.
-		let tallest = 0
+		// Whether the browser covers a part of the largest viewport, with a keyboard
+		// or a toolbar. The backdrop has the height of the largest viewport. A
+		// difference of less than one pixel comes from the layout.
+		const covered = (backdrop: HTMLElement | null) =>
+			backdrop !== null &&
+			Math.abs(viewport.scale - 1) <= 0.01 &&
+			viewport.height < backdrop.offsetHeight - 1
 
 		// The focused element, while the page has the focus.
 		let focused: Element | null = document.activeElement
@@ -114,8 +122,6 @@ export function useOverlayViewportFit(
 
 			// A pinch zoom moves no edge of the box.
 			if (Math.abs(viewport.scale - 1) > 0.01) return apply(null)
-
-			tallest = Math.max(tallest, viewport.height)
 
 			// The box is the visual viewport, read from the visual viewport alone.
 			// The height of the window is not part of it: on iOS, the window and the
@@ -164,14 +170,14 @@ export function useOverlayViewportFit(
 		window.addEventListener(
 			'blur',
 			() => {
-				// The edit of a field in the box ends with the focus of the page, so the
-				// field does not take the focus again with the page. Less than a pixel
-				// is layout rounding.
+				// The edit of a field in the box ends when the page loses the focus.
+				// Thus the field does not get the focus again with the page.
 				if (
 					owned &&
 					focused instanceof HTMLElement &&
-					viewport.height < tallest - 1 &&
-					containsThroughPortals(node, focused)
+					opensKeyboard(focused) &&
+					containsThroughPortals(node, focused) &&
+					covered(backdropRef.current)
 				) {
 					focused.blur()
 				}
@@ -200,7 +206,7 @@ export function useOverlayViewportFit(
 
 			apply(null)
 
-			if (backdrop) clearBackdrop(backdrop)
+			if (backdropRef.current) clearBackdrop(backdropRef.current)
 		}
 	}, [node, backdropRef, active])
 }
@@ -226,8 +232,9 @@ function setBox(element: HTMLElement, box: VisualBox | null) {
 
 /**
  * Moves the backdrop up to the top of the layout viewport from the box `box`,
- * or from the full viewport for `null`, and makes it as tall as the largest
- * viewport, so it also dims the page under the keyboard. @internal
+ * or from the full viewport for `null`. It makes the backdrop as tall as the
+ * largest viewport, so the backdrop also dims the page under the keyboard.
+ * @internal
  */
 function setBackdrop(element: HTMLElement, box: VisualBox | null) {
 	element.style.top = `${-(box?.top ?? 0)}px`
