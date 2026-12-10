@@ -52,9 +52,15 @@ const signInErrors: Record<string, MessageDescriptor> = {
 	account_inactive: authMessages.accountInactive,
 }
 
-/** The message of a `?error=` code. An unknown code reads as a sign-in that did not complete. */
+/**
+ * The message of a `?error=` code. An unknown code reads as a sign-in that did
+ * not complete. The lookup reads only own keys, so a code such as `constructor`
+ * does not give a key of `Object.prototype`.
+ */
 function signInError(code: string): MessageDescriptor {
-	return signInErrors[code] ?? authMessages.oauthFailed
+	return (
+		(Object.hasOwn(signInErrors, code) ? signInErrors[code] : undefined) ?? authMessages.oauthFailed
+	)
 }
 
 /**
