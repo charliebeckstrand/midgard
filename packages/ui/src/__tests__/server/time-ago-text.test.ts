@@ -18,6 +18,7 @@ describe('formatTimeAgoText', () => {
 	it('writes the text at the clock of the server, in the source locale', () => {
 		expect(formatTimeAgoText(NOW - 5 * MINUTE, { now: NOW })).toMatchObject({
 			at: new Date(NOW - 5 * MINUTE).toISOString(),
+			locale: 'en',
 			text: '5 minutes ago',
 		})
 	})

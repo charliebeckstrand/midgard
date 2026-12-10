@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import { inLocale } from '../../primitives/intl/intl-language'
 import { useLocale } from '../../providers/locale/context'
 import { k } from '../../recipes/kata/time-ago'
 import type { TimeAgoText } from '../../server/time-ago-text'
@@ -17,7 +18,8 @@ export type TimeAgoProps = TooltipProp &
 		 * The instant to age: a `Date`, an ISO string, or a timestamp in
 		 * milliseconds, as on `DateTime`. A `TimeAgoText` from `formatTimeAgoText`
 		 * in `ui/server` gives the text that the server wrote and the texts that
-		 * hold its width, so the first paint shows the text at its final width.
+		 * hold its width. While it is in the locale of the `TimeAgo`, the first
+		 * paint shows the text at its final width.
 		 */
 		value: Date | string | number | TimeAgoText
 		/**
@@ -65,8 +67,10 @@ function isServerText(value: TimeAgoProps['value']): value is TimeAgoText {
  * reader knows the current time. The line has the line height of the inherited
  * text, so the row keeps its height. Its width is an estimate, so the text
  * after the mount can be a little wider or narrower. A `TimeAgoText` value
- * from `formatTimeAgoText` shows the text of the server from the first paint,
- * over the texts of its sizer, which hold the width. The text then refreshes
+ * from `formatTimeAgoText` in the locale of the `TimeAgo` shows the text of
+ * the server from the first paint, over the texts of its sizer, which hold the
+ * width. A text in another locale, or a `TimeAgo` with no locale, gets the
+ * skeleton of a raw value. The text then refreshes
  * on the resolved interval.
  *
  * Hydration is deterministic only when `value` is the same value on the server
@@ -85,12 +89,18 @@ export function TimeAgo({
 }: TimeAgoProps) {
 	const ambient = useLocale()
 
-	const server = isServerText(value) ? value : undefined
+	const resolvedLocale = locale ?? ambient.locale
+
+	const written = isServerText(value)
+
+	// A text in another locale, such as after the reader picks a language,
+	// does not show, and its sizer does not hold the width.
+	const server = written && inLocale(value, resolvedLocale) ? value : undefined
 
 	const { then, valid, pending, text } = useTimeAgoRelativeTime({
-		value: isServerText(value) ? value.at : value,
+		value: written ? value.at : value,
 		formatValue,
-		locale: locale ?? ambient.locale,
+		locale: resolvedLocale,
 		interval,
 		serverText: server?.text,
 	})

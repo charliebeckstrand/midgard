@@ -1,15 +1,19 @@
 import { formatTimeAgo, sizerAges } from '../components/time-ago/time-ago-units'
-import { CATALOG_LOCALES } from '../primitives/intl/intl-language'
+import { CATALOG_LOCALES, canonicalLocale } from '../primitives/intl/intl-language'
 
 /**
- * An instant, the relative text that a server wrote for it, and the texts that
- * hold the width of that text. Give it to `TimeAgo` as its `value`.
+ * An instant, the relative text that a server wrote for it, its locale, and
+ * the texts that hold the width of that text. Give it to `TimeAgo` as its
+ * `value`. While it is in the locale of the `TimeAgo`, the first paint shows
+ * the text of the server.
  *
  * @see {@link formatTimeAgoText}
  */
 export type TimeAgoText = {
 	/** The instant, as an ISO string. */
 	at: string
+	/** The canonical BCP 47 tag of the text. */
+	locale: string
 	/** The text at the clock of the server, such as `5 minutes ago`. */
 	text: string
 	/**
@@ -98,5 +102,10 @@ export function formatTimeAgoText(
 		if (!sizer.has(key)) sizer.set(key, candidate)
 	}
 
-	return { at: then.toISOString(), text, sizer: [...sizer.values()] }
+	return {
+		at: then.toISOString(),
+		locale: canonicalLocale(locale),
+		text,
+		sizer: [...sizer.values()],
+	}
 }

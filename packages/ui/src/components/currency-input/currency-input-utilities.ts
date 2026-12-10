@@ -1,3 +1,4 @@
+import { inLocale } from '../../primitives/intl/intl-language'
 import type { CurrencyText } from '../../server/currency-text'
 import { digitsOnly } from '../../utilities/digits-only'
 import { getOrCompute } from '../../utilities/get-or-compute'
@@ -70,12 +71,9 @@ export function serverCurrencyText(
 	currency: string,
 	locale: string | undefined,
 ): CurrencyText | undefined {
-	if (text === undefined || locale === undefined) return undefined
+	if (text === undefined) return undefined
 
-	const same =
-		text.currency === currency.toUpperCase() && text.locale === Intl.getCanonicalLocales(locale)[0]
-
-	return same ? text : undefined
+	return text.currency === currency.toUpperCase() && inLocale(text, locale) ? text : undefined
 }
 
 // Editing regexes cache by separator (separators vary by locale).

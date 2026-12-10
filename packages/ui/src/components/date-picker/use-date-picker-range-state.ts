@@ -204,12 +204,13 @@ export function useDatePickerRangeState({
 			: null,
 	)
 
-	// The text of the server shows from the first paint. Other text of `Intl`
+	// The text of the server in the locale of the picker shows from the first
+	// paint. Other text of `Intl`
 	// waits for hydration, as in `Calendar`. Until then the trigger shows a
 	// skeleton of the label.
 	const hydrated = useHydrated()
 
-	const serverText = value ? serverLabel(dateText, value[0], value[1]) : undefined
+	const serverText = value ? serverLabel(dateText, value[0], value[1], ambient.locale) : undefined
 
 	const committedStart = value ? value[0] : null
 

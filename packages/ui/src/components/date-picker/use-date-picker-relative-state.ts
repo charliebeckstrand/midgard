@@ -351,14 +351,20 @@ export function useDatePickerRelativeState({
 
 	// --- Display derivations ---
 
-	// The text of the server shows from the first paint. The day is null until
+	// The text of the server in the locale of the picker shows from the first
+	// paint. The day is null until
 	// hydration, and other text of `Intl` waits for it.
 	const pending = today === null
 
 	const chips = useMemo<RelativeChip[]>(
 		() =>
 			relativeChips(value, presets, now, pickedIds, (span) =>
-				customChip(span, serverLabel(dateText, span.from, span.to), pending, ambient),
+				customChip(
+					span,
+					serverLabel(dateText, span.from, span.to, ambient.locale),
+					pending,
+					ambient,
+				),
 			),
 		[value, presets, now, pickedIds, dateText, pending, ambient],
 	)

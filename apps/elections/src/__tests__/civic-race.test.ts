@@ -87,6 +87,7 @@ describe('readRace', () => {
 	it('writes the times of a race in the zone of its state, with the name of the zone', () => {
 		expect(readRace(87087, gaSenate, '13', atlasCountyNames).pollsClose).toEqual({
 			at: '2026-11-04T00:00:00.000Z',
+			locale: 'en',
 			text: 'Nov 3, 2026, 7:00 PM EST',
 		})
 

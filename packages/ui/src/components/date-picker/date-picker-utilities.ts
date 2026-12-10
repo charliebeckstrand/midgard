@@ -7,6 +7,7 @@ import {
 	startOfYear as calendarStartOfYear,
 } from '@internationalized/date'
 import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
+import { inLocale } from '../../primitives/intl/intl-language'
 import type { DateText } from '../../server/date-text'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import { resolveOption } from '../../utilities/resolve-option'
@@ -71,11 +72,14 @@ export function formatRange(
  * The label that a server wrote for the span from `from` to `to`, from the
  * `dateText` prop of a picker. A date is a span of one day. The server writes
  * a day in UTC, so a text applies only when its `at` and its `to` are the UTC
- * midnights of the two days. The label is then the same in the server render,
- * in the hydration render, and after, so the first paint is final (CONVENTIONS
- * §3.13). A span with no text gets its label from the browser.
+ * midnights of the two days, and only while it is in the locale of the picker.
+ * The label is then the same in the server render, in the hydration render,
+ * and after, so the first paint is final (CONVENTIONS §3.13). A span with no
+ * text gets its label from the browser, also after the reader picks another
+ * locale.
  *
  * @param dateText - One `DateText`, or one for each span.
+ * @param locale - The resolved locale of the picker.
  * @returns The text, or `undefined` when no text names the span.
  * @internal
  */
@@ -83,6 +87,7 @@ export function serverLabel(
 	dateText: DateText | readonly DateText[] | undefined,
 	from: Date,
 	to: Date,
+	locale: string | undefined,
 ): string | undefined {
 	if (dateText === undefined) return undefined
 
@@ -90,7 +95,10 @@ export function serverLabel(
 
 	const end = toUtcDay(to).toISOString()
 
-	return [dateText].flat().find((text) => text.at === start && (text.to ?? text.at) === end)?.text
+	return [dateText]
+		.flat()
+		.find((text) => text.at === start && (text.to ?? text.at) === end && inLocale(text, locale))
+		?.text
 }
 
 /**
