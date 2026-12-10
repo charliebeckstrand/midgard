@@ -9,6 +9,7 @@ import {
 	CommandPaletteGroup,
 	CommandPaletteHeading,
 	CommandPaletteItem,
+	CommandPaletteItems,
 	CommandPaletteLabel,
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
@@ -26,6 +27,7 @@ import {
 	deferred,
 	fireEvent,
 	getSlot,
+	optionKey,
 	renderUI,
 	screen,
 	setupUser,
@@ -81,6 +83,30 @@ function FilteredPalette({
 }
 
 describe('CommandPalette', () => {
+	// The row gives each item its id and set position, so the input names an
+	// item by the key of its row.
+	it('gives each item of CommandPaletteItems its id and set position', () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItems items={['alpha', 'beta']} getKey={(name) => name}>
+					{(name) => (
+						<CommandPaletteItem id="ignored">
+							<CommandPaletteLabel>{name}</CommandPaletteLabel>
+						</CommandPaletteItem>
+					)}
+				</CommandPaletteItems>
+			</CommandPalette>,
+		)
+
+		const item = screen.getByRole('option', { name: 'beta' })
+
+		expect(optionKey(item.id)).toBe('beta')
+
+		expect(item).toHaveAttribute('aria-setsize', '2')
+
+		expect(item).toHaveAttribute('aria-posinset', '2')
+	})
+
 	it('renders the input, command list, and close button when open', () => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}}>
