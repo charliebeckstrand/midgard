@@ -70,6 +70,7 @@ export function useDatePickerState({
 	onReset,
 	min,
 	max,
+	isDayDisabled,
 	footer,
 	placement = 'bottom-start',
 	disabled,
@@ -174,13 +175,18 @@ export function useDatePickerState({
 		[min, max],
 	)
 
+	// The keys select through here and not through the calendar, so the day
+	// rule of the calendar does not stop them. A day that the rule disables
+	// selects nothing, and the calendar stays open.
 	const handleSelect = useCallback(
 		(date: Date) => {
+			if (isDayDisabled?.(date)) return
+
 			setValue(date)
 
 			closeCalendar()
 		},
-		[closeCalendar, setValue],
+		[closeCalendar, setValue, isDayDisabled],
 	)
 
 	const handleClear = useCallback(() => {
@@ -214,17 +220,21 @@ export function useDatePickerState({
 		const today = new Date()
 
 		// Offer Today only when today is selectable; out of range it would commit
-		// a clamped boundary day, not today, so suppress it instead.
-		const todayInRange = clampDate(today, min, max).getTime() === startOfDay(today).getTime()
+		// a clamped boundary day, not today, so suppress it instead. A day that
+		// `isDayDisabled` disables would commit nothing. The rule gets the start
+		// of the day, as the press and the calendar cells give it.
+		const todaySelectable =
+			clampDate(today, min, max).getTime() === startOfDay(today).getTime() &&
+			!isDayDisabled?.(startOfDay(today))
 
 		const buttons: FooterButton[] = []
 
-		if (showToday && todayInRange) buttons.push('today')
+		if (showToday && todaySelectable) buttons.push('today')
 
 		if (showClear && value != null) buttons.push('clear')
 
 		return buttons
-	}, [field.readOnly, value, min, max, showClear, showToday])
+	}, [field.readOnly, value, min, max, isDayDisabled, showClear, showToday])
 
 	// Captures the dialog for `useDatePickerInputTab`'s reference-side handler.
 	const floatingRef = useRef<HTMLElement | null>(null)

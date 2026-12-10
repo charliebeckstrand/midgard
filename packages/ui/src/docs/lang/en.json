@@ -6001,7 +6001,7 @@
 	},
 	"docs.demo.fea75f4d1cba": {
 		"defaultMessage": "Delivery date",
-		"description": "Text of a demo in the docs, in components/date-input/min-and-max.tsx."
+		"description": "Text of a demo in the docs as aria-label, in components/date-input/min-and-max.tsx, components/date-picker/disabled-days.tsx."
 	},
 	"docs.demo.fee576afa011": {
 		"defaultMessage": "Get an email when someone comments on your post.",

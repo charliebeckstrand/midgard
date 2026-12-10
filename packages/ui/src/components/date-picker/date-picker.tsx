@@ -201,6 +201,22 @@ export type DatePickerBaseProps = {
 	/** The last day that a reader can select. Later days are disabled. */
 	max?: Date
 	/**
+	 * Disables single days between `min` and `max`. The prop passes through to
+	 * the calendar, which calls it with the start of each day that it shows. A
+	 * press, Enter, or Space selects no day for which it returns `true`. The
+	 * footer shows no Today button while today is such a day. The day keeps the
+	 * focus, so the keys move across it, and a screen reader reads it as
+	 * disabled.
+	 *
+	 * In `input` mode, the typed field rejects such a day, as it rejects a day
+	 * outside `min` and `max`. A range can hold such a day between its two
+	 * ends; only an end cannot be one. The Start and End fields of a `relative`
+	 * custom range take the same rule.
+	 *
+	 * Omitted, the reader can select each day between `min` and `max`.
+	 */
+	isDayDisabled?: (date: Date) => boolean
+	/**
 	 * The text of the empty field.
 	 * @defaultValue "Select a date", "Select dates" for a range, or "Select range" for relative dates, in the language of the reader.
 	 */
@@ -348,7 +364,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * @remarks
  * The calendar variants follow the WAI-ARIA APG date picker dialog. The open
  * moves DOM focus to a day: the selected day (the start of a range), else
- * today, else the first enabled day of the month. The calendar owns the keys,
+ * today, else the first day of the month between `min` and `max`, which can be
+ * a day that `isDayDisabled` disables. The calendar owns the keys,
  * as a standalone `Calendar` does. The arrow keys, Home, End, PageUp,
  * PageDown, and Shift with a Page key move the focus. Enter and Space select
  * the focused day. Escape closes the dialog and returns focus to the trigger.

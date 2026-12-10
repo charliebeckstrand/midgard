@@ -195,6 +195,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									onMonthChange={props.onMonthChange}
 									min={props.min}
 									max={state.custom.end ?? props.max}
+									isDayDisabled={props.isDayDisabled}
 									size={size}
 									sheet={props.sheet}
 									footer={props.footer}
@@ -213,6 +214,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									onMonthChange={props.onMonthChange}
 									min={state.custom.start ?? props.min}
 									max={props.max}
+									isDayDisabled={props.isDayDisabled}
 									size={size}
 									sheet={props.sheet}
 									footer={props.footer}

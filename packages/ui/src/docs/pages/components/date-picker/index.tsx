@@ -8,6 +8,7 @@ import {
 } from '../../../kit/index.ts'
 import Controlled from './controlled.tsx'
 import Disabled from './disabled.tsx'
+import DisabledDays from './disabled-days.tsx'
 import FooterButtons from './footer-buttons.tsx'
 import MultipleRanges from './multiple-ranges.tsx'
 import DatePickerPlayground from './playground.tsx'
@@ -34,6 +35,7 @@ export default function DatePickerPage() {
 			<Example of={ServerText} />
 			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={DisabledDays} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</FrameDefaults>

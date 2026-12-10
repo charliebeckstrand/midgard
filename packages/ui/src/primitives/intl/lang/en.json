@@ -639,6 +639,10 @@
 		"defaultMessage": "Enter a date on or before {max}.",
 		"description": "The error of a date field whose date is after the last date that it accepts."
 	},
+	"ui.dateInput.unavailable": {
+		"defaultMessage": "This date is not available.",
+		"description": "The error of a date field whose date is between the first and the last date that it accepts, but is a day that the field does not accept."
+	},
 	"ui.datePicker.actions": {
 		"defaultMessage": "Date picker actions",
 		"description": "The name of the toolbar with the Clear and Today buttons below the calendar."

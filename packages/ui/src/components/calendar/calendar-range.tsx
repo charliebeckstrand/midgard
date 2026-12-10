@@ -44,6 +44,12 @@ export type CalendarRangeProps = Omit<
 	min?: Date
 	/** The last day that a reader can select. The prop passes through to `<Calendar>`. */
 	max?: Date
+	/**
+	 * Disables single days between `min` and `max`. A disabled day cannot be an
+	 * end of the range, but the band can cross it. The prop passes through to
+	 * `<Calendar>`.
+	 */
+	isDayDisabled?: (date: Date) => boolean
 	/** Controlled first range endpoint; the band is painted from here to the effective end. */
 	rangeStart?: Date | null
 	/** Controlled second range endpoint; superseded by `hoverDate` while `rangeStart` and a preview are set. */
@@ -197,6 +203,7 @@ export function CalendarRange({
 	readOnly,
 	min,
 	max,
+	isDayDisabled,
 	rangeStart,
 	rangeEnd,
 	hoverDate,
@@ -268,6 +275,7 @@ export function CalendarRange({
 			readOnly={readOnly}
 			min={min}
 			max={max}
+			isDayDisabled={isDayDisabled}
 			active={active}
 			onMonthChange={onMonthChange}
 			getDayProps={getDayProps}
