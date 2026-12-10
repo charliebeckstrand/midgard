@@ -1,8 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { Children } from 'react'
 import { cn } from '../../core/cn'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
 import type { AvatarVariants } from '../../recipes/kata/avatar'
 import { k } from '../../recipes/kata/avatar'
+import { AvatarGroupOverflow } from './avatar-group-overflow'
 
 /**
  * Props for {@link AvatarGroup}: `<div>` attributes, and `size`, the density step
@@ -16,6 +18,14 @@ export type AvatarGroupProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 * take the step of the nearest density scope.
 	 */
 	size?: AvatarVariants['size']
+	/**
+	 * The most avatars that show. Past it, the group shows the first `max`
+	 * avatars and one avatar that counts the rest, such as `+3`. The name of
+	 * that avatar is "3 more", in the language of the reader. A `max` below 1
+	 * counts as 1.
+	 * @defaultValue Unset: each avatar shows.
+	 */
+	max?: number
 	children: ReactNode
 }
 
@@ -23,11 +33,11 @@ export type AvatarGroupProps = Omit<ComponentProps<'div'>, 'children'> & {
  * Overlapping row of avatars. Static leaf: renders in React Server
  * Components. The group is the density scope of its avatars and their status
  * dots, so children need no size of their own. The ring lands on each
- * avatar circle, also inside a with-status wrapper. Append an overflow count as a final
- * `<Avatar initials="+N" alt="N more" />` child. To name the group, give it
+ * avatar circle, also inside a with-status wrapper. `max` caps the avatars
+ * that show, and adds an overflow count. To name the group, give it
  * `role="group"` and an `aria-label`.
  */
-export function AvatarGroup({ size, className, children, ...props }: AvatarGroupProps) {
+export function AvatarGroup({ size, max, className, children, ...props }: AvatarGroupProps) {
 	return (
 		<PolymorphicStatic
 			as="div"
@@ -36,7 +46,29 @@ export function AvatarGroup({ size, className, children, ...props }: AvatarGroup
 			className={cn(k().group, className)}
 			{...props}
 		>
-			{children}
+			{max === undefined ? children : capAvatars(children, max)}
 		</PolymorphicStatic>
+	)
+}
+
+/**
+ * The first `max` avatars of `children`, and an overflow avatar that counts
+ * the rest. A `max` below 1 counts as 1. With no avatar past `max`, the
+ * children show as they are.
+ *
+ * @internal
+ */
+function capAvatars(children: ReactNode, max: number): ReactNode {
+	const avatars = Children.toArray(children)
+
+	const shown = Math.max(1, Math.floor(max))
+
+	if (avatars.length <= shown) return children
+
+	return (
+		<>
+			{avatars.slice(0, shown)}
+			<AvatarGroupOverflow count={avatars.length - shown} />
+		</>
 	)
 }
