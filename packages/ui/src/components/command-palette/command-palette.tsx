@@ -249,7 +249,8 @@ export function CommandPalette({
 			<DialogPanel
 				{...props}
 				// The palette floats near the top at each width. On a phone, the keyboard
-				// then covers no part of the search field, so nothing moves when it opens.
+				// then covers no part of the search field, so the field does not move
+				// when the keyboard opens. The panel only stops at the keyboard.
 				align="top"
 				dismissOnBackdrop={dismissOnBackdrop}
 				width={width}
