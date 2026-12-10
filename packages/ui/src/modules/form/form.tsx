@@ -97,8 +97,8 @@ export type FormProps<T extends Record<string, unknown>> = {
  * field subscribes to its own part of the state through an external store. A
  * keystroke thus renders only that field again, not the whole tree. A submit
  * waits for `onSubmit`. It shows a returned `{ fieldErrors }`, a returned
- * `{ formError }` (an issue of the whole form), or a thrown error. A token that only goes up tells the submit when a newer reset or an
- * unmount superseded it. A native reset of the `<form>` does not change the
+ * `{ formError }` (an issue of the whole form), or a thrown error. A token that only goes up tells the submit when a newer reset, an
+ * unmount, or a hide by `<Activity>` superseded it. A native reset of the `<form>` does not change the
  * inputs: the form cancels it and resets its bound fields. The form acts only
  * on the submit and the reset of its own `<form>`. React sends the events of a
  * form in a portal, such as a form in a `Dialog`, up the tree of components.

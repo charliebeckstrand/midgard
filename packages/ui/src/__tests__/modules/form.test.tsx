@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode, SyntheticEvent } from 'react'
-import { useLayoutEffect, useState } from 'react'
+import { Activity, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
@@ -728,6 +728,55 @@ describe('Form', () => {
 		expect(screen.getByTestId('valid').textContent).toBe('true')
 
 		expect(submittingFlag()).toBe('false')
+	})
+
+	it('unlocks a form that <Activity> hid while a submit ran', async () => {
+		const pending = deferred()
+
+		const onSubmit = vi.fn(() => pending.promise)
+
+		const onSettled = vi.fn()
+
+		function Host({ mode }: { mode: 'visible' | 'hidden' }) {
+			return (
+				<Activity mode={mode}>
+					<Form defaultValues={{ name: 'Ada' }} onSubmit={onSubmit} onSettled={onSettled}>
+						<SubmittingProbe />
+						<button type="submit">Submit</button>
+					</Form>
+				</Activity>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Host mode="visible" />)
+
+		await submit(container)
+
+		// The control: the submit is in flight before the hide.
+		expect(submittingFlag()).toBe('true')
+
+		await act(async () => {
+			rerender(<Host mode="hidden" />)
+		})
+
+		// The handler settles while the form is hidden.
+		await act(async () => {
+			pending.resolve()
+		})
+
+		await act(async () => {
+			rerender(<Host mode="visible" />)
+		})
+
+		// The hide superseded the submit, so its outcome does not report.
+		expect(onSettled).not.toHaveBeenCalled()
+
+		expect(submittingFlag()).toBe('false')
+
+		// The lock is gone: a new submit reaches `onSubmit`.
+		await submit(container)
+
+		expect(onSubmit).toHaveBeenCalledTimes(2)
 	})
 
 	it('drops a helpers.setErrors call from a submit that a reset superseded', async () => {
