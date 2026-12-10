@@ -52,8 +52,8 @@ type CellWash = 'none' | 'hold' | 'wash'
  * (`k.entry.cell.wash`), so the wash plays from the first paint. In a chart that
  * the server painted, and for a reader who asked for reduced motion, the grid
  * plays no wash and only crossfades its later data changes. A grid with no
- * cells has no first cell for the CSS to enter or for the server to paint, so
- * it holds the neutral as a grid with the `motion` entry does, and its first
+ * cells has no first cell for the CSS to enter or for the server to paint.
+ * Thus it holds the neutral, as a grid with the `motion` entry does. Its first
  * cells wash in when they mount.
  * @internal
  */
