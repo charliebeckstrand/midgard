@@ -15,9 +15,10 @@ import type { MapSeriesColor } from '../../../../recipes/kata/map'
  *
  * The order advances per legend entry, not per mark. A group's first member
  * claims the slot and its siblings read that same color back. A zone and the
- * depot inside it can therefore never sit under one label in two colors. A
- * group never eats a palette slot per member. An explicit `color` still occupies its
- * position, so naming one mark's color never shifts what its siblings take.
+ * depot inside it, both children of the plat, therefore never sit under one
+ * label in two colors. A group never eats a palette slot per member. An
+ * explicit `color` still occupies its position, so naming one mark's color
+ * never shifts what its siblings take.
  *
  * @param children - The children, in their order, each with its `group` and its `color`.
  * @param offset - How many slots the region categories already hold.

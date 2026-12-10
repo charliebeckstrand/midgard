@@ -257,7 +257,8 @@ export type MapPlatContextValue = {
 	recede: boolean
 	/**
 	 * The canonical frame, in frame units, while the box is not measured: on the
-	 * server, and in the hydration render. `null` once the box is measured.
+	 * server, in the hydration render, and in the first render of a client mount
+	 * with no `width`. `null` once the box is measured.
 	 *
 	 * The frame then scales to meet a box that no render knows. A mark whose
 	 * drawing depends on the width in pixels draws for every width at once, and a

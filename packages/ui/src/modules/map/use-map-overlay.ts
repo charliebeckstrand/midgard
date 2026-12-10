@@ -70,8 +70,10 @@ export type MapOverlayProps = {
 	 *
 	 * The group also takes ONE slot color, its first member's. That holds whether
 	 * it is an explicit {@link color} or the slot the plat assigned. Two colors
-	 * under one label would read as two things. So a group needs no `color` at all
-	 * to draw as one, and naming the first member's color names the group's.
+	 * under one label would read as two things. So a group of children of the plat
+	 * needs no `color` at all to draw as one, and naming the first member's color
+	 * names the group's. A member inside a component of your own names the color
+	 * of the group itself (see {@link color}).
 	 *
 	 * Omitted, the mark takes an entry of its own, which is every mark's default.
 	 * Merging is worth asking for where the marks are one thing to the reader, and
