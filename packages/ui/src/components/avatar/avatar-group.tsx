@@ -1,9 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { Children } from 'react'
+import { cloneElement, isValidElement } from 'react'
 import { cn } from '../../core/cn'
 import { PolymorphicStatic } from '../../primitives/polymorphic'
 import type { AvatarVariants } from '../../recipes/kata/avatar'
 import { k } from '../../recipes/kata/avatar'
+import { flattenFragments } from '../../utilities/children'
 import { AvatarGroupOverflow } from './avatar-group-overflow'
 
 /**
@@ -21,8 +22,8 @@ export type AvatarGroupProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/**
 	 * The most avatars that show. Past it, the group shows the first `max`
 	 * avatars and one avatar that counts the rest, such as `+3`. The name of
-	 * that avatar is "3 more", in the language of the reader. A `max` below 1
-	 * counts as 1.
+	 * that avatar is "3 more", in the language of the reader. The count goes
+	 * into each Fragment. A `max` below 1 counts as 1.
 	 * @defaultValue Unset: each avatar shows.
 	 */
 	max?: number
@@ -53,21 +54,24 @@ export function AvatarGroup({ size, max, className, children, ...props }: Avatar
 
 /**
  * The first `max` avatars of `children`, and an overflow avatar that counts
- * the rest. A `max` below 1 counts as 1. With no avatar past `max`, the
- * children show as they are.
+ * the rest. The count goes into each Fragment. A `max` below 1, or one that
+ * is not a number, counts as 1. With no avatar past `max`, the children show
+ * as they are.
  *
  * @internal
  */
 function capAvatars(children: ReactNode, max: number): ReactNode {
-	const avatars = Children.toArray(children)
+	const avatars = flattenFragments(children).filter(({ node }) => node != null)
 
-	const shown = Math.max(1, Math.floor(max))
+	const shown = Math.max(1, Math.floor(max) || 1)
 
 	if (avatars.length <= shown) return children
 
 	return (
 		<>
-			{avatars.slice(0, shown)}
+			{avatars
+				.slice(0, shown)
+				.map(({ node, key }) => (isValidElement(node) ? cloneElement(node, { key }) : node))}
 			<AvatarGroupOverflow count={avatars.length - shown} />
 		</>
 	)

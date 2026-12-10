@@ -200,9 +200,30 @@ describe('AvatarGroup', () => {
 		expect(screen.queryByRole('img', { name: /more/ })).not.toBeInTheDocument()
 	})
 
-	it('shows one avatar at the least', () => {
+	it('counts the avatars inside a Fragment', () => {
+		const team = ['Ben', 'Cy', 'Di']
+
 		renderUI(
-			<AvatarGroup max={0}>
+			<AvatarGroup max={2}>
+				<Avatar initials="A" alt="Ada" />
+				<>
+					{team.map((name) => (
+						<Avatar key={name} initials={name[0]} alt={name} />
+					))}
+				</>
+			</AvatarGroup>,
+		)
+
+		expect(screen.getByRole('img', { name: 'Ben' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('img', { name: 'Cy' })).not.toBeInTheDocument()
+
+		expect(screen.getByRole('img', { name: '2 more' })).toBeInTheDocument()
+	})
+
+	it.each([0, Number.NaN])('shows one avatar at the least with max %s', (max) => {
+		renderUI(
+			<AvatarGroup max={max}>
 				<Avatar initials="A" alt="Ada" />
 				<Avatar initials="B" alt="Ben" />
 			</AvatarGroup>,
