@@ -16,8 +16,8 @@ const ROW_SELECTOR =
  * The measured height of one grid row, which is the row estimate of a windowed
  * grid.
  *
- * @param enabled - Whether the grid windows its rows and the consumer gave no
- * `estimateSize`. When it is false, the hook measures nothing.
+ * @param enabled - Whether the grid windows its rows. When it is false, the
+ * hook measures nothing.
  * @param density - The density the rows paint at. A new value measures again.
  * @returns `rowHeight`, the height in pixels, or `null` until a row measures.
  * `measureRef` goes on the grid's `<table>`.

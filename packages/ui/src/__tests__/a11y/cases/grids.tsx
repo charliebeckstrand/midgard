@@ -1,5 +1,6 @@
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
+import { WINDOW_ABOVE } from '../../../primitives/virtual/virtual-policy'
 import { noop } from '../../helpers'
 import type { Case } from './types'
 
@@ -12,6 +13,12 @@ const orders: Order[] = [
 	{ id: 4, customer: 'Umbrella', region: 'East', total: 200 },
 	{ id: 5, customer: 'Hooli', region: 'North', total: 15 },
 ]
+
+/** The orders, repeated past `WINDOW_ABOVE`, so a grid with a scroll region windows them. */
+const manyOrders: Order[] = Array.from({ length: WINDOW_ABOVE + 1 }, (_, index) => ({
+	...(orders[index % orders.length] as Order),
+	id: index + 1,
+}))
 
 const getKey = (row: Order) => row.id
 
@@ -49,9 +56,8 @@ export const gridCases: readonly Case[] = [
 				key="gw"
 				tableProps={{ 'aria-label': 'Orders' }}
 				columns={columns}
-				rows={orders}
+				rows={manyOrders}
 				getKey={getKey}
-				virtualize
 				maxHeight="200px"
 			/>
 		),

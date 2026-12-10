@@ -4,28 +4,12 @@ import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 
-/**
- * Pixels the scroll viewport can grow between viewport-fill fetches before the
- * fill is declared unbounded. A bounded container's `clientHeight` holds still
- * while rows append (give or take scrollbar/zoom rounding). A container sizing
- * to its content grows by at least a row per batch, far past this.
- *
- * @internal
- */
-const FILL_GROWTH_TOLERANCE = 8
-
 /** What an infinite-scroll evaluation resolved to; see {@link resolveLoadMore}. @internal */
 export type LoadMoreDecision =
 	/** Call `onLoadMore` now. */
 	| 'fire'
 	/** Conditions not met: wait for a scroll, a grown count, or a gate to clear. */
 	| 'hold'
-	/**
-	 * The scroll container shows no bounded height: zero, or grown alongside a
-	 * viewport-fill append. Virtualize is therefore not windowing, and a fetch
-	 * would chain without end. Stop fetching and fail loud in dev.
-	 */
-	| 'unbounded'
 
 /**
  * Resolves whether the virtualized scroll can call `onLoadMore`, upholding the
@@ -47,16 +31,10 @@ export type LoadMoreDecision =
  * - **Viewport-fill** (not overflowing: the loaded rows don't fill the
  *   viewport yet): fire once per loaded extent (the `requestedCount` latch)
  *   with no scroll needed. A short first page then grows until the window
- *   overflows. Bounded by geometry: a capped viewport can only take
- *   `maxHeight / rowHeight` rows before overflowing. When the container's cap
- *   resolved to a fixed length (`capBounded`) that termination is guaranteed:
- *   its `clientHeight` can legitimately grow *toward* the cap while
- *   under-filled. Without a resolved cap, a `clientHeight` that grew past
- *   `fillBase` as batches appended is a container sizing to its content. Here
- *   `fillBase` is the viewport measured when the fill began. That is the
- *   unbounded-window failure that once chain-fetched a 30K-row backend, so the
- *   fill stops with the `'unbounded'` verdict instead. A zero-height viewport
- *   holds (a hidden or not-yet-laid-out grid isn't evidence either way).
+ *   overflows. Bounded by geometry: the window never grows past the screen
+ *   (`k.wrapper.window`), so it can only take `height / rowHeight` rows
+ *   before it overflows. A zero-height viewport holds (a hidden or
+ *   not-yet-laid-out grid isn't evidence either way).
  *
  * @param args.lastRenderedIndex - Index of the last row in the window, or `-1` when none render.
  * @param args.count - Rows currently loaded (the virtualized count).
@@ -67,8 +45,6 @@ export type LoadMoreDecision =
  * @param args.armed - A user scroll interaction happened since the last fire.
  * @param args.overflowing - The scroll container overflows (`scrollHeight > clientHeight`).
  * @param args.clientHeight - The scroll viewport's height (px); `0` when collapsed or unmeasured.
- * @param args.capBounded - The container's computed `max-height` resolved to a fixed length, so it is bounded by construction.
- * @param args.fillBase - `clientHeight` recorded when the current fill sequence began, or `null` before any fill.
  * @returns The {@link LoadMoreDecision}.
  *
  * @internal
@@ -83,8 +59,6 @@ export function resolveLoadMore(args: {
 	armed: boolean
 	overflowing: boolean
 	clientHeight: number
-	capBounded: boolean
-	fillBase: number | null
 }): LoadMoreDecision {
 	const { lastRenderedIndex, count, hasMore, loadingMore, threshold, requestedCount } = args
 
@@ -102,19 +76,6 @@ export function resolveLoadMore(args: {
 	// Viewport-fill: a zero-height viewport is a hidden or not-yet-laid-out grid
 	// (no evidence either way, so hold until a real measurement arrives).
 	if (args.clientHeight <= 0) return 'hold'
-
-	// A fixed-length cap bounds the container by construction: its viewport can
-	// legitimately grow toward the cap while under-filled, and the fill is
-	// guaranteed to terminate at it. Without one, a viewport that grew alongside
-	// the appended batches is sizing to its content: virtualize is not windowing,
-	// so fetching must stop.
-	if (
-		!args.capBounded &&
-		args.fillBase != null &&
-		args.clientHeight > args.fillBase + FILL_GROWTH_TOLERANCE
-	) {
-		return 'unbounded'
-	}
 
 	// Already requested at this loaded extent: wait for the count to grow (which
 	// re-arms the latch) before filling again, so a re-render at the same length
@@ -135,14 +96,10 @@ type LoadMoreState = {
 	requestedCount: number
 	/** A user scroll interaction happened since the last fire. */
 	armed: boolean
-	/** Viewport height when the current fill sequence began, or `null` outside one. */
-	fillBase: number | null
 	/** Swallow the next scroll event (a programmatic scroll-to-top, not the user). */
 	suppressArm: boolean
 	/** Loaded count of the previous run, for replacement (shrink) detection. */
 	prevCount: number
-	/** The unbounded-container dev error already fired this mount. */
-	warned: boolean
 	/**
 	 * The `scrollTop` of the container where layout last left it: at the last
 	 * scroll event, or after the last layout that changed a size. `null` before
@@ -158,10 +115,8 @@ function initialLoadMoreState(count: number): LoadMoreState {
 	return {
 		requestedCount: -1,
 		armed: false,
-		fillBase: null,
 		suppressArm: false,
 		prevCount: count,
-		warned: false,
 		restTop: null,
 		unchecked: false,
 	}
@@ -171,7 +126,7 @@ function initialLoadMoreState(count: number): LoadMoreState {
  * Handles a row-set replacement: the loaded set shrank (a sort/filter/search
  * swapped the rows rather than appending). The old scroll position is therefore
  * meaningless against the new set. Scrolls back to the top and clears the
- * latch, arm, and fill state, requiring fresh overflow-plus-scroll evidence
+ * latch and the arm, requiring fresh overflow-plus-scroll evidence
  * before the next fetch. Otherwise a position deep in the old set would sit
  * past the new end and re-trigger an immediate fetch cascade. The caller still
  * evaluates in the same run: the cleared arm holds a new set that overflows,
@@ -196,8 +151,6 @@ function resetOnReplacement(
 
 	state.armed = false
 
-	state.fillBase = null
-
 	if (element && element.scrollTop > 0) {
 		// The programmatic scroll fires a scroll event; swallow it so the reset
 		// doesn't read as a user interaction and arm the next fetch itself.
@@ -207,22 +160,11 @@ function resetOnReplacement(
 	}
 }
 
-/** Fails loud in dev (once per mount) when the scroll container isn't windowing. @internal */
-function warnUnbounded(state: LoadMoreState): void {
-	if (process.env.NODE_ENV === 'production' || state.warned) return
-
-	state.warned = true
-
-	console.error(
-		'<Grid infiniteScroll>: virtualize is not windowing. The scroll container has no bounded height, so every loaded row renders and `onLoadMore` would fetch without end. Give the grid a fixed `maxHeight` (a percentage cannot bind), or `maxHeight="fill"` inside a CSS-sized parent.',
-	)
-}
-
 /**
  * One infinite-scroll evaluation: replacement reset, scroll-box measurement,
- * the {@link resolveLoadMore} decision, and the fire (or the dev unbounded
- * error). Module-level so the effect in {@link useGridInfiniteScroll} stays a
- * thin call within its complexity budget.
+ * the {@link resolveLoadMore} decision, and the fire. Module-level so the
+ * effect in {@link useGridInfiniteScroll} stays a thin call within its
+ * complexity budget.
  *
  * @internal
  */
@@ -244,17 +186,6 @@ function evaluateLoadMore(args: {
 
 	const overflowing = element != null && element.scrollHeight > element.clientHeight
 
-	// Overflow is the fill's goal; reaching it ends the sequence, so a later
-	// under-filled state (a replacement's short new set) starts a fresh one.
-	if (overflowing) state.fillBase = null
-
-	// A `max-height` that computed to a fixed length bounds the container by
-	// construction (a percentage that failed to bind computes to the raw
-	// percentage; `fill` mode sets none). Only the fill path reads it, so an
-	// overflowing window skips the style read.
-	const capBounded =
-		!overflowing && element != null && getComputedStyle(element).maxHeight.endsWith('px')
-
 	const decision = resolveLoadMore({
 		lastRenderedIndex: args.lastRenderedIndex,
 		count,
@@ -265,21 +196,9 @@ function evaluateLoadMore(args: {
 		armed: state.armed,
 		overflowing,
 		clientHeight,
-		capBounded,
-		fillBase: state.fillBase,
 	})
 
-	if (decision === 'unbounded') {
-		warnUnbounded(state)
-
-		return
-	}
-
 	if (decision !== 'fire') return
-
-	// The first fill of a sequence records the viewport it is filling, so a
-	// viewport that grows with the appended batches is caught (see above).
-	if (!overflowing && state.fillBase == null) state.fillBase = clientHeight
 
 	state.requestedCount = count
 
@@ -349,7 +268,7 @@ type GridInfiniteScrollParams = {
 		ResolvedInfiniteScroll,
 		'onLoadMore' | 'hasMore' | 'loadingMore' | 'threshold'
 	> | null
-	/** The virtualized scroll container: measured for bounded-window evidence, armed by its scroll events. */
+	/** The virtualized scroll container: measured for overflow, armed by its scroll events. */
 	scrollRef: RefObject<HTMLDivElement | null>
 }
 
@@ -361,9 +280,7 @@ type GridInfiniteScrollParams = {
  * arm edge runs one evaluation in the next frame, so a short scroll after a
  * failed fetch retries when the window does not move (see `armOnScroll`). A
  * geometry-bounded viewport-fill also fires while the loaded rows don't yet
- * overflow the container. When the container turns out unbounded (its height
- * grows with the content instead of windowing it), fetching stops and a
- * dev-only error names the failure. Replacing the row set with a shorter one
+ * overflow the container. Replacing the row set with a shorter one
  * scrolls back to the top and resets the latch and arm. Such a swap comes from
  * a sort, filter, or search under `keepPreviousData`. A scroll position deep in
  * the old set then can't cascade fetches against the new one.
@@ -380,7 +297,7 @@ export function useGridInfiniteScroll({
 }: GridInfiniteScrollParams): void {
 	const onLoadMore = useEffectEvent(() => infiniteScroll?.onLoadMore())
 
-	// The cross-run bookkeeping (latch, arm, fill base, replacement counter); one
+	// The cross-run bookkeeping (latch, arm, replacement counter); one
 	// object so the evaluation helpers above mutate a single seam.
 	const stateRef = useRef(initialLoadMoreState(count))
 
@@ -465,8 +382,7 @@ export function useGridInfiniteScroll({
 		const state = stateRef.current
 
 		if (!active) {
-			// Preserve `warned` so toggling the binding can't re-fire the dev error.
-			Object.assign(state, { ...initialLoadMoreState(count), warned: state.warned })
+			Object.assign(state, initialLoadMoreState(count))
 
 			return
 		}

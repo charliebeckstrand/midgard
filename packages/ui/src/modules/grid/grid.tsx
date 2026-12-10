@@ -1,6 +1,8 @@
 'use client'
 
 import { memo, useMemo } from 'react'
+import { useMediaQuery } from '../../hooks/use-media-query'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
@@ -12,7 +14,7 @@ import type { GridPaginationOptions } from './types'
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
+export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'windowed'> & {
 	/**
 	 * Pagination. `true` gives pages of 10 rows in client mode. A
 	 * {@link GridPaginationOptions} binding also controls the page, the
@@ -25,8 +27,9 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination'> & {
 	 * navigation.
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
-	 * `maxHeight="fill"` and no `virtualize` or `infiniteScroll`. That grid shows
-	 * pages of 10 rows. Pass `false` to keep all the rows in the scroll region of the box.
+	 * `maxHeight="fill"` and no `infiniteScroll`. That grid shows pages of 10
+	 * rows. Pass `false` to keep all the rows in the scroll region of the box
+	 * (see `maxHeight` for the window of a long grid).
 	 *
 	 * A grid with `maxHeight="fill"` that shows pages, and no window of rows,
 	 * stamps `data-content-height`, so a box that can grow takes the height of a
@@ -87,10 +90,9 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * - an `empty` slot when there are no rows;
  * - a header row, which sticks to the top under `header={{ position: 'sticky' }}`;
  * - an optional `footer` summary bar: row total, selected count, custom content;
- * - under `virtualize`, windowed rows with full row/column counts.
+ * - under `maxHeight` past 100 rows, windowed rows with full row/column counts.
  *
- * @remarks Client component. `virtualize` requires `maxHeight`; omitting it
- * throws, since virtualization needs a scroll container of known size.
+ * @remarks Client component.
  *
  * Memoized on its (shallow-equal) props. A parent that re-renders while holding
  * the grid's `columns`, `rows`, `getKey`, and config identities steady skips
@@ -100,18 +102,39 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * columns and rows. An embedded grid then rests when its data is unchanged.
  * @typeParam T - Shape of a single row.
  */
-function GridImpl<T>({ pagination, ...props }: GridProps<T>) {
-	// A grid that fills its box shows pages by default, so a box that can grow holds them.
-	// A window of rows needs its scroll region, so a virtual or an infinite grid keeps it.
-	const fillPages =
-		props.maxHeight === 'fill' && !props.virtualize && props.infiniteScroll === undefined
+function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridProps<T>) {
+	// Infinite scroll needs a scroll region, so it fills the box unless
+	// `maxHeight` gives a cap.
+	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
+
+	// A grid that fills its box shows pages by default, so a box that can grow
+	// holds them. Infinite scroll replaces the pages.
+	const fillPages = cap === 'fill' && infiniteScroll === undefined
 
 	const resolved = useMemo(
 		() => resolveOption(pagination ?? fillPages, DEFAULT_PAGINATION) ?? undefined,
 		[pagination, fillPages],
 	)
 
-	return <GridData<T> {...props} pagination={resolved} />
+	const printing = useMediaQuery('print')
+
+	// A row drag passes each row, so a grid with row reorder is never long.
+	const long = props.rowReorder === undefined && props.rows.length > WINDOW_ABOVE
+
+	// A long grid with a cap renders only the rows in view, and so does
+	// a grid that loads more rows. A print renders each row. A page renders
+	// whole (see `resolveGroupingGates`).
+	const windowed = cap !== undefined && !printing && (infiniteScroll !== undefined || long)
+
+	return (
+		<GridData<T>
+			{...props}
+			infiniteScroll={infiniteScroll}
+			windowed={windowed}
+			maxHeight={cap}
+			pagination={resolved}
+		/>
+	)
 }
 
 /**

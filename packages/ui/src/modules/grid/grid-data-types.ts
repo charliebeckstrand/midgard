@@ -23,20 +23,12 @@ import type {
 } from './types'
 
 /**
- * Row-virtualization setting: `true` for defaults, `false`/absent to disable,
- * or an object tuning `estimateSize` (row height, px) and `overscan`.
- *
- * @see {@link GridProps.virtualize}
- */
-export type GridVirtualize = boolean | { estimateSize?: number; overscan?: number }
-
-/**
- * Infinite-scroll binding for {@link GridProps.infiniteScroll}. As the
- * virtualized window nears the end of the loaded rows, the grid calls
- * `onLoadMore`. The consumer then grows `rows` with the next batch. Implies
- * {@link GridProps.virtualize}, which supplies the windowed scroll container
- * (so `maxHeight` is still required), and replaces the paged
- * {@link GridProps.pagination} footer. The two are mutually exclusive.
+ * Infinite-scroll binding for {@link GridDataProps.infiniteScroll}. As
+ * the window nears the end of the loaded rows, the grid calls `onLoadMore`. The
+ * consumer then grows `rows` with the next batch. It replaces the paged
+ * {@link GridProps.pagination} footer, so the grid throws when both are set. A
+ * master-detail grid ({@link GridProps.expandable}) renders its own body, so the
+ * grid throws for that pair too.
  *
  * @remarks One binding, two data sources. A *local* set appends synchronously:
  * leave `loadingMore` unset and gate on `hasMore`. A *server* set fetches the
@@ -64,17 +56,14 @@ export type GridVirtualize = boolean | { estimateSize?: number; overscan?: numbe
  * than chain-fetching. A *failed* fetch (the count never grew) re-arms on the
  * next scroll instead of dead-locking. While the loaded rows do not yet fill
  * the viewport, the grid auto-fetches to fill it, bounded by the viewport's
- * geometry. A container with no bounded height stops fetching and fails loud in
- * dev, rather than chain-fetching the whole backend. That is a `maxHeight` that
- * never bound; see {@link GridProps.maxHeight}. Replacing the row set with a
- * shorter one (a sort/filter/search swap) scrolls back to the top and resets
+ * geometry. The scroll region is never taller than the screen (see
+ * {@link GridDataProps.maxHeight}), so the fill always ends. Replacing the row
+ * set with a shorter one (a sort/filter/search swap) scrolls back to the top and resets
  * the firing state.
  *
  * Seed the first page as `rows`. An empty `rows` shows the `empty` slot rather
  * than auto-fetching; use {@link GridProps.loading} for the initial load. The
  * grid grows the set from there as the scroll advances.
- *
- * @see {@link GridProps.infiniteScroll}
  */
 export type GridInfiniteScroll = {
 	/**
@@ -178,8 +167,8 @@ export type GridSort = {
 	 * Animates rows sliding to their new places when a sort reorders them. It is a
 	 * Framer Motion layout (FLIP) glide over the rows' position change, rather
 	 * than an instant repaint. Applies to the plain body only. It stands down
-	 * under `virtualize`, where windowed rows mount and unmount on scroll, so no
-	 * stable element remains to glide. It stands down under grouping too, whose
+	 * in a window of rows (see {@link GridDataProps.maxHeight}), where rows
+	 * mount and unmount on scroll, so no stable element remains to glide. It stands down under grouping too, whose
 	 * group and leaf rows run their own reveals. It honors
 	 * `prefers-reduced-motion`, which means no motion at all.
 	 * @defaultValue false
@@ -243,11 +232,10 @@ export type GridGroupHeaderRow = {
  * rows.
  *
  * Either mode renders its own body, so grouping stands
- * {@link GridProps.infiniteScroll} down. Client grouping keeps the
- * {@link GridProps.navigable} cursor. It also windows its rows when the
- * consumer sets {@link GridProps.virtualize}, and so does manual grouping. A
- * window that infinite scroll implies does not apply. Manual grouping keeps
- * the cursor and editing ({@link GridProps.editable}). Sorting,
+ * {@link GridProps.infiniteScroll} down while a column groups the rows. Client
+ * grouping keeps the {@link GridProps.navigable} cursor. It also windows its
+ * rows in a long grid (see {@link GridProps.maxHeight}), and so does manual
+ * grouping. Manual grouping keeps the cursor and editing ({@link GridProps.editable}). Sorting,
  * filtering, search, selection, resizing, and pinning still apply.
  *
  * Client grouping also stands {@link GridProps.pagination} down. Manual
@@ -906,7 +894,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridDataProps.navigable} cursor stops once on each group header and
 	 * each group total. Under manual grouping, it stops once on each group
 	 * header, and {@link GridDataProps.editable} edits the leaves. Either mode
-	 * windows its rows under an explicit {@link GridDataProps.virtualize}.
+	 * windows its rows in a long grid (see {@link GridDataProps.maxHeight}).
 	 * Sorting, filtering, search, selection,
 	 * resizing, and pinning still apply. Client grouping also stands
 	 * {@link GridDataProps.pagination} down; manual grouping composes with
@@ -1236,8 +1224,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Renders its own body, so it stands row
 	 * {@link GridProps.rowReorder | reorder} down while active, as grouping
 	 * does. The {@link GridProps.navigable | cursor} stops once on each open
-	 * panel. Under an explicit
-	 * {@link GridProps.virtualize}, the body windows each row and each open panel,
+	 * panel. In a long grid (see {@link GridProps.maxHeight}), the body
+	 * windows each row and each open panel,
 	 * and each measures its own height. Sorting, filtering, search, selection,
 	 * pagination, resizing, and pinning still apply. An open panel is a row of
 	 * its own for assistive tech, after its data row. Under pagination it carries
@@ -1263,7 +1251,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * it down whenever that order isn't what's shown. The handles then turn inert.
 	 * That covers an active column {@link GridProps.sort | sort}, a filtered or
 	 * searched view, {@link GridProps.pagination | pagination},
-	 * {@link GridProps.virtualize | virtualization}, an active row grouping, active
+	 * {@link GridProps.infiniteScroll | infinite scroll}, an active row grouping, active
 	 * {@link GridProps.expandable | master-detail}, and an empty or loading grid.
 	 * Not combinable with column
 	 * {@link GridProps.reorder} on the same grid (row reorder takes precedence).
@@ -1571,17 +1559,49 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	footer?: GridFooter
 
 	/**
-	 * Caps the height of the scroll wrapper around the table; required by
-	 * {@link GridDataProps.virtualize}. A fixed CSS length (`'320px'`,
-	 * `'50vh'`), or `'fill'` to take the consumer's box. The grid makes the
-	 * scroll wrapper only for a sticky {@link GridDataProps.header} or for
-	 * `virtualize`. Without one of them, a length caps nothing. Under `'fill'` the grid
-	 * stretches to its parent's height, and the scroll region flexes to the
-	 * remainder under the toolbar. The grid therefore sizes correctly inside any
-	 * CSS-sized parent.
-	 * A *percentage* can't bind, because the grid's own wrapper is auto-height. So
-	 * `'100%'` resolves to no constraint, virtualization silently degrades to
-	 * rendering every row, and the grid warns in dev. Use `'fill'` instead.
+	 * Puts the table in a scroll region, and caps the height of that region. A
+	 * fixed CSS length (`'320px'`, `'50vh'`), or `'fill'` to take the box of the
+	 * consumer. Under `'fill'` the grid stretches to the height of its parent, and
+	 * the scroll region flexes to the remainder under the toolbar. The grid
+	 * therefore sizes correctly inside any CSS-sized parent.
+	 * A *percentage* can't bind, because the wrapper of the grid has an automatic
+	 * height. So `'100%'` caps nothing, and the grid warns in dev. Use `'fill'`
+	 * instead.
+	 *
+	 * Under `maxHeight`, a grid of more than 100 rows renders only the rows in
+	 * view, plus overscan, and so does a grid with
+	 * {@link GridDataProps.infiniteScroll}. The region of such a grid is never
+	 * taller than the screen, so a parent with no height still bounds it. A
+	 * paged grid renders its page whole (see `pagination`, which `'fill'`
+	 * turns on). A long grid with {@link GridDataProps.rowReorder} renders each
+	 * row, because a drag passes each row, and so does a grid that prints. Infinite
+	 * scroll always windows, so row reorder stands down under it.
+	 *
+	 * Until a row measures, the window counts each row that it does not render at
+	 * the height that CSS gives a row of one line, or a row with a detail
+	 * expander. The server paint thus has the scroll height of those rows. A row
+	 * with taller content, such as a badge, changes the scroll height when it
+	 * measures.
+	 *
+	 * @remarks A grouped grid ({@link GridDataProps.groupBy}), client or
+	 * manual, and a master-detail grid ({@link GridDataProps.expandable}) also
+	 * take a window. Each row then measures its own height, so a group header, a
+	 * total, and a detail panel can differ from the first row. The window changes
+	 * these behaviors of those grids:
+	 *
+	 * - A row outside the window unmounts, unless it holds the cursor or the focus.
+	 * - A closed detail panel unmounts, so it loses its state.
+	 * - The table gets `role="table"`, with `aria-rowcount` over every row and an
+	 *   `aria-rowindex` on each rendered row.
+	 * - A group expands with an animation only over the rows that fit in one
+	 *   viewport. The other rows show at once.
+	 * - A group or a detail panel above the viewport opens and closes at once.
+	 *
+	 * The keyboard cursor ({@link GridDataProps.navigable}) stays on under each
+	 * window. Without `maxHeight`, a grid with
+	 * {@link GridDataProps.infiniteScroll} fills the box of its parent, and any
+	 * other grid renders each row. A sticky header alone gives a scroll region
+	 * with no cap, so it does not window.
 	 */
 	maxHeight?: string
 
@@ -1611,68 +1631,24 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	error?: ReactNode
 
 	/**
-	 * Enables row virtualization via `@tanstack/virtual-core`. Only rows in
-	 * the scroll viewport (plus overscan) render to the DOM. Requires
-	 * `maxHeight`, which sizes the scroll container.
-	 *
-	 * Pass `true` for defaults, or an object to tune. The defaults are 10 overscan
-	 * and a row-height estimate that the grid measures from its first row. The
-	 * skeleton shows until that row measures. An explicit `estimateSize` skips
-	 * the measurement. The flat body assumes uniform row heights.
-	 *
-	 * Until a row measures, the window counts each row that it does not render.
-	 * Each row counts at the height that CSS gives a row of one line, or a row
-	 * with a detail expander. The server paint thus has the scroll height of
-	 * those rows. A row with taller content, such as a badge, changes the scroll
-	 * height when it measures, unless `estimateSize` gives its height.
-	 *
-	 * Without virtualization every row in `rows` renders to the DOM; past
-	 * ~500 rows initial render and column-state changes become slow. Enable
-	 * virtualization at that scale.
-	 *
-	 * @remarks A grouped grid ({@link GridDataProps.groupBy}), client or
-	 * manual, and a master-detail grid ({@link GridDataProps.expandable}) also
-	 * take a window. Each row then measures its own height, so a group header, a
-	 * total, and a detail panel can differ from the estimate. The window changes
-	 * these behaviors of those grids:
-	 *
-	 * - A row outside the window unmounts.
-	 * - A closed detail panel unmounts, so it loses its state.
-	 * - The table gets `role="table"`, with `aria-rowcount` over every row and an
-	 *   `aria-rowindex` on each rendered row.
-	 * - A group expands with an animation only over the rows that fit in one
-	 *   viewport. The other rows show at once.
-	 * - A group or a detail panel above the viewport opens and closes at once.
-	 *
-	 * The keyboard cursor ({@link GridDataProps.navigable}) stays on under each
-	 * window. Infinite scroll
-	 * implies a window, but only on a flat grid. It does not window a grouped
-	 * or master-detail grid.
-	 */
-	virtualize?: GridVirtualize
-
-	/**
-	 * Infinite-scroll binding. As the {@link GridDataProps.virtualize | virtualized}
-	 * window nears the end of the loaded rows, the grid calls `onLoadMore`. Append
-	 * the next batch to `rows`: a local slice, or a server fetch.
-	 *
-	 * Opt into a trailing skeleton row while `loadingMore` with `loadingIndicator`.
-	 * Close the list with `endMessage`, and surface a failed load with `error`.
-	 * The columns hold their widths against appends. Set
-	 * `stableColumnWidths: false` to widen them for wider appended rows.
-	 *
-	 * Implies `virtualize`, where an explicit `virtualize` object still tunes the
-	 * window and `virtualize={false}` throws. It still needs `maxHeight`, which sizes the
-	 * windowed scroll container, and replaces the paged
-	 * {@link GridDataProps.pagination} footer; passing both throws. Stands down
-	 * under {@link GridDataProps.groupBy | grouping} and under master-detail
-	 * ({@link GridDataProps.expandable}), with or without `virtualize`.
+	 * Loads more rows as the scroll nears the end of the loaded rows. A grid
+	 * with infinite scroll always renders only the rows in view (see
+	 * {@link GridDataProps.maxHeight}), so its scroll region fills the box of the
+	 * parent unless `maxHeight` gives a cap. Infinite scroll stands down while a
+	 * column groups the rows.
 	 *
 	 * @see {@link GridInfiniteScroll} for the binding, including the firing
 	 * invariant (once per scroll interaction, bounded viewport-fill) and
 	 * `totalRows`.
 	 */
 	infiniteScroll?: GridInfiniteScroll
+
+	/**
+	 * Renders only the rows in view, plus overscan. `Grid` sets it from its
+	 * row count (see {@link GridDataProps.maxHeight}). A pagination that stays
+	 * after the grouping gates stands it down.
+	 */
+	windowed?: boolean
 
 	/**
 	 * Props spread onto the underlying `<table>` element. Use to attach a ref,

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { GridColumn, GridColumnGroup, GridEditableConfig } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
+import { WINDOW_ABOVE } from '../../../primitives/virtual/virtual-policy'
 import {
 	ariaTarget,
 	deferred,
@@ -38,12 +39,13 @@ describe('grid new row (real browser)', () => {
 		editable: Partial<GridEditableConfig>,
 		{
 			sticky = false,
-			virtualize = true,
+			windowed = true,
 			columnGroups,
 			columns: gridColumns = columns,
 		}: {
 			sticky?: boolean
-			virtualize?: boolean
+			/** Whether the grid has more rows than a full render takes, so it windows them. */
+			windowed?: boolean
 			columnGroups?: GridColumnGroup[]
 			columns?: GridColumn<Row>[]
 		} = {},
@@ -53,13 +55,10 @@ describe('grid new row (real browser)', () => {
 		const view = renderUI(
 			<div style={{ width: '360px' }}>
 				<Grid
-					// A row measures 40 pixels at the default density, and the uniform
-					// window needs the real height.
-					virtualize={virtualize ? { estimateSize: 40 } : undefined}
 					maxHeight="220px"
 					header={sticky ? { position: 'sticky' } : undefined}
 					columns={gridColumns}
-					rows={rows}
+					rows={windowed ? rows : rows.slice(0, WINDOW_ABOVE)}
 					getKey={(row) => row.id}
 					columnGroups={columnGroups}
 					editable={{ session: 'managed', onRowAdd, onCommit: vi.fn(), ...editable }}
@@ -167,7 +166,7 @@ describe('grid new row (real browser)', () => {
 	// offsets. The cursor's scroll margin is what keeps a cell in view in a body
 	// that is not virtualized, so these cases take one.
 	it('adds the top row to the scroll margin that clears the sticky header', async () => {
-		const { slot, container } = renderGrid({ newRow: 'top' }, { sticky: true, virtualize: false })
+		const { slot, container } = renderGrid({ newRow: 'top' }, { sticky: true, windowed: false })
 
 		const header = present(container.querySelector<HTMLElement>('thead th'), 'thead th')
 
@@ -182,7 +181,7 @@ describe('grid new row (real browser)', () => {
 	})
 
 	it('keeps the cursor cell clear of a bottom row as a page move scrolls down', async () => {
-		const { slot } = renderGrid({ newRow: 'bottom' }, { sticky: true, virtualize: false })
+		const { slot } = renderGrid({ newRow: 'bottom' }, { sticky: true, windowed: false })
 
 		screen.getByRole('grid').focus()
 
@@ -200,11 +199,11 @@ describe('grid new row (real browser)', () => {
 		)
 	})
 
-	for (const virtualize of [false, true]) {
-		const label = virtualize ? 'a virtualized body' : 'a body that is not virtualized'
+	for (const windowed of [false, true]) {
+		const label = windowed ? 'a virtualized body' : 'a body that is not virtualized'
 
 		it(`keeps each cursor step clear of a bottom row, down to the last rows, in ${label}`, async () => {
-			const { slot, scroll } = renderGrid({ newRow: 'bottom' }, { sticky: true, virtualize })
+			const { slot, scroll } = renderGrid({ newRow: 'bottom' }, { sticky: true, windowed })
 
 			await firstWindow(scroll)
 

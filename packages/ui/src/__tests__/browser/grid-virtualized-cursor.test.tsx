@@ -33,19 +33,11 @@ describe('grid virtualized cursor (real browser)', () => {
 
 	/**
 	 * A navigable window of 200 rows and its scroller. It waits for the first row.
-	 * Omit `overscan` to render the default overscan of the grid.
 	 */
-	async function renderWindow({ overscan }: { overscan?: number } = {}) {
+	async function renderWindow() {
 		const view = renderUI(
 			<div style={{ width: '320px' }}>
-				<Grid
-					navigable
-					virtualize={{ estimateSize: 36, ...(overscan === undefined ? {} : { overscan }) }}
-					maxHeight="180px"
-					columns={columns}
-					rows={rows}
-					getKey={getKey}
-				/>
+				<Grid navigable maxHeight="180px" columns={columns} rows={rows} getKey={getKey} />
 			</div>,
 		)
 
@@ -101,7 +93,7 @@ describe('grid virtualized cursor (real browser)', () => {
 	})
 
 	it('leaves the scroll alone when the active row comes back into the window', async () => {
-		const { scroll } = await renderWindow({ overscan: 10 })
+		const { scroll } = await renderWindow()
 
 		scroll.scrollTop = 1700
 
@@ -140,7 +132,6 @@ describe('grid virtualized cursor (real browser)', () => {
 			<div style={{ width: '320px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: 36, overscan: 2 }}
 					maxHeight="180px"
 					columns={[
 						...columns,
@@ -183,7 +174,7 @@ describe('grid virtualized cursor (real browser)', () => {
 	})
 
 	it('seats a mounted cell when focus enters a scrolled window', async () => {
-		const { grid, scroll } = await renderWindow({ overscan: 10 })
+		const { grid, scroll } = await renderWindow()
 
 		scroll.scrollTop = 3000
 
@@ -236,7 +227,6 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 			<div style={{ width: '480px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: 36 }}
 					maxHeight="240px"
 					columns={columns}
 					rows={rows}
@@ -270,7 +260,6 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 			<div style={{ width: '480px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: 36 }}
 					maxHeight="240px"
 					columns={columns}
 					rows={rows}
@@ -336,7 +325,6 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 			<div style={{ width: '480px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: 36 }}
 					maxHeight="240px"
 					columns={[{ id: 'expand', expander: true }, ...columns]}
 					rows={rows}
@@ -375,7 +363,6 @@ describe('grid virtualized cursor over item bodies (real browser)', () => {
 			<div style={{ width: '480px' }}>
 				<Grid<Entry>
 					navigable
-					virtualize={{ estimateSize: 36 }}
 					maxHeight="240px"
 					columns={columns}
 					rows={entries}
@@ -423,7 +410,7 @@ describe('grid virtualized page step past a nested grid (real browser)', () => {
 
 	type Task = { id: number; title: string }
 
-	const rows: Row[] = Array.from({ length: 50 }, (_, index) => ({
+	const rows: Row[] = Array.from({ length: 150 }, (_, index) => ({
 		id: index + 1,
 		name: `Name ${index + 1}`,
 	}))
@@ -458,7 +445,6 @@ describe('grid virtualized page step past a nested grid (real browser)', () => {
 			<div style={{ width: '480px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: 36, overscan: 0 }}
 					maxHeight="300px"
 					columns={columns}
 					rows={rows}
@@ -501,10 +487,14 @@ describe('grid virtualized page step past a nested grid (real browser)', () => {
 
 		const step = Math.max(1, Math.floor(scroll.clientHeight / outerRow.offsetHeight) - 1)
 
-		// The top of the viewport goes into the panel of the first row. With no
-		// overscan, that panel is the first item of the window.
-		scroll.scrollTop =
-			outerRow.getBoundingClientRect().bottom - scroll.getBoundingClientRect().top + 20
+		// The top of the viewport goes into the panel of row 6, the item at index 11.
+		// The window starts `OVERSCAN` items above it, at the panel of the first row.
+		const panel = present(
+			grid.querySelector<HTMLElement>(':scope > tbody > tr[data-detail-row="6"]'),
+			'the panel of row 6',
+		)
+
+		scroll.scrollTop = panel.getBoundingClientRect().top - scroll.getBoundingClientRect().top + 20
 
 		await waitFor(() =>
 			expect(

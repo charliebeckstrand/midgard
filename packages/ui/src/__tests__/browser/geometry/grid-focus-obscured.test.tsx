@@ -101,7 +101,6 @@ describe('grid focus not obscured by sticky chrome (real browser)', () => {
 					rows={rows}
 					getKey={(row) => row.id}
 					expandable={{ render: (row) => <p>{row.name}</p> }}
-					virtualize
 					maxHeight="200px"
 				/>
 			</div>,

@@ -171,7 +171,7 @@ function capStyle(maxHeight: string | undefined): CSSProperties | undefined {
 
 /** Props for {@link GridScrollRegion}. @internal */
 type GridScrollRegionProps = {
-	/** Whether the table needs the scroll wrapper (sticky header or virtualization). */
+	/** Whether the table needs the scroll wrapper (a sticky header or a `maxHeight`). */
 	active: boolean
 	scrollRef: RefObject<HTMLDivElement | null>
 	maxHeight: string | undefined

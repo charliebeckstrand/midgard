@@ -38,16 +38,11 @@ describe('grid virtualized cursor under a sticky header (real browser)', () => {
 		name: `Name ${index + 1}`,
 	}))
 
-	// The uniform window needs the real row height, which is 40 pixels at the
-	// default density.
-	const ROW = 40
-
 	function renderGrid({ newRow }: { newRow?: 'top' | 'bottom' } = {}) {
 		const view = renderUI(
 			<div style={{ width: '320px' }}>
 				<Grid
 					navigable
-					virtualize={{ estimateSize: ROW }}
 					header={{ position: 'sticky' }}
 					maxHeight="220px"
 					columns={columns}

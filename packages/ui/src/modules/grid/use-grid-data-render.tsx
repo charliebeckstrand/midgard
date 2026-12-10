@@ -8,6 +8,7 @@ import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
+import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
 import {
@@ -88,21 +89,18 @@ function leafKeys<G extends { leaves: readonly { key: string | number }[] }>(
 }
 
 /**
- * The row size of a windowed body: the consumer's `estimateSize`, else the
- * measured row. Until either is known, the window assumes `FIRST_ROW_ESTIMATE`
- * for its first window. Its spacers then count each row at the height that CSS
- * gives a row of one line, or a row with a detail expander.
+ * The row size of a windowed body: the measured row. Until it is known, the
+ * window assumes `FIRST_ROW_ESTIMATE` for its first window. Its spacers then
+ * count each row at the height that CSS gives a row of one line, or a row with
+ * a detail expander.
  *
  * @internal
  */
 function windowRowSize<T>(
-	estimateSize: number | undefined,
 	rowHeight: number | null,
 	columns: readonly GridColumn<T>[],
 ): { estimate: number; pitch: string | undefined } {
-	const known = estimateSize ?? rowHeight
-
-	if (known !== null) return { estimate: known, pitch: undefined }
+	if (rowHeight !== null) return { estimate: rowHeight, pitch: undefined }
 
 	const expander = columns.some((column) => column.expander)
 
@@ -181,8 +179,6 @@ export function useGridDataRender<T>(
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
-		estimateSize,
-		overscan,
 		groupingMode,
 		detail,
 		gated,
@@ -317,7 +313,7 @@ export function useGridDataRender<T>(
 		// `resolveInfiniteScroll` already defaulted the flag; `useGridTable` treats an
 		// absent binding (undefined) as off.
 		stableColumnWidths: infiniteScroll?.stableColumnWidths,
-		windowed: gated.virtualize,
+		windowed: gated.windowed,
 		columnSizing: columnSizingConfig,
 		globalFilter: searchConfig,
 		columnFilters: columnFiltersConfig,
@@ -491,7 +487,7 @@ export function useGridDataRender<T>(
 			// which an emptied-by-a-filter grid hasn't got.
 			hasRows: hasRowsToActOn,
 			paginated: paginationConfig != null,
-			virtualized: gated.virtualize,
+			virtualized: gated.windowed,
 			// Either grouping mode renders its own body; both stand reordering down.
 			grouped: groupingMode.active,
 			expanded: detail.active,
@@ -584,7 +580,7 @@ export function useGridDataRender<T>(
 		expansion: detail.body,
 		cursorNewRow: cursor.newRow,
 		pagination,
-		virtualized: gated.virtualize,
+		virtualized: gated.windowed,
 		cursorEnabled: cursor.cursorEnabled,
 		infiniteScroll,
 		footer,
@@ -679,12 +675,8 @@ export function useGridDataRender<T>(
 		],
 	)
 
-	const windowed = gated.virtualize
-	const { estimate: windowEstimate, pitch: windowPitch } = windowRowSize(
-		estimateSize,
-		rowHeight,
-		visibleColumns,
-	)
+	const windowed = gated.windowed
+	const { estimate: windowEstimate, pitch: windowPitch } = windowRowSize(rowHeight, visibleColumns)
 
 	// One window binding while its parts hold, so the memoized body does not
 	// render again.
@@ -695,7 +687,7 @@ export function useGridDataRender<T>(
 						scrollRef,
 						estimateSize: windowEstimate,
 						pitch: windowPitch,
-						overscan,
+						overscan: OVERSCAN,
 						scrollIntoViewRef: scrollRowIntoViewRef,
 						infiniteScroll,
 						fitRenderedRows,
@@ -708,7 +700,6 @@ export function useGridDataRender<T>(
 			scrollRef,
 			windowEstimate,
 			windowPitch,
-			overscan,
 			scrollRowIntoViewRef,
 			infiniteScroll,
 			fitRenderedRows,
@@ -717,7 +708,9 @@ export function useGridDataRender<T>(
 		],
 	)
 
-	const needsScrollWrapper = stickyHeader || gated.virtualize
+	// A `maxHeight` always makes the scroll region. `Grid` gives infinite scroll
+	// `'fill'` when the consumer gives no `maxHeight`.
+	const needsScrollWrapper = stickyHeader || maxHeight !== undefined
 
 	// Highlight-mode search (`search.mode === 'highlight'`): every row stays and the
 	// matched substring is marked in each searched cell instead. The debounced query
@@ -815,7 +808,7 @@ export function useGridDataRender<T>(
 				maxHeight,
 				expandable: detail.active,
 				grouped: groupingMode.active,
-				virtualized: gated.virtualize,
+				virtualized: gated.windowed,
 			}}
 			highlightQuery={highlightQuery}
 		/>
@@ -837,11 +830,9 @@ export function useGridDataRender<T>(
 						// with a fixed height can let an empty grid take its own height.
 						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
 						// A grid that fills its box and shows pages asks the box for the height of
-						// its content. A window of rows keeps its scroll region.
-						data-content-height={dataAttr(
-							maxHeight === 'fill' && gated.pagination !== undefined && !gated.virtualize,
-						)}
-						className={gridWrapperClass(maxHeight === 'fill')}
+						// its content. A page never windows (see `resolveGroupingGates`).
+						data-content-height={dataAttr(maxHeight === 'fill' && gated.pagination !== undefined)}
+						className={gridWrapperClass(maxHeight === 'fill', windowed)}
 					>
 						<GridBusyStatus
 							loading={loading}

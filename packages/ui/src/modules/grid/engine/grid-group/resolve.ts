@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ControllableBinding } from '../../../../hooks/use-controllable'
-import type { GridGroupHeaderRow, GridVirtualize } from '../../grid-data-types'
+import type { GridGroupHeaderRow } from '../../grid-data-types'
 import type { GridColumnGroup, GridGroupSpan } from '../../grid-group-types'
 import type { GridColumn, GridPaginationOptions } from '../../types'
 import { isDataColumn } from '../grid-column/data'
@@ -223,13 +223,10 @@ export function resolveGroupByContext(args: {
  * keeps the navigable cursor and editing. Its body gives the cursor an order
  * of rows (see `useGridCursorOrder`).
  *
- * Grouping, client or manual, and master-detail keep `virtualize` when the
- * consumer sets it. Their bodies then window a list of items through the
- * measured path of `useVirtualWindow` (see `gridItems`). A group header, a
- * leaf, a total, and a detail panel do not share one height. Infinite scroll
- * implies `virtualize`, but an implied window does not lift the gate. A
- * grouped or master-detail grid thus renders as before unless the consumer
- * sets `virtualize` itself.
+ * Grouping, client or manual, and master-detail keep the window. Their
+ * bodies then window a list of items through the measured path of
+ * `useVirtualWindow` (see `gridItems`). A group header, a leaf, a total, and a
+ * detail panel do not share one height.
  *
  * Infinite scroll runs only over the flat window. It reads the last data row
  * of the window, and a self-rendering body has no such index.
@@ -238,7 +235,8 @@ export function resolveGroupByContext(args: {
  * Manual grouping keeps *manual* pagination, where the backend pages the
  * grouped sequence. It drops only a client one, whose arbitrary slice
  * boundaries would tear children from their group headers. Master-detail keeps
- * pagination, because the two compose. Each flag passes through when no
+ * pagination, because the two compose. A pagination that stays stands the
+ * window down, because a page renders whole. Each flag passes through when no
  * self-rendering body is active. Split out so {@link GridData} stays within
  * its complexity budget.
  *
@@ -248,23 +246,16 @@ export function resolveGroupingGates(args: {
 	groupingActive: boolean
 	manualGroupingActive: boolean
 	expandableActive: boolean
-	/** The resolved window flag, which infinite scroll can imply. */
-	virtualize: boolean
-	/** The consumer's own `virtualize` prop, before infinite scroll implies it. */
-	virtualizeProp: GridVirtualize | undefined
+	/** Whether the grid windows its rows when no pagination stays. */
+	windowed: boolean
 	pagination: GridPaginationOptions | undefined
 }): {
-	virtualize: boolean
+	windowed: boolean
 	infiniteScroll: boolean
 	pagination: GridPaginationOptions | undefined
 } {
 	// Any self-rendering body stands infinite scroll down.
 	const ownBody = args.groupingActive || args.manualGroupingActive || args.expandableActive
-
-	// A self-rendering body windows only on an explicit request.
-	const requested = args.virtualizeProp != null && args.virtualizeProp !== false
-
-	const virtualize = ownBody ? args.virtualize && requested : args.virtualize
 
 	const keepsPagination = args.manualGroupingActive
 		? isManualPagination(args.pagination)
@@ -272,9 +263,12 @@ export function resolveGroupingGates(args: {
 
 	const pagination = keepsPagination ? args.pagination : undefined
 
+	// A page is short, so it renders whole.
+	const windowed = args.windowed && pagination === undefined
+
 	return {
-		virtualize,
-		infiniteScroll: virtualize && !ownBody,
+		windowed,
+		infiniteScroll: windowed && !ownBody,
 		pagination,
 	}
 }

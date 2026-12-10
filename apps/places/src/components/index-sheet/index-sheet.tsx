@@ -135,9 +135,9 @@ export function IndexSheet<T extends Located>({
 				    scroll under a sticky header without this file having to know the
 				    height of the title row above it or the panel's own insets.
 
-				    Virtualized for the same reason the map clusters: a reader who has
+				    `pagination={false}` keeps every row in that region. A reader who has
 				    been somewhere every week for five years has a list this panel must
-				    not render whole. */}
+				    not render whole, so past 100 rows the grid windows them. */}
 					<Grid<T>
 						columns={columns}
 						rows={rows}
@@ -179,8 +179,8 @@ export function IndexSheet<T extends Located>({
 						search={{ placeholder: searchPlaceholder }}
 						sort={sort}
 						onRowClick={onOpen}
-						virtualize
 						maxHeight="fill"
+						pagination={false}
 						header={{ position: 'sticky' }}
 						hover
 						empty={<Text>{empty}</Text>}

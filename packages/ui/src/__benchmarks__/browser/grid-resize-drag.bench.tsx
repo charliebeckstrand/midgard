@@ -68,7 +68,6 @@ async function prepare(rows: Shipment[]): Promise<Prepared[]> {
 				columns={COLUMNS}
 				rows={rows}
 				getKey={shipmentKey}
-				virtualize
 				maxHeight={`${GRID_HEIGHT}px`}
 				resizable
 				truncate={truncate}

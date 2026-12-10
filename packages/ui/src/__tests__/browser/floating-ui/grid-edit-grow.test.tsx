@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { GridColumn, GridProps } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
+import { WINDOW_ABOVE } from '../../../primitives/virtual/virtual-policy'
 import { LocaleProvider } from '../../../providers/locale'
 import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { PIXEL } from '../../helpers/geometry/tolerance'
@@ -20,6 +21,14 @@ beforeAll(() => page.viewport(1280, 900))
 type Row = { id: number; name: string; email: string; role: string }
 
 const rows: Row[] = Array.from({ length: 30 }, (_, index) => ({
+	id: index + 1,
+	name: `Person ${index + 1}`,
+	email: `p${index + 1}@ex.co`,
+	role: 'Developer',
+}))
+
+/** A row count that the grid windows. */
+const manyRows: Row[] = Array.from({ length: WINDOW_ABOVE + 1 }, (_, index) => ({
 	id: index + 1,
 	name: `Person ${index + 1}`,
 	email: `p${index + 1}@ex.co`,
@@ -339,7 +348,7 @@ describe('grid editor grow (real floating engine)', () => {
 	})
 
 	it('stays on its cell through a scroll of a virtualized grid', async () => {
-		const { container } = renderGrid({ virtualize: { estimateSize: 46 }, maxHeight: '300px' })
+		const { container } = renderGrid({ rows: manyRows, maxHeight: '300px' })
 
 		const cell = gridCell(container, 'email', 3)
 

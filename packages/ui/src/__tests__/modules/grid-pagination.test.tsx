@@ -50,7 +50,6 @@ describe('Grid pagination', () => {
 
 		it.each([
 			['pagination={false}', { pagination: false }],
-			['virtualize', { virtualize: true }],
 			['infiniteScroll', { infiniteScroll: { onLoadMore: () => {}, hasMore: false } }],
 		] as const)('keeps its scroll region and claims nothing under %s', (_, props) => {
 			renderUI(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" {...props} />)

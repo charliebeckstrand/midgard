@@ -83,7 +83,6 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 			const { scroll } = await renderWindow(
 				<Grid<Row>
 					navigable
-					virtualize={{ estimateSize: ROW, overscan: 2 }}
 					maxHeight="180px"
 					columns={columns}
 					rows={rows}
@@ -126,7 +125,6 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 			const { scroll } = await renderWindow(
 				<Grid<Row>
 					navigable
-					virtualize={{ estimateSize: ROW, overscan: 2 }}
 					maxHeight="180px"
 					columns={columns}
 					rows={rows}
@@ -163,7 +161,6 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 
 			const { scroll } = await renderWindow(
 				<Grid<Row>
-					virtualize={{ estimateSize: ROW, overscan: 2 }}
 					maxHeight="180px"
 					columns={columns}
 					rows={rows}
@@ -198,7 +195,6 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 
 		const { scroll } = await renderWindow(
 			<Grid<Row>
-				virtualize={{ estimateSize: ROW, overscan: 2 }}
 				maxHeight="180px"
 				columns={[
 					...columns,
@@ -231,7 +227,6 @@ describe('grid windowed body keeps the cursor row and the focused row (real brow
 		const { scroll } = await renderWindow(
 			<Grid<Row>
 				navigable
-				virtualize={{ estimateSize: ROW, overscan: 2 }}
 				maxHeight="180px"
 				columns={columns}
 				rows={rows}

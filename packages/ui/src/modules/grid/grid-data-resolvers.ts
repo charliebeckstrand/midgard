@@ -15,10 +15,10 @@ import type { TableElementProps } from '../../components/table'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import type { IntlShape } from '../../primitives/intl/types'
+import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/grid'
 import { hasContent } from '../../utilities/children'
 import { isDataColumn } from './engine/grid-column/data'
-import { DEFAULT_OVERSCAN } from './engine/grid-constants'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
 import { gridMessages } from './engine/grid-messages'
 import { pageOffset } from './engine/grid-pagination-utilities'
@@ -30,12 +30,7 @@ import { clearFocusTarget } from './engine/grid-sticky-insets'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
-import type {
-	GridFooter,
-	GridFooterStats,
-	GridInfiniteScroll,
-	GridVirtualize,
-} from './grid-data-types'
+import type { GridFooter, GridFooterStats, GridInfiniteScroll } from './grid-data-types'
 import type { GridColumn, GridColumnFilters, GridSearch } from './types'
 import type { GridNavTableProps } from './use-grid-navigation'
 
@@ -50,29 +45,6 @@ export function resolveSortable<T>(columns: GridColumn<T>[]): GridColumn<T>[] {
 	return columns.map((col) =>
 		isDataColumn(col) && col.sortable === undefined ? { ...col, sortable: true } : col,
 	)
-}
-
-/**
- * Collapses the `virtualize` prop (boolean or options object) into a resolved
- * enabled flag and sizing. `estimateSize` is the consumer's row height, or
- * `undefined` when the grid measures its rows (see `useGridRowHeight`).
- *
- * @internal
- */
-export function resolveVirtualization(virtualize: GridVirtualize | undefined): {
-	enabled: boolean
-	estimateSize: number | undefined
-	overscan: number
-} {
-	const enabled = virtualize != null && virtualize !== false
-
-	const options = typeof virtualize === 'object' ? virtualize : null
-
-	return {
-		enabled,
-		estimateSize: options?.estimateSize,
-		overscan: options?.overscan ?? DEFAULT_OVERSCAN,
-	}
 }
 
 /**
@@ -110,7 +82,6 @@ export type ResolvedInfiniteScroll = Required<
  */
 export function resolveInfiniteScroll(
 	infiniteScroll: GridInfiniteScroll | undefined,
-	overscan: number,
 	/** Rows currently loaded (the source `rows` length); derives `hasMore` under `totalRows`. */
 	loadedCount: number,
 ): ResolvedInfiniteScroll | null {
@@ -127,7 +98,7 @@ export function resolveInfiniteScroll(
 		onLoadMore: infiniteScroll.onLoadMore,
 		hasMore: infiniteScroll.hasMore ?? (totalRows != null ? loadedCount < totalRows : true),
 		loadingMore: infiniteScroll.loadingMore ?? false,
-		threshold: infiniteScroll.threshold ?? overscan,
+		threshold: infiniteScroll.threshold ?? OVERSCAN,
 		totalRows,
 		showLoadingIndicator: indicator === true || hasContent(indicator),
 		loadingIndicator: typeof indicator === 'boolean' ? undefined : indicator,

@@ -51,6 +51,10 @@ export function makePerson(id: number): Person {
 // move through.
 export const manyPeople: Person[] = listPeople(47).map(toPerson)
 
+// A set past 100 rows, so a grid with `maxHeight` renders only the rows in view. Each
+// row of the master-detail example is a Tab stop, so the set stays small for a keyboard walk.
+export const longPeople: Person[] = Array.from({ length: 120 }, (_, index) => makePerson(index + 1))
+
 export const columns: GridColumn<Person>[] = [
 	{ id: 'name', title: 'Name', cell: (row) => row.name },
 	{ id: 'email', title: 'Email', cell: (row) => row.email },

@@ -21,15 +21,15 @@ import { useGridWindowOffsets } from './use-grid-window-offsets'
 export type GridWindowOptions = {
 	scrollRef: RefObject<HTMLDivElement | null>
 	/**
-	 * The row height: the consumer's `estimateSize`, else the measured row (see
-	 * `useGridRowHeight`), else a first guess until a row measures. The window
+	 * The row height: the measured row (see `useGridRowHeight`), else a first
+	 * guess until a row measures. The window
 	 * uses it as the first guess for each row that is not closing.
 	 */
 	estimateSize: number
 	/**
 	 * The height that CSS gives a row, as a CSS length: `GRID_ROW_PITCH`, or
 	 * `GRID_EXPANDER_ROW_PITCH` with a detail expander. It is `undefined` when a
-	 * row measures or the consumer gives `estimateSize`. The window gives its
+	 * row measures. The window gives its
 	 * spacers as CSS lengths of this height. Thus the server paint has the
 	 * scroll height that those rows give after hydration.
 	 */

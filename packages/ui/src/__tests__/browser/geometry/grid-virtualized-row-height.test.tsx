@@ -6,8 +6,7 @@ import type { scale } from '../../../recipes/kata/table'
 import { present, renderUI, screen, waitFor, windowBody } from '../../helpers'
 
 /**
- * The row estimate of a windowed grid without an `estimateSize`, in a real
- * browser. The grid measures its first row, so the spacers hold the true
+ * The row estimate of a windowed grid, in a real browser. The grid measures its first row, so the spacers hold the true
  * height of every row at each density, and no number in code copies the cell
  * padding.
  */
@@ -26,7 +25,6 @@ describe('grid virtualized row height (real browser)', () => {
 		const view = renderUI(
 			<div style={{ width: '320px' }}>
 				<Grid
-					virtualize
 					size={size}
 					maxHeight="240px"
 					columns={columns}
@@ -72,7 +70,6 @@ describe('grid virtualized row height (real browser)', () => {
 		const ui = (size: ScaleStep<typeof scale>) => (
 			<div style={{ width: '320px' }}>
 				<Grid
-					virtualize
 					size={size}
 					maxHeight="240px"
 					columns={columns}

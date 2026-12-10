@@ -43,46 +43,50 @@ describe('resolveGroupingGates', () => {
 		groupingActive: false,
 		manualGroupingActive: false,
 		expandableActive: false,
-		virtualize: true,
-		virtualizeProp: true,
+		windowed: true,
 		pagination: undefined,
 	}
 
-	it('keeps an explicit virtualize under client grouping and master-detail', () => {
+	it('stays windowed under client grouping and master-detail', () => {
 		for (const active of ['groupingActive', 'expandableActive'] as const) {
 			const gates = resolveGroupingGates({ ...base, [active]: true })
 
-			expect(gates.virtualize).toBe(true)
+			expect(gates.windowed).toBe(true)
 
 			expect(gates.infiniteScroll).toBe(false)
 		}
 	})
 
-	it('keeps an explicit virtualize under manual grouping', () => {
+	it('stays windowed under manual grouping', () => {
 		const gates = resolveGroupingGates({ ...base, manualGroupingActive: true })
 
-		expect(gates).toMatchObject({ virtualize: true, infiniteScroll: false })
+		expect(gates).toMatchObject({ windowed: true, infiniteScroll: false })
 	})
 
-	it('keeps virtualize off for a self-rendering body that infinite scroll alone implies', () => {
-		const gates = resolveGroupingGates({
-			...base,
-			groupingActive: true,
-			virtualizeProp: undefined,
+	it('stops windowing under a pagination that stays', () => {
+		const pagination = { value: { pageIndex: 0, pageSize: 10 }, rowCount: 500 }
+
+		expect(resolveGroupingGates({ ...base, pagination })).toMatchObject({
+			windowed: false,
+			infiniteScroll: false,
 		})
 
-		expect(gates.virtualize).toBe(false)
+		// Client grouping drops a pagination, so the grid stays windowed.
+		expect(resolveGroupingGates({ ...base, groupingActive: true, pagination: {} }).windowed).toBe(
+			true,
+		)
 	})
 
 	it('passes each flag through when no self-rendering body is active', () => {
 		expect(resolveGroupingGates(base)).toMatchObject({
-			virtualize: true,
+			windowed: true,
 			infiniteScroll: true,
 		})
 
-		expect(
-			resolveGroupingGates({ ...base, virtualize: false, virtualizeProp: false }),
-		).toMatchObject({ virtualize: false, infiniteScroll: false })
+		expect(resolveGroupingGates({ ...base, windowed: false })).toMatchObject({
+			windowed: false,
+			infiniteScroll: false,
+		})
 	})
 })
 

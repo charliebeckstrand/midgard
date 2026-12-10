@@ -4,18 +4,14 @@ import type { RefObject } from 'react'
 import { useCallback, useId, useMemo } from 'react'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
-import { implyVirtualize } from './engine/grid-data/guards'
+import { assertProps } from './engine/grid-data/guards'
 import { seedColumnManager, seedDefault } from './engine/grid-data/seeds'
 import {
 	isGroupableColumnId,
 	resolveGroupingGates,
 	resolveGroupingMode,
 } from './engine/grid-group/resolve'
-import {
-	resolveInfiniteScroll,
-	resolveSortable,
-	resolveVirtualization,
-} from './grid-data-resolvers'
+import { resolveInfiniteScroll, resolveSortable } from './grid-data-resolvers'
 import type { GridDataProps } from './grid-data-types'
 import { useGridColumnView } from './use-grid-column-view'
 import { useGridExpansion } from './use-grid-expansion'
@@ -42,7 +38,7 @@ export function useGridDataColumns<T>({
 	onCollapsedChange,
 	groupBy: groupByConfig,
 	expandable: expandableConfig,
-	virtualize,
+	windowed = false,
 	infiniteScroll: infiniteScrollConfig,
 	pagination: paginationConfig,
 	wrapperRef,
@@ -58,7 +54,7 @@ export function useGridDataColumns<T>({
 	| 'onCollapsedChange'
 	| 'groupBy'
 	| 'expandable'
-	| 'virtualize'
+	| 'windowed'
 	| 'infiniteScroll'
 	| 'pagination'
 > & {
@@ -86,11 +82,11 @@ export function useGridDataColumns<T>({
 	// `preferences.hidden` still seeds the hidden set (see `seedColumnManager`).
 	const columnManagerConfig = seedColumnManager(columnManagerConfigProp, preferences)
 
-	const {
-		enabled: virtualizeEnabled,
-		estimateSize,
-		overscan,
-	} = resolveVirtualization(implyVirtualize(virtualize, infiniteScrollConfig))
+	assertProps({
+		infiniteScroll: infiniteScrollConfig,
+		pagination: paginationConfig,
+		expandable: expandableConfig != null,
+	})
 
 	// A fresh array of the same columns holds the previous reference, as a
 	// consumer that builds the array in render passes it. Each column phase then
@@ -148,33 +144,29 @@ export function useGridDataColumns<T>({
 		paginationConfig != null,
 	)
 
-	// Grouping, client or manual, and master-detail keep an explicit
-	// `virtualize`. Client grouping stands
-	// pagination down, manual grouping keeps a manual one, and master-detail keeps
-	// any (see `resolveGroupingGates`).
+	// Grouping, client or manual, and master-detail keep the window. Client
+	// grouping stands pagination down, manual grouping keeps a manual one, and
+	// master-detail keeps any (see `resolveGroupingGates`).
 	const gated = resolveGroupingGates({
 		groupingActive: groupingMode.groupingActive,
 		manualGroupingActive: groupingMode.manualGroupingActive,
 		expandableActive: detail.active,
-		virtualize: virtualizeEnabled,
-		virtualizeProp: virtualize,
+		windowed,
 		pagination: paginationConfig,
 	})
 
-	// Infinite scroll layers on the flat virtualized window, so it stands down
+	// Infinite scroll layers on the flat window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`
-	// defaults to the window's `overscan`, so the fetch leads the viewport by that
+	// defaults to the overscan of the window, so the fetch leads the viewport by that
 	// margin; the source `rows` length derives `hasMore` when a `totalRows` is supplied.
 	const infiniteScroll = gated.infiniteScroll
-		? resolveInfiniteScroll(infiniteScrollConfig, overscan, rowCount)
+		? resolveInfiniteScroll(infiniteScrollConfig, rowCount)
 		: null
 
 	return {
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
-		estimateSize,
-		overscan,
 		rowGrouping,
 		groupingMode,
 		detail,

@@ -13,12 +13,11 @@ export default function ClientInfiniteScroll() {
 			columns={columns}
 			rows={manyPeople.slice(0, count)}
 			getKey={(row) => row.id}
-			virtualize
-			maxHeight="320px"
 			infiniteScroll={{
 				onLoadMore: () => setCount((prev) => Math.min(prev + 20, manyPeople.length)),
 				hasMore: count < manyPeople.length,
 			}}
+			maxHeight="320px"
 		/>
 	)
 }

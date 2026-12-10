@@ -520,3 +520,30 @@ The suite now serves the utility CSS flat, as a build ships it (`servedTailwind`
 A restyle of 1,000 plain grid cells took 46ms with the nested CSS and 17.5ms with the flat CSS.
 On the resize bench, the median of three interleaved pairs moved the 3,000-row frozen resize from 606.2 to 541.3ms (−14%, −5%, −11%), and the 3,000-row resize with truncation from 234.2 to 195.2ms (mixed pairs).
 The 1,000-row resizes stayed within noise.
+
+## Window threshold (2026-12-10, this container)
+
+A scratch bench mounted Grid, List, and JsonTree at 25 to 5,000 rows in three ways: every row, every row with `content-visibility: auto`, and the window.
+Each sample timed the mount, the paint of the first row, a scroll to the end, and the paint of the last row.
+The values are means in ms, with an rme of 2% to 15%.
+The scroll to the end favors the window a little.
+
+| Rows | Grid full / cv / window | List full / cv / window | JsonTree full / cv / window |
+|---|---|---|---|
+| 25 | 19 / 20 / 23 | 7 / 7 / 8 | 6 / 7 / 24 |
+| 50 | 33 / 29 / 30 | 13 / 16 / 9 | 7 / 9 / 26 |
+| 100 | 58 / 57 / 35 | 33 / 22 / 13 | 11 / 13 / 26 |
+| 200 | 136 / 175 / 41 | 71 / 67 / 14 | 26 / 20 / 26 |
+| 500 | 250 / 230 / 28 | 108 / 100 / 12 | 49 / 36 / 26 |
+| 1,000 | 384 / 383 / 35 | 255 / 234 / 11 | 80 / 57 / 25 |
+| 2,000 | 913 / 1011 / 29 | 545 / 515 / 11 | 160 / 121 / 27 |
+| 5,000 | 2201 / 2245 / 29 | 1566 / 1386 / 11 | 415 / 308 / 29 |
+
+The window costs the same at each count.
+Grid and List gain from the window from 50 to 100 rows, and JsonTree from 200 to 500 nodes, because its window has a fixed cost of about 20 ms.
+`content-visibility` on a table row is in the noise of a full render, because CSS containment does not apply to a table row.
+On each cell it cost 2.9 s at 200 rows and 14.7 s at 500.
+For List and JsonTree it gained 10% to 30%, always less than the window.
+Thus `WINDOW_ABOVE` in `primitives/virtual/virtual-policy.ts` is 100, and the library has no `content-visibility` tier.
+Between 100 and 200 nodes a JsonTree window costs at most 15 ms more than a full render, and one value for each list is simpler than a value for each component.
+Grid reads the value first, and the other lists move onto it in later changes.

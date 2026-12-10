@@ -19,7 +19,7 @@ describe('grid virtualized window (real browser)', () => {
 
 	it('renders only a subset of rows when virtualized', async () => {
 		const { container } = renderUI(
-			<Grid columns={columns} rows={rows} getKey={(row) => row.id} virtualize maxHeight="300px" />,
+			<Grid columns={columns} rows={rows} getKey={(row) => row.id} maxHeight="300px" />,
 		)
 
 		// A 300px viewport holds a few rows of 500, and the overscan adds a few more.
@@ -53,7 +53,6 @@ describe('grid virtualized window (real browser)', () => {
 				getKey={getKey}
 				rowClassName={rowClassName}
 				tableProps={{ 'aria-label': 'Names' }}
-				virtualize
 				maxHeight="300px"
 			/>
 		)

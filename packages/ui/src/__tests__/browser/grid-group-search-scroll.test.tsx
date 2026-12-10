@@ -53,7 +53,6 @@ describe('grid grouped virtualized body after a search clears (real browser)', (
 					columns={columns}
 					rows={rows}
 					getKey={(row) => row.id}
-					virtualize
 					maxHeight="600px"
 					search={{ value }}
 					groupBy={{ value: 'carrier' }}

@@ -66,9 +66,8 @@ async function appends(): Promise<Prepared[]> {
 						columns={COLUMNS}
 						rows={pool.slice(0, count)}
 						getKey={shipmentKey}
-						virtualize
-						maxHeight={`${GRID_HEIGHT}px`}
 						infiniteScroll={{ onLoadMore: () => {}, stableColumnWidths: stable }}
+						maxHeight={`${GRID_HEIGHT}px`}
 					/>,
 				),
 			)

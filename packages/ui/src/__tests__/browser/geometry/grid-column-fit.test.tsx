@@ -474,7 +474,6 @@ describe('grid column auto-sizing with async rows (real browser)', () => {
 					getKey={(row) => row.id}
 					loading={!loaded}
 					maxHeight="240px"
-					virtualize
 					infiniteScroll={{
 						onLoadMore: () => {},
 						hasMore: false,
@@ -567,7 +566,7 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 	it('shows an ID that scrolls in after the fit in full', async () => {
 		const { container } = renderUI(
 			<div style={{ width: '400px' }}>
-				<Grid columns={columns} rows={rows} getKey={(row) => row.id} maxHeight="240px" virtualize />
+				<Grid columns={columns} rows={rows} getKey={(row) => row.id} maxHeight="240px" />
 			</div>,
 		)
 
@@ -616,7 +615,7 @@ describe('grid column auto-sizing of figures in a windowed body (real browser)',
 
 	const personGrid = (cols: GridColumn<Person>[], list: Person[]) => (
 		<div style={{ width: '400px' }}>
-			<Grid columns={cols} rows={list} getKey={(row) => row.id} maxHeight="240px" virtualize />
+			<Grid columns={cols} rows={list} getKey={(row) => row.id} maxHeight="240px" />
 		</div>
 	)
 

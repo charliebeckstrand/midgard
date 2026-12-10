@@ -11,8 +11,9 @@ import { expectAnnouncement, fireEvent, renderUI, screen, waitFor } from '../hel
 describe('grid range row numbers (real browser)', () => {
 	type Person = { id: number; name: string; team: string }
 
-	// Two teams of 30 people, so the second header sits between rows of the two teams.
-	const people: Person[] = Array.from({ length: 60 }, (_, index) => ({
+	// Alpha of 30 people and Bravo of 90, so the second header sits between rows
+	// of the two teams, and the 120 rows window.
+	const people: Person[] = Array.from({ length: 120 }, (_, index) => ({
 		id: index + 1,
 		name: `Person ${index + 1}`,
 		team: index < 30 ? 'Alpha' : 'Bravo',
@@ -36,7 +37,6 @@ describe('grid range row numbers (real browser)', () => {
 					navigable
 					range
 					maxHeight="300px"
-					virtualize={{ estimateSize: 40, overscan: 2 }}
 				/>
 			</div>,
 		)
