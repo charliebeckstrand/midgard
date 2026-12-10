@@ -1393,6 +1393,8 @@ describe('ComboboxPanel', () => {
 				open
 				editing={false}
 				multiple={false}
+				loading={false}
+				emptyText="No results"
 				glass={false}
 				size="md"
 				floatingStyles={{}}
@@ -1585,6 +1587,56 @@ describe('Combobox no-results status', () => {
 		await flushAnnouncer()
 
 		expect(liveRegion()?.textContent ?? '').not.toContain('No results')
+	})
+})
+
+describe('Combobox loading', () => {
+	it('says "Loading" in place of "No results" while the empty list loads', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Combobox aria-label="Fruit" loading>
+				{null}
+			</Combobox>,
+		)
+
+		await user.click(screen.getByRole('combobox'))
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true')
+
+		expect(screen.getByText('Loading')).toBeInTheDocument()
+
+		expect(screen.queryByText('No results')).not.toBeInTheDocument()
+
+		await expectAnnouncement('Loading')
+	})
+
+	it('keeps the options that the list holds while it loads', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Combobox aria-label="Fruit" loading onValueChange={onValueChange}>
+				<MatchingFruits />
+			</Combobox>,
+		)
+
+		await user.click(screen.getByRole('combobox'))
+
+		await user.click(screen.getByRole('option', { name: 'Banana' }))
+
+		expect(onValueChange).toHaveBeenCalledWith('Banana')
+	})
+
+	it('is not busy without the prop', async () => {
+		const user = setupUser()
+
+		renderUI(<Combobox aria-label="Fruit">{null}</Combobox>)
+
+		await user.click(screen.getByRole('combobox'))
+
+		expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy')
 	})
 })
 

@@ -47,6 +47,7 @@ export type AddressInputProps = Omit<
 	| 'placeholder'
 	| 'clearable'
 	| 'closeOnSelect'
+	| 'loading'
 > & {
 	/**
 	 * Closes the menu on select.
@@ -124,7 +125,8 @@ export type AddressInputProps = Omit<
  * suffix tracks selection state. It shows a `<LoadingSpinner>` while fetching,
  * and a `<MapPin>` when empty or disabled. Otherwise it cedes the slot to the
  * Combobox clear button. The whole field shows the busy state while a fetch is
- * in flight: it pulses, or it dims for a reader who asked for less motion.
+ * in flight: it pulses, or it dims for a reader who asked for less motion. The
+ * open list then says "Loading" in place of "No results".
  *
  * It searches by business or place name as readily as by address. The default
  * provider leads a named match with its name and carries the street line
@@ -220,6 +222,7 @@ export function AddressInput({
 
 				onValueChange?.(next)
 			}}
+			loading={loading}
 			className={cn(loading && k.busy, className)}
 			placeholder={placeholder}
 			// Yields to a wrapping `<Field>`/`<Label>` from the first render: an own
