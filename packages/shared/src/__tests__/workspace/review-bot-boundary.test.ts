@@ -16,10 +16,14 @@ const workflow = readFileSync(join(workspaceRoot, '.github/workflows/claude-revi
 const branches = (workflow.match(/^ {4}if: >-\n((?: {6}.*\n)+)/m)?.[1] ?? '').split('||')
 
 describe('the Claude review workflow', () => {
-	it.each(['pull_request', 'issue_comment'])('skips a bot pull request on the %s path', (event) => {
+	// An `issue_comment` event holds the pull request as `issue`.
+	it.each([
+		['pull_request', 'pull_request'],
+		['issue_comment', 'issue'],
+	])('skips a bot pull request on the %s path', (event, author) => {
 		const branch = branches.find((text) => text.includes(`github.event_name == '${event}'`))
 
-		expect(branch).toMatch(/github\.event\.(pull_request|issue)\.user\.type != 'Bot'/)
+		expect(branch).toContain(`github.event.${author}.user.type != 'Bot'`)
 	})
 
 	it('scrubs the secrets from each command of Claude Code', () => {
