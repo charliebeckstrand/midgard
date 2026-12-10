@@ -358,7 +358,12 @@ export function useDatePickerRelativeState({
 	const chips = useMemo<RelativeChip[]>(
 		() =>
 			relativeChips(value, presets, now, pickedIds, (span) =>
-				customChip(span, serverLabel(dateText, span.from, span.to), pending, ambient),
+				customChip(
+					span,
+					serverLabel(dateText, span.from, span.to, ambient.locale),
+					pending,
+					ambient,
+				),
 			),
 		[value, presets, now, pickedIds, dateText, pending, ambient],
 	)

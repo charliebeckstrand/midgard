@@ -1,10 +1,12 @@
-import { CATALOG_LOCALES } from '../primitives/intl/intl-language'
+import { CATALOG_LOCALES, canonicalLocale } from '../primitives/intl/intl-language'
 
 /**
- * An instant, or a span, and the text that a server wrote for it, such as
- * `{ at: '2026-11-04T01:00:00.000Z', text: 'Nov 3, 2026, 7:00 PM CST' }`.
- * Give it to `DateTime` as its `value`, or to `DatePicker` as its `dateText`,
- * and the browser shows the text of the server in each render.
+ * An instant, or a span, its locale, and the text that a server wrote for it,
+ * such as `{ at: '2026-11-04T01:00:00.000Z', locale: 'en-US', text: 'Nov 3, 2026, 7:00 PM CST' }`.
+ * Give it to `DateTime` as its `value`, and the browser shows the text of the
+ * server in each render. Give it to `DatePicker` as its `dateText`, and the
+ * browser shows the text of the server while it is in the locale of the
+ * picker.
  *
  * @see {@link formatDateText}
  */
@@ -13,6 +15,8 @@ export type DateText = {
 	at: string
 	/** The end of a span, as an ISO string. A single instant has none. */
 	to?: string
+	/** The canonical BCP 47 tag of the text. */
+	locale: string
 	/** The text that the server wrote. */
 	text: string
 }
@@ -45,8 +49,9 @@ function isSpan(
  * text of `formatRange`, which leaves out what the two instants share, such as
  * `Oct 4 – 9, 2026`.
  * @param format - `Intl.DateTimeFormat` options with a `timeZone`.
- * @param locale - The locale of the text. The default is the source locale of
- * the catalogs of ui.
+ * @param locale - The locale of the text. Give the locale that the unit reads:
+ * its `locale`, or the locale of its `LocaleProvider`. The default is the
+ * source locale of the catalogs of ui.
  * @returns The {@link DateText}, or `null` when an instant does not parse.
  * @example
  * ```ts
@@ -70,7 +75,11 @@ export function formatDateText(
 
 	const formatter = new Intl.DateTimeFormat(locale, format)
 
-	if (end === undefined) return { at: start.toISOString(), text: formatter.format(start) }
+	const at = start.toISOString()
 
-	return { at: start.toISOString(), to: end.toISOString(), text: formatter.formatRange(start, end) }
+	const tag = canonicalLocale(locale)
+
+	if (end === undefined) return { at, locale: tag, text: formatter.format(start) }
+
+	return { at, to: end.toISOString(), locale: tag, text: formatter.formatRange(start, end) }
 }

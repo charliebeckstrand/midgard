@@ -266,7 +266,7 @@ export function useDatePickerState({
 	// skeleton of the label. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()
 
-	const serverText = value ? serverLabel(dateText, value, value) : undefined
+	const serverText = value ? serverLabel(dateText, value, value, ambient.locale) : undefined
 
 	const pending = value != null && serverText === undefined && !format && !hydrated
 

@@ -98,7 +98,7 @@ describe('DateTime', () => {
 	// The server wrote the text, so the server markup and the hydration render
 	// hold it, and the browser does not format it again.
 	it('shows the text of a DateText in the server markup and after hydration', () => {
-		const text = { at: KICKOFF, text: 'Sun, Oct 4, 1:00 PM EDT' }
+		const text = { at: KICKOFF, locale: 'en-US', text: 'Sun, Oct 4, 1:00 PM EDT' }
 
 		const element = <DateTime value={text} format={KICKOFF_FORMAT} />
 

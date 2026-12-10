@@ -106,11 +106,12 @@ describe('DatePicker hydration when the browser writes other date text', () => {
 })
 
 /** Text that a server wrote for the days of `START` and `END`, as `formatDateText` gives it. */
-const START_TEXT = { at: '2025-06-15T00:00:00.000Z', text: 'Server Jun 15' }
+const START_TEXT = { at: '2025-06-15T00:00:00.000Z', locale: 'en-US', text: 'Server Jun 15' }
 
 const SPAN_TEXT = {
 	at: '2025-06-15T00:00:00.000Z',
 	to: '2025-06-20T00:00:00.000Z',
+	locale: 'en-US',
 	text: 'Server Jun 15 – 20',
 }
 
@@ -219,5 +220,29 @@ describe('DatePicker with the date text of the server', () => {
 		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).toHaveTextContent(
 			'6/15/2025',
 		)
+	})
+
+	it('keeps the skeleton when the text is in another locale', () => {
+		const element = inEnglish(
+			<DatePicker aria-label="Due" value={START} dateText={{ ...START_TEXT, locale: 'de' }} />,
+		)
+
+		const container = attach(serverMarkup(element))
+
+		expect(trigger(container)?.textContent).not.toContain('Server')
+
+		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).not.toBeNull()
+	})
+
+	it('writes the label in the browser after the reader picks another locale', () => {
+		const picker = <DatePicker aria-label="Due" value={START} dateText={START_TEXT} />
+
+		const container = attach(serverMarkup(inEnglish(picker)))
+
+		const { root } = hydrate(container, inEnglish(picker))
+
+		act(() => root.render(<LocaleProvider locale="de">{picker}</LocaleProvider>))
+
+		expect(trigger(container)).toHaveTextContent('15.6.2025')
 	})
 })

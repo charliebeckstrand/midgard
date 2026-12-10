@@ -17,6 +17,7 @@ describe('formatDateText', () => {
 			}),
 		).toEqual({
 			at: '2026-11-04T01:00:00.000Z',
+			locale: 'en',
 			text: expect.stringMatching(/^Nov 3, 2026.*7:00\sPM$/),
 		})
 	})
@@ -27,14 +28,16 @@ describe('formatDateText', () => {
 		).toEqual({
 			at: '2026-09-25T00:00:00.000Z',
 			to: '2026-09-28T00:00:00.000Z',
+			locale: 'en',
 			text: expect.stringMatching(/^Sep 25\s–\s28, 2026$/),
 		})
 	})
 
-	it('writes in the locale that the caller gives', () => {
-		expect(formatDateText(POLLS, { dateStyle: 'long', timeZone: 'UTC' }, 'es')?.text).toBe(
-			'4 de noviembre de 2026',
-		)
+	it('writes in the locale that the caller gives, and records its canonical tag', () => {
+		expect(formatDateText(POLLS, { dateStyle: 'long', timeZone: 'UTC' }, 'es-mx')).toMatchObject({
+			locale: 'es-MX',
+			text: '4 de noviembre de 2026',
+		})
 	})
 
 	it('gives null for an instant that does not parse', () => {

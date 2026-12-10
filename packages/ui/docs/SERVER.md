@@ -23,9 +23,9 @@ import { markRoot, rootMarks } from 'ui/server'
 | Export | Summary |
 |---|---|
 | `formatDateText` | Writes the text of a date, or of a span of dates, on the server in a set time zone. |
-| `DateText` *(type)* | An instant or a span, and the text that the server wrote for it. `DateTime` takes it as its `value`, and `DatePicker` as its `dateText`. |
+| `DateText` *(type)* | An instant or a span, its locale, and the text that the server wrote for it. `DateTime` takes it as its `value`, and `DatePicker` as its `dateText`. |
 | `formatTimeAgoText` | Writes the relative text of an instant at the clock of the server, with the texts that hold its width. |
-| `TimeAgoText` *(type)* | An instant, its relative text, and the texts of its sizer. `TimeAgo` takes it as its `value`. |
+| `TimeAgoText` *(type)* | An instant, its locale, its relative text, and the texts of its sizer. `TimeAgo` takes it as its `value`. |
 
 ## Currency text
 

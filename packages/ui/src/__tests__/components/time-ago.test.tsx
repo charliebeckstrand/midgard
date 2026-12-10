@@ -238,6 +238,18 @@ describe('TimeAgo', () => {
 		expect(value.sizer).toContain('7 minutes ago')
 	})
 
+	it('shows no text and no sizer of the server in another locale', () => {
+		const value = formatTimeAgoText(new Date(Date.now() - 5 * MINUTE), { locale: 'en-US' })
+
+		if (value === null) throw new Error('expected a text')
+
+		const time = getSlot(serverMarkup(<TimeAgo value={value} locale="de" />), 'time-ago')
+
+		expect(time.children).toHaveLength(1)
+
+		expect(time.firstElementChild).toHaveAttribute('data-slot', 'placeholder')
+	})
+
 	it('renders a plain <span> (not an empty <time>) when the date is invalid', () => {
 		const { container } = renderUI(<TimeAgo value="not-a-date" />)
 
