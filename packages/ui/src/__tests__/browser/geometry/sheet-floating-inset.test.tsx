@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
 import { Sheet, SheetBody, SheetPanel } from '../../../components/sheet'
@@ -26,7 +27,10 @@ const UNEQUAL = { top: 40, bottom: 24 }
 /** Renders an open floating sheet and returns the panel and its gap to each edge of the box that it docks in. */
 async function openFloating(side: 'right' | 'left' | 'top' | 'bottom', tall = false) {
 	const insets = tall
-		? { '--ui-sheet-top': `${UNEQUAL.top}px`, '--ui-sheet-bottom': `${UNEQUAL.bottom}px` }
+		? ({
+				'--ui-sheet-top': `${UNEQUAL.top}px`,
+				'--ui-sheet-bottom': `${UNEQUAL.bottom}px`,
+			} as CSSProperties)
 		: undefined
 
 	renderUI(
