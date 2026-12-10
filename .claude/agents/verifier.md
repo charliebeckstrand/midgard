@@ -118,8 +118,8 @@ A package that is missing from the root `node_modules` is not missing from the b
 Quote the entry that applies beside the citation, or state that none applies.
 Cite the code that the build resolves, not the code that the package name implies.
 
-3.4 `CONVENTIONS.md` §10.3 bars a test from driving floating-ui, pdfjs, fetch, and virtualization.
-When one of them sits under a defect, name the synchronous seam that a test can drive, or state that none exists.
+3.4 `CONVENTIONS.md` §10.3 bars a test from driving a third-party async lifecycle, such as fetch, virtualization, floating-ui, or pdfjs.
+When such a lifecycle sits under a defect, name the synchronous seam that a test can drive, or state that none exists.
 
 ## 4. Output
 

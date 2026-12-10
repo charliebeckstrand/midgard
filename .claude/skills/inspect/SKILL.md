@@ -6,8 +6,8 @@ argument-hint: <docs pages, such as /button /modules/chart> [what to examine]
 
 # Inspect
 
-Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done ([`workflow`](../workflow/SKILL.md) §4).
-The skill uses two scripts of `ui`, so you do not write a Playwright script for each task:
+Examine a UI change in Chromium before you report the change as done ([`workflow`](../workflow/SKILL.md) §4).
+For a page of the docs app, the skill uses two scripts of `ui`, so you do not write a Playwright script for each task:
 
 | Command | Job |
 | --- | --- |

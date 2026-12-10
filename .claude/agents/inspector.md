@@ -1,7 +1,7 @@
 ---
 name: inspector
 description: |
-  Examines pages of the docs app, or of an app, in Chromium against the expected behavior that the caller states, and reports what it saw.
+  Examines pages of an app in Chromium against the expected behavior that the caller states, and reports what it saw.
 
   USE WHEN: a session must examine a UI change in a browser (`workflow` skill, §4), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
@@ -32,7 +32,7 @@ Do not commit, push, or edit a file of the repository.
 
 ## 2. Inputs
 
-2.1 The pages, as docs paths such as `/tree` or `/layouts/stacked-layout`, or app addresses.
+2.1 The pages, as the paths or the addresses of an app.
 A page can name one example of the page.
 
 2.2 One expected behavior for each page, in one sentence that a screenshot or a probe can prove false.
