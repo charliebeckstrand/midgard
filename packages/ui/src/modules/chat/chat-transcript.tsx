@@ -54,7 +54,7 @@ const labels = defineMessages({
 const ESTIMATED_ROW_HEIGHT = 96
 
 /**
- * The newest rows that a long transcript always renders, below its window.
+ * The newest rows that a long transcript keeps mounted, at each scroll offset.
  *
  * @remarks
  * The window is empty until the scroll container has measured: in a server
@@ -253,10 +253,11 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * the reply that streams stays on the shown path.
  *
  * The window changes what an embed's `mount` policy can promise. In a long
- * transcript, a row that leaves the window unmounts, with the views in it. Under `lazy`, an embed the
- * reader reached draws at once when its row returns, because
- * {@link ChatEmbedProvider} remembers it. The state the view held is gone. The
- * transcript cannot honor `always`: a view mounts only while its row renders.
+ * transcript, a row that leaves the window unmounts, with the views in it.
+ * Under `lazy`, an embed the reader reached draws at once when its row returns,
+ * because {@link ChatEmbedProvider} remembers it. The state the view held is
+ * gone. The transcript cannot honor `always`: a view mounts only while its row
+ * renders.
  *
  * The streaming dots are visual only, so a reader who cannot see them is told the same
  * things through the shared live region (WCAG 4.1.3). Those are that a reply
@@ -484,7 +485,7 @@ export function ChatTranscript({
 					: row
 			})
 
-	const above = standIn ? tailStart * ESTIMATED_ROW_HEIGHT : topSpacer
+	const spacerAbove = standIn ? tailStart * ESTIMATED_ROW_HEIGHT : topSpacer
 
 	return (
 		<div
@@ -503,7 +504,7 @@ export function ChatTranscript({
 				data-initial-target={dataAttr(mountOffset === null)}
 				className={slots.rows}
 			>
-				{above > 0 && <div aria-hidden="true" style={{ height: above }} />}
+				{spacerAbove > 0 && <div aria-hidden="true" style={{ height: spacerAbove }} />}
 				{rows}
 				{!standIn && bottomSpacer > 0 && (
 					<div aria-hidden="true" style={{ height: bottomSpacer }} />

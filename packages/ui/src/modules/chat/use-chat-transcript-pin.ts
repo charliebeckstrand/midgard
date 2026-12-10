@@ -39,8 +39,9 @@ type ChatTranscriptPinOptions = {
  * and it jumps when the reader asks for reduced motion.
  *
  * @returns `pinned`; `onScroll` for the scroll element; `open`, to call once
- *   at the mount with the distance of the reader from the end; `arrive`, to call when new rows come at
- *   the end; and `goToNewest`, for the button that goes to the newest message.
+ *   at the mount with the distance of the reader from the end; `arrive`, to
+ *   call when new rows come at the end; and `goToNewest`, for the button that
+ *   goes to the newest message.
  * @internal
  */
 export function useChatTranscriptPin({
