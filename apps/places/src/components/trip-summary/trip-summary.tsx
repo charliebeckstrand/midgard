@@ -51,7 +51,7 @@ export function TripDetails({
 			{places.length === 0 ? (
 				<Text tone="muted">No places on this trip yet.</Text>
 			) : (
-				<List items={places} getKey={(place) => place.id}>
+				<List items={places} getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
 					{(place) => <PlaceRow place={place} onOpen={() => onOpenPlace(place)} />}
 				</List>
 			)}

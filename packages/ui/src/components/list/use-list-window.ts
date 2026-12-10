@@ -5,6 +5,7 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
+import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
  * The height of a row and the gap after it, as CSS gives them (`kata/list.ts`).
@@ -39,14 +40,23 @@ const UNMEASURED_ROWS = 12
 type ListFrame = { scrollMargin: number; gap: number; row: number }
 
 /**
- * The scroller of the scroll region of the list. The list knows that it is in a
- * region from its first render (`ScrollRegionContext`), and the region marks its
- * scroller with `data-scroll-region`. The ref of the region attaches after the
- * layout effects of the list in a commit, so the list finds the scroller in
- * the DOM. @internal
+ * The scroller that the list windows over: the nearest ancestor of the list
+ * that scrolls on the block axis, up to the scroll region. A box in the region
+ * that scrolls on its own, such as a box with a maximum height, holds the list
+ * in place of the region. The list knows that it is in a region from its first
+ * render (`ScrollRegionContext`), and the region marks its scroller with
+ * `data-scroll-region`. The ref of the region attaches after the layout effects
+ * of the list in a commit, so the list finds the scroller in the DOM.
+ * @internal
  */
-function findRegion(list: HTMLElement | null): HTMLElement | null {
-	return list?.closest<HTMLElement>('[data-scroll-region]') ?? null
+function findScroller(list: HTMLElement | null): HTMLElement | null {
+	const region = list?.closest<HTMLElement>('[data-scroll-region]') ?? null
+
+	for (let node = list?.parentElement ?? null; node && node !== region; node = node.parentElement) {
+		if (isScrollOverflow(getComputedStyle(node).overflowY)) return node
+	}
+
+	return region
 }
 
 /** The frame until the list lays out. @internal */
@@ -67,8 +77,8 @@ export type ListWindow = {
  * region.
  *
  * The scroller is that of the nearest scroll region (`ScrollRegionContext`),
- * such as the body of a drawer, a sheet, or a dialog. The list does not own
- * it, because the content above the list scrolls with it. So the hook measures
+ * such as the body of a drawer, a sheet, or a dialog, or a box in the region
+ * that scrolls on its own. The list does not own it, because the content above the list scrolls with it. So the hook measures
  * where the list starts in the scroll content, and the flex gap between the
  * rows. A resize of the list, or of each ancestor of the list from its parent
  * up to the child of the scroller that holds it, measures again. This covers
@@ -105,7 +115,7 @@ export function useListWindow({
 	useLayoutEffect(() => {
 		const list = listRef.current
 
-		const scroller = findRegion(list)
+		const scroller = findScroller(list)
 
 		if (!enabled || !list || !scroller) return
 
@@ -146,7 +156,7 @@ export function useListWindow({
 	}, [enabled, listRef])
 
 	const getScrollElement = useCallback(
-		() => (enabled ? findRegion(listRef.current) : null),
+		() => (enabled ? findScroller(listRef.current) : null),
 		[enabled, listRef],
 	)
 

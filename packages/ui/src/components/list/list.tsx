@@ -125,7 +125,8 @@ export type ListProps<T> = BaseListProps<T> &
  * A read-only vertical list of more than 100 rows in a scroll region, such as
  * the body of a drawer, a sheet, or a dialog, renders only the rows in view,
  * plus a few on each side. The list windows over the scroller of the region,
- * so content above the list scrolls with it. Each row then has one height in CSS: by
+ * or over a box in the region that scrolls on its own, so content above the
+ * list scrolls with it. Each row then has one height in CSS: by
  * default the height of a row with one {@link ListLabel} line and one
  * {@link ListDescription} line. For rows of other content, set the CSS
  * property `--list-row-content-height` of the list to the content height, such

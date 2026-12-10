@@ -1,6 +1,7 @@
 import type { ElementType } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Confirm } from '../../components/confirm'
 import { DrawerBody } from '../../components/drawer'
 import type { ListItemProps, ListProps } from '../../components/list'
 import {
@@ -187,6 +188,20 @@ describe('List: window', () => {
 		const markup = serverMarkup(<Rows />)
 
 		expect(allBySlot(markup, 'list-item')).toHaveLength(many.length)
+	})
+
+	it('windows a long list in the body of a confirm', () => {
+		renderUI(
+			<Confirm open onOpenChange={() => {}} onConfirm={() => {}} title="Pick">
+				<Rows />
+			</Confirm>,
+		)
+
+		const rows = allBySlot(document.body, 'list-item').length
+
+		expect(rows).toBeGreaterThan(0)
+
+		expect(rows).toBeLessThan(many.length)
 	})
 
 	it('renders each row of a long list in a portal in a scroll region', () => {

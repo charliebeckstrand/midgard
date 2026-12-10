@@ -17,8 +17,8 @@ const COUNT = 200
 
 /**
  * Rows of one line in the height that CSS gives a windowed row, which is taller
- * than the first guess of the window. The window thus reads the height of a
- * row rather than trusting its guess.
+ * than the first guess of the window. The window thus must read the height of
+ * a row, and not keep its guess.
  */
 const items = Array.from({ length: COUNT }, (_, index) => ({
 	id: `row-${index}`,
@@ -295,6 +295,36 @@ describe('a virtual list', () => {
 			})
 
 			expect(inView).toHaveAttribute('aria-posinset', '151')
+		})
+	})
+
+	it('windows over a box in the region that scrolls on its own', async () => {
+		const { container } = renderUI(
+			<DrawerBody style={{ height: 600, width: 360 }}>
+				<div data-testid="box" style={{ maxHeight: 300, overflowY: 'auto' }}>
+					<Rows />
+				</div>
+			</DrawerBody>,
+		)
+
+		await waitFor(() => expect(getRows(container).length).toBeGreaterThan(0))
+
+		const box = present(container.querySelector<HTMLElement>('[data-testid="box"]'), 'the box')
+
+		const row = present(getRows(container)[0], 'the first row').getBoundingClientRect().height
+
+		await scrollTo(box, row * 150)
+
+		await waitFor(() => {
+			const middle = box.getBoundingClientRect().top + 150
+
+			const inView = getRows(container).find((rendered) => {
+				const rect = rendered.getBoundingClientRect()
+
+				return rect.top <= middle && rect.bottom >= middle
+			})
+
+			expect(inView).toBeDefined()
 		})
 	})
 

@@ -850,11 +850,14 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * `ResizeObserver` work, so keep it for rows that do not vary.
  *
  * The measured path starts when the caller passes `getItemKey`. The hook then
- * also returns `measureRef`, and the caller attaches it to each rendered row.
- * Each row measures its real height, so the spacers and the positions follow
- * the rows as they measure. The key is required, and the hook does not guess
- * it. A height cached against an index goes stale when rows are inserted
- * above it.
+ * also returns `measureRef`, and a caller whose rows vary attaches it to each
+ * rendered row. Each row measures its real height, so the spacers and the
+ * positions follow the rows as they measure. The key is required, and the hook
+ * does not guess it. A height cached against an index goes stale when rows are
+ * inserted above it. A caller whose rows CSS gives one height, and whose
+ * estimate is that height, takes the path for the start anchor alone and
+ * attaches no `measureRef`. Each row then holds its estimate, which is its
+ * real height.
  *
  * On the measured path a row above the viewport can measure while the reader
  * scrolls up. The hook then moves the scroll offset by the height difference,
@@ -871,8 +874,9 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * that is still in the list. It moves the scroll offset so that the row has
  * its old distance, and renders again before the paint. A recorded row that
  * left the list, or took a new key, gives way to the next. On this path each
- * row measures in the commit that attaches it, also while the reader scrolls.
- * The positions that the anchor reads thus agree with the layout.
+ * row that attaches `measureRef` measures in the commit that attaches it, also
+ * while the reader scrolls. The positions that the anchor reads thus agree
+ * with the layout.
  *
  * At the offset zero the anchor holds no row, so the window keeps the top. The
  * native scroll anchoring of the browser does the same. A reader at the top of
