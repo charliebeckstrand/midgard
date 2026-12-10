@@ -889,6 +889,15 @@ describe('Grid', () => {
 			expect(bySlot(container, 'grid')).toHaveClass('max-h-dvh')
 
 			expect(dataRows(container)).toBe(0)
+
+			// A print renders each row, so the grid and its region drop each cap and
+			// the scroll.
+			expect(bySlot(container, 'grid')).toHaveClass('print:max-h-none')
+
+			expect(bySlot(container, 'grid-scroll')).toHaveClass(
+				'print:overflow-visible',
+				'print:max-h-none!',
+			)
 		})
 
 		it('renders a grid of WINDOW_ABOVE rows whole in its scroll region', () => {

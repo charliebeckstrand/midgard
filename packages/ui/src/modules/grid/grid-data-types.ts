@@ -1251,7 +1251,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * it down whenever that order isn't what's shown. The handles then turn inert.
 	 * That covers an active column {@link GridProps.sort | sort}, a filtered or
 	 * searched view, {@link GridProps.pagination | pagination},
-	 * an active row grouping, active
+	 * {@link GridProps.infiniteScroll | infinite scroll}, an active row grouping, active
 	 * {@link GridProps.expandable | master-detail}, and an empty or loading grid.
 	 * Not combinable with column
 	 * {@link GridProps.reorder} on the same grid (row reorder takes precedence).
@@ -1573,8 +1573,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * {@link GridDataProps.infiniteScroll}. The region of such a grid is never
 	 * taller than the screen, so a parent with no height still bounds it. A
 	 * paged grid renders its page whole (see `pagination`, which `'fill'`
-	 * turns on). A grid with {@link GridDataProps.rowReorder} renders each row,
-	 * because a drag passes each row, and so does a grid that prints. Without a
+	 * turns on). A long grid with {@link GridDataProps.rowReorder} renders each
+	 * row, because a drag passes each row, and so does a grid that prints. Infinite
+	 * scroll always windows, so row reorder stands down under it. Without a
 	 * scroll region, the grid renders each row and scrolls with the page.
 	 *
 	 * Until a row measures, the window counts each row that it does not render at
@@ -1651,7 +1652,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Renders only the rows in view, plus overscan. `Grid` sets it from its
-	 * row count (see {@link GridDataProps.maxHeight}).
+	 * row count (see {@link GridDataProps.maxHeight}). A pagination that stays
+	 * after the grouping gates stands it down.
 	 */
 	windowed?: boolean
 

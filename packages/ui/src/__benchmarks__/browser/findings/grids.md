@@ -544,5 +544,6 @@ Grid and List gain from the window from 50 to 100 rows, and JsonTree from 200 to
 `content-visibility` on a table row is in the noise of a full render, because CSS containment does not apply to a table row.
 On each cell it cost 2.9 s at 200 rows and 14.7 s at 500.
 For List and JsonTree it gained 10% to 30%, always less than the window.
-Thus `WINDOW_ABOVE` in `primitives/virtual/virtual-policy.ts` is 100 for each component, and the library has no `content-visibility` tier.
-
+Thus `WINDOW_ABOVE` in `primitives/virtual/virtual-policy.ts` is 100, and the library has no `content-visibility` tier.
+Between 100 and 200 nodes a JsonTree window costs at most 15 ms more than a full render, and one value for each list is simpler than a value for each component.
+Grid reads the value first, and the other lists move onto it in later changes.
