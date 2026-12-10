@@ -1955,6 +1955,16 @@ describe('DatePicker isDayDisabled', () => {
 		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
 	})
 
+	it('gives the rule the start of today for the footer Today button', async ({ clock }) => {
+		clock.set(new Date(2025, 5, 14, 9))
+
+		const booked = new Date(2025, 5, 14).getTime()
+
+		await openPicker({ isDayDisabled: (date) => date.getTime() === booked })
+
+		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
+	})
+
 	it('reads a new rule on each render', async ({ clock }) => {
 		clock.set(new Date(2025, 5, 14, 9))
 
@@ -2003,9 +2013,15 @@ describe('DatePicker isDayDisabled', () => {
 
 		const start = screen.getByRole('textbox', { name: 'Start' })
 
+		const end = screen.getByRole('textbox', { name: 'End' })
+
 		await user.type(start, '06142025')
 
+		await user.type(end, '06152025')
+
 		expect(start).toHaveAttribute('aria-invalid', 'true')
+
+		expect(end).toHaveAttribute('aria-invalid', 'true')
 	})
 })
 

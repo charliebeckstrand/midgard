@@ -221,10 +221,11 @@ export function useDatePickerState({
 
 		// Offer Today only when today is selectable; out of range it would commit
 		// a clamped boundary day, not today, so suppress it instead. A day that
-		// `isDayDisabled` disables would commit nothing.
+		// `isDayDisabled` disables would commit nothing. The rule gets the start
+		// of the day, as the press and the calendar cells give it.
 		const todaySelectable =
 			clampDate(today, min, max).getTime() === startOfDay(today).getTime() &&
-			!isDayDisabled?.(today)
+			!isDayDisabled?.(startOfDay(today))
 
 		const buttons: FooterButton[] = []
 

@@ -202,18 +202,18 @@ export type DatePickerBaseProps = {
 	max?: Date
 	/**
 	 * Disables single days between `min` and `max`. The prop passes through to
-	 * the calendar, which calls it for each day that it shows. A day for which
-	 * it returns `true` cannot be picked: not by a press, Enter, or Space, and
-	 * the footer shows no Today button while today is such a day. The day
-	 * keeps the focus, so the keys move across it, and a screen reader reads it
-	 * as disabled.
+	 * the calendar, which calls it with the start of each day that it shows. A
+	 * press, Enter, or Space selects no day for which it returns `true`. The
+	 * footer shows no Today button while today is such a day. The day keeps the
+	 * focus, so the keys move across it, and a screen reader reads it as
+	 * disabled.
 	 *
 	 * In `input` mode, the typed field rejects such a day, as it rejects a day
 	 * outside `min` and `max`. A range can hold such a day between its two
 	 * ends; only an end cannot be one. The Start and End fields of a `relative`
 	 * custom range take the same rule.
 	 *
-	 * Omitted, each day between `min` and `max` can be picked.
+	 * Omitted, the reader can select each day between `min` and `max`.
 	 */
 	isDayDisabled?: (date: Date) => boolean
 	/**
