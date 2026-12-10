@@ -62,9 +62,9 @@ export const k = defineKata({
 			},
 		},
 		title: ['truncate', 'font-medium', size.md, ...text.default],
-		// On the mark of the current row, the preview takes the muted rung of the
-		// mark (`data-marked`), because the muted rung of the page misses 4.5:1 on
-		// its fill. See `iro/ramp.ts`.
+		// On the mark of the current row (`data-marked`), the preview takes the
+		// muted rung of the mark. The muted rung of the page misses 4.5:1 on the
+		// fill of the mark. See `iro/ramp.ts`.
 		preview: ['truncate', size.sm, ...text.muted, ...on.mark.muted],
 		// `relative z-10` lifts the action controls above the mark and the
 		// select overlay so they stay clickable.

@@ -99,13 +99,14 @@ export const onWash = {
  * each mode, so it is a third ground with its own rung. `muted` is the least
  * emphatic rung that clears the text floor on it: `zinc-600` at 6.10:1 in
  * light and `zinc-300` at 7.07:1 in dark. The `muted` rung of the page
- * (`zinc-500` · `zinc-400`) measures 3.81:1 and 3.98:1 there. No fill of the
- * mark makes `zinc-500` clear 4.5:1 in light, so the ink changes and the fill
- * stays.
+ * (`zinc-500` · `zinc-400`) measures 3.81:1 and 3.98:1 there. In light,
+ * `zinc-500` clears 4.5:1 only on a near-white fill, which does not show on
+ * the page. Thus the ink changes and the fill stays.
  *
- * The rung is keyed on `data-marked`, as `hannou.fg.marked` is: a label of the
- * marked item takes it from `useMarkLabel`, so its ink splits at the edge of a
- * mark that travels. Off the mark, the label keeps its own muted rung.
+ * The rung applies only under `data-marked`, as `hannou.fg.marked` does. A
+ * label of the marked item gets `data-marked` from `useMarkLabel`. Thus its
+ * ink splits at the edge of a mark that travels. Off the mark, the label keeps
+ * its own muted rung.
  * `__tests__/recipes/contrast.test.ts` measures the rung on the fill of the
  * mark.
  */
