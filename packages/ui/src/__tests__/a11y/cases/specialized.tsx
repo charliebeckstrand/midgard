@@ -5,6 +5,8 @@ import { PdfViewer } from '../../../components/pdf-viewer'
 import type { ChatCitation, ChatMessageData } from '../../../modules/chat'
 import {
 	ChatCitationProvider,
+	ChatList,
+	ChatListItem,
 	ChatMessage,
 	ChatPrompt,
 	ChatTranscript,
@@ -200,6 +202,37 @@ const scopedQuestion: ChatMessageData[] = [
 
 /** Domain & specialized surfaces, plus the headless escape hatch. */
 export const specializedCases: readonly Case[] = [
+	{
+		// A named list of conversations: one Tab stop on the current item, and a
+		// named action on each row.
+		name: 'chat list',
+		element: (
+			<ChatList key="cl" aria-label="Conversations">
+				<ChatListItem
+					title="Late stops"
+					preview="Late stops rose from 4 to 14."
+					current
+					onSelect={noop}
+					actions={
+						<button type="button" aria-label="Delete Late stops">
+							x
+						</button>
+					}
+				/>
+				<ChatListItem title="Fuel costs" onSelect={noop} />
+			</ChatList>
+		),
+		passthrough: [
+			{
+				render: (props) => (
+					<ChatList aria-label="Conversations" {...props}>
+						<ChatListItem title="Late stops" />
+					</ChatList>
+				),
+				slot: 'chat-list',
+			},
+		],
+	},
 	{
 		name: 'chat message',
 		element: (
