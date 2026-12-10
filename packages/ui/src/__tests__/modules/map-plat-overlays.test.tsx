@@ -140,6 +140,24 @@ describe('MapPlat overlays in the server markup', () => {
 		expect(readClass(html, 'map-point')).toContain('stroke-amber-600')
 	})
 
+	it('gives a member inside a component the color of its group', () => {
+		function Depots() {
+			return <MapPoint label="Gate" group="yard" at={[5, 5]} />
+		}
+
+		const html = renderToString(
+			plat(
+				<>
+					<MapGeofence label="Yard" group="yard" color="rose" boundary={ZONE} />
+
+					<Depots />
+				</>,
+			),
+		)
+
+		expect(readClass(html, 'map-point')).toContain('stroke-rose-600')
+	})
+
 	it('draws nothing for a mark that a default hides', () => {
 		const html = renderToString(
 			plat(

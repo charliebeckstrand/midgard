@@ -287,11 +287,11 @@ export type MapOverlaySlot = {
 	/** The slot color of the child: its own `color`, its group's, or the next slot. */
 	color: MapSeriesColor
 	/**
-	 * Whether the child is a mark itself, so {@link color} holds its own `color`
-	 * and its group's. A component of the caller's that holds marks is not, and
-	 * a mark in it paints its own `color` first.
+	 * The color that each `group` claimed among the children of the plat: the
+	 * color of its first member. A member inside a component of the caller's
+	 * reads its group's color here.
 	 */
-	mark: boolean
+	groups: ReadonlyMap<string, MapSeriesColor>
 }
 
 export const [MapOverlaySlotContext, useMapOverlaySlot] = createContext<MapOverlaySlot>(

@@ -736,6 +736,13 @@ function declareOverlays(children: ReactNode, offset: number): MapDeclaredOverla
 
 	const count = declared.length
 
+	// The color that each group claimed: the color of its first member.
+	const groups = new Map<string, MapSeriesColor>()
+
+	for (const [index, { group }] of declared.entries()) {
+		if (group !== undefined && !groups.has(group)) groups.set(group, colors[index] ?? 'blue')
+	}
+
 	const entries: MapLegendEntry[] = []
 
 	const placed = declared.map(({ key, node, swatch, group }, index) => {
@@ -748,7 +755,7 @@ function declareOverlays(children: ReactNode, offset: number): MapDeclaredOverla
 		}
 
 		return (
-			<MapOverlaySlotContext key={key} value={{ index, count, color, mark: swatch !== undefined }}>
+			<MapOverlaySlotContext key={key} value={{ index, count, color, groups }}>
 				{node}
 			</MapOverlaySlotContext>
 		)

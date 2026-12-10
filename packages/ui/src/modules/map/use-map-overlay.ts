@@ -72,8 +72,8 @@ export type MapOverlayProps = {
 	 * it is an explicit {@link color} or the slot the plat assigned. Two colors
 	 * under one label would read as two things. So a group of children of the plat
 	 * needs no `color` at all to draw as one, and naming the first member's color
-	 * names the group's. A member inside a component of your own names the color
-	 * of the group itself (see {@link color}).
+	 * names the group's. A group whose members all stand inside a component of
+	 * your own names its color on each member (see {@link color}).
 	 *
 	 * Omitted, the mark takes an entry of its own, which is every mark's default.
 	 * Merging is worth asking for where the marks are one thing to the reader, and
@@ -94,9 +94,9 @@ export type MapOverlayProps = {
 	 *
 	 * @remarks A component of your own that holds marks takes one slot, as one
 	 * mark does. Its marks share that slot unless each names its own `color`. A
-	 * `group` inside it still merges in the legend, but takes its color only from
-	 * the marks that are children of the plat, so give each member inside it the
-	 * `color` of the group.
+	 * member of a `group` inside it takes the color of the group's first member
+	 * among the children of the plat. Where no member is a child of the plat, give
+	 * each member the `color` of the group.
 	 *
 	 * @defaultValue `'blue'`, or the next slot color in the fixed order after the region categories and the earlier marks.
 	 */
@@ -390,13 +390,15 @@ export function useMapOverlay({
 	// so a mark that a default hides draws nothing on the server either.
 	const groupId = entryLegendId({ id, group })
 
-	// The place of the mark among the children of the plat. The walk of the
-	// children resolved the color of a mark that is a child itself, its group's
-	// included. A mark inside a component of the caller's paints its own color
-	// first.
+	// The place of the mark among the children of the plat. A group paints the
+	// color that its first member among the children claimed, wherever the
+	// member stands. Otherwise the mark paints its own color, then the slot of
+	// its place.
 	const place = useMapOverlaySlot()
 
-	const slot = place.mark ? place.color : (color ?? place.color)
+	const claimed = group === undefined ? undefined : place.groups.get(group)
+
+	const slot = claimed ?? color ?? place.color
 
 	const {
 		project,
