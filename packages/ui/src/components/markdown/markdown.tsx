@@ -95,6 +95,12 @@ function MarkdownImpl<R extends MarkdownRange = MarkdownRange>({
  * scrolls on the inline axis in its own box, as a fenced code block does, so
  * the container of the prose does not scroll.
  *
+ * A remote image loads when the block renders, with no click. A prompt
+ * injection can make a model put private data in the URL of an image. The
+ * load then sends the data to the host of the URL. To render the output of a
+ * model, set a Content-Security-Policy `img-src` that allows only the hosts
+ * that you trust.
+ *
  * @remarks Static leaf: renders in React Server Components.
  *
  * Static, server-renderable leaf: lexing and rendering are synchronous and
