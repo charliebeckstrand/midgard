@@ -72,7 +72,7 @@ async function mount(rows: Shipment[], grid: () => ReactNode) {
 
 /** The window props, or none, for a {@link Shape}. */
 function windowProps({ windowed }: Shape) {
-	return windowed ? { virtualize: true, maxHeight: `${GRID_HEIGHT}px` } : {}
+	return windowed ? { maxHeight: `${GRID_HEIGHT}px` } : {}
 }
 
 /**

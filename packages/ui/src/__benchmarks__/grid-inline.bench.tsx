@@ -3,8 +3,8 @@
  * chat messages scroll, re-rendered on every streamed token, and rows arriving
  * one at a time as a Markdown table grows. `grid.bench.tsx` tunes the
  * dashboard big-grid case (1k–10k rows, virtualization, heavy features); these
- * benches cover the sizes and lifecycles chat actually hits. A chat grid never
- * virtualizes (that needs `maxHeight`), so every row mounts.
+ * benches cover the sizes and lifecycles chat actually hits. A chat grid has
+ * no `maxHeight`, so it never windows, and every row mounts.
  */
 
 import { Grid } from '../modules/grid'

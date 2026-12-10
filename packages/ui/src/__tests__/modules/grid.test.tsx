@@ -938,6 +938,51 @@ describe('Grid', () => {
 			expect(dataRows(container)).toBe(manyRows.length)
 		})
 
+		it('windows a long client-grouped grid under maxHeight="fill", which drops the pages', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					groupBy={{ value: 'age' }}
+					maxHeight="fill"
+				/>,
+			)
+
+			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+
+			expect(dataRows(container)).toBe(0)
+		})
+
+		it('windows a grid with infinite scroll under row reorder', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows.slice(0, 20)}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn() }}
+					rowReorder={{ onReorder: vi.fn() }}
+				/>,
+			)
+
+			expect(dataRows(container)).toBe(0)
+		})
+
+		it('fills the box of its parent under infinite scroll with no maxHeight', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows.slice(0, 20)}
+					getKey={getKey}
+					infiniteScroll={{ onLoadMore: vi.fn() }}
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-scroll')).toHaveClass('flex-1')
+
+			expect(bySlot(container, 'grid')).toHaveClass('h-full', 'max-h-dvh')
+		})
+
 		it('renders a page whole', () => {
 			const { container } = renderUI(
 				<Grid

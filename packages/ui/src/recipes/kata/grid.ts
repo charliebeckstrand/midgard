@@ -239,11 +239,11 @@ export const k = {
 		// (`sticky.wrapper.fill`) flexes to the remainder under the toolbar/footer.
 		// `min-h-0` lets each shrink below its content, which a flex child otherwise
 		// refuses, so the windowed scroll container binds inside any CSS-sized parent.
-		fill: 'h-full min-h-0',
+		fill: 'h-full min-h-0 print:h-auto',
 		// A window never grows past the screen. In a parent with no height, `fill`
 		// and a percentage cap bind to nothing, so the scroll region shrinks to this
 		// cap (`sticky.wrapper.base` has `min-h-0`) and the window still binds.
-		window: 'max-h-dvh',
+		window: 'max-h-dvh print:max-h-none',
 	},
 	sticky: {
 		// The scroll container of the table.
@@ -253,7 +253,9 @@ export const k = {
 			// grown row set) doesn't shrink the content width and reflow every column.
 			// `min-h-0` lets the region shrink below its content when the grid has a
 			// height (`wrapper.fill`, `wrapper.window`), which a flex child otherwise refuses.
-			base: 'overflow-auto scrollbar-gutter-stable min-h-0',
+			// A print renders each row (see `Grid`), so the region drops its cap and
+			// its scroll, the inline `maxHeight` included.
+			base: 'overflow-auto scrollbar-gutter-stable min-h-0 print:overflow-visible print:max-h-none!',
 			// The scroller of a windowed master-detail or grouped body. The start anchor
 			// of the window holds the rows in view, so the native scroll anchor stands
 			// down (see `useGridWindow`).

@@ -235,7 +235,8 @@ export function resolveGroupByContext(args: {
  * Manual grouping keeps *manual* pagination, where the backend pages the
  * grouped sequence. It drops only a client one, whose arbitrary slice
  * boundaries would tear children from their group headers. Master-detail keeps
- * pagination, because the two compose. Each flag passes through when no
+ * pagination, because the two compose. A pagination that stays stands the
+ * window down, because a page renders whole. Each flag passes through when no
  * self-rendering body is active. Split out so {@link GridData} stays within
  * its complexity budget.
  *
@@ -245,7 +246,7 @@ export function resolveGroupingGates(args: {
 	groupingActive: boolean
 	manualGroupingActive: boolean
 	expandableActive: boolean
-	/** Whether the grid windows its rows. */
+	/** Whether the grid windows its rows when no pagination stays. */
 	windowed: boolean
 	pagination: GridPaginationOptions | undefined
 }): {
@@ -262,9 +263,12 @@ export function resolveGroupingGates(args: {
 
 	const pagination = keepsPagination ? args.pagination : undefined
 
+	// A page is short, so it renders whole.
+	const windowed = args.windowed && pagination === undefined
+
 	return {
-		windowed: args.windowed,
-		infiniteScroll: args.windowed && !ownBody,
+		windowed,
+		infiniteScroll: windowed && !ownBody,
 		pagination,
 	}
 }

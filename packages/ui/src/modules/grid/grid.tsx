@@ -118,17 +118,13 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 
 	const printing = useMediaQuery('print')
 
+	// A row drag passes each row, so a grid with row reorder is never long.
+	const long = props.rowReorder === undefined && props.rows.length > WINDOW_ABOVE
+
 	// A long grid in a scroll region renders only the rows in view, and so does
-	// a grid that loads more rows. A page is short, so it renders whole. A row
-	// drag passes each row, so a grid with row reorder renders them all, and so
-	// does a print.
-	const windowed =
-		cap !== undefined &&
-		!pages &&
-		resolved === undefined &&
-		props.rowReorder === undefined &&
-		!printing &&
-		(infiniteScroll !== undefined || props.rows.length > WINDOW_ABOVE)
+	// a grid that loads more rows. A print renders each row. A page renders
+	// whole (see `resolveGroupingGates`).
+	const windowed = cap !== undefined && !printing && (infiniteScroll !== undefined || long)
 
 	return (
 		<GridData<T>

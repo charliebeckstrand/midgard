@@ -63,6 +63,20 @@ describe('resolveGroupingGates', () => {
 		expect(gates).toMatchObject({ windowed: true, infiniteScroll: false })
 	})
 
+	it('stands the window down under a pagination that stays', () => {
+		const pagination = { value: { pageIndex: 0, pageSize: 10 }, rowCount: 500 }
+
+		expect(resolveGroupingGates({ ...base, pagination })).toMatchObject({
+			windowed: false,
+			infiniteScroll: false,
+		})
+
+		// Client grouping drops a pagination, so the window stays.
+		expect(resolveGroupingGates({ ...base, groupingActive: true, pagination: {} }).windowed).toBe(
+			true,
+		)
+	})
+
 	it('passes each flag through when no self-rendering body is active', () => {
 		expect(resolveGroupingGates(base)).toMatchObject({
 			windowed: true,

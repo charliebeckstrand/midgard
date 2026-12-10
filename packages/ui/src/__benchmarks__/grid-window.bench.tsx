@@ -1,5 +1,5 @@
 /**
- * The client-grouped and master-detail bodies under `virtualize`. Each body
+ * The client-grouped and master-detail bodies in a window. Each body
  * windows one item list through the measured path of `useVirtualWindow`. The
  * mount scenarios time one mount plus teardown per iteration. The toggle
  * scenarios time one group toggle, or one detail toggle, on a mounted grid.
