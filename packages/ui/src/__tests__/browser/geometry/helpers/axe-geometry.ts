@@ -1,4 +1,5 @@
-import { configureAxe } from 'jest-axe'
+import type { AxeResults } from 'axe-core'
+import axeCore from 'axe-core'
 
 /**
  * Real-browser axe runner scoped to the two geometry-dependent rules disabled
@@ -7,10 +8,8 @@ import { configureAxe } from 'jest-axe'
  * Tailwind utilities loaded, axe computes foreground/background color and
  * hit-target geometry. `runOnly` restricts the pass to these two rules.
  */
-const run = configureAxe()
-
-export function axeGeometry(node: Element | Document): ReturnType<typeof run> {
-	return run(node as Element, {
+export function axeGeometry(node: Element | Document): Promise<AxeResults> {
+	return axeCore.run(node, {
 		runOnly: { type: 'rule', values: ['color-contrast', 'target-size'] },
 	})
 }

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
-import { configureAxe } from 'jest-axe'
+import type { RunOptions } from 'axe-core'
+import axeCore from 'axe-core'
 import type { ComponentType } from 'react'
 import { useEffect } from 'react'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -155,11 +156,11 @@ const AXE_RULES = [
 // No rule of `AXE_RULES` reads the stylesheets or the media of the page, so
 // axe does not load them before it runs. That makes each run about three
 // times faster.
-const axe = configureAxe({
+const AXE_OPTIONS = {
 	resultTypes: ['violations'],
 	runOnly: { type: 'rule', values: AXE_RULES },
 	preload: false,
-})
+} satisfies RunOptions
 
 /** The link of ui, as the docs app gives it: a link of the router. */
 function RouterLink({ href, ...props }: LinkProps) {
@@ -438,7 +439,7 @@ async function walkChecked(
 
 			// A page is live. Its timers and effects update it while axe runs, so the
 			// run goes inside `act`.
-			const results = await act(() => axe(document.body))
+			const results = await act(() => axeCore.run(document.body, AXE_OPTIONS))
 
 			for (const { id, nodes } of results.violations) {
 				for (const node of nodes) violations.add(`${locale}: ${id}: ${node.target.join(' ')}`)

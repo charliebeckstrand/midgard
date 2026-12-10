@@ -1,15 +1,34 @@
 import { act } from '@testing-library/react'
-import type { JestAxe } from 'jest-axe'
-import { configureAxe, toHaveNoViolations } from 'jest-axe'
+import type { AxeResults, RunOptions } from 'axe-core'
+import axeCore from 'axe-core'
 import { expect } from 'vitest'
+
+/**
+ * Fails when axe found a violation, and gives each node that breaks a rule:
+ * the rule, its help text, the selector, the HTML, and the summary of axe.
+ */
+const toHaveNoViolations = {
+	toHaveNoViolations({ violations }: AxeResults) {
+		return {
+			pass: violations.length === 0,
+			message: () =>
+				violations
+					.flatMap(({ id, help, nodes }) =>
+						nodes.map(
+							({ target, html, failureSummary }) =>
+								`${id}: ${help}\n  at ${target.join(' ')}\n  ${html}\n  ${failureSummary}`,
+						),
+					)
+					.join('\n\n'),
+		}
+	},
+}
 
 // Register `toHaveNoViolations` here, not in `setup/index.ts`. Then axe-core
 // loads only for the suites that import `axe` or `axePage` from this module,
 // and not for each file of the jsdom setup.
 expect.extend(toHaveNoViolations)
 
-// The types of jest-axe add the matcher to `jest.Matchers`, which Vitest 5 does
-// not read.
 declare module 'vitest' {
 	interface Matchers<R, T> {
 		toHaveNoViolations(): R
@@ -33,13 +52,14 @@ const GEOMETRY_BLIND = {
 const RESULT_TYPES: ['violations'] = ['violations']
 
 /**
- * Runs each scan in `act`. A scan takes time, and a timer of the component can
- * fall due before the scan ends (for example, the debounce of the grid status).
- * In `act`, React keeps the update that the timer causes until the scan ends,
- * so the scan reads one stable tree and React logs no `act` warning.
+ * Runs axe with `options`, and runs each scan in `act`. A scan takes time, and
+ * a timer of the component can fall due before the scan ends (for example, the
+ * debounce of the grid status). In `act`, React keeps the update that the timer
+ * causes until the scan ends, so the scan reads one stable tree and React logs
+ * no `act` warning.
  */
-function inAct(run: JestAxe): JestAxe {
-	return (html, options) => act(() => run(html, options))
+function scanInAct(options: RunOptions): (node: Element | Document) => Promise<AxeResults> {
+	return (node) => act(() => axeCore.run(node, options))
 }
 
 /**
@@ -54,17 +74,15 @@ function inAct(run: JestAxe): JestAxe {
  *
  *     expect(await axe(container)).toHaveNoViolations()
  */
-export const axe = inAct(
-	configureAxe({
-		resultTypes: RESULT_TYPES,
-		rules: {
-			...GEOMETRY_BLIND,
-			// `region` fires on every isolated component render (no enclosing landmark).
-			// Re-enabled in the page-scoped `axePage` runner below.
-			region: { enabled: false },
-		},
-	}),
-)
+export const axe = scanInAct({
+	resultTypes: RESULT_TYPES,
+	rules: {
+		...GEOMETRY_BLIND,
+		// `region` fires on every isolated component render (no enclosing landmark).
+		// Re-enabled in the page-scoped `axePage` runner below.
+		region: { enabled: false },
+	},
+})
 
 /**
  * Page/layout-scoped runner. Enables `region` and the landmark rules
@@ -73,4 +91,4 @@ export const axe = inAct(
  * isolated container. Contrast and target-size remain disabled (require a real
  * browser).
  */
-export const axePage = inAct(configureAxe({ resultTypes: RESULT_TYPES, rules: GEOMETRY_BLIND }))
+export const axePage = scanInAct({ resultTypes: RESULT_TYPES, rules: GEOMETRY_BLIND })
