@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react'
+import { ChevronLeft, Search } from 'lucide-react'
 import { createRef } from 'react'
 import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
@@ -19,6 +19,7 @@ import {
 	readDensityStep,
 	renderUI,
 	screen,
+	setupUser,
 } from '../helpers'
 import { findSteps } from '../helpers/class-stops'
 import { expectInlineSkeleton } from '../helpers/inline-skeleton'
@@ -458,7 +459,7 @@ describe('Button', () => {
 			],
 			[
 				'does not mark an icon-only button as labeled',
-				<Button key="icon">
+				<Button key="icon" aria-label="Search">
 					<Icon icon={<Search />} />
 				</Button>,
 				false,
@@ -498,5 +499,166 @@ describe('Button in a locale', () => {
 		)
 
 		expect(screen.getByRole('status')).toHaveTextContent('Loading')
+	})
+})
+
+// An icon-only button needs a name that a screen reader can read (WCAG 4.1.2).
+describe('Button fallback name', () => {
+	const icon = <Icon icon={Search} />
+
+	it('takes the name of its icon', () => {
+		renderUI(<Button>{icon}</Button>)
+
+		expect(screen.getByRole('button')).toHaveAccessibleName('Search')
+	})
+
+	it('reads an icon name in sentence case', () => {
+		renderUI(<Button prefix={<Icon icon={ChevronLeft} />} />)
+
+		expect(screen.getByRole('button')).toHaveAccessibleName('Chevron left')
+	})
+
+	it('takes the name of an icon element', () => {
+		renderUI(<Button>{<Icon icon={<ChevronLeft />} />}</Button>)
+
+		expect(screen.getByRole('button')).toHaveAccessibleName('Chevron left')
+	})
+
+	it('takes the name of an icon in headless mode', () => {
+		renderUI(
+			<HeadlessProvider>
+				<Button>{icon}</Button>
+			</HeadlessProvider>,
+		)
+
+		expect(screen.getByRole('button')).toHaveAccessibleName('Search')
+	})
+
+	it('takes the text of its tooltip, which then adds no description', async () => {
+		const user = setupUser()
+
+		renderUI(<Button tooltip="Find a page">{icon}</Button>)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Find a page')
+
+		const button = screen.getByRole('button')
+
+		expect(button).toHaveAccessibleName('Find a page')
+
+		expect(button).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('takes the text of the object form of its tooltip', async () => {
+		const user = setupUser()
+
+		renderUI(<Button tooltip={{ content: 'Find a page', placement: 'bottom' }}>{icon}</Button>)
+
+		await user.tab()
+
+		expect(screen.getByRole('tooltip')).toHaveTextContent('Find a page')
+
+		const button = screen.getByRole('button')
+
+		expect(button).toHaveAccessibleName('Find a page')
+
+		expect(button).not.toHaveAttribute('aria-describedby')
+	})
+
+	it('takes the name of its icon when the tooltip is not text', async () => {
+		const user = setupUser()
+
+		renderUI(<Button tooltip={<strong>Find a page</strong>}>{icon}</Button>)
+
+		await user.tab()
+
+		const button = screen.getByRole('button')
+
+		expect(button).toHaveAccessibleName('Search')
+
+		expect(button).toHaveAccessibleDescription('Find a page')
+	})
+
+	it('stays unnamed when its icon has no name', () => {
+		renderUI(<Button>{<Icon icon={<svg />} />}</Button>)
+
+		expect(screen.getByRole('button')).not.toHaveAttribute('aria-label')
+	})
+
+	it.each([
+		['a text label', <Button key="a">Search</Button>],
+		[
+			'an aria-labelledby',
+			<Button key="c" aria-labelledby="name">
+				{icon}
+			</Button>,
+		],
+		['a text suffix', <Button key="s" prefix={icon} suffix="Search" />],
+		[
+			'a title',
+			<Button key="d" title="Search">
+				{icon}
+			</Button>,
+		],
+		[
+			'a visually hidden name',
+			<Button key="e">
+				{icon}
+				<span className="sr-only">Search</span>
+			</Button>,
+		],
+		['an icon that names itself', <Button key="f">{<Icon icon={Search} label="Search" />}</Button>],
+		[
+			'an svg that names itself',
+			<Button key="i">
+				<svg aria-label="Search" />
+			</Button>,
+		],
+		[
+			'aria-hidden',
+			<Button key="g" aria-hidden="true" tabIndex={-1}>
+				{icon}
+			</Button>,
+		],
+		[
+			'a boolean aria-hidden',
+			<Button key="j" aria-hidden tabIndex={-1}>
+				{icon}
+			</Button>,
+		],
+	])('adds no aria-label to a button with %s', (_, node) => {
+		const { container } = renderUI(node)
+
+		expect(container.querySelector('button')).not.toHaveAttribute('aria-label')
+	})
+
+	it('keeps its own aria-label, and the tooltip describes it', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Button aria-label="Search" tooltip="Find a page">
+				{icon}
+			</Button>,
+		)
+
+		await user.tab()
+
+		const button = screen.getByRole('button')
+
+		expect(button).toHaveAttribute('aria-label', 'Search')
+
+		expect(button).toHaveAccessibleDescription('Find a page')
+	})
+
+	it('names a hidden span that no aria-labelledby names from its icon', () => {
+		renderUI(
+			<Button>
+				{icon}
+				<span hidden>Find</span>
+			</Button>,
+		)
+
+		expect(screen.getByRole('button')).toHaveAccessibleName('Search')
 	})
 })

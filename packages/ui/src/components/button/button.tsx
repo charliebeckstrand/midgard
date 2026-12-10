@@ -11,11 +11,12 @@ import { TouchTarget } from '../../primitives/touch'
 import { k } from '../../recipes/kata/button'
 import { LoadingSpinner } from '../loading'
 import { Tooltip } from '../tooltip'
-import type { TooltipProp } from '../tooltip/tooltip-prop'
+import type { TooltipProp, TooltipValue } from '../tooltip/tooltip-prop'
+import { nameFromTooltip } from '../tooltip/tooltip-prop'
 import { disabledProps, loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import type { ButtonBaseProps } from './button-utilities'
-import { hasTextLabel } from './button-utilities'
+import { hasTextLabel, iconName, lacksName } from './button-utilities'
 import { useButtonDefaults } from './context'
 import { useButtonHeldFocus } from './use-button-held-focus'
 
@@ -60,12 +61,42 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  *
  * `tooltip` adds a tooltip. A tooltip of `true` shows the `aria-label`, so
  * IconButton and CopyButton take the prop from here.
+ *
+ * A button with no text label and no accessible name, such as a button that
+ * holds only an icon, takes a fallback `aria-label` (WCAG 4.1.2). A text
+ * `tooltip` gives the name, and the tooltip then shows that name and adds no
+ * description. With no text tooltip, the name of the first `Icon` gives it,
+ * such as `Chevron left` for `ChevronLeft`. The name of an icon tells its
+ * shape and not its action, and it is in English, so give an `aria-label` or a
+ * text `tooltip` where the shape does not tell the action.
  */
 export function Button({ tooltip, ...props }: ButtonProps) {
+	const named = fallbackName(props, tooltip)
+
 	return (
-		<Tooltip content={tooltip}>
-			<ButtonElement {...props} />
+		<Tooltip content={named.tooltip}>
+			<ButtonElement {...props} {...(named.label !== undefined && { 'aria-label': named.label })} />
 		</Tooltip>
+	)
+}
+
+/**
+ * The fallback name of a button with no name, and its tooltip: the text of
+ * the tooltip, which then shows that name, or else the name of its icon.
+ *
+ * @internal
+ */
+function fallbackName(
+	props: ButtonElementProps,
+	tooltip: TooltipValue | undefined,
+): { label?: string; tooltip: TooltipValue | undefined } {
+	if (!lacksName(props)) return { tooltip }
+
+	return (
+		nameFromTooltip(tooltip) ?? {
+			label: iconName([props.children, props.prefix, props.suffix]),
+			tooltip,
+		}
 	)
 }
 
