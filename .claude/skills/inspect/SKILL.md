@@ -56,6 +56,7 @@ pnpm -F ui docs:preview   # with run_in_background
 For a change to an app, start the dev server of the app.
 Examine its pages with the browser tools of the Playwright MCP server, or with a Playwright script.
 The probes of `docs:shoot` wait for events of the docs app, so the script does not work on an app.
+To compare an app with main, write the screenshots of each ref to its own folder, and compare the two folders with `docs:compare`.
 A script outside the repository loads Playwright with `require('node:module').createRequire('<repo>/packages/ui/package.json')('playwright')`.
 
 In a cloud session, the session-start hook links the Playwright builds that the pinned Playwright asks for, so Chromium starts.
