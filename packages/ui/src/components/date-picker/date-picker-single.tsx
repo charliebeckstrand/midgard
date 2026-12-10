@@ -140,6 +140,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 				readOnly={readOnly}
 				min={props.min}
 				max={props.max}
+				isDayDisabled={props.isDayDisabled}
 				active={steered ? calendar.active : undefined}
 				onMonthChange={props.onMonthChange}
 				listboxId={listboxId}
@@ -167,6 +168,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 						autoComplete={autoComplete}
 						min={props.min}
 						max={props.max}
+						isDayDisabled={props.isDayDisabled}
 						size={size}
 						disabled={disabled}
 						readOnly={readOnly}

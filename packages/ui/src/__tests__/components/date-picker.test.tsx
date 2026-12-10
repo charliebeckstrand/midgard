@@ -1871,6 +1871,132 @@ describe('DatePicker input', () => {
 	})
 })
 
+// Disables Saturdays and Sundays. In June 2025, the 14th is a Saturday and
+// the 21st is a Saturday.
+const isWeekend = (date: Date) => date.getDay() === 0 || date.getDay() === 6
+
+describe('DatePicker isDayDisabled', () => {
+	it('disables the days that the rule rejects, and a press selects none', async () => {
+		const onValueChange = vi.fn()
+
+		const { user, container } = await openPicker({
+			defaultValue: new Date(2025, 5, 16),
+			isDayDisabled: isWeekend,
+			onValueChange,
+		})
+
+		const saturday = findDay(14)
+
+		expect(saturday).toHaveAttribute('aria-disabled', 'true')
+
+		expect(findDay(13)).not.toHaveAttribute('aria-disabled')
+
+		await user.click(saturday)
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(bySlot(container, 'datepicker-content')).toBeInTheDocument()
+	})
+
+	it('selects no disabled day on Enter in input mode', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<DatePicker
+				input
+				defaultValue={new Date(2025, 5, 13)}
+				isDayDisabled={isWeekend}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		getSlot<HTMLInputElement>(container, 'datepicker-input').focus()
+
+		await user.keyboard('{ArrowDown}') // open
+
+		await user.keyboard('{ArrowDown}') // highlight the 13th
+
+		await user.keyboard('{ArrowRight}') // the 14th, a Saturday
+
+		await user.keyboard('{Enter}')
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		expect(bySlot(container, 'datepicker-content')).toBeInTheDocument()
+	})
+
+	it('rejects a typed day that the rule disables in input mode', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		const { container } = renderUI(
+			<DatePicker input isDayDisabled={isWeekend} onValueChange={onValueChange} />,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'datepicker-input')
+
+		await user.type(input, '06142025')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+
+		expect(bySlot(container, 'message')).toHaveTextContent('This date is not available.')
+
+		expect(onValueChange).not.toHaveBeenCalledWith(expect.any(Date))
+	})
+
+	it('drops the footer Today button while today is a disabled day', async ({ clock }) => {
+		clock.set(new Date(2025, 5, 14, 9))
+
+		await openPicker({ isDayDisabled: isWeekend })
+
+		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
+	})
+
+	it('keeps a disabled day from being an end of a range', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = await openPicker({
+			range: true,
+			defaultValue: [new Date(2025, 5, 2), new Date(2025, 5, 3)],
+			isDayDisabled: isWeekend,
+			onValueChange,
+		})
+
+		expect(findDay(14)).toHaveAttribute('aria-disabled', 'true')
+
+		await user.click(findDay(14))
+
+		await user.click(findDay(12))
+
+		await user.click(findDay(17))
+
+		const range = onValueChange.mock.lastCall?.[0] as [Date, Date] | undefined
+
+		expect(range?.map((day) => day.getDate())).toEqual([12, 17])
+	})
+
+	it('gives the rule to the Start and End fields of a relative custom range', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<DatePicker relative isDayDisabled={isWeekend} aria-label="Range" />,
+		)
+
+		await user.click(getSlot<HTMLButtonElement>(container, 'datepicker-button'))
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		const start = screen.getByRole('textbox', { name: 'Start' })
+
+		await user.type(start, '06142025')
+
+		expect(start).toHaveAttribute('aria-invalid', 'true')
+	})
+})
+
 describe('DatePicker field props', () => {
 	// Each mode takes the four props, as Listbox does. The `input` mode passes
 	// them to the typed field in place of the trigger.

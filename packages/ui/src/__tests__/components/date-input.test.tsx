@@ -322,6 +322,32 @@ describe('DateInput', () => {
 		)
 	})
 
+	it('marks a complete date that isDayDisabled rejects invalid', async () => {
+		const onChange = vi.fn()
+
+		// 14 June 2025 is a Saturday.
+		const { container, input, user } = renderDateInput({
+			max: new Date(2025, 11, 31),
+			isDayDisabled: (date) => date.getDay() === 6,
+			onValueChange: onChange,
+		})
+
+		await user.type(input, '06142025')
+
+		expect(input).toHaveAttribute('aria-invalid', 'true')
+
+		expect(onChange).not.toHaveBeenCalledWith(expect.any(Date))
+
+		expect(bySlot(container, 'message')).toHaveTextContent('This date is not available.')
+
+		// A day out of the bounds reports the bound, also when the rule rejects it.
+		await user.clear(input)
+
+		await user.type(input, '01032026')
+
+		expect(bySlot(container, 'message')).toHaveTextContent('Enter a date on or before 12/31/2025.')
+	})
+
 	it('commits the entry on Enter and keeps the focus in the field', async () => {
 		const onValueChange = vi.fn()
 

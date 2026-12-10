@@ -69,6 +69,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 					readOnly={state.readOnly}
 					min={props.min}
 					max={props.max}
+					isDayDisabled={props.isDayDisabled}
 					rangeStart={calendar.rangeStart}
 					rangeEnd={calendar.rangeEnd}
 					hoverDate={calendar.hoverDate}

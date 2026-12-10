@@ -100,6 +100,13 @@ export type DateInputProps = Omit<
 	/** Latest accepted day; a complete date after it marks the input invalid and emits `null`. */
 	max?: Date
 	/**
+	 * Rejects single days between `min` and `max`. A complete date for which it
+	 * returns `true` marks the input invalid and emits `null`, as a date
+	 * outside `min` and `max` does. A `DatePicker` gives it the day rule of its
+	 * calendar in `input` mode.
+	 */
+	isDayDisabled?: (date: Date) => boolean
+	/**
 	 * Renders a clear button before the suffix whenever the field holds any text,
 	 * including a partial, not-yet-complete entry. Clearing empties the field,
 	 * emits `null`, and returns focus to the input. In a `DatePicker`'s
@@ -115,8 +122,9 @@ export type DateInputProps = Omit<
 	 * `<Message>` with an id of its own, wired into the `aria-describedby` of the
 	 * input, also outside a Field. A complete entry that parses to a real date
 	 * but falls outside `min`/`max` instead shows a bound-specific message (e.g.
-	 * "Enter a date on or after 06/01/2026."). Pass `null` (or `false`) to
-	 * suppress both and supply your own.
+	 * "Enter a date on or after 06/01/2026."). A complete entry that
+	 * `isDayDisabled` rejects shows "This date is not available.". Pass `null`
+	 * (or `false`) to suppress each of them and supply your own.
 	 *
 	 * @defaultValue `` `Enter a valid date (${format}).` ``, in the language of the reader.
 	 */
@@ -127,9 +135,9 @@ export type DateInputProps = Omit<
  * A text field that formats the typed digits as a date. The pattern is
  * `format`, or else the field order of the ambient locale. Emits a `Date` via
  * `onValueChange` once the text is a complete, real, in-range date. Marks
- * itself invalid, and renders the `invalidMessage`, in three cases. A complete
- * entry does not parse, it falls outside `min`/`max`, or blur leaves a partial
- * entry behind. Controlled or uncontrolled via `value`/`defaultValue`, and
+ * itself invalid, and renders the `invalidMessage`, in four cases. A complete
+ * entry does not parse, it falls outside `min`/`max`, `isDayDisabled` rejects
+ * it, or blur leaves a partial entry behind. Controlled or uncontrolled via `value`/`defaultValue`, and
  * bound to an enclosing Form field by `name` (the stored value is the `Date`).
  *
  * @remarks
@@ -156,6 +164,7 @@ export function DateInput({
 	format: formatProp,
 	min,
 	max,
+	isDayDisabled,
 	invalidMessage: invalidMessageProp,
 	placeholder,
 	invalid,
@@ -207,7 +216,7 @@ export function DateInput({
 	const parse = (text: string): Date | undefined => {
 		const parsed = parseDateText(text, format)
 
-		return parsed && isDayInRange(parsed, min, max) ? parsed : undefined
+		return parsed && isDayAccepted(parsed, min, max, isDayDisabled) ? parsed : undefined
 	}
 
 	const text = editingText ?? (date === undefined ? '' : formatDateValue(date, format))
@@ -218,7 +227,7 @@ export function DateInput({
 		describedBy: ariaDescribedBy,
 		// Resolved eagerly though only an invalid verdict shows it: gating it buys
 		// one skipped parse of a ≤10-character text.
-		message: resolveInvalidMessage(intl, text, format, invalidMessage, min, max),
+		message: resolveInvalidMessage(intl, text, format, invalidMessage, min, max, isDayDisabled),
 		reportCleared: () => {
 			onValidityChange?.({ isValid: date !== undefined, isPotentiallyValid: true })
 		},
@@ -376,10 +385,27 @@ export function DateInput({
 }
 
 /**
+ * Whether the field takes `date`: it is between `min` and `max`, and
+ * `isDayDisabled` does not reject it.
+ *
+ * @internal
+ */
+function isDayAccepted(
+	date: Date,
+	min: Date | undefined,
+	max: Date | undefined,
+	isDayDisabled: ((date: Date) => boolean) | undefined,
+): boolean {
+	return isDayInRange(date, min, max) && !isDayDisabled?.(date)
+}
+
+/**
  * Picks the visible invalid message for the current text. A complete entry that
  * parses to a real date but is rejected only by the bounds reports the bound, via
- * {@link outOfRangeMessage}. Everything else, incomplete or impossible, keeps the
- * generic `invalidMessage`. A falsy `invalidMessage` suppresses both.
+ * {@link outOfRangeMessage}. A complete entry in the bounds that `isDayDisabled`
+ * rejects reports that the day is not available. Everything else, incomplete or
+ * impossible, keeps the generic `invalidMessage`. A falsy `invalidMessage`
+ * suppresses each of them.
  *
  * @internal
  */
@@ -390,12 +416,16 @@ function resolveInvalidMessage(
 	invalidMessage: ReactNode,
 	min?: Date,
 	max?: Date,
+	isDayDisabled?: (date: Date) => boolean,
 ): ReactNode {
 	if (!invalidMessage) return invalidMessage
 
 	const completeDate = text.length === format.length ? parseDateText(text, format) : undefined
 
-	if (completeDate === undefined || isDayInRange(completeDate, min, max)) return invalidMessage
+	if (completeDate === undefined || isDayAccepted(completeDate, min, max, isDayDisabled))
+		return invalidMessage
+
+	if (isDayInRange(completeDate, min, max)) return intl.formatMessage(dateInputMessages.unavailable)
 
 	return outOfRangeMessage(intl, format, min, max) ?? invalidMessage
 }

@@ -9,6 +9,7 @@ type DateInputValues = {
 	between: { min: string; max: string }
 	onOrAfter: { min: string }
 	onOrBefore: { max: string }
+	unavailable: Record<never, never>
 }
 
 /**
@@ -49,5 +50,11 @@ export const dateInputMessages: MessageSet<DateInputValues> = defineMessages<Dat
 		id: 'ui.dateInput.onOrBefore',
 		defaultMessage: 'Enter a date on or before {max}.',
 		description: 'The error of a date field whose date is after the last date that it accepts.',
+	},
+	unavailable: {
+		id: 'ui.dateInput.unavailable',
+		defaultMessage: 'This date is not available.',
+		description:
+			'The error of a date field whose date is between the first and the last date that it accepts, but is a day that the field does not accept.',
 	},
 })
