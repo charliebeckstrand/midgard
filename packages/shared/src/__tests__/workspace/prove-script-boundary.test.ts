@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
 
-// The `testify` skill undoes one hunk at a time and sorts each failure.
+// The `prove` skill undoes one hunk at a time and sorts each failure.
 // A wrong line range undoes the wrong code, and a crash sorted as an assertion
 // gives a false proof. These cases hold the pure parts of the script, and one
 // case runs the script on a repository with a stub of vitest.
@@ -34,9 +34,9 @@ type Script = {
 	) => { key: string; cls: string | null }[]
 }
 
-const TESTIFY = join(workspaceRoot, '.claude', 'skills', 'testify', 'scripts', 'testify.mjs')
+const PROVE = join(workspaceRoot, '.claude', 'skills', 'prove', 'scripts', 'prove.mjs')
 
-const script: Script = await import(pathToFileURL(TESTIFY).href)
+const script: Script = await import(pathToFileURL(PROVE).href)
 
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
 // and it writes the JSON report of vitest to the `--outputFile` path.
@@ -71,7 +71,7 @@ function makeRepo(): string {
 
 const BASE = ['a', 'b', 'c', 'd', ''].join('\n')
 
-describe('testify.mjs', () => {
+describe('prove.mjs', () => {
 	// A git hook exports `GIT_DIR`, `GIT_INDEX_FILE`, and other variables that point git at the
 	// repository of the hook. With them, git in the temporary folder works on that repository:
 	// `git commit` there writes to it. `git rev-parse --local-env-vars` gives these variables, and
@@ -285,7 +285,7 @@ describe('testify.mjs', () => {
 		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
 
 		const run = (...args: string[]) =>
-			spawnSync('node', [TESTIFY, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
+			spawnSync('node', [PROVE, '--out', out, ...args], { cwd: dir, encoding: 'utf8' })
 
 		const status = () =>
 			execFileSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' })
@@ -309,7 +309,7 @@ describe('testify.mjs', () => {
 			'h2\tsrc/a.js\t3\tcode\tassertion\tsrc/a.test.js > a two\t',
 		])
 
-		expect(last.stdout).toMatch(/^## Witness: /m)
+		expect(last.stdout).toMatch(/^## Proof: /m)
 
 		expect(last.stdout).toContain('Tree: same as at the start.')
 
@@ -321,13 +321,13 @@ describe('testify.mjs', () => {
 	it('names itself in an error, and ends a cleanup that has no plan', () => {
 		const dir = makeRepo()
 
-		const run = spawnSync('node', [TESTIFY, '--out', join(dir, '..', 'none'), '--cleanup'], {
+		const run = spawnSync('node', [PROVE, '--out', join(dir, '..', 'none'), '--cleanup'], {
 			cwd: dir,
 			encoding: 'utf8',
 		})
 
 		expect(run.status).toBe(1)
 
-		expect(run.stderr).toMatch(/^testify: .*does not exist/)
+		expect(run.stderr).toMatch(/^prove: .*does not exist/)
 	})
 })
