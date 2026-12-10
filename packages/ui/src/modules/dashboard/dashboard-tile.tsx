@@ -230,8 +230,8 @@ export type DashboardTileProps = {
 	 * larger size, in the scope of the same tile. A widget that fills its box
 	 * gets the room that the dialog leaves at the full height of the dialog. A
 	 * widget that stamps `data-content-height`, such as a chart with a ratio,
-	 * takes the height of its content there, up to 70% of the viewport height or
-	 * 40rem, whichever is less. When edit mode starts, an open dialog closes.
+	 * takes the height of its content there. Its cap is 70% of the viewport
+	 * height or 40rem, whichever is less. When edit mode starts, an open dialog closes.
 	 * The focus then moves to the grip of the tile. A tile with no grip, such as a
 	 * tile with a `static` layout entry, gives the focus to the board.
 	 *

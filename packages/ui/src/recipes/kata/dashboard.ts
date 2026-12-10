@@ -203,16 +203,15 @@ const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.sc
 
 /**
  * The content box of an expanded tile, in its dialog. It takes the full width.
- * A widget that fills its box gets the room that the panel leaves: the panel
+ * A widget that fills its box gets the room that the panel leaves. The panel
  * takes the full height of its align ({@link expandedPanel}), the body grows
  * into it, and the box fills the body. A widget that stamps
  * `data-content-height`, such as a chart with a ratio, takes the height of its
- * content, as in the tile, up to 70% of the viewport or 40rem. The widget thus
- * lays out at the width of the dialog, and not in the shape that it had on the
- * board.
+ * content, as in the tile. Its cap is 70% of the viewport or 40rem. The widget
+ * thus lays out at the width of the dialog, and not in its shape on the board.
  *
  * The box is a grid of one row. The row stops at the cap, and a grid area has a
- * definite height, so a chart taller than the cap shrinks to it and does not scroll.
+ * definite height. A chart taller than the cap thus shrinks to it, with no scroll.
  */
 const expanded =
 	'grid h-full w-full grid-rows-[minmax(0,1fr)] has-data-content-height:h-auto has-data-content-height:max-h-[min(70dvh,40rem)]'
