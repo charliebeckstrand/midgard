@@ -66,14 +66,15 @@ const CONFIG = {
 	`,
 }
 
-const mermaidPath = fileURLToPath(import.meta.resolve('mermaid/dist/mermaid.min.js'))
-
 const files = process.argv.slice(2)
 
 if (files.length === 0) {
 	console.error('Usage: node render.mjs <file.mmd>...')
+
 	process.exit(2)
 }
+
+const mermaidPath = fileURLToPath(import.meta.resolve('mermaid/dist/mermaid.min.js'))
 
 const browser = await chromium.launch()
 
