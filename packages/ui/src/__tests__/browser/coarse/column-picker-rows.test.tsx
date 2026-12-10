@@ -19,7 +19,7 @@ const FLOOR = 44
 
 type Row = { id: string; children?: Row[] }
 
-const rows: Row[] = Array.from({ length: 80 }, (_, index) => ({
+const rows: Row[] = Array.from({ length: 150 }, (_, index) => ({
 	id: `Row ${index + 1}`,
 	children: [{ id: `Leaf ${index + 1}` }],
 }))

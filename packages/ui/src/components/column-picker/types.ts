@@ -127,8 +127,6 @@ export type ColumnPickerProps<T> = AccessibleName &
 		 * coarse pointer, a row is at least 44 px tall. @defaultValue 38
 		 */
 		rowHeight?: number
-		/** A column with more rows than this is virtualized. @defaultValue 50 */
-		virtualizeAbove?: number
 		/** Heading level of each column's title. @defaultValue 3 */
 		headingLevel?: HeadingLevel
 		/**
@@ -196,6 +194,5 @@ export type ColumnPickerShared<T> = Pick<
 	hasChildren: (node: T, level: number) => boolean
 	matches: (node: T, query: string) => boolean
 	rowHeight: number
-	virtualizeAbove: number
 	headingLevel: HeadingLevel
 }

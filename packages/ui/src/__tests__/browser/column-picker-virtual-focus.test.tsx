@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ColumnPicker } from '../../components/column-picker'
+import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { act, fireEvent, getSlot, renderUI, screen, setupUser, waitFor } from '../helpers'
 
 /**
@@ -37,7 +38,7 @@ describe('the focus of a virtualized ColumnPicker column (real browser)', () => 
 				fireEvent.scroll(list)
 			})
 
-		return { scrollTo }
+		return { list, scrollTo }
 	}
 
 	it('keeps the focused row mounted and focused when it scrolls out of view', async () => {
@@ -94,5 +95,27 @@ describe('the focus of a virtualized ColumnPicker column (real browser)', () => 
 		const tabbable = screen.getAllByRole('checkbox').filter((box) => box.tabIndex === 0)
 
 		expect(tabbable).toEqual([screen.getByRole('checkbox', { name: 'Row 2' })])
+	})
+
+	it('renders the shared overscan above the rows in view', async () => {
+		const { list, scrollTo } = renderColumn()
+
+		const first = await screen.findByRole('checkbox', { name: 'Row 1' })
+
+		const pitch = getSlot(list, 'column-picker-row').getBoundingClientRect().height
+
+		act(() => first.focus())
+
+		scrollTo(100 * pitch)
+
+		const indexes = () =>
+			Array.from(list.querySelectorAll<HTMLElement>('[data-slot="column-picker-row"]'), (row) =>
+				Number(row.dataset.index),
+			)
+
+		// Row 1 holds the focus, so the window keeps it above the overscan.
+		await waitFor(() => expect(indexes()).toContain(100 - OVERSCAN))
+
+		expect(indexes()).not.toContain(100 - OVERSCAN - 1)
 	})
 })

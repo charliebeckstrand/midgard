@@ -7,6 +7,7 @@ import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/column-picker'
 import { CHECK_SELECTOR, ROW_SELECTOR } from './column-picker-constants'
 import { ColumnPickerHeader } from './column-picker-header'
@@ -52,9 +53,6 @@ type ColumnPickerColumnProps<T> = {
 	wantsFocus: boolean
 	onFocusHandled: () => void
 }
-
-/** Rows rendered outside the viewport on each side of a virtualized column. */
-const OVERSCAN = 8
 
 /** The text that a column shows in place of rows, or `null` when it has rows to show. */
 function columnMessage<T>(
@@ -107,8 +105,8 @@ function columnTitle<T>(
 /**
  * One column of a {@link ColumnPicker}: header (heading, count, search, Select
  * all / Deselect all), the level's slot, and the checkable rows, with
- * skeleton, empty, no-match and prompt states. Past `virtualizeAbove` rows,
- * the column renders only the rows in its window.
+ * skeleton, empty, no-match and prompt states. Past 100 rows, the column
+ * renders only the rows in its window.
  *
  * Owns its search text and a roving Tab stop (one tabbable row; arrows, Home,
  * End, PageUp/PageDown move it). The picker keys a column by its parent, so
@@ -138,7 +136,7 @@ export function ColumnPickerColumn<T>({
 
 	const { getKey, getLabel, getState, isDisabled, renderMeta, onToggle, onToggleMany } = shared
 
-	const { hasChildren, matches, rowHeight, virtualizeAbove } = shared
+	const { hasChildren, matches, rowHeight } = shared
 
 	const [query, setQuery] = useState('')
 
@@ -189,7 +187,7 @@ export function ColumnPickerColumn<T>({
 
 	const loading = items === undefined && !awaitingParent
 
-	const virtualize = visible.length > virtualizeAbove
+	const virtualize = visible.length > WINDOW_ABOVE
 
 	const getScrollElement = useCallback(() => listRef.current, [])
 

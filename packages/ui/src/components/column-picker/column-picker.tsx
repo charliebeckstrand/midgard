@@ -27,8 +27,8 @@ const EMPTY_PATH: readonly string[] = []
  *
  * Every column has a heading and count, its own search, Select all / Deselect
  * all over its filtered rows, an optional per-level slot above its list, and
- * skeleton, empty and no-match states. Columns past `virtualizeAbove` rows are
- * virtualized, so a level can hold thousands of rows.
+ * skeleton, empty and no-match states. A column past 100 rows renders only the
+ * rows in view, so a level can hold thousands of rows.
  *
  * Selection is controlled and domain-agnostic: the picker renders whatever
  * `getState` / `isDisabled` report and calls `onToggle` / `onToggleMany`.
@@ -76,7 +76,6 @@ export function ColumnPicker<T>({
 	matches,
 	loading = false,
 	rowHeight = 38,
-	virtualizeAbove = 50,
 	headingLevel = 3,
 	minColumnWidth = 176,
 	animate = true,
@@ -139,7 +138,6 @@ export function ColumnPicker<T>({
 		hasChildren: openable,
 		matches: matches ?? defaultMatches,
 		rowHeight: rowPitch,
-		virtualizeAbove,
 		headingLevel,
 		animate,
 	}
