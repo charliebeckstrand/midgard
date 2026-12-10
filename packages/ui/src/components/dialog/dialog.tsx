@@ -53,8 +53,8 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * is actually up. That means measuring it, or starting work that must not compete
 		 * with the animation. Either beats guessing at the motion with a matching delay.
 		 *
-		 * Deliberately named for the open, not for the animation. The panel plays a different
-		 * preset for each `align`, and reports from whichever one ran. A
+		 * Deliberately named for the open, not for the animation, so it holds if
+		 * the motion of the panel changes. A
 		 * transition the user's reduced-motion preference collapses still resolves, and so
 		 * still reports.
 		 *
@@ -66,7 +66,7 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		/**
 		 * Where the panel floats: at the foot (`bottom`), in the middle
 		 * (`center`), or near the `top`. The panel stops 1rem short of each edge
-		 * of the screen, and fades in. A per-breakpoint map sets the place from
+		 * of the screen, and clear of the home indicator, and fades in. A per-breakpoint map sets the place from
 		 * each breakpoint, mobile-first. A single value sets it at each width.
 		 * @defaultValue {@link DIALOG_ALIGN}
 		 */
@@ -78,8 +78,8 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * With `auto`, a change of the content changes the height in one step.
 		 *
 		 * With `fit`, the panel measures each new height and travels to it, as a
-		 * Drawer with `height="fit"` does. With either value, the panel stops 1rem
-		 * short of each edge of the screen. Use `fit` for a panel whose content
+		 * Drawer with `height="fit"` does. With either value, the panel stops at
+		 * its insets (`align`). Use `fit` for a panel whose content
 		 * swaps, such as the steps under a breadcrumb, or a Segment between two
 		 * views of different heights. Content that animates its own height, such
 		 * as an Accordion or a Collapse, then moves the panel on each frame. The
@@ -156,7 +156,7 @@ export function Dialog(props: DialogProps) {
  * panel, its close parts, and its dismissal share the open-state setter of the root.
  * A click in the panel stops at the panel, so it does not reach a clickable ancestor of the
  * Dialog. With a `container`, the panel stays in the box of that element. The
- * breakpoints of `align`, which select the layout and the motion, still read the viewport,
+ * breakpoints of `align`, which select the place of the panel, still read the viewport,
  * or the width of the breakpoint frame that holds the container. The
  * panel stamps `data-open` while it is open.
  */

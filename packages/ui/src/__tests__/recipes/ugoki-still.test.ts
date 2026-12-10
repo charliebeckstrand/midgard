@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
+import { k as dialog } from '../../recipes/kata/dialog'
 import { k as drawer } from '../../recipes/kata/drawer'
 import { k as sheet } from '../../recipes/kata/sheet'
 import { k as toast } from '../../recipes/kata/toast'
@@ -43,5 +44,12 @@ describe('ugoki still', () => {
 		expect(still.animate).toBe(preset.animate)
 
 		expect(still.exit).toBe(preset.exit)
+	})
+
+	// A dialog floats at each align, so its fade moves no box and needs no still copy.
+	it('fades the dialog with no transform', () => {
+		expect(dialog.motion.initial).toEqual({ opacity: 0, scale: 1 })
+
+		expect(dialog.motion).not.toHaveProperty('delayFocus')
 	})
 })

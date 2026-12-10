@@ -199,6 +199,11 @@ describe('Dialog', () => {
 		const classes = bySlot(document.body, 'dialog')?.className.split(' ')
 
 		expect(classes).toEqual(expect.arrayContaining(['mt-auto', 'mb-0', 'sm:mt-0', 'sm:mb-auto']))
+
+		// The panel floats at the foot as it does at the top: inset from each edge, and round at each corner.
+		expect(classes).toEqual(expect.arrayContaining(['inset-4', 'rounded-2xl']))
+
+		expect(classes).not.toContain('rounded-b-none')
 	})
 
 	it('respects dismissOnBackdrop=false', () => {

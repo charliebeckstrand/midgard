@@ -3,8 +3,8 @@ import { maxHeightIn } from '../../utilities/measure-box'
 /**
  * The tallest a dialog is drawn at: the height between the insets of the panel.
  *
- * The panel floats 1rem in from each edge, so it stops 1rem short of each edge
- * of the screen. Its cap is a `calc()` that the browser can give back as a
+ * The panel floats 1rem in from each edge, and from the bottom edge also clear
+ * of the home indicator. Its cap is a `calc()` that the browser can give back as a
  * formula, and `maxHeightIn` then gives the room, which is the same height.
  *
  * A `fit` panel reads it to know that it stands at its cap (`usePanelFit`).
