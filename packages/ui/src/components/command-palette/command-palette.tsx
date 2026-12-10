@@ -18,9 +18,8 @@ import { k } from '../../recipes/kata/command-palette'
 import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
-import { adaptive } from '../../utilities/responsive'
 import { ButtonCloseX } from '../button/button-close-x'
-import type { DialogPanelProps, DialogProps } from '../dialog'
+import type { DialogProps } from '../dialog'
 import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
@@ -43,12 +42,6 @@ const messages = defineMessages({
 
 /** The slots of the result area. */
 const results = k()
-
-/** The palette floats at the foot on a compact viewport, and near the top from medium. */
-const PALETTE_ALIGN = adaptive({
-	compact: 'bottom',
-	medium: 'top',
-}) satisfies DialogPanelProps['align']
 
 // The filters of the shortcut. Each palette skips a press that an earlier handler
 // took, so that one press toggles one palette. Each palette also skips the OS
@@ -255,7 +248,10 @@ export function CommandPalette({
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogPanel
 				{...props}
-				align={PALETTE_ALIGN}
+				// The palette floats near the top at each width. On a phone, the keyboard
+				// then covers no part of the search field, so the field does not move
+				// when the keyboard opens. The panel only stops at the keyboard.
+				align="top"
 				dismissOnBackdrop={dismissOnBackdrop}
 				width={width}
 				className={className}

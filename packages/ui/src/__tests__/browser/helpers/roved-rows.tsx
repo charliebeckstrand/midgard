@@ -26,8 +26,8 @@ export const rovedPaletteRow = vi.defineHelper(async (glass: boolean): Promise<H
 
 	const row = screen.getByRole('option', { name: 'Alpha' })
 
-	// The input takes the focus after the palette mounts, and the arrow keys
-	// rove from the input.
+	// The input takes the focus when the palette opens, and the arrow keys rove
+	// from the input.
 	await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
 
 	await userEvent.keyboard('{ArrowDown}')

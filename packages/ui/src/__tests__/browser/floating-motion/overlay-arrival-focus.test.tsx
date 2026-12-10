@@ -110,8 +110,8 @@ describe('sliding panel initial focus', () => {
 		expect(focused).toEqual([field])
 	})
 
-	// A press opens the palette, and the search field takes the first focus, so
-	// iOS opens the keyboard.
+	// A press opens the palette, and the search field takes the first focus,
+	// so iOS opens the keyboard.
 	it('focuses the search field of a command palette in the press that opens it', async () => {
 		function Palette() {
 			const [open, setOpen] = useState(false)

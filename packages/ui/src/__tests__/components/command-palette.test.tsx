@@ -38,8 +38,8 @@ import {
 const FILTER_ITEMS = ['Alpha', 'Beta', 'Gamma']
 
 /**
- * Waits for the focus of the input. The input gets the focus after the
- * palette mounts.
+ * Waits for the focus of the input. The palette fades in near the top, and
+ * the input gets the focus when the panel opens.
  */
 async function inputFocused() {
 	await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
@@ -174,6 +174,22 @@ describe('CommandPalette', () => {
 		)
 
 		expect(bySlot(document.body, 'command-palette-footer')).not.toBeInTheDocument()
+	})
+
+	// The palette does not dock to the bottom edge on a phone. The keyboard
+	// covers the bottom edge, so a docked palette has to follow it.
+	it('floats near the top at each width', () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<div>Items</div>
+			</CommandPalette>,
+		)
+
+		const panel = getSlot(document.body, 'dialog')
+
+		expect(panel).toHaveClass('mt-0', 'mb-auto')
+
+		expect(panel).not.toHaveClass('mt-auto')
 	})
 
 	it('does not render when closed', () => {
