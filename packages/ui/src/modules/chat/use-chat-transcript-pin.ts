@@ -39,7 +39,7 @@ type ChatTranscriptPinOptions = {
  * and it jumps when the reader asks for reduced motion.
  *
  * @returns `pinned`; `onScroll` for the scroll element; `open`, to call once
- *   when the first window holds rows; `arrive`, to call when new rows come at
+ *   at the mount with the distance of the reader from the end; `arrive`, to call when new rows come at
  *   the end; and `goToNewest`, for the button that goes to the newest message.
  * @internal
  */
@@ -126,12 +126,15 @@ export function useChatTranscriptPin({
 		send({ type: 'scroll', top: element.scrollTop, atEnd: isAtEnd(element) })
 	})
 
-	// The browser reports the first jump at the next frame. A scroll of the
+	// The browser reports the first move at the next frame. A scroll of the
 	// reader before then is measured from here, not from the top.
-	const open = useStableEvent(() => {
-		scrollToEnd()
+	const open = useStableEvent((fromEnd: number) => {
+		const element = containerRef.current
 
-		send({ type: 'open', top: containerRef.current?.scrollTop ?? 0 })
+		if (fromEnd <= END_THRESHOLD) scrollToEnd()
+		else if (element) element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd
+
+		send({ type: 'open', top: element?.scrollTop ?? 0, atEnd: isAtEnd(element) })
 	})
 
 	const arrive = useStableEvent((sent: boolean) =>

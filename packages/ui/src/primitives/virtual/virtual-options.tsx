@@ -21,6 +21,7 @@ import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margi
 import { VirtualItemSourceContext } from './context'
 import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
 import { useVirtualWindow } from './use-virtual-window'
+import { OVERSCAN } from './virtual-policy'
 
 /**
  * Per-row attributes that {@link VirtualOptions} passes to `children`. Spread
@@ -120,10 +121,6 @@ function useActiveOptionId(
 
 	return active
 }
-
-// Rows rendered outside the viewport on each side. Fixed for option lists,
-// whose rows are small.
-const OVERSCAN = 10
 
 /**
  * Virtualized list for option lists inside a `PopoverPanel` (Combobox, Listbox)

@@ -9,8 +9,8 @@ import { budget } from './helpers/wall-clock'
 /**
  * The transcript's window, in a real browser.
  *
- * The transcript renders the rows near its viewport and pins to its newest row
- * through the virtualizer. Each rule here is layout: a row height, a scroll
+ * A transcript of more than 100 messages renders the rows near its viewport
+ * and its newest 20 rows. It pins to its newest row through the virtualizer. Each rule here is layout: a row height, a scroll
  * offset, a view that comes into sight. jsdom lays nothing out, so its window
  * never holds a row. These cases prove the pin on mount, the pin through a
  * streamed chunk, the follow while new rows measure, and the pin on the
@@ -173,6 +173,30 @@ describe('the transcript window', () => {
 
 		// The pin holds once the rows in view have measured, not only at the first write.
 		expect(await settledValue(() => distanceFromEnd(transcript))).toBeLessThanOrEqual(1)
+	})
+
+	it('keeps its newest 20 rows mounted while the reader reads the start', async () => {
+		const { container, transcript } = await mountAtEnd(history(200))
+
+		await scrollTo(transcript, 0)
+
+		const read = () => getRows(container).map((row) => row.textContent ?? '')
+
+		await waitFor(() => expect(read().some((text) => text.includes('Message 0.'))).toBe(true))
+
+		const texts = read()
+
+		for (let index = 180; index < 200; index++) {
+			expect(texts.some((text) => text.includes(`Message ${index}.`))).toBe(true)
+		}
+
+		expect(texts.some((text) => text.includes('Message 179.'))).toBe(false)
+	})
+
+	it('renders each row of a transcript of 100 messages', async () => {
+		const { container } = await mountAtEnd(history(100))
+
+		expect(getRows(container)).toHaveLength(100)
 	})
 
 	it('keeps the end in view while a streamed chunk grows the last row', async () => {
