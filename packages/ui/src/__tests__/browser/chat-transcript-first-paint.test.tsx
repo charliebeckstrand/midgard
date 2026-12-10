@@ -160,8 +160,6 @@ describe('the first paint of a transcript', () => {
 
 		const fromEnd = () => transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop
 
-		await frames(1)
-
 		expect(-transcript.scrollTop).toBe(200)
 
 		hydrate(container, frame)
