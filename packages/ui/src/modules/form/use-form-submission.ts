@@ -223,7 +223,7 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 				},
 			}
 
-			// Superseded by a reset, unmount, hide, or newer submit; discard the result.
+			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
 			const applyOutcome = (raw: unknown) => {
 				if (tokenRef.current !== token) return
 
