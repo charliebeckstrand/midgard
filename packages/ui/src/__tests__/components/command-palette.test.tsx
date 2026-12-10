@@ -133,6 +133,27 @@ describe('CommandPalette', () => {
 		expect(onActiveChange).toHaveBeenLastCalledWith('New York: NY')
 	})
 
+	// Two lists of one palette can hold the same key, and each option keeps an id of its own.
+	it('gives no id twice across two CommandPaletteItems of one palette', () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				{['Recent', 'All'].map((group) => (
+					<CommandPaletteItems key={group} items={['open']} getKey={(name) => name}>
+						{(name) => (
+							<CommandPaletteItem>
+								<CommandPaletteLabel>{`${group} ${name}`}</CommandPaletteLabel>
+							</CommandPaletteItem>
+						)}
+					</CommandPaletteItems>
+				))}
+			</CommandPalette>,
+		)
+
+		const [first, second] = screen.getAllByRole('option')
+
+		expect(first?.id).not.toBe(second?.id)
+	})
+
 	it('renders the input, command list, and close button when open', () => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}}>

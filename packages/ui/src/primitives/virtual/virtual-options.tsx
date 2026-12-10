@@ -199,14 +199,14 @@ export function VirtualOptions<T>({
 
 	const registry = use(VirtualItemSourceContext)
 
-	// The ids of the options (`optionRowId`), from the prefix of the roving owner,
-	// so the owner reads the key of an item back from an id. The ids are held
-	// while their content is the same, so an inline `getKey` does not give a new
-	// key getter on each render, and the virtualizer does not lay out the rows
-	// again.
-	const ownPrefix = useId()
+	// The ids of the options (`optionRowId`). The prefix of the list follows the
+	// prefix of the roving owner, so the owner reads the key of an item back from
+	// an id, and two lists of one owner give no id twice. The ids are held while
+	// their content is the same, so an inline `getKey` does not give a new key
+	// getter on each render, and the virtualizer does not lay out the rows again.
+	const listPrefix = useId()
 
-	const prefix = registry?.idPrefix ?? ownPrefix
+	const prefix = `${registry?.idPrefix ?? ''}${listPrefix}`
 
 	const readIds = useMemo(
 		() => items.map((item) => optionRowId(prefix, getKey(item))),

@@ -9,8 +9,9 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 /**
  * The registration point that a roving owner gives to a `VirtualOptions` below
  * it. `register` publishes a source, and the function that it returns removes
- * that source. `idPrefix` starts the id of each option of the list, so the
- * owner reads the key of an item back from an id ({@link optionRowKey}).
+ * that source. `idPrefix` starts the id of each option of each list below the
+ * owner, so the owner reads the key of an item back from an id
+ * ({@link optionRowKey}).
  *
  * @internal
  */
@@ -20,10 +21,11 @@ export type VirtualItemSourceRegistry = {
 }
 
 /**
- * The id of the option of the item with `key`: `prefix`, a colon, and the
- * encoded key. The encoding holds no white space and no colon, so the id names
- * one element in `aria-activedescendant`, and {@link optionRowKey} reads the key
- * back.
+ * The id of the option of the item with `key` in one list: `prefix`, a colon,
+ * and the encoded key. `prefix` is unique to the list, and it starts with the
+ * `idPrefix` of the owner. The encoding holds no white space and no colon, so
+ * the id names one element in `aria-activedescendant`, and
+ * {@link optionRowKey} reads the key back.
  *
  * @internal
  */
@@ -33,12 +35,12 @@ export function optionRowId(prefix: string, key: string): string {
 
 /**
  * The key of the item whose option has the id `id`, when {@link optionRowId}
- * made it with `prefix`, else `null`.
+ * made it below the owner with `idPrefix`, else `null`.
  *
  * @internal
  */
-export function optionRowKey(prefix: string, id: string): string | null {
-	return id.startsWith(`${prefix}:`) ? decodeURIComponent(id.slice(prefix.length + 1)) : null
+export function optionRowKey(idPrefix: string, id: string): string | null {
+	return id.startsWith(idPrefix) ? decodeURIComponent(id.slice(id.lastIndexOf(':') + 1)) : null
 }
 
 /**

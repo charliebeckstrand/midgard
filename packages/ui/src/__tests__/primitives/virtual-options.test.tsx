@@ -167,7 +167,7 @@ describe('VirtualOptions: item source registration', () => {
 
 		expect(current()?.count).toBe(WINDOW_ABOVE + 1)
 
-		expect(current()?.getKey(3)).toBe('list:opt-3')
+		expect(current()?.getKey(3)).toMatch(/^list\S+:opt-3$/)
 
 		expect(current()?.isDisabled?.(3)).toBe(true)
 
@@ -208,7 +208,7 @@ describe('VirtualOptions: item source registration', () => {
 
 		expect(current()).not.toBe(first)
 
-		expect(current()?.getKey(4)).toBe('list:b-4')
+		expect(current()?.getKey(4)).toMatch(/^list\S+:b-4$/)
 
 		expect(current()?.getTextValue?.(4)).toBe('b Item 4')
 
