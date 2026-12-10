@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { uiRoot } from '../helpers/walk-source'
 
 // The dev server and `docs:preview` serve the docs app at one port, and the
-// `attest` skill gives that port. `docs:shoot` uses the same port by default,
+// `inspect` skill gives that port. `docs:shoot` uses the same port by default,
 // so a screenshot of the running docs app needs no `--origin`. Each file holds
 // the port as a literal, so this gate holds the three literals equal.
 

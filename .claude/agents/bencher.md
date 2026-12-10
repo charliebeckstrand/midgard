@@ -5,7 +5,7 @@ description: |
 
   USE WHEN: a session must prove that a change moves a time or a size, or that a flake fix stops a flaky test. Examples are a bench row, a test run, a build, a bundle or chunk size, a page metric from a probe, and the failures of one test under load. The caller gives the metric, its exact command, the two refs, the pair count, the load of a count, and an output path.
 
-  DO NOT USE FOR: a visible behavior, a profile, the cause of a cost, or a fix. `attester` examines what a page shows, and the caller profiles and fixes.
+  DO NOT USE FOR: a visible behavior, a profile, the cause of a cost, or a fix. `inspector` examines what a page shows, and the caller profiles and fixes.
 model: sonnet
 effort: medium
 maxTurns: 30

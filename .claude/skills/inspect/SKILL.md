@@ -1,10 +1,10 @@
 ---
-name: attest
+name: inspect
 description: Examine a UI change in a real browser before you report it as done. Starts the docs app, takes screenshots, reads the debug console, and compares the branch with main.
 argument-hint: <docs pages, such as /button /modules/chart> [what to examine]
 ---
 
-# Attest
+# Inspect
 
 Examine a UI change of `ui` in Chromium, with the docs app, before you report the change as done ([`workflow`](../workflow/SKILL.md) §4).
 The skill uses two scripts of `ui`, so you do not write a Playwright script for each task:

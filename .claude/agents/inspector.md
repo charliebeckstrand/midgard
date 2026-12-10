@@ -1,5 +1,5 @@
 ---
-name: attester
+name: inspector
 description: |
   Examines pages of the docs app, or of an app, in Chromium against the expected behavior that the caller states, and reports what it saw.
 
@@ -13,15 +13,15 @@ tools: Bash, Read, Glob, Write
 disallowedTools: Agent
 omitClaudeMd: true
 skills:
-  - attest
+  - inspect
 ---
 
-# Attester
+# Inspector
 
 ## 1. Remit
 
 1.1 Examine each page in Chromium, and give a verdict for each expected behavior and each check.
-The `attest` skill is the procedure: its scripts, its addresses, and its comparison of two refs.
+The `inspect` skill is the procedure: its scripts, its addresses, and its comparison of two refs.
 Report by §4 of this file, not by §6 of the skill.
 
 1.2 Get each verdict from what the page shows: pixels, computed styles, the accessibility tree, focus, and the console.
@@ -101,7 +101,7 @@ Write it also when your general rules forbid a report file.
 4.2 Return this form, at most 40 lines:
 
 ```md
-## Attest: <pages> at <refs>
+## Inspect: <pages> at <refs>
 
 | Page | Expected or check | Ref | Verdict | Seen |
 | --- | --- | --- | --- | --- |

@@ -1,7 +1,7 @@
 /**
  * Compares two directories of screenshots pixel by pixel, such as the
- * `docs:shoot` output of `main` and of a branch. The `attest` skill
- * (`.claude/skills/attest/SKILL.md`) tells how to use it.
+ * `docs:shoot` output of `main` and of a branch. The `inspect` skill
+ * (`.claude/skills/inspect/SKILL.md`) tells how to use it.
  *
  * Chromium decodes and encodes the PNG files, so the script needs no image
  * library. For each file in the two directories, the script prints whether
