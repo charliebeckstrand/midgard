@@ -8,10 +8,10 @@ import { hydrate, serverMarkup } from '../helpers/hydrate'
  * The first paint of a transcript. Firefox and WebKit run it too
  * (`FIRST_PAINT_FILES` of `vitest.browser.config.ts`).
  *
- * The server paint holds the newest rows and no window. Until the window
- * measures, the transcript is a reversed flex column, so the browser opens it
- * at its end. The hydration then pins the window to the end. No frame between
- * the two shows another place.
+ * The server paint holds the newest rows and no window. In the mount render,
+ * the transcript is a reversed flex column, so the browser opens it at its end.
+ * The commit after it pins the transcript to the end, or keeps the place that
+ * the reader scrolled to. No frame between the two shows another place.
  */
 
 /** The height of the transcript's frame, in pixels. */
@@ -84,6 +84,7 @@ describe('the first paint of a transcript', () => {
 
 	it.each([
 		{ name: 'rows shorter than the view', messages: history(60), newest: 'Message 59.' },
+		{ name: 'a window over more than 100 rows', messages: history(150), newest: 'Message 149.' },
 		{
 			name: 'a newest row taller than the view',
 			messages: [
@@ -125,4 +126,53 @@ describe('the first paint of a transcript', () => {
 			})
 		},
 	)
+
+	it('keeps the rows of the server paint through the hydration of a window', async () => {
+		const frame = <Frame messages={history(150)} />
+
+		const container = attach(serverMarkup(frame))
+
+		const painted = [...container.querySelectorAll('[data-slot="chat-message"]')]
+
+		hydrate(container, frame)
+
+		await waitFor(() => {
+			expect(container.querySelector('[data-initial-target]')).toBeNull()
+		})
+
+		await frames(2)
+
+		for (const row of painted) expect(row.isConnected).toBe(true)
+	})
+
+	it.each([
+		{ name: 'a transcript', messages: history(60) },
+		{ name: 'a window', messages: history(150) },
+	])('keeps a scroll that the reader made before the hydration of $name', async ({ messages }) => {
+		const frame = <Frame messages={messages} />
+
+		const container = attach(serverMarkup(frame))
+
+		const transcript = getSlot(container, 'chat-transcript')
+
+		// The reversed column counts its offset down from 0 at the end.
+		transcript.scrollTop = -200
+
+		const fromEnd = () => transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop
+
+		expect(-transcript.scrollTop).toBe(200)
+
+		hydrate(container, frame)
+
+		await waitFor(() => {
+			expect(container.querySelector('[data-initial-target]')).toBeNull()
+		})
+
+		expect(Math.round(fromEnd())).toBe(200)
+
+		// The reader moved away from the end, so the button to the newest message shows.
+		await waitFor(() => {
+			expect(container.querySelector('[data-slot="chat-transcript-newest"]')).not.toBeNull()
+		})
+	})
 })

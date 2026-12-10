@@ -3,20 +3,21 @@
 import { ArrowDown } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
-import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { IconButton } from '../../components/icon-button'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
-import { useInitialTarget } from '../../hooks/use-initial-target'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { OVERSCAN, WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-transcript'
 import { ChatMessage } from './chat-message'
 import { ChatRowContext } from './context'
@@ -52,21 +53,18 @@ const labels = defineMessages({
  */
 const ESTIMATED_ROW_HEIGHT = 96
 
-/** Rows the window renders outside the viewport on each side. @internal */
-const OVERSCAN = 4
-
 /**
- * Rows drawn while the window holds none: the newest this many messages.
+ * The newest rows that a long transcript keeps mounted, at each scroll offset.
  *
  * @remarks
- * The window is empty until the scroll container has measured. That is one
- * commit in a browser, and every commit where nothing lays out: a server
- * render, jsdom, or a `display: none` ancestor. The safe answer when the
- * environment cannot tell is to draw, so these rows stand in.
+ * The window is empty until the scroll container has measured: in a server
+ * render, in the hydration render, in jsdom, and under a `display: none`
+ * ancestor. The tail holds the end in each of them. The server paint thus
+ * opens on the newest rows, and the hydration keeps those rows.
  *
  * @internal
  */
-const UNMEASURED_ROWS = 20
+const TAIL_ROWS = 20
 
 /**
  * Props for {@link ChatTranscript}. The scroll `<div>` takes the rest. The
@@ -193,18 +191,20 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
 })
 
 /**
- * A chat transcript that renders a window over its messages, pinned to the
- * newest.
+ * A chat transcript pinned to its newest message. A long transcript renders a
+ * window over its messages.
  *
  * @remarks
  * Each message's `sender` reaches {@link ChatMessage} unchanged, because the data
  * and the component spell the speaker axis the same way. When `streaming`, only
  * the last message streams, and only when it is an assistant bubble.
  *
- * The transcript renders only the rows near the viewport, through the measured
- * path of {@link useVirtualWindow}. Two spacers stand in for the rows above and
- * below. A streamed chunk re-renders the rows in the window, not the whole
- * transcript.
+ * A transcript of up to 100 messages renders each row. A longer transcript
+ * renders the rows near the viewport, through the measured path of
+ * {@link useVirtualWindow}, and spacers stand in for the others. Its newest 20
+ * rows stay mounted. The server paint holds them, so the hydration keeps them.
+ * A print renders each row. A streamed chunk re-renders the rows that render,
+ * not the whole transcript.
  *
  * Each row measures its real height. A bubble that wraps, a step a reader
  * opens, and an embed that draws thus move the rows below them. The window keys
@@ -213,7 +213,8 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  *
  * The transcript scrolls only on the block axis. It opens at its newest row with
  * no animation, and it is then pinned to the end. The server paint opens there
- * too, in each browser.
+ * too, in each browser. A reader who scrolled the server paint before the
+ * hydration keeps that place.
  *
  * While the transcript is pinned, a new row smooth-scrolls into view, and a
  * row that grows keeps the end in view. The pin is the intent of the reader,
@@ -251,11 +252,12 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * the turns that the branch shows. Each switcher is off while `streaming`, so
  * the reply that streams stays on the shown path.
  *
- * The window changes what an embed's `mount` policy can promise. A row that
- * leaves the window unmounts, with the views in it. Under `lazy`, an embed the
- * reader reached draws at once when its row returns, because
- * {@link ChatEmbedProvider} remembers it. The state the view held is gone. The
- * transcript cannot honor `always`: a view mounts only while its row renders.
+ * The window changes what an embed's `mount` policy can promise. In a long
+ * transcript, a row that leaves the window unmounts, with the views in it.
+ * Under `lazy`, an embed the reader reached draws at once when its row returns,
+ * because {@link ChatEmbedProvider} remembers it. The state the view held is
+ * gone. The transcript cannot honor `always`: a view mounts only while its row
+ * renders.
  *
  * The streaming dots are visual only, so a reader who cannot see them is told the same
  * things through the shared live region (WCAG 4.1.3). Those are that a reply
@@ -275,8 +277,9 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * order. Leaving it live as well would put a second channel over one reply and
  * read it twice, once per streamed rewrite and once settled.
  *
- * The `log` holds a slice of the transcript, not all of it. A reader who walks
- * the region by virtual cursor finds the rows near the viewport, newest last.
+ * The `log` of a long transcript holds a slice of it, not all of it. A reader who
+ * walks the region by virtual cursor finds the rows near the viewport and the
+ * newest rows, newest last.
  * Rows outside the slice render as the reader scrolls to them. The spacers are
  * hidden from assistive technology. The announcer is unaffected, because it
  * speaks a string and does not read the region.
@@ -348,17 +351,44 @@ export function ChatTranscript({
 
 	const getScrollElement = useCallback(() => containerRef.current, [])
 
+	// How far the reader sat above the end at the mount, or `null` in the mount
+	// render. Until then the transcript is the reversed column of the initial
+	// target (`k().base`), and its scroll offset counts down from 0 at the end.
+	// The server paint thus opens at the end, and a scroll of the reader before
+	// the hydration stays. The commit that reads it and the commit that opens
+	// both run before the paint.
+	const [mountOffset, setMountOffset] = useState<number | null>(null)
+
+	// The read comes before the window attaches, because the window writes its
+	// own offset to the scroller then.
+	useLayoutEffect(() => {
+		if (mountOffset === null) setMountOffset(-(containerRef.current?.scrollTop ?? 0))
+	}, [mountOffset])
+
+	const printing = useMediaQuery('print')
+
+	// The window keeps its tail mounted: each row up to `WINDOW_ABOVE`, and the
+	// newest `TAIL_ROWS` past it. A print keeps each row.
+	const tailStart = count > WINDOW_ABOVE && !printing ? count - TAIL_ROWS : 0
+
+	const tail = useMemo(
+		() => Array.from({ length: count - tailStart }, (_, i) => tailStart + i),
+		[count, tailStart],
+	)
+
 	// The end anchor keeps a pinned transcript at its end while a row grows. The
 	// append rule below follows a new row. Where the anchor does not hold the end,
 	// as on iOS, the pin takes the transcript back there.
-	const { virtualItems, topSpacer, bottomSpacer, scrollToIndex, measureRef } = useVirtualWindow({
-		count,
-		getScrollElement,
-		estimateSize: ESTIMATED_ROW_HEIGHT,
-		overscan: OVERSCAN,
-		getItemKey,
-		anchorTo: 'end',
-	})
+	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
+		useVirtualWindow({
+			count,
+			getScrollElement,
+			estimateSize: ESTIMATED_ROW_HEIGHT,
+			overscan: OVERSCAN,
+			getItemKey,
+			anchorTo: 'end',
+			keep: tail,
+		})
 
 	// The rows and the spacers. A resize of them moves the end.
 	const contentRef = useRef<HTMLDivElement>(null)
@@ -370,17 +400,8 @@ export function ChatTranscript({
 		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
 	})
 
-	// The end anchor has no mount arm, so the first window that holds rows jumps
-	// to the newest one. It runs before paint, so the transcript never shows its top.
+	// Whether the transcript opened at its end (below).
 	const opened = useRef(false)
-
-	useLayoutEffect(() => {
-		if (opened.current || virtualItems.length === 0) return
-
-		opened.current = true
-
-		pin.open()
-	})
 
 	// The newest row as the last commit held it. A row appended at the end
 	// changes the newest key, and a row inserted above it does not.
@@ -405,16 +426,20 @@ export function ChatTranscript({
 		pin.arrive(messages.slice(start).some((message) => message.sender === 'user'))
 	})
 
+	// The transcript opens once it has rows, with no glide, also when its history
+	// arrives after the mount. The rule above runs first, so the rows that open it
+	// do not count as new.
+	useLayoutEffect(() => {
+		if (opened.current || mountOffset === null || count === 0) return
+
+		opened.current = true
+
+		pin.open(mountOffset)
+	})
+
 	const slots = k()
 
 	useA11yAnnouncements(status)
-
-	const measured = virtualItems.length > 0
-
-	// The rows that stand in at the mount are the initial target, so the server
-	// paint opens at the end (`k().base`). A window that drops its rows later, as under
-	// a `display: none` ancestor, does not make them a target again.
-	const initialTarget = useInitialTarget(!measured)
 
 	// The button leaves as the glide starts, so the focus goes to the transcript
 	// and does not fall to the body.
@@ -424,13 +449,51 @@ export function ChatTranscript({
 		focusFromInput(containerRef.current, { preventScroll: true })
 	}
 
-	// Until the window holds rows, the newest ones stand in. No spacer goes with
-	// them, because nothing has measured where they sit.
-	const tail = Math.max(count - UNMEASURED_ROWS, 0)
+	const renderRow = (index: number) => {
+		const message = messages[index]
 
-	const indexes = measured
-		? virtualItems.map((item) => item.index)
-		: Array.from({ length: count - tail }, (_, i) => tail + i)
+		if (!message) return null
+
+		const key = getItemKey(index)
+
+		const branch = message.id ? branches?.[message.id] : undefined
+
+		return (
+			<ChatRowContext key={key} value={key}>
+				<ChatTranscriptRow
+					ref={measureRef}
+					index={index}
+					className={index === 0 ? cn(slots.row, slots.first) : slots.row}
+					message={message}
+					streaming={streaming === true && message.sender === 'assistant' && index === count - 1}
+					editing={editing !== undefined && message.id === editing}
+					contextMenu={contextMenu}
+					branch={branch}
+					onBranchChange={branch && branchChange}
+					onActionSubmit={actionSubmit}
+				/>
+			</ChatRowContext>
+		)
+	}
+
+	// Until the window holds rows, the tail stands in, below a spacer at the
+	// estimate of each row above it. The window that follows keeps the tail, so
+	// the rows of the server paint stay.
+	const standIn = virtualItems.length === 0
+
+	const rows = standIn
+		? tail.map(renderRow)
+		: virtualItems.flatMap((item, at) => {
+				const gap = gaps[at] ?? 0
+
+				const row = renderRow(item.index)
+
+				return gap > 0
+					? [<div key={`gap:${item.key}`} aria-hidden="true" style={{ height: gap }} />, row]
+					: row
+			})
+
+	const spacerAbove = standIn ? tailStart * ESTIMATED_ROW_HEIGHT : topSpacer
 
 	return (
 		<div
@@ -444,37 +507,14 @@ export function ChatTranscript({
 			aria-live="off"
 			className={cn(slots.base, className)}
 		>
-			<div ref={contentRef} data-initial-target={dataAttr(initialTarget)} className={slots.rows}>
-				{measured && topSpacer > 0 && <div aria-hidden="true" style={{ height: topSpacer }} />}
-				{indexes.map((index) => {
-					const message = messages[index]
-
-					if (!message) return null
-
-					const key = getItemKey(index)
-
-					const branch = message.id ? branches?.[message.id] : undefined
-
-					return (
-						<ChatRowContext key={key} value={key}>
-							<ChatTranscriptRow
-								ref={measureRef}
-								index={index}
-								className={index === 0 ? cn(slots.row, slots.first) : slots.row}
-								message={message}
-								streaming={
-									streaming === true && message.sender === 'assistant' && index === count - 1
-								}
-								editing={editing !== undefined && message.id === editing}
-								contextMenu={contextMenu}
-								branch={branch}
-								onBranchChange={branch && branchChange}
-								onActionSubmit={actionSubmit}
-							/>
-						</ChatRowContext>
-					)
-				})}
-				{measured && bottomSpacer > 0 && (
+			<div
+				ref={contentRef}
+				data-initial-target={dataAttr(mountOffset === null)}
+				className={slots.rows}
+			>
+				{spacerAbove > 0 && <div aria-hidden="true" style={{ height: spacerAbove }} />}
+				{rows}
+				{!standIn && bottomSpacer > 0 && (
 					<div aria-hidden="true" style={{ height: bottomSpacer }} />
 				)}
 			</div>

@@ -15,7 +15,7 @@ export const k = defineKata(
 	{
 		base: [
 			'flex-1 overflow-y-auto overflow-x-hidden min-h-0',
-			// While the newest rows stand in for the window, the box of the rows is
+			// In the mount render, the server paint included, the box of the rows is
 			// the initial target. The transcript is then a reversed flex column, which
 			// each browser opens at its end, as the pin does.
 			'has-[>[data-initial-target]]:flex has-[>[data-initial-target]]:flex-col-reverse',

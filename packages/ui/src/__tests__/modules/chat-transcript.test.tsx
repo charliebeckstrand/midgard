@@ -5,6 +5,7 @@ import { ChatTranscript, ChatTranscriptSkeleton } from '../../modules/chat'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import {
 	allBySlot,
+	attach,
 	bySlot,
 	expectAnnouncement,
 	fireEvent,
@@ -16,6 +17,7 @@ import {
 	screen,
 	stubMatchMedia,
 } from '../helpers'
+import { serverMarkup } from '../helpers/hydrate'
 
 const messages: ChatMessageData[] = [
 	{ id: '1', sender: 'user', content: 'Hi there' },
@@ -37,14 +39,54 @@ describe('ChatTranscript', () => {
 		expect(present(bubbles[1], 'assistant bubble')).toHaveAttribute('data-sender', 'assistant')
 	})
 
-	it('makes the box of the rows the initial target while the rows stand in', () => {
-		const { container } = renderUI(<ChatTranscript messages={messages} />)
+	it('makes the box of the rows the initial target in the server paint alone', () => {
+		const server = attach(serverMarkup(<ChatTranscript messages={messages} />))
 
-		const rows = present(allBySlot(container, 'chat-message')[0]?.parentElement, 'rows')
+		const rows = present(allBySlot(server, 'chat-message')[0]?.parentElement, 'rows')
 
 		expect(rows).toHaveAttribute('data-initial-target')
 
-		expect(container.querySelectorAll('[data-initial-target]')).toHaveLength(1)
+		expect(server.querySelectorAll('[data-initial-target]')).toHaveLength(1)
+
+		const { container } = renderUI(<ChatTranscript messages={messages} />)
+
+		expect(container.querySelector('[data-initial-target]')).toBeNull()
+	})
+
+	it('renders each row up to 100 messages, and only the newest 20 past that in jsdom', () => {
+		const history = (count: number): ChatMessageData[] =>
+			Array.from({ length: count }, (_, index) => ({
+				id: `m-${index}`,
+				sender: 'user',
+				content: `Message ${index}`,
+			}))
+
+		const { container, rerender } = renderUI(<ChatTranscript messages={history(100)} />)
+
+		expect(allBySlot(container, 'chat-message')).toHaveLength(100)
+
+		// jsdom lays nothing out, so the window over the rows above the tail stays empty.
+		rerender(<ChatTranscript messages={history(101)} />)
+
+		const rows = allBySlot(container, 'chat-message')
+
+		expect(rows).toHaveLength(20)
+
+		expect(rows.at(-1)).toHaveTextContent('Message 100')
+	})
+
+	it('renders each row of a long transcript while it prints', () => {
+		stubMatchMedia((query) => query === 'print')
+
+		const history: ChatMessageData[] = Array.from({ length: 101 }, (_, index) => ({
+			id: `m-${index}`,
+			sender: 'user',
+			content: `Message ${index}`,
+		}))
+
+		const { container } = renderUI(<ChatTranscript messages={history} />)
+
+		expect(allBySlot(container, 'chat-message')).toHaveLength(101)
 	})
 
 	it('renders nothing in the list when there are no messages', () => {

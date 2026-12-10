@@ -20,7 +20,7 @@ function run(events: ChatPinEvent[], from: ChatPinState = INITIAL_PIN) {
 
 /** A pin that the reader released: they scrolled up from 500 to 400. */
 const released = run([
-	{ type: 'open', top: 500 },
+	{ type: 'open', top: 500, atEnd: true },
 	{ type: 'read' },
 	{ type: 'scroll', top: 400, atEnd: false },
 ]).state
@@ -30,13 +30,21 @@ describe('transitionPin', () => {
 		expect(INITIAL_PIN).toEqual({ pinned: true, reading: false, gliding: false, top: 0 })
 	})
 
+	it('opens released when the reader scrolled the server paint away from the end', () => {
+		const { state, scrolls } = run([{ type: 'open', top: 200, atEnd: false }])
+
+		expect(state).toMatchObject({ pinned: false, top: 200 })
+
+		expect(scrolls).toEqual(['none'])
+	})
+
 	it('releases the pin when the reader scrolls toward the start', () => {
 		expect(released.pinned).toBe(false)
 	})
 
 	it('keeps the pin through a move toward the start that the reader did not make', () => {
 		const { state, scrolls } = run([
-			{ type: 'open', top: 500 },
+			{ type: 'open', top: 500, atEnd: true },
 			{ type: 'scroll', top: 400, atEnd: false },
 		])
 
@@ -48,7 +56,7 @@ describe('transitionPin', () => {
 
 	it('keeps the pin when the reader scrolls toward the end', () => {
 		const { state } = run([
-			{ type: 'open', top: 500 },
+			{ type: 'open', top: 500, atEnd: true },
 			{ type: 'read' },
 			{ type: 'scroll', top: 600, atEnd: false },
 		])
@@ -160,7 +168,7 @@ describe('transitionPin', () => {
 	it('measures a scroll of the reader from the first jump, not from the top', () => {
 		// Before the browser reports the jump to 500, the reader scrolls to 450.
 		const { state } = run([
-			{ type: 'open', top: 500 },
+			{ type: 'open', top: 500, atEnd: true },
 			{ type: 'read' },
 			{ type: 'scroll', top: 450, atEnd: false },
 		])

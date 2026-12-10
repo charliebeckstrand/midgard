@@ -27,7 +27,7 @@ export type ChatPinState = {
 	 * end until it lands there, so the pin does not jump to the end meanwhile.
 	 */
 	gliding: boolean
-	/** The scroll offset at the last `scroll` event, or at the first jump. */
+	/** The scroll offset at the last `scroll` event, or at the `open`. */
 	top: number
 }
 
@@ -35,7 +35,8 @@ export type ChatPinState = {
  * An event that the pin takes.
  *
  * - `read`: the reader moved the scroll, or is about to move it.
- * - `open`: the first window jumped to the newest row, and the scroll is now at `top`.
+ * - `open`: the transcript has its first rows, and the scroll is now at `top`.
+ *   A reader who scrolled the server paint away from the end keeps that place.
  * - `scroll`: the transcript sent a `scroll` event.
  * - `settle`: the end moved with no `scroll` event, as when a row or the viewport resizes.
  * - `arrive`: new rows came at the end. `sent` tells whether one of them is the reader's message.
@@ -48,7 +49,7 @@ export type ChatPinState = {
  */
 export type ChatPinEvent =
 	| { type: 'read' }
-	| { type: 'open'; top: number }
+	| { type: 'open'; top: number; atEnd: boolean }
 	| { type: 'scroll'; top: number; atEnd: boolean }
 	| { type: 'settle'; atEnd: boolean }
 	| { type: 'arrive'; sent: boolean; atEnd: boolean; smooth: boolean }
@@ -114,8 +115,9 @@ export function transitionPin(state: ChatPinState, event: ChatPinEvent): ChatPin
 		case 'read':
 			return { state: state.reading ? state : { ...state, reading: true }, scroll: 'none' }
 
+		// A scroll of the reader before the mount released the pin.
 		case 'open':
-			return { state: { ...state, top: event.top }, scroll: 'none' }
+			return { state: { ...state, top: event.top, pinned: event.atEnd }, scroll: 'none' }
 
 		case 'scroll': {
 			const released = !event.atEnd && state.reading && event.top < state.top
