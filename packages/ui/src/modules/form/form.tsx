@@ -10,7 +10,13 @@ import { FormProvider } from '../../primitives/form/context'
 import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import type { FormSubmitHandler, SubmitOutcome, ValidateOn, Validators } from './engine/types'
+import type {
+	FormSubmitHandler,
+	SchemaValidators,
+	SubmitOutcome,
+	ValidateOn,
+	Validators,
+} from './engine/types'
 import { useFormReducer } from './use-form-reducer'
 
 const messages = defineMessages({
@@ -21,8 +27,13 @@ const messages = defineMessages({
 	},
 })
 
-/** Props for {@link Form}. `T` is the record of the form values, and `defaultValues` gives its keys and types. */
-export type FormProps<T extends Record<string, unknown>> = {
+/**
+ * Props for {@link Form}. `T` is the record of the form values, and
+ * `defaultValues` gives its keys and types. `O` is the value that a submit
+ * gives to `onSubmit` and `onSettled`. Only `validate` gives it: the output of
+ * the schema for a `schemaResolver` map, and `T` otherwise.
+ */
+export type FormProps<T extends Record<string, unknown>, O = T> = {
 	/**
 	 * The first values of the form. Their keys and types define the fields. They
 	 * are the one source of the first state of a bound control. The form thus
@@ -38,21 +49,29 @@ export type FormProps<T extends Record<string, unknown>> = {
 	 * Give a stable reference: a new object on each render syncs again and again.
 	 */
 	values?: T
-	/** A validator for each field. Make the map from a schema with {@link schemaResolver}. */
-	validate?: Validators<T>
+	/**
+	 * A validator for each field. Make the map from a schema with
+	 * {@link schemaResolver}, and a submit gives the output of the schema to
+	 * `onSubmit` and `onSettled`.
+	 */
+	validate?: Validators<T> | SchemaValidators<T, O>
 	/**
 	 * When validators run.
 	 * @defaultValue 'touched'
 	 */
 	validateOn?: ValidateOn
-	/** Fires when a submit passes client validation, with the values and the form helpers. */
-	onSubmit?: FormSubmitHandler<T>
+	/**
+	 * Fires when a submit passes client validation, with the values and the form
+	 * helpers. The values are the output of the schema when `validate` comes from
+	 * {@link schemaResolver}.
+	 */
+	onSubmit?: FormSubmitHandler<T, NoInfer<O>>
 	/**
 	 * Fires when a submit attempt reaches its terminal outcome, with that outcome.
 	 * Without `onSubmit`, a submit that passes validation settles with
-	 * `{ ok: true, values }`.
+	 * `{ ok: true, values }`, and `values` are the values that `onSubmit` would get.
 	 */
-	onSettled?: (outcome: SubmitOutcome<T>) => void
+	onSettled?: (outcome: SubmitOutcome<NoInfer<O>>) => void
 	/**
 	 * Fires when client validation refuses a submit, with the failed fields only,
 	 * and the issue of the whole form or `null`.
@@ -137,9 +156,15 @@ export type FormProps<T extends Record<string, unknown>> = {
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
  * {@link FormErrorSummary} anywhere inside the form.
  *
+ * The store holds the values of the fields. A submit gives `onSubmit` the
+ * output of `validate`: the parsed value of a {@link schemaResolver} schema,
+ * with each coercion, default, and trim, or the values of the fields for a
+ * map that you write.
+ *
  * @typeParam T - Shape of the form-value record.
+ * @typeParam O - Shape of the value that a submit gives to `onSubmit`.
  */
-export function Form<T extends Record<string, unknown>>({
+export function Form<T extends Record<string, unknown>, O = T>({
 	defaultValues,
 	values,
 	validate,
@@ -153,7 +178,7 @@ export function Form<T extends Record<string, unknown>>({
 	children,
 	ref,
 	...props
-}: FormProps<T>) {
+}: FormProps<T, O>) {
 	const intl = useIntl()
 
 	// The controls of the form register their ids here. FormErrorSummary reads

@@ -1,33 +1,36 @@
 import { hasFormIssues } from '../../../primitives/form/form-issues'
-import { normalizeIssues, runFormRule, runValidators } from './form-validate'
-import type { Errors, Touched, Validators } from './types'
+import { normalizeIssues, runFormOutput, runFormRule, runValidators } from './form-validate'
+import type { Errors, SchemaValidators, Touched, Validators } from './types'
 
 /**
  * The verdict of the client validation of one submit: each field marked
- * touched, the issues of each validator, and whether an issue refuses the
- * submit.
+ * touched, the issues of each validator, whether an issue refuses the submit,
+ * and the output of a submit that passes.
  *
  * @internal
  */
-export type SubmitValidation = {
+export type SubmitValidation<O> = {
 	touched: Touched
 	errors: Errors
 	/** The issue of the whole form from its client rule, or `null`. */
 	formError: string | null
 	refused: boolean
+	/** The value that `onSubmit` gets, or `undefined` when the submit is refused. */
+	output: O | undefined
 }
 
 /**
  * Validates every field for a submit, whatever the `validateOn` of the form
  * is, and runs the rule of the whole form. Each key of `values` counts as
- * touched, so that each field shows its issue.
+ * touched, so that each field shows its issue. A submit that passes also gets
+ * its output.
  *
  * @internal
  */
-export function validateSubmit<T extends Record<string, unknown>>(
-	validators: Validators<T> | undefined,
+export function validateSubmit<T extends Record<string, unknown>, O>(
+	validators: Validators<T> | SchemaValidators<T, O> | undefined,
 	values: T,
-): SubmitValidation {
+): SubmitValidation<O> {
 	const touched: Touched = {}
 
 	for (const key in values) touched[key] = true
@@ -37,11 +40,14 @@ export function validateSubmit<T extends Record<string, unknown>>(
 
 	const formError = runFormRule(validators, values)
 
+	const refused = formError !== null || Object.values(errors).some(hasFormIssues)
+
 	return {
 		touched,
 		errors,
 		formError,
-		refused: formError !== null || Object.values(errors).some(hasFormIssues),
+		refused,
+		output: refused ? undefined : runFormOutput(validators, values),
 	}
 }
 

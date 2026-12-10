@@ -33,14 +33,21 @@ describe('validateSubmit', () => {
 	})
 
 	it('does not refuse a form with no validators', () => {
-		const result = validateSubmit(undefined, { name: '', age: 0 })
+		const values = { name: '', age: 0 }
+
+		const result = validateSubmit(undefined, values)
 
 		expect(result).toEqual({
 			touched: { name: true, age: true },
 			errors: {},
 			formError: null,
 			refused: false,
+			output: values,
 		})
+	})
+
+	it('gives no output for a refused submit', () => {
+		expect(validateSubmit(validators, { name: '', age: 20 }).output).toBeUndefined()
 	})
 })
 

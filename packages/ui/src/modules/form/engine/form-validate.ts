@@ -1,14 +1,23 @@
-import type { Errors, Touched, ValidateOn, Validator, Validators } from './types'
+import type { Errors, SchemaValidators, Touched, ValidateOn, Validator, Validators } from './types'
 
 /**
  * The key of the rule of the whole form on a {@link Validators} map. A symbol,
  * so the field loops, which read the string keys, never see it, and no field
  * name can take it. {@link schemaResolver} sets it for the issues of a
- * schema with an empty or missing path.
+ * schema that are about no field.
  *
  * @internal
  */
 export const FORM_RULE: unique symbol = Symbol('formRule')
+
+/**
+ * The key of the output of the whole form on a {@link SchemaValidators} map: the
+ * value that a submit gives to `onSubmit` in place of the values of the fields.
+ * {@link schemaResolver} sets it to the parsed value of the schema.
+ *
+ * @internal
+ */
+export const FORM_OUTPUT: unique symbol = Symbol('formOutput')
 
 /** A validators map that can carry the rule of the whole form under {@link FORM_RULE}. @internal */
 export type WithFormRule<T> = Validators<T> & {
@@ -25,6 +34,22 @@ export function runFormRule<T>(validate: Validators<T> | undefined, values: T): 
 	const rule = (validate as WithFormRule<T> | undefined)?.[FORM_RULE]
 
 	return rule?.(values) ?? null
+}
+
+/**
+ * The output of the whole form from the function under {@link FORM_OUTPUT}, or
+ * `values` when the map has no such function. Read it only for values that
+ * pass validation.
+ *
+ * @internal
+ */
+export function runFormOutput<T, O>(
+	validate: Validators<T> | SchemaValidators<T, O> | undefined,
+	values: T,
+): O {
+	const output = (validate as Partial<SchemaValidators<T, O>> | undefined)?.[FORM_OUTPUT]
+
+	return output ? output(values) : (values as unknown as O)
 }
 
 /**

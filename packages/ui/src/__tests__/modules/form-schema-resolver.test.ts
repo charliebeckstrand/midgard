@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FormSchema } from '../../modules/form/engine/form-schema-resolver'
 import { schemaResolver } from '../../modules/form/engine/form-schema-resolver'
-import { runFormRule, runValidators } from '../../modules/form/engine/form-validate'
+import { runFormOutput, runFormRule, runValidators } from '../../modules/form/engine/form-validate'
 
 type Values = { name: string; age: number; passwordConfirm: string }
 
@@ -170,6 +170,46 @@ describe('schemaResolver', () => {
 		expect(runFormRule(validators, defaults)).toBe('global')
 
 		expect(validators.name?.('', defaults)).toBeUndefined()
+	})
+
+	it('gives an issue at a key that the defaults do not hold to the rule of the whole form', () => {
+		const validators = schemaResolver(
+			makeSchema([
+				{ path: ['terms'], message: 'Accept the terms' },
+				{ path: ['name'], message: 'required' },
+			]),
+			defaults,
+		)
+
+		expect(runFormRule(validators, defaults)).toBe('Accept the terms')
+
+		expect(validators.name?.('', defaults)).toEqual(['required'])
+	})
+
+	it('gives the parsed value of the schema as the output, from the same parse as the issues', () => {
+		const schema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				validate: vi.fn((value: unknown) => ({
+					value: { ...(value as Values), name: (value as Values).name.trim() },
+				})),
+			},
+		} satisfies FormSchema
+
+		const validators = schemaResolver(schema, defaults)
+
+		const values: Values = { ...defaults, name: ' Ada ' }
+
+		validators.name?.(' Ada ', values)
+
+		expect(runFormOutput(validators, values)).toEqual({ ...values, name: 'Ada' })
+
+		expect(schema['~standard'].validate).toHaveBeenCalledTimes(1)
+	})
+
+	it('gives the values as the output of a map with no schema', () => {
+		expect(runFormOutput({}, defaults)).toBe(defaults)
 	})
 
 	it('throws when the schema validates asynchronously, so the form never passes as valid', () => {
