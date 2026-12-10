@@ -3,6 +3,7 @@
 import type { ComponentProps, Ref } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useControlLock } from '../../primitives/control/context'
 import { useHeadless } from '../../primitives/headless/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
@@ -15,7 +16,7 @@ import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { disabledProps, loadingProps, lockedProps } from './button-constants'
 import { ButtonHeadless } from './button-headless'
 import type { ButtonBaseProps } from './button-utilities'
-import { hasTextLabel } from './button-utilities'
+import { hasTextLabel, lacksName } from './button-utilities'
 import { useButtonDefaults } from './context'
 import { useButtonHeldFocus } from './use-button-held-focus'
 
@@ -60,6 +61,10 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  *
  * `tooltip` adds a tooltip. A tooltip of `true` shows the `aria-label`, so
  * IconButton and CopyButton take the prop from here.
+ *
+ * In development, a button with no text label and no accessible name writes a
+ * console warning, such as a button that holds only an icon and has no
+ * `aria-label`. A tooltip does not name the button.
  */
 export function Button({ tooltip, ...props }: ButtonProps) {
 	return (
@@ -68,6 +73,10 @@ export function Button({ tooltip, ...props }: ButtonProps) {
 		</Tooltip>
 	)
 }
+
+/** The text of the warning for an icon-only button with no accessible name. @internal */
+const NAMELESS_BUTTON_WARNING =
+	'<Button>: an icon-only button has no accessible name, so a screen reader reads it as "button". Give it an `aria-label` or an `aria-labelledby`, or use `IconButton`, which needs one.'
 
 /** The props of {@link ButtonElement}: the props of the button with no tooltip. @internal */
 type ButtonElementProps = ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
@@ -104,6 +113,9 @@ function ButtonElement({
 
 	// The spinner takes the place of the leading content while the button loads.
 	const leading = loading ? <LoadingSpinner /> : prefix
+
+	// An icon-only button needs a name that a screen reader can read (WCAG 4.1.2).
+	useDevWarning(lacksName({ ...props, children, prefix, suffix }), NAMELESS_BUTTON_WARNING)
 
 	if (headless) {
 		return (

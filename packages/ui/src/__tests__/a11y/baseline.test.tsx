@@ -1,5 +1,5 @@
 import '../setup/grid-modules'
-import { describe, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import { Icon } from '../../components/icon'
@@ -60,6 +60,9 @@ describe('a11y baseline (axe): interactive', () => {
 // name, WCAG 4.1.2) surfaces, confirming the matcher is wired.
 describe('a11y baseline (axe): teeth check', () => {
 	it('detects an icon-only button with no accessible name', async () => {
+		// The Button warns of the same defect in development.
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
 		const { container } = renderUI(
 			<Button>
 				<Icon icon={<svg />} />
@@ -69,6 +72,8 @@ describe('a11y baseline (axe): teeth check', () => {
 		const { violations } = await axe(container)
 
 		expect(violations.map((violation) => violation.id)).toContain('button-name')
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('has no accessible name'))
 	})
 })
 

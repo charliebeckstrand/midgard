@@ -89,3 +89,53 @@ export function hasTextLabel(children: ReactNode): boolean {
 		(child) => !isIconElement(child) && !isVisuallyHiddenElement(child),
 	)
 }
+
+/** The props that can name a button. @internal */
+type NameProps = {
+	children?: ReactNode
+	prefix?: ReactNode
+	suffix?: ReactNode
+	'aria-label'?: string
+	'aria-labelledby'?: string
+	title?: string
+	'aria-hidden'?: boolean | 'true' | 'false'
+}
+
+/**
+ * Whether a child names the button with no text that shows: a visually
+ * hidden child, an `Icon` with a `label`, or an element with an
+ * `aria-label` or a `title`.
+ *
+ * @internal
+ */
+function namesButton(node: unknown): boolean {
+	if (isVisuallyHiddenElement(node)) return true
+
+	if (!isValidElement(node)) return false
+
+	const props = node.props as { 'aria-label'?: unknown; title?: unknown; label?: unknown }
+
+	if (node.type === Icon && props.label) return true
+
+	return Boolean(props['aria-label']) || Boolean(props.title)
+}
+
+/**
+ * Whether an icon-only button has no accessible name. A button has a name when
+ * it holds a text label, has an `aria-label`, an `aria-labelledby`, or a
+ * `title`, or holds a child that names it with no text that shows (see
+ * {@link namesButton}). A `<label>` that names the button from outside is not
+ * in the props, so a button that only such a label names reads as unnamed. A
+ * button that `aria-hidden` hides needs no name.
+ *
+ * @internal
+ */
+export function lacksName(props: NameProps): boolean {
+	if (props['aria-hidden'] === true || props['aria-hidden'] === 'true') return false
+
+	if (props['aria-label'] || props['aria-labelledby'] || props.title) return false
+
+	if (hasTextLabel(props.children)) return false
+
+	return !Children.toArray([props.children, props.prefix, props.suffix]).some(namesButton)
+}

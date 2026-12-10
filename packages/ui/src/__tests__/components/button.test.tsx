@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import type { ReactElement } from 'react'
 import { createRef } from 'react'
 import type { Mock } from 'vitest'
 import { describe, expect, it, vi } from 'vitest'
@@ -458,7 +459,7 @@ describe('Button', () => {
 			],
 			[
 				'does not mark an icon-only button as labeled',
-				<Button key="icon">
+				<Button key="icon" aria-label="Search">
 					<Icon icon={<Search />} />
 				</Button>,
 				false,
@@ -498,5 +499,75 @@ describe('Button in a locale', () => {
 		)
 
 		expect(screen.getByRole('status')).toHaveTextContent('Loading')
+	})
+})
+
+// An icon-only button needs a name that a screen reader can read (WCAG 4.1.2).
+describe('Button name warning', () => {
+	function warnings(node: ReactElement) {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		renderUI(node)
+
+		const calls = warn.mock.calls.filter(([message]) =>
+			String(message).includes('icon-only button has no accessible name'),
+		)
+
+		warn.mockRestore()
+
+		return calls.length
+	}
+
+	const icon = <Icon icon={Search} />
+
+	it.each([
+		['an icon child', <Button key="a">{icon}</Button>],
+		['an icon prefix', <Button key="b" prefix={icon} />],
+		[
+			'an icon child in headless mode',
+			<HeadlessProvider key="c">
+				<Button>{icon}</Button>
+			</HeadlessProvider>,
+		],
+	])('warns for a button with %s and no name', (_, node) => {
+		expect(warnings(node)).toBe(1)
+	})
+
+	it.each([
+		['a text label', <Button key="a">Search</Button>],
+		[
+			'an aria-label',
+			<Button key="b" aria-label="Search">
+				{icon}
+			</Button>,
+		],
+		[
+			'an aria-labelledby',
+			<Button key="c" aria-labelledby="name">
+				{icon}
+			</Button>,
+		],
+		[
+			'a title',
+			<Button key="d" title="Search">
+				{icon}
+			</Button>,
+		],
+		[
+			'a visually hidden name',
+			<Button key="e">
+				{icon}
+				<span className="sr-only">Search</span>
+			</Button>,
+		],
+		['an icon that names itself', <Button key="f">{<Icon icon={Search} label="Search" />}</Button>],
+		[
+			'aria-hidden',
+			<Button key="g" aria-hidden="true" tabIndex={-1}>
+				{icon}
+			</Button>,
+		],
+	])('does not warn for a button with %s', (_, node) => {
+		expect(warnings(node)).toBe(0)
 	})
 })
