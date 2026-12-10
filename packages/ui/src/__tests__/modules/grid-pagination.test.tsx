@@ -59,6 +59,38 @@ describe('Grid pagination', () => {
 
 			expect(root()).not.toHaveAttribute('data-content-height')
 		})
+
+		it('stamps the claim on its root when it shows pages that the props give', () => {
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={many}
+					getKey={getKey}
+					maxHeight="fill"
+					pagination={{ defaultValue: { pageIndex: 0, pageSize: 5 } }}
+				/>,
+			)
+
+			expect(screen.getByText('1–5 of 25')).toBeInTheDocument()
+
+			expect(root()).toHaveAttribute('data-content-height')
+		})
+
+		it('claims nothing under client grouping, which shows every group with no pages', () => {
+			renderUI(
+				<Grid
+					columns={columns}
+					rows={many}
+					getKey={getKey}
+					maxHeight="fill"
+					groupBy={{ value: 'name' }}
+				/>,
+			)
+
+			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
+
+			expect(root()).not.toHaveAttribute('data-content-height')
+		})
 	})
 
 	it('hides the navigation when there is only one page', () => {
