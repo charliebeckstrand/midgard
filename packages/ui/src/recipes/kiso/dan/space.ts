@@ -597,25 +597,6 @@ export const space = {
 		x: 'density-px-[0.5,1,1.5,2,2.5]',
 		/** The block padding of an inline code mark. A key has the same steps in `kbd.y`. */
 		y: scale.py.xs,
-		/**
-		 * The block padding of an inline code mark in a browser that trims an
-		 * inline box (`inline-trim`): `y` and a quarter of the text size
-		 * (`--mark-trim-py`). The trim removes the space above the cap height and
-		 * below the baseline. Thus the space above the text and the space below it
-		 * are equal, and the mark keeps about the height that it has with no trim.
-		 *
-		 * The trimmed box is as tall as the cap height of the face that draws the
-		 * text, and its bottom is the baseline. Before the mono font loads, a
-		 * fallback face draws the text, and that face has a lower cap height. The
-		 * top padding adds the difference to the cap height of the font
-		 * (`--font-mono-cap-height`), so the mark has one box in the two faces,
-		 * and the swap moves no layout.
-		 */
-		trim: [
-			'inline-trim:density-set-[1.125,1.5,1.875,2.25,2.625]/[--mark-trim-py]',
-			'inline-trim:pt-[calc(var(--mark-trim-py)+var(--font-mono-cap-height,1cap)-1cap)]',
-			'inline-trim:pb-(--mark-trim-py)',
-		],
 	},
 	kbd: {
 		/**

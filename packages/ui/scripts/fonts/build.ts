@@ -95,12 +95,6 @@ export type FontFamily = {
 	display: 'block' | 'swap'
 	/** The metrics of the system fonts that the fallback faces use. */
 	fallbacks: FontMetrics[]
-	/**
-	 * The custom property that takes the cap height of the font, in `em`. An
-	 * inline mark that trims its text box to the cap height reads it, so the mark
-	 * has one height in the font and in a fallback face ({@link capHeight}).
-	 */
-	capHeight?: `--${string}`
 }
 
 /** The folder of the source fonts. */
@@ -141,7 +135,6 @@ export const MONO: FontFamily = {
 	weight: { min: 400, max: 700 },
 	display: 'swap',
 	fallbacks: [courierNew],
-	capHeight: '--font-mono-cap-height',
 }
 
 /** The families of ui, in the order of the stylesheet. */
@@ -348,14 +341,10 @@ function quote(families: string) {
 export async function fontsCss(): Promise<string> {
 	const families = await Promise.all(FAMILIES.map(familyCss))
 
-	const capHeights = families.flatMap(({ cap }) => (cap ? [cap] : []))
-
 	return [
 		GENERATED,
 		...families.flatMap(({ faces }) => faces),
 		block('@theme', Object.fromEntries(families.map(({ variable, stack }) => [variable, stack]))),
-		// A cap height is not a font family, so it is out of the `--font-*` names of the theme.
-		...(capHeights.length > 0 ? [block(':root', Object.fromEntries(capHeights))] : []),
 	].join('\n')
 }
 
@@ -382,17 +371,6 @@ function face(subset: FontSubset, name: string, url: string) {
 		src: `url('${url}') format('woff2-variations')`,
 		'unicode-range': unicodeRange(subset.codePoints),
 	})
-}
-
-/**
- * The cap height of a font, in `em`. The fallback faces have the ascent, the
- * descent, and the width of the font, but no CSS descriptor sets the cap
- * height, and the system font of a fallback face has another one. A mark that
- * trims its text box to the cap height has a padding that adds the difference
- * back, so the swap to the font moves no layout.
- */
-function capHeight({ capHeight: cap, unitsPerEm }: FontMetrics): string {
-	return `${Number((cap / unitsPerEm).toFixed(4))}em`
 }
 
 /**
@@ -427,7 +405,6 @@ async function familyCss(family: FontFamily) {
 		faces: [...faces, ...fallbacks],
 		variable: family.variable,
 		stack: `${quote(fontFamily)}, ${family.generic}`,
-		cap: family.capHeight && ([family.capHeight, capHeight(metrics)] as const),
 	}
 }
 
