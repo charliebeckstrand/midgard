@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { LoginPage } from '../auth/login-page'
 import { RegisterPage } from '../auth/register-page'
 import { SecondStep } from '../auth/second-step'
@@ -32,11 +32,11 @@ describe('LoginPage', () => {
 		(code) => {
 			query.search = `error=${code}`
 
-			try {
-				expect(renderInLocale('en', page)).toContain('That sign-in did not complete. Try again.')
-			} finally {
+			onTestFinished(() => {
 				query.search = 'registered=true'
-			}
+			})
+
+			expect(renderInLocale('en', page)).toContain('That sign-in did not complete. Try again.')
 		},
 	)
 })
