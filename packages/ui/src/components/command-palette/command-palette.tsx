@@ -44,7 +44,7 @@ const messages = defineMessages({
 /** The slots of the result area. */
 const results = k()
 
-/** The palette docks to the bottom edge on a compact viewport, and floats near the top from medium. */
+/** The palette floats at the foot on a compact viewport, and near the top from medium. */
 const PALETTE_ALIGN = adaptive({
 	compact: 'bottom',
 	medium: 'top',

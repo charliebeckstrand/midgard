@@ -38,9 +38,8 @@ import {
 const FILTER_ITEMS = ['Alpha', 'Beta', 'Gamma']
 
 /**
- * Waits for the focus of the input. The jsdom viewport is compact, so the
- * palette docks to the bottom edge and slides in. The input gets the focus at
- * the end of the slide.
+ * Waits for the focus of the input. The input gets the focus after the
+ * palette mounts.
  */
 async function inputFocused() {
 	await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())

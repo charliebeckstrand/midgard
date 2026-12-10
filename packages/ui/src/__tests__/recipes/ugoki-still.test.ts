@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { k as dialog } from '../../recipes/kata/dialog'
 import { k as drawer } from '../../recipes/kata/drawer'
 import { k as sheet } from '../../recipes/kata/sheet'
 import { k as toast } from '../../recipes/kata/toast'
@@ -14,7 +13,6 @@ const pairs = [
 	['sheet top', sheet.motion.top, sheet.still.top],
 	['sheet bottom', sheet.motion.bottom, sheet.still.bottom],
 	['drawer', drawer.motion, drawer.still],
-	['dialog on a phone', dialog.motion.mobile, dialog.still.mobile],
 	['toast top', toast.motion.top, toast.still.top],
 	['toast bottom', toast.motion.bottom, toast.still.bottom],
 	['tooltip', tooltip.motion, tooltip.still],
@@ -45,9 +43,5 @@ describe('ugoki still', () => {
 		expect(still.animate).toBe(preset.animate)
 
 		expect(still.exit).toBe(preset.exit)
-	})
-
-	it('leaves the desktop dialog fade as it is, because it moves no box', () => {
-		expect(dialog.still.desktop).toBe(dialog.motion.desktop)
 	})
 })

@@ -4,7 +4,6 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { usePanelFit } from '../../hooks/use-panel-fit'
-import { useResponsiveValue } from '../../hooks/use-responsive-value'
 import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import type { PanelRootProps } from '../../primitives/panel/panel-root'
@@ -18,10 +17,10 @@ import { adaptive, withInitial } from '../../utilities/responsive'
 import { dialogCeiling } from './dialog-ceiling'
 import { DialogClose, DialogDefaultFooter } from './slots'
 
-/** Where a {@link DialogPanel} sits: docked to the `bottom` edge, or floating at the `center` or the `top`. */
+/** Where a {@link DialogPanel} floats: at the foot (`bottom`), in the middle (`center`), or near the `top`. */
 export type DialogAlign = 'bottom' | 'center' | 'top'
 
-/** The default `align` of a {@link DialogPanel}: docked to the bottom edge on a compact viewport, centered from medium. */
+/** The default `align` of a {@link DialogPanel}: at the foot on a compact viewport, in the thumb zone, and centered from medium. */
 export const DIALOG_ALIGN = adaptive({
 	compact: 'bottom',
 	medium: 'center',
@@ -65,11 +64,10 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 */
 		onOpenComplete?: () => void
 		/**
-		 * Where the panel sits: `bottom` docks it to the bottom edge as a sheet,
-		 * and `center` and `top` float it in the middle or near the top. The motion
-		 * follows: a sheet slides up, and a floating panel fades in. A
-		 * per-breakpoint map sets the place from each breakpoint, mobile-first. A
-		 * single value sets it at each width.
+		 * Where the panel floats: at the foot (`bottom`), in the middle
+		 * (`center`), or near the `top`. The panel stops 1rem short of each edge
+		 * of the screen, and fades in. A per-breakpoint map sets the place from
+		 * each breakpoint, mobile-first. A single value sets it at each width.
 		 * @defaultValue {@link DIALOG_ALIGN}
 		 */
 		align?: Responsive<DialogAlign>
@@ -77,14 +75,11 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * How the panel takes the height of its content. The panel is as tall as
 		 * its content in both, up to a cap.
 		 *
-		 * With `auto`, a change of the content changes the height in one step. A
-		 * docked `auto` panel stops at 85% of the screen.
+		 * With `auto`, a change of the content changes the height in one step.
 		 *
 		 * With `fit`, the panel measures each new height and travels to it, as a
-		 * Drawer with `height="fit"` does. A docked `fit` panel goes up to the top
-		 * edge of the screen when its content asks for that much, and squares its
-		 * top corners there. A floating panel stops 1rem short of each edge with
-		 * either value. Use `fit` for a panel whose content
+		 * Drawer with `height="fit"` does. With either value, the panel stops 1rem
+		 * short of each edge of the screen. Use `fit` for a panel whose content
 		 * swaps, such as the steps under a breadcrumb, or a Segment between two
 		 * views of different heights. Content that animates its own height, such
 		 * as an Accordion or a Collapse, then moves the panel on each frame. The
@@ -145,7 +140,7 @@ export function Dialog(props: DialogProps) {
 /**
  * The surface of a {@link Dialog}, rendered in an `Overlay` with focus trapping and
  * backdrop dismiss. It reads the open state of the enclosing `<Dialog>`. By default it
- * is a bottom sheet on a compact viewport and a centered panel from medium (`align`). The
+ * floats at the foot on a compact viewport and in the middle from medium (`align`). The
  * surface follows the Surfaces setting of the reader: flat by default, glass for
  * `'glass'`. The panel has no `glass` prop, and a `<GlassProvider>` does not
  * change it. `Confirm` and `CommandPalette` are dialogs, so they follow the
@@ -177,10 +172,8 @@ export function DialogPanel({
 }: DialogPanelProps) {
 	const surface = useReaderGlass()
 
-	// A map with no `initial` value docks there, in the CSS and in the motion alike.
+	// A map with no `initial` value floats at the foot there.
 	const align = withInitial(alignProp, 'bottom')
-
-	const docked = useResponsiveValue(align, 'bottom') === 'bottom'
 
 	// A `fit` panel travels between the heights of its content. No drag holds
 	// the height of a dialog.
@@ -194,13 +187,13 @@ export function DialogPanel({
 	// The fit reads the node. A consumer `ref` joins it.
 	const panelRef = useComposedRefs(fit.ref, ref)
 
-	const slots = k({ surface, width, align, height })
+	const slots = k({ surface, width, align })
 
 	return (
 		<PanelSurface
 			data-slot="dialog"
 			{...props}
-			motion={(reduced) => (reduced ? k.still : k.motion)[docked ? 'mobile' : 'desktop']}
+			motion={() => k.motion}
 			ref={panelRef}
 			className={cn(slots.base, className)}
 		>

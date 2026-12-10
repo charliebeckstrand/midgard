@@ -170,7 +170,7 @@ describe('Dialog', () => {
 		)
 
 		// A single `align` holds at each width, so the panel stands at the top
-		// with no prefix, and does not dock to the bottom edge.
+		// with no prefix, and not at the foot.
 		const classes = bySlot(document.body, 'dialog')?.className.split(' ')
 
 		expect(classes).toEqual(expect.arrayContaining(['inset-4', 'mt-0', 'mb-auto']))
@@ -182,11 +182,11 @@ describe('Dialog', () => {
 
 	it.for<[string, DialogPanelProps['align']]>([
 		[
-			'docks to the bottom edge below `sm` and aligns to the top from it, by a per-breakpoint align',
+			'floats at the foot below `sm` and aligns to the top from it, by a per-breakpoint align',
 			{ initial: 'bottom', sm: 'top' },
 		],
 		[
-			'docks to the bottom edge below the first breakpoint of an align that names no `initial`',
+			'floats at the foot below the first breakpoint of an align that names no `initial`',
 			{ sm: 'top' },
 		],
 	])('%s', ([, align]) => {
@@ -198,9 +198,7 @@ describe('Dialog', () => {
 
 		const classes = bySlot(document.body, 'dialog')?.className.split(' ')
 
-		expect(classes).toEqual(
-			expect.arrayContaining(['inset-0', 'mt-auto', 'sm:inset-4', 'sm:mt-0', 'sm:mb-auto']),
-		)
+		expect(classes).toEqual(expect.arrayContaining(['mt-auto', 'mb-0', 'sm:mt-0', 'sm:mb-auto']))
 	})
 
 	it('respects dismissOnBackdrop=false', () => {

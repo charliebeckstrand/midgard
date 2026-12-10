@@ -101,8 +101,8 @@ export type ResultDrawerProps = {
 }
 
 /**
- * The panel of a result, a Dialog. It is docked to the bottom on a phone
- * and centered from `sm`, so the panel is as wide as its content and not as
+ * The panel of a result, a Dialog. It floats at the foot on a phone and
+ * is centered from `sm`, so the panel is as wide as its content and not as
  * wide as the page. Its title is the trail, as in the summary Drawer of
  * Places. A crumb is the way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,

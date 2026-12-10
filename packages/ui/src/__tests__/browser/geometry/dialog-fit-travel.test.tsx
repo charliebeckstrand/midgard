@@ -94,13 +94,15 @@ describe('fit dialog height (real browser)', () => {
 		expect(panel.style.height).toBe('')
 	})
 
-	it.each([
-		['fit', 1],
-		['auto', 0.85],
-	] as const)('caps a docked %s panel at a share of %s of the screen', async (height, share) => {
+	it.for([
+		['bottom', 'auto'],
+		['bottom', 'fit'],
+		['center', 'fit'],
+		['top', 'fit'],
+	] as const)('stops a %s %s panel 1rem short of each edge', async ([align, height]) => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel align="bottom" height={height} footer={null} aria-label="Tall">
+				<DialogPanel align={align} height={height} footer={null} aria-label="Tall">
 					<DialogBody>
 						<div style={{ height: window.innerHeight + 400 }} />
 					</DialogBody>
@@ -110,45 +112,13 @@ describe('fit dialog height (real browser)', () => {
 
 		const panel = getSlot(document.body, 'dialog')
 
-		expect(panel.getBoundingClientRect().height).toBeNear(window.innerHeight * share, HALF_PIXEL)
-	})
+		const { top, bottom } = panel.getBoundingClientRect()
 
-	it('squares the top corners of a docked fit panel at the top edge', async () => {
-		renderUI(
-			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel align="bottom" height="fit" footer={null} aria-label="Tall">
-					<DialogBody>
-						<div style={{ height: window.innerHeight + 400 }} />
-					</DialogBody>
-				</DialogPanel>
-			</Dialog>,
-		)
+		expect(top).toBeNear(16, HALF_PIXEL)
 
-		const panel = getSlot(document.body, 'dialog')
+		expect(window.innerHeight - bottom).toBeNear(16, HALF_PIXEL)
 
-		// A round corner against the screen edge looks like a panel that does not
-		// reach it, so the panel stamps `data-full` and the recipe squares it.
-		await waitFor(() => expect(panel).toHaveAttribute('data-full'))
-
-		await waitFor(() => expect(getComputedStyle(panel).borderTopLeftRadius).toBe('0px'))
-	})
-
-	it('stops at the cap of a centered panel, 1rem short of each edge', async () => {
-		renderUI(
-			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel align="center" height="fit" footer={null} aria-label="Tall">
-					<DialogBody>
-						<div style={{ height: window.innerHeight + 400 }} />
-					</DialogBody>
-				</DialogPanel>
-			</Dialog>,
-		)
-
-		const panel = getSlot(document.body, 'dialog')
-
-		expect(panel.getBoundingClientRect().height).toBeNear(window.innerHeight - 32, HALF_PIXEL)
-
-		// The panel stands at its cap, and the fit reads the same cap.
-		await waitFor(() => expect(panel).toHaveAttribute('data-full'))
+		// A `fit` panel stands at its cap, and the fit reads the same cap.
+		if (height === 'fit') await waitFor(() => expect(panel).toHaveAttribute('data-full'))
 	})
 })
