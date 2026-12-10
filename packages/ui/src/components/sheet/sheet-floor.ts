@@ -83,7 +83,8 @@ export function sheetCeiling(panel: HTMLElement, viewport: number, axis: PanelAx
 	if (axis === 'height') {
 		const { top, bottom } = getComputedStyle(panel)
 
-		return viewport - Number.parseFloat(top) - Number.parseFloat(bottom)
+		// An inset with no length, such as in a page with no layout, is no inset.
+		return viewport - (Number.parseFloat(top) || 0) - (Number.parseFloat(bottom) || 0)
 	}
 
 	const box = panel.getBoundingClientRect()
