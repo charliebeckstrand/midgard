@@ -230,3 +230,32 @@ describe.concurrent('the document of the docs build', () => {
 		expect(hydrated).toEqual(painted)
 	})
 })
+
+// Before hydration, the browser submits a `Form` itself. The form posts, so the
+// values do not go in the URL, and the server sends the page again.
+describe('a Form of the docs build before hydration', () => {
+	it('posts its values to its page, not in the URL', async (context) => {
+		const { expect } = context
+
+		const tab = await openTab(context, 1280)
+
+		await tab.route(MODULE_SCRIPT, (route) => route.abort())
+
+		await tab.goto(`${origin}/modules/form`)
+
+		const field = tab.locator('form[data-slot="form"] input[name="username"]').first()
+
+		await field.fill('wade')
+
+		const [response] = await Promise.all([
+			tab.waitForResponse((answer) => answer.request().isNavigationRequest()),
+			field.press('Enter'),
+		])
+
+		expect(response.request().method()).toBe('POST')
+
+		expect(response.url()).toBe(`${origin}/modules/form`)
+
+		expect(response.status()).toBe(200)
+	})
+})
