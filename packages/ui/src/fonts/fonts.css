@@ -123,7 +123,3 @@
 		Arial, Roboto, sans-serif;
 	--font-mono: 'Google Sans Code', 'Google Sans Code Fallback', 'Courier New', monospace;
 }
-
-:root {
-	--font-mono-cap-height: 0.716em;
-}

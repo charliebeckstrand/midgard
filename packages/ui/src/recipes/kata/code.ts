@@ -35,19 +35,7 @@ const text = dan.text.small
 export const k = defineKata({
 	// The mark takes the step of its nearest density scope, as the text around
 	// it does. An explicit `size` makes the mark its own scope.
-	//
-	// The box of inline text is the ascent and the descent of the font. Text
-	// with no descender, such as `v2`, thus has more space below it than above
-	// it. Where the browser trims an inline box (`inline-trim`), the mark trims
-	// its text box to the cap height and the baseline, and a larger padding
-	// (`mark.trim`) gives the same space on the two sides. The padding also
-	// keeps the height of the mark when the mono font swaps in.
-	base: [
-		...mark.base,
-		...mark.density,
-		'inline-trim:[text-box:trim-both_cap_alphabetic]',
-		...dan.space.mark.trim,
-	],
+	base: [...mark.base, ...mark.density],
 	slots: {
 		/** The frame of {@link CodeBlock}. */
 		block: {

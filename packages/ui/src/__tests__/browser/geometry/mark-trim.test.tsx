@@ -3,7 +3,6 @@ import { Button } from '../../../components/button'
 import { Code } from '../../../components/code'
 import { Kbd } from '../../../components/kbd'
 import { densitySteps } from '../../../core/density'
-import { ROOT_NO_INLINE_TRIM_CLASS, markInlineTrim } from '../../../core/text-trim/root'
 import { bySlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
@@ -47,20 +46,18 @@ function spaces(mark: HTMLElement) {
 }
 
 /**
- * The text of an inline code mark and of a key has the same space above its
- * cap height and below its baseline. With no trim, the box of the text is the
- * ascent and the descent of the font, so text with no descender, such as `v2`,
- * had more space below it than above it.
+ * The text of a key has the same space above its cap height and below its
+ * baseline. A key is a block container, so it trims its text box where the
+ * browser reads the trim. With no trim, the box of the text is the ascent and
+ * the descent of the font, so text with no descender had more space below it
+ * than above it.
  *
  * Rides the real browser because the claim is a computed one: jsdom loads no stylesheet.
  */
-describe.skipIf(!TRIMS)('the space around the text of an inline mark (real browser)', () => {
+describe.skipIf(!TRIMS)('the space around the text of a key (real browser)', () => {
 	it.for(densitySteps)('is the same above and below at %s', (step) => {
 		const { container } = renderUI(
 			<div data-density={step}>
-				<p>
-					Ship the <Code>v2</Code>
-				</p>
 				<p>
 					Press <Kbd>⌘K</Kbd>
 				</p>
@@ -70,9 +67,9 @@ describe.skipIf(!TRIMS)('the space around the text of an inline mark (real brows
 			</div>,
 		)
 
-		const marks = [...container.querySelectorAll<HTMLElement>('code, kbd')]
+		const marks = [...container.querySelectorAll<HTMLElement>('kbd')]
 
-		expect(marks).toHaveLength(3)
+		expect(marks).toHaveLength(2)
 
 		for (const mark of marks) {
 			const { above, below } = spaces(mark)
@@ -83,58 +80,20 @@ describe.skipIf(!TRIMS)('the space around the text of an inline mark (real brows
 		}
 	})
 
-	it.for(densitySteps)('keeps the box of a code mark in a fallback face at %s', (step) => {
+	it('does not trim an inline code mark', () => {
 		const { container } = renderUI(
-			<p data-density={step}>
-				<Code>v2</Code> <Code style={{ fontSizeAdjust: 'cap-height 0.5' }}>v2</Code>
+			<p data-density="md">
+				<Code>v2</Code>
 			</p>,
 		)
 
-		const [font, fallback] = [...container.querySelectorAll<HTMLElement>('code')].map((mark) =>
-			mark.getBoundingClientRect(),
-		) as [DOMRect, DOMRect]
+		const code = present(bySlot(container, 'code'), 'code')
 
-		// `font-size-adjust` gives the text the cap height of a system face with a
-		// lower cap height, as the fallback face of the mono font has. The top
-		// padding adds back the difference, so the swap to the font moves no layout.
-		expect(fallback.top).toBeNear(font.top, HALF_PIXEL)
+		// A browser can read the trim and trim only a block container, and no CSS
+		// query can see that. Thus the server paints the inline mark with no trim
+		// in each browser, and no probe changes its box after hydration.
+		expect(getComputedStyle(code).textBoxTrim).toBe('none')
 
-		expect(fallback.bottom).toBeNear(font.bottom, HALF_PIXEL)
-	})
-
-	it('trims an inline box here, so the probe adds no class to the root', () => {
-		const root = document.documentElement
-
-		markInlineTrim(root)
-
-		expect(root.classList.contains(ROOT_NO_INLINE_TRIM_CLASS)).toBe(false)
-	})
-
-	it('keeps the padding with no trim while the root has the class', () => {
-		const root = document.documentElement
-
-		root.classList.add(ROOT_NO_INLINE_TRIM_CLASS)
-
-		try {
-			const { container } = renderUI(
-				<p data-density="md">
-					<Code>v2</Code> <Kbd>⌘K</Kbd>
-				</p>,
-			)
-
-			const code = present(bySlot(container, 'code'), 'code')
-
-			const kbd = present(bySlot(container, 'kbd'), 'kbd')
-
-			// The class turns off the trim of the inline mark only. A key is a block
-			// container, so it still trims.
-			expect(getComputedStyle(code).paddingTop).toBe('4px')
-
-			expect(getComputedStyle(code).textBoxTrim).toBe('none')
-
-			expect(getComputedStyle(kbd).textBoxTrim).toBe('trim-both')
-		} finally {
-			root.classList.remove(ROOT_NO_INLINE_TRIM_CLASS)
-		}
+		expect(getComputedStyle(code).paddingTop).toBe('4px')
 	})
 })
