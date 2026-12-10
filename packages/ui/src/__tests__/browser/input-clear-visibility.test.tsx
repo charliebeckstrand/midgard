@@ -1,5 +1,8 @@
+import { Calendar } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { IconButton } from '../../components/icon-button'
 import { Input } from '../../components/input'
 import { getSlot, present, renderUI, screen, setupUser } from '../helpers'
 
@@ -75,6 +78,30 @@ describe('the clear button of a clearable Input (real browser)', () => {
 		expect(clearButton()).not.toBeVisible()
 
 		expect(screen.getByText('.example.com')).toBeVisible()
+	})
+
+	it('keeps the touch gap of one control of the caller while the button hides', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<div style={{ '--touch-target-gap-x': '8px' } as CSSProperties}>
+				<Input
+					clearable
+					suffix={<IconButton icon={Calendar} aria-label="Calendar" />}
+					aria-label="Date"
+				/>
+			</div>,
+		)
+
+		const gap = () =>
+			getComputedStyle(getSlot(container, 'suffix')).getPropertyValue('--touch-target-gap-x')
+
+		expect(gap()).toBe('8px')
+
+		await user.type(getSlot(container, 'input'), 'abc')
+
+		// The clear button shows, so two controls touch.
+		expect(gap()).toBe('0px')
 	})
 
 	it('follows a native form reset to the empty value and to defaultValue', async () => {

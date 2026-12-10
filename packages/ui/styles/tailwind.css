@@ -305,7 +305,7 @@
 @source inline('{sm,md,lg,xl,2xl}:[&>dt+dd]:pt-{(--ui-pair-y),(--ui-details-top)}');
 @source inline('{sm,md,lg,xl,2xl}:[&>dd+dt+dd]:border-t-{0,(length:--ui-pair-rule)}');
 /* Stepper `orientation`: the row and the custom properties that it projects onto its parts (`flex-row` and `flex-col` are lines above). */
-@source inline('{sm,md,lg,xl,2xl}:{ps-4,ps-0,pe-4,pe-0,py-4,py-0,py-1}');
+@source inline('{sm,md,lg,xl,2xl}:{ps-0,pe-4,pe-0,py-4,py-0}');
 @source inline('{sm,md,lg,xl,2xl}:{@container/stepper,@container-normal/stepper}');
 @source inline('{sm,md,lg,xl,2xl}:[&>li:is(:first-child,:last-child)]:[--stepper-edge:{auto,0px}]');
 @source inline('{sm,md,lg,xl,2xl}:[&>li:last-child]:[--stepper-wrap:{wrap-reverse,nowrap}]');
@@ -327,7 +327,7 @@
 @source inline('{sm,md,lg,xl,2xl}:[--stepper-step-y:{0px,--spacing(1)}]');
 @source inline('{sm,md,lg,xl,2xl}:[--stepper-align:{center,start}]');
 @source inline('{sm,md,lg,xl,2xl}:[--stepper-title-top:{--spacing(2),0px}]');
-/* Classes that several axes below read: Dialog, offcanvas, QueryBuilder, Sheet, and SidebarLayout. */
+/* Classes that several axes below read: Dialog, offcanvas, PdfViewer, QueryBuilder, Sheet, SidebarLayout, and Toast. */
 @source inline('{sm,md,lg,xl,2xl}:{min-w-auto,w-full,mt-0,block,hidden,flex}');
 /* Dialog `align`: the insets and the margins that place the panel, and its look (`mt-0` is a line above). */
 @source inline('{sm,md,lg,xl,2xl}:{inset-0,inset-4,mt-auto,mb-0,mb-auto}');
