@@ -432,7 +432,11 @@ export function DashboardTile(props: DashboardTileProps) {
 				transform: carried ? `translate3d(${carried.x}px, ${carried.y}px, 0)` : undefined,
 			}}
 			className={cn(
-				k({ fit: fitContent && contentHeight, lifted: drag.dragging || resizing }).tile,
+				k({
+					fit: fitContent && contentHeight,
+					held: !contentHeight,
+					lifted: drag.dragging || resizing,
+				}).tile,
 				className,
 			)}
 		>

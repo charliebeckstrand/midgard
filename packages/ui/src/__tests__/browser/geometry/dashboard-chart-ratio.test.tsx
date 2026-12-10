@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { LineChart } from '../../../modules/chart/line-chart'
-import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import type { DashboardLayoutItem, DashboardTileProps } from '../../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { getSlot, renderUI, screen } from '../../helpers'
 
@@ -11,7 +11,7 @@ import { getSlot, renderUI, screen } from '../../helpers'
  * the content box of the tile. The sizes come from flex, CSS `aspect-ratio`, and
  * the grid of the board, which jsdom can't measure, so this rides the real
  * browser. In the re-pack of a narrow board, the chart claims the height of its
- * ratio, so the tile does not cap it.
+ * ratio, so the tile does not cap it. A held tile keeps the size of its cell.
  */
 beforeAll(() => page.viewport(1100, 900))
 
@@ -28,15 +28,17 @@ function Board({
 	layout,
 	width = 960,
 	minWidth = 0,
+	mount,
 }: {
 	layout: DashboardLayoutItem[]
 	width?: number
 	minWidth?: number
+	mount?: DashboardTileProps['mount']
 }) {
 	return (
 		<div style={{ width }}>
 			<Dashboard aria-label="Board" layout={{ value: layout }}>
-				<DashboardTile id="trend" title="Trend" expandable minWidth={minWidth}>
+				<DashboardTile id="trend" title="Trend" expandable minWidth={minWidth} mount={mount}>
 					<LineChart
 						aria-label="Signups"
 						data={DATA}
@@ -110,6 +112,25 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 			.toBeNear(0, PIXEL)
 
 		expect(parts().chart).toHaveAttribute('data-content-height')
+	})
+
+	it('keeps the cap of a held tile in the re-pack of a narrow board', async () => {
+		renderUI(
+			<Board
+				layout={[{ id: 'trend', x: 0, y: 0, w: 8, h: 16 }]}
+				width={360}
+				minWidth={240}
+				mount="lazy"
+			/>,
+		)
+
+		await chartHeight()
+
+		const { content, chart } = parts()
+
+		expect(chart.getBoundingClientRect().height).toBeLessThan(content.clientWidth * (9 / 16) - 10)
+
+		expect(chart.getBoundingClientRect().height).toBeLessThanOrEqual(content.clientHeight + PIXEL)
 	})
 
 	it('opens the expand dialog in the shape of the content box of the tile', async () => {

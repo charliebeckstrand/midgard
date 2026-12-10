@@ -258,7 +258,7 @@ export type ChartBaseProps<T> = AccessibleName & {
 	 * parent of auto height, leaves the preferred height. Thus a chart in a box that narrows also gets shorter.
 	 * A box that can take the height of its content, such as a dashboard tile in
 	 * the re-pack of a narrow board, does not cap the chart. The chart claims the
-	 * preferred height there (`useContentHeightClaim`).
+	 * preferred height there with `data-content-height`.
 	 * A taller cell of a grid or a flex row does not stretch the chart.
 	 * To fill more room, size the chart itself, such as with `flex-1` in a flex
 	 * column of definite height. The drawing then fills that room. This applies to
