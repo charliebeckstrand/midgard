@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { LineChart } from '../../../modules/chart/line-chart'
-import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import type { DashboardLayoutItem, DashboardTileProps } from '../../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { getSlot, renderUI, screen } from '../../helpers'
 
@@ -10,7 +10,8 @@ import { getSlot, renderUI, screen } from '../../helpers'
  * and the content box of the tile caps it. The expand dialog takes the shape of
  * the content box of the tile. The sizes come from flex, CSS `aspect-ratio`, and
  * the grid of the board, which jsdom can't measure, so this rides the real
- * browser.
+ * browser. In the re-pack of a narrow board, the chart claims the height of its
+ * ratio, so the tile does not cap it. A held tile keeps the size of its cell.
  */
 beforeAll(() => page.viewport(1100, 900))
 
@@ -19,12 +20,25 @@ const PIXEL = 1.5
 
 const DATA = [3, 8, 5, 9, 4, 7].map((value, index) => ({ week: `W${index + 1}`, value }))
 
-/** A board 960 px wide, so a column is 40 px, with one free-form tile. */
-function Board({ layout }: { layout: DashboardLayoutItem[] }) {
+/**
+ * A board `width` px wide with one free-form tile. At the default 960 px, a
+ * column is 40 px. A tile under its `minWidth` re-packs the board.
+ */
+function Board({
+	layout,
+	width = 960,
+	minWidth = 0,
+	mount,
+}: {
+	layout: DashboardLayoutItem[]
+	width?: number
+	minWidth?: number
+	mount?: DashboardTileProps['mount']
+}) {
 	return (
-		<div style={{ width: 960 }}>
+		<div style={{ width }}>
 			<Dashboard aria-label="Board" layout={{ value: layout }}>
-				<DashboardTile id="trend" title="Trend" expandable minWidth={0}>
+				<DashboardTile id="trend" title="Trend" expandable minWidth={minWidth} mount={mount}>
 					<LineChart
 						aria-label="Signups"
 						data={DATA}
@@ -84,6 +98,42 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 		expect(chart.getBoundingClientRect().height).toBeLessThanOrEqual(content.clientHeight + PIXEL)
 
 		expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+	})
+
+	it('takes the height of its ratio in the re-pack of a narrow board', async () => {
+		// The row span of the tile is shorter than its ratio. At 360 px the tile is
+		// 120 px wide, under its minimum width, so the board re-packs.
+		renderUI(
+			<Board layout={[{ id: 'trend', x: 0, y: 0, w: 8, h: 16 }]} width={360} minWidth={240} />,
+		)
+
+		await expect
+			.poll(async () => (await chartHeight()) - parts().content.clientWidth * (9 / 16))
+			.toBeNear(0, PIXEL)
+
+		expect(parts().chart).toHaveAttribute('data-content-height')
+	})
+
+	it('keeps the cap of a held tile in the re-pack of a narrow board', async () => {
+		renderUI(
+			<Board
+				layout={[{ id: 'trend', x: 0, y: 0, w: 8, h: 16 }]}
+				width={360}
+				minWidth={240}
+				mount="lazy"
+			/>,
+		)
+
+		await chartHeight()
+
+		const { content, chart } = parts()
+
+		expect(chart.getBoundingClientRect().height).toBeLessThan(content.clientWidth * (9 / 16) - 10)
+
+		expect(chart.getBoundingClientRect().height).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+
+		// The chart stamps the claim in each box. The tile decides if it applies.
+		expect(chart).toHaveAttribute('data-content-height')
 	})
 
 	it('opens the expand dialog in the shape of the content box of the tile', async () => {

@@ -84,9 +84,9 @@ const EMPTY_SELECTIONS: readonly DashboardSelection[] = []
  * sit half a gutter in from the edges of the container. The row unit divides
  * the width of the container, so a row stays a quarter of the column pitch.
  *
- * The re-pack (`projected`) paints each shelf as one row of auto height, and
- * each tile takes at least the height of its row span or of its content. Each
- * tile stretches to the height of its shelf.
+ * The re-pack (`projected`) paints each shelf as one row of auto height. Each
+ * tile takes at least the height of its row span, or the height of its content
+ * when it fits or claims it. Each tile stretches to the height of its shelf.
  */
 function canvasStyle(columns: number, projected: boolean): CSSProperties {
 	return {

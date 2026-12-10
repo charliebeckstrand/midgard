@@ -281,8 +281,9 @@ export type DashboardTileProps = {
  *
  * A chart keeps its `aspectRatio` in the tile. Its height follows its width,
  * and the content box caps it. Thus a chart gets shorter when the tile narrows,
- * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
- * `fitContent` takes the height that the ratio gives the chart. Give a small
+ * and it never scrolls in a tile of fixed height. In the re-pack, the chart
+ * claims the height of its content. The tile then takes the height that the
+ * ratio gives the chart, so the chart keeps its ratio at each width. Give a small
  * trend, such as the chart of a KPI, a wide ratio of its own. A chart with
  * `flex-1` in a column also grows into the room that a taller tile gives it.
  *
@@ -431,7 +432,11 @@ export function DashboardTile(props: DashboardTileProps) {
 				transform: carried ? `translate3d(${carried.x}px, ${carried.y}px, 0)` : undefined,
 			}}
 			className={cn(
-				k({ fit: fitContent && contentHeight, lifted: drag.dragging || resizing }).tile,
+				k({
+					fit: fitContent && contentHeight,
+					claim: contentHeight,
+					lifted: drag.dragging || resizing,
+				}).tile,
 				className,
 			)}
 		>

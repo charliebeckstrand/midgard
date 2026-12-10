@@ -5,6 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode, Ref, RefObject } from 'rea
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
+import { dataAttr } from '../../../../core/data-attr'
 import { legendBandRow } from '../../../../plot/legend/band'
 import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
 import { legendAside } from '../../../../plot/legend/schema'
@@ -1050,6 +1051,9 @@ export function ChartFrame({
 			ref={rootRefs}
 			data-slot="chart"
 			data-tier={tier}
+			// A capped chart claims the height of its content. A box that can grow, such
+			// as a dashboard tile in the re-pack of a narrow board, then does not cap it.
+			data-content-height={dataAttr(capped)}
 			// Capture phase, so the snapshot lands before the menu's own handler opens it: the menu then
 			// renders from a target that stays put however the pointer travels while it is open.
 			onContextMenuCapture={() => setMenuIndex(menuTarget(hoverStore.get(), snap != null))}
