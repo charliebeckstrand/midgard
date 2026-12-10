@@ -266,6 +266,10 @@ export type ChatMessageProps = ChatMessageVariants &
  * `timestamp`, a `contextMenu` with Copy by default, and `streaming` dots
  * over its content.
  *
+ * A remote image in the content loads when the message renders. To show the
+ * output of a model, set a Content-Security-Policy `img-src` that allows only
+ * the hosts that you trust ({@link Markdown}).
+ *
  * @remarks
  * Side and color alone convey the speaker visually, so a visually hidden author
  * label ("You said", "Assistant said", or "System") announces it to assistive
