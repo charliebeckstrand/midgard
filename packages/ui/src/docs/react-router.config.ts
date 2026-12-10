@@ -3,11 +3,11 @@ import type { Config } from '@react-router/dev/config'
 import { LOCALES, localeFile } from './app/language.ts'
 import { writeFontFiles } from './plugin/font-files.ts'
 import { prerenderLocales } from './plugin/locale-pages.ts'
-import { inlineCriticalCss } from './plugin/styles.ts'
+import { writeCriticalCss } from './plugin/styles.ts'
 import { docsTarget, moveUnderBase } from './plugin/target.ts'
 
 // No server render at run time. The build renders each page to its own HTML
-// file, and the browser hydrates it. Each file holds the critical
+// file, and the browser hydrates it. Each file links the critical
 // CSS of its page, so the first paint does not wait for the full stylesheet.
 // The build renders each page again in each other locale, and the server of
 // the docs sends the HTML of the locale of the request (`app/language.ts`).
@@ -38,7 +38,7 @@ const config: Config = {
 
 		const stylesheet = path.join(import.meta.dirname, 'app', 'app.css')
 
-		await inlineCriticalCss(path.join(clientDir, base), stylesheet, (page) =>
+		await writeCriticalCss(path.join(clientDir, base), base, stylesheet, (page) =>
 			LOCALES.slice(1).map((locale) => localeFile(page, locale)),
 		)
 
