@@ -2,7 +2,7 @@ import { defineKata } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, narabi, sen } from '../kiso'
 
 const { cursor, tint } = hannou
-const { text } = iro
+const { on, text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
@@ -62,7 +62,10 @@ export const k = defineKata({
 			},
 		},
 		title: ['truncate', 'font-medium', size.md, ...text.default],
-		preview: ['truncate', size.sm, ...text.muted],
+		// On the mark of the current row (`data-marked`), the preview takes the
+		// muted rung of the mark. The muted rung of the page misses 4.5:1 on the
+		// fill of the mark. See `iro/ramp.ts`.
+		preview: ['truncate', size.sm, ...text.muted, ...on.mark.muted],
 		// `relative z-10` lifts the action controls above the mark and the
 		// select overlay so they stay clickable.
 		actions: ['shrink-0', flex.row, 'gap-0.5', 'relative z-10'],

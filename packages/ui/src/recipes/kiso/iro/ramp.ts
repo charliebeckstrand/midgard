@@ -94,6 +94,30 @@ export const onWash = {
 } as const
 
 /**
+ * Foregrounds for the default fill of a Mark (`kata/mark`: `bg-zinc-200` ·
+ * `dark:bg-zinc-700`). The mark is an opaque fill, darker than the wash in
+ * each mode, so it is a third ground with its own rung. `muted` is the least
+ * emphatic rung that clears the text floor on it: `zinc-600` at 6.10:1 in
+ * light and `zinc-300` at 7.07:1 in dark. The `muted` rung of the page
+ * (`zinc-500` · `zinc-400`) measures 3.81:1 and 3.98:1 there. In light,
+ * `zinc-500` clears 4.5:1 only on a near-white fill, which does not show on
+ * the page. Thus the ink changes and the fill stays.
+ *
+ * The rung applies only under `data-marked`, as `hannou.fg.marked` does. A
+ * label of the marked item gets `data-marked` from `useMarkLabel`. Thus its
+ * ink splits at the edge of a mark that travels. Off the mark, the label keeps
+ * its own muted rung.
+ * `__tests__/recipes/contrast.test.ts` measures the rung on the fill of the
+ * mark.
+ */
+export const onMark = {
+	muted: ['data-marked:text-zinc-600', 'dark:data-marked:text-zinc-300'] as [
+		light: string,
+		dark: string,
+	],
+} as const
+
+/**
  * The wash behind a search match in text: a JsonTree match and a marked run in a
  * Grid cell, so a match reads the same in each. It is a wash, not a fill, so
  * the text keeps its own ink. Forced colors remove it, so a reader also takes

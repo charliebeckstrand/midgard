@@ -55,7 +55,8 @@ type FormSubmissionResult = {
  * settles through `onSettled`. A monotonic token discards a superseded
  * in-flight submit.
  *
- * @remarks An outside reset and an unmount each supersede the current submit.
+ * @remarks An outside reset, an unmount, and a hide by `<Activity>` each
+ * supersede the current submit, and clear `submitting`.
  * A superseded handler writes no errors and clears no state. The buttons stay
  * enabled while a submit runs, so a submit that starts during another one is
  * ignored.
@@ -89,11 +90,9 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 	})
 
 	// Monotonic token identifying the current submit. An outside reset, unmount,
-	// and newer submits bump it; an in-flight handler compares against it to
+	// hide, and newer submits bump it; an in-flight handler compares against it to
 	// detect supersession before writing errors or clearing state.
 	const tokenRef = useRef(0)
-
-	useEffect(() => () => void tokenRef.current++, [])
 
 	// The token of the submit in flight, or `null`. A ref, not the store: a
 	// second submit event can come before the commit that publishes `submitting`.
@@ -106,6 +105,11 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 
 		setSubmitting(false)
 	}, [setSubmitting])
+
+	// The cleanup supersedes the submit in full, not only the token. A hidden
+	// `<Activity>` runs the cleanup and keeps the state. A superseded handler
+	// clears nothing, so the form must not keep the lock of that submit.
+	useEffect(() => supersede, [supersede])
 
 	const handleSubmit = useCallback(
 		async (event: SyntheticEvent<HTMLFormElement>) => {
@@ -219,7 +223,7 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 				},
 			}
 
-			// Superseded by a reset, unmount, or newer submit; discard the result.
+			// A reset, an unmount, a hide, or a newer submit supersedes the submit, and the handler discards its result.
 			const applyOutcome = (raw: unknown) => {
 				if (tokenRef.current !== token) return
 

@@ -5,6 +5,7 @@ import { Calendar } from '../../../components/calendar'
 import { Pagination, PaginationList, PaginationPage } from '../../../components/pagination'
 import { Stepper, StepperIndicator, StepperStep, StepperTitle } from '../../../components/stepper'
 import { Tree, TreeItem } from '../../../components/tree'
+import { ChatList, ChatListItem } from '../../../modules/chat'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
@@ -83,6 +84,29 @@ function Steps() {
 	)
 }
 
+/**
+ * Three conversations with a preview. A press of a row makes it the current
+ * row. The preview is the label: on the mark it takes the muted rung of the
+ * mark, and at rest the muted rung of the page.
+ */
+function Conversations() {
+	const [current, setCurrent] = useState('Route plan')
+
+	return (
+		<ChatList aria-label="Conversations">
+			{['Route plan', 'Depot handover', 'Fuel costs'].map((title) => (
+				<ChatListItem
+					key={title}
+					title={title}
+					preview={`Last message in ${title}`}
+					current={current === title}
+					onSelect={() => setCurrent(title)}
+				/>
+			))}
+		</ChatList>
+	)
+}
+
 /** A host of a `Mark` with a wash, and the item that a press makes current. */
 type Host = { name: string; render: () => ReactElement; item: (root: HTMLElement) => HTMLElement }
 
@@ -107,6 +131,11 @@ const HOSTS: Host[] = [
 		name: 'Tree row',
 		render: () => <Files />,
 		item: () => screen.getByRole('treeitem', { name: 'c' }),
+	},
+	{
+		name: 'ChatList preview',
+		render: () => <Conversations />,
+		item: () => screen.getByRole('button', { name: /Fuel costs/ }),
 	},
 	{
 		name: 'Stepper step',
