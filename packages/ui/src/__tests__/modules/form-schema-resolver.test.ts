@@ -208,6 +208,18 @@ describe('schemaResolver', () => {
 		expect(schema['~standard'].validate).toHaveBeenCalledTimes(1)
 	})
 
+	it('passes a result with an empty list of issues, and gives the values as its output', () => {
+		const schema = {
+			'~standard': { version: 1, vendor: 'test', validate: () => ({ issues: [] }) },
+		} satisfies FormSchema
+
+		const validators = schemaResolver(schema, defaults)
+
+		expect(runFormRule(validators, defaults)).toBeNull()
+
+		expect(runFormOutput(validators, defaults)).toBe(defaults)
+	})
+
 	it('gives the values as the output of a map with no schema', () => {
 		expect(runFormOutput({}, defaults)).toBe(defaults)
 	})

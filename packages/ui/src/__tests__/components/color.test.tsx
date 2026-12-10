@@ -1170,7 +1170,10 @@ describe('ColorPicker', () => {
 
 	it('marks the bound field touched when its panel closes, so a touched rule runs', () => {
 		const { container } = renderUI(
-			<Form defaultValues={{}} validate={{ color: (v) => (v ? undefined : 'Pick a color') }}>
+			<Form<{ color?: string }>
+				defaultValues={{}}
+				validate={{ color: (v) => (v ? undefined : 'Pick a color') }}
+			>
 				<ColorPicker name="color" />
 				<FieldProbe name="color" />
 			</Form>,

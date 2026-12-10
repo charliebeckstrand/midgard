@@ -46,6 +46,22 @@ describe('Form with a schemaResolver map', () => {
 		})
 	})
 
+	it('refuses a schema map with output when an explicit type gives no output', () => {
+		Form<Raw>({
+			defaultValues: defaults,
+			// @ts-expect-error The map gives Parsed, and `Form<Raw>` says the output is Raw.
+			validate: schemaResolver(typed, defaults),
+			children: null,
+		})
+
+		Form<Raw, Parsed>({
+			defaultValues: defaults,
+			validate: schemaResolver(typed, defaults),
+			onSubmit: (values) => expectTypeOf(values).toEqualTypeOf<Parsed>(),
+			children: null,
+		})
+	})
+
 	it('keeps a handler of the fields type valid with no map', () => {
 		expectTypeOf<FormSubmitHandler<Raw>>().toExtend<NonNullable<FormProps<Raw>['onSubmit']>>()
 	})

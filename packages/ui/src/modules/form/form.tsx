@@ -10,6 +10,7 @@ import { FormProvider } from '../../primitives/form/context'
 import { createFormFieldTargets } from '../../primitives/form/form-field-targets'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
+import type { FORM_OUTPUT } from './engine/form-validate'
 import type {
 	FormSubmitHandler,
 	SchemaValidators,
@@ -54,7 +55,7 @@ export type FormProps<T extends Record<string, unknown>, O = T> = {
 	 * {@link schemaResolver}, and a submit gives the output of the schema to
 	 * `onSubmit` and `onSettled`.
 	 */
-	validate?: Validators<T> | SchemaValidators<T, O>
+	validate?: (Validators<T> & { readonly [FORM_OUTPUT]?: never }) | SchemaValidators<T, O>
 	/**
 	 * When validators run.
 	 * @defaultValue 'touched'
@@ -157,9 +158,9 @@ export type FormProps<T extends Record<string, unknown>, O = T> = {
  * {@link FormErrorSummary} anywhere inside the form.
  *
  * The store holds the values of the fields. A submit gives `onSubmit` the
- * output of `validate`: the parsed value of a {@link schemaResolver} schema,
- * with each coercion, default, and trim, or the values of the fields for a
- * map that you write.
+ * output of `validate`. For a {@link schemaResolver} map, the output is the
+ * parsed value of the schema, with each coercion, default, and trim. For a map
+ * that you write, the output is the values of the fields.
  *
  * @typeParam T - Shape of the form-value record.
  * @typeParam O - Shape of the value that a submit gives to `onSubmit`.

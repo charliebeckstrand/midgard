@@ -134,12 +134,11 @@ function bucketIssues(
  * @throws {TypeError} When `validate` returns a promise. `Form` validates
  * synchronously, so a schema with an async refinement cannot pass as valid.
  * @remarks The resolver validates the whole schema once for each `values`
- * object, and keeps the result. The field validators of one reducer pass thus
- * share one validation, and so does a refinement across fields, and the
- * output. A field gets each issue whose path starts at the field, in the order
- * of the schema, and the same message only once. The first issue with an empty
- * or missing path, or with a path that starts at a key that `defaultValues`
- * does not hold, is the issue of the form. A submit refuses on it, and `FormError` and
+ * object, and keeps the result. Thus the field validators of one reducer pass,
+ * a refinement across fields, and the output share one validation. A field gets each issue whose path starts at the field, in the order
+ * of the schema, and the same message only once. The issue of the form is the
+ * first issue with an empty or missing path, or with a path that starts at a
+ * key that `defaultValues` does not hold. A submit refuses on it, and `FormError` and
  * `FormErrorSummary` show it. Only a submit runs it, so it does not show while
  * the reader types. To show an issue at a field as the reader types, give the
  * issue a path that starts at the field, as Zod does with
@@ -172,9 +171,11 @@ export function schemaResolver<T extends Record<string, unknown>, S extends Form
 			)
 		}
 
-		const parsed: ParsedResult<O> = result.issues
+		// A result with no issue passes, also with an empty list of issues. Such a
+		// result has no `value`, so its output is the values, as with no schema.
+		const parsed: ParsedResult<O> = result.issues?.length
 			? { ...bucketIssues(result.issues, fields), output: undefined }
-			: { fields: {}, form: undefined, output: result.value as O }
+			: { fields: {}, form: undefined, output: ('value' in result ? result.value : values) as O }
 
 		cachedValues = values
 		cachedResult = parsed

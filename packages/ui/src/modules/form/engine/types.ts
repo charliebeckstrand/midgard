@@ -157,10 +157,10 @@ export type FormHelpers<T> = {
 
 /**
  * Gets the values of a submit that passes validation, and the form helpers.
- * The values are the output of the schema when `validate` comes from
- * `schemaResolver`, such as a coerced number or a trimmed string, and the
- * values of the fields otherwise. The helpers act on the fields, so they take
- * the shape of the fields, `T`.
+ * When `validate` comes from `schemaResolver`, the values are the output of
+ * the schema, such as a coerced number or a trimmed string. Otherwise they are
+ * the values of the fields. The helpers act on the fields, so they take the
+ * shape of the fields, `T`.
  *
  * Return nothing (or `Promise<void>`) for success. Optionally return a
  * `SubmitResult<T>`, sync or async, to surface server-side validation
