@@ -1,14 +1,16 @@
 /**
  * TimeAgo kata: the unit of the `<time>` that holds the relative text. The
  * `skeleton` line stands in for the text until the mount. A text of the server
- * shows from the first paint, over a `sizer` that holds its width.
+ * shows from the first paint, over a `sizer` that holds its width. The digits
+ * are tabular, so two counts with the same number of digits have one width.
+ * Thus the sizer holds one text for each width class (`formatTimeAgoText`).
  */
 import { defineKata } from '../../core/recipe'
 import { kokkaku } from '../kiso'
 
 export const k = defineKata(
 	{
-		base: 'inline-flex w-fit shrink-0',
+		base: 'inline-flex w-fit shrink-0 tabular-nums',
 		/**
 		 * The `<time>` while it holds the skeleton line. The line is an empty box,
 		 * so it has no baseline. Its bottom edge then sits on the baseline of the
