@@ -90,10 +90,13 @@ describe('dashboard first paint (real browser)', () => {
 		{ width: 340, stack: true, fit: false },
 		{ width: 480, stack: false, fit: false },
 		{ width: 600, stack: false, fit: false },
+		// Under the width at which the saved layout fits, by less than one gutter.
+		{ width: 630, stack: false, fit: false },
 		{ width: 960, stack: false, fit: false },
 		{ width: 340, stack: true, fit: true },
 		{ width: 480, stack: false, fit: true },
 		{ width: 600, stack: false, fit: true },
+		{ width: 630, stack: false, fit: true },
 		{ width: 960, stack: false, fit: true },
 	])(
 		'paints the tiles of a $width px box before and after hydration (fitContent: $fit)',
