@@ -131,6 +131,9 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 		expect(chart.getBoundingClientRect().height).toBeLessThan(content.clientWidth * (9 / 16) - 10)
 
 		expect(chart.getBoundingClientRect().height).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+
+		// The chart stamps the claim in each box. The tile decides if it applies.
+		expect(chart).toHaveAttribute('data-content-height')
 	})
 
 	it('opens the expand dialog in the shape of the content box of the tile', async () => {
