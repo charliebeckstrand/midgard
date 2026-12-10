@@ -198,8 +198,8 @@ export function bodyCache(limit: number) {
 
 /**
  * The compressed bodies, by coding, file, the time and size of the file, the
- * marks of the root, and the font files of the reader. With no marks, the
- * build compresses to about 40 MiB in the two codings.
+ * marks of the root, and the font files of the reader. The limit holds the
+ * whole build in the two codings, with space for many sets of marks.
  */
 const bodies = bodyCache(64 * 2 ** 20)
 

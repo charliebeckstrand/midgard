@@ -39,8 +39,8 @@
  *
  * A text file, such as HTML, a script, or a stylesheet, goes compressed with
  * brotli, or with gzip for a client that takes no brotli ({@link pickEncoding}).
- * The server compresses each file one time for each set of root marks and
- * font files, and keeps the result in memory, to a limit ({@link bodyCache}).
+ * The server keeps the compressed file for each set of root marks and font
+ * files in memory, to a limit ({@link bodyCache}).
  * Each file that is found has an entity tag, so a client that has a current
  * copy gets 304 and no body ({@link isFresh}).
  *
