@@ -21,6 +21,7 @@ import type {
 	FormHelpers,
 	SchemaValidators,
 	SubmitOutcome,
+	SubmitValues,
 	Validators,
 } from './engine/types'
 import type { FormProps } from './form'
@@ -69,7 +70,7 @@ type FormSubmissionResult = {
  * ignored.
  * @internal
  */
-export function useFormSubmission<T extends Record<string, unknown>, O = T>({
+export function useFormSubmission<T extends Record<string, unknown>, O = never>({
 	store,
 	dispatch,
 	validateRef,
@@ -87,7 +88,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = T>({
 
 	const fail = useCallback(() => setFailures((count) => count + 1), [])
 
-	const reportSettled = useStableEvent((outcome: SubmitOutcome<O>) => onSettled?.(outcome))
+	const reportSettled = useStableEvent((outcome: SubmitOutcome<SubmitValues<T, O>>) =>
+		onSettled?.(outcome),
+	)
 
 	// The payload is built only when a callback reads it.
 	const reportInvalid = useStableEvent((errors: Errors, formError: string | null) => {
@@ -179,7 +182,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = T>({
 			dispatch({ type: 'submit-validate', touched, errors, formError })
 
 			// A submit that passes has an output: the values, or the output of a schema.
-			const submitOutput = output as O
+			const submitOutput = output as SubmitValues<T, O>
 
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {

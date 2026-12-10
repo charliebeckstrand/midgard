@@ -54,6 +54,13 @@ describe('Form with a schemaResolver map', () => {
 			children: null,
 		})
 
+		Form<Raw>({
+			defaultValues: defaults,
+			validate: schemaResolver(untyped, defaults),
+			onSubmit: (values) => expectTypeOf(values).toEqualTypeOf<Raw>(),
+			children: null,
+		})
+
 		Form<Raw, Parsed>({
 			defaultValues: defaults,
 			validate: schemaResolver(typed, defaults),

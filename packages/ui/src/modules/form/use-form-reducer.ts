@@ -50,7 +50,7 @@ type FormReducerResult = {
  * @returns The {@link FormReducerResult} consumed by the `Form` provider.
  * @internal
  */
-export function useFormReducer<T extends Record<string, unknown>, O = T>({
+export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	defaultValues,
 	values: controlledValues,
 	validate,

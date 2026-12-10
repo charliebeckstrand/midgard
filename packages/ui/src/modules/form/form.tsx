@@ -15,6 +15,7 @@ import type {
 	FormSubmitHandler,
 	SchemaValidators,
 	SubmitOutcome,
+	SubmitValues,
 	ValidateOn,
 	Validators,
 } from './engine/types'
@@ -30,11 +31,12 @@ const messages = defineMessages({
 
 /**
  * Props for {@link Form}. `T` is the record of the form values, and
- * `defaultValues` gives its keys and types. `O` is the value that a submit
- * gives to `onSubmit` and `onSettled`. Only `validate` gives it: the output of
- * the schema for a `schemaResolver` map, and `T` otherwise.
+ * `defaultValues` gives its keys and types. `O` is the type of the value that
+ * a submit gives to `onSubmit` and `onSettled`. Only `validate` gives it: the
+ * output of the schema for a `schemaResolver` map. Without such a type, `O` is
+ * `never`, and the handlers get `T`.
  */
-export type FormProps<T extends Record<string, unknown>, O = T> = {
+export type FormProps<T extends Record<string, unknown>, O = never> = {
 	/**
 	 * The first values of the form. Their keys and types define the fields. They
 	 * are the one source of the first state of a bound control. The form thus
@@ -66,13 +68,13 @@ export type FormProps<T extends Record<string, unknown>, O = T> = {
 	 * helpers. The values are the output of the schema when `validate` comes from
 	 * {@link schemaResolver}.
 	 */
-	onSubmit?: FormSubmitHandler<T, NoInfer<O>>
+	onSubmit?: FormSubmitHandler<T, NoInfer<SubmitValues<T, O>>>
 	/**
 	 * Fires when a submit attempt reaches its terminal outcome, with that outcome.
 	 * Without `onSubmit`, a submit that passes validation settles with
 	 * `{ ok: true, values }`, and `values` are the values that `onSubmit` would get.
 	 */
-	onSettled?: (outcome: SubmitOutcome<NoInfer<O>>) => void
+	onSettled?: (outcome: SubmitOutcome<NoInfer<SubmitValues<T, O>>>) => void
 	/**
 	 * Fires when client validation refuses a submit, with the failed fields only,
 	 * and the issue of the whole form or `null`.
@@ -163,9 +165,10 @@ export type FormProps<T extends Record<string, unknown>, O = T> = {
  * that you write, the output is the values of the fields.
  *
  * @typeParam T - Shape of the form-value record.
- * @typeParam O - Shape of the value that a submit gives to `onSubmit`.
+ * @typeParam O - Shape of the value that a submit gives to `onSubmit`, or
+ * `never` for `T`.
  */
-export function Form<T extends Record<string, unknown>, O = T>({
+export function Form<T extends Record<string, unknown>, O = never>({
 	defaultValues,
 	values,
 	validate,

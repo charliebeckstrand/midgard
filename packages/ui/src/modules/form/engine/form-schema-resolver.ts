@@ -34,18 +34,19 @@ export type FormSchema = {
 }
 
 /**
- * The type of the output of a schema: the `output` of its `types`, or `T` when
- * the schema gives no `types` or gives `unknown`.
+ * The type of the output of a schema: the `output` of its `types`, or `never`
+ * when the schema gives no `types` or gives `unknown`. A submit then types the
+ * output as the values (see `SchemaValidators`).
  *
  * @internal
  */
-export type FormSchemaOutput<S extends FormSchema, T> = NonNullable<
+export type FormSchemaOutput<S extends FormSchema> = NonNullable<
 	S['~standard']['types']
 >['output'] extends infer O
 	? unknown extends O
-		? T
+		? never
 		: O
-	: T
+	: never
 
 /** The result of one validation that `validate` gives synchronously. @internal */
 type FormSchemaResult = Exclude<ReturnType<FormSchema['~standard']['validate']>, Promise<unknown>>
@@ -151,8 +152,8 @@ function bucketIssues(
 export function schemaResolver<T extends Record<string, unknown>, S extends FormSchema>(
 	schema: S,
 	defaultValues: T,
-): SchemaValidators<T, FormSchemaOutput<S, T>> {
-	type O = FormSchemaOutput<S, T>
+): SchemaValidators<T, FormSchemaOutput<S>> {
+	type O = FormSchemaOutput<S>
 
 	const keys = Object.keys(defaultValues) as Array<keyof T & string>
 
