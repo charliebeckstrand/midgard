@@ -163,7 +163,7 @@ describe('the index rail of the docs build', () => {
 			})
 		}
 
-		await expect.poll(grows, { timeout: 30_000 }).toBe(true)
+		await expect.poll(grows).toBe(true)
 
 		await tab.mouse.move(0, 0)
 
