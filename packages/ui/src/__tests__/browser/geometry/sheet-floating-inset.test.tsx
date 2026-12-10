@@ -20,11 +20,18 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 /** The inset that a floating sheet keeps from each edge, in pixels: 1rem. */
 const INSET = 16
 
+/** Unequal insets at the top and the bottom edge, in pixels. */
+const UNEQUAL = { top: 40, bottom: 24 }
+
 /** Renders an open floating sheet and returns the panel and its gap to each edge of the box that it docks in. */
 async function openFloating(side: 'right' | 'left' | 'top' | 'bottom', tall = false) {
+	const insets = tall
+		? { '--ui-sheet-top': `${UNEQUAL.top}px`, '--ui-sheet-bottom': `${UNEQUAL.bottom}px` }
+		: undefined
+
 	renderUI(
 		<Sheet open onOpenChange={() => {}}>
-			<SheetPanel side={side} layout="floating" aria-label="Floating">
+			<SheetPanel side={side} layout="floating" aria-label="Floating" style={insets}>
 				<SheetBody>{tall ? <div className="h-[200vh]">Body</div> : 'Body'}</SheetBody>
 			</SheetPanel>
 		</Sheet>,
@@ -71,16 +78,17 @@ describe('floating sheet insets (real browser)', () => {
 			expect(getComputedStyle(box.panel).borderRadius).not.toBe('0px')
 		},
 	)
-	// The drag ceiling (`sheetCeiling`) keeps the gap of the docked edge at the
-	// far edge, so the cap of the CSS has to stop the panel at the same place.
+
+	// The insets stand in for a notch and a home indicator of unequal size, which
+	// a page with `viewport-fit=cover` gets on a phone.
 	it.each(['top', 'bottom'] as const)(
-		'stops a tall %s sheet at the inset of its own edge',
+		'stops a tall %s sheet clear of the inset at each edge',
 		async (side) => {
 			const box = await openFloating(side, true)
 
-			for (const edge of ['top', 'bottom'] as const) {
-				expect(box[edge], edge).toBeNear(INSET, HALF_PIXEL)
-			}
+			expect(box.top).toBeNear(UNEQUAL.top, HALF_PIXEL)
+
+			expect(box.bottom).toBeNear(UNEQUAL.bottom, HALF_PIXEL)
 		},
 	)
 })
