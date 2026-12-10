@@ -14,6 +14,7 @@ import type { GridRowsProps } from './grid-row'
 import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridTotalRow } from './grid-total-row'
+
 /**
  * What each item of a Grid body reads to render its row: the shared row
  * wiring, the group header wiring, and the motion of each row of a window.
