@@ -7,12 +7,16 @@ import type { NextConfig } from 'next'
  */
 
 /**
- * Headers every page and route of the app sends: no framing by any site, HTTPS
+ * Headers every page and route of the app sends: no framing by any site, no
+ * plugin content, no `<base>` element, form posts only to the app, HTTPS
  * only, no content-type sniffing, and no path or query (such as an emailed
  * link's token) in the `Referer` sent to other sites.
  */
 export const securityHeaders = [
-	{ key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+	{
+		key: 'Content-Security-Policy',
+		value: "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'",
+	},
 	{ key: 'X-Frame-Options', value: 'DENY' },
 	{ key: 'Strict-Transport-Security', value: 'max-age=63072000' },
 	{ key: 'X-Content-Type-Options', value: 'nosniff' },
