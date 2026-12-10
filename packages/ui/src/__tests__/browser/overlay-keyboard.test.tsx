@@ -249,6 +249,58 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
+	// On iOS Chrome, the window gets smaller with the keyboard, and gets its height
+	// back one frame at a time after the keyboard starts to go down. Chromium
+	// does not change its window, so the case reads the height that the backdrop
+	// asks for.
+	it('keeps the backdrop at the largest viewport when the box gives the viewport back', () => {
+		renderDrawer()
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		const backdrop = getSlot(document.body, 'overlay-backdrop')
+
+		expect(backdrop.style.height).toBe('100lvh')
+
+		expect(backdrop.getBoundingClientRect().top).toBeCloseTo(0, 0)
+	})
+
+	// The button of iOS Chrome that hides the keyboard takes the focus from the
+	// page and leaves it on the field. The next tap would focus the field again.
+	it('blurs the field when the page loses the focus with the keyboard up', () => {
+		renderDrawer()
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
+	// A desktop browser has no on-screen keyboard. The field keeps the focus
+	// when the reader goes to another window and back.
+	it('keeps the focus on the field when the page loses the focus with no keyboard', () => {
+		renderDrawer()
+
+		focusField()
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
 	// A modal overlay stops a touch pan of the page under it. A non-modal one
 	// leaves the touch actions of the page.
 	it.each([
