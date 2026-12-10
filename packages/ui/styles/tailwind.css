@@ -356,7 +356,7 @@
 @source inline('{sm,md,lg,xl,2xl}:pb-[env(safe-area-inset-bottom)]');
 @source inline('{sm,md,lg,xl,2xl}:w-[calc(100%-2rem)]');
 @source inline('{sm,md,lg,xl,2xl}:max-w-[calc(100%-2rem)]');
-@source inline('{sm,md,lg,xl,2xl}:max-h-[calc(100%-var(--ui-sheet-top)-var(--ui-sheet-bottom))]');
+@source inline('{sm,md,lg,xl,2xl}:max-h-[calc(100%-2*var(--ui-sheet-{top,bottom}))]');
 /* QueryBuilder `orientation`: the parts of a rule (`min-w-auto` is a line above). */
 @source inline('{sm,md,lg,xl,2xl}:{flex-nowrap,flex-wrap,flex-initial,flex-1,flex-2,min-w-32,min-w-48}');
 /* Offcanvas `layout`: a part that shows in one layout only (`block`, `hidden`, and `flex` are lines above). */

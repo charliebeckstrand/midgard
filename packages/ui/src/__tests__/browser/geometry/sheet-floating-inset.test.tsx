@@ -20,12 +20,12 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 /** The inset that a floating sheet keeps from each edge, in pixels: 1rem. */
 const INSET = 16
 
-/** Renders an open floating sheet and returns the panel and the box that it docks in. */
-async function openFloating(side: 'right' | 'left' | 'top' | 'bottom') {
+/** Renders an open floating sheet and returns the panel and its gap to each edge of the box that it docks in. */
+async function openFloating(side: 'right' | 'left' | 'top' | 'bottom', tall = false) {
 	renderUI(
 		<Sheet open onOpenChange={() => {}}>
 			<SheetPanel side={side} layout="floating" aria-label="Floating">
-				<SheetBody>Body</SheetBody>
+				<SheetBody>{tall ? <div className="h-[200vh]">Body</div> : 'Body'}</SheetBody>
 			</SheetPanel>
 		</Sheet>,
 	)
@@ -69,6 +69,18 @@ describe('floating sheet insets (real browser)', () => {
 			}
 
 			expect(getComputedStyle(box.panel).borderRadius).not.toBe('0px')
+		},
+	)
+	// The drag ceiling (`sheetCeiling`) keeps the gap of the docked edge at the
+	// far edge, so the cap of the CSS has to stop the panel at the same place.
+	it.each(['top', 'bottom'] as const)(
+		'stops a tall %s sheet at the inset of its own edge',
+		async (side) => {
+			const box = await openFloating(side, true)
+
+			for (const edge of ['top', 'bottom'] as const) {
+				expect(box[edge], edge).toBeNear(INSET, HALF_PIXEL)
+			}
 		},
 	)
 })

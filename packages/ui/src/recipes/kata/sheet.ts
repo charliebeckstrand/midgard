@@ -27,12 +27,6 @@ const FLOATING_WIDTH = 'w-[calc(100%-2rem)]'
 const CAP = 'max-w-[calc(100%-2rem)]'
 
 /**
- * The tallest a floating `top` or `bottom` sheet is drawn at: the screen, less
- * the insets at its top and its bottom edge.
- */
-const FLOATING_HEIGHT = 'max-h-[calc(100%-var(--ui-sheet-top)-var(--ui-sheet-bottom))]'
-
-/**
  * The sides that a width docks across. `start` and `end` are the logical
  * edges: the CSS resolves them, so the server markup docks on the correct edge
  * in each direction.
@@ -107,7 +101,9 @@ const INSETS = [
 	},
 	// A sheet docked across spans the screen between its side insets, and takes
 	// the height of its content. Its cap stops it at the far edge, so a tall
-	// sheet scrolls its body and does not run off the screen.
+	// sheet scrolls its body and does not run off the screen. A floating sheet
+	// keeps the inset of its own edge at the far edge too, as `sheetCeiling`
+	// measures it for a drag.
 	{
 		side: 'top',
 		layout: 'flush',
@@ -116,7 +112,7 @@ const INSETS = [
 	{
 		side: 'top',
 		layout: 'floating',
-		class: ['inset-x-4 top-(--ui-sheet-top) pt-0', FLOATING_HEIGHT],
+		class: 'inset-x-4 top-(--ui-sheet-top) max-h-[calc(100%-2*var(--ui-sheet-top))] pt-0',
 	},
 	{
 		side: 'bottom',
@@ -126,7 +122,7 @@ const INSETS = [
 	{
 		side: 'bottom',
 		layout: 'floating',
-		class: ['inset-x-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_HEIGHT],
+		class: 'inset-x-4 bottom-(--ui-sheet-bottom) max-h-[calc(100%-2*var(--ui-sheet-bottom))] pb-0',
 	},
 ]
 
