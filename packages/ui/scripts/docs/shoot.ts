@@ -1,6 +1,6 @@
 /**
  * Takes screenshots of pages of the docs app, for the browser check of a UI
- * change. The `attest` skill (`.claude/skills/attest/SKILL.md`) tells how to
+ * change. The `inspect` skill (`.claude/skills/inspect/SKILL.md`) tells how to
  * use it.
  *
  * The script opens each page at each width, in each theme, with reduced

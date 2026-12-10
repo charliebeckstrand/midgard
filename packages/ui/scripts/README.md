@@ -6,7 +6,7 @@
 | Folder | Command | Job |
 |---|---|---|
 | `coverage/` | `pnpm coverage:merge` | Merges the coverage reports of the shards into one Cobertura report. |
-| `docs/` | `pnpm docs:preview`, `pnpm docs:bench`, `pnpm docs:parity`, `pnpm docs:shoot`, `pnpm docs:compare` | Serves the docs build, also in production. Measures its load time, and compares the computed style of two builds. Takes screenshots of the docs app, and compares two sets of screenshots ([`attest`](../../../.claude/skills/attest/SKILL.md) skill). |
+| `docs/` | `pnpm docs:preview`, `pnpm docs:bench`, `pnpm docs:parity`, `pnpm docs:shoot`, `pnpm docs:compare` | Serves the docs build, also in production. Measures its load time, and compares the computed style of two builds. Takes screenshots of the docs app, and compares two sets of screenshots ([`inspect`](../../../.claude/skills/inspect/SKILL.md) skill). |
 | `fonts/` | `pnpm fonts` | Builds the font files and `src/fonts/fonts.css` from the source fonts in `fonts/`. |
 | `intl/` | `pnpm intl` | Extracts the English catalogs. `catalog.ts` and `loader.ts` are also entry points of the package. |
 | `source/` | None | The readers of the boundary tests: the walk, the TypeScript server, the hooks, the icons, STE, and the cadence. The folder is also an entry point of the package. Another package can use the readers on its own source. |

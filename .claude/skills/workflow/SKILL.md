@@ -60,7 +60,7 @@ Examples are a change to a component, a hook, a recipe, a style, a catalog, or a
 A change to only comments or types is not a UI change.
 For a refactor, also compare the docs app with main.
 
-4.2 Give the check to the [`attester`](../../agents/attester.md) agent, or follow the [`attest`](../attest/SKILL.md) skill when you cannot start an agent.
+4.2 Give the check to the [`inspector`](../../agents/inspector.md) agent, or follow the [`inspect`](../inspect/SKILL.md) skill when you cannot start an agent.
 
 ## 5. Review
 
