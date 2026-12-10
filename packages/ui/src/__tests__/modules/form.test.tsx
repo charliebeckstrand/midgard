@@ -2150,6 +2150,14 @@ describe('Form native validation', () => {
 })
 
 describe('Form native submit before hydration', () => {
+	const serverForm = (html: string) => {
+		const host = document.createElement('div')
+
+		host.innerHTML = html
+
+		return host.querySelector('form')
+	}
+
 	it('posts the values in the body, not the URL', () => {
 		const html = renderToString(
 			<Form defaultValues={{ password: '' }}>
@@ -2157,7 +2165,7 @@ describe('Form native submit before hydration', () => {
 			</Form>,
 		)
 
-		const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form')
+		const form = serverForm(html)
 
 		expect(form?.method).toBe('post')
 
@@ -2172,7 +2180,7 @@ describe('Form native submit before hydration', () => {
 			</Form>,
 		)
 
-		const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form')
+		const form = serverForm(html)
 
 		expect(form?.method).toBe('post')
 	})
