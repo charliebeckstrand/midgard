@@ -1,36 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { TripsIndex } from '../../components/trips-index'
 import { place, trip } from '../fixtures'
-
-// jsdom has no layout, so each box measures 0 and the grid, which virtualizes
-// its rows, renders none. Each box measures 800 × 600 here. The virtualizer
-// reads the client size of the scroller.
-const sizes = ['clientWidth', 'clientHeight'] as const
-
-const layout = sizes.map(
-	(key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)] as const,
-)
-
-beforeEach(() => {
-	for (const key of sizes) {
-		Object.defineProperty(HTMLElement.prototype, key, {
-			configurable: true,
-			get: () => (key.endsWith('Width') ? 800 : 600),
-		})
-	}
-})
-
-// jsdom declares the client size on `Element.prototype`, so `HTMLElement`
-// has no own descriptor to put back, and the mock is removed.
-afterEach(() => {
-	for (const [key, descriptor] of layout) {
-		if (descriptor !== undefined) Object.defineProperty(HTMLElement.prototype, key, descriptor)
-		else Reflect.deleteProperty(HTMLElement.prototype, key)
-	}
-})
 
 const lisbon = trip('lisbon', { name: 'Lisbon' })
 
