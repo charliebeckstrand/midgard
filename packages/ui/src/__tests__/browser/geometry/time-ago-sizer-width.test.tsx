@@ -9,8 +9,8 @@ import { serverMarkup } from '../../helpers/hydrate'
 /**
  * A TimeAgo with a text of the server stacks the texts of its sizer and its
  * text in one grid cell. Its width is then the width of the widest text, and
- * not the sum of the texts. The text that the clock of the reader writes after
- * the mount has the width of one of the texts of the sizer, so the width does
+ * not the sum of the texts. After the mount, the clock of the reader writes
+ * a text with the width of one of the texts of the sizer. Thus the width does
  * not change.
  */
 const SECOND = 1000

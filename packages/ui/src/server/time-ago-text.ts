@@ -57,9 +57,9 @@ function widthClass(text: string): string {
  * The clock of the reader is later than the clock of the server, so the
  * browser writes the text again after the mount. That text can have another
  * count, or the next unit, and so another width. The sizer holds one text of
- * each width class of the unit of the age and of the next unit, and the width
- * of the `TimeAgo` is the widest of them. A width class is a text with each
- * digit as `0`, so one class holds each count with the same digit count and
+ * each width class of the unit of the age and of the next unit. The width of
+ * the `TimeAgo` is the widest of them. A width class is a text with each digit
+ * as `0`. Thus one class holds the counts with the same number of digits and
  * the same plural form. A page that a reader opens long after the server wrote
  * it, such as a page from a cache, can show an age past the next unit, and its
  * width can then grow at the mount.

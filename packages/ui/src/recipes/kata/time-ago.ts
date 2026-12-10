@@ -2,8 +2,8 @@
  * TimeAgo kata: the unit of the `<time>` that holds the relative text. The
  * `skeleton` line stands in for the text until the mount. A text of the server
  * shows from the first paint, over a `sizer` that holds its width. The digits
- * are tabular, so a count keeps its width when it ticks, and the sizer holds
- * one text for each width class (`formatTimeAgoText`).
+ * are tabular, so two counts with the same number of digits have one width.
+ * Thus the sizer holds one text for each width class (`formatTimeAgoText`).
  */
 import { defineKata } from '../../core/recipe'
 import { kokkaku } from '../kiso'
