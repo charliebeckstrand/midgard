@@ -522,6 +522,12 @@ describe('Button name warning', () => {
 		['an icon child', <Button key="a">{icon}</Button>],
 		['an icon prefix', <Button key="b" prefix={icon} />],
 		[
+			'an svg child',
+			<Button key="v">
+				<svg />
+			</Button>,
+		],
+		[
 			'a hidden span that no aria-labelledby names',
 			<Button key="h">
 				{icon}
@@ -568,8 +574,20 @@ describe('Button name warning', () => {
 		],
 		['an icon that names itself', <Button key="f">{<Icon icon={Search} label="Search" />}</Button>],
 		[
+			'an svg that names itself',
+			<Button key="i">
+				<svg aria-label="Search" />
+			</Button>,
+		],
+		[
 			'aria-hidden',
 			<Button key="g" aria-hidden="true" tabIndex={-1}>
+				{icon}
+			</Button>,
+		],
+		[
+			'a boolean aria-hidden',
+			<Button key="j" aria-hidden tabIndex={-1}>
 				{icon}
 			</Button>,
 		],
