@@ -30,7 +30,7 @@ export type LegendEntryRect = {
  *
  * @internal
  */
-export const OVERFLOW_CHIP_RESERVE = 48
+const OVERFLOW_CHIP_RESERVE = 48
 
 /**
  * How many of the packed `rects` show before the `+N` chip, given a `maxRows`
@@ -45,15 +45,12 @@ export const OVERFLOW_CHIP_RESERVE = 48
  * @param maxRows - The tier's row cap; `0` shows nothing (the legend is gone).
  * @param containerWidth - The wrap's content-box width, the far edge the chip
  * must fit inside.
- * @param chipReserve - The room the chip needs beside the last entry ({@link
- * OVERFLOW_CHIP_RESERVE}).
  * @internal
  */
 export function visibleLegendCount(
 	rects: LegendEntryRect[],
 	maxRows: number,
 	containerWidth: number,
-	chipReserve: number,
 ): number {
 	if (maxRows <= 0) return 0
 
@@ -73,7 +70,7 @@ export function visibleLegendCount(
 
 		if (!last || last.row < maxRows - 1) break
 
-		if (last.right + chipReserve <= containerWidth) break
+		if (last.right + OVERFLOW_CHIP_RESERVE <= containerWidth) break
 
 		visible--
 	}
@@ -119,7 +116,7 @@ export function legendColumns(
 	height: number,
 	rowHeight: number,
 	gap: number,
-	maxColumns = LEGEND_MAX_COLUMNS,
+	maxColumns: number,
 ): LegendColumns {
 	const fit = rowHeight > 0 ? Math.max(0, Math.floor((height + gap) / (rowHeight + gap))) : count
 
@@ -127,7 +124,7 @@ export function legendColumns(
 
 	if (fit === 0) return { rows: 1, columns: 1, shown: 0 }
 
-	const columns = Math.max(1, Math.min(maxColumns, LEGEND_MAX_COLUMNS, Math.ceil(count / fit)))
+	const columns = Math.max(1, Math.min(maxColumns, Math.ceil(count / fit)))
 
 	if (count <= fit * columns) return { rows: Math.ceil(count / columns), columns, shown: count }
 
@@ -189,15 +186,14 @@ export type LegendRange = {
  * holds from a width on: a run of entries fits a row ({@link packLegendRow}),
  * the `+N` chip fits beside an entry ({@link visibleLegendCount}), or the cap
  * takes another row. Thus the ranges start only at those widths: the sums of
- * each run of entries, the same sums with `chipReserve`, and `rowSteps`.
+ * each run of entries, the same sums with the room of the chip
+ * ({@link OVERFLOW_CHIP_RESERVE}), and `rowSteps`.
  *
  * @param widths - The width of each entry, in DOM (wrap) order, or `null` when
  * the widths are not known. Each range then shows every entry, and only the
  * cap changes.
  * @param rowsAt - The row cap at a width.
  * @param rowSteps - The widths at which `rowsAt` changes.
- * @param chipReserve - The room the chip needs beside the last entry ({@link
- * OVERFLOW_CHIP_RESERVE}).
  * @internal
  */
 export function legendRanges(
@@ -205,7 +201,6 @@ export function legendRanges(
 	count: number,
 	rowsAt: (width: number) => number,
 	rowSteps: readonly number[],
-	chipReserve: number,
 ): LegendRange[] {
 	const starts = new Set([0, ...rowSteps])
 
@@ -217,7 +212,7 @@ export function legendRanges(
 
 			starts.add(sum)
 
-			starts.add(sum + chipReserve)
+			starts.add(sum + OVERFLOW_CHIP_RESERVE)
 		}
 	}
 
@@ -232,9 +227,7 @@ export function legendRanges(
 		// row of the least width.
 		const width = Math.max(from, Number.MIN_VALUE)
 
-		const shown = widths
-			? visibleLegendCount(packLegendRow(widths, width), rows, width, chipReserve)
-			: count
+		const shown = widths ? visibleLegendCount(packLegendRow(widths, width), rows, width) : count
 
 		const previous = ranges.at(-1)
 
