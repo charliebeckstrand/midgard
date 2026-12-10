@@ -73,7 +73,7 @@ const claim = 'has-data-content-height:min-h-auto! has-data-content-height:conta
 const tile = {
 	base: 'relative min-h-0 min-w-0 data-gliding:z-20',
 	fit: { true: fit, false: '' },
-	held: { true: '', false: claim },
+	claim: { true: claim, false: '' },
 	lifted: { true: 'z-30', false: '' },
 }
 

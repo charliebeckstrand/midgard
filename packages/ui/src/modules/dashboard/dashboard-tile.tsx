@@ -434,7 +434,7 @@ export function DashboardTile(props: DashboardTileProps) {
 			className={cn(
 				k({
 					fit: fitContent && contentHeight,
-					held: !contentHeight,
+					claim: contentHeight,
 					lifted: drag.dragging || resizing,
 				}).tile,
 				className,
