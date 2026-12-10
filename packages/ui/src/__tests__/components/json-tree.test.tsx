@@ -420,11 +420,12 @@ describe('JsonTree', () => {
 		it('windows a long tree in a scroll region', () => {
 			const { container } = renderUI(<JsonTree data={long} maxHeight="300px" />)
 
-			const tree = bySlot(container, 'json-tree')
+			const tree = getSlot(container, 'json-tree')
 
-			expect(tree).toHaveStyle({ maxHeight: '300px' })
+			// The window holds the screen too.
+			expect(tree.style.maxHeight).toBe('min(300px, 100dvh)')
 
-			expect(tree).toHaveClass('overflow-auto', 'max-h-dvh')
+			expect(tree).toHaveClass('overflow-auto')
 
 			// The window has no nested group, and the recursive tree has one.
 			expect(container.querySelector('[role="group"]')).not.toBeInTheDocument()

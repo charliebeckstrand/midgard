@@ -1,13 +1,16 @@
 import { JsonTree } from 'ui/json-tree'
+import { people } from '../../../data/people.ts'
 
-const orders = Array.from({ length: 200 }, (_, index) => ({
-	id: index + 1,
-	total: ((index * 37) % 500) / 10,
-	shipped: index % 3 !== 0,
+const staff = people(60).map(({ id, name, email, role, location }) => ({
+	id,
+	name,
+	email,
+	role,
+	location,
 }))
 
 export default function LongData() {
-	// More than 100 nodes under `maxHeight`, so the tree renders only the rows in
-	// view. A branch opens and closes with no animation there.
-	return <JsonTree data={orders} defaultExpandDepth={2} maxHeight="320px" />
+	// A long tree under `maxHeight` renders only the rows in view. A branch opens
+	// and closes with no animation there.
+	return <JsonTree data={staff} defaultExpandDepth={2} maxHeight="320px" />
 }

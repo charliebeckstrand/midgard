@@ -86,9 +86,10 @@ export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 */
 	search?: JsonTreeSearch
 	/**
-	 * Puts the tree in a scroll region, and caps the height of that region. A
-	 * fixed CSS length (`'320px'`, `'50vh'`), or `'fill'` to take the height of
-	 * the parent. The tree sizes itself from its content, up to the cap, and
+	 * Puts the tree in a scroll region, and caps the height of that region. The
+	 * value is a CSS length, such as `'320px'` or `'50vh'`, or `'fill'`, which
+	 * takes the height of the parent. A percentage does not bind, because the
+	 * tree has an automatic height. The tree sizes itself from its content, up to the cap, and
 	 * then scrolls. Without `maxHeight`, the tree scrolls with the page and
 	 * renders each row.
 	 *
@@ -215,8 +216,12 @@ export function JsonTree({
 
 	const region = resolveRegion(maxHeight)
 
-	// The cap of a length region. `k.region` drops it in a print.
-	const rootStyle = region === 'cap' ? { ...style, maxHeight } : style
+	// The cap of a length region. A window is never taller than the screen, so
+	// its cap holds the screen too. `k.region` drops the cap in a print.
+	const rootStyle =
+		region === 'cap'
+			? { ...style, maxHeight: windowed ? `min(${maxHeight}, 100dvh)` : maxHeight }
+			: style
 
 	const rootClassName = cn(k({ region, windowed }).base, className)
 
