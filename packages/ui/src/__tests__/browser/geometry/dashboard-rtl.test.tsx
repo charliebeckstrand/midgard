@@ -13,7 +13,7 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
  * the splitters, and a real pointer resize, run here.
  */
 describe('dashboard right to left (real browser)', () => {
-	// At 948 px, the canvas is 960 px with the gutter, so a column is 40 px.
+	// At 960 px, the canvas is 960 px, so a column is 40 px.
 	const LAYOUT: DashboardLayoutItem[] = [
 		{ id: 'a', x: 0, y: 0, w: 6, h: 10 },
 		{ id: 'b', x: 12, y: 0, w: 6, h: 10 },
@@ -21,7 +21,7 @@ describe('dashboard right to left (real browser)', () => {
 
 	function Board({ onLayout }: { onLayout?: (next: DashboardLayoutItem[]) => void }) {
 		return (
-			<div dir="rtl" style={{ width: 948 }}>
+			<div dir="rtl" style={{ width: 960 }}>
 				<Dashboard aria-label="Board" editing layout={useControlledLayout(LAYOUT, onLayout)}>
 					<DashboardTile id="a" title="A" minWidth={0} />
 
@@ -42,9 +42,10 @@ describe('dashboard right to left (real browser)', () => {
 
 		const b = rect(screen.getByRole('group', { name: 'B' }))
 
-		expect(a.right).toBeNear(board.right, HALF_PIXEL)
+		// Each card sits half a gutter in from the end of its cell.
+		expect(a.right).toBeNear(board.right - 6, HALF_PIXEL)
 
-		expect(b.right).toBeNear(board.right - 12 * 40, HALF_PIXEL)
+		expect(b.right).toBeNear(board.right - 6 - 12 * 40, HALF_PIXEL)
 	})
 
 	it('puts the end splitter on the left edge, and slants the corner cursor for it', () => {
