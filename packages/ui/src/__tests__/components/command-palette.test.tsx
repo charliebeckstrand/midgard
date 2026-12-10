@@ -107,6 +107,32 @@ describe('CommandPalette', () => {
 		expect(item).toHaveAttribute('aria-posinset', '2')
 	})
 
+	// The consumer maps the highlight back to its item by the key, also a key
+	// with a space or a colon.
+	it('reports the key of an item of CommandPaletteItems to onActiveChange', async () => {
+		const user = setupUser()
+
+		const onActiveChange = vi.fn()
+
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}} onActiveChange={onActiveChange}>
+				<CommandPaletteItems items={['Paris', 'New York: NY']} getKey={(name) => name}>
+					{(name) => (
+						<CommandPaletteItem>
+							<CommandPaletteLabel>{name}</CommandPaletteLabel>
+						</CommandPaletteItem>
+					)}
+				</CommandPaletteItems>
+			</CommandPalette>,
+		)
+
+		await user.click(screen.getByRole('combobox'))
+
+		await user.keyboard('{ArrowDown}{ArrowDown}')
+
+		expect(onActiveChange).toHaveBeenLastCalledWith('New York: NY')
+	})
+
 	it('renders the input, command list, and close button when open', () => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}}>

@@ -106,7 +106,7 @@ describe('VirtualOptions', () => {
 			</div>,
 		)
 
-		expect(screen.getByRole('option').id).toMatch(/^\S+-New%20York$/)
+		expect(screen.getByRole('option').id).toMatch(/^\S+:New%20York$/)
 	})
 })
 
@@ -166,7 +166,7 @@ describe('VirtualOptions: item source registration', () => {
 
 		expect(current()?.count).toBe(WINDOW_ABOVE + 1)
 
-		expect(current()?.getKey(3)).toMatch(/^\S+-opt-3$/)
+		expect(current()?.getKey(3)).toMatch(/^\S+:opt-3$/)
 
 		expect(current()?.isDisabled?.(3)).toBe(true)
 
@@ -207,7 +207,7 @@ describe('VirtualOptions: item source registration', () => {
 
 		expect(current()).not.toBe(first)
 
-		expect(current()?.getKey(4)).toMatch(/^\S+-b-4$/)
+		expect(current()?.getKey(4)).toMatch(/^\S+:b-4$/)
 
 		expect(current()?.getTextValue?.(4)).toBe('b Item 4')
 

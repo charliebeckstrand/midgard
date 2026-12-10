@@ -95,19 +95,19 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		/** Fires when the reader edits the search field, with the new query. */
 		onQueryChange?: (query: string) => void
 		/**
-		 * Fires when the keyboard highlight moves, with the id of the highlighted
-		 * option, or `null` when nothing is highlighted.
+		 * Fires when the keyboard highlight moves, with the key of the highlighted
+		 * option, or `null` when nothing is highlighted. In
+		 * {@link CommandPaletteItems}, the key is the `getKey` of the item.
+		 * Elsewhere, it is the id of the option.
 		 *
 		 * Focus stays in the search field and the highlight moves by
 		 * `aria-activedescendant`, so the only readout was that attribute. Use it to
 		 * preview the highlighted command beside the palette, or to prefetch what it
 		 * will need. An arrow key, a filter change that reseats the highlight on the
 		 * top result, and the close that clears it all report. On a device with no
-		 * hover, a filter change clears the highlight and reports `null`. The id is
-		 * the one the option renders with: in {@link CommandPaletteItems}, a prefix
-		 * and the encoded `getKey` of the item.
+		 * hover, a filter change clears the highlight and reports `null`.
 		 */
-		onActiveChange?: (optionId: string | null) => void
+		onActiveChange?: (optionKey: string | null) => void
 		/**
 		 * Search-input placeholder text; also names the combobox input and the
 		 * listbox via `aria-label`, since the palette has no visible heading.

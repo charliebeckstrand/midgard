@@ -20,7 +20,7 @@ import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
 import type { OptionRowValue } from './context'
-import { OptionRowContext, VirtualItemSourceContext } from './context'
+import { OptionRowContext, VirtualItemSourceContext, optionRowId } from './context'
 import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
 import { useVirtualWindow } from './use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from './virtual-policy'
@@ -133,7 +133,7 @@ function useActiveOptionId(
  * as the padding of the panel. A key that moves the active option past an edge
  * thus shows the full option.
  *
- * Each row gives its option an id made from `getKey`, and the true
+ * Each row gives its option an id made from `getKey` (`optionRowId`), and the true
  * `aria-setsize` and `aria-posinset` ({@link OptionRowContext}), so a screen
  * reader reports the "n of m" position of a windowed list.
  *
@@ -197,15 +197,19 @@ export function VirtualOptions<T>({
 		return scrollElementRef.current
 	}, [])
 
-	// The ids of the options: a prefix unique in the document, and the encoded
-	// key. An id holds no white space, so `aria-activedescendant` names one
-	// element. The ids are held while their content is the same, so an inline
-	// `getKey` does not give a new key getter on each render, and the virtualizer
-	// does not lay out the rows again.
-	const prefix = useId()
+	const registry = use(VirtualItemSourceContext)
+
+	// The ids of the options (`optionRowId`), from the prefix of the roving owner,
+	// so the owner reads the key of an item back from an id. The ids are held
+	// while their content is the same, so an inline `getKey` does not give a new
+	// key getter on each render, and the virtualizer does not lay out the rows
+	// again.
+	const ownPrefix = useId()
+
+	const prefix = registry?.idPrefix ?? ownPrefix
 
 	const readIds = useMemo(
-		() => items.map((item) => `${prefix}-${encodeURIComponent(getKey(item))}`),
+		() => items.map((item) => optionRowId(prefix, getKey(item))),
 		[items, getKey, prefix],
 	)
 
@@ -320,8 +324,6 @@ export function VirtualOptions<T>({
 			scrollToIndex,
 		],
 	)
-
-	const registry = use(VirtualItemSourceContext)
 
 	useEffect(() => (source ? registry?.register(source) : undefined), [registry, source])
 

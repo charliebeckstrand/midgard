@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { createContext } from '../../core/create-context'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -9,12 +9,36 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 /**
  * The registration point that a roving owner gives to a `VirtualOptions` below
  * it. `register` publishes a source, and the function that it returns removes
- * that source.
+ * that source. `idPrefix` starts the id of each option of the list, so the
+ * owner reads the key of an item back from an id ({@link optionRowKey}).
  *
  * @internal
  */
 export type VirtualItemSourceRegistry = {
 	register: (source: VirtualItemSource) => () => void
+	idPrefix: string
+}
+
+/**
+ * The id of the option of the item with `key`: `prefix`, a colon, and the
+ * encoded key. The encoding holds no white space and no colon, so the id names
+ * one element in `aria-activedescendant`, and {@link optionRowKey} reads the key
+ * back.
+ *
+ * @internal
+ */
+export function optionRowId(prefix: string, key: string): string {
+	return `${prefix}:${encodeURIComponent(key)}`
+}
+
+/**
+ * The key of the item whose option has the id `id`, when {@link optionRowId}
+ * made it with `prefix`, else `null`.
+ *
+ * @internal
+ */
+export function optionRowKey(prefix: string, id: string): string | null {
+	return id.startsWith(`${prefix}:`) ? decodeURIComponent(id.slice(prefix.length + 1)) : null
 }
 
 /**
@@ -42,7 +66,8 @@ export const [VirtualItemSourceContext] = createContext<VirtualItemSourceRegistr
  * by count. `VirtualOptions` registers in a passive effect. An observer of the
  * listbox can report the new rows before that effect, and then reads the prior
  * source. `onRegister` sees the new one. The removal of a source sets
- * `sourceRef` to `null` while that source is current, and calls nothing.
+ * `sourceRef` to `null` while that source is current, and calls nothing. The
+ * registry also gives the id prefix of the options of the list.
  *
  * @param onRegister - Called after each registration, with the new source.
  * @internal
@@ -55,7 +80,10 @@ export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSo
 
 	const notify = useStableEvent((source: VirtualItemSource) => onRegister?.(source))
 
+	const idPrefix = useId()
+
 	const [registry] = useState<VirtualItemSourceRegistry>(() => ({
+		idPrefix,
 		register: (source) => {
 			sourceRef.current = source
 
