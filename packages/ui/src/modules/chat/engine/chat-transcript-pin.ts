@@ -35,8 +35,8 @@ export type ChatPinState = {
  * An event that the pin takes.
  *
  * - `read`: the reader moved the scroll, or is about to move it.
- * - `open`: the transcript has its first rows, and the scroll is now at `top`. A reader who
- *   scrolled the server paint away from the end keeps that place.
+ * - `open`: the transcript has its first rows, and the scroll is now at `top`.
+ *   A reader who scrolled the server paint away from the end keeps that place.
  * - `scroll`: the transcript sent a `scroll` event.
  * - `settle`: the end moved with no `scroll` event, as when a row or the viewport resizes.
  * - `arrive`: new rows came at the end. `sent` tells whether one of them is the reader's message.
