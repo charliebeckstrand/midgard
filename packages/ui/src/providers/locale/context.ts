@@ -29,8 +29,9 @@ export type LocaleConfig = {
 	 * format sets no zone. With no zone, a date is in the zone of the reader.
 	 * `useDateFormat`, `DateTime`, and the dates of a chart read it. A date shows a skeleton until
 	 * hydration, also with a set zone, because the date data of the server and
-	 * of the browser give different text for some formats. A date with a text
-	 * from `formatDateText` in `ui/server` shows that text from the first paint.
+	 * of the browser give different text for some formats. A text from
+	 * `formatDateText` in `ui/server` shows from the first paint in a
+	 * `DateTime`, and in a `DatePicker` that reads the locale of the text.
 	 *
 	 * @defaultValue The zone of the reader.
 	 */
