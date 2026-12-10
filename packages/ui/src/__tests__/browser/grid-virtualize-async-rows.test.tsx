@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { renderUI, screen, waitFor } from '../helpers'
 import { budget } from './helpers/wall-clock'
 
@@ -18,6 +19,9 @@ import { budget } from './helpers/wall-clock'
 describe('grid virtualized fill with async rows', () => {
 	type Row = { id: number; name: string }
 
+	/** A row count that the grid windows. */
+	const MANY = WINDOW_ABOVE + 50
+
 	const columns: GridColumn<Row>[] = [
 		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
 	]
@@ -25,36 +29,42 @@ describe('grid virtualized fill with async rows', () => {
 	function AsyncGrid({
 		useLoading = true,
 		useInfinite = true,
-		useVirtualize = true,
+		useWindow = true,
 	}: {
 		useLoading?: boolean
 		useInfinite?: boolean
-		useVirtualize?: boolean
+		/** Whether more rows load than a full render takes, so the grid windows them. */
+		useWindow?: boolean
 	} = {}) {
 		const [rows, setRows] = useState<Row[]>([])
 		const [loading, setLoading] = useState(true)
 
+		const length = useWindow ? MANY : 30
+
 		useEffect(() => {
 			const timer = setTimeout(() => {
 				setRows(
-					Array.from({ length: 30 }, (_, index) => ({ id: index + 1, name: `Row ${index + 1}` })),
+					Array.from({ length }, (_, index) => ({
+						id: index + 1,
+						name: `Row ${index + 1}`,
+					})),
 				)
 				setLoading(false)
 			}, 50)
 
 			return () => clearTimeout(timer)
-		}, [])
+		}, [length])
 
 		return (
 			<div style={{ height: '400px', display: 'flex', flexDirection: 'column' }}>
 				<Grid<Row>
 					maxHeight="fill"
+					pagination={false}
 					header={{ position: 'sticky' }}
 					columns={columns}
 					rows={rows}
 					getKey={(row) => row.id}
 					loading={useLoading ? loading : false}
-					virtualize={useVirtualize}
 					infiniteScroll={
 						useInfinite
 							? {
@@ -75,7 +85,7 @@ describe('grid virtualized fill with async rows', () => {
 		['with every feature', {}],
 		['without the loading skeleton', { useLoading: false }],
 		['without infiniteScroll', { useInfinite: false }],
-		['without virtualize (or infinite)', { useVirtualize: false, useInfinite: false }],
+		['without a window (or infinite)', { useWindow: false, useInfinite: false }],
 	])('renders the rows once they load, %s', async (_, props) => {
 		renderUI(<AsyncGrid {...props} />)
 
@@ -106,13 +116,13 @@ describe('grid virtualized fill with async rows', () => {
 			<div style={{ height: '400px', display: 'none' }}>
 				<Grid<Row>
 					maxHeight="fill"
+					pagination={false}
 					columns={columns}
-					rows={Array.from({ length: 30 }, (_, index) => ({
+					rows={Array.from({ length: MANY }, (_, index) => ({
 						id: index + 1,
 						name: `Row ${index + 1}`,
 					}))}
 					getKey={(row) => row.id}
-					virtualize
 				/>
 			</div>,
 		)

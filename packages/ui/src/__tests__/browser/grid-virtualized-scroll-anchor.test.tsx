@@ -38,12 +38,13 @@ describe('grid virtualized body under native scroll anchoring (real browser)', (
 	describe('grouped body', () => {
 		type Person = { id: number; name: string; team: string; note: string }
 
-		// 40 groups of 10 rows. Each note has a different length, so the rows do
-		// not share one height.
+		// Groups of 3 rows, so the overscan of the window holds a whole group above
+		// the viewport, and its header button is in the DOM. Each note has a
+		// different length, so the rows do not share one height.
 		const people: Person[] = Array.from({ length: 400 }, (_, index) => ({
 			id: index + 1,
 			name: `Person ${index + 1}`,
-			team: `Team ${String(Math.floor(index / 10)).padStart(2, '0')}`,
+			team: `Team ${String(Math.floor(index / 3)).padStart(3, '0')}`,
 			note: 'lorem ipsum '.repeat(1 + ((index * 7) % 13)).trim(),
 		}))
 
@@ -67,9 +68,6 @@ describe('grid virtualized body under native scroll anchoring (real browser)', (
 							resizable={resizable}
 							maxHeight="400px"
 							header={{ position: 'sticky' }}
-							// The overscan keeps a whole group above the viewport rendered, so
-							// its header button is in the DOM.
-							virtualize={{ estimateSize: 44, overscan: 30 }}
 						/>
 					</div>,
 				)
@@ -179,8 +177,6 @@ describe('grid virtualized body under native scroll anchoring (real browser)', (
 							resizable={resizable}
 							maxHeight="400px"
 							header={{ position: 'sticky' }}
-							// A row measures 46 pixels, so each first guess is wrong.
-							virtualize={{ estimateSize: 40, overscan: 4 }}
 							expandable={{
 								value,
 								onValueChange: setValue,

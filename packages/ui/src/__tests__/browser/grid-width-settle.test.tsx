@@ -48,7 +48,7 @@ describe('grid width settling (real browser)', () => {
 	})
 
 	it('drops the skeleton and the reserved height of a window once the columns fit', async () => {
-		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} virtualize maxHeight="320px" />)
+		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} maxHeight="320px" />)
 
 		await waitFor(() => expect(hidden()).toBe(false))
 

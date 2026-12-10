@@ -51,6 +51,9 @@ export function makePerson(id: number): Person {
 // move through.
 export const manyPeople: Person[] = listPeople(47).map(toPerson)
 
+// A set past 100 rows, so a grid with a scroll region renders only the rows in view.
+export const longPeople: Person[] = Array.from({ length: 500 }, (_, index) => makePerson(index + 1))
+
 export const columns: GridColumn<Person>[] = [
 	{ id: 'name', title: 'Name', cell: (row) => row.name },
 	{ id: 'email', title: 'Email', cell: (row) => row.email },

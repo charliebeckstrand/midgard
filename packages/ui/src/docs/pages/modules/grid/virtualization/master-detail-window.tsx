@@ -3,22 +3,22 @@ import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import { personStatuses, roles } from '../../../../data/people.ts'
 import type { Person } from '../data.tsx'
-import { columns, manyPeople } from '../data.tsx'
+import { columns, longPeople } from '../data.tsx'
 
 const expandColumns: GridColumn<Person>[] = [{ id: 'expand', expander: true }, ...columns]
 
 export default function MasterDetailWindow() {
-	// The window holds each row and each open detail. A closed detail does not
-	// render, so it keeps no state.
+	// More than 100 rows in a scroll region, so the grid renders only the rows
+	// in view. The window holds each row and each open detail. A closed detail
+	// does not render, so it keeps no state.
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}
 			columns={expandColumns}
-			rows={manyPeople}
+			rows={longPeople}
 			getKey={(row) => row.id}
 			rowLabel={(row) => row.name}
 			header={{ position: 'sticky' }}
-			virtualize
 			maxHeight="320px"
 			expandable={{
 				render: (row) => (

@@ -432,7 +432,6 @@ describe('Grid scroll container', () => {
 		const view = renderUI(
 			<Grid
 				navigable={navigable}
-				virtualize={{ estimateSize: 36 }}
 				maxHeight="180px"
 				columns={columns}
 				rows={rows}

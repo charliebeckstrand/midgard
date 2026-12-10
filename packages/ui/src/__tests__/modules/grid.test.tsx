@@ -1,6 +1,7 @@
 import '../setup/grid-modules'
 import { describe, expect, it, vi } from 'vitest'
 import { Grid } from '../../modules/grid'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { DensityProvider } from '../../providers/density'
 import {
 	bySlot,
@@ -10,6 +11,7 @@ import {
 	renderUI,
 	screen,
 	setupUser,
+	stubMatchMedia,
 } from '../helpers'
 
 describe('Grid', () => {
@@ -867,22 +869,93 @@ describe('Grid', () => {
 		})
 	})
 
-	describe('virtualize', () => {
+	describe('window', () => {
 		const manyRows = Array.from({ length: 500 }, (_, i) => ({
 			name: `Person ${i}`,
 			age: i,
 		}))
 
-		it('throws when virtualize is set without maxHeight', () => {
-			expect(() =>
-				renderUI(<Grid columns={columns} rows={manyRows} getKey={getKey} virtualize />),
-			).toThrow(/requires `maxHeight`/)
+		/** A windowed grid renders no data row in jsdom (see the skeleton case below). */
+		const dataRows = (container: HTMLElement) =>
+			container.querySelectorAll('tbody tr[data-grid-row]').length
+
+		it('windows a long grid in a scroll region, and caps the grid at the screen', () => {
+			const { container } = renderUI(
+				<Grid columns={columns} rows={manyRows} getKey={getKey} maxHeight="300px" />,
+			)
+
+			expect(bySlot(container, 'grid-scroll')).toHaveStyle({ maxHeight: '300px' })
+
+			expect(bySlot(container, 'grid')).toHaveClass('max-h-dvh')
+
+			expect(dataRows(container)).toBe(0)
+		})
+
+		it('renders a grid of WINDOW_ABOVE rows whole in its scroll region', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows.slice(0, WINDOW_ABOVE)}
+					getKey={getKey}
+					maxHeight="300px"
+				/>,
+			)
+
+			expect(bySlot(container, 'grid-scroll')).toHaveStyle({ maxHeight: '300px' })
+
+			expect(bySlot(container, 'grid')).not.toHaveClass('max-h-dvh')
+
+			expect(dataRows(container)).toBe(WINDOW_ABOVE)
+		})
+
+		it('renders a long grid whole without a scroll region', () => {
+			const { container } = renderUI(<Grid columns={columns} rows={manyRows} getKey={getKey} />)
+
+			expect(dataRows(container)).toBe(manyRows.length)
+		})
+
+		it('renders a long grid whole while it prints', () => {
+			stubMatchMedia((query) => query === 'print')
+
+			const { container } = renderUI(
+				<Grid columns={columns} rows={manyRows} getKey={getKey} maxHeight="300px" />,
+			)
+
+			expect(dataRows(container)).toBe(manyRows.length)
+		})
+
+		it('renders a long grid whole under row reorder, which drags past each row', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					maxHeight="300px"
+					rowReorder={{ onReorder: vi.fn() }}
+				/>,
+			)
+
+			expect(dataRows(container)).toBe(manyRows.length)
+		})
+
+		it('renders a page whole', () => {
+			const { container } = renderUI(
+				<Grid
+					columns={columns}
+					rows={manyRows}
+					getKey={getKey}
+					maxHeight="300px"
+					pagination={{ defaultValue: { pageIndex: 0, pageSize: 25 } }}
+				/>,
+			)
+
+			expect(dataRows(container)).toBe(25)
 		})
 
 		/** jsdom lays out nothing, so no row measures, and the window never mounts. */
 		it('holds the skeleton until a row measures', () => {
 			const { container } = renderUI(
-				<Grid columns={columns} rows={manyRows} getKey={getKey} virtualize maxHeight="300px" />,
+				<Grid columns={columns} rows={manyRows} getKey={getKey} maxHeight="300px" />,
 			)
 
 			expect(container.querySelector('tbody tr[data-grid-placeholder]')).toBeInTheDocument()
@@ -892,7 +965,7 @@ describe('Grid', () => {
 
 		it('reports the full row count and indexes rows despite windowing', () => {
 			const { container } = renderUI(
-				<Grid columns={columns} rows={manyRows} getKey={getKey} virtualize maxHeight="300px" />,
+				<Grid columns={columns} rows={manyRows} getKey={getKey} maxHeight="300px" />,
 			)
 
 			const table = container.querySelector('table')
@@ -908,9 +981,8 @@ describe('Grid', () => {
 		})
 
 		it('keeps the native table role and no row or column count when not virtualized', () => {
-			// Grid semantics hinge on the `virtualize` prop, not row count
-			// (grid-data-resolvers.ts), so a slice keeps the many-rows contrast
-			// without rendering all 500 rows.
+			// A grid without a scroll region renders each row, so a slice keeps the
+			// many-rows contrast without rendering all 500 rows.
 			const { container } = renderUI(
 				<Grid columns={columns} rows={manyRows.slice(0, 40)} getKey={getKey} />,
 			)
@@ -960,14 +1032,7 @@ describe('Grid', () => {
 
 		it('withholds the counts while loading but keeps aria-busy', () => {
 			const { container } = renderUI(
-				<Grid
-					columns={columns}
-					rows={manyRows}
-					getKey={getKey}
-					loading
-					virtualize
-					maxHeight="300px"
-				/>,
+				<Grid columns={columns} rows={manyRows} getKey={getKey} loading maxHeight="300px" />,
 			)
 
 			const table = container.querySelector('table')
@@ -979,7 +1044,7 @@ describe('Grid', () => {
 
 		it('exposes windowed table semantics so the row/col index scheme is honored', () => {
 			const { container } = renderUI(
-				<Grid columns={columns} rows={manyRows} getKey={getKey} virtualize maxHeight="300px" />,
+				<Grid columns={columns} rows={manyRows} getKey={getKey} maxHeight="300px" />,
 			)
 
 			const table = container.querySelector('table')
@@ -1026,11 +1091,7 @@ describe('Grid', () => {
 			age: i,
 		}))
 
-		// jsdom lays out nothing, so no row measures and the body holds the
-		// skeleton. An explicit row height mounts the window, and its trailer.
-		const windowed = { estimateSize: 44 }
-
-		it('throws when infiniteScroll is set without maxHeight', () => {
+		it('throws when combined with master-detail', () => {
 			expect(() =>
 				renderUI(
 					<Grid
@@ -1038,42 +1099,10 @@ describe('Grid', () => {
 						rows={manyRows}
 						getKey={getKey}
 						infiniteScroll={{ onLoadMore: vi.fn() }}
+						expandable={{ render: (row) => row.name }}
 					/>,
 				),
-			).toThrow(/requires `maxHeight`/)
-		})
-
-		it('throws when virtualize is explicitly refused', () => {
-			expect(() =>
-				renderUI(
-					<Grid
-						columns={columns}
-						rows={manyRows}
-						getKey={getKey}
-						virtualize={false}
-						maxHeight="300px"
-						infiniteScroll={{ onLoadMore: vi.fn() }}
-					/>,
-				),
-			).toThrow(/implies `virtualize`/)
-		})
-
-		it('implies virtualize, windowing the rows without the explicit prop', () => {
-			const { container } = renderUI(
-				<Grid
-					columns={columns}
-					rows={manyRows}
-					getKey={getKey}
-					maxHeight="300px"
-					infiniteScroll={{ onLoadMore: vi.fn() }}
-				/>,
-			)
-
-			// The windowed scroll wrapper and table semantics render as if
-			// `virtualize` were set: infinite scroll implied it.
-			expect(bySlot(container, 'grid-scroll')).toBeInTheDocument()
-
-			expect(container.querySelector('table')).toHaveRole('table')
+			).toThrow(/either `expandable` or `infiniteScroll`/)
 		})
 
 		it('throws when combined with pagination', () => {
@@ -1083,10 +1112,9 @@ describe('Grid', () => {
 						columns={columns}
 						rows={manyRows}
 						getKey={getKey}
-						virtualize
+						infiniteScroll={{ onLoadMore: vi.fn() }}
 						maxHeight="300px"
 						pagination={{ defaultValue: { pageIndex: 0, pageSize: 10 } }}
-						infiniteScroll={{ onLoadMore: vi.fn() }}
 					/>,
 				),
 			).toThrow(/either `pagination` or `infiniteScroll`/)
@@ -1098,9 +1126,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), loadingMore: true }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1114,9 +1141,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), loadingMore: true, loadingIndicator: true }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1135,13 +1161,12 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{
 						onLoadMore: vi.fn(),
 						loadingMore: true,
 						loadingIndicator: <span data-slot="custom-loading">Loading…</span>,
 					}}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1160,9 +1185,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), loadingIndicator: true }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1175,9 +1199,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: false, endMessage: 'No more results' }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1199,9 +1222,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: false, endMessage: 'No more results' }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1219,13 +1241,12 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{
 						onLoadMore: vi.fn(),
 						totalRows: 1000,
 						error: 'Could not load more',
 					}}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1240,9 +1261,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: true, endMessage: 'No more results' }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1255,8 +1275,6 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{
 						onLoadMore: vi.fn(),
 						loadingMore: true,
@@ -1265,6 +1283,7 @@ describe('Grid', () => {
 						endMessage: 'No more results',
 						error: 'Could not load more',
 					}}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1286,9 +1305,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: true, error: true }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1301,9 +1319,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: true }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1317,9 +1334,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), hasMore: false }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1333,9 +1349,8 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
-					maxHeight="300px"
 					infiniteScroll={{ onLoadMore: vi.fn(), totalRows: 500 }}
+					maxHeight="300px"
 				/>,
 			)
 
@@ -1350,10 +1365,9 @@ describe('Grid', () => {
 					columns={columns}
 					rows={manyRows}
 					getKey={getKey}
-					virtualize={windowed}
+					infiniteScroll={{ onLoadMore: vi.fn(), totalRows: 500 }}
 					maxHeight="300px"
 					footer={{ rowTotal: true }}
-					infiniteScroll={{ onLoadMore: vi.fn(), totalRows: 500 }}
 				/>,
 			)
 
@@ -1367,9 +1381,8 @@ describe('Grid', () => {
 						columns={columns}
 						rows={manyRows}
 						getKey={getKey}
-						virtualize={windowed}
-						maxHeight="fill"
 						infiniteScroll={{ onLoadMore: vi.fn() }}
+						maxHeight="fill"
 					/>
 				</div>,
 			)

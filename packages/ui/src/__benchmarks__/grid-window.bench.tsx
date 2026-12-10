@@ -61,7 +61,6 @@ function grouped(rows: Shipment[]) {
 			rows={rows}
 			getKey={shipmentKey}
 			groupBy={{ value: 'carrier' }}
-			virtualize
 			maxHeight="600px"
 		/>
 	)
@@ -74,7 +73,6 @@ function masterDetail(rows: Shipment[]) {
 			rows={rows}
 			getKey={shipmentKey}
 			expandable={{ render: detail }}
-			virtualize
 			maxHeight="600px"
 		/>
 	)

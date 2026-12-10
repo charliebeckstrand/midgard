@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GridColumn, GridColumnGroup } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { stickyHeadInset } from '../../../modules/grid/engine/grid-sticky-insets'
+import { WINDOW_ABOVE } from '../../../primitives/virtual/virtual-policy'
 import { fireEvent, frames, getSlot, present, renderUI, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
@@ -37,18 +38,17 @@ describe('grid sticky header rows with column groups (real browser)', () => {
 		status: 'active',
 	}))
 
-	function renderGrid({ virtualize = false }: { virtualize?: boolean } = {}) {
+	function renderGrid({ windowed = false }: { windowed?: boolean } = {}) {
 		const view = renderUI(
 			<div style={{ width: '480px' }}>
 				<Grid
 					resizable
 					header={{ position: 'sticky' }}
 					maxHeight="240px"
-					virtualize={virtualize ? { estimateSize: 40 } : undefined}
 					columns={columns}
 					columnSizing={sizing}
 					columnGroups={groups}
-					rows={rows}
+					rows={windowed ? rows : rows.slice(0, WINDOW_ABOVE)}
 					getKey={(row) => row.id}
 				/>
 			</div>,
@@ -81,11 +81,11 @@ describe('grid sticky header rows with column groups (real browser)', () => {
 	const bottom = (row: HTMLElement[]) =>
 		Math.max(...row.map((cell) => cell.getBoundingClientRect().bottom))
 
-	for (const virtualize of [false, true]) {
-		const label = virtualize ? 'in a virtualized body' : 'in a plain body'
+	for (const windowed of [false, true]) {
+		const label = windowed ? 'in a virtualized body' : 'in a plain body'
 
 		it(`sticks the column row at the bottom of the band, ${label}`, async () => {
-			const { scroll, cells, scrollTo } = renderGrid({ virtualize })
+			const { scroll, cells, scrollTo } = renderGrid({ windowed })
 
 			await waitFor(() => expect(cells(1).length).toBe(columns.length))
 

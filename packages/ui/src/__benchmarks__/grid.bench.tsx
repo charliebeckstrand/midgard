@@ -109,9 +109,7 @@ compareBenches('Grid · virtualized initial render', (bench) => {
 		bench,
 		[shipments(1_000), shipments(10_000)],
 		(rows) => `${rows.length.toLocaleString()} rows × 8 cols · virtualize`,
-		(rows) => (
-			<Grid columns={COLUMNS} rows={rows} getKey={shipmentKey} virtualize maxHeight="600px" />
-		),
+		(rows) => <Grid columns={COLUMNS} rows={rows} getKey={shipmentKey} maxHeight="600px" />,
 	)
 })
 

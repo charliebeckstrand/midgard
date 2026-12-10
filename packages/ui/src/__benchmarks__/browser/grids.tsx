@@ -209,7 +209,6 @@ function uiGrid(): GridSubject {
 							rows={current}
 							getKey={shipmentKey}
 							navigable={options?.navigable}
-							virtualize
 							maxHeight={`${GRID_HEIGHT}px`}
 							sort={{ value: sort }}
 							search={{ value: search }}

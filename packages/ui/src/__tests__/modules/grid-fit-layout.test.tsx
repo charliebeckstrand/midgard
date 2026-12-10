@@ -120,7 +120,7 @@ describe('grid automatic layout', () => {
 		}))
 
 		const doc = serverMarkup(
-			<Grid columns={columns} rows={many} getKey={getKey} virtualize maxHeight="320px" />,
+			<Grid columns={columns} rows={many} getKey={getKey} maxHeight="320px" />,
 		)
 
 		const rendered = doc.querySelectorAll('tbody [data-grid-row]').length

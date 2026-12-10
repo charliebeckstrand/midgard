@@ -79,14 +79,7 @@ describe('Grid click handlers', () => {
 
 	it('turns the cursor on for a virtualized grid', () => {
 		renderUI(
-			<Grid
-				columns={columns}
-				rows={rows}
-				getKey={getKey}
-				virtualize
-				maxHeight="200px"
-				onRowClick={vi.fn()}
-			/>,
+			<Grid columns={columns} rows={rows} getKey={getKey} maxHeight="200px" onRowClick={vi.fn()} />,
 		)
 
 		expect(screen.getByRole('grid')).toHaveAttribute('tabindex', '0')

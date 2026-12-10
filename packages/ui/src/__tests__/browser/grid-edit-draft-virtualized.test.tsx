@@ -35,7 +35,6 @@ describe('grid draft of a virtualized-out row (real browser)', () => {
 						save
 					</button>
 					<Grid
-						virtualize={{ estimateSize: 36 }}
 						maxHeight="180px"
 						columns={columns}
 						rows={rows}

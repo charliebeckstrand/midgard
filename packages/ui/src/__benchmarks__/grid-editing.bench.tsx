@@ -65,7 +65,6 @@ compareBenches('Grid · editable virtualized initial render', (bench) => {
 				rows={rows}
 				getKey={shipmentKey}
 				editable={EDITABLE}
-				virtualize
 				maxHeight="600px"
 			/>
 		),

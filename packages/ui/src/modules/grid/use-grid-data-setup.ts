@@ -7,7 +7,6 @@ import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useDensityScope } from '../../primitives/density/context'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/context'
-import { assertProps } from './engine/grid-data/guards'
 import { resolveCursorRequest } from './grid-data-resolvers'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
 import type { GridCursorInput } from './use-grid-cursor'
@@ -54,27 +53,18 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		rowLabel,
 		header,
 		maxHeight,
-		virtualize,
+		windowed,
 		infiniteScroll: infiniteScrollConfig,
 		tableProps,
 		size,
 		condensed = false,
 	} = props
 
-	// Up-front invariants for the mutually-dependent props (virtualize/maxHeight,
-	// infiniteScroll/virtualize, infiniteScroll-vs-pagination); see `assertProps`.
-	assertProps({
-		virtualize,
-		maxHeight,
-		infiniteScroll: infiniteScrollConfig,
-		pagination: paginationConfig,
-	})
-
 	// The wrapper has an automatic height, so a percentage `maxHeight` sets no
-	// limit, and the window then renders every row.
+	// limit.
 	useDevWarning(
 		maxHeight?.trim().endsWith('%') === true,
-		`<Grid maxHeight="${maxHeight}">: a percentage can't bind. The grid's wrapper is auto-height, so the scroll container gets no bounded height and virtualization degrades to rendering every row. Use a fixed CSS length, or \`maxHeight="fill"\` inside a CSS-sized parent.`,
+		`<Grid maxHeight="${maxHeight}">: a percentage can't bind. The grid's wrapper is auto-height, so the scroll region gets no cap. Use a fixed CSS length, or \`maxHeight="fill"\` inside a CSS-sized parent.`,
 	)
 
 	// The painted step: an explicit `size`, or `sm` under `condensed`, which is a
@@ -121,8 +111,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
-		estimateSize,
-		overscan,
 		rowGrouping,
 		groupingMode,
 		detail,
@@ -142,19 +130,16 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		onCollapsedChange,
 		groupBy: groupByConfig,
 		expandable: expandableConfig,
-		virtualize,
+		windowed,
 		infiniteScroll: infiniteScrollConfig,
 		pagination: paginationConfig,
 		wrapperRef,
 	})
 
-	// A windowed grid without an `estimateSize` takes its estimate from a
-	// measured row (see `useGridRowHeight`). A body that grouping keeps
-	// unwindowed reads no estimate, so it measures nothing.
-	const { rowHeight, measureRef } = useGridRowHeight(
-		gated.virtualize && estimateSize === undefined,
-		step,
-	)
+	// A windowed grid takes its estimate from a measured row (see
+	// `useGridRowHeight`). A grid with no window reads no estimate, so it
+	// measures nothing.
+	const { rowHeight, measureRef } = useGridRowHeight(gated.windowed, step)
 
 	// The consumer's `tableProps.ref`, the grid's own ref, and the row measure,
 	// on one node. The cursor reads the grid's ref to reseat focus on its own
@@ -235,8 +220,6 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnOrderConfig,
 		columnSizingConfig,
 		columnManagerConfig,
-		estimateSize,
-		overscan,
 		groupingMode,
 		detail,
 		gated,

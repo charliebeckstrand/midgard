@@ -36,7 +36,6 @@ export type {
 	GridRowReorder,
 	GridSelection,
 	GridSort,
-	GridVirtualize,
 } from './grid-data-types'
 export type {
 	GridCellChange,

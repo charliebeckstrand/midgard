@@ -1,6 +1,3 @@
-/** Rows rendered beyond the viewport on each side under virtualization, when unset. @internal */
-export const DEFAULT_OVERSCAN = 10
-
 /**
  * The row height (px) that a windowed body assumes until a row measures (see
  * `useGridRowHeight`). It sets only the count of rows in the first window. @internal

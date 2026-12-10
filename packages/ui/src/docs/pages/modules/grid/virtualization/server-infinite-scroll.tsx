@@ -40,9 +40,6 @@ export default function ServerInfiniteScroll() {
 			columns={serverColumns}
 			rows={rows}
 			getKey={(row) => row.id}
-			virtualize
-			maxHeight="320px"
-			footer={{ rowTotal: true }}
 			infiniteScroll={{
 				onLoadMore: loadMore,
 				totalRows: TOTAL,
@@ -50,6 +47,8 @@ export default function ServerInfiniteScroll() {
 				loadingIndicator: true,
 				endMessage: <>No more results</>,
 			}}
+			maxHeight="320px"
+			footer={{ rowTotal: true }}
 		/>
 	)
 }

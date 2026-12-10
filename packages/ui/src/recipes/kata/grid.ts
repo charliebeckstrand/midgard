@@ -240,6 +240,10 @@ export const k = {
 		// `min-h-0` lets each shrink below its content, which a flex child otherwise
 		// refuses, so the windowed scroll container binds inside any CSS-sized parent.
 		fill: 'h-full min-h-0',
+		// A window never grows past the screen. In a parent with no height, `fill`
+		// and a percentage cap bind to nothing, so the scroll region shrinks to this
+		// cap (`sticky.wrapper.base` has `min-h-0`) and the window still binds.
+		window: 'max-h-dvh',
 	},
 	sticky: {
 		// The scroll container of the table.
@@ -247,14 +251,16 @@ export const k = {
 			// `scrollbar-gutter: stable` reserves the scrollbar's track up front, so the
 			// bar appearing on the first overflow (an infinite-scroll viewport-fill, a
 			// grown row set) doesn't shrink the content width and reflow every column.
-			base: 'overflow-auto scrollbar-gutter-stable',
+			// `min-h-0` lets the region shrink below its content when the grid has a
+			// height (`wrapper.fill`, `wrapper.window`), which a flex child otherwise refuses.
+			base: 'overflow-auto scrollbar-gutter-stable min-h-0',
 			// The scroller of a windowed master-detail or grouped body. The start anchor
 			// of the window holds the rows in view, so the native scroll anchor stands
 			// down (see `useGridWindow`).
 			windowed: '[overflow-anchor:none]',
 			// Under `maxHeight="fill"`, the scroll region flexes to the height that the
 			// toolbar and the footer leave (see `wrapper.fill`).
-			fill: 'min-h-0 flex-1',
+			fill: 'flex-1',
 			// The scroller is a tab stop when no cursor moves through the rows (see
 			// `GridScrollRegion`). The browser paints only its own outline, so the
 			// wrapper takes the inset ring. Inset, because the edge of the grid clips

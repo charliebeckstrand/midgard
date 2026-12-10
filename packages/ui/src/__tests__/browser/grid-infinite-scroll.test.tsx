@@ -22,8 +22,8 @@ function toEnd(scroll: HTMLElement) {
  * the loaded end trips `onLoadMore`, which grows the row set: the end-to-end
  * path the pure `resolveLoadMore` seam and the boundary render tests can't
  * exercise. Real layout also backs the firing invariant's window checks: the
- * viewport-fill for an under-filled bounded container, the capped fetches +
- * dev error for an unbounded one (the OOM regression), the scroll-driven
+ * viewport-fill for an under-filled bounded container, the cap of the screen
+ * on a window in a parent with no height (the OOM regression), the scroll-driven
  * retry after a failed fetch, and the reset on row-set replacement.
  */
 describe('grid infinite scroll (real browser)', () => {
@@ -58,8 +58,6 @@ describe('grid infinite scroll (real browser)', () => {
 					columns={columns}
 					rows={rows}
 					getKey={getKey}
-					virtualize={{ estimateSize: 36 }}
-					maxHeight={maxHeight}
 					infiniteScroll={{
 						onLoadMore: () => {
 							onLoadMore()
@@ -68,6 +66,7 @@ describe('grid infinite scroll (real browser)', () => {
 						},
 						hasMore: count < allRows.length,
 					}}
+					maxHeight={maxHeight}
 				/>
 			</div>
 		)
@@ -86,9 +85,8 @@ describe('grid infinite scroll (real browser)', () => {
 					columns={columns}
 					rows={rows}
 					getKey={getKey}
-					virtualize={{ estimateSize: 36 }}
-					maxHeight="180px"
 					infiniteScroll={{ onLoadMore, hasMore: true }}
+					maxHeight="180px"
 				/>
 			</div>
 		)
@@ -170,8 +168,6 @@ describe('grid infinite scroll (real browser)', () => {
 						columns={columns}
 						rows={rows}
 						getKey={getKey}
-						virtualize={{ estimateSize: 36 }}
-						maxHeight="180px"
 						infiniteScroll={{
 							onLoadMore: () => {
 								onLoadMore()
@@ -181,6 +177,7 @@ describe('grid infinite scroll (real browser)', () => {
 							hasMore: count < allRows.length,
 							threshold: 30,
 						}}
+						maxHeight="180px"
 					/>
 				</div>
 			)
@@ -203,37 +200,33 @@ describe('grid infinite scroll (real browser)', () => {
 		expect(onLoadMore).toHaveBeenCalledTimes(1)
 	})
 
-	it('caps the fetches and fails loud when the scroll container is unbounded', async () => {
-		const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+	it.each(['fill', '100%'])(
+		'windows at the height of the screen under maxHeight="%s" in a parent with no height',
+		async (maxHeight) => {
+			// The grid warns that a percentage `maxHeight` cannot bind.
+			vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-		// The grid also warns that a percentage `maxHeight` cannot bind.
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+			const onLoadMore = vi.fn()
 
-		const onLoadMore = vi.fn()
+			// The OOM regression: a cap that binds to nothing let the container grow
+			// with its content, so every loaded row rendered and the load-more
+			// condition stayed true. The cap of the screen on each window binds it.
+			const { container } = renderUI(<InfiniteGrid onLoadMore={onLoadMore} maxHeight={maxHeight} />)
 
-		// The OOM regression: a percentage maxHeight inside an auto-height parent
-		// never binds, so the container grows with its content instead of
-		// windowing it; every loaded row renders and the load-more condition is
-		// permanently true. The firing invariant must cap this at the bounded
-		// viewport-fill instead of chain-fetching the entire backend.
-		renderUI(<InfiniteGrid onLoadMore={onLoadMore} maxHeight="100%" />)
+			const scroll = await mounted(container)
 
-		await waitFor(() => expect(screen.queryByText('Name 1')).not.toBeNull())
+			expect(scroll.clientHeight).toBeLessThanOrEqual(window.innerHeight)
 
-		// The grid detects the container growing with the appended batch and stops.
-		await waitFor(() =>
-			expect(error).toHaveBeenCalledWith(expect.stringContaining('not windowing')),
-		)
+			expect(scroll.scrollHeight).toBeGreaterThan(scroll.clientHeight)
 
-		// At most the bounded fill fired: nothing close to draining the 200-row set.
-		expect(onLoadMore.mock.calls.length).toBeLessThanOrEqual(2)
+			// A window that overflows at rest asks for nothing until a scroll.
+			await pause(150)
 
-		await pause(150)
+			expect(onLoadMore).not.toHaveBeenCalled()
 
-		expect(screen.queryByText('Name 200')).toBeNull()
-
-		expect(warn).toHaveBeenCalledWith(expect.stringContaining("a percentage can't bind"))
-	})
+			expect(screen.queryByText('Name 50')).toBeNull()
+		},
+	)
 
 	it('re-arms on scroll after a failed fetch instead of dead-locking', async () => {
 		const onLoadMore = vi.fn()
@@ -345,9 +338,8 @@ describe('grid infinite scroll (real browser)', () => {
 						columns={columns}
 						rows={rows}
 						getKey={getKey}
-						virtualize={{ estimateSize: 36 }}
-						maxHeight="180px"
 						infiniteScroll={{ onLoadMore, hasMore: true }}
+						maxHeight="180px"
 					/>
 				</div>
 			)
@@ -399,9 +391,8 @@ describe('grid infinite scroll (real browser)', () => {
 						columns={columns}
 						rows={rows}
 						getKey={getKey}
-						virtualize={{ estimateSize: 36 }}
-						maxHeight="180px"
 						infiniteScroll={{ onLoadMore, hasMore: true }}
+						maxHeight="180px"
 					/>
 				</div>
 			)
@@ -441,8 +432,6 @@ describe('grid infinite scroll (real browser)', () => {
 						columns={columns}
 						rows={rows}
 						getKey={getKey}
-						virtualize={{ estimateSize: 36 }}
-						maxHeight="fill"
 						infiniteScroll={{
 							onLoadMore: () => {
 								onLoadMore()
@@ -451,6 +440,7 @@ describe('grid infinite scroll (real browser)', () => {
 							},
 							totalRows: allRows.length,
 						}}
+						maxHeight="fill"
 					/>
 				</div>
 			)
@@ -509,13 +499,12 @@ describe('grid infinite scroll: stable column widths (real browser)', () => {
 					columns={wideColumns}
 					rows={rows}
 					getKey={getKey}
-					virtualize={{ estimateSize: 36 }}
-					maxHeight="180px"
 					infiniteScroll={{
 						onLoadMore: () => setCount((prev) => Math.min(prev + 50, wideRows.length)),
 						hasMore: count < wideRows.length,
 						stableColumnWidths: stable,
 					}}
+					maxHeight="180px"
 				/>
 			</div>
 		)
@@ -572,9 +561,8 @@ describe('grid infinite scroll: stable column widths (real browser)', () => {
 						columns={wideColumns}
 						rows={rows}
 						getKey={getKey}
-						virtualize={{ estimateSize: 36 }}
-						maxHeight="180px"
 						infiniteScroll={{ onLoadMore: () => {}, hasMore: true }}
+						maxHeight="180px"
 					/>
 				</div>
 			)

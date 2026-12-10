@@ -56,14 +56,9 @@ describe('grid virtualized grouped body (real browser)', () => {
 
 	/**
 	 * Renders the grid. A measured window waits for its first item row. The full
-	 * body has no window, so the case settles it itself.
+	 * body, with no scroll region, has no window, so the case settles it itself.
 	 */
-	async function renderGrid({
-		virtualize = true,
-		overscan = 4,
-		rows = people,
-		expanded = true,
-	} = {}) {
+	async function renderGrid({ windowed = true, rows = people, expanded = true } = {}) {
 		const view = renderUI(
 			<div style={{ width: 560 }}>
 				<Grid<Person>
@@ -73,9 +68,8 @@ describe('grid virtualized grouped body (real browser)', () => {
 					groupBy={{ value: 'role', defaultExpanded: expanded }}
 					groupTotalRow
 					truncate={false}
-					maxHeight="400px"
+					maxHeight={windowed ? '400px' : undefined}
 					header={{ position: 'sticky' }}
-					{...(virtualize ? { virtualize: { estimateSize: 44, overscan } } : {})}
 				/>
 			</div>,
 		)
@@ -84,7 +78,7 @@ describe('grid virtualized grouped body (real browser)', () => {
 
 		const body = windowBody(view.container)
 
-		if (virtualize) await waitFor(() => expect(itemRows(body).length).toBeGreaterThan(0))
+		if (windowed) await waitFor(() => expect(itemRows(body).length).toBeGreaterThan(0))
 
 		return { ...view, scroll, body }
 	}
@@ -110,7 +104,7 @@ describe('grid virtualized grouped body (real browser)', () => {
 	}
 
 	it('holds the view still on a scroll up, matches the full height, and keeps the head stuck', async () => {
-		const reference = await renderGrid({ virtualize: false })
+		const reference = await renderGrid({ windowed: false })
 
 		await frames(3)
 
@@ -234,7 +228,7 @@ describe('grid virtualized grouped body (real browser)', () => {
 	})
 
 	it('bounds the expand animation to the rows that fit in one viewport', async () => {
-		const { scroll, body } = await renderGrid({ overscan: 30 })
+		const { scroll, body } = await renderGrid()
 
 		screen.getByRole('button', { name: /^Alpha \(/, expanded: true }).click()
 
@@ -425,7 +419,6 @@ describe('grid virtualized grouped body (real browser)', () => {
 					groupTotalRow
 					truncate={false}
 					maxHeight="400px"
-					virtualize={{ estimateSize: 44 }}
 				/>
 			</div>
 		)
@@ -454,11 +447,12 @@ describe('grid virtualized server grouping (real browser)', () => {
 
 	const entries: Entry[] = [
 		{ id: -4, name: 'Group 4', group: 'g4' },
+		// 3 groups of 40 leaves: past `WINDOW_ABOVE`, so the grid windows the rows.
 		...Array.from({ length: 3 }, (_, group) => [
 			{ id: -(group + 1), name: `Group ${group + 1}`, group: `g${group + 1}` },
-			...Array.from({ length: 10 }, (_, index) => ({
-				id: group * 10 + index + 1,
-				name: `Leaf ${group * 10 + index + 1}`,
+			...Array.from({ length: 40 }, (_, index) => ({
+				id: group * 40 + index + 1,
+				name: `Leaf ${group * 40 + index + 1}`,
 			})),
 		]).flat(),
 	]
@@ -480,7 +474,6 @@ describe('grid virtualized server grouping (real browser)', () => {
 					getKey={(row) => row.id}
 					maxHeight="400px"
 					header={{ position: 'sticky' }}
-					virtualize={{ estimateSize: 44 }}
 					groupBy={{
 						manual: true,
 						value: 'name',
@@ -488,7 +481,7 @@ describe('grid virtualized server grouping (real browser)', () => {
 						onExpandedChange: setExpanded,
 						groupRow: (row) =>
 							row.group
-								? { key: row.group, value: row.name, count: row.group === 'g4' ? 5 : 10 }
+								? { key: row.group, value: row.name, count: row.group === 'g4' ? 5 : 40 }
 								: null,
 					}}
 				/>

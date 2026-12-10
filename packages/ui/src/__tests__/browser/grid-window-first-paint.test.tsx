@@ -39,7 +39,6 @@ function region(body: string, step: string, look: Partial<GridProps<Row>>) {
 				columns={columns}
 				rows={rows}
 				getKey={(row) => row.id}
-				virtualize
 				maxHeight="320px"
 				{...look}
 				{...BODIES[body]}

@@ -28,7 +28,6 @@ describe('Grid detail panel id in a windowed body (real browser)', () => {
 				rows={rows}
 				getKey={(row) => row.id}
 				expandable={{ defaultValue: new Set(['r 0']), render: (row) => <p>{row.name}</p> }}
-				virtualize
 				maxHeight="300px"
 			/>,
 		)

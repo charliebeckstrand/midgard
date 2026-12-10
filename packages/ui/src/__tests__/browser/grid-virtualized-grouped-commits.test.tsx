@@ -72,7 +72,6 @@ describe('grid virtualized grouped body commits (real browser)', () => {
 						getKey={(row) => row.id}
 						groupBy={{ value: 'team' }}
 						maxHeight="600px"
-						virtualize
 					/>
 				</div>
 			</Profiler>,

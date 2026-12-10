@@ -61,7 +61,6 @@ describe('useVirtualWindow commits around a scroll (real browser)', () => {
 						getKey={(row) => row.id}
 						maxHeight="400px"
 						header={{ position: 'sticky' }}
-						virtualize
 					/>
 				</div>
 			</Profiler>,

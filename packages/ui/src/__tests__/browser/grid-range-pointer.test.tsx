@@ -64,7 +64,6 @@ describe('grid range pointer and clipboard (real browser)', () => {
 					<Grid
 						navigable
 						range
-						virtualize={{ estimateSize: 36 }}
 						maxHeight="180px"
 						columns={columns}
 						rows={rows}

@@ -56,10 +56,9 @@ describe('grid virtualized master-detail body (real browser)', () => {
 					getKey={(row) => row.id}
 					maxHeight="400px"
 					header={{ position: 'sticky' }}
-					// A row measures 46 pixels, so each first guess is exact, and the
-					// cases hold the panels alone. The grouped suite holds rows whose
-					// first guess is wrong.
-					virtualize={{ estimateSize: 46, overscan: 4 }}
+					// The window takes its estimate from a measured row, so each first
+					// guess of a row is exact, and the cases hold the panels alone. The
+					// grouped suite holds rows whose first guess is wrong.
 					expandable={{
 						value,
 						onValueChange: setValue,

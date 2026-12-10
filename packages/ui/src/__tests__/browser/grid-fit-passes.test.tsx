@@ -157,7 +157,7 @@ describe('grid fit passes (real browser)', () => {
 
 		const { container } = renderUI(
 			<div style={{ width: '600px' }}>
-				<Grid columns={columns} rows={many} getKey={getKey} maxHeight="240px" virtualize />
+				<Grid columns={columns} rows={many} getKey={getKey} maxHeight="240px" />
 			</div>,
 		)
 

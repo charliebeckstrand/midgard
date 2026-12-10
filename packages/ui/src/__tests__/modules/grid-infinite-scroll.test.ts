@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { resolveAriaRowCount, resolveInfiniteScroll } from '../../modules/grid/grid-data-resolvers'
 import { resolveLoadMore } from '../../modules/grid/use-grid-infinite-scroll'
+import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 
 describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 	// Base case: 50 loaded rows in an overflowing 600px window, the last rendered
@@ -17,8 +18,6 @@ describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 		armed: true,
 		overflowing: true,
 		clientHeight: 600,
-		capBounded: true,
-		fillBase: null,
 	}
 
 	it('fires when armed and the last rendered row reaches the threshold zone', () => {
@@ -84,7 +83,6 @@ describe('resolveLoadMore: overflowing (scroll-driven) regime', () => {
 describe('resolveLoadMore: viewport-fill regime', () => {
 	// 10 loaded rows that don't yet overflow the 600px viewport: every row
 	// renders, the loaded end is within any threshold, and no scroll can happen.
-	// The cap didn't resolve to a fixed length, so the growth check applies.
 	const fill = {
 		lastRenderedIndex: 9,
 		count: 10,
@@ -95,8 +93,6 @@ describe('resolveLoadMore: viewport-fill regime', () => {
 		armed: false,
 		overflowing: false,
 		clientHeight: 600,
-		capBounded: false,
-		fillBase: null,
 	}
 
 	it('fires without a scroll while the rows do not fill the viewport', () => {
@@ -113,53 +109,28 @@ describe('resolveLoadMore: viewport-fill regime', () => {
 		)
 	})
 
-	it('keeps filling while the viewport height holds still', () => {
-		// The fill began at 600px and the viewport is still 600px (give or take
-		// rounding): a bounded container, keep filling until it overflows.
-		expect(resolveLoadMore({ ...fill, fillBase: 600, clientHeight: 604 })).toBe('fire')
-	})
-
 	it('holds a zero-height viewport rather than fetching blind', () => {
 		// A hidden or not-yet-laid-out grid is no evidence either way: no fetch, no
 		// verdict; the fill resumes when a real measurement arrives.
 		expect(resolveLoadMore({ ...fill, clientHeight: 0 })).toBe('hold')
 	})
-
-	it('declares a viewport that grew with the appended batches unbounded', () => {
-		// The fill began at 600px but the "viewport" now stands at 1200px without
-		// overflowing: the container is sizing to its content (the failure that
-		// once chain-fetched an entire backend) so the fill stops.
-		expect(resolveLoadMore({ ...fill, count: 20, fillBase: 600, clientHeight: 1200 })).toBe(
-			'unbounded',
-		)
-	})
-
-	it('trusts a fixed-length cap, filling while the viewport grows toward it', () => {
-		// The container's max-height resolved to a fixed length: it is bounded by
-		// construction, so the viewport legitimately grows with the content until
-		// the cap truncates it; small batches keep filling instead of tripping
-		// the growth check.
-		expect(
-			resolveLoadMore({ ...fill, count: 20, fillBase: 72, clientHeight: 144, capBounded: true }),
-		).toBe('fire')
-	})
 })
 
 describe('resolveInfiniteScroll', () => {
 	it('returns null when no binding is supplied', () => {
-		expect(resolveInfiniteScroll(undefined, 10, 50)).toBeNull()
+		expect(resolveInfiniteScroll(undefined, 50)).toBeNull()
 	})
 
 	it('defaults hasMore and stable widths on; loadingMore and the indicator off; threshold to the overscan', () => {
 		const onLoadMore = vi.fn()
 
-		const resolved = resolveInfiniteScroll({ onLoadMore }, 12, 50)
+		const resolved = resolveInfiniteScroll({ onLoadMore }, 50)
 
 		expect(resolved).toEqual({
 			onLoadMore,
 			hasMore: true,
 			loadingMore: false,
-			threshold: 12,
+			threshold: OVERSCAN,
 			totalRows: null,
 			showLoadingIndicator: false,
 			loadingIndicator: undefined,
@@ -183,7 +154,6 @@ describe('resolveInfiniteScroll', () => {
 				error: 'Failed to load',
 				stableColumnWidths: false,
 			},
-			10,
 			50,
 		)
 
@@ -202,7 +172,7 @@ describe('resolveInfiniteScroll', () => {
 	})
 
 	it('treats loadingIndicator: true as the gate with no custom content', () => {
-		const resolved = resolveInfiniteScroll({ onLoadMore: vi.fn(), loadingIndicator: true }, 10, 50)
+		const resolved = resolveInfiniteScroll({ onLoadMore: vi.fn(), loadingIndicator: true }, 50)
 
 		expect(resolved?.showLoadingIndicator).toBe(true)
 
@@ -213,18 +183,18 @@ describe('resolveInfiniteScroll', () => {
 		const onLoadMore = vi.fn()
 
 		// 50 of 200 loaded: more remain.
-		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 10, 50)?.hasMore).toBe(true)
+		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 50)?.hasMore).toBe(true)
 
 		// The whole set is loaded: done.
-		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 10, 200)?.hasMore).toBe(false)
+		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200 }, 200)?.hasMore).toBe(false)
 	})
 
 	it('lets an explicit hasMore override the totalRows derivation', () => {
 		const onLoadMore = vi.fn()
 
-		expect(
-			resolveInfiniteScroll({ onLoadMore, totalRows: 200, hasMore: false }, 10, 50)?.hasMore,
-		).toBe(false)
+		expect(resolveInfiniteScroll({ onLoadMore, totalRows: 200, hasMore: false }, 50)?.hasMore).toBe(
+			false,
+		)
 	})
 })
 

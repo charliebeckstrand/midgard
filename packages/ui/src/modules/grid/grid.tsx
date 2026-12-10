@@ -1,6 +1,8 @@
 'use client'
 
 import { memo, useMemo } from 'react'
+import { useMediaQuery } from '../../hooks/use-media-query'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
@@ -12,7 +14,7 @@ import type { GridPaginationOptions } from './types'
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'> & {
+export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight' | 'windowed'> & {
 	/**
 	 * Pagination. `true` gives pages of 10 rows in client mode. A
 	 * {@link GridPaginationOptions} binding also controls the page, the
@@ -25,12 +27,13 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * navigation.
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
-	 * `maxHeight="fill"` and no `virtualize` or `infiniteScroll`. That grid shows
+	 * `maxHeight="fill"` and no `infiniteScroll`. That grid shows
 	 * pages of 10 rows, and stamps `data-content-height`, so a box that can grow
 	 * takes the height of a page. An example is a dashboard tile in the re-pack
 	 * of a narrow board: the document then has no scroll region inside a scroll
 	 * region. In a box of fixed height, the 10 rows scroll. Pass `false` to keep
-	 * all the rows in the scroll region of the box.
+	 * all the rows in the scroll region of the box (see `maxHeight` for the
+	 * window of a long grid).
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives
@@ -87,10 +90,9 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * - an `empty` slot when there are no rows;
  * - a header row, which sticks to the top under `header={{ position: 'sticky' }}`;
  * - an optional `footer` summary bar: row total, selected count, custom content;
- * - under `virtualize`, windowed rows with full row/column counts.
+ * - in a scroll region past 100 rows, windowed rows with full row/column counts.
  *
- * @remarks Client component. `virtualize` requires `maxHeight`; omitting it
- * throws, since virtualization needs a scroll container of known size.
+ * @remarks Client component.
  *
  * Memoized on its (shallow-equal) props. A parent that re-renders while holding
  * the grid's `columns`, `rows`, `getKey`, and config identities steady skips
@@ -100,22 +102,43 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * columns and rows. An embedded grid then rests when its data is unchanged.
  * @typeParam T - Shape of a single row.
  */
-function GridImpl<T>({ pagination, ...props }: GridProps<T>) {
+function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridProps<T>) {
+	// Infinite scroll needs a scroll region, so it fills the box unless
+	// `maxHeight` gives a cap.
+	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
+
 	// A grid that fills its box shows pages, so a box that can grow holds them.
-	// A window of rows needs its scroll region, so a virtual or an infinite grid keeps it.
-	const pages =
-		pagination === undefined &&
-		props.maxHeight === 'fill' &&
-		!props.virtualize &&
-		props.infiniteScroll === undefined
+	// Infinite scroll replaces the pages.
+	const pages = pagination === undefined && cap === 'fill' && !infiniteScroll
 
 	const resolved = useMemo(
 		() => resolveOption(pagination, DEFAULT_PAGINATION) ?? undefined,
 		[pagination],
 	)
 
+	const printing = useMediaQuery('print')
+
+	// A long grid in a scroll region renders only the rows in view, and so does
+	// a grid that loads more rows. A page is short, so it renders whole. A row
+	// drag passes each row, so a grid with row reorder renders them all, and so
+	// does a print.
+	const windowed =
+		cap !== undefined &&
+		!pages &&
+		resolved === undefined &&
+		props.rowReorder === undefined &&
+		!printing &&
+		(infiniteScroll !== undefined || props.rows.length > WINDOW_ABOVE)
+
 	return (
-		<GridData<T> {...props} pagination={pages ? FILL_PAGINATION : resolved} contentHeight={pages} />
+		<GridData<T>
+			{...props}
+			infiniteScroll={infiniteScroll}
+			windowed={windowed}
+			maxHeight={cap}
+			pagination={pages ? FILL_PAGINATION : resolved}
+			contentHeight={pages}
+		/>
 	)
 }
 
