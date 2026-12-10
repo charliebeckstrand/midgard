@@ -1,7 +1,8 @@
 /**
- * What the legend lists: one entry per region category, then one per overlay. Marks that stand for one place merge, so a GROUP of overlays takes
- * one entry. The item shape lives here beside the builder rather than with the view,
- * so the plan and the component that draws it read one definition.
+ * What the legend lists: one entry per region category, then one per overlay.
+ * Marks that stand for one place merge, so a GROUP of overlays takes one entry.
+ * The item shape lives here beside the builder rather than with the view, so
+ * the plan and the component that draws it read one definition.
  */
 
 import { cn } from '../../../../core/cn'
@@ -62,12 +63,12 @@ export type MapLegendEntry = Pick<
 >
 
 /**
- * The legend entries: the region categories, then the overlays. A
- * numeric choropleth lists its bins largest-first (descending), matching the
- * range bar's high-at-top scale; the bin ids stay bound to their value order.
+ * The legend entries: the region categories, then the overlays. A numeric
+ * choropleth lists its bins largest-first (descending), matching the range
+ * bar's high-at-top scale; the bin ids stay bound to their value order.
  *
  * Overlays naming one `group` collapse into a single entry, ordered where the
- * group's first member stands and named by it. A legend therefore counts the
+ * group's first member stands, and named by it. A legend therefore counts the
  * places a reader sees on the map, rather than the marks drawn to make them.
  *
  * @internal

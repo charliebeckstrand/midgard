@@ -62,9 +62,9 @@ export type MapOverlayProps = {
 	 * single row, rather than the same city listed twice.
 	 *
 	 * The group's first member names the entry and gives it its {@link detail}.
-	 * The order the marks are written in decides it. That is the order a zone already has to be written in, to
-	 * draw behind the marks it holds. The entry keys itself with one swatch per
-	 * distinct mark shape in the group. A square beside a dot therefore says an
+	 * The order the marks are written in decides it. That is the order a zone
+	 * already has to be written in, to draw behind the marks it holds. The entry
+	 * keys itself with one swatch per distinct mark shape in the group. A square beside a dot therefore says an
 	 * area and a point, without a word for either. Toggling it hides every member,
 	 * and pointing it emphasizes them together.
 	 *
