@@ -364,7 +364,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * @remarks
  * The calendar variants follow the WAI-ARIA APG date picker dialog. The open
  * moves DOM focus to a day: the selected day (the start of a range), else
- * today, else the first enabled day of the month. The calendar owns the keys,
+ * today, else the first day of the month between `min` and `max`, which can be
+ * a day that `isDayDisabled` disables. The calendar owns the keys,
  * as a standalone `Calendar` does. The arrow keys, Home, End, PageUp,
  * PageDown, and Shift with a Page key move the focus. Enter and Space select
  * the focused day. Escape closes the dialog and returns focus to the trigger.

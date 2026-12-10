@@ -122,7 +122,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 			// The steered popover seeds open-focus on the editable DateInput, so the
 			// user can type and the same keydown stream roves the grid via the
 			// input's `aria-activedescendant`. Else the focus goes to the entry day:
-			// the selected day, else today, else the first enabled day.
+			// the selected day, else today, else the first day between `min` and `max`.
 			initialFocusRef={steered ? focusHomeRef : entryFocusRef}
 			// The reference group stays editable (and Tab-reachable via
 			// useDatePickerInputTab) while open, so it must stay out of the modal
