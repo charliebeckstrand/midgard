@@ -130,8 +130,9 @@ function bucketIssues(
  * schema, so a submit gives `onSubmit` and `onSettled` the output, not the
  * values of the fields.
  * @typeParam T - The shape of the value record.
- * @typeParam S - The schema. The type of its output is `O`, or `T` when the
- * schema gives no `types` (see {@link FormSchemaOutput}).
+ * @typeParam S - The schema. The type of its output is `O`. When the schema
+ * gives no `types`, `O` is `never`, and a submit types the output as `T` (see
+ * {@link FormSchemaOutput}).
  * @throws {TypeError} When `validate` returns a promise. `Form` validates
  * synchronously, so a schema with an async refinement cannot pass as valid.
  * @remarks The resolver validates the whole schema once for each `values`
@@ -140,8 +141,8 @@ function bucketIssues(
  * gets each issue whose path starts at the field, in the order of the schema,
  * and the same message only once. The issue of the form is the first issue
  * that is about no field. Its path is empty or missing, or it starts at a key
- * that `defaultValues` does not hold. A submit refuses on it, and `FormError` and
- * `FormErrorSummary` show it. Only a submit runs it, so it does not show while
+ * that `defaultValues` does not hold. A submit refuses on it, and `FormError`
+ * and `FormErrorSummary` show it. Only a submit runs it, so it does not show while
  * the reader types. To show an issue at a field as the reader types, give the
  * issue a path that starts at the field, as Zod does with
  * `.refine(..., { path: ['…'] })`.
