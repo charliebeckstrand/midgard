@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { setClientIp } from './client-ip'
 import { clientIpSecret } from './env'
 import { isApiRoute, isAuthRoute, isGuestRoute } from './routes'
 import { sessionCookie } from './session-cookie'
@@ -11,12 +12,9 @@ const secret = clientIpSecret()
  * Continues a request, and adds the address of the browser to an auth or API request.
  *
  * @remarks
- * App Platform writes the address of the client into `do-connecting-ip`, and it
- * writes it again on each hop. When the rewrite sends the request to the
- * gateway, that header holds the address of the app. Thus the proxy copies the
- * address into `x-client-ip`, with the secret in `x-client-ip-secret`, and the
- * gateway rate-limits by browser. The proxy always removes the values that the
- * client sent in these headers. Other requests continue unchanged.
+ * The rewrite sends an auth or API request to the gateway, so the proxy sets
+ * the address of the browser on it (see `setClientIp`). Other requests continue
+ * unchanged.
  *
  * Export it as `proxy` from the `proxy.ts` of an app with no session gate.
  *
@@ -30,15 +28,7 @@ export function forwardClientIp(request: NextRequest): NextResponse {
 
 	const headers = new Headers(request.headers)
 
-	headers.delete('x-client-ip')
-	headers.delete('x-client-ip-secret')
-
-	const ip = request.headers.get('do-connecting-ip')
-
-	if (secret && ip) {
-		headers.set('x-client-ip', ip)
-		headers.set('x-client-ip-secret', secret)
-	}
+	setClientIp(headers, request.headers, secret)
 
 	return NextResponse.next({ request: { headers } })
 }
