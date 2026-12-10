@@ -35,11 +35,11 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 						top: 0,
 						left: 0,
 						width: 200,
-						height: 100,
+						height: 200,
 						overflow: 'auto',
 					}}
 				>
-					<div style={{ height: 400, paddingTop: 20 }}>
+					<div style={{ height: 600, paddingTop: 100 }}>
 						<button type="button" ref={refs.setReference}>
 							Trigger
 						</button>
@@ -76,7 +76,7 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 	it('hides when its reference scrolls out of view', async () => {
 		const { panel, scroller } = await openThenClose()
 
-		scroller.scrollTop = 200
+		scroller.scrollTop = 300
 
 		await waitFor(() => expect(panel).toHaveStyle({ visibility: 'hidden' }))
 	})
@@ -91,19 +91,31 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeNear(before - 10, PIXEL))
 	})
 
-	// A `top` panel on a reference at the top of the viewport flips to the
-	// bottom side. A pass of the closed panel runs no flip, so the hold keeps the
-	// side of the open panel.
+	// A `top` panel on a reference near the top of the viewport flips to the
+	// bottom side. A pass of the closed panel runs no flip, so the panel keeps
+	// that side when a scroll gives the top side room again.
 	it('keeps the side that the open panel took', async () => {
-		const { panel, scroller } = await openThenClose(true, 'top-start')
+		const { rerender } = renderUI(<Harness open={false} fixed placement="top-start" />)
 
-		expect(panel).toHaveAttribute('data-placement', 'bottom-start')
+		const panel = screen.getByTestId('panel')
+
+		const scroller = screen.getByTestId('scroller')
+
+		scroller.scrollTop = 90
+
+		rerender(<Harness open fixed placement="top-start" />)
+
+		await waitFor(() => expect(panel).toHaveAttribute('data-placement', 'bottom-start'))
+
+		await frames()
+
+		rerender(<Harness open={false} fixed placement="top-start" />)
 
 		const before = panel.getBoundingClientRect().top
 
-		scroller.scrollTop = 10
+		scroller.scrollTop = 0
 
-		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeNear(before - 10, PIXEL))
+		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeNear(before + 90, PIXEL))
 
 		expect(panel).toHaveAttribute('data-placement', 'bottom-start')
 	})
