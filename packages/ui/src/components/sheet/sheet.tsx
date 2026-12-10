@@ -60,10 +60,11 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		side?: SheetPanelVariants['side']
 		/**
 		 * How the panel meets the screen. A `flush` panel meets the screen edges
-		 * with square corners. A `floating` panel on the left or the right stands
-		 * 1rem in from the edges, and a `floating` panel rounds its corners. A
-		 * per-breakpoint map sets the layout from each breakpoint, mobile-first. A
-		 * single value sets it at each width.
+		 * with square corners. A `floating` panel on each side stands 1rem in from
+		 * each edge, and rounds its corners. At the top and the bottom edge, it
+		 * also keeps clear of the notch and the home indicator. A per-breakpoint
+		 * map sets the layout from each breakpoint, mobile-first. A single value
+		 * sets it at each width.
 		 * @defaultValue {@link SHEET_LAYOUT}
 		 */
 		layout?: Responsive<SheetLayout>
