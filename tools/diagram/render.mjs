@@ -76,6 +76,7 @@ if (files.length === 0) {
 }
 
 const browser = await chromium.launch()
+
 const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1600, height: 1200 } })
 
 await page.setContent(
@@ -83,6 +84,7 @@ await page.setContent(
 )
 
 await page.addScriptTag({ path: mermaidPath })
+
 await page.evaluate((config) => {
 	window.mermaid.initialize(config)
 }, CONFIG)
@@ -100,10 +102,13 @@ for (const file of files) {
 
 			// Mermaid scales the SVG to its box; draw it at its own size.
 			const element = out.querySelector('svg')
+
 			const [, , width, height] = element.getAttribute('viewBox').split(' ').map(Number)
 
 			element.style.maxWidth = 'none'
+
 			element.setAttribute('width', String(width))
+
 			element.setAttribute('height', String(height))
 
 			return null
@@ -114,13 +119,16 @@ for (const file of files) {
 
 	if (error) {
 		process.exitCode = 1
+
 		console.error(`${file}: does not parse.\n${error}`)
+
 		continue
 	}
 
 	const png = file.replace(/\.mmd$/, '') + '.png'
 
 	await page.locator('#out').screenshot({ path: png })
+
 	console.log(png)
 }
 
