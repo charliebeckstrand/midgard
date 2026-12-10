@@ -70,9 +70,14 @@ export const [VirtualItemSourceContext] = createContext<VirtualItemSourceRegistr
  * registry also gives the id prefix of the options of the list.
  *
  * @param onRegister - Called after each registration, with the new source.
+ * @param idPrefix - The id prefix, for an owner that reads the key of an item
+ * back from an id ({@link optionRowKey}). Without it, the registry makes one.
  * @internal
  */
-export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSource) => void): {
+export function useVirtualItemSourceRegistry(
+	onRegister?: (source: VirtualItemSource) => void,
+	idPrefix?: string,
+): {
 	sourceRef: RefObject<VirtualItemSource | null>
 	registry: VirtualItemSourceRegistry
 } {
@@ -80,10 +85,10 @@ export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSo
 
 	const notify = useStableEvent((source: VirtualItemSource) => onRegister?.(source))
 
-	const idPrefix = useId()
+	const ownPrefix = useId()
 
 	const [registry] = useState<VirtualItemSourceRegistry>(() => ({
-		idPrefix,
+		idPrefix: idPrefix ?? ownPrefix,
 		register: (source) => {
 			sourceRef.current = source
 

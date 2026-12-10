@@ -115,12 +115,15 @@ export function useCommandPaletteState({
 	 */
 	const reportActive = useReportedChangeEvent<string | null>(null, onActiveChange)
 
+	// The id prefix of the options of a `VirtualOptions` inside `children`.
+	const optionIdPrefix = useId()
+
 	const reportActiveFromDom = useStableEvent(() => {
 		if (onActiveChange === undefined) return
 
 		const id = inputRef.current?.getAttribute('aria-activedescendant') ?? null
 
-		reportActive(id === null ? null : (optionRowKey(virtualSources.idPrefix, id) ?? id))
+		reportActive(id === null ? null : (optionRowKey(optionIdPrefix, id) ?? id))
 	})
 
 	// Where the highlight came from. It is empty on open, by design. A filter
@@ -157,8 +160,10 @@ export function useCommandPaletteState({
 	// A `VirtualOptions` inside `children` registers its item source here. With
 	// none, the roving below queries the DOM. Each registration is a change of
 	// the source, by identity or by count.
-	const { sourceRef: virtualSourceRef, registry: virtualSources } =
-		useVirtualItemSourceRegistry(onRegister)
+	const { sourceRef: virtualSourceRef, registry: virtualSources } = useVirtualItemSourceRegistry(
+		onRegister,
+		optionIdPrefix,
+	)
 
 	// The observer of the listbox sees each change of the rows. That is the
 	// signal for a palette with no registered source.
