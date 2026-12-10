@@ -96,9 +96,9 @@ export const k = defineKata({
 							// The canvas of the default theme is dark in each color mode, but the
 							// bare button takes the colors of the color mode. Its light-mode colors
 							// are too dark to read there. So on a dark canvas, the button paints its
-							// dark-mode colors in each color mode and each state: zinc-400 and white
-							// at rest, green-400 and green-300 in the copied state, and red-400 and
-							// red-300 in the failed state.
+							// dark-mode colors in each color mode and each state. These are zinc-400
+							// and white at rest, and green-400 and green-300 in the copied state.
+							// They are red-400 and red-300 in the failed state.
 							//
 							// CopyButton writes `data-copied` and `data-failed` only while each
 							// state holds. A gate on each state keeps the rules of the three states
