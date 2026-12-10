@@ -1,5 +1,5 @@
 import type { JSXElementConstructor, ReactElement, ReactNode } from 'react'
-import { Children, Fragment, cloneElement, isValidElement } from 'react'
+import { Fragment, cloneElement, isValidElement } from 'react'
 
 /** One child from {@link flattenFragments}, with its key for the flat list. @internal */
 export type FlatChild = { node: ReactNode; key: string }
@@ -19,16 +19,18 @@ function keySegment(child: ReactNode, index: number): string {
 }
 
 /**
- * Flattens `children` into one list, and recurses into each Fragment.
- * `Children.toArray` treats a Fragment as one opaque child, so a caller that
- * counts siblings reads the wrong number.
+ * Flattens `children` into one list, and recurses into each Fragment and each
+ * array. `Children.toArray` treats a Fragment as one opaque child, so a caller
+ * that counts siblings reads the wrong number.
  *
  * @remarks Each key is the path of key segments from the top, joined by `.`.
  * A keyed Fragment gives its own key to the path, so its children keep their
- * keys when the Fragment moves. Keys therefore stay unique in one flat list.
- * `Children.forEach` keeps the slot index of a `false` child. Thus a sibling
- * key does not shift when a conditional child toggles. Non-element children
- * (text, numbers) stay in place.
+ * keys when the Fragment moves. An array is a level of the path, as an
+ * unkeyed Fragment is, so two arrays can use the same keys, as React lets
+ * them. Keys therefore stay unique in one flat list. A `false` child keeps
+ * its slot index, so a sibling key does not shift when a conditional child
+ * toggles, and it comes back as `null`. Non-element children (text, numbers)
+ * stay in place.
  *
  * @param children - The children to flatten.
  * @param prefix - The Fragment path of the current level; the recursion sets it.
@@ -36,23 +38,21 @@ function keySegment(child: ReactNode, index: number): string {
  * @internal
  */
 export function flattenFragments(children: ReactNode, prefix = ''): FlatChild[] {
-	const result: FlatChild[] = []
+	if (children == null || typeof children === 'boolean') return []
 
-	Children.forEach(children, (child, index) => {
+	const level: readonly ReactNode[] = Array.isArray(children) ? children : [children]
+
+	return level.flatMap((child: ReactNode, index): FlatChild[] => {
 		const key = `${prefix}${keySegment(child, index)}`
 
-		if (isValidElement(child) && child.type === Fragment) {
-			result.push(
-				...flattenFragments((child.props as { children?: ReactNode }).children, `${key}.`),
-			)
+		if (Array.isArray(child)) return flattenFragments(child, `${key}.`)
 
-			return
+		if (isValidElement(child) && child.type === Fragment) {
+			return flattenFragments((child.props as { children?: ReactNode }).children, `${key}.`)
 		}
 
-		result.push({ node: child, key })
+		return [{ node: child === undefined || typeof child === 'boolean' ? null : child, key }]
 	})
-
-	return result
 }
 
 /**
@@ -70,7 +70,7 @@ export function hasContent(node: ReactNode): boolean {
 
 	if (isValidElement(node) && node.type !== Fragment) return true
 
-	// `Children.forEach` gives `null` for each boolean.
+	// `flattenFragments` gives `null` for each boolean.
 	return flattenFragments(node).some((child) => child.node != null && child.node !== '')
 }
 

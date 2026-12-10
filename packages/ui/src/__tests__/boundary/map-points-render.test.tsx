@@ -89,9 +89,12 @@ describe('map plural mark renders', () => {
 		expect(MapDot).not.toHaveBeenCalled()
 	})
 
-	it('draws them once each on the mount', () => {
+	it('draws them on the mount, and once more when the set registers', () => {
+		// The set draws in its first render, from its place in the children of the
+		// plat. Its registration fills the dot pool and the zone resolver of the
+		// plat, which the targets of the dots read, so the layer draws one more time.
 		renderUI(fleet())
 
-		expect(MapDot).toHaveBeenCalledTimes(STOPS.length)
+		expect(MapDot).toHaveBeenCalledTimes(STOPS.length * 2)
 	})
 })
