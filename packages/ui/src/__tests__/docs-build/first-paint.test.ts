@@ -281,6 +281,8 @@ describe('the dashboard demos of the docs build', () => {
 
 		expect(painted).toEqual([true, true])
 
+		context.signal.throwIfAborted()
+
 		const hydrated = await openTab(context, 390)
 
 		await hydrated.goto(`${origin}/modules/dashboard`)
