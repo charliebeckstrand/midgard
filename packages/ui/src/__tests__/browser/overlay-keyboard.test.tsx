@@ -71,6 +71,19 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 	})
 
+	// iOS Chrome gives a negative offset while it pans the page to the field.
+	it('keeps a drawer above the keyboard while the visual viewport offset is negative', () => {
+		const panel = renderDrawer()
+
+		focusField()
+
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(-KEYBOARD)
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+	})
+
 	it('keeps the backdrop over the full viewport, under the keyboard too', () => {
 		renderDrawer()
 
