@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { JsonTree } from '../../components/json-tree'
 import { DensityProvider, densityLevels } from '../../providers/density'
 import { present, renderUI, screen } from '../helpers'
+import { makeLongJson } from '../helpers/json-tree'
 
 const levels = densityLevels.map(({ value }) => value)
 
@@ -30,9 +31,9 @@ describe('JsonTree row alignment (real browser)', () => {
 			renderUI(
 				<DensityProvider density={density}>
 					<JsonTree
-						data={data}
+						data={makeLongJson(data)}
 						defaultExpandDepth={2}
-						virtualize={windowed ? { maxHeight: '240px' } : undefined}
+						maxHeight={windowed ? '240px' : undefined}
 					/>
 				</DensityProvider>,
 			)

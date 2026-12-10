@@ -9,16 +9,16 @@ import type {
 	RefObject,
 } from 'react'
 import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { focusVirtualIndexed, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/json-tree'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
-import { DEFAULT_OVERSCAN, DEFAULT_ROW_HEIGHT, TREE_ITEM_SELECTOR } from './json-tree-constants'
+import { DEFAULT_ROW_HEIGHT, TREE_ITEM_SELECTOR } from './json-tree-constants'
 import {
 	flatTreeMoveTarget,
 	isBranchToggle,
@@ -64,7 +64,7 @@ function treeMoveIndex(
 }
 
 type JsonTreeVirtualizedProps = {
-	/** The native props of the {@link JsonTree}. The tree element takes them before its own attributes. */
+	/** The native props of the {@link JsonTree}, with the style of its scroll region. The tree element takes them before its own attributes. */
 	rootProps: Omit<ComponentProps<'div'>, 'children'>
 	ref: RefObject<HTMLDivElement | null>
 	/** The ref of the tree element: `ref` joined with the consumer ref. */
@@ -80,13 +80,14 @@ type JsonTreeVirtualizedProps = {
 	searchIndex: SearchIndex
 	/** Every branch whose subtree holds a search match, or `undefined` with no term. */
 	matchPaths: ReadonlySet<string> | undefined
-	virtualize: { estimateSize?: number; overscan?: number }
-	maxHeight: string
+	/** The uncontrolled toggles of the tree, which the recursive variant shares. */
+	userOpen: RefObject<Map<string, boolean>>
 	/** The handler of the consumer. It runs before roving, for each key that the tree does not move itself. */
 	onKeyDown: KeyboardEventHandler<HTMLDivElement> | undefined
 	'aria-label': string | undefined
 	'aria-labelledby': string | undefined
-	className?: string
+	/** The class of the tree element, with the recipe of the tree and its scroll region. */
+	className: string
 }
 
 export function JsonTreeVirtualized({
@@ -103,8 +104,7 @@ export function JsonTreeVirtualized({
 	filter,
 	searchIndex,
 	matchPaths,
-	virtualize,
-	maxHeight,
+	userOpen,
 	onKeyDown,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
@@ -117,6 +117,7 @@ export function JsonTreeVirtualized({
 		onExpandedChange,
 		defaultExpandDepth,
 		autoOpen: matchPaths,
+		memory: userOpen,
 	})
 
 	// A branch that does not collapse stays open.
@@ -148,9 +149,6 @@ export function JsonTreeVirtualized({
 		[flatNodes, toggle],
 	)
 
-	const estimateSize = virtualize.estimateSize ?? DEFAULT_ROW_HEIGHT
-	const overscan = virtualize.overscan ?? DEFAULT_OVERSCAN
-
 	// A long value wraps, so each row measures its real height. The key holds a
 	// measured height to its node when rows above it open or close.
 	const getItemKey = useCallback(
@@ -175,8 +173,8 @@ export function JsonTreeVirtualized({
 		useVirtualWindow({
 			count: flatNodes.length,
 			getScrollElement: () => ref.current,
-			estimateSize,
-			overscan,
+			estimateSize: DEFAULT_ROW_HEIGHT,
+			overscan: OVERSCAN,
 			getItemKey,
 			keep,
 		})
@@ -192,9 +190,9 @@ export function JsonTreeVirtualized({
 				: windowTabStop(
 						virtualItems.map((virtualItem) => virtualItem.index),
 						flatNodes,
-						overscan,
+						OVERSCAN,
 					),
-		[focusedIndex, virtualItems, flatNodes, overscan],
+		[focusedIndex, virtualItems, flatNodes],
 	)
 
 	// The flat indices of the rows that take focus. A closing bracket is not a treeitem.
@@ -281,8 +279,7 @@ export function JsonTreeVirtualized({
 			role="tree"
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledby}
-			className={cn(k({ windowed: true }).base, className)}
-			style={{ ...rootProps.style, maxHeight, overflow: 'auto' }}
+			className={className}
 			// The focus falls here when the focused row leaves the flat list.
 			tabIndex={-1}
 			onKeyDown={handleKeyDown}

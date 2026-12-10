@@ -1,8 +1,10 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useCallback, useState } from 'react'
 import { useControllable } from '../../hooks/use-controllable'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { toggleItem } from '../../utilities/toggle-item'
 
 /**
@@ -40,6 +42,12 @@ type JsonTreeExpansion = {
 	defaultExpandDepth: number
 	/** Paths that open by default in the uncontrolled arm, such as the search matches. */
 	autoOpen?: ReadonlySet<string>
+	/**
+	 * The uncontrolled toggles that the recursive variant also reads and writes
+	 * (`JsonTreeContext.userOpen`). The tree swaps its variant when `data` grows
+	 * past the window threshold or for a print, and the toggles outlive the swap.
+	 */
+	memory: RefObject<Map<string, boolean>>
 }
 
 /**
@@ -59,6 +67,7 @@ export function useJsonTreeExpansion({
 	onExpandedChange,
 	defaultExpandDepth,
 	autoOpen = NO_PATHS,
+	memory,
 }: JsonTreeExpansion): {
 	isOpen: (path: string, depth: number) => boolean
 	toggle: (path: string, open: boolean) => void
@@ -72,7 +81,9 @@ export function useJsonTreeExpansion({
 		onValueChange: (next) => onExpandedChange?.(next ?? new Set()),
 	})
 
-	const [userOpen, setUserOpen] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+	const [userOpen, setUserOpen] = useState<ReadonlyMap<string, boolean>>(
+		() => new Map(memory.current),
+	)
 
 	const isOpen = useCallback(
 		(path: string, depth: number) => {
@@ -83,6 +94,11 @@ export function useJsonTreeExpansion({
 		[controlled, resolved, userOpen, autoOpen, defaultExpandDepth],
 	)
 
+	// The memory outlives the variant. The state drives this render.
+	const remember = useStableEvent((path: string, open: boolean) => {
+		memory.current.set(path, open)
+	})
+
 	/** Flips the branch at `path`. `open` is its current resolved state. */
 	const toggle = useCallback(
 		(path: string, open: boolean) => {
@@ -92,9 +108,11 @@ export function useJsonTreeExpansion({
 				return
 			}
 
+			remember(path, !open)
+
 			setUserOpen((prev) => new Map(prev).set(path, !open))
 		},
-		[controlled, setExpanded],
+		[controlled, setExpanded, remember],
 	)
 
 	return { isOpen, toggle }

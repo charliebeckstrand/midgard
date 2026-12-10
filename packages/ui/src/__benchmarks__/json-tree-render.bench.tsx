@@ -2,7 +2,7 @@
  * JsonTree's render cost: the `JsonTreeNode` recursion and `filterEntries` dominate
  * it, and `json-tree.bench.ts` isolates that pure logic one rung down. The
  * scenarios span expansion depth, an active search (highlight against prune),
- * and the virtualized window, plus a controlled toggle that re-renders a
+ * and the window of a long tree, plus a controlled toggle that re-renders a
  * mounted tree, where a memo regression on a single branch flip surfaces.
  */
 
@@ -45,21 +45,19 @@ compareBenches('JsonTree · render with active search', (bench) => {
 	)
 })
 
-compareBenches('JsonTree · virtualized render', (bench) => {
+compareBenches('JsonTree · windowed render', (bench) => {
 	mountBenches(
 		bench,
 		[
 			{ label: 'medium (d4×b5)', data: medium },
 			{ label: 'large (d5×b5)', data: large },
 		],
-		({ label }) => `${label} · depth=Infinity · virtualize`,
-		({ data }) => (
-			<JsonTree data={data} defaultExpandDepth={DEEP} virtualize={{ maxHeight: '600px' }} />
-		),
+		({ label }) => `${label} · depth=Infinity · window`,
+		({ data }) => <JsonTree data={data} defaultExpandDepth={DEEP} maxHeight="600px" />,
 	)
 })
 
-compareBenches('JsonTree · virtualized · re-render on toggle', (bench) => {
+compareBenches('JsonTree · windowed · re-render on toggle', (bench) => {
 	// Controlled `expanded` flips one mid-tree branch per iteration, so the timed
 	// region is the re-render alone, not the mount.
 	const paths = [...collectPaths(medium, undefined, DEEP)]
@@ -73,12 +71,7 @@ compareBenches('JsonTree · virtualized · re-render on toggle', (bench) => {
 	oneCollapsed.delete(branch)
 
 	const toggled = (expanded: Set<string>) => (
-		<JsonTree
-			data={medium}
-			expanded={expanded}
-			onExpandedChange={noop}
-			virtualize={{ maxHeight: '2000px' }}
-		/>
+		<JsonTree data={medium} expanded={expanded} onExpandedChange={noop} maxHeight="2000px" />
 	)
 
 	rerenderBench(

@@ -125,7 +125,7 @@ function TreeInDialog({ filterRef }: { filterRef?: { current: (() => void) | nul
 					data={{ list: Array.from({ length: 500 }, (_, index) => `v${index}`) }}
 					rootKey="root"
 					defaultExpandDepth={Number.POSITIVE_INFINITY}
-					virtualize={{ maxHeight: '240px', overscan: 2 }}
+					maxHeight="240px"
 					search={search}
 				/>
 			</DialogPanel>

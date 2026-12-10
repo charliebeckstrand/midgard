@@ -5,9 +5,12 @@ import { JsonTree } from '../../components/json-tree'
 import { flatTreeMoveTarget } from '../../components/json-tree/json-tree-keyboard'
 import { JsonTreeNodeRow } from '../../components/json-tree/json-tree-node-row'
 import type { FlatNode } from '../../components/json-tree/json-tree-utilities'
-import { flattenTree } from '../../components/json-tree/json-tree-utilities'
+import { flattenTree, hasMoreNodes } from '../../components/json-tree/json-tree-utilities'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { ariaTarget, bySlot, fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
+import { makeLongJson } from '../helpers/json-tree'
+import { stubMatchMedia } from '../helpers/stub-match-media'
 
 describe('JsonTree', () => {
 	it('renders with data-slot="json-tree" and role="tree"', () => {
@@ -411,23 +414,73 @@ describe('JsonTree', () => {
 		expect(document.activeElement).toBe(group)
 	})
 
-	describe('virtualize', () => {
+	describe('window', () => {
+		const long = makeLongJson({ outer: { inner: 1 } })
+
+		it('windows a long tree in a scroll region', () => {
+			const { container } = renderUI(<JsonTree data={long} maxHeight="300px" />)
+
+			const tree = getSlot(container, 'json-tree')
+
+			// The window holds the screen too.
+			expect(tree.style.maxHeight).toBe('min(300px, 100dvh)')
+
+			expect(tree).toHaveClass('overflow-auto')
+
+			// The window has no nested group, and the recursive tree has one.
+			expect(container.querySelector('[role="group"]')).not.toBeInTheDocument()
+
+			// A print renders each row, so the region drops its cap and its scroll.
+			expect(tree).toHaveClass('print:overflow-visible', 'print:max-h-none!')
+		})
+
+		it(`renders a tree of ${WINDOW_ABOVE} nodes whole in its scroll region`, () => {
+			const data = Array.from({ length: WINDOW_ABOVE - 1 }, (_, index) => index)
+
+			const { container } = renderUI(<JsonTree data={data} maxHeight="300px" />)
+
+			const tree = bySlot(container, 'json-tree')
+
+			expect(tree).toHaveStyle({ maxHeight: '300px' })
+
+			expect(tree).not.toHaveClass('max-h-dvh')
+
+			expect(screen.getAllByRole('treeitem')).toHaveLength(WINDOW_ABOVE)
+		})
+
+		it('renders a long tree whole without maxHeight', () => {
+			const { container } = renderUI(<JsonTree data={long} />)
+
+			expect(container.querySelector('[role="group"]')).toBeInTheDocument()
+
+			expect(bySlot(container, 'json-tree')).not.toHaveClass('overflow-auto')
+		})
+
+		it('renders a long tree whole while it prints', () => {
+			stubMatchMedia((query) => query === 'print')
+
+			const { container } = renderUI(<JsonTree data={long} maxHeight="300px" />)
+
+			expect(container.querySelector('[role="group"]')).toBeInTheDocument()
+		})
+
+		it('fills the height of its parent under maxHeight="fill"', () => {
+			const { container } = renderUI(<JsonTree data={long} maxHeight="fill" />)
+
+			const tree = getSlot(container, 'json-tree')
+
+			expect(tree).toHaveClass('h-full', 'max-h-dvh', 'print:h-auto')
+
+			expect(tree.style.maxHeight).toBe('')
+		})
+
 		it.each<[string, () => ReactElement]>([
 			[
-				'mounts virtualized with a custom estimateSize and overscan',
+				'mounts windowed with an active search term',
 				() => (
 					<JsonTree
-						data={{ a: 1, b: 2 }}
-						virtualize={{ maxHeight: '200px', estimateSize: 40, overscan: 5 }}
-					/>
-				),
-			],
-			[
-				'mounts virtualized with an active search term',
-				() => (
-					<JsonTree
-						data={{ outer: { needle: 'match' } }}
-						virtualize={{ maxHeight: '200px' }}
+						data={makeLongJson({ outer: { needle: 'match' } })}
+						maxHeight="200px"
 						search={{ value: 'needle', filter: true }}
 					/>
 				),
@@ -441,7 +494,7 @@ describe('JsonTree', () => {
 		it('renders the rows in view on the server', () => {
 			const data = Array.from({ length: 200 }, (_, id) => ({ id }))
 
-			const markup = serverMarkup(<JsonTree data={data} virtualize={{ maxHeight: '480px' }} />)
+			const markup = serverMarkup(<JsonTree data={data} maxHeight="480px" />)
 
 			const rows = markup.querySelectorAll('[role="treeitem"]').length
 
@@ -459,8 +512,8 @@ describe('JsonTree', () => {
 
 			renderUI(
 				<JsonTree
-					data={{ outer: { needle: 'match' } }}
-					virtualize={{ maxHeight: '200px' }}
+					data={makeLongJson({ outer: { needle: 'match' } })}
+					maxHeight="200px"
 					search={{ value: 'needle' }}
 					expanded={new Set(['$', '$.outer'])}
 					onExpandedChange={onExpandedChange}
@@ -477,8 +530,8 @@ describe('JsonTree', () => {
 
 			const { rerender } = renderUI(
 				<JsonTree
-					data={{ outer: { needle: 'match' } }}
-					virtualize={{ maxHeight: '200px' }}
+					data={makeLongJson({ outer: { needle: 'match' } })}
+					maxHeight="200px"
 					search={{ value: 'needle' }}
 					expanded={expanded}
 					onExpandedChange={onExpandedChange}
@@ -489,8 +542,8 @@ describe('JsonTree', () => {
 
 			rerender(
 				<JsonTree
-					data={{ other: { needle: 'match' } }}
-					virtualize={{ maxHeight: '200px' }}
+					data={makeLongJson({ other: { needle: 'match' } })}
+					maxHeight="200px"
 					search={{ value: 'needle' }}
 					expanded={expanded}
 					onExpandedChange={onExpandedChange}
@@ -507,12 +560,12 @@ describe('JsonTree', () => {
 		it('seeds again when the reader types the same term after a clear', () => {
 			const onExpandedChange = vi.fn()
 
-			const data = { outer: { needle: 'match' } }
+			const data = makeLongJson({ outer: { needle: 'match' } })
 
 			const tree = (search: string) => (
 				<JsonTree
 					data={data}
-					virtualize={{ maxHeight: '200px' }}
+					maxHeight="200px"
 					search={search}
 					expanded={new Set()}
 					onExpandedChange={onExpandedChange}
@@ -535,8 +588,8 @@ describe('JsonTree', () => {
 
 			renderUI(
 				<JsonTree
-					data={{ outer: { needle: 'match' } }}
-					virtualize={{ maxHeight: '200px' }}
+					data={makeLongJson({ outer: { needle: 'match' } })}
+					maxHeight="200px"
 					search={{ value: 'needle' }}
 					onExpandedChange={onExpandedChange}
 				/>,
@@ -549,7 +602,7 @@ describe('JsonTree', () => {
 			const data = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`key_${i}`, i]))
 
 			const { container } = renderUI(
-				<JsonTree data={data} virtualize={{ maxHeight: '400px' }} defaultExpandDepth={1} />,
+				<JsonTree data={data} maxHeight="400px" defaultExpandDepth={1} />,
 			)
 
 			// jsdom reports zero viewport; react-virtual renders 0 items plus
@@ -873,30 +926,23 @@ describe('JsonTree tree semantics', () => {
 
 	// ARIA 1.2 requires a name on a tree.
 	describe.each([
-		['recursive', undefined],
-		['virtualized', { maxHeight: '200px' }],
-	])('names the %s tree', (_name, virtualize) => {
+		['recursive', { a: 1 }],
+		['windowed', makeLongJson({ a: 1 })],
+	])('names the %s tree', (_name, data) => {
 		it('with "JSON" when it has no name and no root key', () => {
-			renderUI(<JsonTree data={{ a: 1 }} virtualize={virtualize} />)
+			renderUI(<JsonTree data={data} maxHeight="200px" />)
 
 			expect(screen.getByRole('tree', { name: 'JSON' })).toBeInTheDocument()
 		})
 
 		it('with the root key when it has no name', () => {
-			renderUI(<JsonTree data={{ a: 1 }} rootKey="payload" virtualize={virtualize} />)
+			renderUI(<JsonTree data={data} rootKey="payload" maxHeight="200px" />)
 
 			expect(screen.getByRole('tree', { name: 'payload' })).toBeInTheDocument()
 		})
 
 		it('with its aria-label', () => {
-			renderUI(
-				<JsonTree
-					data={{ a: 1 }}
-					rootKey="payload"
-					aria-label="Response"
-					virtualize={virtualize}
-				/>,
-			)
+			renderUI(<JsonTree data={data} rootKey="payload" aria-label="Response" maxHeight="200px" />)
 
 			expect(screen.getByRole('tree', { name: 'Response' })).toBeInTheDocument()
 		})
@@ -905,7 +951,7 @@ describe('JsonTree tree semantics', () => {
 			renderUI(
 				<>
 					<h2 id="json-tree-name">Request body</h2>
-					<JsonTree data={{ a: 1 }} aria-labelledby="json-tree-name" virtualize={virtualize} />
+					<JsonTree data={data} aria-labelledby="json-tree-name" maxHeight="200px" />
 				</>,
 			)
 
@@ -1365,5 +1411,16 @@ describe('JsonTree chevron', () => {
 		expect(turned).toHaveAttribute('data-open')
 
 		expect(turned).toHaveClass('data-open:rotate-90', 'motion-safe:transition-transform')
+	})
+})
+
+describe('hasMoreNodes', () => {
+	it.each<[string, Parameters<typeof hasMoreNodes>[0], boolean]>([
+		['a leaf', 1, false],
+		['a branch of limit - 1 entries', [1, 2], false],
+		['a branch of limit entries', [1, 2, 3], true],
+		['nodes in a closed branch', { a: { b: [1, 2] } }, true],
+	])('counts %s against a limit of 3', (_name, data, expected) => {
+		expect(hasMoreNodes(data, 3)).toBe(expected)
 	})
 })
