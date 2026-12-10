@@ -12,4 +12,10 @@ describe('the matcher of the proxy', () => {
 			expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
 		}
 	})
+
+	it('runs on an auth or API path that ends in `.png`, as the gateway serves it', () => {
+		for (const url of ['/auth/x.png', '/api/users/u1.png']) {
+			expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
+		}
+	})
 })
