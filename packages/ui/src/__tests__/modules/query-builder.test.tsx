@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react'
-import type { ReactElement, ReactNode } from 'react'
-import { createRef, useEffect, useState } from 'react'
+import type { ReactElement } from 'react'
+import { createRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Field, Label } from '../../components/fieldset'
 import type { JsonValue } from '../../components/json-tree'
@@ -23,35 +23,6 @@ import {
 	within,
 } from '../helpers'
 import { FieldProbe } from '../helpers/field-probe'
-
-// Overrides the shared `motion/react` mock: the pass-through `AnimatePresence`
-// never fires `onExitComplete`, blocking the Listbox's deferred-select flush.
-// This override makes single-select commits immediate. `onExitComplete` is fired
-// from an effect so `flushPending`'s setState lands in the commit phase.
-vi.mock('motion/react', async () => {
-	const actual =
-		await vi.importActual<typeof import('../mocks/motion-react')>('../mocks/motion-react')
-
-	const base = actual.default
-
-	function AnimatePresence({
-		children,
-		onExitComplete,
-	}: {
-		children?: ReactNode
-		onExitComplete?: () => void
-	}) {
-		const isEmpty = children == null || children === false
-
-		useEffect(() => {
-			if (isEmpty) onExitComplete?.()
-		}, [isEmpty, onExitComplete])
-
-		return <>{children}</>
-	}
-
-	return { ...base, AnimatePresence }
-})
 
 // The built-in range operator, which the rule passes to the value input.
 const BETWEEN = findBuiltInOperator('between')
