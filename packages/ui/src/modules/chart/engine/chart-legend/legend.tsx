@@ -563,10 +563,10 @@ function widestSwitch(
  * rules of the panel apply ({@link columnRangeRules}). The fit of the plot
  * takes its height from the width of the plot. The plot takes the width that
  * the panel leaves. Where the chart is too narrow for two columns
- * ({@link twoColumnsFrom}), or where the fit beside a panel of one column
- * shows every switch, the panel has the width of one column. Else it has the
- * width of two, also where the taller fit beside two columns shows every
- * switch in one.
+ * ({@link twoColumnsFrom}), the panel has the width of one column. It also has
+ * that width where the fit beside a panel of one column shows every switch.
+ * Else it has the width of two, also where the taller fit beside two columns
+ * shows every switch in one.
  * The rules give the panel its width, so the ghost cannot make the plot
  * wider than the fit that they choose. A coarse pointer puts a gap between
  * the rows, so it shows every switch from a greater height.
