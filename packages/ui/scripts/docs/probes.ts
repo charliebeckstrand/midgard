@@ -25,7 +25,7 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
  * loaded. The app renders the link of the sheet after the hydration commits
  * (`docs/app/root.tsx`), so the effects of the shell have run. The head of a
  * prerendered page also links its critical stylesheet with a precedence
- * (`writePageCss` in `docs/plugin/styles.ts`), and that link loads before the
+ * (`writePageCss` in `docs/plugin/styles.ts`). That link loads before the
  * first paint, so the expression skips it. A Suspense
  * boundary in the content can hydrate later ({@link CONTENT_HYDRATED}).
  * {@link HYDRATED} is `true` earlier: on a loaded machine, the content stayed
