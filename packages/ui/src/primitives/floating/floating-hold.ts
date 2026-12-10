@@ -1,20 +1,6 @@
 import type { Middleware, Placement } from '@floating-ui/react'
-import type { AnchorEdgeX, AnchorEdgeY } from './floating-anchor'
+import type { AnchorOffset } from './floating-anchor'
 import { anchorEdges, edgePoint } from './floating-anchor'
-
-/**
- * The position of the last pass of an open panel: its placement, and its
- * offset from the anchor edges of the reference (see `AnchorOffset`).
- *
- * @internal
- */
-type HeldPosition = {
-	placement: Placement
-	x: number
-	y: number
-	edgeX: AnchorEdgeX
-	edgeY: AnchorEdgeY
-}
 
 /**
  * Wraps a middleware chain so that a closed panel holds its shape while it
@@ -35,7 +21,8 @@ type HeldPosition = {
  * @internal
  */
 export function holdWhileClosed(middleware: Middleware[], isOpen: () => boolean): Middleware[] {
-	let held: HeldPosition | undefined
+	// The placement and the anchor offset of the last pass of the open panel.
+	let held: (AnchorOffset & { placement: Placement }) | undefined
 
 	const hold: Middleware = {
 		name: 'hold',
