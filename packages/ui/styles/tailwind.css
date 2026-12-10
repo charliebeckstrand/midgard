@@ -351,7 +351,7 @@
 @source inline('{sm,md,lg,xl,2xl}:{right,left,start,end,inset-x}-{0,4}');
 @source inline('{sm,md,lg,xl,2xl}:top-(--ui-sheet-top)');
 @source inline('{sm,md,lg,xl,2xl}:bottom-(--ui-sheet-bottom)');
-@source inline('{sm,md,lg,xl,2xl}:{rounded-none,rounded-2xl,pt-0,pb-0,w-max,max-w-none}');
+@source inline('{sm,md,lg,xl,2xl}:{rounded-none,rounded-2xl,pt-0,pb-0,w-max,max-w-none,h-fit}');
 @source inline('{sm,md,lg,xl,2xl}:pt-[env(safe-area-inset-top)]');
 @source inline('{sm,md,lg,xl,2xl}:pb-[env(safe-area-inset-bottom)]');
 @source inline('{sm,md,lg,xl,2xl}:w-[calc(100%-2rem)]');

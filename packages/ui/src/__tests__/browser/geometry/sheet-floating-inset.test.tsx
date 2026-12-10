@@ -4,6 +4,7 @@ import { page } from 'vitest/browser'
 import { Sheet, SheetBody, SheetPanel } from '../../../components/sheet'
 import { frames, getSlot, present, renderUI } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { openSheet } from '../helpers/open-sheet'
 
 /**
  * Real-browser check of the insets of a floating sheet.
@@ -24,14 +25,15 @@ const INSET = 16
 /** Unequal insets at the top and the bottom edge, in pixels. */
 const UNEQUAL = { top: 40, bottom: 24 }
 
+/** The {@link UNEQUAL} insets, as the style of a panel. */
+const UNEQUAL_STYLE = {
+	'--ui-sheet-top': `${UNEQUAL.top}px`,
+	'--ui-sheet-bottom': `${UNEQUAL.bottom}px`,
+} as CSSProperties
+
 /** Renders an open floating sheet and returns the panel and its gap to each edge of the box that it docks in. */
 async function openFloating(side: 'right' | 'left' | 'top' | 'bottom', tall = false) {
-	const insets = tall
-		? ({
-				'--ui-sheet-top': `${UNEQUAL.top}px`,
-				'--ui-sheet-bottom': `${UNEQUAL.bottom}px`,
-			} as CSSProperties)
-		: undefined
+	const insets = tall ? UNEQUAL_STYLE : undefined
 
 	renderUI(
 		<Sheet open onOpenChange={() => {}}>
@@ -95,4 +97,42 @@ describe('floating sheet insets (real browser)', () => {
 			expect(box.bottom).toBeNear(UNEQUAL.bottom, HALF_PIXEL)
 		},
 	)
+
+	// The drag ceiling (`sheetCeiling`) reads the same two insets as the cap, so
+	// a sheet dragged all the way out reports the height that it draws.
+	it.each([
+		['top', 1],
+		['bottom', -1],
+	] as const)('drags a %s sheet out to the inset at each edge', async (side, toward) => {
+		const { panel, dragBy } = await openSheet(
+			<Sheet open onOpenChange={() => {}}>
+				<SheetPanel
+					handle
+					side={side}
+					layout="floating"
+					aria-label="Floating"
+					style={UNEQUAL_STYLE}
+				>
+					<SheetBody>Body</SheetBody>
+				</SheetPanel>
+			</Sheet>,
+		)
+
+		const held = await dragBy(0, toward * 1000)
+
+		await held.release()
+
+		await frames()
+
+		const box = panel.getBoundingClientRect()
+
+		expect(box.top).toBeNear(UNEQUAL.top, HALF_PIXEL)
+
+		expect(window.innerHeight - box.bottom).toBeNear(UNEQUAL.bottom, HALF_PIXEL)
+
+		// The ceiling that the splitter reports, as a share of the screen in percent.
+		const ceiling = Number(getSlot(document.body, 'sheet-handle').getAttribute('aria-valuemax'))
+
+		expect(box.height).toBeNear((ceiling / 100) * window.innerHeight, HALF_PIXEL)
+	})
 })

@@ -106,29 +106,35 @@ const INSETS = [
 		class: ['top-(--ui-sheet-top) end-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_WIDTH],
 	},
 	// A sheet docked across spans the screen between its side insets, and takes
-	// the height of its content. Its cap stops it at the far edge, so a tall
-	// sheet scrolls its body and does not run off the screen. A floating sheet
-	// keeps the inset of each edge, so it stays clear of the notch and the home
-	// indicator at both ends.
+	// the height of its content. It states the inset of both edges, and the auto
+	// margin of the far edge puts it on its own edge. `sheetCeiling` reads the
+	// two insets for a drag, and the cap stops the panel at the far one, so a
+	// tall sheet scrolls its body and does not run off the screen.
 	{
 		side: 'top',
 		layout: 'flush',
-		class: 'inset-x-0 top-0 max-h-full pt-[env(safe-area-inset-top)]',
+		class: 'inset-x-0 top-0 bottom-0 mb-auto h-fit max-h-full pt-[env(safe-area-inset-top)]',
 	},
 	{
 		side: 'top',
 		layout: 'floating',
-		class: ['inset-x-4 top-(--ui-sheet-top) pt-0', FLOATING_HEIGHT],
+		class: [
+			'inset-x-4 top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) mb-auto h-fit pt-0',
+			FLOATING_HEIGHT,
+		],
 	},
 	{
 		side: 'bottom',
 		layout: 'flush',
-		class: 'inset-x-0 bottom-0 max-h-full pb-[env(safe-area-inset-bottom)]',
+		class: 'inset-x-0 top-0 bottom-0 mt-auto h-fit max-h-full pb-[env(safe-area-inset-bottom)]',
 	},
 	{
 		side: 'bottom',
 		layout: 'floating',
-		class: ['inset-x-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_HEIGHT],
+		class: [
+			'inset-x-4 top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) mt-auto h-fit pb-0',
+			FLOATING_HEIGHT,
+		],
 	},
 ]
 

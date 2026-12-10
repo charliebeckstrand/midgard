@@ -65,13 +65,27 @@ export function sheetFloor(panel: HTMLElement, size: number, axis: PanelAxis): n
  * The inset is measured off the panel rather than stated, because it is a
  * breakpoint's decision and not this function's. The panel sits flush on a
  * phone and a step in from every edge above `sm`, and a consumer can move it
- * again. Whatever gap it holds on the side it is docked to is the gap it keeps
- * at its widest. A sheet dragged all the way out is therefore inset evenly,
- * rather than running its far edge off the other side of the screen.
+ * again.
+ *
+ * A `top` or `bottom` sheet states the inset of both edges in its CSS, so the
+ * ceiling is the box less the two. They can differ, such as for a notch at the
+ * top and a home indicator at the bottom.
+ *
+ * A `left` or `right` sheet states only the inset of the edge it is docked to,
+ * because a second inset over-constrains the box once a drag sets a width.
+ * Whatever gap it holds on that edge is the gap it keeps at its widest. A sheet
+ * dragged all the way out is therefore inset evenly, rather than running its
+ * far edge off the other side of the screen.
  *
  * @internal
  */
 export function sheetCeiling(panel: HTMLElement, viewport: number, axis: PanelAxis): number {
+	if (axis === 'height') {
+		const { top, bottom } = getComputedStyle(panel)
+
+		return viewport - Number.parseFloat(top) - Number.parseFloat(bottom)
+	}
+
 	const box = panel.getBoundingClientRect()
 
 	// The edges are measured from the start of the box the panel docks in, which
@@ -80,20 +94,14 @@ export function sheetCeiling(panel: HTMLElement, viewport: number, axis: PanelAx
 	// wrong.
 	const dock = panel.offsetParent
 
-	let origin = 0
-
-	if (dock instanceof HTMLElement) {
-		const box = dock.getBoundingClientRect()
-
-		origin = axis === 'width' ? box.left + dock.clientLeft : box.top + dock.clientTop
-	}
+	const origin =
+		dock instanceof HTMLElement ? dock.getBoundingClientRect().left + dock.clientLeft : 0
 
 	// The two edges across the axis the panel is docked on. Whichever sits nearer
 	// the edge of the box is the inset the reader can see.
-	const [near, far] =
-		axis === 'width'
-			? [box.left - origin, viewport - (box.right - origin)]
-			: [box.top - origin, viewport - (box.bottom - origin)]
+	const near = box.left - origin
+
+	const far = viewport - (box.right - origin)
 
 	const inset = Math.max(0, Math.min(near, far))
 
