@@ -132,8 +132,10 @@ async function respond(
 	request: IncomingMessage,
 	response: ServerResponse,
 ): Promise<void> {
-	if (request.method !== 'GET' && request.method !== 'HEAD') {
-		response.writeHead(405, { allow: 'GET, HEAD' }).end()
+	// Before hydration, the browser submits a `Form` itself, with a POST to its
+	// page. The server sends the page again, as for a GET, and ignores the body.
+	if (request.method !== 'GET' && request.method !== 'HEAD' && request.method !== 'POST') {
+		response.writeHead(405, { allow: 'GET, HEAD, POST' }).end()
 
 		return
 	}

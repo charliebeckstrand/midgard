@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode, SyntheticEvent } from 'react'
 import { Activity, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox, CheckboxField } from '../../components/checkbox'
@@ -2298,6 +2299,43 @@ describe('Form native validation', () => {
 		)
 
 		expect(getSlot<HTMLFormElement>(container, 'form').noValidate).toBe(false)
+	})
+})
+
+describe('Form native submit before hydration', () => {
+	const serverForm = (html: string) => {
+		const host = document.createElement('div')
+
+		host.innerHTML = html
+
+		return host.querySelector('form')
+	}
+
+	it('posts the values in the body, not the URL', () => {
+		const html = renderToString(
+			<Form defaultValues={{ password: '' }}>
+				<input type="password" name="password" aria-label="Password" />
+			</Form>,
+		)
+
+		const form = serverForm(html)
+
+		expect(form?.method).toBe('post')
+
+		expect(form).not.toHaveAttribute('action')
+	})
+
+	it('keeps the post when a caller passes an action or a method', () => {
+		const html = renderToString(
+			// @ts-expect-error The form always posts to its own page.
+			<Form defaultValues={{}} action="/elsewhere" method="get">
+				<span />
+			</Form>,
+		)
+
+		const form = serverForm(html)
+
+		expect(form?.method).toBe('post')
 	})
 })
 

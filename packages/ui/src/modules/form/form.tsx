@@ -100,7 +100,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 */
 	disabled?: boolean
 	children: ReactNode
-} & Omit<ComponentProps<'form'>, 'onSubmit' | 'onReset' | 'children' | 'values'>
+} & Omit<
+	ComponentProps<'form'>,
+	'onSubmit' | 'onReset' | 'children' | 'values' | 'action' | 'method'
+>
 
 /**
  * A form that holds the values, the validation, and the submit of its fields.
@@ -154,6 +157,13 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * browser bubble takes the place of the app message, and the other fields show
  * no error. Each constraint therefore needs a validator. Pass
  * `noValidate={false}` to turn native validation back on.
+ *
+ * Before hydration, the browser submits the `<form>` itself. The form
+ * therefore sets `method="post"`, so the values go in the body of the request.
+ * In the URL, the history and the server logs keep each value, a password too.
+ * After hydration, the form always cancels the native submit. Thus it takes no
+ * `action` or `method`, because they can only send the values to a different
+ * place before hydration.
  *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
@@ -233,6 +243,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 				onReset={handleReset}
 				className={cn('contents', className)}
 				{...props}
+				method="post"
 			>
 				{/* The fieldset only cascades `disabled`, and its scope holds the bare
 				native fields of the form while a submit runs. It has no legend, so
