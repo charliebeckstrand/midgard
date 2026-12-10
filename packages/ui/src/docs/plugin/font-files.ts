@@ -102,12 +102,14 @@ export function fontHashes(html: string): ReadonlySet<string> {
  * `cached`. A face whose file the reader got loses its `data:` URL, so the
  * browser loads the file from its cache. That face gets `font-display: block`.
  * A browser can remove the file from its cache, and the text must then wait for
- * the file, not show in the fallback font first. For each other face, the page
- * keeps the `data:` URL and prefetches the file. Thus the next page that the
- * reader opens is smaller.
+ * the file, not show in the fallback font first. The page preloads the file.
+ * Without the preload, the browser starts to read the file from its cache only
+ * when the layout needs the face. The first paint can then come before the
+ * file, and show no text. For each other face, the page keeps the `data:` URL
+ * and prefetches the file. Thus the next page that the reader opens is smaller.
  */
 export function serveFonts(html: string, cached: ReadonlySet<string>): string {
-	const prefetches: string[] = []
+	const links: string[] = []
 
 	const result = html.replace(FONT_FACE, (face) => {
 		let fileOnly = false
@@ -115,24 +117,22 @@ export function serveFonts(html: string, cached: ReadonlySet<string>): string {
 		const served = face.replace(
 			FACE_SOURCES,
 			(sources, file: string, url: string, hash: string) => {
-				if (cached.has(hash)) {
-					fileOnly = true
+				fileOnly = cached.has(hash)
 
-					return file
-				}
-
-				prefetches.push(
-					`<link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin="">`,
+				links.push(
+					`<link rel="${fileOnly ? 'preload' : 'prefetch'}" href="${url}" as="font" type="font/woff2" crossorigin="">`,
 				)
 
-				return sources
+				return fileOnly ? file : sources
 			},
 		)
 
 		return fileOnly ? served.replace(FONT_DISPLAY, 'font-display:block') : served
 	})
 
-	return prefetches.length > 0 ? result.replace('</head>', `${prefetches.join('')}</head>`) : result
+	// The links come first in the head, so that each load starts before the
+	// browser parses the critical CSS.
+	return links.length > 0 ? result.replace('<head>', `<head>${links.join('')}`) : result
 }
 
 /**

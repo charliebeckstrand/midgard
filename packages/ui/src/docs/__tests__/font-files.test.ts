@@ -72,16 +72,20 @@ describe('the font files of the basic faces', () => {
 		expect(served).toContain(`font-display:swap;src:url(data:font/woff2;base64,${BYTES})`)
 
 		expect(served).toContain(
-			`<link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin=""></head>`,
+			`<head><link rel="prefetch" href="${url}" as="font" type="font/woff2" crossorigin="">`,
 		)
 	})
 
-	it('gives the file alone to a reader who has it, and blocks the text until the file loads', async () => {
+	it('gives the file alone to a reader who has it, preloads it, and blocks the text until it loads', async () => {
 		const { html, url, hash } = await readBuild()
 
 		const served = serveFonts(html, cachedFonts(`theme=dark; docs-font-${hash}=1`))
 
 		expect(served).toContain(`font-display:block;src:url(${url})format("woff2-variations");`)
+
+		expect(served).toContain(
+			`<head><link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin="">`,
+		)
 
 		expect(served).not.toContain('data:font')
 
