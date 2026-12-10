@@ -49,20 +49,12 @@ export type DashboardTileExpandProps = {
 	fallback: ReactNode
 	/** Receives each error that a boundary in the dialog catches. */
 	onError: (error: unknown) => void
-	/**
-	 * The `width / height` ratio of the cell of the tile on the board. The content
-	 * box of the dialog takes it when the content box of the tile has no size.
-	 */
-	shape: number
 	/** The widget. */
 	children?: ReactNode
 }
 
 /** A tile shell. @internal */
 const TILE_SELECTOR = '[data-slot="dashboard-tile"]'
-
-/** The content box of a tile. @internal */
-const CONTENT_SELECTOR = '[data-slot="dashboard-tile-content"]'
 
 /**
  * The `returnFocusTo` of the dialog, and the ref of the expand control that
@@ -85,18 +77,6 @@ function createReturnTarget() {
 			control = node
 
 			tile = node.closest<HTMLElement>(TILE_SELECTOR)
-		},
-		/**
-		 * The `width / height` ratio of the content box of the tile, or `null` when
-		 * the box has no size. The header row of the tile is fixed in px, so this
-		 * box is wider than the cell, and more so on a narrow board.
-		 */
-		contentShape: () => {
-			const box = tile?.querySelector<HTMLElement>(CONTENT_SELECTOR)
-
-			if (!box || box.clientWidth <= 0 || box.clientHeight <= 0) return null
-
-			return box.clientWidth / box.clientHeight
 		},
 		returnFocusTo: {
 			get current() {
@@ -129,7 +109,6 @@ export function DashboardTileExpand({
 	widget,
 	fallback,
 	onError,
-	shape,
 	children,
 }: DashboardTileExpandProps) {
 	const intl = useIntl()
@@ -139,19 +118,10 @@ export function DashboardTileExpand({
 	// The dialog mounts on the first open. Until then, a render of the tile runs none of its hooks.
 	const [seen, setSeen] = useState(false)
 
-	const [{ attach, returnFocusTo, contentShape }] = useState(createReturnTarget)
-
-	// The shape of the content box of the tile when the dialog opens. A widget in
-	// the dialog thus gets the shape that it had on the board: a chart that holds
-	// its ratio fills the box, and gets no empty band under it.
-	const [openShape, setOpenShape] = useState<number | null>(null)
+	const [{ attach, returnFocusTo }] = useState(createReturnTarget)
 
 	const handleOpenChange = (next: boolean) => {
-		if (next) {
-			setSeen(true)
-
-			setOpenShape(contentShape())
-		}
+		if (next) setSeen(true)
 
 		setOpen(next)
 	}
@@ -211,12 +181,8 @@ export function DashboardTileExpand({
 							</DialogHeader>
 						)}
 
-						<DialogBody>
-							<div
-								data-slot="dashboard-tile-expanded"
-								style={{ aspectRatio: openShape ?? shape }}
-								className={slots.expanded}
-							>
+						<DialogBody className={slots.expandedBody}>
+							<div data-slot="dashboard-tile-expanded" className={slots.expanded}>
 								<DashboardTileContent
 									id={id}
 									label={label}
