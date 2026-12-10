@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ColumnPickerCheckState, ColumnPickerProps } from '../../components/column-picker'
 import { ColumnPicker, ColumnPickerLayout } from '../../components/column-picker'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { act, allBySlot, bySlot, fireEvent, renderUI, screen, setupUser, within } from '../helpers'
 
 type Node = { id: string; label: string; children?: Node[] }
@@ -657,15 +658,15 @@ describe('ColumnPicker', () => {
 		expect(screen.getByText('3 of 7')).toHaveAttribute('data-slot', 'column-picker-row-meta')
 	})
 
-	it('renders each row of a column of 100 rows', () => {
-		const items = Array.from({ length: 100 }, (_, index) => ({
+	it('renders each row of a column of WINDOW_ABOVE rows', () => {
+		const items = Array.from({ length: WINDOW_ABOVE }, (_, index) => ({
 			id: `row-${index}`,
 			label: `Row ${index}`,
 		}))
 
 		const { container } = renderPicker({ items, levels: [{ label: 'Rows' }] })
 
-		expect(getRows(columns(container)[0])).toHaveLength(100)
+		expect(getRows(columns(container)[0])).toHaveLength(WINDOW_ABOVE)
 	})
 
 	describe('narrow layout', () => {
