@@ -40,7 +40,8 @@ describe('chart entry classes', () => {
 	it.each([
 		['bar.grow', k.entry.bar.grow.transition],
 		['cell.reveal', k.entry.cell.reveal.transition],
-	] as const)('delays the %s entry by the stagger of the bar', (_, classes) => {
+		['slice.fade', k.entry.slice.fade],
+	] as const)('delays the %s entry by its --mark-delay', (_, classes) => {
 		for (const [, ...timing] of transitionParts(classes)) expect(timing.at(-1)).toBe(STAGGER)
 	})
 

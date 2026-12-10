@@ -68,7 +68,6 @@ export function ChartCallouts({
 	animate,
 	dataKey,
 }: ChartCalloutsProps) {
-	// The server cannot read the preference, so it renders the callouts at rest.
 	const still = usePrefersReducedMotion()
 
 	if (callouts.length === 0) return null

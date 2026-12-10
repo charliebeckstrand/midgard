@@ -373,7 +373,6 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 }
 
 /**
-/**
  * The text of the plot of a cartesian chart in a drawing of the prepaint
  * ({@link plotText}): the drawing at a size, with what the chart reads apart
  * from the size, placed as the measured frame places it.

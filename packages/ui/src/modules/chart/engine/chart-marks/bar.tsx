@@ -308,9 +308,8 @@ const AnimatedBar = memo(function AnimatedBar({
 				d={d}
 				fill={paint && rawColor(paint)}
 				className={cn(barClass(paint, dim, textureActive, tile), cssEntry?.className)}
-				// A first bar mounts at rest: the server cannot read the preference, and
-				// a bar at its zero scale is invisible until the motion features load.
-				// The CSS of its entry window grows it.
+				// A first bar mounts at rest: a bar at its zero scale is invisible until
+				// the motion features load. The CSS of its entry window grows it.
 				initial={mountsAtRest(entry, still) ? false : grow.initial}
 				animate={grow.animate}
 				// The bar shrinks back to the same baseline end it grew from (the
@@ -547,7 +546,6 @@ export function ChartBarValueLabels({
 	indices,
 	animate,
 }: ChartBarValueLabelsProps) {
-	// The server cannot read the preference, so it renders the labels at rest.
 	const still = usePrefersReducedMotion()
 
 	const { lit } = useChartMarkEmphasis()

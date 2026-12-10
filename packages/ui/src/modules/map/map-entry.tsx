@@ -2,7 +2,6 @@
 
 import type { CSSProperties, PointerEventHandler, ReactNode } from 'react'
 import { useEntryWindow } from '../../hooks/use-entry-window'
-import { useHydrated } from '../../hooks/use-hydrated'
 
 /** Props for {@link MapEntry}. @internal */
 type MapEntryProps = {
@@ -30,9 +29,7 @@ type MapEntryProps = {
  * @internal
  */
 export function MapEntry({ animate, slot, className, onPointerLeave, children }: MapEntryProps) {
-	const hydrated = useHydrated()
-
-	const { props } = useEntryWindow(animate && hydrated)
+	const { props } = useEntryWindow(animate)
 
 	return (
 		<g data-slot={slot} className={className} onPointerLeave={onPointerLeave} {...props}>

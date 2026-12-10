@@ -275,7 +275,6 @@ export function SectorChartCallouts({
 }: SectorChartCalloutsProps) {
 	const emphasis = useChartSeriesEmphasis()
 
-	// The server cannot read the preference, so it renders the callouts at rest.
 	const still = usePrefersReducedMotion()
 
 	const entry = useChartMarkEntry()

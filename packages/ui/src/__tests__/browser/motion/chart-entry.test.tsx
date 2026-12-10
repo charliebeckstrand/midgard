@@ -375,6 +375,20 @@ describe('chart entry window (real browser)', () => {
 		expect(entries(getSlot(container, 'heatmap-cells'), 'fill')).toHaveLength(DATA.length * 2 - 1)
 	})
 
+	it('washes in the first cells of a heatmap that the server painted with no data', async () => {
+		const { container, root } = hydrateServerRender(makeHeatmap(true, []))
+
+		await frames()
+
+		await act(async () => {
+			root.render(makeHeatmap(true))
+
+			await frames()
+		})
+
+		expect(entries(getSlot(container, 'heatmap-cells'), 'fill')).toHaveLength(DATA.length * 2 - 1)
+	})
+
 	it.each([
 		['discs of a scatter chart', SCATTER, 'chart-marks', 'scale'],
 		['cells of a heatmap', makeHeatmap(true), 'heatmap-cells', 'fill'],
