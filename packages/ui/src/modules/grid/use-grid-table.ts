@@ -43,8 +43,8 @@ import {
 	DEFAULT_PAGINATION_STATE,
 	EMPTY_COLUMN_FILTERS,
 	EMPTY_COLUMN_ORDER,
+	EMPTY_HIDDEN,
 	EMPTY_SIZING,
-	EMPTY_VISIBILITY,
 	hashKeys,
 	resolveClientView,
 	resolveTransformModes,
@@ -78,8 +78,8 @@ type GridTableParams<T> = {
 	selection?: Set<string | number>
 	/** Display order of the column ids; feeds the column layout. Columns absent from it append in definition order. */
 	columnOrder?: (string | number)[]
-	/** Hidden-column map (`{ id: false }`) feeding the column layout. */
-	columnVisibility?: Readonly<Record<string, boolean>>
+	/** The ids of the columns that the column layout hides. */
+	layoutHidden?: ReadonlySet<string>
 	sort?: GridSortState[]
 	sortManual?: boolean
 	/** The single column id the rows are grouped by, or `null`/absent for no grouping. */
@@ -529,7 +529,7 @@ export function useGridTable<T>({
 	getKey,
 	selection,
 	columnOrder = EMPTY_COLUMN_ORDER,
-	columnVisibility = EMPTY_VISIBILITY,
+	layoutHidden = EMPTY_HIDDEN,
 	sort,
 	// Client-side sorting by default, matching GridColumn's contract; the Grid
 	// passes `sortConfig?.manual ?? false`, so this default only backs direct
@@ -743,10 +743,10 @@ export function useGridTable<T>({
 			columnLayout({
 				columns,
 				order: columnOrder.map(String),
-				visibility: columnVisibility,
+				hidden: layoutHidden,
 				pinning: columnPinning,
 			}),
-		[columns, columnOrder, columnVisibility, columnPinning],
+		[columns, columnOrder, layoutHidden, columnPinning],
 	)
 
 	const visibleColumns = layout.columns
