@@ -5,7 +5,7 @@ import path from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { cacheHeaders, isFallback, pickEncoding, readBody } from '../../../scripts/docs/build.ts'
-import { entityTag, isFresh, serveDocs } from '../../../scripts/docs/server.ts'
+import { entityTag, isFresh, securityHeaders, serveDocs } from '../../../scripts/docs/server.ts'
 import { rootMarks } from '../../server/root-marks.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
 import { findPages } from '../plugin/pages.ts'
@@ -14,7 +14,7 @@ import { findPages } from '../plugin/pages.ts'
 // does, so a page does not cost the reader its full size. A path with no file
 // and no page gets the not-found page with status 404. A client with a current
 // copy of a file gets 304 and no body. The root path has no page, so it gets
-// a redirect to the first page.
+// a redirect to the first page. Each response has the security headers.
 
 describe('pickEncoding', () => {
 	it('takes brotli, else gzip, for a text file', () => {
@@ -205,6 +205,40 @@ describe('the root path', () => {
 			expect(response.status).toBe(302)
 
 			expect(response.headers.get('location')).toBe(rootRedirect('/'))
+		} finally {
+			server.close()
+		}
+	})
+})
+
+describe('securityHeaders', () => {
+	let root = ''
+
+	beforeAll(async () => {
+		root = await mkdtemp(path.join(tmpdir(), 'docs-server-'))
+
+		await mkdir(path.join(root, 'button'))
+
+		await writeFile(path.join(root, 'button', 'index.html'), '<html lang="en"><body></body></html>')
+	})
+
+	afterAll(() => rm(root, { recursive: true, force: true }))
+
+	it.each([
+		['GET', '/button', 200],
+		['GET', '/', 302],
+		['PUT', '/button', 405],
+	])('are on the response to %s %s, with status %i', async (method, target, status) => {
+		const { origin, server } = await serveDocs(0, 'localhost', root)
+
+		try {
+			const response = await fetch(`${origin}${target}`, { method, redirect: 'manual' })
+
+			expect(response.status).toBe(status)
+
+			for (const [name, value] of Object.entries(securityHeaders)) {
+				expect(response.headers.get(name)).toBe(value)
+			}
 		} finally {
 			server.close()
 		}

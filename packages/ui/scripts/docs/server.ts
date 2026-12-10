@@ -1,7 +1,7 @@
 /**
  * The server of the docs build: the `ui` service of `.do/app.yaml`,
  * and the server of `docs:preview`, `test:docs-build`, and `docs:parity`.
- * `docs:bench` serves the build with the same paths and headers, over HTTP/2.
+ * `docs:bench` serves the build with the same paths and cache headers, over HTTP/2.
  *
  * The root path has no page. It gets a redirect to the first page of the
  * docs, with its query ({@link rootRedirect}). A path gets the file at that
@@ -44,6 +44,8 @@
  * Each file that is found has an entity tag, so a client that has a current
  * copy gets 304 and no body ({@link isFresh}).
  *
+ * Each response has the security headers of the server ({@link securityHeaders}).
+ *
  * The service sets `HOST` and `PORT`. It runs the server as one JavaScript
  * file, which `docs:build-server` writes (`src/docs/vite.docs-server.config.ts`).
  */
@@ -74,6 +76,20 @@ import {
 	readerFonts,
 	resolveFile,
 } from './build.ts'
+
+/**
+ * Headers every response of the server sends: no framing by another site, HTTPS
+ * only, no content-type sniffing, and no path or query in the `Referer` sent to
+ * other sites. A page of the same site can frame a file of the server, because
+ * the print of `PdfViewer` loads its PDF file into a hidden frame.
+ */
+export const securityHeaders: Record<string, string> = {
+	'content-security-policy': "frame-ancestors 'self'",
+	'x-frame-options': 'SAMEORIGIN',
+	'strict-transport-security': 'max-age=63072000',
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'same-origin',
+}
 
 /**
  * The marks of the root element for the headers of a request: the marks of
@@ -211,6 +227,8 @@ export async function serveDocs(
 	root = CLIENT_DIR,
 ): Promise<{ origin: string; server: Server }> {
 	const server = createServer((request, response) => {
+		response.setHeaders(new Map(Object.entries(securityHeaders)))
+
 		// The root path has no file. The redirect is temporary, so a browser does
 		// not keep it if the root path gets a page again.
 		const location = rootRedirect(request.url ?? '/')
