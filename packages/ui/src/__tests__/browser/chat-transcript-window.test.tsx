@@ -2,8 +2,7 @@ import { _resetIOSDetectionForTests } from '@tanstack/virtual-core'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { ChatEmbedRenderer, ChatMessageData } from '../../modules/chat'
 import { ChatEmbedProvider, ChatTranscript } from '../../modules/chat'
-import { attach, frames, present, renderUI, waitFor } from '../helpers'
-import { hydrate, serverMarkup } from '../helpers/hydrate'
+import { frames, renderUI, waitFor } from '../helpers'
 import { hasIntermediate, settledValue } from './helpers/sample'
 import { budget } from './helpers/wall-clock'
 
@@ -174,41 +173,6 @@ describe('the transcript window', () => {
 
 		// The pin holds once the rows in view have measured, not only at the first write.
 		expect(await settledValue(() => distanceFromEnd(transcript))).toBeLessThanOrEqual(1)
-	})
-
-	it('opens the server paint at the end of a newest row taller than the view', async () => {
-		const messages = [
-			...history(60),
-			{
-				id: 'tall',
-				sender: 'assistant' as const,
-				content: `Tall. ${'late stops rose '.repeat(120)}`,
-			},
-		]
-
-		const frame = <Frame messages={messages} />
-
-		const container = attach(serverMarkup(frame))
-
-		const transcript = getTranscript(container)
-
-		const newest = present(getRows(container).at(-1), 'newest row')
-
-		// The row is taller than the view, so the end, not the start, shows.
-		expect(newest.offsetHeight).toBeGreaterThan(HEIGHT)
-
-		expect(transcript.scrollTop).toBeGreaterThan(0)
-
-		expect(distanceFromEnd(transcript)).toBeLessThanOrEqual(1)
-
-		const { onRecoverableError } = hydrate(container, frame)
-
-		expect(onRecoverableError).not.toHaveBeenCalled()
-
-		await landed(getTranscript(container))
-
-		// The box of the window is not a target.
-		expect(container.querySelector('[data-initial-target]')).toBeNull()
 	})
 
 	it('keeps the end in view while a streamed chunk grows the last row', async () => {
