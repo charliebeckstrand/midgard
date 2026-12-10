@@ -84,16 +84,21 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 	})
 
-	// On iOS, the window can get smaller for the keyboard before the visual
-	// viewport does. The box takes its height from the visual viewport alone.
-	it('keeps a drawer above the keyboard when the window is already smaller', () => {
+	// The height of the window that the page reads and the box that the browser
+	// lays out can disagree for a moment while the keyboard moves. The box takes
+	// its height from the visual viewport alone, so it ends at the keyboard in
+	// each order.
+	it.each([
+		['reads taller than the layout', KEYBOARD],
+		['reads shorter than the layout', -KEYBOARD],
+	])('keeps a drawer above the keyboard while the window %s', (_, lag) => {
 		const panel = renderDrawer()
 
 		focusField()
 
 		const visual = window.innerHeight - KEYBOARD
 
-		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(visual)
+		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(window.innerHeight + lag)
 
 		setViewportHeight(visual)
 
