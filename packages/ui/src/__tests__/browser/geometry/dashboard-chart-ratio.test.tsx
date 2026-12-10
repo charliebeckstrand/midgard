@@ -179,28 +179,33 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 
 		expect(getSlot(box, 'chart').getBoundingClientRect().height).toBeNear(box.clientHeight, PIXEL)
 	})
+
 	it('caps a chart in the expand dialog at the cap of the box, with no scroll', async () => {
-		// 70% of a 600 px viewport is 420 px, under the 16:9 height of the chart.
-		await page.viewport(1100, 600)
+		// A square chart in the dialog is taller than the cap: 70% of the 900 px viewport.
+		renderUI(
+			<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]}>
+				<LineChart
+					aria-label="Signups"
+					aspectRatio="1/1"
+					data={DATA}
+					series={[{ xKey: 'week', yKey: 'value', yName: 'Value' }]}
+					contextMenu={false}
+				/>
+			</Board>,
+		)
 
-		try {
-			renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]} />)
+		await chartHeight()
 
-			await chartHeight()
+		await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
 
-			await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
+		const dialog = await screen.findByRole('dialog', { name: 'Trend' })
 
-			const dialog = await screen.findByRole('dialog', { name: 'Trend' })
+		const box = getSlot(dialog, 'dashboard-tile-expanded')
 
-			const box = getSlot(dialog, 'dashboard-tile-expanded')
+		await expect.poll(() => box.clientHeight).toBeNear(900 * 0.7, PIXEL)
 
-			await expect.poll(() => box.clientHeight).toBeNear(600 * 0.7, PIXEL)
+		const content = getSlot(box, 'dashboard-tile-content')
 
-			const content = getSlot(box, 'dashboard-tile-content')
-
-			expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
-		} finally {
-			await page.viewport(1100, 900)
-		}
+		expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
 	})
 })
