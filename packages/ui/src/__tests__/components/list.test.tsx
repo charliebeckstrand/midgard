@@ -230,6 +230,19 @@ describe('List: window', () => {
 		expect(allBySlot(markup, 'list-item')).toHaveLength(many.length)
 	})
 
+	it('renders each row of a long disabled reorderable list in a scroll region', () => {
+		// The list can turn enabled, so it does not window while it is disabled.
+		const markup = serverMarkup(
+			<DrawerBody>
+				<List items={many} getKey={(i) => i.id} onReorder={() => {}} disabled>
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(markup, 'list-item')).toHaveLength(many.length)
+	})
+
 	it('renders an undefined item of the window at its place in the set', () => {
 		const sparse = [undefined, ...many.slice(1).map((item) => item.label)]
 

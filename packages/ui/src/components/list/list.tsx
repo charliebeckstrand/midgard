@@ -278,6 +278,8 @@ export function List<T>({
 
 	// A long list in a scroll region renders the rows in view. Only a read-only
 	// vertical list windows, because a drag needs every row that it can pass over.
+	// A disabled reorderable list renders every row too, so it keeps its layout
+	// when it turns enabled.
 	const getItemKey = useCallback(
 		(index: number) => effectiveGetKey(items[index] as T, index),
 		[items, effectiveGetKey],
@@ -286,7 +288,10 @@ export function List<T>({
 	const inScrollRegion = useInScrollRegion()
 
 	const windowed =
-		inScrollRegion && !interactive && orientation === 'vertical' && items.length > WINDOW_ABOVE
+		inScrollRegion &&
+		onReorder === undefined &&
+		orientation === 'vertical' &&
+		items.length > WINDOW_ABOVE
 
 	const listWindow = useListWindow({
 		enabled: windowed,
