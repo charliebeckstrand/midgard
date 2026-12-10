@@ -1,8 +1,9 @@
 /**
  * Iro (色): the color tokens of the kata. The chromatic `palette`, its
  * `extended` hues and its `hover`, the semantic intent-color text bundle, the
- * `match` wash of a search match, the `on.wash` rung for the neutral wash, and
- * the `on.glass` ink of muted prose on glass.
+ * `match` wash of a search match, the `on.wash` rung for the neutral wash, the
+ * `on.mark` rung for the fill of a Mark, and the `on.glass` ink of muted prose
+ * on glass.
  * The shade of a measured value is `zu.meter`, and the shade of a chromatic dot
  * or glyph is `zu.marker`.
  *
@@ -20,7 +21,7 @@
 
 import { intent } from './intent'
 import { extended, hover, palette } from './palette'
-import { match, onGlass, onWash } from './ramp'
+import { match, onGlass, onMark, onWash } from './ramp'
 
 export const iro = {
 	palette,
@@ -28,5 +29,5 @@ export const iro = {
 	hover,
 	text: intent,
 	match,
-	on: { wash: onWash, glass: onGlass },
+	on: { wash: onWash, mark: onMark, glass: onGlass },
 } as const
