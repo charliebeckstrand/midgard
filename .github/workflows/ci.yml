@@ -408,8 +408,9 @@ jobs:
   # instances of packages/ui/vitest.browser.config.ts that `ALL_ENGINES`
   # adds: the density files in the two browsers (`density-firefox`,
   # `density-webkit`), the press files in the two browsers (`press-firefox`,
-  # `press-webkit`), and the Wysiwyg files in WebKit (`wysiwyg-webkit`,
-  # `wysiwyg-floating-ui-webkit`, `wysiwyg-floating-motion-webkit`). A
+  # `press-webkit`), the Wysiwyg files in WebKit (`wysiwyg-webkit`,
+  # `wysiwyg-floating-ui-webkit`, `wysiwyg-floating-motion-webkit`), and the
+  # exit of a floating panel in WebKit (`floating-exit-webkit`). A
   # separate job, not a matrix entry of `browser`: only this job runs the two
   # browsers. The instances hold a few files, so one job runs them with no
   # shard. `--project` runs only them, so the Chromium instances stay in

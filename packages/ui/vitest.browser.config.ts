@@ -40,7 +40,8 @@ const ASYNC_UTIL_TIMEOUT = budgets.provide.asyncUtilTimeout * COVERAGE_FACTOR
 /**
  * Whether the browser suite adds the instances in Firefox and WebKit: the
  * density instances (`DENSITY_FILES`), the press instances (`PRESS_FILES`),
- * and the Wysiwyg instances (`WYSIWYG_WEBKIT`). Playwright must have Firefox and WebKit installed.
+ * the Wysiwyg instances (`WYSIWYG_WEBKIT`), and the floating exit instance
+ * (`FLOATING_EXIT_FILES`). Playwright must have Firefox and WebKit installed.
  */
 const ALL_ENGINES = Boolean(process.env.ALL_ENGINES)
 
@@ -72,6 +73,19 @@ const DENSITY_FILES = [
 const PRESS_FILES = [
 	'src/__tests__/browser/floating-ui/overlay-open-press-focus.test.tsx',
 	'src/__tests__/browser/floating-ui/close-press-focus.test.tsx',
+]
+
+/**
+ * The files whose subject is the position of a floating panel while it
+ * animates out. The panel holds its size, and it follows and hides with its
+ * reference on a scroll.
+ * iOS Safari uses WebKit, and a Listbox that moved during its exit was seen
+ * there. The instance `floating-exit-webkit` runs these files with the module
+ * mocks of `floating-motion`, whose folder holds them.
+ */
+const FLOATING_EXIT_FILES = [
+	'src/__tests__/browser/floating-motion/listbox-panel-exit.test.tsx',
+	'src/__tests__/browser/floating-motion/floating-closed-hold.test.tsx',
 ]
 
 /**
@@ -447,7 +461,7 @@ const releasePointer: BrowserCommand<[selector?: string]> = async (context, sele
 
 /**
  * Real-browser test suite (Vitest browser mode, Playwright: Chromium, and
- * Firefox and WebKit for the density and Wysiwyg files), split
+ * Firefox and WebKit for the density, press, Wysiwyg, and floating exit files), split
  * into instances along the `@floating-ui/react` mock boundary (the mock is a
  * setup-file `vi.mock`, so it can only toggle per instance, not per file)
  * along the scrollbar mode of the browser, and along the geometry category:
@@ -528,6 +542,9 @@ const releasePointer: BrowserCommand<[selector?: string]> = async (context, sele
  * - `wysiwyg-webkit`, `wysiwyg-floating-ui-webkit`, and
  *   `wysiwyg-floating-motion-webkit`: the Wysiwyg files of `browser`,
  *   `floating-ui`, and `floating-motion`, in WebKit (`WYSIWYG_WEBKIT`).
+ *
+ * - `floating-exit-webkit`: the files whose subject is the position of a
+ *   floating panel during its exit (`FLOATING_EXIT_FILES`), in WebKit.
  *
  * The instances in Firefox and WebKit exist only when `ALL_ENGINES` is set,
  * because a dev machine often holds only Chromium. The `engines` job of
@@ -844,6 +861,17 @@ export default defineConfig({
 								include: PRESS_FILES,
 							},
 							{ browser: 'webkit' as const, name: 'press-webkit', include: PRESS_FILES },
+							{
+								browser: 'webkit' as const,
+								name: 'floating-exit-webkit',
+								setupFiles: [
+									resolve(
+										import.meta.dirname,
+										'src/__tests__/browser/floating-motion/setup/module-mocks.ts',
+									),
+								],
+								include: FLOATING_EXIT_FILES,
+							},
 						]
 					: []),
 				...(ALL_ENGINES
