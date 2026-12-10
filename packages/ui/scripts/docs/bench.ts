@@ -357,7 +357,7 @@ async function serve(tls: SecureServerOptions): Promise<{ origin: string; close:
 			return
 		}
 
-		// The server of the docs compresses each file one time, as a CDN does.
+		// The server of the docs keeps each compressed file, as a CDN does.
 		const encoding = pickEncoding(file, request.headers['accept-encoding'])
 
 		const fonts = await readerFonts(file, request.headers.cookie)
