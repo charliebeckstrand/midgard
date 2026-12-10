@@ -310,6 +310,11 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		reason: 'A leaf row of JsonTree is a treeitem 20 px tall, and the rows touch.',
 	},
 	{
+		finding: 'crowded json-tree/json-node',
+		paths: ['/json-tree'],
+		reason: 'A leaf row of a JsonTree window is a treeitem 20 px tall, and the rows touch.',
+	},
+	{
 		finding: 'crowded json-node/treeitem',
 		paths: ['/json-tree'],
 		reason: 'A branch row of JsonTree is a treeitem 20 px tall, and the rows touch.',
