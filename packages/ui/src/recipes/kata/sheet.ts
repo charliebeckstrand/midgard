@@ -48,8 +48,8 @@ const STEPS = Object.fromEntries(Object.keys(shaku.panel).map((width) => [width,
 /**
  * Each named step, as its cap on the two sides that a width docks across.
  *
- * A `top` or `bottom` sheet gets no cap. Its span is the screen, and a cap
- * would pull it into a corner.
+ * A `top` or `bottom` sheet gets no cap. Its span is the screen, less its
+ * insets when it floats, and a cap would pull it into a corner.
  */
 const DOCKED_STEPS = Object.entries(shaku.panel).flatMap(([width, cap]) =>
 	INLINE_SIDES.map((side) => ({ side, width, class: cap })),
@@ -172,8 +172,8 @@ export const k = defineKata(
 		// Every step is empty on the axis, because a width only means something on
 		// the sides it is docked across. The compounds below give each named step
 		// to `right` and `left`, and the `layout` rules give `fit` its classes. A
-		// `top` or `bottom` sheet spans the screen, and a cap or a shrink-wrap
-		// would pull a full-width panel into a corner.
+		// `top` or `bottom` sheet spans the screen, less its insets when it
+		// floats, and a cap or a shrink-wrap would pull it into a corner.
 		width: { ...STEPS, fit: [] },
 		/**
 		 * Where the panel sits on its side: `flush` with the screen edges and

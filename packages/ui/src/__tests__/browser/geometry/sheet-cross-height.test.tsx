@@ -4,9 +4,10 @@ import { Sheet, SheetBody, SheetHeader, SheetPanel, SheetTitle } from '../../../
 import { frames, getSlot, renderUI } from '../../helpers'
 
 /**
- * A `top` or `bottom` sheet spans the width of the screen and takes the height
- * of its content. Content that is taller than the screen must not push the
- * panel off the screen. The panel stops at the screen height, and the body
+ * A `top` or `bottom` sheet spans the width of the screen, less its insets
+ * when it floats, and takes the height of its content. Content that is taller
+ * than the screen must not push the panel off the screen. The panel stops at
+ * the far edge of the screen, or at the far inset when it floats, and the body
  * scrolls in the panel.
  */
 

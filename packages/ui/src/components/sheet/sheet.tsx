@@ -89,7 +89,8 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * does move (a grid re-measuring as wider rows page in) arrives in one step.
 		 *
 		 * Only on the sides a width is docked across (`right`, `left`). A `top` or
-		 * `bottom` sheet spans the screen, so it stays full-width.
+		 * `bottom` sheet spans the screen, less its insets when it floats, so no
+		 * width applies to it.
 		 * @defaultValue 'md'
 		 */
 		width?: SheetPanelVariants['width']
