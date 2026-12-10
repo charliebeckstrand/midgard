@@ -264,8 +264,6 @@ export default function BuildAndSave() {
 
 		if (saved.template !== initial.id) {
 			setStarts((count) => count + 1)
-
-			setProjected(false)
 		}
 
 		setLoaded(true)
