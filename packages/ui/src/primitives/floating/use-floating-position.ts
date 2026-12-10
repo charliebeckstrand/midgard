@@ -169,10 +169,11 @@ export type FloatingPositionOptions = {
 	/** The placement of the first position pass. The chain can move the panel to another one. */
 	placement: Placement
 	/**
-	 * The middleware chain that places the panel. The hook adds the hide
-	 * middleware after it, and, in a browser with CSS anchor positioning, the
-	 * middleware that records the anchor offset. Keep its identity stable: a new
-	 * chain starts a new tracker.
+	 * The middleware chain that places the open panel. A closed panel that is
+	 * still mounted holds its shape (see `holdWhileClosed`). The hook adds the
+	 * hide middleware after it, and, in a browser with CSS anchor positioning,
+	 * the middleware that records the anchor offset. Keep its identity stable: a
+	 * new chain starts a new tracker.
 	 */
 	middleware: Middleware[]
 	open: boolean
