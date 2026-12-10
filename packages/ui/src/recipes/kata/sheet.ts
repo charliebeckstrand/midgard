@@ -139,7 +139,7 @@ const INSETS = [
  * its edge.
  */
 const DOCKED_WIDTHS = INLINE_SIDES.flatMap((side) => [
-	{ side, width: 'fit', layout: 'flush', class: 'max-w-none' },
+	{ side, width: 'fit', layout: 'flush', class: 'w-full max-w-none' },
 	{ side, width: 'fit', layout: 'floating', class: ['w-max', CAP] },
 ])
 
