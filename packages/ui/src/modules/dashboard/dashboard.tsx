@@ -38,7 +38,7 @@ import type { DashboardCommit } from './dashboard-gesture'
 import { DashboardPlaceholder } from './dashboard-placeholder'
 import type { DashboardTileProps } from './dashboard-tile'
 import { DEFAULT_MIN_WIDTH, DashboardTile } from './dashboard-tile'
-import type { DashboardTilePlacement } from './dashboard-tiles'
+import type { DashboardTileDemandProps } from './dashboard-tiles'
 import { DashboardTiles, findWidget, specTileDemands } from './dashboard-tiles'
 import type {
 	DashboardCell,
@@ -126,7 +126,13 @@ function declaredTiles(
 	// The demands that the tile registers from these props (`DashboardTile`).
 	const add = (
 		id: string,
-		{ ratio, minWidth = DEFAULT_MIN_WIDTH, defaultSize, minSize, maxSize }: DashboardTilePlacement,
+		{
+			ratio,
+			minWidth = DEFAULT_MIN_WIDTH,
+			defaultSize,
+			minSize,
+			maxSize,
+		}: DashboardTileDemandProps,
 		rank: DashboardTileRank,
 	) => {
 		declared.set(id, usableDemands({ ratio, minWidth, defaultSize, minSize, maxSize, rank }))

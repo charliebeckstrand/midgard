@@ -49,8 +49,12 @@ export function findWidget(
 	return Object.hasOwn(widgets, name) ? widgets[name] : undefined
 }
 
-/** The props of a `DashboardTile` that place it on the board. */
-export type DashboardTilePlacement = Pick<
+/**
+ * The props of a `DashboardTile` that give its demands, which place it on the board.
+ *
+ * @internal
+ */
+export type DashboardTileDemandProps = Pick<
 	DashboardTileProps,
 	'ratio' | 'minWidth' | 'defaultSize' | 'minSize' | 'maxSize'
 >
@@ -65,7 +69,7 @@ export type DashboardTilePlacement = Pick<
 export function specTileDemands(
 	tile: DashboardSpecTile,
 	widget: DashboardWidget | undefined,
-): DashboardTilePlacement {
+): DashboardTileDemandProps {
 	return {
 		ratio: widget?.ratio,
 		// A tile with no widget shows a line of text. It demands no width, so a
