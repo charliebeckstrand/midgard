@@ -129,7 +129,7 @@ function namesButton(node: unknown): boolean {
 
 /**
  * Whether an icon-only button has no accessible name. A button has a name when
- * it holds a text label, has an `aria-label`, an `aria-labelledby`, or a
+ * it holds a text label in `children`, `prefix`, or `suffix`, has an `aria-label`, an `aria-labelledby`, or a
  * `title`, or holds a child that names it with no text that shows (see
  * {@link namesButton}). A `<label>` that names the button from outside is not
  * in the props, so a button that only such a label names reads as unnamed. A
@@ -142,7 +142,7 @@ export function lacksName(props: NameProps): boolean {
 
 	if (props['aria-label'] || props['aria-labelledby'] || props.title) return false
 
-	if (hasTextLabel(props.children)) return false
+	if (hasTextLabel([props.children, props.prefix, props.suffix])) return false
 
 	return !Children.toArray([props.children, props.prefix, props.suffix]).some(namesButton)
 }

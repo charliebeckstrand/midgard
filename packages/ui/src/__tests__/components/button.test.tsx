@@ -552,6 +552,7 @@ describe('Button name warning', () => {
 				{icon}
 			</Button>,
 		],
+		['a text suffix', <Button key="s" prefix={icon} suffix="Search" />],
 		[
 			'a title',
 			<Button key="d" title="Search">
