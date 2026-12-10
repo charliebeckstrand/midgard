@@ -8,8 +8,8 @@ export default function AvatarGroupExample() {
 	return (
 		<Stack gap="md">
 			{sizes.map((size) => (
-				<AvatarGroup key={size} size={size} role="group" aria-label="Project members">
-					{members.slice(0, 4).map((member) => (
+				<AvatarGroup key={size} size={size} max={3} role="group" aria-label="Project members">
+					{members.map((member) => (
 						<Avatar
 							key={member.name}
 							color={member.color}
@@ -17,7 +17,6 @@ export default function AvatarGroupExample() {
 							alt={member.name}
 						/>
 					))}
-					<Avatar initials="+3" alt="3 more" />
 				</AvatarGroup>
 			))}
 		</Stack>
