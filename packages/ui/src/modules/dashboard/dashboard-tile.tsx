@@ -290,8 +290,8 @@ export type DashboardTileProps = {
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content, and the other tiles of its shelf stretch to the same height. A
  * widget can also claim the height of its content with `useContentHeightClaim`
- * (`ui/primitives/content`). A chart with a ratio claims it. A `Grid` with
- * `maxHeight="fill"` claims it, and shows pages of 10 rows at each width. Either way, the document has no scroll
+ * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
+ * shows pages of 10 rows at each width. Either way, the document has no scroll
  * region inside a scroll region, and CSS sets the height from the first paint.
  * A tile under `lazy` or `active` keeps the size of its cell, because its
  * content is not there to give a height. In that tile, the `Grid` claims

@@ -986,9 +986,8 @@ export function ChartFrame({
 
 	const { capped, capClass } = frameCap(aspect, reserve)
 
-	// A capped chart claims the height of its content, so a box that can grow,
-	// such as a dashboard tile in the re-pack of a narrow board, gives the chart
-	// the height of its ratio and does not cap it.
+	// A capped chart claims the height of its content. A box that can grow, such
+	// as a dashboard tile in the re-pack of a narrow board, then does not cap it.
 	const claims = useContentHeightClaim(capped)
 
 	// A framed tier bands the header above the plot and keeps the legend; spark
