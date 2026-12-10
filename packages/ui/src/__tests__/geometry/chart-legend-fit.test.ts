@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LegendEntryRect } from '../../modules/chart/engine/chart-legend/fit'
 import {
-	OVERFLOW_CHIP_RESERVE,
 	legendColumnRanges,
 	legendColumns,
 	legendRanges,
@@ -69,7 +68,7 @@ describe('visibleLegendCount', () => {
 			count: 0,
 		},
 	])('$name', ({ entries, cap, count }) => {
-		expect(visibleLegendCount(entries, cap, WIDTH, OVERFLOW_CHIP_RESERVE)).toBe(count)
+		expect(visibleLegendCount(entries, cap, WIDTH)).toBe(count)
 	})
 })
 
@@ -122,7 +121,7 @@ describe('legendColumns', () => {
 			shown: 0,
 		},
 	])('$name', ({ count, height, rows, columns, shown }) => {
-		expect(legendColumns(count, height, ROW, GAP)).toEqual({ rows, columns, shown })
+		expect(legendColumns(count, height, ROW, GAP, 2)).toEqual({ rows, columns, shown })
 	})
 
 	it('keeps one column where the panel is too narrow for two', () => {
@@ -130,11 +129,11 @@ describe('legendColumns', () => {
 	})
 
 	it('shows each entry before the first measure', () => {
-		expect(legendColumns(4, 0, 0, 0)).toEqual({ rows: 4, columns: 1, shown: 4 })
+		expect(legendColumns(4, 0, 0, 0, 2)).toEqual({ rows: 4, columns: 1, shown: 4 })
 	})
 
 	it('shows nothing for no entries', () => {
-		expect(legendColumns(0, 100, ROW, GAP)).toEqual({ rows: 0, columns: 1, shown: 0 })
+		expect(legendColumns(0, 100, ROW, GAP, 2)).toEqual({ rows: 0, columns: 1, shown: 0 })
 	})
 })
 
@@ -158,7 +157,7 @@ describe('legendRanges', () => {
 	it('starts a range at each width at which the cut changes', () => {
 		// One row. Below 148 px, the chip shows alone. The chip fits beside the
 		// first entry from 148 px. The two entries fit with no chip from 250 px.
-		expect(legendRanges([100, 150], 2, ONE_ROW, [], OVERFLOW_CHIP_RESERVE)).toEqual([
+		expect(legendRanges([100, 150], 2, ONE_ROW, [])).toEqual([
 			{ from: 0, rows: 1, shown: 0 },
 			{ from: 148, rows: 1, shown: 1 },
 			{ from: 250, rows: 1, shown: 2 },
@@ -170,7 +169,7 @@ describe('legendRanges', () => {
 
 		const rowsAt = (width: number) => (width >= 383.5 ? 2 : 1)
 
-		const ranges = legendRanges(widths, widths.length, rowsAt, [383.5], OVERFLOW_CHIP_RESERVE)
+		const ranges = legendRanges(widths, widths.length, rowsAt, [383.5])
 
 		for (let width = 0.25; width <= 600; width += 0.25) {
 			const range = ranges.findLast((candidate) => candidate.from <= width)
@@ -180,19 +179,14 @@ describe('legendRanges', () => {
 			expect(range, `${width} px`).toEqual(
 				expect.objectContaining({
 					rows,
-					shown: visibleLegendCount(
-						packLegendRow(widths, width),
-						rows,
-						width,
-						OVERFLOW_CHIP_RESERVE,
-					),
+					shown: visibleLegendCount(packLegendRow(widths, width), rows, width),
 				}),
 			)
 		}
 	})
 
 	it('changes only the rows when the widths are not known', () => {
-		expect(legendRanges(null, 4, (width) => (width >= 383.5 ? 2 : 1), [383.5], 48)).toEqual([
+		expect(legendRanges(null, 4, (width) => (width >= 383.5 ? 2 : 1), [383.5])).toEqual([
 			{ from: 0, rows: 1, shown: 4 },
 			{ from: 383.5, rows: 2, shown: 4 },
 		])
