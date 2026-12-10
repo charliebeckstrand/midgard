@@ -157,7 +157,8 @@ function forwardedProps<
 
 /**
  * Props for {@link CommandPaletteItems}: the `items`, their `getKey`, an
- * optional `isDisabled`, and the render function of each item.
+ * optional `isDisabled`, and the render function of each item. The
+ * presentational wrapper `<div>` takes the rest.
  *
  * @typeParam T - The item type.
  */

@@ -14,7 +14,7 @@ export type ListboxOptionProps = SelectOptionProps
 /**
  * Props for {@link ListboxOptions}: the `items`, their `getKey` and
  * `getTextValue`, an optional `isDisabled`, and the render function of each
- * item.
+ * item. The presentational wrapper `<div>` takes the rest.
  *
  * @typeParam T - The item type.
  */

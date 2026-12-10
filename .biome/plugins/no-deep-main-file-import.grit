@@ -27,7 +27,7 @@ JsModuleSource() as $source where {
 		and {
 			or {
 				$source <: r"['\"](?:\.\./)+(components|layouts|modules|providers|structure)/([a-z][a-z0-9-]*)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($tree, $unit, $file),
-				$source <: r"['\"](?:\.\./)+(primitives)/(density|header|intl|link|mark|motion|mount|offcanvas|polymorphic|reveal|touch|virtual)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($tree, $unit, $file)
+				$source <: r"['\"](?:\.\./)+(primitives)/(density|header|intl|link|mark|motion|mount|offcanvas|polymorphic|reveal|touch)/([a-z][a-z0-9-]*)(?:\.tsx?)?['\"]"($tree, $unit, $file)
 			},
 			not $filename <: includes `src/$tree/$unit/`
 		},

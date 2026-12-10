@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode, RefObject } from 'react'
+import { useComposedRefs } from 'motion/react'
+import type { ComponentProps, ReactNode, RefObject } from 'react'
 import {
 	Fragment,
 	use,
@@ -25,12 +26,12 @@ import { useVirtualWindow } from './use-virtual-window'
 import { OVERSCAN, WINDOW_ABOVE } from './virtual-policy'
 
 /**
- * Props for {@link VirtualOptions}.
+ * Props for {@link VirtualOptions}. The wrapper `<div>` takes the rest.
  *
  * @typeParam T - Item type; flows through to the `children` render function.
  * @internal
  */
-export type VirtualOptionsProps<T> = {
+export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	/** Items to render. The current filtered/sorted set, in order. */
 	items: readonly T[]
 	/**
@@ -157,8 +158,13 @@ export function VirtualOptions<T>({
 	isDisabled,
 	getTextValue,
 	children,
+	ref,
+	...props
 }: VirtualOptionsProps<T>) {
 	const containerRef = useRef<HTMLDivElement>(null)
+
+	// The scroll-ancestor walk reads `containerRef`, so a consumer `ref` joins it.
+	const setContainer = useComposedRefs(containerRef, ref)
 
 	// The scroll container is stable while mounted, but the virtualizer calls
 	// `getScrollElement` after every commit (its own layout effect plus
@@ -327,8 +333,12 @@ export function VirtualOptions<T>({
 		// wrapper mounts even at zero items, because the scroll-ancestor walk
 		// needs `containerRef`, so the listbox is never CSS `:empty` under
 		// this list and a bare `:empty` rule can never fire.
+		//
+		// The `has-[]` rules of the listbox read the anchor, so it comes after the
+		// spread (CONVENTIONS.md §3.9).
 		<div
-			ref={containerRef}
+			{...props}
+			ref={setContainer}
 			role="presentation"
 			data-slot="virtual-options"
 			data-empty={dataAttr(count === 0)}

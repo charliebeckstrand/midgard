@@ -13,7 +13,8 @@ export type ComboboxOptionProps = SelectOptionProps
 
 /**
  * Props for {@link ComboboxOptions}: the `items`, their `getKey`, an optional
- * `isDisabled`, and the render function of each item.
+ * `isDisabled`, and the render function of each item. The presentational
+ * wrapper `<div>` takes the rest.
  *
  * @typeParam T - The item type.
  */
