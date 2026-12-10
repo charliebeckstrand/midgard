@@ -293,3 +293,47 @@ describe('a Form of the docs build before hydration', () => {
 		expect(response.status()).toBe(200)
 	})
 })
+
+/** Whether each "Edit layout" button of the page shows. */
+const READ_EDIT_BUTTONS = `[...document.querySelectorAll('button')]
+	.filter((button) => button.textContent === 'Edit layout')
+	.map((button) => button.checkVisibility())`
+
+// On a phone, each board paints its re-pack. Edit mode reorders the tiles of
+// the re-pack, so the demos keep their edit control after the board measures.
+describe('the dashboard demos of the docs build', () => {
+	it('keep their edit control after each board measures', async (context) => {
+		const { expect } = context
+
+		const server = await openTab(context, 390)
+
+		await server.route(MODULE_SCRIPT, (route) => route.abort())
+
+		await server.goto(`${origin}/modules/dashboard`)
+
+		const painted = await server.evaluate<boolean[]>(READ_EDIT_BUTTONS)
+
+		expect(painted).toEqual([true, true])
+
+		context.signal.throwIfAborted()
+
+		const hydrated = await openTab(context, 390)
+
+		await hydrated.goto(`${origin}/modules/dashboard`)
+
+		await hydrated.waitForFunction(STYLED)
+
+		// A board reports its re-pack in the commit after its measure.
+		await hydrated.waitForFunction(() =>
+			[...document.querySelectorAll('[data-slot="dashboard-canvas"]')].every((canvas) =>
+				canvas.hasAttribute('data-measured'),
+			),
+		)
+
+		await hydrated.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+		)
+
+		expect(await hydrated.evaluate<boolean[]>(READ_EDIT_BUTTONS)).toEqual(painted)
+	})
+})
