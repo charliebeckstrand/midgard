@@ -93,37 +93,37 @@ export const k = defineKata({
 						// color mode, but the bare button takes the colors of the color mode.
 						/** The copy button, in the palette of the dark or the light canvas of the code. */
 						button: [
-							// On a dark canvas, such as that of the default theme, the bare
-							// button's light-mode foreground (zinc-500 rest, zinc-950 hover) is too
-							// dark to read; force its dark-mode values in light mode too. Gate on
-							// `not-data-copied` and `not-data-failed` so the override paints only
-							// the rest (clipboard) state and yields to the `color="green"` palette
-							// of the copied state and the `color="red"` palette of the failed state:
-							// CopyButton writes each attribute only while its state holds.
-							// Unscoped, the unprefixed `text-zinc-400` clobbers green's light rest
-							// shade (dark is spared only because its green is `dark:`-prefixed, a
-							// separate tailwind-merge group).
+							// The canvas of the default theme is dark in each color mode, but the
+							// bare button takes the colors of the color mode. Its light-mode colors
+							// are too dark to read there. So on a dark canvas, the button paints its
+							// dark-mode colors in each color mode and each state: zinc-400 and white
+							// at rest, green-400 and green-300 in the copied state, and red-400 and
+							// red-300 in the failed state.
 							//
-							// The hover rule repeats the `not-disabled:not-data-disabled` gates of the
-							// bare hover. It is then more specific than the bare hover, so it wins over
-							// it. With the copied gate only, the two rules have the same specificity,
-							// and Tailwind writes the bare hover after it.
+							// CopyButton writes `data-copied` and `data-failed` only while each
+							// state holds. A gate on each state keeps the rules of the three states
+							// apart. Unscoped, the unprefixed `text-zinc-400` clobbers the color of
+							// a state, because tailwind-merge puts the two in one group.
+							//
+							// The attribute makes each rule more specific than the bare rule. Each
+							// hover rule repeats the `not-disabled:not-data-disabled` gates of the
+							// bare hover, so it is more specific than the bare hover too.
 							'not-data-copied:not-data-failed:text-zinc-400',
 							'not-data-copied:not-data-failed:not-disabled:not-data-disabled:hover:text-white',
-							// On a light canvas, the colors of a dark canvas and the dark-mode colors
-							// are too light to read. They are zinc-400 and white at rest, green-500
-							// and green-400 in the copied state, and red-500 and red-400 in the
-							// failed state. Thus the light-mode colors paint in each color mode and
-							// each state. The `data-copied` and `data-failed` gates keep the three
-							// states apart. The `:has()` adds an
-							// attribute to each selector, so each rule is more specific than the rule
-							// of a dark canvas and the bare rule of its state, and it wins over them.
+							'data-copied:text-green-400',
+							'data-copied:not-disabled:not-data-disabled:hover:text-green-300',
+							'data-failed:text-red-400',
+							'data-failed:not-disabled:not-data-disabled:hover:text-red-300',
+							// On a light canvas, the colors of a dark canvas are too light to read.
+							// So the button paints its light-mode colors in each color mode and
+							// each state. The `:has()` adds an attribute to each selector, so each
+							// rule is more specific than the rule of a dark canvas, and it wins.
 							'group-has-[[data-canvas=light]]/code-block:not-data-copied:not-data-failed:text-zinc-500',
 							'group-has-[[data-canvas=light]]/code-block:not-data-copied:not-data-failed:not-disabled:not-data-disabled:hover:text-zinc-950',
-							'group-has-[[data-canvas=light]]/code-block:dark:data-copied:text-green-700',
-							'group-has-[[data-canvas=light]]/code-block:dark:data-copied:not-disabled:not-data-disabled:hover:text-green-800',
-							'group-has-[[data-canvas=light]]/code-block:dark:data-failed:text-red-700',
-							'group-has-[[data-canvas=light]]/code-block:dark:data-failed:not-disabled:not-data-disabled:hover:text-red-800',
+							'group-has-[[data-canvas=light]]/code-block:data-copied:text-green-700',
+							'group-has-[[data-canvas=light]]/code-block:data-copied:not-disabled:not-data-disabled:hover:text-green-800',
+							'group-has-[[data-canvas=light]]/code-block:data-failed:text-red-700',
+							'group-has-[[data-canvas=light]]/code-block:data-failed:not-disabled:not-data-disabled:hover:text-red-800',
 						],
 					},
 				},

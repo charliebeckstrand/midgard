@@ -78,11 +78,10 @@ export type CopyButtonProps = {
  * 2.4.3). It ignores a second copy during the write or the window. The
  * failed state takes a new copy, so the reader can try again. The accessible
  * name becomes "Copied" or "Copy failed" while flipped, otherwise the caller's
- * `aria-label` or "Copy to clipboard". The button has a `data-copied`
- * attribute only while the copied state holds, and a `data-failed` attribute
- * only while the failed state holds, so a style can select each state
- * (`data-copied:` or `data-failed:`). A consumer cannot override the
- * attributes.
+ * `aria-label` or "Copy to clipboard". The button has `data-copied` only
+ * while the copied state holds, and `data-failed` only while the failed state
+ * holds. Thus a style can select each state (`data-copied:` or
+ * `data-failed:`). A consumer cannot override the attributes.
  *
  * `tooltip` adds a tooltip, as on `Button`. A tooltip of `true` shows the
  * accessible name, so it shows "Copied" or "Copy failed" while that state holds. Other

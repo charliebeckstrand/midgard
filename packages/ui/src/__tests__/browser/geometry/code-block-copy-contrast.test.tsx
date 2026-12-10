@@ -39,38 +39,38 @@ describe('the copy glyph of a code block, in light mode (real browser)', () => {
 	})
 
 	/**
-	 * The override paints only at rest. An override with no gate also passes the
-	 * case above, but it hides the green palette of the copied state.
+	 * The rest override paints only at rest. An override with no gate also
+	 * passes the case above, but it hides the green of the copied state and the
+	 * red of the failed state. Each state paints its dark-mode color on the dark
+	 * canvas, so it keeps 3:1 too.
 	 */
-	it('lets the copied state take its own color under the pointer', async () => {
-		vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+	it.each(['Copied', 'Copy failed'])(
+		'lets the state "%s" take its own color, and keeps 3:1 (WCAG 1.4.11)',
+		async (flipped) => {
+			const write = vi.spyOn(navigator.clipboard, 'writeText')
 
-		const { button } = render()
+			if (flipped === 'Copied') write.mockResolvedValue(undefined)
+			else write.mockRejectedValue(new Error('denied'))
 
-		await userEvent.hover(button)
+			const { button, contrast } = render()
 
-		const rest = getComputedStyle(button).color
+			await userEvent.hover(button)
 
-		await userEvent.click(button)
+			const rest = getComputedStyle(button).color
 
-		await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copied'))
+			await userEvent.click(button)
 
-		expect(getComputedStyle(button).color).not.toBe(rest)
-	})
+			await waitFor(() => expect(button).toHaveAttribute('aria-label', flipped))
 
-	it('lets the failed state take its own color', async () => {
-		vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+			expect(getComputedStyle(button).color).not.toBe(rest)
 
-		const { button } = render()
+			expect(contrast(), 'under the pointer').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 
-		const rest = getComputedStyle(button).color
+			await userEvent.unhover(button)
 
-		await userEvent.click(button)
-
-		await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copy failed'))
-
-		expect(getComputedStyle(button).color).not.toBe(rest)
-	})
+			expect(contrast(), 'at rest').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		},
+	)
 })
 
 /**

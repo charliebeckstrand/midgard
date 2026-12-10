@@ -313,6 +313,51 @@ describe('CopyButton', () => {
 		expect(liveRegion()).toBeNull()
 	})
 
+	// A write that rejects after the unmount still reaches onCopyError, but it
+	// announces nothing.
+	it('drops the late failure announcement when it unmounts during the write', async () => {
+		const write = deferred()
+
+		const onCopyError = vi.fn()
+
+		const { button, unmount } = renderCopy(
+			{ onCopyError },
+			vi.fn(() => write.promise),
+		)
+
+		fireEvent.click(button)
+
+		unmount()
+
+		await act(async () => {
+			write.reject(new Error('denied'))
+		})
+
+		expect(onCopyError).toHaveBeenCalledOnce()
+
+		expect(liveRegion()).toBeNull()
+	})
+
+	// The X glyph stays while the failed state fades out, so it does not turn
+	// into the check of the copied state.
+	it('keeps the X glyph as the failed state reverts', async ({ clock }) => {
+		const { button } = renderCopy({ timeout: 2000 }, vi.fn().mockRejectedValue(new Error('denied')))
+
+		await act(async () => {
+			fireEvent.click(button)
+		})
+
+		await vi.waitFor(() => expect(button).toHaveAttribute('data-failed'))
+
+		await clock.advance(2000)
+
+		expect(button).not.toHaveAttribute('data-failed')
+
+		expect(button.querySelector('svg.lucide-x')).toBeInTheDocument()
+
+		expect(button.querySelector('svg.lucide-check')).not.toBeInTheDocument()
+	})
+
 	// No callback runs during the unmount, so the true that the consumer saw
 	// gets no false.
 	it('runs no callback when it unmounts in the copied window', async ({ clock }) => {
@@ -533,6 +578,30 @@ describe('useCopyButtonState', () => {
 			expect(writeText).toHaveBeenCalledTimes(2)
 
 			expect(button).toHaveAttribute('data-copied')
+		})
+
+		it('shows no failed state after a write that rejects while it is hidden', async () => {
+			const write = deferred()
+
+			stubClipboard({ writeText: vi.fn(() => write.promise) })
+
+			const { container, rerender } = renderUI(<Hidable mode="visible" />)
+
+			const button = present<HTMLButtonElement>(container.querySelector('button'), 'button')
+
+			fireEvent.click(button)
+
+			rerender(<Hidable mode="hidden" />)
+
+			await act(async () => {
+				write.reject(new Error('denied'))
+			})
+
+			rerender(<Hidable mode="visible" />)
+
+			expect(button).not.toHaveAttribute('data-failed')
+
+			expect(liveRegion()?.textContent ?? '').not.toContain('Copy failed')
 		})
 
 		// No cleanup comes after a write that starts while the effects are down,
