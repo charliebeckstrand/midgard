@@ -90,7 +90,7 @@ describe('dashboard first paint (real browser)', () => {
 		{ width: 340, stack: true, fit: false },
 		{ width: 480, stack: false, fit: false },
 		{ width: 600, stack: false, fit: false },
-		// Under the width at which the saved layout fits, by less than one gutter.
+		// This box is less than one gutter under the width at which the saved layout fits.
 		{ width: 630, stack: false, fit: false },
 		{ width: 960, stack: false, fit: false },
 		{ width: 340, stack: true, fit: true },

@@ -486,8 +486,8 @@ export function Dashboard({
 
 	const canvasRef = useRef<HTMLDivElement>(null)
 
-	// The canvas is the measured box: it spans the container plus the two outer
-	// half-gutters, so its width divides into the true column pitch.
+	// The canvas is the measured box: it fills the container, so its width over the
+	// column count is the column pitch.
 	useResizeObserver(canvasRef, () => {
 		const width = canvasRef.current?.clientWidth ?? 0
 
