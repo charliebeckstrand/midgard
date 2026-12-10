@@ -5,8 +5,8 @@ import { Grid } from '../../modules/grid'
 import {
 	DEFAULT_CONTENT_MAX,
 	DEFAULT_MIN_COLUMN_SIZE,
-	FIRST_ROW_ESTIMATE,
 } from '../../modules/grid/engine/grid-constants'
+import { FIRST_ROW_ESTIMATE } from '../../primitives/virtual/virtual-policy'
 import { fireEvent, renderUI, screen, setupUser } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 

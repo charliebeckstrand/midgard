@@ -1,13 +1,14 @@
 import { Profiler } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { DrawerBody } from '../../components/drawer'
 import { List, ListItem } from '../../components/list'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 /**
- * The window of a `virtualize` List, in a real browser.
+ * The window of a long List in a scroll region, in a real browser.
  *
- * The list windows its rows over the nearest `[data-scroll-region]`. Each rule
+ * The list windows its rows over the scroller of its scroll region. Each rule
  * here is layout: a row height, a gap, a scroll offset, and the content above
  * the list. jsdom lays nothing out, so its window never holds a row.
  */
@@ -16,8 +17,8 @@ const COUNT = 200
 
 /**
  * Rows of one line in the height that CSS gives a windowed row, which is taller
- * than the first guess of the window. The window thus measures rather than
- * trusting its guess.
+ * than the first guess of the window. The window thus must read the height of
+ * a row, and not keep its guess.
  */
 const items = Array.from({ length: COUNT }, (_, index) => ({
 	id: `row-${index}`,
@@ -28,7 +29,7 @@ type Item = (typeof items)[number]
 
 function Rows() {
 	return (
-		<List items={items} virtualize getKey={(item: Item) => item.id}>
+		<List items={items} getKey={(item: Item) => item.id}>
 			{(item) => <ListItem href={`#${item.id}`}>{item.label}</ListItem>}
 		</List>
 	)
@@ -37,11 +38,11 @@ function Rows() {
 /** A scroll region with content above the list, as a drawer body holds a picker over it. */
 function Frame() {
 	return (
-		<div data-scroll-region style={{ height: 300, width: 360, overflowY: 'auto' }}>
+		<DrawerBody style={{ height: 300, width: 360 }}>
 			<div style={{ height: 120 }}>Content above</div>
 
 			<Rows />
-		</div>
+		</DrawerBody>
 	)
 }
 
@@ -167,7 +168,7 @@ describe('a virtual list', () => {
 		// The parent of the list keeps its size. Only the outer box, an ancestor
 		// above the parent, grows, as a drawer body holds a section above it.
 		const { container } = renderUI(
-			<div data-scroll-region style={{ height: 300, width: 360, overflowY: 'auto' }}>
+			<DrawerBody style={{ height: 300, width: 360 }}>
 				<div style={{ display: 'flex', flexDirection: 'column' }}>
 					<div data-testid="sibling" style={{ height: 120 }}>
 						Content above
@@ -179,7 +180,7 @@ describe('a virtual list', () => {
 						<Rows />
 					</div>
 				</div>
-			</div>,
+			</DrawerBody>,
 		)
 
 		const region = getRegion(container)
@@ -190,17 +191,6 @@ describe('a virtual list', () => {
 		)
 
 		await waitFor(() => expect(getRows(container).length).toBeGreaterThan(0))
-
-		// Walk down the whole list first, so each row measures. Then the height of
-		// the list does not change, and a resize of its parent does not measure
-		// the list again and hide the defect.
-		for (let before = -1; region.scrollTop !== before; ) {
-			before = region.scrollTop
-
-			await scrollTo(region, before + 250)
-		}
-
-		await scrollTo(region, 0)
 
 		sibling.style.height = '3120px'
 
@@ -245,17 +235,16 @@ describe('a virtual list', () => {
 
 		const { container } = renderUI(
 			<Profiler id="list" onRender={record}>
-				<div data-scroll-region style={{ maxHeight: 900, width: 360, overflowY: 'auto' }}>
+				<DrawerBody style={{ maxHeight: 900, width: 360 }}>
 					<List
 						items={lines}
-						virtualize
 						getKey={(line) => line.id}
 						variant="plain"
 						className="[--list-row-content-height:1.5rem]"
 					>
 						{(line) => <ListItem>{line.id}</ListItem>}
 					</List>
-				</div>
+				</DrawerBody>
 			</Profiler>,
 		)
 
@@ -272,9 +261,71 @@ describe('a virtual list', () => {
 		)
 
 		// The first rows, then the window. A window that measured the scroller
-		// before it grew to its cap, or that took the guess for the rows, would
-		// move again when the rows measured.
+		// before it grew to its cap, or that kept the guess for the rows, would
+		// move again later.
 		expect(counts).toHaveLength(2)
+	})
+
+	it('places the window by the height of a row at the top of the scroller', async () => {
+		// The list starts at the top of the scroller, with no gap between its rows,
+		// so only the row height changes when the list reads it.
+		const { container } = renderUI(
+			<DrawerBody style={{ height: 300, width: 360, padding: 0 }}>
+				<List items={items} getKey={(item) => item.id} variant="plain">
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</DrawerBody>,
+		)
+
+		await waitFor(() => expect(getRows(container).length).toBeGreaterThan(0))
+
+		const region = getRegion(container)
+
+		const row = present(getRows(container)[0], 'the first row').getBoundingClientRect().height
+
+		await scrollTo(region, row * 150)
+
+		await waitFor(() => {
+			const top = region.getBoundingClientRect().top
+
+			const inView = getRows(container).find((rendered) => {
+				const rect = rendered.getBoundingClientRect()
+
+				return rect.top <= top + 1 && rect.bottom > top + 1
+			})
+
+			expect(inView).toHaveAttribute('aria-posinset', '151')
+		})
+	})
+
+	it('windows over a box in the region that scrolls on its own', async () => {
+		const { container } = renderUI(
+			<DrawerBody style={{ height: 600, width: 360 }}>
+				<div data-testid="box" style={{ maxHeight: 300, overflowY: 'auto' }}>
+					<Rows />
+				</div>
+			</DrawerBody>,
+		)
+
+		await waitFor(() => expect(getRows(container).length).toBeGreaterThan(0))
+
+		const box = present(container.querySelector<HTMLElement>('[data-testid="box"]'), 'the box')
+
+		const row = present(getRows(container)[0], 'the first row').getBoundingClientRect().height
+
+		await scrollTo(box, row * 150)
+
+		await waitFor(() => {
+			const middle = box.getBoundingClientRect().top + 150
+
+			const inView = getRows(container).find((rendered) => {
+				const rect = rendered.getBoundingClientRect()
+
+				return rect.top <= middle && rect.bottom >= middle
+			})
+
+			expect(inView).toBeDefined()
+		})
 	})
 
 	it('renders every row where no scroll region holds it', async () => {

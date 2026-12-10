@@ -8,6 +8,7 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { k as heading } from '../../recipes/kata/heading'
 import { k } from '../../recipes/kata/panel'
 import { hasContent } from '../../utilities/children'
+import { ScrollRegionContext } from '../virtual/context'
 import { usePanelA11y } from './context'
 import type {
 	PanelBodyProps,
@@ -109,16 +110,19 @@ export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 
 		const setBody = useComposedRefs(scrollRegionRef, ref)
 
+		// A long list in the body windows its rows over the body.
 		return (
-			<div
-				data-scroll-region
-				className={cn(bodyClass, className)}
-				{...props}
-				ref={setBody}
-				// After the spread: the resize floor of a sheet or a drawer selects the
-				// body by this anchor (CONVENTIONS.md §3.9).
-				data-slot={`${slotPrefix}-body`}
-			/>
+			<ScrollRegionContext value>
+				<div
+					data-scroll-region
+					className={cn(bodyClass, className)}
+					{...props}
+					ref={setBody}
+					// After the spread: the resize floor of a sheet or a drawer selects the
+					// body by this anchor (CONVENTIONS.md §3.9).
+					data-slot={`${slotPrefix}-body`}
+				/>
+			</ScrollRegionContext>
 		)
 	}
 

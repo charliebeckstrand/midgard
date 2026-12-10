@@ -275,7 +275,7 @@ export function PlaceList({
 					No places match the selected {categories.length > 1 ? 'categories' : 'category'}.
 				</Text>
 			) : (
-				<List items={shown} virtualize getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
+				<List items={shown} getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
 					{(place) => <PlaceRow place={place} onOpen={onOpen} />}
 				</List>
 			)}

@@ -9,7 +9,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { Place, Trip } from '../../types'
 import { placeCount } from '../../utilities/places-trips'
-import { PlaceRow } from '../place-summary'
+import { PLACE_ROW_CONTENT, PlaceRow } from '../place-summary'
 import { DaySpan, SummaryFact, SummaryPhotos, SummaryRow } from '../summary-drawer'
 
 /**
@@ -51,7 +51,7 @@ export function TripDetails({
 			{places.length === 0 ? (
 				<Text tone="muted">No places on this trip yet.</Text>
 			) : (
-				<List items={places} getKey={(place) => place.id}>
+				<List items={places} getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
 					{(place) => <PlaceRow place={place} onOpen={() => onOpenPlace(place)} />}
 				</List>
 			)}
@@ -81,7 +81,7 @@ export function TripList({
 	const intl = useIntl()
 
 	return (
-		<List items={shown} virtualize getKey={(trip) => trip.id} className={TRIP_ROW_CONTENT}>
+		<List items={shown} getKey={(trip) => trip.id} className={TRIP_ROW_CONTENT}>
 			{(trip) => (
 				<SummaryRow
 					name={trip.name}

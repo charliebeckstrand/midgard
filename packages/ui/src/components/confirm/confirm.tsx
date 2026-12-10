@@ -7,6 +7,7 @@ import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { usePanelA11y } from '../../primitives/panel/context'
+import { ScrollRegionContext } from '../../primitives/virtual/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { k as panel } from '../../recipes/kata/panel'
 import { hasContent } from '../../utilities/children'
@@ -61,15 +62,18 @@ function ConfirmBody({ describes, children }: { describes: boolean; children: Re
 		[describes, registerDescription],
 	)
 
+	// A long list in the body windows its rows over the body.
 	return (
-		<div
-			id={describes ? descriptionId : undefined}
-			data-slot="confirm-body"
-			data-scroll-region
-			className={cn(!describes && panel.stack, panel.scroll)}
-		>
-			{children}
-		</div>
+		<ScrollRegionContext value>
+			<div
+				id={describes ? descriptionId : undefined}
+				data-slot="confirm-body"
+				data-scroll-region
+				className={cn(!describes && panel.stack, panel.scroll)}
+			>
+				{children}
+			</div>
+		</ScrollRegionContext>
 	)
 }
 

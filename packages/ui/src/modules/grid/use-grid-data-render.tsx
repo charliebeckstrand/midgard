@@ -8,15 +8,10 @@ import { useControllableBinding } from '../../hooks/use-controllable'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { TextDirection } from '../../primitives/direction/context'
-import { OVERSCAN } from '../../primitives/virtual/virtual-policy'
+import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
 import { GridGroupByContext, GridSettleContext, GridUnselectableContext } from './context'
-import {
-	EMPTY_SET,
-	FIRST_ROW_ESTIMATE,
-	GRID_EXPANDER_ROW_PITCH,
-	GRID_ROW_PITCH,
-} from './engine/grid-constants'
+import { EMPTY_SET, GRID_EXPANDER_ROW_PITCH, GRID_ROW_PITCH } from './engine/grid-constants'
 import { gridWrapperClass } from './engine/grid-data/classes'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import { DEFAULT_EXPORTABLE } from './engine/grid-export/registry'

@@ -1,11 +1,13 @@
 import { hydrateRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
+import { DrawerBody } from '../../components/drawer'
 import { List, ListDescription, ListItem, ListLabel } from '../../components/list'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import type { ListVariant } from '../../recipes/kata/list'
 import { act, allBySlot, attach, frames, getSlot, unmountAtCleanup } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 
-const items = Array.from({ length: 80 }, (_, at) => ({
+const items = Array.from({ length: WINDOW_ABOVE + 50 }, (_, at) => ({
 	id: String(at),
 	label: `Row ${at}`,
 	description: `The description of row ${at}`,
@@ -15,12 +17,17 @@ const VARIANTS: ListVariant[] = ['separated', 'outline', 'plain', 'solid', 'bare
 
 const STEPS = ['xs', 'sm', 'md', 'lg', 'xl'] as const
 
-/** A list of label and description rows in a scroll region at a density step. */
-function region(variant: ListVariant, step: string, virtualize: boolean) {
+/**
+ * A list of label and description rows at a density step, in a scroll region
+ * when it is `windowed`, and in a plain scroller else.
+ */
+function region(variant: ListVariant, step: string, windowed: boolean) {
+	const Scroller = windowed ? DrawerBody : 'div'
+
 	return (
 		<div data-density={step}>
-			<div data-scroll-region style={{ height: 400, overflow: 'auto' }}>
-				<List items={items} getKey={(item) => item.id} variant={variant} virtualize={virtualize}>
+			<Scroller style={{ height: 400, overflow: 'auto' }}>
+				<List items={items} getKey={(item) => item.id} variant={variant}>
 					{(item) => (
 						<ListItem>
 							<ListLabel>{item.label}</ListLabel>
@@ -28,7 +35,7 @@ function region(variant: ListVariant, step: string, virtualize: boolean) {
 						</ListItem>
 					)}
 				</List>
-			</div>
+			</Scroller>
 		</div>
 	)
 }
@@ -61,7 +68,7 @@ describe('List window first paint (real browser)', () => {
 				unmountAtCleanup(hydrateRoot(container, region(variant, step, true)))
 			})
 
-			// The rows measure and the scroller reports after hydration.
+			// The list reads a row and the scroller reports after hydration.
 			await frames()
 
 			expect(error).not.toHaveBeenCalled()

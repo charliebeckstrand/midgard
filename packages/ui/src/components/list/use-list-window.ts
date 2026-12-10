@@ -1,17 +1,11 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { pitchLength, useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
-
-/**
- * The first guess at the height of a row, in pixels, before a row renders. It
- * sets the rows of the first window. The rows that render then give the guess.
- *
- * @internal
- */
-const ESTIMATED_ROW_HEIGHT = 64
+import { isScrollOverflow } from '../../utilities/scroll-overflow'
 
 /**
  * The height of a row and the gap after it, as CSS gives them (`kata/list.ts`).
@@ -21,9 +15,6 @@ const ESTIMATED_ROW_HEIGHT = 64
  * @internal
  */
 const ROW_PITCH = 'calc(var(--list-row) + var(--list-row-gap, 0px))'
-
-/** Rows the window renders outside the viewport on each side. @internal */
-const OVERSCAN = 6
 
 /**
  * Rows drawn while the window holds none: the first this many.
@@ -39,53 +30,73 @@ const OVERSCAN = 6
 const UNMEASURED_ROWS = 12
 
 /**
- * Where the list sits in its scroller. `scrollMargin` is the distance from the
- * top of the scroll content to the first row, and `gap` is the space between
- * two rows. `null` is a list with no scroll region above it.
+ * Where the list sits in its scroller, and the height of a row, in pixels.
+ * `scrollMargin` is the distance from the top of the scroll content to the
+ * first row, `gap` is the space between two rows, and `row` is the height that
+ * CSS gives each row.
  *
  * @internal
  */
-type ListFrame = { scrollMargin: number; gap: number } | null
+type ListFrame = { scrollMargin: number; gap: number; row: number }
 
-/** The scroll region a windowed list scrolls in: the nearest panel body or other marked scroller. @internal */
-function findRegion(list: HTMLElement | null): HTMLElement | null {
-	return list?.closest<HTMLElement>('[data-scroll-region]') ?? null
+/**
+ * The scroller that the list windows over: the nearest ancestor of the list
+ * that scrolls on the block axis, up to the scroll region. A box in the region
+ * that scrolls on its own, such as a box with a maximum height, holds the list
+ * in place of the region. The list knows that it is in a region from its first
+ * render (`ScrollRegionContext`), and the region marks its scroller with
+ * `data-scroll-region`. The ref of the region attaches after the layout effects
+ * of the list in a commit, so the list finds the scroller in the DOM.
+ * @internal
+ */
+function findScroller(list: HTMLElement | null): HTMLElement | null {
+	const region = list?.closest<HTMLElement>('[data-scroll-region]') ?? null
+
+	for (let node = list?.parentElement ?? null; node && node !== region; node = node.parentElement) {
+		if (isScrollOverflow(getComputedStyle(node).overflowY)) return node
+	}
+
+	return region
 }
+
+/** The frame until the list lays out. @internal */
+const FIRST_FRAME: ListFrame = { scrollMargin: 0, gap: 0, row: FIRST_ROW_ESTIMATE }
 
 /** What {@link useListWindow} hands back to {@link List}. @internal */
 export type ListWindow = {
-	/**
-	 * The indexes of the rows to render, in order, or `null` for every row. Every
-	 * row renders when the list is not windowed, and when no scroll region holds
-	 * it.
-	 */
+	/** The indexes of the rows to render, in order, or `null` for every row. */
 	indexes: readonly number[] | null
 	/** The height of the rows above the window, which the list pads its top with. */
 	paddingTop: number | string
 	/** The height of the rows below the window, which the list pads its bottom with. */
 	paddingBottom: number | string
-	/** Attach to each rendered row, so the window measures its real height. */
-	measureRef: (node: Element | null) => void
 }
 
 /**
- * Windows the rows of a read-only vertical {@link List} over its scroll region.
+ * Windows the rows of a long read-only vertical {@link List} over its scroll
+ * region.
  *
- * The scroller is the nearest ancestor that carries `data-scroll-region`, such
- * as the body of a drawer, a sheet, or a dialog. The list does not own it,
- * because the content above the list scrolls with it. So the hook measures
+ * The scroller is that of the nearest scroll region (`ScrollRegionContext`),
+ * such as the body of a drawer, a sheet, or a dialog, or a box in the region
+ * that scrolls on its own. The list does not own it, because the content above the list scrolls with it. So the hook measures
  * where the list starts in the scroll content, and the flex gap between the
- * rows, which a measured row does not include. A resize of each ancestor of
- * the list, from its parent up to the child of the scroller that holds it,
- * measures again. This covers content above the list that grows or shrinks.
- * A move with no resize of an ancestor is not covered: for example, a sibling
- * above the list grows while a sibling below it shrinks by the same distance,
- * or an ancestor has a fixed height.
+ * rows. A resize of the list, or of each ancestor of the list from its parent
+ * up to the child of the scroller that holds it, measures again. This covers
+ * content above the list that grows or shrinks. A move with no resize of an
+ * ancestor is not covered: for example, a sibling above the list grows while a
+ * sibling below it shrinks by the same distance, or an ancestor has a fixed
+ * height.
+ *
+ * CSS gives each row one height, so the hook reads the height of one row and
+ * measures no row. The rows keep their keys, so a change of the items holds
+ * the first row in view still (`useVirtualWindow`).
  *
  * The padding of the list stands in for the rows outside the window, so the
  * list keeps its full height and a scroller that only a maximum height bounds
  * grows to its cap.
  *
+ * @param enabled - Whether the list windows its rows. When it is false, every
+ * row renders.
  * @internal
  */
 export function useListWindow({
@@ -99,44 +110,35 @@ export function useListWindow({
 	getItemKey: (index: number) => string | number
 	listRef: RefObject<HTMLUListElement | null>
 }): ListWindow {
-	const [frame, setFrame] = useState<ListFrame>({ scrollMargin: 0, gap: 0 })
-
-	// The guess for a row that has not rendered. The virtualizer reads it through a
-	// getter, because a new `estimateSize` takes effect only when a row measures.
-	const estimate = useRef(ESTIMATED_ROW_HEIGHT)
-
-	const estimateSize = useCallback(() => estimate.current, [])
+	const [frame, setFrame] = useState(FIRST_FRAME)
 
 	useLayoutEffect(() => {
 		const list = listRef.current
 
-		const scroller = findRegion(list)
+		const scroller = findScroller(list)
 
-		if (!enabled || !list) return
-
-		if (!scroller) {
-			setFrame(null)
-
-			return
-		}
-
-		// The rows that the first commit draws give the guess. This effect runs before
-		// the virtualizer measures the scroller. The window that it then computes thus
-		// holds the rows that the scroller shows. Their measurement does not move it
-		// again.
-		estimate.current = meanRowHeight(list) ?? estimate.current
+		if (!enabled || !list || !scroller) return
 
 		const measure = () => {
 			const scrollMargin = readScrollMargin(list, scroller)
 
 			const gap = Number.parseFloat(getComputedStyle(list).rowGap) || 0
 
-			// A change under one pixel moves no row, so it does not render again.
-			setFrame((prev) => {
-				const same =
-					prev !== null && Math.abs(prev.scrollMargin - scrollMargin) < 1 && prev.gap === gap
+			// The used height of a row, which a transform, such as the scale of a
+			// panel that enters, does not change. Each row has this height.
+			const first = list.firstElementChild
 
-				return same ? prev : { scrollMargin, gap }
+			const height = first ? Number.parseFloat(getComputedStyle(first).height) : 0
+
+			// A change under one pixel moves no row, so it does not render again. A
+			// row that has no height, such as in jsdom, keeps the last height.
+			setFrame((prev) => {
+				const row = height > 0 ? height : prev.row
+
+				const same =
+					Math.abs(prev.scrollMargin - scrollMargin) < 1 && prev.gap === gap && prev.row === row
+
+				return same ? prev : { scrollMargin, gap, row }
 			})
 		}
 
@@ -146,25 +148,25 @@ export function useListWindow({
 
 		const observer = new ResizeObserver(measure)
 
+		observer.observe(list)
+
 		observeAncestors(observer, list, scroller)
 
 		return () => observer.disconnect()
 	}, [enabled, listRef])
 
-	const windowed = enabled && frame !== null
-
 	const getScrollElement = useCallback(
-		() => (windowed ? findRegion(listRef.current) : null),
-		[windowed, listRef],
+		() => (enabled ? findScroller(listRef.current) : null),
+		[enabled, listRef],
 	)
 
-	const { virtualItems, topSpacer, bottomSpacer, measureRef } = useVirtualWindow({
-		count: windowed ? count : 0,
+	const { virtualItems, topSpacer, bottomSpacer } = useVirtualWindow({
+		count: enabled ? count : 0,
 		getScrollElement,
-		estimateSize,
+		estimateSize: frame.row,
 		overscan: OVERSCAN,
-		scrollMargin: frame?.scrollMargin ?? 0,
-		gap: frame?.gap ?? 0,
+		scrollMargin: frame.scrollMargin,
+		gap: frame.gap,
 		getItemKey,
 		pitch: ROW_PITCH,
 	})
@@ -181,7 +183,7 @@ export function useListWindow({
 		[first, last],
 	)
 
-	if (!windowed) return { indexes: null, paddingTop: 0, paddingBottom: 0, measureRef }
+	if (!enabled) return { indexes: null, paddingTop: 0, paddingBottom: 0 }
 
 	// The padding stands in for the rows that the empty window does not draw, so a
 	// scroller that only a maximum height bounds is at its cap when the virtualizer
@@ -190,35 +192,8 @@ export function useListWindow({
 	if (virtualItems.length === 0) {
 		const rest = Math.max(0, count - indexes.length)
 
-		return {
-			indexes,
-			paddingTop: 0,
-			paddingBottom: pitchLength(rest, ROW_PITCH),
-			measureRef,
-		}
+		return { indexes, paddingTop: 0, paddingBottom: pitchLength(rest, ROW_PITCH) }
 	}
 
-	return { indexes, paddingTop: topSpacer, paddingBottom: bottomSpacer, measureRef }
-}
-
-/**
- * The mean height in pixels of the rows that the list draws, or `undefined`
- * when it draws no row of some height. @internal
- */
-function meanRowHeight(list: HTMLElement): number | undefined {
-	let total = 0
-
-	let rows = 0
-
-	for (const row of list.children) {
-		const height = (row as HTMLElement).offsetHeight
-
-		if (height > 0) {
-			total += height
-
-			rows++
-		}
-	}
-
-	return rows > 0 ? total / rows : undefined
+	return { indexes, paddingTop: topSpacer, paddingBottom: bottomSpacer }
 }

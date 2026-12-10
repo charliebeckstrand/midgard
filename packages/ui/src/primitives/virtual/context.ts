@@ -7,6 +7,20 @@ import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
 
 /**
+ * Whether the part is in a scroll region, such as the body of a dialog, a
+ * sheet, or a drawer. A long list windows its rows over the scroller of the
+ * region. The list reads the context in its first render, so a server render
+ * windows the same rows as the hydration render. Each portal ends the region,
+ * because a surface in a portal does not scroll with the region that opened
+ * it.
+ *
+ * @internal
+ */
+export const [ScrollRegionContext, useInScrollRegion] = createContext<boolean>('ScrollRegion', {
+	default: false,
+})
+
+/**
  * The registration point that a roving owner gives to a `VirtualOptions` below
  * it. `register` publishes a source, and the function that it returns removes
  * that source.
