@@ -25,8 +25,8 @@ describe('Dialog in a container', () => {
 
 		const frame = host.getBoundingClientRect()
 
-		// The panel slides in from below, so read it once the motion settles.
-		await waitFor(() => expect(panel.getBoundingClientRect().bottom).toBe(frame.bottom))
+		// The panel floats at the foot of the container, 1rem in from its edge.
+		await waitFor(() => expect(panel.getBoundingClientRect().bottom).toBe(frame.bottom - 16))
 
 		expect(frame).toContainBox(panel.getBoundingClientRect())
 	})

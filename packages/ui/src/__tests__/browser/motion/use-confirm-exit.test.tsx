@@ -49,8 +49,8 @@ describe('useConfirm exit', () => {
 
 		const save = screen.getByRole('button', { name: 'Save' })
 
-		// The Sheet slides in, and the dialog after it. A click on a moving button
-		// can release off the button (see `waitForOverlayRest`).
+		// The Sheet slides in, and the dialog fades in after it. A click on a moving
+		// button can release off the button (see `waitForOverlayRest`).
 		await waitForOverlayRest(save)
 
 		await userEvent.click(save)

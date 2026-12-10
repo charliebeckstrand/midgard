@@ -471,16 +471,6 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toHaveTextContent('System')
 	})
 
-	// The tabs have different heights. A docked `auto` panel stops at 85% of the
-	// screen and scrolls, while a `fit` panel grows to the top edge first.
-	it('grows to the top edge of the screen before its body scrolls', async () => {
-		const panel = getSlot(await openSettings(), 'dialog')
-
-		expect(panel).toHaveClass('max-h-full')
-
-		expect(panel).not.toHaveClass('max-h-[85%]')
-	})
-
 	it('shows the "UI" and "Mark" tabs when the app has no tabs', async () => {
 		const dialog = await openSettings()
 

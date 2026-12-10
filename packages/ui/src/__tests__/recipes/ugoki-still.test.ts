@@ -14,7 +14,6 @@ const pairs = [
 	['sheet top', sheet.motion.top, sheet.still.top],
 	['sheet bottom', sheet.motion.bottom, sheet.still.bottom],
 	['drawer', drawer.motion, drawer.still],
-	['dialog on a phone', dialog.motion.mobile, dialog.still.mobile],
 	['toast top', toast.motion.top, toast.still.top],
 	['toast bottom', toast.motion.bottom, toast.still.bottom],
 	['tooltip', tooltip.motion, tooltip.still],
@@ -47,7 +46,10 @@ describe('ugoki still', () => {
 		expect(still.exit).toBe(preset.exit)
 	})
 
-	it('leaves the desktop dialog fade as it is, because it moves no box', () => {
-		expect(dialog.still.desktop).toBe(dialog.motion.desktop)
+	// A dialog floats at each align, so its fade moves no box and needs no still copy.
+	it('fades the dialog with no transform', () => {
+		expect(dialog.motion.initial).toEqual({ opacity: 0, scale: 1 })
+
+		expect(dialog.motion).not.toHaveProperty('delayFocus')
 	})
 })
