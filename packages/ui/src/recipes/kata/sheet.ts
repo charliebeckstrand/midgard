@@ -15,14 +15,22 @@ const { space } = dan
 const { flex, overscroll } = narabi
 
 /**
- * The widest a floating sheet is drawn at: the screen, less the inset it floats on.
+ * The width of a floating sheet on a side, and the widest that a floating `fit`
+ * sheet is drawn at: the screen, less the inset of 1rem on each side of it.
  *
- * Stated once because it is the complement of the `*-4` that a floating side
- * sets. Move the panel's float and this has to move with it, and two copies
+ * Stated once because each is the complement of the `*-4` that a floating side
+ * sets. Move the panel's float and these have to move with it, and two copies
  * would leave one behind. `sheetCeiling` measures the same gap off the element
  * for the gesture.
  */
+const FLOATING_WIDTH = 'w-[calc(100%-2rem)]'
 const CAP = 'max-w-[calc(100%-2rem)]'
+
+/**
+ * The tallest a floating `top` or `bottom` sheet is drawn at: the screen, less
+ * the insets at its top and its bottom edge.
+ */
+const FLOATING_HEIGHT = 'max-h-[calc(100%-var(--ui-sheet-top)-var(--ui-sheet-bottom))]'
 
 /**
  * The sides that a width docks across. `start` and `end` are the logical
@@ -40,80 +48,129 @@ const STEPS = Object.fromEntries(Object.keys(shaku.panel).map((width) => [width,
 /**
  * Each named step, as its cap on the two sides that a width docks across.
  *
- * A `top` or `bottom` sheet gets no cap. Its span is the screen, and a cap
- * would pull it into a corner.
+ * A `top` or `bottom` sheet gets no cap. Its span is the screen, less its
+ * insets when it floats, and a cap would pull it into a corner.
  */
 const DOCKED_STEPS = Object.entries(shaku.panel).flatMap(([width, cap]) =>
 	INLINE_SIDES.map((side) => ({ side, width, class: cap })),
 )
 
 /**
- * The insets of each `layout` of a panel on a side that a width docks across.
- * A `flush` panel meets the screen edges, and it keeps its content clear of
- * the home indicator in a page with `viewport-fit=cover`. A `floating` panel
- * stands 1rem in from the edges. The rules of the two layouts on one side
- * write the same properties, so a breakpoint replaces each one.
+ * The insets of each `layout` of a panel on each side. A `flush` panel meets
+ * the screen edges, and it keeps its content clear of the notch or the home
+ * indicator in a page with `viewport-fit=cover`. A `floating` panel stands 1rem
+ * in from each edge, and further from the top and the bottom edge when the
+ * notch or the home indicator needs more (`--ui-sheet-top`,
+ * `--ui-sheet-bottom`). The rules of the two layouts on one side write the
+ * same properties, so a breakpoint replaces each one.
  */
 const INSETS = [
 	{
 		side: 'right',
 		layout: 'flush',
-		class: 'top-0 right-0 bottom-0 pb-[env(safe-area-inset-bottom)]',
+		class: 'top-0 right-0 bottom-0 w-full pb-[env(safe-area-inset-bottom)]',
 	},
-	{ side: 'right', layout: 'floating', class: 'top-4 right-4 bottom-4 pb-0' },
+	{
+		side: 'right',
+		layout: 'floating',
+		class: ['top-(--ui-sheet-top) right-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_WIDTH],
+	},
 	{
 		side: 'left',
 		layout: 'flush',
-		class: 'top-0 bottom-0 left-0 pb-[env(safe-area-inset-bottom)]',
+		class: 'top-0 bottom-0 left-0 w-full pb-[env(safe-area-inset-bottom)]',
 	},
-	{ side: 'left', layout: 'floating', class: 'top-4 bottom-4 left-4 pb-0' },
+	{
+		side: 'left',
+		layout: 'floating',
+		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) left-4 pb-0', FLOATING_WIDTH],
+	},
 	{
 		side: 'start',
 		layout: 'flush',
-		class: 'top-0 bottom-0 start-0 pb-[env(safe-area-inset-bottom)]',
+		class: 'top-0 bottom-0 start-0 w-full pb-[env(safe-area-inset-bottom)]',
 	},
-	{ side: 'start', layout: 'floating', class: 'top-4 bottom-4 start-4 pb-0' },
+	{
+		side: 'start',
+		layout: 'floating',
+		class: ['top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) start-4 pb-0', FLOATING_WIDTH],
+	},
 	{
 		side: 'end',
 		layout: 'flush',
-		class: 'top-0 end-0 bottom-0 pb-[env(safe-area-inset-bottom)]',
+		class: 'top-0 end-0 bottom-0 w-full pb-[env(safe-area-inset-bottom)]',
 	},
-	{ side: 'end', layout: 'floating', class: 'top-4 end-4 bottom-4 pb-0' },
+	{
+		side: 'end',
+		layout: 'floating',
+		class: ['top-(--ui-sheet-top) end-4 bottom-(--ui-sheet-bottom) pb-0', FLOATING_WIDTH],
+	},
+	// A sheet docked across spans the screen between its side insets, and takes
+	// the height of its content. It states the inset of both edges, and the auto
+	// margin of the far edge puts it on its own edge. `sheetCeiling` reads the
+	// two insets for a drag, and the cap stops the panel at the far one, so a
+	// tall sheet scrolls its body and does not run off the screen.
+	{
+		side: 'top',
+		layout: 'flush',
+		class: 'inset-x-0 top-0 bottom-0 mb-auto h-fit max-h-full pt-[env(safe-area-inset-top)]',
+	},
+	{
+		side: 'top',
+		layout: 'floating',
+		class: [
+			'inset-x-4 top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) mb-auto h-fit pt-0',
+			FLOATING_HEIGHT,
+		],
+	},
+	{
+		side: 'bottom',
+		layout: 'flush',
+		class: 'inset-x-0 top-0 bottom-0 mt-auto h-fit max-h-full pb-[env(safe-area-inset-bottom)]',
+	},
+	{
+		side: 'bottom',
+		layout: 'floating',
+		class: [
+			'inset-x-4 top-(--ui-sheet-top) bottom-(--ui-sheet-bottom) mt-auto h-fit pb-0',
+			FLOATING_HEIGHT,
+		],
+	},
 ]
 
 /**
- * The width of a `fit` or a `full` panel on a side, in each `layout`. A flush
- * panel fills the screen. A floating panel takes the cap and no second inset:
- * the `w-full` of the side under the cap already puts the far edge a step in
- * from the screen's. A second inset over-constrains the box once a drag sets a
- * width, and the browser can then drop the docked inset, so the sheet comes
- * away from its edge. A floating `fit` panel takes the width of its content
- * under the cap.
+ * The width of a `fit` panel on a side, in each `layout`. A flush panel fills
+ * the screen. A floating panel takes the width of its content under the cap,
+ * with no second inset: the cap already puts the far edge a step in from the
+ * screen's. A second inset over-constrains the box once a drag sets a width,
+ * and the browser can then drop the docked inset, so the sheet comes away from
+ * its edge.
  */
 const DOCKED_WIDTHS = INLINE_SIDES.flatMap((side) => [
 	{ side, width: 'fit', layout: 'flush', class: 'w-full max-w-none' },
 	{ side, width: 'fit', layout: 'floating', class: ['w-max', CAP] },
-	{ side, width: 'full', layout: 'flush', class: 'w-full max-w-none' },
-	{ side, width: 'full', layout: 'floating', class: ['w-full', CAP] },
 ])
 
 export const k = defineKata(
 	{
 		extends: panel,
-		base: ['absolute overflow-y-auto', overscroll.contain],
+		base: [
+			'absolute overflow-y-auto',
+			overscroll.contain,
+			// The insets of a floating panel at the top and the bottom edge: 1rem, or
+			// the notch or the home indicator in a page with `viewport-fit=cover`.
+			'[--ui-sheet-top:max(1rem,env(safe-area-inset-top))]',
+			'[--ui-sheet-bottom:max(1rem,env(safe-area-inset-bottom))]',
+		],
+		// The `layout` rules give a side its insets and its width. A logical side
+		// slides by the sign of its inline axis.
 		side: {
-			// The `layout` rules give a side its insets.
-			right: 'w-full',
-			left: 'w-full',
-			// A logical side slides by the sign of its inline axis.
-			start: ['w-full', ugoki.inlineSign],
-			end: ['w-full', ugoki.inlineSign],
-			//
-			// A sheet docked across takes the height of its content. `max-h-full`
-			// stops it at the screen, so a tall sheet scrolls its body and does not
-			// run off the far edge.
-			top: ['inset-x-0 top-0 w-full max-h-full pt-[env(safe-area-inset-top)]'],
-			bottom: ['inset-x-0 bottom-0 w-full max-h-full pb-[env(safe-area-inset-bottom)]'],
+			right: [],
+			left: [],
+			start: ugoki.inlineSign,
+			end: ugoki.inlineSign,
+			top: [],
+			bottom: [],
 		},
 		// The named steps are max-widths and nothing more, so they stay the shared
 		// scale. `fit` is a different kind of answer (the panel takes the width of
@@ -122,14 +179,14 @@ export const k = defineKata(
 		//
 		// Every step is empty on the axis, because a width only means something on
 		// the sides it is docked across. The compounds below give each named step
-		// to `right` and `left`, and the `layout` rules give `fit` and `full` their
-		// classes. A `top` or `bottom` sheet spans the screen, and a cap or a
-		// shrink-wrap would pull a full-width panel into a corner.
+		// to `right` and `left`, and the `layout` rules give `fit` its classes. A
+		// `top` or `bottom` sheet spans the screen, less its insets when it
+		// floats, and a cap or a shrink-wrap would pull it into a corner.
 		width: { ...STEPS, fit: [] },
 		/**
 		 * Where the panel sits on its side: `flush` with the screen edges and
-		 * square corners, or `floating` 1rem in from them with round corners. The
-		 * compound rules give a side its insets.
+		 * square corners, or `floating` 1rem in from each edge with round corners.
+		 * The compound rules give a side its insets.
 		 */
 		responsive: { layout: { flush: 'rounded-none', floating: 'rounded-2xl' } },
 		compound: [...DOCKED_STEPS, ...INSETS, ...DOCKED_WIDTHS],

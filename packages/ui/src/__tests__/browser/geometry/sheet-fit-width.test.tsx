@@ -4,6 +4,7 @@ import { Sheet, SheetBody, SheetPanel } from '../../../components/sheet'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import { frames, getSlot, present, renderUI } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * Real-browser check of the `fit` sheet around a `fit` grid. Both halves are
@@ -105,7 +106,7 @@ describe('cross-docked sheet geometry (real browser)', () => {
 	beforeAll(() => page.viewport(1100, 800))
 
 	it.each(['top', 'bottom'] as const)(
-		'spans the screen, with its %s grip on one edge',
+		'spans the screen less its insets, with its %s grip on one edge',
 		async (side) => {
 			renderUI(
 				<Sheet open onOpenChange={() => {}}>
@@ -124,8 +125,11 @@ describe('cross-docked sheet geometry (real browser)', () => {
 
 			const handle = getSlot(document.body, 'sheet-handle').getBoundingClientRect()
 
-			// No width step caps a sheet docked across, the default `md` included.
-			expect(panel.width).toBeGreaterThanOrEqual(window.innerWidth - 1)
+			// No width step caps a sheet docked across, the default `md` included. It
+			// floats from `sm`, so it keeps the same inset from each side.
+			expect(panel.left).toBeGreaterThan(0)
+
+			expect(panel.width).toBeNear(window.innerWidth - panel.left * 2, HALF_PIXEL)
 
 			// The grip is a strip on the edge, not a cover over the whole panel.
 			expect(handle.height).toBeLessThan(panel.height / 2)

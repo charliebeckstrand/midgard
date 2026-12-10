@@ -16,11 +16,29 @@ describe('safe-area insets on edge surfaces', () => {
 	const bottom = 'env(safe-area-inset-bottom)'
 
 	it('pads each sheet side on the edge it meets', () => {
-		expect(sheet({ side: 'top' }).base).toContain('env(safe-area-inset-top)')
+		expect(sheet({ side: 'top', layout: 'flush' }).base).toContain('pt-[env(safe-area-inset-top)]')
 
 		expect(sheet({ side: 'right', layout: 'flush' }).base).toContain(bottom)
 
 		expect(sheet({ side: 'left', layout: 'flush' }).base).toContain(bottom)
+	})
+
+	it('floats each sheet clear of the inset at the top and the bottom edge', () => {
+		const classes = sheet({ side: 'right', layout: 'floating' }).base.split(' ')
+
+		expect(classes).toContain('[--ui-sheet-top:max(1rem,env(safe-area-inset-top))]')
+
+		expect(classes).toContain(`[--ui-sheet-bottom:max(1rem,${bottom})]`)
+
+		expect(classes).toContain('top-(--ui-sheet-top)')
+
+		expect(classes).toContain('bottom-(--ui-sheet-bottom)')
+
+		expect(sheet({ side: 'top', layout: 'floating' }).base).toContain('top-(--ui-sheet-top)')
+
+		expect(sheet({ side: 'bottom', layout: 'floating' }).base).toContain(
+			'bottom-(--ui-sheet-bottom)',
+		)
 	})
 
 	// `browser/density-contract.test.tsx` holds the gap in a real browser.
@@ -35,7 +53,7 @@ describe('safe-area insets on edge surfaces', () => {
 			expect(drawer({ height }).base).toContain(`pb-[${bottom}]`)
 		}
 
-		expect(sheet({ side: 'bottom' }).base).toContain(`pb-[${bottom}]`)
+		expect(sheet({ side: 'bottom', layout: 'flush' }).base).toContain(`pb-[${bottom}]`)
 	})
 
 	it('pads the toast stack at both ends', () => {
