@@ -32,10 +32,10 @@ export default function DatePickerPage() {
 			<Example of={MultipleRanges} />
 			<Example of={RangesAsText} />
 			<Example of={FooterButtons} />
-			<Example of={DisabledDays} />
 			<Example of={ServerText} />
 			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
+			<Example of={DisabledDays} />
 			<Example of={ReadOnly} />
 			<ApiTable api={api} />
 		</FrameDefaults>
