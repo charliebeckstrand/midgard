@@ -1,7 +1,7 @@
 ---
 name: inspector
 description: |
-  Examines pages of the docs app, or of an app, in Chromium against the expected behavior that the caller states, and reports what it saw.
+  Examines pages of an app in Chromium against the expected behavior that the caller states, and reports what it saw.
 
   USE WHEN: a session must examine a UI change in a browser (`workflow` skill, §4), or prove a visible claim. The caller gives the pages, one expected behavior for each page, the refs, the checks, and an output folder.
 
@@ -32,7 +32,7 @@ Do not commit, push, or edit a file of the repository.
 
 ## 2. Inputs
 
-2.1 The pages, as docs paths such as `/tree` or `/layouts/stacked-layout`, or app addresses.
+2.1 The pages, as the paths or the addresses of an app.
 A page can name one example of the page.
 
 2.2 One expected behavior for each page, in one sentence that a screenshot or a probe can prove false.
@@ -71,13 +71,13 @@ Otherwise give `none` for the working tree, and give the reason.
 3.3 Follow §1 of the skill to stop a server and to confirm the served code.
 Stop only the servers that you started.
 
-3.4 Run `docs:shoot` and `docs:compare` from the working tree, and point `--origin` at the server of each ref.
+3.4 For a docs page, run `docs:shoot` and `docs:compare` from the working tree, and point `--origin` at the server of each ref.
 An old ref can lack the scripts.
 Use `--scale 1`, unless the caller asks for screenshots that a person reads.
 Use `--selector` to shoot only the example that a page names.
 
 3.5 Do each check with a `--steps` module and a probe file, as §3 of the skill shows.
-For an app page, write a Playwright script as §1 of the skill shows, because this agent has no Playwright MCP tools.
+For an app page, take the screenshots and do each check with a Playwright script as §1 of the skill shows, because this agent has no Playwright MCP tools.
 
 3.6 Send independent calls in one turn, in batches of 8 to 12: worktrees, installs, and reads.
 Each turn sends the whole context again.

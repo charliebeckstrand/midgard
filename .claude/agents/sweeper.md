@@ -81,7 +81,7 @@ Test it as you test a sentence of the list.
 Raise a claim when the code breaks it.
 Do not write a ledger line for it.
 In other modes, take the contract sentences of each export in the list.
-In each mode, add the sentences of each `ui` context or part whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
+In each mode, add the sentences of each context or part of the repository whose value the code reads or passes on, such as a `Field`, a `Form`, or the density context.
 Test the code against each sentence, in each state that the sentence names.
 Test it also in each state that the rest of the scope gives a consumer.
 These states are each prop, variant, and mode that another sentence or a type offers, and the element that gets `className`.

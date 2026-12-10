@@ -58,7 +58,7 @@ Run `pnpm check` and `git push` with a ten-minute timeout, and never bypass hook
 A UI change is one that can alter what a page renders.
 Examples are a change to a component, a hook, a recipe, a style, a catalog, or a demo.
 A change to only comments or types is not a UI change.
-For a refactor, also compare the docs app with main.
+For a refactor, also compare its pages with main.
 
 4.2 Give the check to the [`inspector`](../../agents/inspector.md) agent, or follow the [`inspect`](../inspect/SKILL.md) skill when you cannot start an agent.
 
