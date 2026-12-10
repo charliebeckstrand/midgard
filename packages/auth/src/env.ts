@@ -37,7 +37,7 @@ if (protocol !== 'http:' && protocol !== 'https:') {
 export const BIFROST_URL = url.replace(/\/+$/, '')
 
 /**
- * Returns the secret that the gateway requires before it uses the browser address that the proxy sends.
+ * Returns the secret that the gateway requires before it uses the browser address that the app sends.
  *
  * @remarks
  * Read from `process.env.CLIENT_IP_SECRET`. The gateway holds the same value.
