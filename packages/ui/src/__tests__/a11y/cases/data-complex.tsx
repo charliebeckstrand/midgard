@@ -268,6 +268,18 @@ export const dataComplexCases: readonly Case[] = [
 				</DashboardTile>
 			</Dashboard>
 		),
+		passthrough: [
+			{
+				render: (props) => (
+					<Dashboard aria-label="Sales" {...props}>
+						<DashboardTile id="revenue" title="Revenue">
+							<span>$12,400</span>
+						</DashboardTile>
+					</Dashboard>
+				),
+				slot: 'dashboard',
+			},
+		],
 	},
 	{
 		// A board in edit mode: each tile has its drag handle, its resize handles,
