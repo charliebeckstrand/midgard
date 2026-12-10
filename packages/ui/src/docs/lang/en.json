@@ -2745,7 +2745,7 @@
 	},
 	"docs.demo.5e20d20e3978": {
 		"defaultMessage": "Assignee",
-		"description": "Text of a demo in the docs as label, in components/combobox/creatable.tsx, primitives/polymorphic/in-a-server-component.tsx, primitives/polymorphic/link-or-element.tsx."
+		"description": "Text of a demo in the docs as label, in components/combobox/creatable.tsx, components/combobox/loading.tsx, primitives/polymorphic/in-a-server-component.tsx and 1 more."
 	},
 	"docs.demo.5e2b8e96503d": {
 		"defaultMessage": "Sign up",
@@ -3597,7 +3597,7 @@
 	},
 	"docs.demo.8a7e7f1bc563": {
 		"defaultMessage": "Search people",
-		"description": "Text of a demo in the docs as placeholder, in components/combobox/custom-summary.tsx, components/combobox/with-descriptions.tsx, components/command-palette/with-descriptions.tsx and 4 more."
+		"description": "Text of a demo in the docs as placeholder, in components/combobox/custom-summary.tsx, components/combobox/loading.tsx, components/combobox/with-descriptions.tsx and 5 more."
 	},
 	"docs.demo.8a966af884a0": {
 		"defaultMessage": "Enter a valid email address.",
@@ -7213,7 +7213,7 @@
 	},
 	"docs.prop.loading": {
 		"defaultMessage": "Loading",
-		"description": "The label of a field of a playground in the docs. The field sets the prop loading of Button, ColumnPicker, IconButton, MapPlat, Reveal, SearchInput."
+		"description": "The label of a field of a playground in the docs. The field sets the prop loading of AddressInput, Button, ColumnPicker, Combobox, IconButton, MapPlat, Reveal, SearchInput."
 	},
 	"docs.prop.lockable": {
 		"defaultMessage": "Lockable",

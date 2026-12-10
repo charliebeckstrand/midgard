@@ -7,8 +7,6 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
-import { useIntl } from '../../primitives/intl/context'
-import { intlMessages } from '../../primitives/intl/intl-messages'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { Portal } from '../../primitives/portal/portal'
 import type { scale } from '../../recipes/kata/combobox'
@@ -19,6 +17,10 @@ type ComboboxPanelProps = {
 	open: boolean
 	editing: boolean
 	multiple: boolean
+	/** Marks the listbox busy. */
+	loading: boolean | undefined
+	/** The text of the line that shows while the listbox holds no option. */
+	emptyText: string
 	glass: boolean
 	/**
 	 * The density step of the combobox. Omit it to take the step of the nearest
@@ -47,7 +49,8 @@ type ComboboxPanelProps = {
  * the caller supplies floating positioning and open state.
  *
  * @remarks The listbox holds only options (`aria-required-children`); the
- * "No results" line is a sibling toggled by a `peer/:empty` rule. The line is
+ * "No results" line, or "Loading" while `loading` is set, is a sibling
+ * toggled by a `peer/:empty` rule. The line is
  * not live: the panel mounts with each open, and a screen reader does not
  * speak the text of a new live region. `Combobox` speaks the status through
  * the shared announcer.
@@ -60,6 +63,8 @@ export function ComboboxPanel({
 	open,
 	editing,
 	multiple,
+	loading,
+	emptyText,
 	glass,
 	size,
 	ariaLabel,
@@ -74,8 +79,6 @@ export function ComboboxPanel({
 	onClose,
 	children,
 }: ComboboxPanelProps) {
-	const intl = useIntl()
-
 	// The ref keeps one identity, so the panel attaches and scrolls to the
 	// selection one time for each mount. React calls a new callback ref again at
 	// each commit.
@@ -127,11 +130,12 @@ export function ComboboxPanel({
 							aria-label={ariaLabel}
 							aria-labelledby={ariaLabelledby}
 							aria-multiselectable={ariaAttr(multiple)}
+							aria-busy={ariaAttr(loading)}
 							className={cn(k().list)}
 						>
 							{children}
 						</div>
-						<p className={cn(k().empty)}>{intl.formatMessage(intlMessages.noResults)}</p>
+						<p className={cn(k().empty)}>{emptyText}</p>
 					</PopoverPanel>
 				</div>
 			</div>
