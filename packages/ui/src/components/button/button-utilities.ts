@@ -127,6 +127,41 @@ function namesButton(node: unknown): boolean {
 	return Boolean(props['aria-label']) || Boolean(props.title)
 }
 
+/** The `displayName` of a component, such as `ChevronLeft` for a Lucide icon. @internal */
+function displayName(type: unknown): string | undefined {
+	if (typeof type !== 'function' && (typeof type !== 'object' || type === null)) return undefined
+
+	const name = (type as { displayName?: unknown }).displayName
+
+	return typeof name === 'string' && name !== '' ? name : undefined
+}
+
+/**
+ * The name of the first `Icon` in `nodes`, from the `displayName` of its icon
+ * component, as words in sentence case: `ChevronLeft` gives `Chevron left`.
+ * Lucide sets a `displayName` on each icon, so the name stays in a minified
+ * build. An icon with no `displayName`, such as a plain `<svg>`, gives no name.
+ *
+ * @internal
+ */
+export function iconName(nodes: ReactNode): string | undefined {
+	for (const node of Children.toArray(nodes)) {
+		if (!isValidElement(node) || node.type !== Icon) continue
+
+		const { icon } = node.props as { icon?: unknown }
+
+		const name = displayName(isValidElement(icon) ? icon.type : icon)
+
+		if (name === undefined) continue
+
+		const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
+
+		return words.charAt(0).toUpperCase() + words.slice(1)
+	}
+
+	return undefined
+}
+
 /**
  * Whether an icon-only button has no accessible name. A button has a name when
  * it holds a text label in `children`, `prefix`, or `suffix`, has an `aria-label`, an `aria-labelledby`, or a
