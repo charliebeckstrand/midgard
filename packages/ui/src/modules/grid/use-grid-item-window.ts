@@ -5,7 +5,7 @@ import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
-import type { GridItemPhase, GridRowMotion } from './engine/grid-items/items'
+import type { GridItemList, GridItemPhase, GridRowMotion } from './engine/grid-items/items'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
@@ -81,18 +81,23 @@ export type GridItemWindowClosing = {
 type WindowItem = { key: string; reactKey: string; size?: number; phase: GridItemPhase }
 
 /**
- * What each commit records of its window: the rendered items, the item list,
- * and the height of the sticky head. A commit writes only these references.
- * {@link gridWindowView} reads them when a toggle needs them. @internal
+ * What each commit records of its window: the rendered items, the index of an
+ * item key, and the height of the sticky head. A commit writes only these
+ * references. {@link gridWindowView} reads them when a toggle needs them.
+ * @internal
  */
 export type GridWindowRecord = {
 	virtualItems: readonly VirtualItem[]
-	items: readonly { key: string }[]
+	findIndex: (key: string) => number
 	paddingStart: number
 }
 
 /** The record before the first commit, which holds no rendered item. @internal */
-export const NO_WINDOW_RECORD: GridWindowRecord = { virtualItems: [], items: [], paddingStart: 0 }
+export const NO_WINDOW_RECORD: GridWindowRecord = {
+	virtualItems: [],
+	findIndex: () => -1,
+	paddingStart: 0,
+}
 
 /**
  * Where an item sat in the last commit, against the top edge of the part of
@@ -121,8 +126,7 @@ export type GridWindowView = {
 
 /**
  * Builds the {@link GridWindowView} of a record. It reads the scroll offset
- * and the viewport height from the scroller once. It indexes the item list
- * only when an item outside the window asks for its edge.
+ * and the viewport height from the scroller once.
  *
  * @internal
  */
@@ -140,8 +144,6 @@ export function gridWindowView(
 			?.index ?? -1
 
 	let rendered: Map<string, VirtualItem> | null = null
-
-	let indexByKey: Map<string, number> | null = null
 
 	const item = (key: string) => {
 		rendered ??= new Map(
@@ -163,11 +165,9 @@ export function gridWindowView(
 				return virtualItem.start < top ? 'top' : 'in'
 			}
 
-			indexByKey ??= new Map(record.items.map((listItem, index) => [listItem.key, index]))
+			const index = record.findIndex(key)
 
-			const index = indexByKey.get(key)
-
-			if (index === undefined || first < 0) return undefined
+			if (index < 0 || first < 0) return undefined
 
 			return index < first ? 'above' : 'below'
 		},
@@ -208,7 +208,7 @@ export function gridWindowView(
  * @internal
  */
 export function useGridItemWindow<I extends WindowItem>(
-	items: readonly I[],
+	list: GridItemList<I>,
 	options: GridItemWindowOptions & { measured: boolean },
 	recordRef: RefObject<GridWindowRecord>,
 	closing: GridItemWindowClosing,
@@ -230,27 +230,35 @@ export function useGridItemWindow<I extends WindowItem>(
 
 	const offsets = useGridWindowOffsets(bodyRef, scrollRef, stickyHeader)
 
+	const { count, at } = list
+
 	// Each new item list gives a new key getter and a new estimate. The
 	// virtualizer then rebuilds the row positions, which a new list needs. A
 	// window that does not measure keys each row by its index.
 	const getItemKey = useCallback(
-		(index: number): string | number => (measured ? (items[index]?.key ?? index) : index),
-		[measured, items],
+		(index: number): string | number => (measured ? (at(index)?.key ?? index) : index),
+		[measured, at],
 	)
 
 	const estimate = useCallback(
-		(index: number) => items[index]?.size ?? estimateSize,
-		[items, estimateSize],
+		(index: number) => at(index)?.size ?? estimateSize,
+		[at, estimateSize],
 	)
 
 	// A flat body names its rows by index, so it needs no map of its keys.
-	const indexByKey = useMemo(
-		() =>
-			measured ? new Map<string, number>(items.map((item, index) => [item.key, index])) : null,
-		[measured, items],
-	)
+	const indexByKey = useMemo(() => {
+		if (!measured) return null
 
-	const count = items.length
+		const map = new Map<string, number>()
+
+		for (let index = 0; index < count; index++) {
+			const item = at(index)
+
+			if (item) map.set(item.key, index)
+		}
+
+		return map
+	}, [measured, count, at])
 
 	const findIndex = useCallback(
 		(key: string | number) => {
@@ -283,7 +291,7 @@ export function useGridItemWindow<I extends WindowItem>(
 	useLayoutEffect(() => {
 		recordRef.current = {
 			virtualItems: virtualWindow.virtualItems,
-			items,
+			findIndex,
 			paddingStart: offsets.scrollPaddingStart,
 		}
 	})
@@ -310,7 +318,7 @@ export function useGridItemWindow<I extends WindowItem>(
 		const cancels: (() => void)[] = []
 
 		for (const virtualItem of virtualWindow.virtualItems) {
-			const item = items[virtualItem.index]
+			const item = at(virtualItem.index)
 
 			if (item?.phase !== 'closing') continue
 

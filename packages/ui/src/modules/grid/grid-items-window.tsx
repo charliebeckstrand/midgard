@@ -5,9 +5,11 @@ import type { GridBodySource, GridRowMotion } from './engine/grid-items/items'
 import {
 	NO_MOTIONS,
 	detailItemKey,
+	flatItemList,
 	gridBodyItems,
 	groupItemKey,
 	groupRowKeys,
+	itemList,
 	manualRowKeys,
 	rowItemKey,
 } from './engine/grid-items/items'
@@ -267,31 +269,34 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 		rowWindow.scrollRef,
 	)
 
+	const flat = applied.kind === 'flat'
+
 	// The open items, which the cursor walks. They build only when the applied
-	// source changes, so a motion that starts or lands builds no new order.
+	// source changes, so a motion that starts or lands builds no new order. A
+	// flat body builds no item list (see `flatItemList`).
 	const openItems = useMemo(
-		() => gridBodyItems(applied, { keepCollapsed: false, motions: NO_MOTIONS }),
-		[applied],
+		() => (flat ? null : gridBodyItems(applied, { keepCollapsed: false, motions: NO_MOTIONS })),
+		[flat, applied],
 	)
 
 	// The items that the window renders: the open items, plus each closing row
 	// while one closes.
-	const items = useMemo(
-		() =>
-			hasClosing(motions) ? gridBodyItems(applied, { keepCollapsed: false, motions }) : openItems,
-		[applied, motions, openItems],
-	)
+	const list = useMemo(() => {
+		if (applied.kind === 'flat') return flatItemList(applied)
 
-	const flat = applied.kind === 'flat'
+		if (openItems && !hasClosing(motions)) return itemList(openItems)
 
-	const itemWindow = useGridItemWindow(items, { ...rowWindow, measured: !flat }, record, {
+		return itemList(gridBodyItems(applied, { keepCollapsed: false, motions }))
+	}, [applied, motions, openItems])
+
+	const itemWindow = useGridItemWindow(list, { ...rowWindow, measured: !flat }, record, {
 		motions,
 		release,
 		retain,
 	})
 
 	// The cursor walks the open rows. A scroll frame keeps the same items.
-	useGridCursorOrder(flat ? null : openItems, context.toggleCursor)
+	useGridCursorOrder(openItems, context.toggleCursor)
 
 	// Fire the infinite-scroll load-more as the last rendered row nears the
 	// loaded end; inert when `infiniteScroll` is null, as it is outside a flat
@@ -302,7 +307,7 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 
 	useGridInfiniteScroll({
 		lastRenderedIndex: itemWindow.lastIndex,
-		count: items.length,
+		count: list.count,
 		infiniteScroll,
 		scrollRef,
 	})
@@ -324,7 +329,7 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 			{...itemWindow}
 			columns={columns}
 			pinning={pinning}
-			itemCount={items.length}
+			itemCount={list.count}
 			// Trailing row below the last rendered rows for the infinite-scroll
 			// terminal states. A failed load, an in-flight batch (opt-in), or the
 			// reached end, resolved in precedence order (see the trailer).
@@ -334,12 +339,12 @@ export function GridItemsWindow<T>({ source, rowWindow, ...context }: GridItemsW
 						infiniteScroll={infiniteScroll}
 						columns={columns}
 						pinning={pinning}
-						ariaRowIndex={ariaRowIndex(props.rowIndexOffset, items.length)}
+						ariaRowIndex={ariaRowIndex(props.rowIndexOffset, list.count)}
 					/>
 				)
 			}
 			renderItem={(virtualItem) => {
-				const item = items[virtualItem.index]
+				const item = list.at(virtualItem.index)
 
 				if (!item) return null
 

@@ -295,6 +295,13 @@ function visitsClosed<T>(walk: Walk<T>): boolean {
 	return walk.keepCollapsed || walk.motions.size > 0
 }
 
+/** The open `data` item of one row, with no position. @internal */
+function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridBodyItem<T> {
+	const key = rowItemKey(rowKey)
+
+	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, dataIndex }
+}
+
 /** Pushes the rows of a flat or a master-detail body. @internal */
 function pushRows<T>(
 	walk: Walk<T>,
@@ -305,13 +312,11 @@ function pushRows<T>(
 	source.rows.forEach((row, dataIndex) => {
 		const rowKey = source.rowKeys[dataIndex] as string | number
 
-		const parent = rowItemKey(rowKey)
+		const item = dataItem(row, rowKey, dataIndex)
 
-		pushRow(
-			walk,
-			{ position: -1, phase: 'open', kind: 'data', key: parent, reactKey: parent, row, dataIndex },
-			true,
-		)
+		pushRow(walk, item, true)
+
+		const parent = item.key
 
 		// A row that `rowExpandable` rejects has no panel, so `render` never sees it.
 		if (!expansion?.rowExpandable(row)) return
@@ -511,6 +516,42 @@ export function gridBodyItems<T>(
 	else pushRows(walk, source)
 
 	return walk.items
+}
+
+/**
+ * A list of items that a window reads by index: the count, and the item at an
+ * index. @internal
+ */
+export type GridItemList<I> = { count: number; at: (index: number) => I | undefined }
+
+/** The {@link GridItemList} of an item array. @internal */
+export function itemList<I>(items: readonly I[]): GridItemList<I> {
+	return { count: items.length, at: (index) => items[index] }
+}
+
+/**
+ * The {@link GridItemList} of a flat body. It builds each `data` item when the
+ * window reads it, and not the list of all the rows, because a flat body opens
+ * and closes nothing. The item of each row is the item that
+ * {@link gridBodyItems} gives. @internal
+ */
+export function flatItemList<T>(
+	source: Extract<GridBodySource<T>, { kind: 'flat' }>,
+): GridItemList<GridBodyItem<T>> {
+	const { rows, rowKeys } = source
+
+	return {
+		count: rows.length,
+		at: (dataIndex) => {
+			if (dataIndex < 0 || dataIndex >= rows.length) return undefined
+
+			const item = dataItem(rows[dataIndex] as T, rowKeys[dataIndex] as string | number, dataIndex)
+
+			item.position = dataIndex
+
+			return item
+		},
+	}
 }
 
 /** The motion of no row: the motions of a body without a window. @internal */
