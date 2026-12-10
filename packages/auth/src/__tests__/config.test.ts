@@ -27,14 +27,6 @@ describe('withAuth', () => {
 		await expect(withAuth(appConfig).headers?.()).resolves.toEqual(expected)
 	})
 
-	it('blocks plugin content, a base URL, and a form post to another site', () => {
-		const policy = securityHeaders.find(({ key }) => key === 'Content-Security-Policy')?.value
-
-		expect(policy?.split('; ')).toEqual(
-			expect.arrayContaining(["object-src 'none'", "base-uri 'none'", "form-action 'self'"]),
-		)
-	})
-
 	it('keeps the headers of the config as they are', async () => {
 		const own = { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: 'public' }] }
 
@@ -77,5 +69,15 @@ describe('withAuth', () => {
 			afterFiles: [userRewrite],
 			fallback: gatewayRewrites,
 		})
+	})
+})
+
+describe('securityHeaders', () => {
+	it('block plugin content, a base URL, and a form post to another site', () => {
+		const policy = securityHeaders.find(({ key }) => key === 'Content-Security-Policy')?.value
+
+		expect(policy?.split('; ')).toEqual(
+			expect.arrayContaining(["object-src 'none'", "base-uri 'none'", "form-action 'self'"]),
+		)
 	})
 })
