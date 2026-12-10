@@ -84,6 +84,27 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 	})
 
+	// The height of the window that the page reads and the box that the browser
+	// lays out can disagree for a moment while the keyboard moves. The box takes
+	// its height from the visual viewport alone, so it ends at the keyboard in
+	// each order.
+	it.each([
+		['reads taller than the layout', KEYBOARD],
+		['reads shorter than the layout', -KEYBOARD],
+	])('keeps a drawer above the keyboard while the window %s', (_, lag) => {
+		const panel = renderDrawer()
+
+		focusField()
+
+		const visual = window.innerHeight - KEYBOARD
+
+		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(window.innerHeight + lag)
+
+		setViewportHeight(visual)
+
+		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(visual, 0)
+	})
+
 	it('keeps the backdrop over the full viewport, under the keyboard too', () => {
 		renderDrawer()
 
