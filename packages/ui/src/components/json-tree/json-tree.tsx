@@ -88,10 +88,10 @@ export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
 	/**
 	 * Puts the tree in a scroll region, and caps the height of that region. The
 	 * value is a CSS length, such as `'320px'` or `'50vh'`, or `'fill'`, which
-	 * takes the height of the parent. A percentage does not bind, because the
-	 * tree has an automatic height. The tree sizes itself from its content, up to the cap, and
-	 * then scrolls. Without `maxHeight`, the tree scrolls with the page and
-	 * renders each row.
+	 * takes the height of the parent. A percentage binds only in a parent with
+	 * a fixed height, so use `'fill'` in another parent. The tree sizes itself
+	 * from its content, up to the cap, and then scrolls. Without `maxHeight`,
+	 * the tree scrolls with the page and renders each row.
 	 *
 	 * @remarks
 	 * Under `maxHeight`, a tree of more than 100 nodes renders only the rows in
