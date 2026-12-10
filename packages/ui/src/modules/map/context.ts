@@ -285,6 +285,12 @@ export type MapOverlaySlot = {
 	count: number
 	/** The slot color of the child: its own `color`, its group's, or the next slot. */
 	color: MapSeriesColor
+	/**
+	 * Whether the child is a mark itself, so {@link color} holds its own `color`
+	 * and its group's. A component of the caller's that holds marks is not, and
+	 * a mark in it paints its own `color` first.
+	 */
+	mark: boolean
 }
 
 export const [MapOverlaySlotContext, useMapOverlaySlot] = createContext<MapOverlaySlot>(

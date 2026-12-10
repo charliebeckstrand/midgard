@@ -91,8 +91,10 @@ export type MapOverlayProps = {
 	 * mount, still takes the color of its place.
 	 *
 	 * @remarks A component of your own that holds marks takes one slot, as one
-	 * mark does. Its marks share that slot unless each names its own `color`, and
-	 * a `group` merges only the marks that are children of the plat.
+	 * mark does. Its marks share that slot unless each names its own `color`. A
+	 * `group` inside it still merges in the legend, but takes its color only from
+	 * the marks that are children of the plat, so give each member inside it the
+	 * `color` of the group.
 	 *
 	 * @defaultValue `'blue'`, or the next slot color in the fixed order after the region categories and the earlier marks.
 	 */
@@ -386,13 +388,13 @@ export function useMapOverlay({
 	// so a mark that a default hides draws nothing on the server either.
 	const groupId = entryLegendId({ id, group })
 
-	// The place of the mark among the children of the plat. A group takes the
-	// color of its first member, which the walk of the children resolved. A mark
-	// with no group paints its own color first, so a mark inside a component of
-	// the caller's keeps it.
+	// The place of the mark among the children of the plat. The walk of the
+	// children resolved the color of a mark that is a child itself, its group's
+	// included. A mark inside a component of the caller's paints its own color
+	// first.
 	const place = useMapOverlaySlot()
 
-	const slot = group === undefined ? (color ?? place.color) : place.color
+	const slot = place.mark ? place.color : (color ?? place.color)
 
 	const {
 		project,

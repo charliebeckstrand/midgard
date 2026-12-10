@@ -104,6 +104,42 @@ describe('MapPlat overlays in the server markup', () => {
 		expect(html).toMatch(/data-slot="map-point"[^>]*class="[^"]*stroke-orange-/)
 	})
 
+	it('draws each line whole, with no dash of the draw', () => {
+		// The canonical frame scales to meet the box and its strokes do not scale,
+		// so a dash there would cover only a part of the line.
+		const html = renderToString(plat(KINDS))
+
+		expect(html).not.toContain('stroke-dasharray')
+
+		expect(html).not.toContain('pathLength')
+	})
+
+	it('draws a dot at the scale of one pixel around its point', () => {
+		const html = renderToString(plat(<MapPoint label="Depot" shape="square" at={[5, 5]} />))
+
+		expect(html).toMatch(
+			/<g data-map-band="[^"]+" style="transform-origin:[^"]+"><style>[^<]+<\/style><path data-slot="map-point"/,
+		)
+	})
+
+	it('keeps the own color of a mark inside a component of the caller', () => {
+		function Yard() {
+			return (
+				<>
+					<MapGeofence label="Yard" group="yard" color="rose" boundary={ZONE} />
+
+					<MapPoint id="gate" label="Gate" color="amber" at={[5, 5]} />
+				</>
+			)
+		}
+
+		const html = renderToString(plat(<Yard />))
+
+		expect(readClass(html, 'map-geofence')).toContain('stroke-rose-600')
+
+		expect(readClass(html, 'map-point')).toContain('stroke-amber-600')
+	})
+
 	it('draws nothing for a mark that a default hides', () => {
 		const html = renderToString(
 			plat(

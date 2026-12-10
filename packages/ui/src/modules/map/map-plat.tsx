@@ -748,7 +748,7 @@ function declareOverlays(children: ReactNode, offset: number): MapDeclaredOverla
 		}
 
 		return (
-			<MapOverlaySlotContext key={key} value={{ index, count, color }}>
+			<MapOverlaySlotContext key={key} value={{ index, count, color, mark: swatch !== undefined }}>
 				{node}
 			</MapOverlaySlotContext>
 		)

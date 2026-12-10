@@ -2,6 +2,7 @@
 
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
+import { useMapPlat } from './context'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { entryDelay } from './map-entry'
 import type { MapOverlayHit } from './use-map-overlay'
@@ -69,6 +70,11 @@ type MapLineProps = {
  * cap at the far end, and does not show the destination before the line gets
  * to it. Under reduced motion the line mounts whole.
  *
+ * Before the box is measured, the canonical frame scales to meet it and its
+ * strokes do not scale, so a dash would cover only a part of the line there.
+ * The line takes no dash until the measure. It does not enter in that frame:
+ * the server drew it, or the measure lands before the first paint.
+ *
  * @internal
  */
 export function MapLine({
@@ -80,19 +86,23 @@ export function MapLine({
 	animate,
 	delay,
 }: MapLineProps) {
+	const { unmeasured } = useMapPlat()
+
+	const draws = animate && unmeasured === null
+
 	return (
 		<path
 			data-slot={slot}
 			d={d}
 			fill="none"
 			// The draw moves the dash along a length of 1, from none to the whole line.
-			pathLength={animate ? 1 : undefined}
-			strokeDasharray={animate ? '1 1' : undefined}
+			pathLength={draws ? 1 : undefined}
+			strokeDasharray={draws ? '1 1' : undefined}
 			strokeWidth={width * scale}
 			strokeLinecap="round"
 			strokeLinejoin="round"
-			className={cn(className, animate && k.entry.line.draw)}
-			style={entryDelay(animate, delay)}
+			className={cn(className, draws && k.entry.line.draw)}
+			style={entryDelay(draws, delay)}
 		/>
 	)
 }

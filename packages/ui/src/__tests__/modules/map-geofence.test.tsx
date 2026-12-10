@@ -342,7 +342,7 @@ describe('MapGeofence group', () => {
 
 		const keys = allBySlot(getSlot(container, 'map-legend-keys'), 'swatch')
 
-		// The area then the point, in registration order: the pair says what it holds
+		// The area then the point, in the order of the children: the pair says what it holds
 		// without a word for either.
 		expect(keys.map((key) => key.getAttribute('data-shape'))).toEqual(['square', 'circle'])
 	})
