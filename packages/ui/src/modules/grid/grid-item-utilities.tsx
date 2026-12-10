@@ -34,8 +34,6 @@ export type GridItemRowContext<T> = {
 	presentation: GridRowGroupPresentation | null
 	/** Opens or closes a client group, by its id. */
 	toggleGroup: (id: string) => void
-	/** Opens or closes a server group, by the key of its header, or `null` outside server grouping. */
-	toggleManual: ((key: string | number) => void) | null
 	/** Opens or closes a group for the cursor: the toggle of the body's grouping (see `cursorRows`). */
 	toggleCursor: (key: string | number) => void
 	/** The motion of each row of a window, by its React key. A body without a window has none. */
@@ -151,7 +149,7 @@ export function renderItemRow<T>(
 					columnId={context.groupColumnId ?? ''}
 					renderHeader={context.renderHeader}
 					expanded={item.expanded}
-					toggle={context.toggleManual ?? context.toggleCursor}
+					toggle={context.toggleCursor}
 					pinning={props.pinning}
 					navKey={item.reactKey}
 					place={item.place}

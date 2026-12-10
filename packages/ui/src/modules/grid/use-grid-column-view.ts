@@ -72,11 +72,10 @@ type GridColumnViewResult<T> = {
 	/** The ids that collapsed groups hide, kept apart from the user-hidden set. */
 	collapsedHidden: ReadonlySet<string | number>
 	/**
-	 * Hidden-column map for the column layout (`{ id: false }`);
-	 * pinned, non-data, and `hideable: false` columns are never marked hidden, so
-	 * they always show.
+	 * The ids of the columns that the column layout hides. Pinned, non-data, and
+	 * `hideable: false` columns are never in it, so they always show.
 	 */
-	columnVisibility: Record<string, boolean>
+	layoutHidden: ReadonlySet<string>
 	/**
 	 * Commits a header drag: splices the reordered visible data-column ids back
 	 * into the full order. Under column groups, it writes the drag into the
@@ -91,7 +90,7 @@ type GridColumnViewResult<T> = {
  * (the runtime pins, the `columnOrder`, and the hidden set) and each write of
  * them. A pin, a header drag, and a change of the hidden set go through the
  * view, which narrates a pin or a visibility change (WCAG 4.1.3). The view also
- * holds the `columnVisibility` map that feeds the column layout and the
+ * holds the `layoutHidden` set that feeds the column layout and the
  * `managerItems` shape consumed by the column-manager dialog. The column
  * layout (see `columnLayout`) owns the actual resolution (order + visibility +
  * pinning) and produces the rendered visible-column list; this hook only
@@ -233,20 +232,18 @@ export function useGridColumnView<T>({
 
 	// A `hideable: false` column always shows, so the hidden set cannot hide it.
 	// The check stays out of `isOrderable`, so the collapse of a group does not change.
-	const columnVisibility = useMemo(() => {
-		const visibility: Record<string, boolean> = {}
+	const layoutHidden = useMemo(() => {
+		const hidden = new Set<string>()
 
 		for (const id of hiddenColumns) {
 			const column = columnById.get(id)
 
-			if (column && isOrderable(id) && !isColumnShown(column, hiddenColumns)) {
-				visibility[String(id)] = false
-			}
+			if (column && isOrderable(id) && !isColumnShown(column, hiddenColumns)) hidden.add(String(id))
 		}
 
-		for (const id of collapsedHidden) visibility[String(id)] = false
+		for (const id of collapsedHidden) hidden.add(String(id))
 
-		return visibility
+		return hidden
 	}, [hiddenColumns, collapsedHidden, isOrderable, columnById])
 
 	const managerItems = useMemo<GridColumnManagerItem[]>(
@@ -273,7 +270,7 @@ export function useGridColumnView<T>({
 		hiddenColumns,
 		setHiddenColumns,
 		collapsedHidden,
-		columnVisibility,
+		layoutHidden,
 		reorderColumns,
 		managerItems,
 	}

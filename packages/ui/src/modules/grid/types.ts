@@ -400,9 +400,8 @@ export type GridPaginationState = {
  * @remarks Two modes, selected by {@link GridPaginationOptions.manual}. In server
  * mode (the default once `rowCount` or `pageCount` is given) the grid never
  * slices. It advertises the page controls and emits page changes through
- * `onValueChange`. The consumer fetches that page and feeds it back as `rows`,
- * which is TanStack's `manualPagination` contract. In client mode the grid
- * paginates the full `rows` array itself.
+ * `onValueChange`. The consumer fetches that page and feeds it back as `rows`.
+ * In client mode the grid paginates the full `rows` array itself.
  */
 export type GridPaginationOptions = {
 	value?: GridPaginationState
@@ -410,12 +409,12 @@ export type GridPaginationOptions = {
 	onValueChange?: (pagination: GridPaginationState) => void
 
 	/**
-	 * Total row count across all pages (TanStack `rowCount`); the grid derives
+	 * Total row count across all pages; the grid derives
 	 * the page count from it. Supply in server mode so the last page is known.
 	 */
 	rowCount?: number
 
-	/** Total page count (TanStack `pageCount`); takes precedence over deriving from {@link GridPaginationOptions.rowCount}. */
+	/** Total page count; takes precedence over deriving from {@link GridPaginationOptions.rowCount}. */
 	pageCount?: number
 
 	/** Page sizes offered by the footer's size picker; omit to hide the picker entirely. */
@@ -431,10 +430,7 @@ export type GridPaginationOptions = {
 	manual?: boolean
 }
 
-/**
- * Per-column widths in pixels, keyed by stringified column id: structurally
- * TanStack Table's `ColumnSizingState`.
- */
+/** Per-column widths in pixels, keyed by stringified column id. */
 export type GridColumnSizingState = Record<string, number>
 
 /**
@@ -524,8 +520,7 @@ export type GridSearch = {
 }
 
 /**
- * One column's filter: its id and the query tree the column filters by,
- * structurally TanStack's `ColumnFilter`.
+ * One column's filter: its id and the query tree the column filters by.
  *
  * @remarks The value is typed rather than `unknown`. The grid's filter function
  * evaluates it as a {@link QueryGroup} and reads anything else as no filter.

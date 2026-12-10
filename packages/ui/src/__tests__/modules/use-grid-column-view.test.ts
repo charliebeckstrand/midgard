@@ -57,7 +57,7 @@ describe('useGridColumnView', () => {
 		expect(result.current.columnOrder).toEqual(['status', 'name', 'age'])
 	})
 
-	it('marks a hidden column false in the columnVisibility map', () => {
+	it('puts a hidden column in the layoutHidden set', () => {
 		const { result } = renderHook(() =>
 			useGridColumnView<Row>({
 				wrapperRef,
@@ -67,7 +67,7 @@ describe('useGridColumnView', () => {
 		)
 
 		// Only hidden columns appear (false); the rest default to visible (absent).
-		expect(result.current.columnVisibility).toEqual({ age: false })
+		expect(result.current.layoutHidden).toEqual(new Set(['age']))
 	})
 
 	it('fires onHiddenChange when setHiddenColumns is called', () => {
@@ -234,7 +234,7 @@ describe('useGridColumnView', () => {
 
 		// Only the hideable data column ('name') is marked hidden; selection,
 		// actions, and pinned columns always stay visible (absent from the map).
-		expect(result.current.columnVisibility).toEqual({ name: false })
+		expect(result.current.layoutHidden).toEqual(new Set(['name']))
 	})
 
 	it('keeps a hideable=false column out of the hidden map when the hidden set names it', () => {
@@ -252,7 +252,7 @@ describe('useGridColumnView', () => {
 		)
 
 		// The flag wins over the hidden set, so the column always shows.
-		expect(result.current.columnVisibility).toEqual({ age: false })
+		expect(result.current.layoutHidden).toEqual(new Set(['age']))
 	})
 
 	it('anchors a collapsed group at a hideable=false member that the hidden set names', () => {
@@ -274,7 +274,7 @@ describe('useGridColumnView', () => {
 		)
 
 		// `a` shows, so it is the anchor, and the collapse hides each other member.
-		expect(result.current.columnVisibility).toEqual({ b: false, c: false })
+		expect(result.current.layoutHidden).toEqual(new Set(['b', 'c']))
 	})
 
 	it('excludes selectable and actions columns from managerItems', () => {
@@ -351,12 +351,12 @@ describe('useGridColumnView', () => {
 				columns: cols,
 				columnOrderConfig: { onValueChange },
 				// The locked column is listed as hidden but always shows: it's excluded
-				// from the visibility map, like a pinned column.
+				// from the hidden set, like a pinned column.
 				columnManagerConfig: { defaultHidden: new Set(['name']) },
 			}),
 		)
 
-		expect(result.current.columnVisibility).toEqual({})
+		expect(result.current.layoutHidden).toEqual(new Set())
 
 		// A reorder of the scrolling columns holds the locked column in its slot.
 		act(() => {
@@ -382,6 +382,6 @@ describe('useGridColumnView', () => {
 
 		expect(result.current.hiddenColumns.has('age')).toBe(false)
 
-		expect(result.current.columnVisibility).toEqual({ name: false })
+		expect(result.current.layoutHidden).toEqual(new Set(['name']))
 	})
 })
