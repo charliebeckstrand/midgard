@@ -77,7 +77,8 @@ const PRESS_FILES = [
 
 /**
  * The files whose subject is the position of a floating panel while it
- * animates out: the hold of its size, and the follow and the hide on a scroll.
+ * animates out. The panel holds its size, and it follows and hides with its
+ * reference on a scroll.
  * iOS Safari uses WebKit, and a Listbox that moved during its exit was seen
  * there. The instance `floating-exit-webkit` runs these files with the module
  * mocks of `floating-motion`, whose folder holds them.

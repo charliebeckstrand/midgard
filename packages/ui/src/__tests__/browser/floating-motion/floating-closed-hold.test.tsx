@@ -1,3 +1,4 @@
+import type { Placement } from '@floating-ui/react'
 import { describe, expect, it } from 'vitest'
 import { useFloatingPanel } from '../../../primitives/floating/use-floating-panel'
 import { frames, renderUI, screen, waitFor } from '../../helpers'
@@ -11,11 +12,19 @@ import { PIXEL } from '../../helpers/geometry/tolerance'
 describe('a closed floating panel that is still mounted (real floating engine)', () => {
 	/**
 	 * A panel on a reference in a scroll container. A `fixed` container takes
-	 * the reference out of the scroll of the page, so the panel keeps the
-	 * `transform` position of floating-ui and has no CSS anchor.
+	 * the reference out of the scroll of the page. The panel then has no CSS
+	 * anchor, and keeps the `transform` position of floating-ui.
 	 */
-	function Harness({ open, fixed = false }: { open: boolean; fixed?: boolean }) {
-		const { refs, floatingStyles } = useFloatingPanel({ placement: 'bottom-start', open })
+	function Harness({
+		open,
+		fixed = false,
+		placement = 'bottom-start',
+	}: {
+		open: boolean
+		fixed?: boolean
+		placement?: Placement
+	}) {
+		const { refs, floatingStyles, placement: side } = useFloatingPanel({ placement, open })
 
 		return (
 			<>
@@ -37,7 +46,12 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 					</div>
 				</div>
 
-				<div ref={refs.setFloating} data-testid="panel" style={floatingStyles}>
+				<div
+					ref={refs.setFloating}
+					data-testid="panel"
+					data-placement={side}
+					style={floatingStyles}
+				>
 					Panel
 				</div>
 			</>
@@ -45,8 +59,8 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 	}
 
 	/** Opens the panel, waits for its first pass, and closes it. */
-	async function openThenClose(fixed = false) {
-		const { rerender } = renderUI(<Harness open fixed={fixed} />)
+	async function openThenClose(fixed = false, placement?: Placement) {
+		const { rerender } = renderUI(<Harness open fixed={fixed} placement={placement} />)
 
 		const panel = screen.getByTestId('panel')
 
@@ -54,7 +68,7 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 
 		await frames()
 
-		rerender(<Harness open={false} fixed={fixed} />)
+		rerender(<Harness open={false} fixed={fixed} placement={placement} />)
 
 		return { panel, scroller: screen.getByTestId('scroller') }
 	}
@@ -75,5 +89,22 @@ describe('a closed floating panel that is still mounted (real floating engine)',
 		scroller.scrollTop = 10
 
 		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeNear(before - 10, PIXEL))
+	})
+
+	// A `top` panel on a reference at the top of the viewport flips to the
+	// bottom side. A pass of the closed panel runs no flip, so the hold keeps the
+	// side of the open panel.
+	it('keeps the side that the open panel took', async () => {
+		const { panel, scroller } = await openThenClose(true, 'top-start')
+
+		expect(panel).toHaveAttribute('data-placement', 'bottom-start')
+
+		const before = panel.getBoundingClientRect().top
+
+		scroller.scrollTop = 10
+
+		await waitFor(() => expect(panel.getBoundingClientRect().top).toBeNear(before - 10, PIXEL))
+
+		expect(panel).toHaveAttribute('data-placement', 'bottom-start')
 	})
 })

@@ -9,9 +9,9 @@ import { anchorEdges, edgePoint } from './floating-anchor'
  * anchor edges of the reference. In a pass of a closed panel, the hold
  * middleware puts the panel at that offset from the edges where they are now.
  *
- * Thus a pick that resizes the reference as it closes the panel, such as a
- * Listbox option with a shorter label, writes no new size on the panel, and
- * gives it no new shift or side. The panel still follows its reference when a
+ * A pick can resize the reference as it closes the panel, as a Listbox option
+ * with a shorter label does. The pass that follows then writes no new size on
+ * the panel, and gives it no new shift or side. The panel still follows its reference when a
  * scroll moves it, and the middleware after the chain, such as the hide
  * middleware, still runs.
  *
