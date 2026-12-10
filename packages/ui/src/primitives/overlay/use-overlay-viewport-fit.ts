@@ -92,11 +92,13 @@ export function useOverlayViewportFit(
 			// A pinch zoom moves no edge of the box.
 			if (Math.abs(viewport.scale - 1) > 0.01) return apply(0, 0)
 
-			const { offsetTop, height } = viewport
+			// iOS Chrome can give a negative offset while it pans the page to the
+			// field, but it draws the box from the top of the visual viewport. Both
+			// edges thus start from the clamped offset. Else the bottom edge moves up
+			// by the negative offset, and the box ends far above the keyboard.
+			const top = Math.max(0, viewport.offsetTop)
 
-			const top = Math.max(0, offsetTop)
-
-			const bottom = Math.max(0, window.innerHeight - offsetTop - height)
+			const bottom = Math.max(0, window.innerHeight - top - viewport.height)
 
 			apply(top, bottom)
 
