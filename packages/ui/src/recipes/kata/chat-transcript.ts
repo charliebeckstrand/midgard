@@ -24,8 +24,11 @@ export const k = defineKata(
 		],
 		slots: {
 			// The box of the rows and the spacers. The room below the last row is in
-			// this box, so the end of the box is the end that the pin goes to.
-			rows: kokkaku.chat.room.end,
+			// this box, so the end of the box is the end that the pin goes to. In the
+			// reversed column of the initial target, the auto margin keeps rows that do
+			// not fill the view at its top, as in a block box. Rows that overflow take
+			// no margin, so the column still opens at its end.
+			rows: [kokkaku.chat.room.end, 'data-initial-target:mb-auto'],
 			// Each message is a row, and each row has the 24px gap above it, the first
 			// row too. The window measures each row as a whole box. A flex `gap` sits
 			// outside every box, so no row would count it, and the spacers would drift

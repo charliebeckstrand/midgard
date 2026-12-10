@@ -411,8 +411,8 @@ export function ChatTranscript({
 
 	const measured = virtualItems.length > 0
 
-	// The rows that stand in at the mount are the initial scroll target, so the
-	// server paint opens at the end. A window that drops its rows later, as under
+	// The rows that stand in at the mount are the initial target, so the server
+	// paint opens at the end (`k().base`). A window that drops its rows later, as under
 	// a `display: none` ancestor, does not make them a target again.
 	const initialTarget = useInitialTarget(!measured)
 

@@ -89,6 +89,14 @@ const FLOATING_EXIT_FILES = [
 ]
 
 /**
+ * The files whose subject is a first paint that only CSS opens at its place:
+ * the server paint of a chat transcript opens at its end in each browser, with
+ * no `scroll-initial-target`. The instances `first-paint-firefox` and
+ * `first-paint-webkit` run these files with no module mock.
+ */
+const FIRST_PAINT_FILES = ['src/__tests__/browser/chat-transcript-first-paint.test.tsx']
+
+/**
  * The Firefox preferences of `density-firefox` and `press-firefox`. Vitest sets
  * `dom.multiple_import_maps.enabled` to `true`, but Firefox 157 ships with the
  * value `false`. With `true`, the import map probe of the Vitest orchestrator
@@ -546,6 +554,9 @@ const releasePointer: BrowserCommand<[selector?: string]> = async (context, sele
  * - `floating-exit-webkit`: the files whose subject is the position of a
  *   floating panel during its exit (`FLOATING_EXIT_FILES`), in WebKit.
  *
+ * - `first-paint-firefox` and `first-paint-webkit`: the files whose subject is
+ *   a first paint that only CSS opens at its place (`FIRST_PAINT_FILES`).
+ *
  * The instances in Firefox and WebKit exist only when `ALL_ENGINES` is set,
  * because a dev machine often holds only Chromium. The `engines` job of
  * `ci.yml` sets it. `pnpm test:browser` runs the Chromium instances, and each
@@ -871,6 +882,20 @@ export default defineConfig({
 									),
 								],
 								include: FLOATING_EXIT_FILES,
+							},
+							{
+								browser: 'firefox' as const,
+								name: 'first-paint-firefox',
+								provider: playwright({
+									contextOptions: CONTEXT_OPTIONS,
+									launchOptions: { firefoxUserPrefs: FIREFOX_PREFS },
+								}),
+								include: FIRST_PAINT_FILES,
+							},
+							{
+								browser: 'webkit' as const,
+								name: 'first-paint-webkit',
+								include: FIRST_PAINT_FILES,
 							},
 						]
 					: []),

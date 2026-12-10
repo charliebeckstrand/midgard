@@ -5,7 +5,8 @@ import { attach, frames, getSlot, present, waitFor } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
 
 /**
- * The first paint of a transcript, in each engine.
+ * The first paint of a transcript. Firefox and WebKit run it too
+ * (`FIRST_PAINT_FILES` of `vitest.browser.config.ts`).
  *
  * The server paint holds the newest rows and no window. Until the window
  * measures, the transcript is a reversed flex column, so the browser opens it
@@ -48,7 +49,39 @@ function endOffset(container: HTMLElement, text: string) {
 /** The room below the last row (`kokkaku.chat.room.end`). */
 const ROOM = 4
 
+/** How far the start of the first row sits from the start of the view, in pixels. */
+function startOffset(container: HTMLElement) {
+	const transcript = getSlot(container, 'chat-transcript')
+
+	const row = getSlot(transcript, 'chat-message')
+
+	return Math.round(row.getBoundingClientRect().top - transcript.getBoundingClientRect().top)
+}
+
 describe('the first paint of a transcript', () => {
+	it('keeps rows that do not fill the view at its start through the hydration', async () => {
+		const frame = <Frame messages={history(2)} />
+
+		const container = attach(serverMarkup(frame))
+
+		const painted = startOffset(container)
+
+		// The first row starts at the start of the view.
+		expect(painted).toBe(0)
+
+		hydrate(container, frame)
+
+		const offsets: number[] = []
+
+		for (let count = 0; count < 12; count++) {
+			await frames(1)
+
+			offsets.push(startOffset(container))
+		}
+
+		expect(offsets).toEqual(offsets.map(() => painted))
+	})
+
 	it.each([
 		{ name: 'rows shorter than the view', messages: history(60), newest: 'Message 59.' },
 		{
