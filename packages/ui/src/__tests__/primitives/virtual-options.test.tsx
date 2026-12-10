@@ -1,30 +1,55 @@
-import { renderHook } from '@testing-library/react'
+import { renderHook, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { use } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
-import { VirtualOptions } from '../../primitives/virtual'
 import type { VirtualItemSourceRegistry } from '../../primitives/virtual/context'
 import {
+	OptionRowContext,
 	VirtualItemSourceContext,
 	useVirtualItemSourceRegistry,
 } from '../../primitives/virtual/context'
+import { VirtualOptions } from '../../primitives/virtual/virtual-options'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { bySlot, renderUI } from '../helpers'
+
+/** A bare option that takes the id and the set position of its row, as the option parts do. */
+function RowOption({ children }: { children: ReactNode }) {
+	const row = use(OptionRowContext)
+
+	return (
+		<div
+			role="option"
+			tabIndex={-1}
+			id={row?.id}
+			aria-setsize={row?.setSize}
+			aria-posinset={row?.posInSet}
+		>
+			{children}
+		</div>
+	)
+}
+
+/** Makes `count` items, keyed by id. */
+const makeItems = (count: number) =>
+	Array.from({ length: count }, (_, index) => ({
+		id: index,
+		label: `Item ${index}`,
+		disabled: index === 3,
+	}))
 
 // jsdom has no layout; react-virtual sees a 0-height scroll container and
 // renders zero items. These tests assert the outer container slot. The browser
 // suite (`browser/virtualization.test.tsx`) tests the window of rendered items.
 
 describe('VirtualOptions', () => {
-	const items = Array.from({ length: 1_000 }, (_, index) => ({ id: index, label: `Item ${index}` }))
+	const items = makeItems(1_000)
 
 	function TestPanel({ items: itemList }: { items: { id: number; label: string }[] }) {
 		return (
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={itemList} estimateSize={32} getOptionId={(item) => `opt-${item.id}`}>
-					{(item, _index, meta) => (
-						<div role="option" tabIndex={-1} {...meta}>
-							{item.label}
-						</div>
-					)}
+				<VirtualOptions items={itemList} getKey={(item) => String(item.id)}>
+					{(item) => <RowOption>{item.label}</RowOption>}
 				</VirtualOptions>
 			</div>
 		)
@@ -45,19 +70,53 @@ describe('VirtualOptions', () => {
 
 		expect(bySlot(container, 'virtual-options')).not.toHaveAttribute('data-empty')
 	})
+
+	// Up to the threshold, the window keeps each row, also where the scroller
+	// measures no height, as in jsdom.
+	it('renders each item up to the threshold', () => {
+		renderUI(<TestPanel items={makeItems(WINDOW_ABOVE)} />)
+
+		expect(screen.getAllByRole('option')).toHaveLength(WINDOW_ABOVE)
+	})
+
+	it('windows the items past the threshold', () => {
+		renderUI(<TestPanel items={makeItems(WINDOW_ABOVE + 1)} />)
+
+		expect(screen.queryAllByRole('option')).toHaveLength(0)
+	})
+
+	it('gives each option its true set position', () => {
+		renderUI(<TestPanel items={makeItems(3)} />)
+
+		const option = screen.getByRole('option', { name: 'Item 1' })
+
+		expect(option).toHaveAttribute('aria-setsize', '3')
+
+		expect(option).toHaveAttribute('aria-posinset', '2')
+	})
+
+	// `aria-activedescendant` is a list of ids split at white space, so an id
+	// with a space names two elements.
+	it('makes an id with no white space from a key with a space', () => {
+		renderUI(
+			<div role="listbox">
+				<VirtualOptions items={['New York']} getKey={(city) => city}>
+					{(city) => <RowOption>{city}</RowOption>}
+				</VirtualOptions>
+			</div>,
+		)
+
+		expect(screen.getByRole('option').id).toMatch(/^\S+:New%20York$/)
+	})
 })
 
-// Registration does not depend on a rendered row: `VirtualOptions` builds and
-// registers the source from `items` and `getOptionId`, whatever the window
-// (zero rows under jsdom). These tests thus run under jsdom. The browser suite
+// Registration does not depend on a rendered row: a windowed `VirtualOptions`
+// builds and registers the source from `items` and `getKey`, whatever the
+// window (zero rows under jsdom). These tests thus run under jsdom. The browser suite
 // (`test:browser`) and `__tests__/hooks/use-a11y-roving.test.tsx` cover the
 // windowing and the keys across the edge of the window.
 describe('VirtualOptions: item source registration', () => {
-	const items = Array.from({ length: 50 }, (_, index) => ({
-		id: index,
-		label: `Item ${index}`,
-		disabled: index === 3,
-	}))
+	const items = makeItems(WINDOW_ABOVE + 1)
 
 	/** A registry that records each registration and holds the current source. */
 	function createRegistry() {
@@ -66,6 +125,7 @@ describe('VirtualOptions: item source registration', () => {
 		let current: VirtualItemSource | null = null
 
 		const registry: VirtualItemSourceRegistry = {
+			idPrefix: 'list',
 			register: (source) => {
 				current = source
 
@@ -80,21 +140,21 @@ describe('VirtualOptions: item source registration', () => {
 		return { registry, sources, current: () => current }
 	}
 
-	const panel = (registry: VirtualItemSourceRegistry, prefix = 'opt', withIsDisabled = true) => (
+	const panel = (
+		registry: VirtualItemSourceRegistry,
+		prefix = 'opt',
+		withIsDisabled = true,
+		list = items,
+	) => (
 		<VirtualItemSourceContext value={registry}>
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
 				<VirtualOptions
-					items={items}
-					estimateSize={32}
-					getOptionId={(item) => `${prefix}-${item.id}`}
+					items={list}
+					getKey={(item) => `${prefix}-${item.id}`}
 					isDisabled={withIsDisabled ? (item) => item.disabled : undefined}
 					getTextValue={(item) => `${prefix} ${item.label}`}
 				>
-					{(item, _index, meta) => (
-						<div role="option" tabIndex={-1} {...meta}>
-							{item.label}
-						</div>
-					)}
+					{(item) => <RowOption>{item.label}</RowOption>}
 				</VirtualOptions>
 			</div>
 		</VirtualItemSourceContext>
@@ -105,9 +165,9 @@ describe('VirtualOptions: item source registration', () => {
 
 		renderUI(panel(registry))
 
-		expect(current()?.count).toBe(50)
+		expect(current()?.count).toBe(WINDOW_ABOVE + 1)
 
-		expect(current()?.getKey(3)).toBe('opt-3')
+		expect(current()?.getKey(3)).toMatch(/^list\S+:opt-3$/)
 
 		expect(current()?.isDisabled?.(3)).toBe(true)
 
@@ -148,7 +208,7 @@ describe('VirtualOptions: item source registration', () => {
 
 		expect(current()).not.toBe(first)
 
-		expect(current()?.getKey(4)).toBe('b-4')
+		expect(current()?.getKey(4)).toMatch(/^list\S+:b-4$/)
 
 		expect(current()?.getTextValue?.(4)).toBe('b Item 4')
 
@@ -162,15 +222,25 @@ describe('VirtualOptions: item source registration', () => {
 		expect(current()?.isDisabled).toBeUndefined()
 	})
 
+	// Up to the threshold, each option is in the document, and the owner moves
+	// through the rows. A filter across the threshold removes the source.
+	it('registers no source up to the threshold', () => {
+		const { registry, current } = createRegistry()
+
+		const { rerender } = renderUI(panel(registry))
+
+		expect(current()).not.toBeNull()
+
+		rerender(panel(registry, 'opt', true, items.slice(0, WINDOW_ABOVE)))
+
+		expect(current()).toBeNull()
+	})
+
 	it('renders without a registering ancestor', () => {
 		const { container } = renderUI(
 			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={items} getOptionId={(item) => `opt-${item.id}`}>
-					{(item, _index, meta) => (
-						<div role="option" tabIndex={-1} {...meta}>
-							{item.label}
-						</div>
-					)}
+				<VirtualOptions items={items} getKey={(item) => String(item.id)}>
+					{(item) => <RowOption>{item.label}</RowOption>}
 				</VirtualOptions>
 			</div>,
 		)

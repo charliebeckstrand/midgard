@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Listbox, ListboxLabel, ListboxOption } from '../../../components/listbox'
-import { VirtualOptions } from '../../../primitives/virtual'
-import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
+import { Listbox, ListboxLabel, ListboxOption, ListboxOptions } from '../../../components/listbox'
+import { fireEvent, optionByKey, optionKey, renderUI, screen, waitFor } from '../../helpers'
 import { budget } from '../helpers/wall-clock'
 
 /**
- * Listbox with `VirtualOptions` and `getOptionId` (real browser). The arrow
+ * Listbox with `ListboxOptions` (real browser). The arrow
  * keys and type-ahead reach an option outside the rendered window, as they do
  * in Combobox and CommandPalette. The `PopoverPanel` of the Listbox takes the
  * item source and moves real focus to the target row when it mounts.
@@ -18,22 +17,22 @@ const ITEMS = Array.from({ length: COUNT }, (_, index) => ({ id: index, label: `
 function LargeListbox() {
 	return (
 		<Listbox<number> placeholder="Pick" aria-label="Pick">
-			<VirtualOptions
+			<ListboxOptions
 				items={ITEMS}
-				getOptionId={(item) => `lb-opt-${item.id}`}
+				getKey={(item) => String(item.id)}
 				getTextValue={(item) => item.label}
 			>
-				{(item, _index, meta) => (
-					<ListboxOption key={item.id} value={item.id} {...meta}>
+				{(item) => (
+					<ListboxOption value={item.id}>
 						<ListboxLabel>{item.label}</ListboxLabel>
 					</ListboxOption>
 				)}
-			</VirtualOptions>
+			</ListboxOptions>
 		</Listbox>
 	)
 }
 
-describe('Listbox + VirtualOptions: keys reach options outside the window', () => {
+describe('Listbox + ListboxOptions: keys reach options outside the window', () => {
 	it('End reaches the last of 5,000 options', async () => {
 		renderUI(<LargeListbox />)
 
@@ -45,11 +44,11 @@ describe('Listbox + VirtualOptions: keys reach options outside the window', () =
 
 		await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('option'))
 
-		expect(document.getElementById(`lb-opt-${COUNT - 1}`)).toBeNull()
+		expect(optionByKey(String(COUNT - 1))).toBeNull()
 
 		await userEvent.keyboard('{End}')
 
-		await waitFor(() => expect(document.activeElement?.id).toBe(`lb-opt-${COUNT - 1}`), {
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe(String(COUNT - 1)), {
 			timeout: budget(1500),
 		})
 	})
@@ -63,7 +62,7 @@ describe('Listbox + VirtualOptions: keys reach options outside the window', () =
 
 		await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('option'))
 
-		expect(document.getElementById('lb-opt-499')).toBeNull()
+		expect(optionByKey('499')).toBeNull()
 
 		// The type-ahead buffer resets after 500 ms with no key. Under load, one real
 		// key press can take longer than that, and the query then starts again in the
@@ -72,7 +71,7 @@ describe('Listbox + VirtualOptions: keys reach options outside the window', () =
 			fireEvent.keyDown(document.activeElement ?? document.body, { key })
 		}
 
-		await waitFor(() => expect(document.activeElement?.id).toBe('lb-opt-499'), {
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe('499'), {
 			timeout: budget(1500),
 		})
 	})

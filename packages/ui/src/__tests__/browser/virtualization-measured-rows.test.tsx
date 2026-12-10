@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Combobox, ComboboxLabel, ComboboxOption } from '../../components/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, ComboboxOptions } from '../../components/combobox'
 import { JsonTree } from '../../components/json-tree'
 import { densitySteps } from '../../core/density'
-import { VirtualOptions } from '../../primitives/virtual'
-import { frames, present, renderUI, screen, waitFor } from '../helpers'
+import { frames, optionByKey, optionKey, present, renderUI, screen, waitFor } from '../helpers'
 import { settledValue } from './helpers/sample'
 
 /**
- * Measured rows of `VirtualOptions` and the windowed `JsonTree` (real browser).
+ * Measured rows of `ComboboxOptions` and the windowed `JsonTree` (real browser).
  * A row height differs from `estimateSize` at a density other than the
  * default, and where a long value wraps. The window must follow the real
  * heights, so a key that goes to the last row shows that row.
@@ -36,9 +35,11 @@ function findScroller(node: HTMLElement): HTMLElement {
 /** Waits until the option at `index` is active and in view in the list. */
 const expectActiveInView = vi.defineHelper(async (index: number) => {
 	await waitFor(() => {
-		expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBe(`opt-${index}`)
+		expect(optionKey(screen.getByRole('combobox').getAttribute('aria-activedescendant'))).toBe(
+			String(index),
+		)
 
-		const row = present(document.getElementById(`opt-${index}`), `option ${index}`)
+		const row = present(optionByKey(String(index)), `option ${index}`)
 
 		expect(inView(row, findScroller(row))).toBe(true)
 	})
@@ -56,13 +57,13 @@ async function openList(size: (typeof densitySteps)[number], above?: ReactNode) 
 	renderUI(
 		<Combobox<number> aria-label="Pick" size={size} displayValue={(value) => `item-${value}`}>
 			{above}
-			<VirtualOptions items={ITEMS} getOptionId={(item) => `opt-${item.id}`}>
-				{(item, _index, meta) => (
-					<ComboboxOption key={item.id} value={item.id} {...meta}>
+			<ComboboxOptions items={ITEMS} getKey={(item) => String(item.id)}>
+				{(item) => (
+					<ComboboxOption value={item.id}>
 						<ComboboxLabel>{item.label}</ComboboxLabel>
 					</ComboboxOption>
 				)}
-			</VirtualOptions>
+			</ComboboxOptions>
 		</Combobox>,
 	)
 
@@ -71,7 +72,7 @@ async function openList(size: (typeof densitySteps)[number], above?: ReactNode) 
 	await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0))
 }
 
-describe('VirtualOptions measures each row', () => {
+describe('ComboboxOptions measures each row', () => {
 	for (const size of densitySteps) {
 		// The padding of the panel is above the first row. Each step past the
 		// bottom edge aligns the active option to that edge. A window that does not

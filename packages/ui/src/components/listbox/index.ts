@@ -5,6 +5,7 @@ export {
 	ListboxOption,
 	type ListboxOptionProps,
 } from './listbox-option'
+export { ListboxOptions, type ListboxOptionsProps } from './listbox-options'
 export {
 	ListboxDescription,
 	type ListboxDescriptionProps,

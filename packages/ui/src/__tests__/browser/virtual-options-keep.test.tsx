@@ -1,13 +1,24 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Combobox, ComboboxLabel, ComboboxOption } from '../../components/combobox'
-import { Listbox, ListboxLabel, ListboxOption } from '../../components/listbox'
-import { VirtualOptions } from '../../primitives/virtual'
+import { Combobox, ComboboxLabel, ComboboxOption, ComboboxOptions } from '../../components/combobox'
+import { Listbox, ListboxLabel, ListboxOption, ListboxOptions } from '../../components/listbox'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { getScroller } from '../../utilities/get-scroller'
-import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import {
+	act,
+	frames,
+	getSlot,
+	optionByKey,
+	optionKey,
+	present,
+	renderUI,
+	screen,
+	waitFor,
+} from '../helpers'
 
 /**
- * The rows that `VirtualOptions` keeps mounted out of view (real browser; jsdom
+ * The rows that an option list keeps mounted out of view (real browser; jsdom
  * renders zero windowed rows). A scroll by the wheel or the scrollbar moves the
  * window and not the focus or the highlight. The option that holds focus stays
  * in the document, so the focus does not drop to the page (WCAG 2.4.3). The
@@ -21,13 +32,17 @@ const ITEMS = Array.from({ length: COUNT }, (_, index) => ({ id: index, label: `
 function LargeListbox() {
 	return (
 		<Listbox<number> placeholder="Pick" aria-label="Pick">
-			<VirtualOptions items={ITEMS} getOptionId={(item) => `lb-opt-${item.id}`}>
-				{(item, _index, meta) => (
-					<ListboxOption key={item.id} value={item.id} {...meta}>
+			<ListboxOptions
+				items={ITEMS}
+				getKey={(item) => String(item.id)}
+				getTextValue={(item) => item.label}
+			>
+				{(item) => (
+					<ListboxOption value={item.id}>
 						<ListboxLabel>{item.label}</ListboxLabel>
 					</ListboxOption>
 				)}
-			</VirtualOptions>
+			</ListboxOptions>
 		</Listbox>
 	)
 }
@@ -35,13 +50,13 @@ function LargeListbox() {
 function LargeCombobox() {
 	return (
 		<Combobox<number> displayValue={(value) => `item-${value}`} placeholder="Search">
-			<VirtualOptions items={ITEMS} getOptionId={(item) => `cb-opt-${item.id}`}>
-				{(item, _index, meta) => (
-					<ComboboxOption key={item.id} value={item.id} {...meta}>
+			<ComboboxOptions items={ITEMS} getKey={(item) => String(item.id)}>
+				{(item) => (
+					<ComboboxOption value={item.id}>
 						<ComboboxLabel>{item.label}</ComboboxLabel>
 					</ComboboxOption>
 				)}
-			</VirtualOptions>
+			</ComboboxOptions>
 		</Combobox>
 	)
 }
@@ -62,14 +77,14 @@ function listTop(option: Element): number {
 
 /**
  * Scrolls the open list far past the overscan, and waits until the option
- * with `goneId` leaves the window.
+ * with `goneKey` leaves the window.
  */
-async function scrollAway(goneId: string) {
+async function scrollAway(goneKey: string) {
 	const scroller = listScroller()
 
 	scroller.scrollTop = scroller.scrollHeight / 2
 
-	await waitFor(() => expect(document.getElementById(goneId)).toBeNull())
+	await waitFor(() => expect(optionByKey(goneKey)).toBeNull())
 
 	await frames()
 }
@@ -85,13 +100,13 @@ describe('VirtualOptions keeps the focused and the active option mounted (real b
 
 		await userEvent.keyboard('{ArrowDown}')
 
-		await waitFor(() => expect(document.activeElement?.id).toBe('lb-opt-0'))
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe('0'))
 
 		const focused = present(document.activeElement, 'focused option')
 
 		const top = listTop(focused)
 
-		await scrollAway('lb-opt-5')
+		await scrollAway('5')
 
 		expect(focused.isConnected).toBe(true)
 
@@ -104,7 +119,7 @@ describe('VirtualOptions keeps the focused and the active option mounted (real b
 		// The keys still move from the kept option.
 		await userEvent.keyboard('{ArrowDown}')
 
-		await waitFor(() => expect(document.activeElement?.id).toBe('lb-opt-1'))
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe('1'))
 	})
 
 	it('keeps the active option of a Combobox when a scroll moves it out', async () => {
@@ -118,21 +133,21 @@ describe('VirtualOptions keeps the focused and the active option mounted (real b
 
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
 
-		await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe('cb-opt-2'))
+		await waitFor(() => expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('2'))
 
-		await scrollAway('cb-opt-5')
+		await scrollAway('5')
 
-		expect(input.getAttribute('aria-activedescendant')).toBe('cb-opt-2')
+		expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('2')
 
-		expect(document.getElementById('cb-opt-2')).toHaveAttribute('data-active')
+		expect(optionByKey('2')).toHaveAttribute('data-active')
 
 		// The highlight moves on from the kept option.
 		await userEvent.keyboard('{ArrowDown}')
 
 		await waitFor(() => {
-			expect(input.getAttribute('aria-activedescendant')).toBe('cb-opt-3')
+			expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('3')
 
-			expect(document.getElementById('cb-opt-3')).toHaveAttribute('data-active')
+			expect(optionByKey('3')).toHaveAttribute('data-active')
 		})
 	})
 
@@ -149,19 +164,70 @@ describe('VirtualOptions keeps the focused and the active option mounted (real b
 
 		await userEvent.keyboard('{ArrowDown}')
 
-		await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe('cb-opt-0'))
+		await waitFor(() => expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('0'))
 
-		await scrollAway('cb-opt-5')
+		await scrollAway('5')
 
-		expect(document.getElementById('cb-opt-0')).not.toBeNull()
+		expect(optionByKey('0')).not.toBeNull()
 
 		// ArrowUp from the first option wraps to the last one.
 		await userEvent.keyboard('{ArrowUp}')
 
 		await waitFor(() =>
-			expect(input.getAttribute('aria-activedescendant')).toBe(`cb-opt-${COUNT - 1}`),
+			expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe(String(COUNT - 1)),
 		)
 
-		await waitFor(() => expect(document.getElementById('cb-opt-0')).toBeNull())
+		await waitFor(() => expect(optionByKey('0')).toBeNull())
+	})
+
+	// The two tiers render the rows in the same keyed wrappers, so a filter that
+	// moves the count across the threshold keeps the focused option and its focus.
+	it('keeps the focused option of a Listbox when the count crosses the threshold', async () => {
+		vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+
+		let grow = () => {}
+
+		function GrowingListbox() {
+			const [count, setCount] = useState(WINDOW_ABOVE)
+
+			grow = () => setCount(WINDOW_ABOVE + 1)
+
+			return (
+				<Listbox<number> placeholder="Pick" aria-label="Pick">
+					<ListboxOptions
+						items={ITEMS.slice(0, count)}
+						getKey={(item) => String(item.id)}
+						getTextValue={(item) => item.label}
+					>
+						{(item) => (
+							<ListboxOption value={item.id}>
+								<ListboxLabel>{item.label}</ListboxLabel>
+							</ListboxOption>
+						)}
+					</ListboxOptions>
+				</Listbox>
+			)
+		}
+
+		renderUI(<GrowingListbox />)
+
+		await userEvent.click(screen.getByRole('combobox'))
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		await waitFor(() => expect(optionKey(document.activeElement?.id)).toBe('0'))
+
+		const focused = present(document.activeElement, 'focused option')
+
+		await act(() => grow())
+
+		expect(screen.getAllByRole('option')[0]).toHaveAttribute(
+			'aria-setsize',
+			String(WINDOW_ABOVE + 1),
+		)
+
+		expect(focused.isConnected).toBe(true)
+
+		expect(document.activeElement).toBe(focused)
 	})
 })

@@ -8,7 +8,6 @@ import {
 } from 'ui/command-palette'
 import type { MessageDescriptor } from 'ui/primitives/intl'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
-import type { VirtualOptionMeta } from 'ui/primitives/virtual'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
 import type { Matchable } from '../engine/index.ts'
@@ -85,13 +84,13 @@ export function ResultSubtitle({ option }: { option: Matchable }) {
 	)
 }
 
-/** A result of the search, with the id of its option. */
+/** A result of the search, with the key of its option. */
 export type SearchOption = Matchable & { id: string }
 
 /** One row of the results: it goes to the entry on a pick. */
-export function SearchResult({ option, meta }: { option: SearchOption; meta: VirtualOptionMeta }) {
+export function SearchResult({ option }: { option: SearchOption }) {
 	return (
-		<CommandPaletteItem href={option.href} {...meta}>
+		<CommandPaletteItem href={option.href}>
 			<ResultIcon option={option} />
 			{/*
 			 * A name from the code, such as <Grid />, keeps its order on a

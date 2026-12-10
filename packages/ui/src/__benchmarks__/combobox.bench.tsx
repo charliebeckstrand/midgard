@@ -2,7 +2,7 @@
  * Combobox mounts its options behind an `open` gate, so the closed rungs
  * measure the trigger and the query plumbing alone (what a page pays for a
  * combobox nobody has touched) and the open rungs add the rendered options.
- * The virtualized pair mounts the same open panel through `VirtualOptions`.
+ * The virtualized pair mounts the same open panel through `ComboboxOptions`.
  * jsdom lays nothing out, so its window is empty, and the rung prices the
  * virtualizer with no rows. The browser is where the rows of a real window
  * show. The selection rung times a value change on an open panel alone. Each
@@ -11,9 +11,8 @@
  * here.
  */
 
-import { Combobox, ComboboxLabel, ComboboxOption } from '../components/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, ComboboxOptions } from '../components/combobox'
 import { useComboboxDeferredQuery } from '../components/combobox/use-combobox-query'
-import { VirtualOptions } from '../primitives/virtual'
 import { compareBenches } from './compare'
 import type { Option } from './fixtures'
 import { comboboxOptions } from './fixtures'
@@ -42,17 +41,17 @@ function OptionsFor({ options: all }: { options: Option[] }) {
 	)
 }
 
-function VirtualOptionsFor({ options: all }: { options: Option[] }) {
+function WindowedOptionsFor({ options: all }: { options: Option[] }) {
 	const filtered = useFiltered(all)
 
 	return (
-		<VirtualOptions items={filtered} estimateSize={36} getOptionId={(option) => option.value}>
-			{(option, _index, meta) => (
-				<ComboboxOption value={option.value} {...meta}>
+		<ComboboxOptions items={filtered} getKey={(option) => option.value}>
+			{(option) => (
+				<ComboboxOption value={option.value}>
 					<ComboboxLabel>{option.label}</ComboboxLabel>
 				</ComboboxOption>
 			)}
-		</VirtualOptions>
+		</ComboboxOptions>
 	)
 }
 
@@ -89,7 +88,7 @@ compareBenches('Combobox · open · virtualized', (bench) => {
 		(count) => `${count.toLocaleString()} options · virtualized`,
 		(count) => (
 			<Combobox<string> open>
-				<VirtualOptionsFor options={comboboxOptions(count)} />
+				<WindowedOptionsFor options={comboboxOptions(count)} />
 			</Combobox>
 		),
 	)

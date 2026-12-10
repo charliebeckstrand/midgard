@@ -16,7 +16,7 @@ import { useEmptyResults } from '../../hooks/use-empty-results'
 import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
-import { useVirtualItemSourceRegistry } from '../../primitives/virtual/context'
+import { optionRowKey, useVirtualItemSourceRegistry } from '../../primitives/virtual/context'
 import { isReservedTextboxKey } from '../combobox/use-combobox-input'
 
 type CommandPaletteStateOptions = {
@@ -24,7 +24,7 @@ type CommandPaletteStateOptions = {
 	/** The controlled query, or `undefined` for a query that the palette holds. */
 	query?: string
 	onQueryChange?: (query: string) => void
-	onActiveChange?: (optionId: string | null) => void
+	onActiveChange?: (optionKey: string | null) => void
 }
 
 const ITEM_SELECTOR = '[data-slot="command-palette-item"]:not([data-disabled])'
@@ -43,7 +43,7 @@ const ITEM_SELECTOR = '[data-slot="command-palette-item"]:not([data-disabled])'
  * registers its item source in, so the arrow keys reach items outside a
  * windowed list. Navigation is arrow-only:
  * roving `typeahead` stays off, since the search input owns printable keys.
- * `onActiveChange` reports the highlighted option's id after each route that
+ * `onActiveChange` reports the key of the highlighted option after each route that
  * moves it: an arrow key, a filter change, a change of the results, and the
  * close that clears it.
  * `empty` is true while the listbox holds no result. It drives the no-results
@@ -109,15 +109,21 @@ export function useCommandPaletteState({
 	 * The roving hook writes `aria-activedescendant` on the input imperatively
 	 * rather than through state, so there is no committed React value to watch.
 	 * The attribute IS the state. It is read back rather than tracked in parallel,
-	 * because the index and the DOM part company under a windowed list. This is
-	 * the id the reader's assistive technology is given.
+	 * because the index and the DOM part company under a windowed list. The id of
+	 * an item of `CommandPaletteItems` gives the key of the item back, and the id
+	 * of another option is its key.
 	 */
 	const reportActive = useReportedChangeEvent<string | null>(null, onActiveChange)
+
+	// The id prefix of the options of a `VirtualOptions` inside `children`.
+	const optionIdPrefix = useId()
 
 	const reportActiveFromDom = useStableEvent(() => {
 		if (onActiveChange === undefined) return
 
-		reportActive(inputRef.current?.getAttribute('aria-activedescendant') ?? null)
+		const id = inputRef.current?.getAttribute('aria-activedescendant') ?? null
+
+		reportActive(id === null ? null : (optionRowKey(optionIdPrefix, id) ?? id))
 	})
 
 	// Where the highlight came from. It is empty on open, by design. A filter
@@ -154,8 +160,10 @@ export function useCommandPaletteState({
 	// A `VirtualOptions` inside `children` registers its item source here. With
 	// none, the roving below queries the DOM. Each registration is a change of
 	// the source, by identity or by count.
-	const { sourceRef: virtualSourceRef, registry: virtualSources } =
-		useVirtualItemSourceRegistry(onRegister)
+	const { sourceRef: virtualSourceRef, registry: virtualSources } = useVirtualItemSourceRegistry(
+		onRegister,
+		optionIdPrefix,
+	)
 
 	// The observer of the listbox sees each change of the rows. That is the
 	// signal for a palette with no registered source.

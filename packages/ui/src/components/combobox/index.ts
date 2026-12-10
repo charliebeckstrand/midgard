@@ -9,6 +9,7 @@ export {
 	ComboboxOption,
 	type ComboboxOptionProps,
 } from './combobox-option'
+export { ComboboxOptions, type ComboboxOptionsProps } from './combobox-options'
 export {
 	ComboboxDescription,
 	type ComboboxDescriptionProps,

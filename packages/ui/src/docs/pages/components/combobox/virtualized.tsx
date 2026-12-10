@@ -1,7 +1,12 @@
-import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
+import {
+	Combobox,
+	ComboboxLabel,
+	ComboboxOption,
+	ComboboxOptions,
+	useComboboxDeferredQuery,
+} from 'ui/combobox'
 import { foldText } from 'ui/core'
 import { Field, Label } from 'ui/fieldset'
-import { VirtualOptions } from 'ui/primitives/virtual'
 
 const tasks = Array.from(
 	{ length: 5000 },
@@ -14,13 +19,13 @@ function MatchingTasks() {
 	const matches = tasks.filter((task) => foldText(task).includes(query))
 
 	return (
-		<VirtualOptions items={matches} getOptionId={(task) => `task-${task}`}>
-			{(task, _index, meta) => (
-				<ComboboxOption value={task} {...meta}>
+		<ComboboxOptions items={matches} getKey={(task) => task}>
+			{(task) => (
+				<ComboboxOption value={task}>
 					<ComboboxLabel>{task}</ComboboxLabel>
 				</ComboboxOption>
 			)}
-		</VirtualOptions>
+		</ComboboxOptions>
 	)
 }
 

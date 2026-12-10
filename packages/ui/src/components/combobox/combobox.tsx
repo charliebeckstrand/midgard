@@ -314,13 +314,12 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * re-anchoring across filter and async option changes. Filtering is
  * consumer-driven: `children` read the live and deferred query via
  * {@link useComboboxQuery} and render matching {@link ComboboxOption}s,
- * supporting both synchronous lists and async option sources. Wrap the options
- * in `VirtualOptions` for large lists. Arrow and type-ahead
- * then navigate the full option set by index, reaching options outside the
- * rendered window instead of stopping at its edge. Each option must then be one
- * of the `items` of `VirtualOptions`. Put a create row into the items, not
- * after the wrapper. Arrow and type-ahead do not reach an option outside the
- * items, and a development warning tells you so.
+ * supporting both synchronous lists and async option sources. Render a list
+ * of items through {@link ComboboxOptions}: past 100 items, it renders only the
+ * options in view, and the arrow keys move through the full set by index. Each
+ * option must then be one of its `items`. Put a create row into the items, not
+ * after the list. The arrow keys do not reach an option outside the items of a
+ * windowed list, and a development warning tells you so.
  *
  * @remarks
  * Supply `aria-label` when no `<Field>`/`<Label>` wraps the combobox; the

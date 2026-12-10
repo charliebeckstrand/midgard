@@ -3,11 +3,11 @@ import { Button } from 'ui/button'
 import {
 	CommandPalette,
 	CommandPaletteItem,
+	CommandPaletteItems,
 	CommandPaletteLabel,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { foldText } from 'ui/core'
-import { VirtualOptions } from 'ui/primitives/virtual'
 
 const commands = Array.from({ length: 5000 }, (_, index) => {
 	const id = index + 1
@@ -22,13 +22,13 @@ function MatchingCommands() {
 
 	return (
 		// The dialog body is the scroller. It grows with the rows up to the cap of the panel.
-		<VirtualOptions items={matches} getOptionId={(command) => `command-${command.id}`}>
-			{(command, _index, meta) => (
-				<CommandPaletteItem {...meta}>
+		<CommandPaletteItems items={matches} getKey={(command) => String(command.id)}>
+			{(command) => (
+				<CommandPaletteItem>
 					<CommandPaletteLabel>{command.label}</CommandPaletteLabel>
 				</CommandPaletteItem>
 			)}
-		</VirtualOptions>
+		</CommandPaletteItems>
 	)
 }
 

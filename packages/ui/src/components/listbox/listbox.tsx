@@ -214,7 +214,9 @@ export type ListboxProps<T> = ListboxBaseProps & {
  * `data-open` while the panel is open, and the trigger stamps `data-disabled`
  * while it is disabled. The listbox puts no value in a native form, so a
  * native form reset does not change it. The reset of a `<Form>` sets a bound
- * listbox back to the default of its field.
+ * listbox back to the default of its field. Render a list of items through
+ * {@link ListboxOptions}: past 100 items, it renders only the options in view,
+ * and the arrow keys and type-ahead move through the full set by index.
  */
 export function Listbox<T>({
 	name,

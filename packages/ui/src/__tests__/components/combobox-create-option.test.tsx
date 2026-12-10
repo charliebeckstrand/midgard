@@ -191,7 +191,7 @@ describe('ComboboxCreateOption', () => {
 		expect(screen.getByText('Save as “Lee”')).toBeInTheDocument()
 	})
 
-	it('takes an explicit id, as the getOptionId of VirtualOptions needs', () => {
+	it('takes an explicit id', () => {
 		renderRow('Lee', 'Lee', { id: 'create-row' })
 
 		expect(screen.getByRole('option')).toHaveAttribute('id', 'create-row')

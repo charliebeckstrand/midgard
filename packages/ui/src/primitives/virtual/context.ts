@@ -1,7 +1,7 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { createContext } from '../../core/create-context'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -23,12 +23,38 @@ export const [ScrollRegionContext, useInScrollRegion] = createContext<boolean>('
 /**
  * The registration point that a roving owner gives to a `VirtualOptions` below
  * it. `register` publishes a source, and the function that it returns removes
- * that source.
+ * that source. `idPrefix` starts the id of each option of each list below the
+ * owner, so the owner reads the key of an item back from an id
+ * ({@link optionRowKey}).
  *
  * @internal
  */
 export type VirtualItemSourceRegistry = {
 	register: (source: VirtualItemSource) => () => void
+	idPrefix: string
+}
+
+/**
+ * The id of the option of the item with `key` in one list: `prefix`, a colon,
+ * and the encoded key. `prefix` is unique to the list, and it starts with the
+ * `idPrefix` of the owner. The encoding holds no white space and no colon, so
+ * the id names one element in `aria-activedescendant`, and
+ * {@link optionRowKey} reads the key back.
+ *
+ * @internal
+ */
+export function optionRowId(prefix: string, key: string): string {
+	return `${prefix}:${encodeURIComponent(key)}`
+}
+
+/**
+ * The key of the item whose option has the id `id`, when {@link optionRowId}
+ * made it below the owner with `idPrefix`, else `null`.
+ *
+ * @internal
+ */
+export function optionRowKey(idPrefix: string, id: string): string | null {
+	return id.startsWith(idPrefix) ? decodeURIComponent(id.slice(id.lastIndexOf(':') + 1)) : null
 }
 
 /**
@@ -56,12 +82,18 @@ export const [VirtualItemSourceContext] = createContext<VirtualItemSourceRegistr
  * by count. `VirtualOptions` registers in a passive effect. An observer of the
  * listbox can report the new rows before that effect, and then reads the prior
  * source. `onRegister` sees the new one. The removal of a source sets
- * `sourceRef` to `null` while that source is current, and calls nothing.
+ * `sourceRef` to `null` while that source is current, and calls nothing. The
+ * registry also gives the id prefix of the options of the list.
  *
  * @param onRegister - Called after each registration, with the new source.
+ * @param idPrefix - The id prefix, for an owner that reads the key of an item
+ * back from an id ({@link optionRowKey}). Without it, the registry makes one.
  * @internal
  */
-export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSource) => void): {
+export function useVirtualItemSourceRegistry(
+	onRegister?: (source: VirtualItemSource) => void,
+	idPrefix?: string,
+): {
 	sourceRef: RefObject<VirtualItemSource | null>
 	registry: VirtualItemSourceRegistry
 } {
@@ -69,7 +101,10 @@ export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSo
 
 	const notify = useStableEvent((source: VirtualItemSource) => onRegister?.(source))
 
+	const ownPrefix = useId()
+
 	const [registry] = useState<VirtualItemSourceRegistry>(() => ({
+		idPrefix: idPrefix ?? ownPrefix,
 		register: (source) => {
 			sourceRef.current = source
 
@@ -83,3 +118,26 @@ export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSo
 
 	return { sourceRef, registry }
 }
+
+/**
+ * The id and the set position of the item of one row of `VirtualOptions`.
+ * `setSize` is the count of the items, and `posInSet` the 1-based position of
+ * the item. A windowed `role="listbox"` otherwise loses the "n of m" context
+ * for a screen reader, because only the rendered rows are in the
+ * accessibility tree.
+ *
+ * @internal
+ */
+export type OptionRowValue = { id: string; setSize: number; posInSet: number }
+
+/**
+ * Gives the option in a row of `VirtualOptions` its id and set position. The
+ * roving owner points `aria-activedescendant` at the id, and finds the row by
+ * it, before the row mounts, so the option takes this id over its own. `null`
+ * outside such a row.
+ *
+ * @internal
+ */
+export const [OptionRowContext] = createContext<OptionRowValue | null>('OptionRow', {
+	default: null,
+})

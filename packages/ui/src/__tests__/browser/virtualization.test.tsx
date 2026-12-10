@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react'
+import { use, useCallback, useRef, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { VirtualOptions } from '../../primitives/virtual'
+import { OptionRowContext } from '../../primitives/virtual/context'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
+import { VirtualOptions } from '../../primitives/virtual/virtual-options'
 import { act, frames, getSlot, renderUI, waitFor } from '../helpers'
 
 /**
@@ -441,17 +442,24 @@ describe('useVirtualWindow under a max-height cap alone', () => {
 describe('VirtualOptions windowing', () => {
 	const items = Array.from({ length: 1_000 }, (_, index) => ({ id: index, label: `Item ${index}` }))
 
+	/** An option as tall as the estimate of the list, with the id of its row. */
+	function RowOption({ label }: { label: string }) {
+		const row = use(OptionRowContext)
+
+		return (
+			<div role="option" tabIndex={-1} id={row?.id} style={{ height: '36px' }}>
+				{label}
+			</div>
+		)
+	}
+
 	// Each option is as tall as the estimate, so a scroll to the offset of an index
 	// shows that index, whichever options measured first.
 	function Panel() {
 		return (
 			<div role="listbox" style={{ height: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={items} estimateSize={32} getOptionId={(item) => `opt-${item.id}`}>
-					{(item, _index, meta) => (
-						<div role="option" tabIndex={-1} style={{ height: '32px' }} {...meta}>
-							{item.label}
-						</div>
-					)}
+				<VirtualOptions items={items} getKey={(item) => String(item.id)}>
+					{(item) => <RowOption label={item.label} />}
 				</VirtualOptions>
 			</div>
 		)
@@ -484,7 +492,7 @@ describe('VirtualOptions windowing', () => {
 
 		if (!listbox) throw new Error('listbox not found')
 
-		listbox.scrollTop = 12_800
+		listbox.scrollTop = 14_400
 
 		listbox.dispatchEvent(new Event('scroll'))
 

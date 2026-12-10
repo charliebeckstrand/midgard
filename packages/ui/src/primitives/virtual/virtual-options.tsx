@@ -7,6 +7,7 @@ import {
 	use,
 	useCallback,
 	useEffect,
+	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -18,61 +19,52 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { getScroller } from '../../utilities/get-scroller'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
-import { VirtualItemSourceContext } from './context'
+import type { OptionRowValue } from './context'
+import { OptionRowContext, VirtualItemSourceContext, optionRowId } from './context'
 import { readRowIndex, useVirtualFocusKeep } from './use-virtual-focus-keep'
 import { useVirtualWindow } from './use-virtual-window'
-import { OVERSCAN } from './virtual-policy'
-
-/**
- * Per-row attributes that {@link VirtualOptions} passes to `children`. Spread
- * them onto the rendered option (`{...meta}`).
- *
- * `id` is the id that `getOptionId` gives for the row. The roving owner points
- * `aria-activedescendant` at it, and finds the row by it, before the row
- * mounts. `aria-setsize` and `aria-posinset` give the true size of the list and
- * the 1-based position of the row in it. A windowed `role="listbox"` otherwise
- * loses the "n of m" context for a screen reader, because only the rendered
- * rows are in the accessibility tree.
- */
-export type VirtualOptionMeta = {
-	id: string
-	'aria-setsize': number
-	'aria-posinset': number
-}
+import { OVERSCAN, WINDOW_ABOVE } from './virtual-policy'
 
 /**
  * Props for {@link VirtualOptions}. The wrapper `<div>` takes the rest.
  *
  * @typeParam T - Item type; flows through to the `children` render function.
+ * @internal
  */
 export type VirtualOptionsProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 	/** Items to render. The current filtered/sorted set, in order. */
-	items: T[]
+	items: readonly T[]
 	/**
-	 * The first guess at the height of a row, in pixels. Each rendered row
-	 * measures its real height, so the guess only places the rows that have not
-	 * rendered yet. A guess near the real height keeps the scrollbar steady.
-	 *
-	 * @defaultValue 36
+	 * The stable key of an item, unique in the list. The option id is made from
+	 * it, so the roving owner moves through the items by key, and the highlight
+	 * and the measured height of a row stay with their item when the list filters.
 	 */
-	estimateSize?: number
-	/**
-	 * The stable id of the option at `index`, unique in the document. `meta`
-	 * gives it to the row as `id`. The roving owner (`Listbox`, `Combobox`,
-	 * `CommandPalette`) moves through the items by these ids, so the arrow keys
-	 * and type-ahead reach an option outside the rendered window. The id is also
-	 * the key of the row and of its measured height, so a height stays with its
-	 * option when the list filters. The list reads the ids again on each change
-	 * of `items` or of this function. It keeps the prior ids while they are the
-	 * same, so an inline function does not lay out the rows again.
-	 */
-	getOptionId: (item: T, index: number) => string
-	/** Whether the option at `index` is disabled; a registered item source skips it during navigation. */
-	isDisabled?: (item: T, index: number) => boolean
-	/** Text value for type-ahead matching at `index`, read off `item` instead of the (possibly unmounted) DOM row. */
-	getTextValue?: (item: T, index: number) => string
-	/** Render function for each item, given the a11y `meta` to spread onto the rendered option. */
-	children: (item: T, index: number, meta: VirtualOptionMeta) => ReactNode
+	getKey: (item: T) => string
+	/** Whether an item is disabled. The arrow keys skip it in a windowed list. */
+	isDisabled?: (item: T) => boolean
+	/** The text of an item for type-ahead, read off the item instead of a row that is not mounted. */
+	getTextValue?: (item: T) => string
+	/** Render function for each item. */
+	children: (item: T, index: number) => ReactNode
+}
+
+/**
+ * The first guess at the height of a row, in pixels. Each rendered row
+ * measures its real height, so the guess only places the rows that have not
+ * rendered yet.
+ */
+const ESTIMATED_ROW_HEIGHT = 36
+
+/**
+ * One row of {@link VirtualOptions}: it gives the option in it the id and the
+ * set position of its item ({@link OptionRowContext}). The value keeps its
+ * identity while they are the same, so a memoized option does not render again
+ * when the window moves.
+ */
+function OptionRow({ id, setSize, posInSet, children }: OptionRowValue & { children: ReactNode }) {
+	const row = useMemo(() => ({ id, setSize, posInSet }), [id, setSize, posInSet])
+
+	return <OptionRowContext value={row}>{children}</OptionRowContext>
 }
 
 // Whether two id lists hold the same ids in the same order.
@@ -123,24 +115,27 @@ function useActiveOptionId(
 }
 
 /**
- * Virtualized list for option lists inside a `PopoverPanel` (Combobox, Listbox)
- * or a `CommandPalette`.
+ * The data list of the option parts (`ComboboxOptions`, `ListboxOptions`,
+ * `CommandPaletteItems`). It renders each item up to {@link WINDOW_ABOVE}
+ * items, and past that, only the rows in view plus {@link OVERSCAN}. Both
+ * tiers render the rows in the same keyed wrappers, so an option keeps its
+ * node, and its focus, when a filter moves the count across the threshold.
  *
  * Finds its scroll container by walking up to the nearest ancestor with a
  * scrollable `overflow-y`. In a select-like panel, that is `PopoverPanel`'s own
  * `overflow-y-auto` + `max-h-*` styling, not the plain `role="listbox"` element
  * `PopoverPanel` wraps. In a `CommandPalette`, it is the `DialogBody`, which
- * the cap of the panel bounds. Renders only rows in the
- * viewport plus overscan; the rest are represented by top/bottom spacer divs.
- * Each rendered row sits in a presentational wrapper that measures its real
- * height. A row height changes with the density and with a description line,
- * so the window and `scrollToIndex` follow the rows and not `estimateSize`.
+ * the cap of the panel bounds. Spacer divs stand in for the rows outside the
+ * window. Each rendered row sits in a presentational wrapper that measures its
+ * real height. A row height changes with the density and with a description
+ * line, so the window and `scrollToIndex` follow the rows and not a guess.
  * The list also measures its distance from the top of the scroll content, such
  * as the padding of the panel. A key that moves the active option past an edge
  * thus shows the full option.
- * Passes `id`, `aria-setsize`, and `aria-posinset` to `children` in `meta`, so a
- * screen reader still reports the true "n of m" position for a windowed-out
- * row.
+ *
+ * Each row gives its option an id made from `getKey` (`optionRowId`), and the true
+ * `aria-setsize` and `aria-posinset` ({@link OptionRowContext}), so a screen
+ * reader reports the "n of m" position of a windowed list.
  *
  * The option that holds focus and the option that the roving owner marks as
  * active (`data-active`) stay mounted when a scroll moves them out of view. A
@@ -148,17 +143,18 @@ function useActiveOptionId(
  * `aria-activedescendant` of a `Combobox` keeps naming an option in the
  * document. Each kept option renders at its true position.
  *
- * Registers a keyboard-navigable item source with the nearest roving owner
- * (`Listbox`, `Combobox`, `CommandPalette`). The arrow keys and type-ahead then
- * move by index and scroll the target into the window, so they reach options
- * outside it.
+ * While it windows, it registers a keyboard-navigable item source with the
+ * nearest roving owner (`Listbox`, `Combobox`, `CommandPalette`). The arrow
+ * keys and type-ahead then move by index and scroll the target into the
+ * window, so they reach options outside it. Up to the threshold, each option is
+ * in the document, and the owner moves through the rows.
  *
  * @typeParam T - Item type passed to `children`.
+ * @internal
  */
 export function VirtualOptions<T>({
 	items,
-	estimateSize = 36,
-	getOptionId,
+	getKey,
 	isDisabled,
 	getTextValue,
 	children,
@@ -201,12 +197,20 @@ export function VirtualOptions<T>({
 		return scrollElementRef.current
 	}, [])
 
-	// The ids of the items, held while their content is the same. An inline
-	// `getOptionId` thus does not give a new key getter on each render, and the
-	// virtualizer does not lay out the rows again.
+	const registry = use(VirtualItemSourceContext)
+
+	// The ids of the options (`optionRowId`). The prefix of the list follows the
+	// prefix of the roving owner, so the owner reads the key of an item back from
+	// an id, and two lists of one owner give no id twice. The ids are held while
+	// their content is the same, so an inline `getKey` does not give a new key
+	// getter on each render, and the virtualizer does not lay out the rows again.
+	const listPrefix = useId()
+
+	const prefix = `${registry?.idPrefix ?? ''}${listPrefix}`
+
 	const readIds = useMemo(
-		() => items.map((item, index) => getOptionId(item, index)),
-		[items, getOptionId],
+		() => items.map((item) => optionRowId(prefix, getKey(item))),
+		[items, getKey, prefix],
 	)
 
 	const ids = useStableValue(readIds, sameIds)
@@ -255,53 +259,73 @@ export function VirtualOptions<T>({
 
 	// The option that holds focus and the active option stay mounted out of
 	// view, so a scroll does not drop the focus or the highlight.
-	const { keep } = useVirtualFocusKeep(containerRef, {
+	const { keep: focusKeep } = useVirtualFocusKeep(containerRef, {
 		getItemKey,
 		findIndex: (key) => (typeof key === 'string' ? (indexById.get(key) ?? -1) : -1),
 		activeKey: activeId,
 	})
 
+	const count = items.length
+
+	const windowed = count > WINDOW_ABOVE
+
+	// Up to the threshold, the window holds no item, and the list renders each one.
 	const { virtualItems, topSpacer, bottomSpacer, gaps, scrollToIndex, measureRef } =
 		useVirtualWindow({
-			count: items.length,
+			count: windowed ? count : 0,
 			getScrollElement,
-			estimateSize,
+			estimateSize: ESTIMATED_ROW_HEIGHT,
 			overscan: OVERSCAN,
 			scrollMargin,
 			getItemKey,
-			keep,
+			keep: focusKeep,
 		})
+
+	// The rows to render. Both tiers render them in the same keyed wrappers, so an
+	// option keeps its node, and its focus, when the count crosses the threshold.
+	const rows = useMemo(
+		() => (windowed ? virtualItems : ids.map((key, index) => ({ key, index }))),
+		[windowed, virtualItems, ids],
+	)
 
 	// The source runs these in events and effects, never in render, so each keeps
 	// one identity, and an inline callback of a consumer does not build a new
 	// source on each render. The source holds one only while its prop is there,
 	// so no fallback runs.
 	const isIndexDisabled = useStableEvent(
-		(index: number) => isDisabled?.(items[index] as T, index) ?? false,
+		(index: number) => isDisabled?.(items[index] as T) ?? false,
 	)
 
-	const getIndexText = useStableEvent(
-		(index: number) => getTextValue?.(items[index] as T, index) ?? '',
-	)
+	const getIndexText = useStableEvent((index: number) => getTextValue?.(items[index] as T) ?? '')
 
 	const hasIsDisabled = isDisabled !== undefined
 
 	const hasTextValue = getTextValue !== undefined
 
-	const source = useMemo<VirtualItemSource>(
-		() => ({
-			count: items.length,
-			getKey: getItemKey,
-			isDisabled: hasIsDisabled ? isIndexDisabled : undefined,
-			getTextValue: hasTextValue ? getIndexText : undefined,
+	const source = useMemo<VirtualItemSource | null>(
+		() =>
+			windowed
+				? {
+						count,
+						getKey: getItemKey,
+						isDisabled: hasIsDisabled ? isIndexDisabled : undefined,
+						getTextValue: hasTextValue ? getIndexText : undefined,
+						scrollToIndex,
+					}
+				: null,
+		[
+			windowed,
+			count,
+			getItemKey,
+			hasIsDisabled,
+			isIndexDisabled,
+			hasTextValue,
+			getIndexText,
 			scrollToIndex,
-		}),
-		[items, getItemKey, hasIsDisabled, isIndexDisabled, hasTextValue, getIndexText, scrollToIndex],
+		],
 	)
 
-	const registry = use(VirtualItemSourceContext)
-
-	useEffect(() => registry?.register(source), [registry, source])
+	useEffect(() => (source ? registry?.register(source) : undefined), [registry, source])
 
 	return (
 		// role="presentation" flattens this wrapper and the spacers out of
@@ -310,7 +334,7 @@ export function VirtualOptions<T>({
 		// `data-empty` is the emptiness signal for the listbox ancestor. The
 		// wrapper mounts even at zero items, because the scroll-ancestor walk
 		// needs `containerRef`, so the listbox is never CSS `:empty` under
-		// virtualization and a bare `:empty` rule can never fire.
+		// this list and a bare `:empty` rule can never fire.
 		//
 		// The `has-[]` rules of the listbox read the anchor, so it comes after the
 		// spread (CONVENTIONS.md §3.9).
@@ -319,32 +343,30 @@ export function VirtualOptions<T>({
 			ref={setContainer}
 			role="presentation"
 			data-slot="virtual-options"
-			data-empty={dataAttr(items.length === 0)}
+			data-empty={dataAttr(count === 0)}
 		>
 			{topSpacer > 0 && (
 				<div role="presentation" data-slot="virtual-options-spacer" style={{ height: topSpacer }} />
 			)}
-			{virtualItems.map((virtualItem, at) => {
+			{rows.map((row, at) => {
 				// A kept option out of view sits at its true position: a spacer holds
 				// the rows between it and the window.
-				const gap = gaps[at] ?? 0
+				const gap = windowed ? (gaps[at] ?? 0) : 0
 
 				return (
-					<Fragment key={virtualItem.key}>
+					<Fragment key={row.key}>
 						{gap > 0 && (
 							<div role="presentation" data-slot="virtual-options-spacer" style={{ height: gap }} />
 						)}
 						<div
-							ref={measureRef}
+							ref={windowed ? measureRef : undefined}
 							role="presentation"
 							data-slot="virtual-options-row"
-							data-index={virtualItem.index}
+							data-index={row.index}
 						>
-							{children(items[virtualItem.index] as T, virtualItem.index, {
-								id: ids[virtualItem.index] ?? '',
-								'aria-setsize': items.length,
-								'aria-posinset': virtualItem.index + 1,
-							})}
+							<OptionRow id={ids[row.index] ?? ''} setSize={count} posInSet={row.index + 1}>
+								{children(items[row.index] as T, row.index)}
+							</OptionRow>
 						</div>
 					</Fragment>
 				)
