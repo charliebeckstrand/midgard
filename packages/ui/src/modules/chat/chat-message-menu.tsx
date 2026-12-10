@@ -16,13 +16,12 @@ import { Icon } from '../../components/icon'
 import { IconButton } from '../../components/icon-button'
 import { Menu, MenuContent, MenuTrigger } from '../../components/menu'
 import { Toolbar } from '../../components/toolbar'
-import { useMediaQuery } from '../../hooks/use-media-query'
+import { useHasHover } from '../../hooks/use-has-hover'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { copyText } from '../../utilities/export-output'
-import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import { chatContentText } from './engine/chat-content/text'
 import type { ChatPart } from './engine/chat-content/types'
 import type { ChatMessageData } from './engine/types'
@@ -148,7 +147,7 @@ export function ChatMessageMenu({
 
 	// The wrapper stays when the menu turns off, so the bubble does not mount
 	// again when the query settles after hydration.
-	const touch = useMediaQuery(NO_HOVER_QUERY)
+	const touch = !useHasHover()
 
 	const on = touch || rightClick
 
