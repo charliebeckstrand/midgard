@@ -40,7 +40,12 @@ export default defineConfig({
 		testTimeout: 60_000,
 		hookTimeout: 60_000,
 		// The assertion rule and the cleanup of each suite (`vitest.shared.mts`).
-		expect: assertions,
+		// A poll waits for the page with the limit of a wait of Playwright. The page does
+		// work for each step, such as the render of a sheet, and a busy machine
+		// does that work more slowly. On a loaded runner, that time came near the
+		// default limit of a poll, 1 s. The speed of the machine must change when
+		// a case passes, never whether it passes (`budgets` in `vitest.shared.mts`).
+		expect: { ...assertions, poll: { timeout: 30_000 } },
 		...cleanup,
 	},
 })

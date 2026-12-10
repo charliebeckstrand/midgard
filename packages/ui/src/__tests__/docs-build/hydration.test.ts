@@ -371,7 +371,7 @@ describe('a page whose module file fails to load one time', () => {
 		// slow, the page has no request for 500 ms before it, so `networkidle`
 		// occurs before the chunk loads, and does not wait for the new fetches.
 		await expect
-			.poll(() => refetched, { timeout: 30_000 })
+			.poll(() => refetched)
 			.toContainEqual(expect.stringMatching(/\/motion-features-animation-/))
 
 		await tab.waitForLoadState('networkidle')
