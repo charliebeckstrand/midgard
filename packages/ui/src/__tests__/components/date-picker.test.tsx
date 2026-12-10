@@ -1955,6 +1955,18 @@ describe('DatePicker isDayDisabled', () => {
 		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
 	})
 
+	it('reads a new rule on each render', async ({ clock }) => {
+		clock.set(new Date(2025, 5, 14, 9))
+
+		const { rerender } = await openPicker()
+
+		expect(screen.getByRole('button', { name: 'Today' })).toBeInTheDocument()
+
+		rerender(<DatePicker isDayDisabled={isWeekend} />)
+
+		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
+	})
+
 	it('keeps a disabled day from being an end of a range', async () => {
 		const onValueChange = vi.fn()
 
