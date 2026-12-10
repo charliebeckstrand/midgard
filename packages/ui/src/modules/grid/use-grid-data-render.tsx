@@ -155,7 +155,6 @@ export function useGridDataRender<T>(
 		onRowDoubleClick,
 		rowLabel,
 		maxHeight,
-		contentHeight = false,
 		loading = false,
 		rowLoading,
 		empty,
@@ -837,8 +836,11 @@ export function useGridDataRender<T>(
 						// Flags a body that shows a message in place of rows, so a container
 						// with a fixed height can let an empty grid take its own height.
 						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
-						// Asks the box around the grid for the height of its content.
-						data-content-height={dataAttr(contentHeight)}
+						// A grid that fills its box and shows pages asks the box for the height of
+						// its content. A window of rows keeps its scroll region.
+						data-content-height={dataAttr(
+							maxHeight === 'fill' && gated.pagination !== undefined && !gated.virtualize,
+						)}
 						className={gridWrapperClass(maxHeight === 'fill')}
 					>
 						<GridBusyStatus
