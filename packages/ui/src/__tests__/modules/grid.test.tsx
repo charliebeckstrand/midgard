@@ -917,8 +917,18 @@ describe('Grid', () => {
 			expect(dataRows(container)).toBe(WINDOW_ABOVE)
 		})
 
-		it('renders a long grid whole without a scroll region', () => {
+		it('renders a long grid whole without maxHeight', () => {
 			const { container } = renderUI(<Grid columns={columns} rows={manyRows} getKey={getKey} />)
+
+			expect(dataRows(container)).toBe(manyRows.length)
+		})
+
+		it('renders a long grid whole under a sticky header without maxHeight', () => {
+			const { container } = renderUI(
+				<Grid columns={columns} rows={manyRows} getKey={getKey} header={{ position: 'sticky' }} />,
+			)
+
+			expect(bySlot(container, 'grid-scroll')).toBeInTheDocument()
 
 			expect(dataRows(container)).toBe(manyRows.length)
 		})

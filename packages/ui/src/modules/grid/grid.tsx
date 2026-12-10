@@ -90,7 +90,7 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * - an `empty` slot when there are no rows;
  * - a header row, which sticks to the top under `header={{ position: 'sticky' }}`;
  * - an optional `footer` summary bar: row total, selected count, custom content;
- * - in a scroll region past 100 rows, windowed rows with full row/column counts.
+ * - under `maxHeight` past 100 rows, windowed rows with full row/column counts.
  *
  * @remarks Client component.
  *
@@ -121,7 +121,7 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	// A row drag passes each row, so a grid with row reorder is never long.
 	const long = props.rowReorder === undefined && props.rows.length > WINDOW_ABOVE
 
-	// A long grid in a scroll region renders only the rows in view, and so does
+	// A long grid with a cap renders only the rows in view, and so does
 	// a grid that loads more rows. A print renders each row. A page renders
 	// whole (see `resolveGroupingGates`).
 	const windowed = cap !== undefined && !printing && (infiniteScroll !== undefined || long)

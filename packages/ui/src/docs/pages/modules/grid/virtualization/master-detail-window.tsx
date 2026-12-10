@@ -8,7 +8,7 @@ import { columns, longPeople } from '../data.tsx'
 const expandColumns: GridColumn<Person>[] = [{ id: 'expand', expander: true }, ...columns]
 
 export default function MasterDetailWindow() {
-	// More than 100 rows in a scroll region, so the grid renders only the rows
+	// More than 100 rows under `maxHeight`, so the grid renders only the rows
 	// in view. The window holds each row and each open detail. A closed detail
 	// does not render, so it keeps no state.
 	return (

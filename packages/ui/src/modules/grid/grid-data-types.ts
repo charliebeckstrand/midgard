@@ -1568,15 +1568,14 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * height. So `'100%'` caps nothing, and the grid warns in dev. Use `'fill'`
 	 * instead.
 	 *
-	 * In a scroll region, a grid of more than 100 rows renders only the rows in
+	 * Under `maxHeight`, a grid of more than 100 rows renders only the rows in
 	 * view, plus overscan, and so does a grid with
 	 * {@link GridDataProps.infiniteScroll}. The region of such a grid is never
 	 * taller than the screen, so a parent with no height still bounds it. A
 	 * paged grid renders its page whole (see `pagination`, which `'fill'`
 	 * turns on). A long grid with {@link GridDataProps.rowReorder} renders each
 	 * row, because a drag passes each row, and so does a grid that prints. Infinite
-	 * scroll always windows, so row reorder stands down under it. Without a
-	 * scroll region, the grid renders each row and scrolls with the page.
+	 * scroll always windows, so row reorder stands down under it.
 	 *
 	 * Until a row measures, the window counts each row that it does not render at
 	 * the height that CSS gives a row of one line, or a row with a detail
@@ -1601,7 +1600,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * The keyboard cursor ({@link GridDataProps.navigable}) stays on under each
 	 * window. Without `maxHeight`, a grid with
 	 * {@link GridDataProps.infiniteScroll} fills the box of its parent, and any
-	 * other grid has no scroll region.
+	 * other grid renders each row. A sticky header alone gives a scroll region
+	 * with no cap, so it does not window.
 	 */
 	maxHeight?: string
 
