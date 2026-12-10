@@ -223,13 +223,13 @@ export function resolveGroupByContext(args: {
  * keeps the navigable cursor and editing. Its body gives the cursor an order
  * of rows (see `useGridCursorOrder`).
  *
- * Client grouping and master-detail keep `virtualize` when the consumer sets
- * it. Their bodies then window a list of items through the measured path of
- * `useVirtualWindow`. A group header, a leaf, a total, and a detail panel do
- * not share one height. Manual grouping stands virtualization down, because
- * its body has no item list to window. Infinite scroll implies `virtualize`, but an implied window does not lift
- * the gate. A grouped or master-detail grid thus renders as before unless the
- * consumer sets `virtualize` itself.
+ * Grouping, client or manual, and master-detail keep `virtualize` when the
+ * consumer sets it. Their bodies then window a list of items through the
+ * measured path of `useVirtualWindow` (see `gridItems`). A group header, a
+ * leaf, a total, and a detail panel do not share one height. Infinite scroll
+ * implies `virtualize`, but an implied window does not lift the gate. A
+ * grouped or master-detail grid thus renders as before unless the consumer
+ * sets `virtualize` itself.
  *
  * Infinite scroll runs only over the flat window. It reads the last data row
  * of the window, and a self-rendering body has no such index.
@@ -261,12 +261,10 @@ export function resolveGroupingGates(args: {
 	// Any self-rendering body stands infinite scroll down.
 	const ownBody = args.groupingActive || args.manualGroupingActive || args.expandableActive
 
-	// Client grouping and master-detail window only on an explicit request.
+	// A self-rendering body windows only on an explicit request.
 	const requested = args.virtualizeProp != null && args.virtualizeProp !== false
 
-	const windowed = ownBody ? args.virtualize && requested : args.virtualize
-
-	const virtualize = !args.manualGroupingActive && windowed
+	const virtualize = ownBody ? args.virtualize && requested : args.virtualize
 
 	const keepsPagination = args.manualGroupingActive
 		? isManualPagination(args.pagination)

@@ -250,7 +250,7 @@ export const k = {
 			base: 'overflow-auto scrollbar-gutter-stable',
 			// The scroller of a windowed master-detail or grouped body. The start anchor
 			// of the window holds the rows in view, so the native scroll anchor stands
-			// down (see `useGridItemWindow`).
+			// down (see `useGridWindow`).
 			windowed: '[overflow-anchor:none]',
 			// Under `maxHeight="fill"`, the scroll region flexes to the height that the
 			// toolbar and the footer leave (see `wrapper.fill`).

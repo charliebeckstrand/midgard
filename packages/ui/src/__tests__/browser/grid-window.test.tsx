@@ -2,8 +2,9 @@ import { useMemo, useRef } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { GridNavStore } from '../../modules/grid/context'
 import { GridNavContext } from '../../modules/grid/context'
-import { NO_WINDOW_RECORD, useGridItemWindow } from '../../modules/grid/use-grid-item-window'
+import { itemList } from '../../modules/grid/engine/grid-items/items'
 import type { GridScrollRowIntoView } from '../../modules/grid/use-grid-navigation'
+import { NO_WINDOW_RECORD, useGridWindow } from '../../modules/grid/use-grid-window'
 import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
 
 /**
@@ -12,7 +13,7 @@ import { frames, getSlot, present, renderUI, waitFor } from '../helpers'
  * sticky part of that head. Nothing in those bodies calls `scrollToIndex`
  * while the cursor stands down, so a harness drives it here.
  */
-describe('useGridItemWindow (real browser)', () => {
+describe('useGridWindow (real browser)', () => {
 	type Handle = {
 		scrollToIndex: (index: number, options?: { align?: 'start' | 'end' }) => void
 	}
@@ -45,12 +46,19 @@ describe('useGridItemWindow (real browser)', () => {
 		const scrollIntoViewRef = useRef<GridScrollRowIntoView>(null)
 
 		const items = useMemo(
-			() => Array.from({ length: 300 }, (_, index) => ({ key: `leaf:${index}`, kind: 'leaf' })),
+			() =>
+				Array.from({ length: 300 }, (_, index) => ({
+					key: `leaf:${index}`,
+					reactKey: `leaf:${index}`,
+					phase: 'open' as const,
+				})),
 			[],
 		)
 
-		const itemWindow = useGridItemWindow(
-			items,
+		const list = useMemo(() => itemList(items), [items])
+
+		const gridWindow = useGridWindow(
+			list,
 			{
 				scrollRef,
 				estimateSize: 44,
@@ -60,12 +68,14 @@ describe('useGridItemWindow (real browser)', () => {
 				firstWindow: false,
 				stickyHeader: true,
 				scrollIntoViewRef,
+				infiniteScroll: null,
+				measured: true,
 			},
 			snapshot,
-			{ motions: new Map(), key: (item) => item.key, release: () => {}, retain: () => {} },
+			{ motions: new Map(), release: () => {}, retain: () => {} },
 		)
 
-		handle.scrollToIndex = itemWindow.scrollToIndex
+		handle.scrollToIndex = gridWindow.scrollToIndex
 
 		return (
 			<div ref={scrollRef} data-slot="grid-scroll" style={{ height: 400, overflow: 'auto' }}>
@@ -75,20 +85,20 @@ describe('useGridItemWindow (real browser)', () => {
 							<th style={{ position: 'sticky', top: 0, height: 40, background: 'white' }}>Head</th>
 						</tr>
 					</thead>
-					<tbody ref={itemWindow.bodyRef}>
-						{itemWindow.topSpacer !== 0 && (
+					<tbody ref={gridWindow.bodyRef}>
+						{gridWindow.topSpacer !== 0 && (
 							<tr>
-								<td style={{ height: itemWindow.topSpacer, padding: 0 }} />
+								<td style={{ height: gridWindow.topSpacer, padding: 0 }} />
 							</tr>
 						)}
-						{itemWindow.virtualItems.map((item) => (
-							<tr key={item.key} ref={itemWindow.measureRef} data-index={item.index}>
+						{gridWindow.virtualItems.map((item) => (
+							<tr key={item.key} ref={gridWindow.measureRef} data-index={item.index}>
 								<td style={{ height: getHeight(item.index), padding: 0 }}>{item.index}</td>
 							</tr>
 						))}
-						{itemWindow.bottomSpacer !== 0 && (
+						{gridWindow.bottomSpacer !== 0 && (
 							<tr>
-								<td style={{ height: itemWindow.bottomSpacer, padding: 0 }} />
+								<td style={{ height: gridWindow.bottomSpacer, padding: 0 }} />
 							</tr>
 						)}
 					</tbody>

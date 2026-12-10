@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactElement } from 'react'
-import { Fragment, memo, use } from 'react'
+import { memo, use } from 'react'
 import { TableCell, TableRow } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
@@ -19,15 +19,15 @@ import type { GridWindowRowProps } from './engine/grid-row/shell'
 import { rowClickableClass, rowShellProps, specialCellClass } from './engine/grid-row/shell'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridDataCell } from './grid-data-cell'
-import { GridDetailRow, GridExpandToggle } from './grid-detail-row'
+import { GridExpandToggle } from './grid-detail-row'
 import type { GridRowSortable } from './grid-row-special-cell'
 import { GridFitBox, GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 
 /**
- * Per-row wiring shared by the plain and virtualized bodies: the row/key/column
- * sources and the flags every {@link GridRow} reads. Both bodies extend this
- * with their own layout props and render rows through {@link renderRow}.
+ * Per-row wiring shared by each Grid body, with or without a window: the
+ * row/key/column sources and the flags every {@link GridRow} reads. A body
+ * renders its data rows through {@link renderRow}.
  *
  * @internal
  */
@@ -104,11 +104,12 @@ export type GridRowsProps<T> = {
 type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index'>
 
 /**
- * Renders one engine row through {@link GridRow}, resolving its cells, key, and
- * per-row flags from the shared body wiring. `rowIndex` is the 1-based aria
- * position. It is set only under grid semantics. With `windowRow`, the row is
- * one item of a windowed body, and it renders without its detail panel. A
- * windowed master-detail body renders each panel as an item of its own.
+ * Renders one data row of a flat or a master-detail body through
+ * {@link GridRow}, resolving its cells and per-row flags from the shared body
+ * wiring. `key` is the React key of its item. `rowIndex` is the 1-based aria
+ * position. It is set only under grid semantics. `windowRow` is the measure
+ * ref and the index of a windowed row. The panel of a master-detail row is an
+ * item of its own (see `gridItems`).
  *
  * @internal
  */
@@ -116,8 +117,7 @@ export function renderRow<T>(
 	props: GridRowsProps<T>,
 	row: T,
 	dataRowIndex: number,
-	rowIndex?: number,
-	windowRow?: GridRowWindowProps,
+	place: { key: string; rowIndex: number | undefined; windowRow: GridRowWindowProps },
 ): ReactElement {
 	// `rowKeys` is built parallel to `rows` (see `Grid`), so the index is always present.
 	const key = props.rowKeys[dataRowIndex] as string | number
@@ -151,48 +151,23 @@ export function renderRow<T>(
 		// that the memoized row holds when a sort moves it. The editing lookups
 		// and the cursor cells occur only under grid semantics.
 		dataRowIndex: props.gridSemantics || props.animateSortRows ? dataRowIndex : -1,
-		rowIndex,
+		rowIndex: place.rowIndex,
 		expanded,
 		rowExpandable: expandable,
 		toggleExpand: props.expansion?.toggle,
-		// The expander names the panel of an open row only. A plain body holds a
-		// closed panel in a hidden Activity, which the server does not render.
+		// The expander names the panel of an open row only. A body without a
+		// window holds a closed panel in a hidden Activity, which the server does
+		// not render.
 		detailPanelId: props.expansion && expanded ? props.expansion.panelId(key) : undefined,
-		...windowRow,
+		...place.windowRow,
 	} satisfies GridRowProps<T>
 
 	// A row-reorderable grid renders each row as a vertical dnd-kit sortable; the
 	// plain memoized row otherwise (its drag-handle cell, if any, stays inert).
-	const rowNode = props.rowReorderActive ? (
-		<GridReorderableRow<T> key={key} {...rowProps} />
+	return props.rowReorderActive ? (
+		<GridReorderableRow<T> key={place.key} {...rowProps} />
 	) : (
-		<GridRow<T> key={key} {...rowProps} />
-	)
-
-	// An expandable grid follows each row with its master-detail panel row, which
-	// stays mounted and reveals open/closed from `expanded` (see `GridDetailRow`).
-	// A windowed body renders the panel as an item of its own. A row that
-	// `rowExpandable` rejects gets no panel, so `render` never sees it.
-	if (!props.expansion || windowRow || !expandable) return rowNode
-
-	return (
-		<Fragment key={key}>
-			{rowNode}
-			<GridDetailRow<T>
-				rowKey={key}
-				panelId={props.expansion.panelId(key)}
-				row={row}
-				render={props.expansion.render}
-				colSpan={props.visibleColumns.length}
-				expanded={expanded}
-				// An open panel is the row after its data row. A closed one is hidden
-				// from assistive tech, so it takes no place. Under pagination a panel
-				// takes none either (see `GridDetailExpansion.indexed`).
-				aria-rowindex={
-					expanded && props.expansion.indexed && rowIndex !== undefined ? rowIndex + 1 : undefined
-				}
-			/>
-		</Fragment>
+		<GridRow<T> key={place.key} {...rowProps} />
 	)
 }
 

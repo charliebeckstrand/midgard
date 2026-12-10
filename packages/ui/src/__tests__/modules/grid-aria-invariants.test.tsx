@@ -27,10 +27,10 @@ const COMPLETE = new Set([
 ])
 
 /**
- * The treegrid cases whose rows state their place in their set. A client
- * grouping can window its rows, so it states the places from the full set.
+ * The treegrid cases whose rows state their place in their set. A grouping
+ * can window its rows, so it states the places from the full set.
  */
-const PLACED = new Set(['grid, treegrid'])
+const PLACED = new Set(['grid, treegrid', 'grid, manual grouping treegrid'])
 
 /**
  * The row-count, row-index, and set invariants of the grid modes in the axe
@@ -85,8 +85,7 @@ describe('Grid ARIA invariants', () => {
 			return
 		}
 
-		// A manual grouping renders each row, so assistive tech counts the
-		// places itself, and the rows state none.
+		// A treegrid that states no place leaves assistive tech to count them.
 		if (!PLACED.has(name)) {
 			expect(tree.filter((row) => row.hasAttribute('aria-posinset'))).toEqual([])
 

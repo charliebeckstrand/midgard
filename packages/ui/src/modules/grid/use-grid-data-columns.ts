@@ -120,9 +120,8 @@ export function useGridDataColumns<T>({
 
 	// Row grouping: resolve the `groupBy` binding to a groupable data column (a
 	// stray id leaves the grid ungrouped), plus the expansion state (the engine's
-	// under client grouping, the binding's key set under manual). Grouping renders
-	// its own body, so it stands down the cursor and pagination below. Manual
-	// grouping also stands virtualization down.
+	// under client grouping, the binding's key set under manual). The gates below
+	// (`resolveGroupingGates`) tell which pagination grouping keeps.
 	const isGroupableColumn = useCallback(
 		(id: string | number) => isGroupableColumnId(pinnedColumns, id),
 		[pinnedColumns],
@@ -149,8 +148,8 @@ export function useGridDataColumns<T>({
 		paginationConfig != null,
 	)
 
-	// Manual grouping stands virtualization down, and client grouping and
-	// master-detail keep an explicit `virtualize`. Client grouping stands
+	// Grouping, client or manual, and master-detail keep an explicit
+	// `virtualize`. Client grouping stands
 	// pagination down, manual grouping keeps a manual one, and master-detail keeps
 	// any (see `resolveGroupingGates`).
 	const gated = resolveGroupingGates({

@@ -18,8 +18,7 @@ function placeholderRows() {
  * expanded groups. Expansion is a controlled key set whose expand toggles fire
  * the `onGroupExpand` lazy-load hook, and the `groupButton` flag adds a per-column
  * header group-by button that toggles grouping through `onValueChange`. The manual
- * mode stands virtualization and the total rows down, tested elsewhere by
- * absence. Its keyboard is the cursor (see `grid-click-handlers.test.tsx`).
+ * mode stands the total rows down, tested elsewhere by absence. Its keyboard is the cursor (see `grid-click-handlers.test.tsx`).
  */
 describe('Grid manual (server-side) row grouping', () => {
 	type Sale = {
@@ -476,5 +475,36 @@ describe('Grid manual (server-side) row grouping', () => {
 		expect(onCommit).toHaveBeenCalledExactlyOnceWith([
 			{ rowKey: 'w2', columnId: 'rep', value: 'Tara' },
 		])
+	})
+
+	it('indexes the rows of a server page from the page offset, and places each leaf in its group', () => {
+		const { container } = renderUI(
+			<Grid
+				navigable
+				columns={columns}
+				rows={[westHeader, ...westChildren]}
+				getKey={getKey}
+				groupBy={{ manual: true, value: 'region', groupRow, expanded: new Set(['west']) }}
+				pagination={{ value: { pageIndex: 1, pageSize: 5 }, rowCount: 12 }}
+			/>,
+		)
+
+		const table = screen.getByRole('treegrid')
+
+		// The column header row, and the 12 rows of the grouped sequence.
+		expect(table).toHaveAttribute('aria-rowcount', '13')
+
+		const rows = [...container.querySelectorAll('tbody tr')]
+
+		// The page starts after the 5 rows of the first page, under the header row.
+		expect(rows.map((row) => row.getAttribute('aria-rowindex'))).toEqual(['7', '8', '9', '10'])
+
+		// A page holds only some groups, so the header states no place in its set.
+		expect(rows[0]).not.toHaveAttribute('aria-posinset')
+
+		// The backend counts the leaves of the group.
+		expect(rows.slice(1).map((row) => row.getAttribute('aria-posinset'))).toEqual(['1', '2', '3'])
+
+		for (const row of rows.slice(1)) expect(row).toHaveAttribute('aria-setsize', '3')
 	})
 })

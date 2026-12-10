@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
@@ -439,5 +440,102 @@ describe('grid virtualized grouped body (real browser)', () => {
 		await waitFor(() => expect(screen.getByText('Person 1, edited')).toBeInTheDocument())
 
 		expect(screen.queryByText('Person 1')).toBeNull()
+	})
+})
+
+/**
+ * A server grouping over a measured window, in a real browser. The consumer
+ * keeps the leaves of each group in the rows, and the body shows them only
+ * while their group is open. The first group, `g4`, has no leaves, so it shows
+ * a placeholder row while it is open.
+ */
+describe('grid virtualized server grouping (real browser)', () => {
+	type Entry = { id: number; name: string; group?: string }
+
+	const entries: Entry[] = [
+		{ id: -4, name: 'Group 4', group: 'g4' },
+		...Array.from({ length: 3 }, (_, group) => [
+			{ id: -(group + 1), name: `Group ${group + 1}`, group: `g${group + 1}` },
+			...Array.from({ length: 10 }, (_, index) => ({
+				id: group * 10 + index + 1,
+				name: `Leaf ${group * 10 + index + 1}`,
+			})),
+		]).flat(),
+	]
+
+	const columns: GridColumn<Entry>[] = [
+		{ id: 'name', title: 'Name', width: 200, cell: (row) => row.name, value: (row) => row.name },
+	]
+
+	function ServerGrid() {
+		const [expanded, setExpanded] = useState<Set<string | number>>(
+			() => new Set(['g1', 'g2', 'g3']),
+		)
+
+		return (
+			<div style={{ width: 320 }}>
+				<Grid<Entry>
+					columns={columns}
+					rows={entries}
+					getKey={(row) => row.id}
+					maxHeight="400px"
+					header={{ position: 'sticky' }}
+					virtualize={{ estimateSize: 44 }}
+					groupBy={{
+						manual: true,
+						value: 'name',
+						expanded,
+						onExpandedChange: setExpanded,
+						groupRow: (row) =>
+							row.group
+								? { key: row.group, value: row.name, count: row.group === 'g4' ? 5 : 10 }
+								: null,
+					}}
+				/>
+			</div>
+		)
+	}
+
+	/** The leaf rows that assistive tech does not see: the closed and closing leaves. */
+	const hiddenLeaves = (body: HTMLElement) =>
+		body.querySelectorAll(':scope > tr[aria-hidden="true"][data-grid-row]').length
+
+	it('animates the close and the open of a server group in view, and shows a placeholder for a group with no leaves', async () => {
+		const view = renderUI(<ServerGrid />)
+
+		const body = windowBody(view.container)
+
+		await waitFor(() => expect(screen.getByText('Leaf 1')).toBeInTheDocument())
+
+		const runs = watchReveals(body, (row) => row)
+
+		screen.getByRole('button', { name: /^Group 1/, expanded: true }).click()
+
+		// The leaves in view stay as rows while they close, and each one animates.
+		await waitFor(() => expect(runs.length).toBeGreaterThan(0))
+
+		expect(hiddenLeaves(body)).toBeGreaterThan(0)
+
+		// Once the reveal lands, the closed leaves leave the window.
+		await waitFor(() => expect(hiddenLeaves(body)).toBe(0))
+
+		expect(screen.queryByText('Leaf 1')).toBeNull()
+
+		runs.length = 0
+
+		screen.getByRole('button', { name: /^Group 1/, expanded: false }).click()
+
+		// The leaves mount closed and animate open.
+		await waitFor(() => expect(screen.getByText('Leaf 1')).toBeInTheDocument())
+
+		await waitFor(() => expect(runs.length).toBeGreaterThan(0))
+
+		await waitFor(() => expect(hiddenLeaves(body)).toBe(0))
+
+		expect(body.querySelector('tr[data-group-placeholder]')).toBeNull()
+
+		screen.getByRole('button', { name: /^Group 4/, expanded: false }).click()
+
+		await waitFor(() => expect(body.querySelector('tr[data-group-placeholder]')).not.toBeNull())
 	})
 })

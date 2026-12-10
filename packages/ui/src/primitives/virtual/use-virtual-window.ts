@@ -910,9 +910,10 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * The start anchor reads each rendered item, and a kept item above the top
  * edge ends above it, so the anchor does not record it.
  *
- * The flat grid body stays on the uniform path. The client-grouped body and
- * the master-detail body take the measured path under `virtualize`. Their
- * headers, totals, and detail panels do not share one height. Each keeps a
+ * The flat grid body stays on the uniform path. The client-grouped body, the
+ * server-grouped body, and the master-detail body take the measured path under
+ * `virtualize`. Their headers, totals, and detail panels do not share one
+ * height. Each keeps a
  * closing row, a group row or a detail panel, as an item until its reveal
  * lands, so the close animation still plays.
  *
@@ -933,6 +934,19 @@ export function useVirtualWindow(
 ): PitchedVirtualWindow<MeasuredVirtualWindow>
 
 export function useVirtualWindow(options: MeasuredVirtualWindowOptions): MeasuredVirtualWindow
+
+/**
+ * The window of a caller that measures its rows only sometimes: it gives
+ * `getItemKey` to measure, and `undefined` to stay on the uniform path. Its
+ * `measureRef` is absent on the uniform path.
+ *
+ * @internal
+ */
+export function useVirtualWindow(
+	options: VirtualWindowOptions &
+		VirtualWindowPitch &
+		Partial<Pick<MeasuredVirtualWindowOptions, 'getItemKey'>>,
+): PitchedVirtualWindow<VirtualWindow & Partial<MeasuredVirtualWindow>>
 
 export function useVirtualWindow({
 	count,

@@ -155,9 +155,9 @@ export function spokenRowNumber(row: HTMLTableRowElement): number {
 }
 
 /**
- * The `aria-rowindex` of an item of a windowed grouped or master-detail body.
- * `position` is its place among the rows that assistive tech sees. A closing
- * row has position `-1`, and it carries no index. A table with no grid
+ * The `aria-rowindex` of an item of a Grid body (see `gridItems`).
+ * `position` is its place among the rows that assistive tech sees. A closed or
+ * closing row has position `-1`, and it carries no index. A table with no grid
  * semantics carries none either.
  *
  * @internal
@@ -171,9 +171,9 @@ export function itemAriaRowIndex(
 }
 
 /**
- * The props that a windowed body gives each row, spread onto its `<tr>`. They
- * are the measure ref, the row's index in the item list, and its
- * `aria-rowindex`. Each is absent outside a window.
+ * The props that a body gives each row, spread onto its `<tr>`. They are the
+ * measure ref, the row's index in the item list, and its `aria-rowindex`. The
+ * measure ref and the index are absent outside a window.
  *
  * @internal
  */

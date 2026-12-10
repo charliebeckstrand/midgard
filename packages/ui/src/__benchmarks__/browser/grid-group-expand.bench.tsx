@@ -63,7 +63,7 @@ function toggle() {
 }
 
 /** The body renders and the commits since the last reset. */
-const bodyRenders = () => readRenders(['GridVirtualizedGroupedBody'])
+const bodyRenders = () => readRenders(['GridWindowBody'])
 
 // One expand, in parts, before the benches register.
 resetRenders()
@@ -85,9 +85,9 @@ const after = bodyRenders()
 console.log(
 	[
 		`grid expand · click ${(clicked - start).toFixed(1)}ms,`,
-		`${sync.commits} commits, ${sync.GridVirtualizedGroupedBody} body renders ·`,
+		`${sync.commits} commits, ${sync.GridWindowBody} body renders ·`,
 		`task ${(done - clicked).toFixed(1)}ms, ${after.commits - sync.commits} commits,`,
-		`${(after.GridVirtualizedGroupedBody ?? 0) - (sync.GridVirtualizedGroupedBody ?? 0)} body renders`,
+		`${(after.GridWindowBody ?? 0) - (sync.GridWindowBody ?? 0)} body renders`,
 	].join(' '),
 )
 

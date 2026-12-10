@@ -1,7 +1,7 @@
 'use client'
 
-import type { ReactElement, ReactNode } from 'react'
-import { Fragment, memo, use } from 'react'
+import type { ReactNode } from 'react'
+import { memo, use, useCallback, useMemo } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
@@ -9,37 +9,79 @@ import { MotionRoot } from '../../primitives/motion'
 import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
-import { manualSegmentOpen } from './engine/grid-group/segments'
 import type { GridGroup } from './engine/grid-group/tree'
-import {
-	detailOpen,
-	getGroupKey,
-	groupItemKey,
-	groupTotaled,
-	groupedWindowRowCount,
-	totalItemKey,
-} from './engine/grid-items/items'
+import type { GridItemSource } from './engine/grid-items/items'
+import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
-import type { GridTreePlace } from './engine/grid-row/shell'
-import { ariaRowIndex, itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
-import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
-import { GridGroupRow } from './grid-group-row'
-import { GridManualGroupPlaceholderRows, GridManualGroupRow } from './grid-manual-group-row'
+import type { GridItemRowContext } from './grid-item-utilities'
+import { renderItemRow } from './grid-item-utilities'
 import type { GridRowsProps } from './grid-row'
-import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridSkeletonRows } from './grid-skeleton-cells'
-import { GridTotalRow } from './grid-total-row'
-import type { GridRowWindow } from './grid-virtualized-body'
-import { GridVirtualizedBody } from './grid-virtualized-body'
-import { GridVirtualizedDetailBody } from './grid-virtualized-detail-body'
-import { GridVirtualizedGroupedBody } from './grid-virtualized-grouped-body'
-import {
-	useDetailCursorOrder,
-	useGroupedCursorOrder,
-	useManualCursorOrder,
-} from './use-grid-cursor-order'
+import { GridWindowBody } from './grid-window-body'
+import { useGridCursorOrder } from './use-grid-cursor-order'
+import type { GridWindowOptions } from './use-grid-window'
+
+/** Props for {@link GridBodyRows}. @internal */
+type GridBodyRowsProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
+	/** What the body shows. */
+	source: GridItemSource<T>
+}
+
+/**
+ * The rows of a Grid body without a window. It renders every item of its source (see
+ * `gridItems`), and gives their order to the cursor. The rows of a closed
+ * group or panel stay mounted as `closed` items, and each animates open and
+ * closed with its group or panel. The collapse therefore plays reliably, rather
+ * than relying on `AnimatePresence` to track a table row's exit.
+ *
+ * A flat body wraps its rows in the root of the layout motion of a sort, and
+ * in the sortable context of a row reorder. Both wrap a list of data rows
+ * only, so a grouped or master-detail body takes neither.
+ *
+ * @internal
+ */
+function GridBodyRows<T>({ source, ...shared }: GridBodyRowsProps<T>) {
+	const context: GridItemRowContext<T> = { ...shared, motions: NO_MOTIONS }
+
+	const props = context.rowsProps
+
+	// The drag and drop module, or `null` until it is loaded. The rows then render at rest.
+	const reorderKit = use(GridReorderKitContext)
+
+	const items = useMemo(
+		() => gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS }),
+		[source],
+	)
+
+	const flat = source.kind === 'flat'
+
+	// A flat body gives no order, so the cursor walks the data rows.
+	useGridCursorOrder(flat ? null : items, context.toggleCursor)
+
+	const rows = items.map((item) => renderItemRow(item, context, {}))
+
+	if (!flat) return <TableBody>{rows}</TableBody>
+
+	// Sort-animated rows load layout projection through one root for the body. The
+	// root renders no element, so it nests inside `<tbody>`.
+	const body = props.animateSortRows ? <MotionRoot layout>{rows}</MotionRoot> : rows
+
+	// When rows are drag-reorderable, the sortable context of the drag and drop
+	// module wraps them (its `<DndContext>` sits outside the `<table>`, provided
+	// by the grid). A DOM-less fragment, so it nests inside `<tbody>` without
+	// adding an element.
+	return (
+		<TableBody>
+			{props.rowReorderActive && reorderKit ? (
+				<reorderKit.RowSortableScope>{body}</reorderKit.RowSortableScope>
+			) : (
+				body
+			)}
+		</TableBody>
+	)
+}
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -85,331 +127,60 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	 */
 	rowGroupPresentation: GridRowGroupPresentation | null
 	/** The window wiring, or `null` when the grid isn't windowed. */
-	virtualize: GridRowWindow | null
+	virtualize: GridWindowOptions | null
+	/** Whether the backend pages the rows of a server grouping (see `GridItemSource`). */
+	paged: boolean
 }
 
 /**
- * Gives the cursor the order of an unwindowed client-grouped body. The order
- * builds only when the groups, the total gate, or the toggle change, so a grid
- * render that holds them builds none. @internal
+ * What the body shows (see `GridItemSource`): the segments of a server
+ * grouping, the client groups, the rows with their panels, or the rows. One
+ * source for each change of its parts, so a body render that keeps them builds
+ * no new item list. @internal
  */
-function GridGroupedCursorOrderImpl<T>({
-	groups,
-	totaled,
-	toggle,
-}: {
-	groups: GridGroup<T>[]
-	totaled: boolean
-	toggle: (id: string) => void
-}) {
-	useGroupedCursorOrder(groups, totaled, toggle)
+function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
+	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, paged } = props
 
-	return null
-}
+	const totaled = groupTotaled(props.groupTotalRow, props.visibleColumns)
 
-const GridGroupedCursorOrder = memo(GridGroupedCursorOrderImpl) as typeof GridGroupedCursorOrderImpl
+	const manualExpanded = manualGroup?.expanded
 
-/**
- * Gives the cursor the order of a manually grouped body: each group header,
- * then its leaves while the group is open. The order builds only when the
- * segments or the expansion change. @internal
- */
-function GridManualCursorOrderImpl<T>({
-	segments,
-	expanded,
-	toggle,
-}: {
-	segments: GridManualGroupSegment<T>[]
-	expanded: ReadonlySet<string | number>
-	toggle: (key: string | number) => void
-}) {
-	useManualCursorOrder(segments, expanded, toggle)
+	const expanded = expansion?.expanded
 
-	return null
-}
+	const rowExpandable = expansion?.rowExpandable
 
-const GridManualCursorOrder = memo(GridManualCursorOrderImpl) as typeof GridManualCursorOrderImpl
+	const indexed = expansion?.indexed ?? false
 
-/**
- * Gives the cursor the order of an unwindowed master-detail body: each data row,
- * then its panel while open. The order builds only when the rows or the
- * expansion change. @internal
- */
-function GridDetailCursorOrderImpl<T>({
-	rows,
-	rowKeys,
-	expanded,
-	rowExpandable,
-}: {
-	rows: readonly T[]
-	rowKeys: (string | number)[]
-	expanded: ReadonlySet<string | number>
-	rowExpandable: (row: T) => boolean
-}) {
-	useDetailCursorOrder(rows, rowKeys, expanded, rowExpandable)
+	return useMemo((): GridItemSource<T> => {
+		if (manualSegments && manualExpanded) {
+			return { kind: 'manual', segments: manualSegments, expanded: manualExpanded, paged }
+		}
 
-	return null
-}
+		if (groups) return { kind: 'grouped', groups, totaled }
 
-const GridDetailCursorOrder = memo(GridDetailCursorOrderImpl) as typeof GridDetailCursorOrderImpl
+		if (expanded && rowExpandable) {
+			return { kind: 'detail', rows, rowKeys, expansion: { expanded, rowExpandable, indexed } }
+		}
 
-/**
- * Renders one group as a header row ({@link GridGroupRow}) followed by every one
- * of its leaves ({@link GridGroupLeafRow}). The leaves stay mounted whatever the
- * group's expansion, and each animates open/closed from the `expanded` flag. The
- * collapse therefore plays reliably, rather than relying on `AnimatePresence` to
- * track a table row's exit. Resolved from the shared body wiring, keyed by group id.
- *
- * The header takes the place `position`, and the leaves and the total of an
- * expanded group take the places after it, as in the windowed body. The rows
- * of a collapsed group are hidden from assistive tech, so they take no place.
- *
- * @internal
- */
-function renderGroup<T>(
-	group: GridGroup<T>,
-	args: {
-		props: GridBodyProps<T>
-		columnId: string | number
-		renderHeader: GridGroupBy['renderHeader']
-		/** Whether a per-group total row shows: a whole-body gate, resolved once by the caller. */
-		totaled: boolean
-		/** The row-manager overlay presentation (per-group color), or `null` when off. */
-		presentation: GridRowGroupPresentation | null
-		/** The 0-based place of the header among the rows that assistive tech sees. */
-		position: number
-	} & Required<GridTreePlace>,
-): ReactElement {
-	const { props, columnId, renderHeader, totaled, presentation, position } = args
-
-	const { expanded } = group
-
-	// The `aria-rowindex` of the row `offset` places after the header.
-	const rowIndex = (offset: number) =>
-		itemAriaRowIndex(
-			props.gridSemantics,
-			props.rowIndexOffset,
-			offset === 0 || expanded ? position + offset : -1,
-		)
-
-	// The group's row-manager color tints its rail; the leaves render in the
-	// engine's natural order (row order isn't managed).
-	const color = presentation?.color(getGroupKey(group))
-
-	return (
-		<Fragment key={group.id}>
-			<GridGroupRow<T>
-				group={group}
-				onToggle={props.toggleGroup}
-				columns={props.visibleColumns}
-				columnId={columnId}
-				renderHeader={renderHeader}
-				color={color}
-				totaled={totaled}
-				pinning={props.pinning}
-				place={args.place}
-				setSize={args.setSize}
-				aria-rowindex={rowIndex(0)}
-			/>
-			{group.leaves.map((leaf, index) => (
-				<GridGroupLeafRow<T>
-					key={leaf.id}
-					{...leafRowProps(props, leaf, {
-						expanded,
-						color,
-						level: 2,
-						place: index,
-						setSize: group.leaves.length,
-					})}
-					aria-rowindex={rowIndex(index + 1)}
-				/>
-			))}
-			{totaled && (
-				<GridTotalRow<T>
-					columns={props.visibleColumns}
-					rows={group.rows}
-					pinning={props.pinning}
-					variant="group"
-					expanded={expanded}
-					color={color}
-					navKey={totalItemKey(group.id)}
-					aria-rowindex={rowIndex(group.leaves.length + 1)}
-				/>
-			)}
-		</Fragment>
-	)
-}
-
-/**
- * Renders one manual-grouping segment: its consumer-supplied group-header row
- * ({@link GridManualGroupRow}), followed by the leaves positionally associated
- * with it. Each leaf rides the same mounted CSS reveal as the client grouped
- * body, so a group collapses without unmounting its (already fetched) children. A
- * leading headerless segment renders its leaves alone, always open.
- *
- * @internal
- */
-function renderManualSegment<T>(
-	segment: GridManualGroupSegment<T>,
-	index: number,
-	args: {
-		props: GridBodyProps<T>
-		columnId: string | number
-		renderHeader: GridGroupBy['renderHeader']
-		expanded: ReadonlySet<string | number>
-		toggle: (key: string | number) => void
-	},
-): ReactElement {
-	const { props, columnId, renderHeader } = args
-
-	const open = manualSegmentOpen(segment, args.expanded)
-
-	return (
-		<Fragment key={segment.header ? segment.header.id : `leading:${index}`}>
-			{segment.header && segment.info && (
-				<GridManualGroupRow<T>
-					row={segment.header.row}
-					info={segment.info}
-					columns={props.visibleColumns}
-					columnId={columnId}
-					renderHeader={renderHeader}
-					expanded={open}
-					toggle={args.toggle}
-					pinning={props.pinning}
-					navKey={groupItemKey(segment.header.id)}
-				/>
-			)}
-			{segment.leaves.map((leaf) => (
-				<GridGroupLeafRow<T>
-					key={leaf.id}
-					{...leafRowProps(props, leaf, { expanded: open, level: segment.header ? 2 : 1 })}
-				/>
-			))}
-			{/* Expanded, but its children aren't loaded yet (the consumer's
-			    onGroupExpand fetch is in flight): fill the opened group with skeleton
-			    placeholders until they land. A group the backend reports empty
-			    (count 0) shows nothing. */}
-			{segment.info && open && segment.leaves.length === 0 && segment.info.count > 0 && (
-				<GridManualGroupPlaceholderRows
-					columns={props.visibleColumns}
-					count={segment.info.count}
-					pinning={props.pinning}
-				/>
-			)}
-		</Fragment>
-	)
-}
-
-/**
- * The client-grouped body: each group's header row, its leaf rows, and its
- * total row. Under `virtualize` it windows those rows as one item list (see
- * {@link GridVirtualizedGroupedBody}). Without a window every leaf stays
- * mounted and animates open and closed with its group. `groups` is in the
- * group order of the row manager, which the grid applies. Split out of
- * {@link GridBody} for its complexity budget.
- *
- * @internal
- */
-function renderGrouped<T>(
-	props: GridBodyProps<T>,
-	groups: GridGroup<T>[],
-	groupColumnId: string | number,
-	rowWindow: GridRowWindow | null,
-): ReactElement {
-	const { visibleColumns, groupRenderHeader, rowGroupPresentation } = props
-
-	// The per-group total is meaningful only once a column aggregates; the gate
-	// is body-wide, so resolve it once here rather than per group in renderGroup.
-	const totaled = groupTotaled(props.groupTotalRow, visibleColumns)
-
-	if (rowWindow) {
-		return (
-			<GridVirtualizedGroupedBody<T>
-				rowsProps={props}
-				groups={groups}
-				toggleGroup={props.toggleGroup}
-				columnId={groupColumnId}
-				renderHeader={groupRenderHeader}
-				totaled={totaled}
-				presentation={rowGroupPresentation}
-				rowWindow={rowWindow}
-			/>
-		)
-	}
-
-	// Each group starts at the place after the rows of the groups above it (see
-	// `groupedWindowRowCount`).
-	let position = 0
-
-	return (
-		<TableBody>
-			<GridGroupedCursorOrder groups={groups} totaled={totaled} toggle={props.toggleGroup} />
-			{groups.map((group, index) => {
-				const node = renderGroup(group, {
-					props,
-					columnId: groupColumnId,
-					renderHeader: groupRenderHeader,
-					totaled,
-					presentation: rowGroupPresentation,
-					position,
-					place: index,
-					setSize: groups.length,
-				})
-
-				position += groupedWindowRowCount([group], totaled)
-
-				return node
-			})}
-		</TableBody>
-	)
-}
-
-/**
- * The ungrouped windowed body: the master-detail window under `expansion`, or
- * else the flat window. Split out of {@link GridBody} for its complexity budget.
- *
- * @internal
- */
-function renderWindowed<T>(props: GridBodyProps<T>, rowWindow: GridRowWindow): ReactElement {
-	const { expansion } = props
-
-	return expansion ? (
-		<GridVirtualizedDetailBody<T> {...props} {...rowWindow} expansion={expansion} />
-	) : (
-		<GridVirtualizedBody<T> {...props} {...rowWindow} />
-	)
-}
-
-/**
- * The 0-based place of each row among the rows that assistive tech sees. An
- * open detail panel takes the place after its row, as in the windowed body,
- * while the panels take a place (see `GridDetailExpansion.indexed`).
- *
- * @internal
- */
-function rowPlaces<T>(
-	rows: readonly T[],
-	rowKeys: (string | number)[],
-	expansion: GridBodyProps<T>['expansion'],
-): number[] {
-	const places: number[] = []
-
-	let next = 0
-
-	for (const [index, row] of rows.entries()) {
-		places.push(next)
-
-		next +=
-			expansion?.indexed && detailOpen(row, rowKeys[index] as string | number, expansion) ? 2 : 1
-	}
-
-	return places
+		return { kind: 'flat', rows, rowKeys }
+	}, [
+		manualSegments,
+		manualExpanded,
+		paged,
+		groups,
+		totaled,
+		expanded,
+		rowExpandable,
+		indexed,
+		rows,
+		rowKeys,
+	])
 }
 
 /**
  * Body for {@link Grid}. It branches between the loading skeleton, the error
- * slot, the `empty` slot, the grouped body, the virtualized window, and the
- * plain row map. It threads per-row state to each {@link GridRow}.
+ * slot, the `empty` slot, and the item list of its source (see
+ * `gridItems`), which it renders whole or through a window.
  *
  * @internal
  */
@@ -420,22 +191,25 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		visibleColumns,
 		empty,
 		error,
-		gridSemantics,
-		rowIndexOffset,
-		rowReorderActive,
-		groups,
 		manualSegments,
 		manualGroup,
 		groupColumnId,
-		groupRenderHeader,
 		virtualize,
 		pinning,
+		toggleGroup,
 	} = props
 
-	// The drag and drop module, or `null` until it is loaded. The rows then render at rest.
-	const reorderKit = use(GridReorderKitContext)
-
 	const intl = useIntl()
+
+	const source = useBodySource(props)
+
+	const manualToggle = manualGroup?.toggle ?? null
+
+	// The cursor opens a client group by its id, and a server group by its key.
+	const toggleCursor = useCallback(
+		(key: string | number) => (manualToggle ? manualToggle(key) : toggleGroup(String(key))),
+		[manualToggle, toggleGroup],
+	)
 
 	if (loading) {
 		return (
@@ -465,87 +239,35 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		)
 	}
 
-	// Manual grouping renders the consumer-supplied sequence: group headers (with
-	// the backend's counts and aggregates) segmented positionally over the leaves
-	// that follow them. Checked before the empty gate: `rows` carries only the
-	// leaves, and a fully collapsed server-grouped grid holds headers alone.
-	if (manualSegments && manualSegments.length > 0 && manualGroup && groupColumnId != null) {
-		return (
-			<TableBody>
-				<GridManualCursorOrder
-					segments={manualSegments}
-					expanded={manualGroup.expanded}
-					toggle={manualGroup.toggle}
-				/>
-				{manualSegments.map((segment, index) =>
-					renderManualSegment(segment, index, {
-						props,
-						columnId: groupColumnId,
-						renderHeader: groupRenderHeader,
-						expanded: manualGroup.expanded,
-						toggle: manualGroup.toggle,
-					}),
-				)}
-			</TableBody>
-		)
+	// A server grouping shows its segments before the empty gate: `rows` carries
+	// only the leaves, and a fully collapsed server-grouped grid holds headers
+	// alone.
+	const manualShown = manualSegments !== null && manualSegments.length > 0
+
+	if (!manualShown && rows.length === 0) {
+		return <TableEmpty columns={visibleColumns.length}>{empty}</TableEmpty>
 	}
 
-	if (rows.length === 0) return <TableEmpty columns={visibleColumns.length}>{empty}</TableEmpty>
-
-	// Grouping renders its own body (see `renderGrouped`). It stands down
-	// pagination (see `GridData`), so this precedes the flat virtualized branch.
-	if (groups && groupColumnId != null) {
-		return renderGrouped(props, groups, groupColumnId, virtualize)
+	const context: Omit<GridItemRowContext<T>, 'motions'> = {
+		rowsProps: props,
+		groupColumnId,
+		renderHeader: props.groupRenderHeader,
+		totaled: source.kind === 'grouped' && source.totaled,
+		presentation: props.rowGroupPresentation,
+		toggleGroup,
+		toggleManual: manualToggle,
+		toggleCursor,
 	}
 
 	// The windowed body paints a first window before its scroller measures in a
-	// server render and in the hydration render (see `GridWindowBody`). Master-detail under a window
-	// renders each data row and each open panel as an item of one measured window
-	// (see `GridVirtualizedDetailBody`).
-	if (virtualize) return renderWindowed(props, virtualize)
+	// server render and in the hydration render (see `GridWindowRows`).
+	if (virtualize) {
+		return (
+			<GridWindowBody<T> key={source.kind} {...context} source={source} virtualize={virtualize} />
+		)
+	}
 
-	const { expansion } = props
-
-	// Global row indices only under grid semantics (a plain table conveys them
-	// natively); see `ariaRowIndex` for the offset math. An open detail panel
-	// takes the place after its row, as in the windowed body.
-	const places = rowPlaces(rows, props.rowKeys, expansion)
-
-	const rowNodes = rows.map((row, index) =>
-		renderRow(
-			props,
-			row,
-			index,
-			gridSemantics ? ariaRowIndex(rowIndexOffset, places[index] as number) : undefined,
-		),
-	)
-
-	// Sort-animated rows load layout projection through one root for the body. The
-	// root renders no element, so it nests inside `<tbody>`.
-	const body = props.animateSortRows ? <MotionRoot layout>{rowNodes}</MotionRoot> : rowNodes
-
-	// When rows are drag-reorderable, the sortable context of the drag and drop
-	// module wraps them (its `<DndContext>` sits outside the `<table>`, provided
-	// by the grid). A DOM-less fragment, so it nests inside `<tbody>` without
-	// adding an element.
-	// A master-detail body gives its panels to the cursor as rows of their own.
-	return (
-		<TableBody>
-			{expansion && (
-				<GridDetailCursorOrder
-					rows={rows}
-					rowKeys={props.rowKeys}
-					expanded={expansion.expanded}
-					rowExpandable={expansion.rowExpandable}
-				/>
-			)}
-			{rowReorderActive && reorderKit ? (
-				<reorderKit.RowSortableScope>{body}</reorderKit.RowSortableScope>
-			) : (
-				body
-			)}
-		</TableBody>
-	)
+	return <GridBodyRows<T> {...context} source={source} />
 }
 
 /**

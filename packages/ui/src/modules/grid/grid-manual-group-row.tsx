@@ -1,15 +1,14 @@
 'use client'
-import type { ReactElement } from 'react'
 import { memo } from 'react'
 import { TableCell, TableRow } from '../../components/table'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/grid'
-import { rangeKeys } from '../../utilities/range-keys'
 import { useGridNavContext } from './context'
 import { aggregateLabelSpan, hasAggregation } from './engine/grid-aggregate'
-import { MANUAL_GROUP_PLACEHOLDER_ROWS } from './engine/grid-constants'
 import { pinnedSpanProps } from './engine/grid-pin/styles'
+import type { GridTreePlace, GridWindowRowProps } from './engine/grid-row/shell'
+import { treeRowProps } from './engine/grid-row/shell'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridAggregateCells } from './grid-aggregate-cells'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
@@ -37,9 +36,10 @@ type GridManualGroupRowProps<T> = {
 	toggle: (key: string | number) => void
 	/** Frozen-column controls, so the cells over a pinned column stick like its data cells. `null` when none. */
 	pinning: GridColumnPinning | null
-	/** The key of the header in the order of the cursor (see `manualCursorRows`). */
+	/** The key of the header in the order of the cursor (see `cursorRows`). */
 	navKey: string
-}
+} & GridTreePlace &
+	GridWindowRowProps
 
 /**
  * A manual-mode group-header row, with the same disclosure chrome as the client
@@ -54,7 +54,7 @@ type GridManualGroupRowProps<T> = {
  * column sticks with that column (see `aggregateLabelSpan`).
  *
  * The cursor makes the table a treegrid, and the header one stop of its order
- * (see `manualCursorRows`), as on a client group header. The keys of the
+ * (see `cursorRows`), as on a client group header. The keys of the
  * cursor open and close the group.
  *
  * @internal
@@ -69,6 +69,9 @@ function GridManualGroupRowImpl<T>({
 	toggle,
 	pinning,
 	navKey,
+	place,
+	setSize,
+	...windowRow
 }: GridManualGroupRowProps<T>) {
 	const stopProps = useGridNavStopProps(navKey)
 
@@ -83,9 +86,10 @@ function GridManualGroupRowImpl<T>({
 
 	return (
 		<TableRow
+			{...windowRow}
 			data-group-row
 			data-expanded={dataAttr(expanded)}
-			aria-level={tree ? 1 : undefined}
+			{...treeRowProps(tree, 1, { place, setSize })}
 			aria-expanded={tree ? expanded : undefined}
 		>
 			<TableCell
@@ -119,40 +123,38 @@ function GridManualGroupRowImpl<T>({
 export const GridManualGroupRow = memo(GridManualGroupRowImpl) as typeof GridManualGroupRowImpl
 
 /**
- * Placeholder skeleton rows for an expanded manual group whose children are
+ * A placeholder skeleton row for an expanded manual group whose children are
  * still loading. The group opened the instant its header was toggled, and while
- * the consumer's {@link GridGroupBy.onGroupExpand} fetch is in flight these fill
- * the gap. They are {@link GridSkeletonCells}, the same silhouette the whole-grid
- * loading body draws, so the children arrive in the shape they load into.
- * Rendered `min(count, cap)` deep (see {@link MANUAL_GROUP_PLACEHOLDER_ROWS}),
- * so an enormous group shows a brief affordance rather than thousands of rows.
- * They are `aria-hidden` as a transient filler, like the infinite-scroll pending
- * row. The leading cell carries the group rail, so the loading rows sit under
- * the group as its children will.
+ * the consumer's {@link GridGroupBy.onGroupExpand} fetch is in flight the
+ * placeholders fill the gap. Each is one item of the body (see
+ * `gridItems`), `min(count, cap)` deep (see
+ * `MANUAL_GROUP_PLACEHOLDER_ROWS`), so an enormous group shows a brief
+ * affordance rather than thousands of rows. Its cells are
+ * {@link GridSkeletonCells}, the same silhouette the whole-grid loading body
+ * draws, so the children arrive in the shape they load into. It is
+ * `aria-hidden` as a transient filler, like the infinite-scroll pending row.
+ * The leading cell carries the group rail, so the loading row sits under the
+ * group as its children will.
  *
  * @internal
  */
-export function GridManualGroupPlaceholderRows<T>({
+export function GridManualGroupPlaceholderRow<T>({
 	columns,
-	count,
 	pinning,
+	...windowRow
 }: {
-	/** The visible columns; each takes one skeleton cell per placeholder row. */
+	/** The visible columns; each takes one skeleton cell. */
 	columns: GridColumn<T>[]
-	/** The group's backend child count; sets how many placeholders show (capped). */
-	count: number
 	/** Frozen-column controls, so a pinned column's placeholder sticks like its data cells. `null` when none. */
 	pinning: GridColumnPinning | null
-}): ReactElement[] {
-	const rows = Math.min(count, MANUAL_GROUP_PLACEHOLDER_ROWS)
-
-	return rangeKeys(rows, 'group-placeholder').map((rowKey) => (
-		<TableRow key={rowKey} data-group-placeholder aria-hidden="true">
+} & Pick<GridWindowRowProps, 'ref' | 'data-index'>) {
+	return (
+		<TableRow {...windowRow} data-group-placeholder aria-hidden="true">
 			<GridSkeletonCells
 				columns={columns}
 				pinning={pinning}
 				leadingClassName={k.row.group.rail.neutral}
 			/>
 		</TableRow>
-	))
+	)
 }
