@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { cacheHeaders, isFallback, pickEncoding, readBody } from '../../../scripts/docs/build.ts'
+import {
+	bodyCache,
+	cacheHeaders,
+	isFallback,
+	pickEncoding,
+	readBody,
+} from '../../../scripts/docs/build.ts'
 import { entityTag, isFresh, securityHeaders, serveDocs } from '../../../scripts/docs/server.ts'
 import { rootMarks } from '../../server/root-marks.ts'
 import { rootRedirect } from '../app/root-redirect.ts'
@@ -146,6 +152,70 @@ describe('readBody', () => {
 		await utimes(file, new Date(), new Date(Date.now() + 1000))
 
 		expect(String(brotliDecompressSync(await readBody(file, 'br')))).toBe('second build')
+	})
+})
+
+describe('bodyCache', () => {
+	it('keeps no more bodies than its limit under a flood of keys', async () => {
+		const read = bodyCache(50)
+
+		const compressed: string[] = []
+
+		const body = async (key: string) => {
+			await read(key, async () => {
+				compressed.push(key)
+
+				return Buffer.alloc(10)
+			})
+		}
+
+		for (let index = 0; index < 1000; index++) await body(`page:${index}`)
+
+		compressed.length = 0
+
+		for (let index = 995; index < 1000; index++) await body(`page:${index}`)
+
+		expect(compressed).toEqual([])
+
+		await body('page:994')
+
+		expect(compressed).toEqual(['page:994'])
+	})
+
+	it('drops the body that a reader used least recently', async () => {
+		const read = bodyCache(20)
+
+		const compressed: string[] = []
+
+		const body = async (key: string) => {
+			await read(key, async () => {
+				compressed.push(key)
+
+				return Buffer.alloc(10)
+			})
+		}
+
+		await body('a')
+
+		await body('b')
+
+		await body('a')
+
+		await body('c')
+
+		await body('a')
+
+		await body('b')
+
+		expect(compressed).toEqual(['a', 'b', 'c', 'b'])
+	})
+
+	it('does not keep a body that fails', async () => {
+		const read = bodyCache(50)
+
+		await expect(read('page', () => Promise.reject(new Error('disk')))).rejects.toThrow('disk')
+
+		expect(await read('page', async () => Buffer.from('build'))).toEqual(Buffer.from('build'))
 	})
 })
 

@@ -144,8 +144,64 @@ export function marksKey({ classes }: RootMarks): string {
 	return classes.join('+')
 }
 
-/** The compressed bodies, by coding, file, the time and size of the file, the marks of the root, and the font files of the reader. */
-const bodies = new Map<string, Promise<Buffer>>()
+/**
+ * A cache of compressed bodies that keeps at most `limit` bytes. A read moves
+ * its body to the end of the cache. When a new body takes the cache past
+ * `limit`, the cache drops bodies from the start, which a reader used least
+ * recently. Thus a flood of requests with different cookies cannot fill the
+ * memory of the server. A body that fails is not kept.
+ */
+export function bodyCache(limit: number) {
+	const entries = new Map<string, { body: Promise<Buffer>; size: number }>()
+
+	let bytes = 0
+
+	return (key: string, compress: () => Promise<Buffer>): Promise<Buffer> => {
+		const hit = entries.get(key)
+
+		if (hit) {
+			entries.delete(key)
+
+			entries.set(key, hit)
+
+			return hit.body
+		}
+
+		const entry = { body: compress(), size: 0 }
+
+		entries.set(key, entry)
+
+		entry.body.then(
+			(data) => {
+				if (entries.get(key) !== entry) return
+
+				entry.size = data.length
+
+				bytes += data.length
+
+				for (const [old, { size }] of entries) {
+					if (bytes <= limit) break
+
+					entries.delete(old)
+
+					bytes -= size
+				}
+			},
+			() => {
+				if (entries.get(key) === entry) entries.delete(key)
+			},
+		)
+
+		return entry.body
+	}
+}
+
+/**
+ * The compressed bodies, by coding, file, the time and size of the file, the
+ * marks of the root, and the font files of the reader. With no marks, the
+ * build compresses to about 40 MiB in the two codings.
+ */
+const bodies = bodyCache(64 * 2 ** 20)
 
 /**
  * The content of `file`. An HTML file has `marks` on its root element, and the
@@ -204,9 +260,9 @@ export function fontsKey(fonts: ReadonlySet<string>): string {
  * The body of `file` in `encoding`, or as it is on the disk with no coding.
  * An HTML file has `marks` on its root element ({@link markRoot}). It also has
  * the font sources for a reader who has the font files of `fonts`. The server
- * compresses a file one time for each set of marks and fonts, as a CDN keeps
- * the compressed file. The key holds the time and the size of the file, so a new
- * build at the same path gets new bodies. A compression that fails is not kept.
+ * keeps the compressed file for each set of marks and fonts, as a CDN does,
+ * until the cache drops it ({@link bodyCache}). The key holds the time and the
+ * size of the file, so a new build at the same path gets new bodies.
  */
 export async function readBody(
 	file: string,
@@ -220,17 +276,13 @@ export async function readBody(
 
 	const key = `${encoding}:${file}:${mtimeMs}:${size}:${file.endsWith('.html') ? `${marksKey(marks)}:${fontsKey(fonts)}` : ''}`
 
-	const body = getOrCompute(bodies, key, () =>
+	return bodies(key, () =>
 		readContent(file, marks, fonts).then((data) =>
 			encoding === 'br'
 				? brotli(data, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } })
 				: gzipAsync(data, { level: 9 }),
 		),
 	)
-
-	body.catch(() => bodies.delete(key))
-
-	return body
 }
 
 async function isFile(file: string): Promise<boolean> {
