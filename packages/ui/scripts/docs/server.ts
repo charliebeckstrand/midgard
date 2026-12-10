@@ -78,10 +78,10 @@ import {
 } from './build.ts'
 
 /**
- * Headers every response of the server sends: no framing by another site, HTTPS
- * only, no content-type sniffing, and no path or query in the `Referer` sent to
- * other sites. A page of the same site can frame a file of the server, because
- * the print of `PdfViewer` loads its PDF file into a hidden frame.
+ * The headers of each response of the server. Another site cannot frame a
+ * file, the browser uses only HTTPS, the browser keeps the content type, and
+ * another site gets no `Referer`. A page of the same site can frame a file,
+ * because the print of `PdfViewer` loads its PDF file into a hidden frame.
  */
 export const securityHeaders: Record<string, string> = {
 	'content-security-policy': "frame-ancestors 'self'",
