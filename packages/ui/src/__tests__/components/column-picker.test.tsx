@@ -657,6 +657,17 @@ describe('ColumnPicker', () => {
 		expect(screen.getByText('3 of 7')).toHaveAttribute('data-slot', 'column-picker-row-meta')
 	})
 
+	it('renders each row of a column of 100 rows', () => {
+		const items = Array.from({ length: 100 }, (_, index) => ({
+			id: `row-${index}`,
+			label: `Row ${index}`,
+		}))
+
+		const { container } = renderPicker({ items, levels: [{ label: 'Rows' }] })
+
+		expect(getRows(columns(container)[0])).toHaveLength(100)
+	})
+
 	describe('narrow layout', () => {
 		beforeEach(() => {
 			// jsdom lays nothing out; 300px is under three 176px columns.
