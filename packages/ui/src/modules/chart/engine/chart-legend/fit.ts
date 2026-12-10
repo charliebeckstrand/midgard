@@ -89,10 +89,12 @@ export function visibleLegendCount(
  */
 export const LEGEND_MAX_COLUMNS = 2
 
-/** The grid of a column legend: its rows, and how many entries show before the `+N` chip. @internal */
+/** The grid of a column legend: its rows, its columns, and how many entries show before the `+N` chip. @internal */
 export type LegendColumns = {
 	/** The rows of each column. The entries fill a column, then the next. */
 	rows: number
+	/** The count of the columns that show. */
+	columns: number
 	/** The count of the leading entries that show. The chip holds the rest. */
 	shown: number
 }
@@ -121,15 +123,20 @@ export function legendColumns(
 ): LegendColumns {
 	const fit = rowHeight > 0 ? Math.max(0, Math.floor((height + gap) / (rowHeight + gap))) : count
 
-	if (count <= fit) return { rows: count, shown: count }
+	if (count <= fit) return { rows: count, columns: 1, shown: count }
 
-	if (fit === 0) return { rows: 1, shown: 0 }
+	if (fit === 0) return { rows: 1, columns: 1, shown: 0 }
 
 	const columns = Math.max(1, Math.min(maxColumns, LEGEND_MAX_COLUMNS, Math.ceil(count / fit)))
 
-	if (count <= fit * columns) return { rows: Math.ceil(count / columns), shown: count }
+	if (count <= fit * columns) return { rows: Math.ceil(count / columns), columns, shown: count }
 
-	return { rows: fit, shown: fit * columns - 1 }
+	return { rows: fit, columns, shown: fit * columns - 1 }
+}
+
+/** Whether two grids of a column legend are the same. @internal */
+export function sameColumns(a: LegendColumns, b: LegendColumns): boolean {
+	return a.rows === b.rows && a.columns === b.columns && a.shown === b.shown
 }
 
 /**
@@ -271,13 +278,13 @@ export function legendColumnRanges(
 	for (let rows = 0; rows <= count; rows++) {
 		const from = rows === 0 ? 0 : rows * (rowHeight + gap) - gap
 
-		const columns = legendColumns(count, from, rowHeight, gap, maxColumns)
+		const grid = legendColumns(count, from, rowHeight, gap, maxColumns)
 
 		const previous = ranges.at(-1)
 
-		if (previous?.rows === columns.rows && previous.shown === columns.shown) continue
+		if (previous && sameColumns(previous, grid)) continue
 
-		ranges.push({ from, fit: rows, ...columns })
+		ranges.push({ from, fit: rows, ...grid })
 	}
 
 	return ranges

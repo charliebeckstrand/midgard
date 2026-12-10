@@ -80,38 +80,61 @@ describe('legendColumns', () => {
 	const GAP = 6
 
 	it.each([
-		{ name: 'fills one column while the entries fit', count: 3, height: 90, rows: 3, shown: 3 },
-		{ name: 'needs no gap under the last entry', count: 3, height: 84, rows: 3, shown: 3 },
+		{
+			name: 'fills one column while the entries fit',
+			count: 3,
+			height: 90,
+			rows: 3,
+			columns: 1,
+			shown: 3,
+		},
+		{
+			name: 'needs no gap under the last entry',
+			count: 3,
+			height: 84,
+			rows: 3,
+			columns: 1,
+			shown: 3,
+		},
 		{
 			name: 'opens a second column, and shares the entries',
 			count: 5,
 			height: 84,
 			rows: 3,
+			columns: 2,
 			shown: 5,
 		},
-		{ name: 'balances two columns', count: 4, height: 84, rows: 2, shown: 4 },
+		{ name: 'balances two columns', count: 4, height: 84, rows: 2, columns: 2, shown: 4 },
 		{
 			name: 'folds the rest into the chip in the last cell',
 			count: 9,
 			height: 84,
 			rows: 3,
+			columns: 2,
 			shown: 5,
 		},
-		{ name: 'shows the chip alone when no entry fits', count: 3, height: 20, rows: 1, shown: 0 },
-	])('$name', ({ count, height, rows, shown }) => {
-		expect(legendColumns(count, height, ROW, GAP)).toEqual({ rows, shown })
+		{
+			name: 'shows the chip alone when no entry fits',
+			count: 3,
+			height: 20,
+			rows: 1,
+			columns: 1,
+			shown: 0,
+		},
+	])('$name', ({ count, height, rows, columns, shown }) => {
+		expect(legendColumns(count, height, ROW, GAP)).toEqual({ rows, columns, shown })
 	})
 
 	it('keeps one column where the panel is too narrow for two', () => {
-		expect(legendColumns(5, 84, ROW, GAP, 1)).toEqual({ rows: 3, shown: 2 })
+		expect(legendColumns(5, 84, ROW, GAP, 1)).toEqual({ rows: 3, columns: 1, shown: 2 })
 	})
 
 	it('shows each entry before the first measure', () => {
-		expect(legendColumns(4, 0, 0, 0)).toEqual({ rows: 4, shown: 4 })
+		expect(legendColumns(4, 0, 0, 0)).toEqual({ rows: 4, columns: 1, shown: 4 })
 	})
 
 	it('shows nothing for no entries', () => {
-		expect(legendColumns(0, 100, ROW, GAP)).toEqual({ rows: 0, shown: 0 })
+		expect(legendColumns(0, 100, ROW, GAP)).toEqual({ rows: 0, columns: 1, shown: 0 })
 	})
 })
 
@@ -181,11 +204,11 @@ describe('legendColumnRanges', () => {
 		// Five entries of 32 px in one column: the chip alone up to two rows, as
 		// the chip takes the last cell, then a cut until all five fit.
 		expect(legendColumnRanges(5, 32, 0, 1)).toEqual([
-			{ from: 0, fit: 0, rows: 1, shown: 0 },
-			{ from: 64, fit: 2, rows: 2, shown: 1 },
-			{ from: 96, fit: 3, rows: 3, shown: 2 },
-			{ from: 128, fit: 4, rows: 4, shown: 3 },
-			{ from: 160, fit: 5, rows: 5, shown: 5 },
+			{ from: 0, fit: 0, rows: 1, columns: 1, shown: 0 },
+			{ from: 64, fit: 2, rows: 2, columns: 1, shown: 1 },
+			{ from: 96, fit: 3, rows: 3, columns: 1, shown: 2 },
+			{ from: 128, fit: 4, rows: 4, columns: 1, shown: 3 },
+			{ from: 160, fit: 5, rows: 5, columns: 1, shown: 5 },
 		])
 	})
 

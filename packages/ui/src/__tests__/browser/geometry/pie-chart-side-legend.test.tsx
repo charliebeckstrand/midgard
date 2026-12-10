@@ -349,6 +349,14 @@ describe('pie chart side legend (real browser)', () => {
 		await waitFor(() => expect(allBySlot(container, 'chart-callout-label')).toHaveLength(3))
 	})
 
+	const MANY_SOURCES = [
+		...SOURCES,
+		...['Video', 'Print', 'Radio', 'Events', 'Other'].map((source, index) => ({
+			source,
+			visits: 20 + index,
+		})),
+	]
+
 	it('opens a second column before it folds a switch into a chip', async () => {
 		const { container } = renderUI(
 			<div style={{ width: 640, height: 110, display: 'flex', flexDirection: 'column' }}>
@@ -442,6 +450,47 @@ describe('pie chart side legend (real browser)', () => {
 
 		expect(screen.getByRole('dialog')).toBeVisible()
 	})
+
+	it.each([
+		{ name: 'a pie', labels: undefined, height: 100 },
+		{ name: 'a pie with callouts', labels: { callouts: true } as const, height: undefined },
+	])(
+		'takes the width of one column where two columns do not fit, in $name',
+		async ({ labels, height }) => {
+			const { container } = renderUI(
+				<div style={{ width: 440, height, display: 'flex', flexDirection: 'column' }}>
+					<PieChart
+						aria-label="Traffic by source"
+						data={MANY_SOURCES}
+						series={[{ xKey: 'source', yKey: 'visits' }]}
+						legend="right"
+						labels={labels}
+						className="min-h-0"
+					/>
+				</div>,
+			)
+
+			const panel = getSlot(container, 'chart-legend-panel')
+
+			await waitFor(() => getSlot(container, 'chart-legend-more'))
+
+			const lefts = new Set(
+				allBySlot(panel, 'chart-legend-item').map((item) =>
+					Math.round(item.getBoundingClientRect().left),
+				),
+			)
+
+			expect(lefts.size).toBe(1)
+
+			// The ghost holds every switch in the one column, so the panel takes the
+			// width of the widest switch, and not of two columns.
+			const widest = Math.max(
+				...[...panel.querySelectorAll<HTMLElement>(':scope > [inert] button')].map(naturalWidth),
+			)
+
+			expect(panel.getBoundingClientRect().width).toBeNear(widest, PIXEL)
+		},
+	)
 
 	it('holds the plot and the panel still as a slice toggles', async () => {
 		// Each half reads 50%. A toggle turns one share into a dash and the other
@@ -554,3 +603,18 @@ describe('pie chart side legend (real browser)', () => {
 		expect(container.querySelector('[data-slot="chart-legend-pagination"]')).toBeNull()
 	})
 })
+
+/** The width of a switch with its whole name, also where the column truncates the name. */
+function naturalWidth(control: HTMLElement): number {
+	const label = present(control.querySelector<HTMLElement>('.truncate'), 'the label of a switch')
+
+	const range = document.createRange()
+
+	range.selectNodeContents(label)
+
+	return (
+		control.getBoundingClientRect().width -
+		label.getBoundingClientRect().width +
+		range.getBoundingClientRect().width
+	)
+}
