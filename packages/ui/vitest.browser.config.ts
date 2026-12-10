@@ -607,7 +607,7 @@ export default defineConfig({
 			'shiki/langs',
 			'shiki/themes',
 			'tinykeys',
-			'jest-axe',
+			'axe-core',
 			'@testing-library/react',
 			'@testing-library/user-event',
 			'@testing-library/jest-dom',

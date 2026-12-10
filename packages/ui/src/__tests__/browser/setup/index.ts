@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { toHaveNoViolations } from 'jest-axe'
-import { afterEach, beforeAll, beforeEach, expect, inject } from 'vitest'
+import { afterEach, beforeAll, beforeEach, inject } from 'vitest'
 import { commands } from 'vitest/browser'
 import { loadListDnd } from '../../../components/list/use-list-dnd'
 import { loadGridDataDialogs } from '../../../modules/grid/grid-data-dialogs'
@@ -10,18 +9,16 @@ import { installSingletonResets } from '../../helpers/reset-singletons'
 import { installResidueGuard } from '../../helpers/residue'
 import { restoreTestState } from '../../helpers/restore-test-state'
 import { cleanupRoots } from '../../helpers/unmount-at-cleanup'
+import '../../helpers/axe'
 import '../../setup/aria'
 import '../../setup/geometry'
 import { pageState } from './forensics'
 import './tailwind.css'
 import { settleViewport } from './viewport'
 
-/**
- * Browser-suite setup. Registers the axe, jest-dom, and geometry matchers, sets the
- * waitFor/findBy budget, and tears down the DOM between cases. No `matchMedia`
- * / `ResizeObserver` stubs; the real engine provides them.
- */
-expect.extend(toHaveNoViolations)
+// Browser-suite setup. Registers the axe, jest-dom, and geometry matchers, sets the
+// waitFor/findBy budget, and tears down the DOM between cases. No `matchMedia`
+// / `ResizeObserver` stubs; the real engine provides them.
 
 // The budget is provided by vitest.browser.config.ts, which owns the CI
 // wall-clock headroom policy alongside testTimeout. Without this the suite that
