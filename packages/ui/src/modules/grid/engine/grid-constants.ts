@@ -1,10 +1,4 @@
 /**
- * The row height (px) that a windowed body assumes until a row measures (see
- * `useGridRowHeight`). It sets only the count of rows in the first window. @internal
- */
-export const FIRST_ROW_ESTIMATE = 40
-
-/**
  * The height of a row of one line, as a CSS length (see `k.table`). It adds
  * the block padding of a cell, the line height of the cell that reads it, and
  * the bottom rule of an outlined table. A row with taller content, such as a

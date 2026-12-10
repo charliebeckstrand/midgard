@@ -1,6 +1,7 @@
 import type { ElementType } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { DrawerBody } from '../../components/drawer'
 import type { ListItemProps, ListProps } from '../../components/list'
 import {
 	List,
@@ -12,7 +13,9 @@ import {
 } from '../../components/list'
 import { ControlScope } from '../../primitives/control/context'
 import { intlEn } from '../../primitives/intl/intl-catalog'
+import { Portal } from '../../primitives/portal/portal'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { DensityProvider } from '../../providers/density'
 import {
 	allBySlot,
@@ -139,22 +142,24 @@ describe('List', () => {
 	})
 })
 
-describe('List: virtualize', () => {
+describe('List: window', () => {
+	/** More rows than a list renders whole. */
+	const many = Array.from({ length: WINDOW_ABOVE + 50 }, (_, at) => ({
+		id: String(at),
+		label: `Row ${at}`,
+	}))
+
 	const Rows = () => (
-		<List items={items} getKey={(i) => i.id} virtualize>
+		<List items={many} getKey={(i) => i.id}>
 			{(item) => <ListItem>{item.label}</ListItem>}
 		</List>
 	)
 
 	it('renders the rows that fill a tall screen on the server', () => {
-		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
-
 		const markup = serverMarkup(
-			<div data-scroll-region>
-				<List items={many} getKey={(i) => i.id} virtualize>
-					{(item) => <ListItem>{item.label}</ListItem>}
-				</List>
-			</div>,
+			<DrawerBody>
+				<Rows />
+			</DrawerBody>,
 		)
 
 		const rows = allBySlot(markup, 'list-item').length
@@ -166,15 +171,73 @@ describe('List: virtualize', () => {
 		expect(rows).toBeLessThan(many.length)
 	})
 
-	it('pads the rows below the server window at the row pitch of CSS', () => {
-		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
-
+	it('renders each row of a list at the threshold', () => {
 		const markup = serverMarkup(
-			<div data-scroll-region>
-				<List items={many} getKey={(i) => i.id} virtualize>
+			<DrawerBody>
+				<List items={many.slice(0, WINDOW_ABOVE)} getKey={(i) => i.id}>
 					{(item) => <ListItem>{item.label}</ListItem>}
 				</List>
-			</div>,
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(markup, 'list-item')).toHaveLength(WINDOW_ABOVE)
+	})
+
+	it('renders each row of a long list outside a scroll region', () => {
+		const markup = serverMarkup(<Rows />)
+
+		expect(allBySlot(markup, 'list-item')).toHaveLength(many.length)
+	})
+
+	it('renders each row of a long list in a portal in a scroll region', () => {
+		// The surface of the portal does not scroll with the region that opened it.
+		renderUI(
+			<DrawerBody>
+				<Portal open>
+					<Rows />
+				</Portal>
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(document.body, 'list-item')).toHaveLength(many.length)
+	})
+
+	it('renders each row of a long reorderable list in a scroll region', () => {
+		// A drag needs every row that it can pass over.
+		const markup = serverMarkup(
+			<DrawerBody>
+				<List items={many} getKey={(i) => i.id} onReorder={() => {}}>
+					{(item) => <ListItem>{item.label}</ListItem>}
+				</List>
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(markup, 'list-item')).toHaveLength(many.length)
+	})
+
+	it('renders an undefined item of the window at its place in the set', () => {
+		const sparse = [undefined, ...many.slice(1).map((item) => item.label)]
+
+		const markup = serverMarkup(
+			<DrawerBody>
+				<List items={sparse}>{(label) => <ListItem>{label ?? 'None'}</ListItem>}</List>
+			</DrawerBody>,
+		)
+
+		const first = allBySlot(markup, 'list-item')[0]
+
+		expect(first).toHaveTextContent('None')
+
+		expect(first).toHaveAttribute('aria-posinset', '1')
+
+		expect(first).toHaveAttribute('aria-setsize', String(sparse.length))
+	})
+
+	it('pads the rows below the server window at the row pitch of CSS', () => {
+		const markup = serverMarkup(
+			<DrawerBody>
+				<Rows />
+			</DrawerBody>,
 		)
 
 		const rest = many.length - allBySlot(markup, 'list-item').length
@@ -187,14 +250,10 @@ describe('List: virtualize', () => {
 	})
 
 	it('hydrates the rows of the server window with no mismatch', () => {
-		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
-
 		const { onRecoverableError, consoleError } = hydrateServerRender(
-			<div data-scroll-region>
-				<List items={many} getKey={(i) => i.id} virtualize>
-					{(item) => <ListItem>{item.label}</ListItem>}
-				</List>
-			</div>,
+			<DrawerBody>
+				<Rows />
+			</DrawerBody>,
 		)
 
 		expect(onRecoverableError).not.toHaveBeenCalled()
@@ -203,20 +262,18 @@ describe('List: virtualize', () => {
 	})
 
 	it('renders no window of a tall screen in a mount after the hydration', () => {
-		const many = Array.from({ length: 80 }, (_, at) => ({ id: String(at), label: `Row ${at}` }))
-
 		const drawn = new Set<string>()
 
 		renderUI(
-			<div data-scroll-region>
-				<List items={many} getKey={(i) => i.id} virtualize>
+			<DrawerBody>
+				<List items={many} getKey={(i) => i.id}>
 					{(item) => {
 						drawn.add(item.id)
 
 						return <ListItem>{item.label}</ListItem>
 					}}
 				</List>
-			</div>,
+			</DrawerBody>,
 		)
 
 		// No server markup waits for the rows, so the first commit draws only the rows
@@ -224,17 +281,17 @@ describe('List: virtualize', () => {
 		expect(drawn.size).toBe(12)
 	})
 
-	it('observes each ancestor from the parent of the list up to the child of the scroller', () => {
+	it('observes the list and each ancestor up to the child of the scroller', () => {
 		const observers = stubResizeObserver()
 
 		const { container } = renderUI(
-			<div data-scroll-region>
+			<DrawerBody>
 				<section>
 					<div>
 						<Rows />
 					</div>
 				</section>
-			</div>,
+			</DrawerBody>,
 		)
 
 		const list = getSlot(container, 'list')
@@ -242,20 +299,20 @@ describe('List: virtualize', () => {
 		const parent = present(list.parentElement, 'the parent of the list')
 
 		// The virtualizer observes the scroller with an observer of its own, so the
-		// case reads the observer of the window: the one that starts at the parent.
-		const windowObserver = observers.find((observer) => observer.targets[0] === parent)
+		// case reads the observer of the window: the one that starts at the list.
+		const windowObserver = observers.find((observer) => observer.targets[0] === list)
 
-		expect(windowObserver?.targets).toEqual([parent, parent.parentElement])
+		expect(windowObserver?.targets).toEqual([list, parent, parent.parentElement])
 	})
 
-	it('observes only the scroller when the scroller is the parent of the list', () => {
+	it('observes no row', () => {
 		const observers = stubResizeObserver()
 
 		const { container } = renderUI(
 			<main>
-				<div data-scroll-region>
+				<DrawerBody>
 					<Rows />
-				</div>
+				</DrawerBody>
 			</main>,
 		)
 
@@ -263,10 +320,10 @@ describe('List: virtualize', () => {
 
 		const scroller = present(list.parentElement, 'the scroller')
 
-		// The rows sit in the list, and the virtualizer observes them to measure them.
+		// CSS gives each row one height, so the window measures no row.
 		const observed = observers.flatMap((observer) => observer.targets)
 
-		expect(new Set(observed.filter((el) => !list.contains(el)))).toEqual(new Set([scroller]))
+		expect(new Set(observed)).toEqual(new Set([list, scroller]))
 	})
 })
 

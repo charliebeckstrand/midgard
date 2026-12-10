@@ -80,9 +80,9 @@ export type ListItemContextValue = {
 	 */
 	contentId?: string
 	/**
-	 * The place of the row in a windowed list. The row writes it as `data-index`,
-	 * which the window measures by, and as `aria-posinset` and `aria-setsize`,
-	 * because the rows outside the window are not in the DOM to count.
+	 * The place of the row in a windowed list. The row writes it as
+	 * `aria-posinset` and `aria-setsize`, because the rows outside the window are
+	 * not in the DOM to count.
 	 */
 	position?: { index: number; count: number }
 }

@@ -11,6 +11,7 @@ import {
 } from '../../utilities/floating-portal-registry'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../breakpoint/context'
 import { MotionRoot } from '../motion'
+import { ScrollRegionContext } from '../virtual/context'
 import type { PortalContainer } from './context'
 import {
 	PortalScopeContext,
@@ -86,7 +87,11 @@ export type PortalProps = {
 function PortalScope({ children }: { children: ReactNode }) {
 	const scope = useId()
 
-	return <PortalScopeContext value={scope}>{children}</PortalScopeContext>
+	return (
+		<PortalScopeContext value={scope}>
+			<ScrollRegionContext value={false}>{children}</ScrollRegionContext>
+		</PortalScopeContext>
+	)
 }
 
 /**
@@ -116,6 +121,8 @@ function PortalScope({ children }: { children: ReactNode }) {
  *
  * Each portal also opens a portal scope (`usePortalScope`). A context that a
  * surface keeps to itself ends there, such as the button defaults of an alert.
+ * The scroll region of the place that opened the surface ends there too
+ * (`ScrollRegionContext`).
  *
  * Each portal publishes the element that its surface opened from
  * (`publishPortalReference`): the `reference` of a floating surface, else the

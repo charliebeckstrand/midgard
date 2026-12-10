@@ -459,8 +459,8 @@ function holdStartAnchor(
 type WindowState = { start: number | null; end: number | null; sizes: number }
 
 /**
- * The fields of the virtualizer that {@link windowState} reads. The size
- * version is private in virtual-core 3.19. @internal
+ * The fields of the virtualizer that {@link windowState} reads, and that a new
+ * estimate writes. The size version is private in virtual-core 3.19. @internal
  */
 type WindowFields = { itemSizeCacheVersion: number }
 
@@ -602,7 +602,8 @@ type WindowVirtualizerOptions = Omit<
  * @param adjustAbove - Whether a row above the viewport that changes size
  * moves the scroll offset, in each direction. The measured path sets it.
  * @returns The virtualizer, the force-render dispatch, and the window of this
- * render: its items, the total size, and its window state.
+ * render: its items, the total size, its window state, and whether a row has
+ * measured to a size that is not its estimate.
  * @internal
  */
 function useWindowVirtualizer(
@@ -699,7 +700,18 @@ function useWindowVirtualizer(
 
 	self.current = instance
 
+	// The virtualizer reads a new estimate only when it computes the item
+	// positions again, and a new estimate alone does not make it do that. While
+	// each row holds its estimate, a new estimate thus lays out each row again in
+	// this render. After a row measures to another size, the estimate is only
+	// the guess for a row that has not measured.
+	const laidOut = instance.options.estimateSize
+
 	instance.setOptions(resolved)
+
+	if (laidOut !== resolved.estimateSize && instance.itemSizeCache.size === 0) {
+		;(instance as unknown as WindowFields).itemSizeCacheVersion++
+	}
 
 	if (adjustAbove) instance.shouldAdjustScrollPositionOnItemSizeChange = adjustAboveViewport
 
@@ -733,7 +745,20 @@ function useWindowVirtualizer(
 		}
 	})
 
-	return { virtualizer: instance, scrollToIndex, rerender, virtualItems, totalSize, rendered }
+	// Whether a row has measured to a size that is not its estimate. A new
+	// estimate moves the size version and caches no size, so it is not a
+	// measurement.
+	const measured = instance.itemSizeCache.size > 0
+
+	return {
+		virtualizer: instance,
+		scrollToIndex,
+		rerender,
+		virtualItems,
+		totalSize,
+		rendered,
+		measured,
+	}
 }
 
 type VirtualWindow = {
@@ -991,7 +1016,7 @@ export function useVirtualWindow({
 	// so a later value of this flag changes nothing.
 	const hydrated = useHydrated()
 
-	const { virtualizer, scrollToIndex, rerender, virtualItems, totalSize, rendered } =
+	const { virtualizer, scrollToIndex, rerender, virtualItems, totalSize, rendered, measured } =
 		useWindowVirtualizer(
 			{
 				count,
@@ -1047,7 +1072,7 @@ export function useVirtualWindow({
 
 	// While each row holds its estimate, the rows have the height that CSS gives
 	// them, so a pitched spacer is a CSS length that the server paints the same.
-	const pitched = pitch !== undefined && rendered.sizes === 0
+	const pitched = pitch !== undefined && !measured
 
 	const topSpacer = pitched
 		? pitchLength(virtualItems[0]?.index ?? 0, pitch)

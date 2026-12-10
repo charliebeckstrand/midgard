@@ -10,6 +10,8 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useControlLock } from '../../primitives/control/context'
 import { IntlMessage } from '../../primitives/intl'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
+import { useInScrollRegion } from '../../primitives/virtual/context'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import type { ListVariant } from '../../recipes/kata/list'
 import { k } from '../../recipes/kata/list'
 import type { Orientation } from '../../types/orientation'
@@ -85,18 +87,10 @@ export type ListProps<T> = BaseListProps<T> &
 					 * @defaultValue true
 					 */
 					handle?: boolean
-					virtualize?: false
 				})
 		| (ListKey<T> & {
 				onReorder?: undefined
 				handle?: undefined
-				/**
-				 * Renders only the rows in view, plus a few on each side, in the scroll
-				 * region of the nearest panel body. For a long read-only vertical list.
-				 * See {@link List}.
-				 * @defaultValue false
-				 */
-				virtualize?: boolean
 		  })
 	)
 
@@ -128,10 +122,10 @@ export type ListProps<T> = BaseListProps<T> &
  * reorder works, and a pointer drag does not start. When the chunk arrives, the
  * rows mount again, and the focus stays on the same control of its row.
  *
- * `virtualize` renders only the rows in view, plus a few on each side, for a long
- * read-only vertical list. The list windows over the nearest ancestor with
- * `data-scroll-region`, such as the body of a drawer, a sheet, or a dialog, so
- * content above the list scrolls with it. Each row has one height in CSS: by
+ * A read-only vertical list of more than 100 rows in a scroll region, such as
+ * the body of a drawer, a sheet, or a dialog, renders only the rows in view,
+ * plus a few on each side. The list windows over the scroller of the region,
+ * so content above the list scrolls with it. Each row then has one height in CSS: by
  * default the height of a row with one {@link ListLabel} line and one
  * {@link ListDescription} line. For rows of other content, set the CSS
  * property `--list-row-content-height` of the list to the content height, such
@@ -141,13 +135,14 @@ export type ListProps<T> = BaseListProps<T> &
  * gap. A server render thus paints the scroll height that the list has after
  * hydration. Each row carries `aria-posinset` and `aria-setsize`, because a screen reader cannot count rows that are not in the
  * DOM. A focused row scrolls into view, so Tab reaches the rows past the window.
- * Where no scroll region holds the list, every row renders. In a server render
+ * In a server render
  * and in the hydration render, the rows that fill a tall screen render. A
  * server render thus paints the rows in view. A list that mounts after the hydration
  * renders the first twelve rows until the scroller lays out, before the paint.
  * Where the scroller measures zero, such as in jsdom, the first twelve rows
- * render too. A reorderable or horizontal list
- * ignores `virtualize`, because a drag needs every row it can pass over.
+ * render too. Outside a scroll region, such as in a page that scrolls, every
+ * row renders. A reorderable or horizontal list renders every row too, because
+ * a drag needs every row it can pass over.
  *
  * A horizontal list does not wrap, because a drag moves a row along the
  * orientation axis only and cannot reach a row on a second line. The `<ul>` is
@@ -166,7 +161,6 @@ export function List<T>({
 	orientation = 'vertical',
 	disabled,
 	handle = true,
-	virtualize = false,
 	children,
 	className,
 	'aria-label': ariaLabel,
@@ -281,18 +275,17 @@ export function List<T>({
 		],
 	)
 
-	// A windowed list renders the rows in view. Only a read-only vertical list
-	// windows, because a drag needs every row that it can pass over.
+	// A long list in a scroll region renders the rows in view. Only a read-only
+	// vertical list windows, because a drag needs every row that it can pass over.
 	const getItemKey = useCallback(
-		(index: number) => {
-			const item = items[index]
-
-			return item === undefined ? index : effectiveGetKey(item, index)
-		},
+		(index: number) => effectiveGetKey(items[index] as T, index),
 		[items, effectiveGetKey],
 	)
 
-	const windowed = virtualize && !interactive && orientation === 'vertical'
+	const inScrollRegion = useInScrollRegion()
+
+	const windowed =
+		inScrollRegion && !interactive && orientation === 'vertical' && items.length > WINDOW_ABOVE
 
 	const listWindow = useListWindow({
 		enabled: windowed,
@@ -307,19 +300,13 @@ export function List<T>({
 	const rows = useMemo(() => {
 		if (listWindow.indexes !== null) {
 			// The window counts the same items, so each index names one of them.
-			return listWindow.indexes.flatMap((index) => {
-				const item = items[index]
-
-				if (item === undefined) return []
+			return listWindow.indexes.map((index) => {
+				const item = items[index] as T
 
 				const id = effectiveGetKey(item, index)
 
 				return (
-					<ListItemStatic
-						key={id}
-						id={id}
-						windowed={{ index, count: items.length, measureRef: listWindow.measureRef }}
-					>
+					<ListItemStatic key={id} id={id} position={{ index, count: items.length }}>
 						{children(item, index)}
 					</ListItemStatic>
 				)
@@ -347,15 +334,7 @@ export function List<T>({
 				</ListItemReorder>
 			)
 		})
-	}, [
-		items,
-		effectiveGetKey,
-		interactive,
-		children,
-		describedBy,
-		listWindow.indexes,
-		listWindow.measureRef,
-	])
+	}, [items, effectiveGetKey, interactive, children, describedBy, listWindow.indexes])
 
 	const style =
 		listWindow.indexes === null

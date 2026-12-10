@@ -256,7 +256,6 @@ export function ListItem<Fallback extends ElementType = 'div'>({
 		...(stopOnRow ? reorderProps : {}),
 		'data-slot': 'list-item',
 		'data-item-id': id,
-		'data-index': position?.index,
 		'aria-posinset': position === undefined ? undefined : position.index + 1,
 		'aria-setsize': position?.count,
 		'data-dragging': dataAttr(dragging),

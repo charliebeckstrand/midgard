@@ -81,7 +81,7 @@ export function TripList({
 	const intl = useIntl()
 
 	return (
-		<List items={shown} virtualize getKey={(trip) => trip.id} className={TRIP_ROW_CONTENT}>
+		<List items={shown} getKey={(trip) => trip.id} className={TRIP_ROW_CONTENT}>
 			{(trip) => (
 				<SummaryRow
 					name={trip.name}

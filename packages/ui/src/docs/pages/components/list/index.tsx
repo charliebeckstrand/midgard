@@ -11,11 +11,7 @@ import WithDescriptions from './with-descriptions.tsx'
 export default function ListPage() {
 	return (
 		<>
-			<ExamplePlayground
-				of={ListPlayground}
-				api={api}
-				omit={['handle', 'virtualize', 'disabled']}
-			/>
+			<ExamplePlayground of={ListPlayground} api={api} omit={['handle', 'disabled']} />
 			<Example of={InteractiveRows} />
 			<Example of={Sortable} />
 			<Example of={HandleAtTheEnd} />
