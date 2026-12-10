@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import type { DashboardLayoutItem, DashboardSelection } from 'ui/modules/dashboard'
@@ -62,7 +62,6 @@ function buildTiles(editing: boolean) {
 			</DashboardTile>
 			<DashboardTile
 				id="mix"
-				fitContent
 				expandable
 				title="Product mix"
 				hint={editing ? undefined : <FilterHint mark="slice" />}
@@ -123,18 +122,9 @@ function buildTiles(editing: boolean) {
 export default function Query() {
 	const [editing, setEditing] = useState(false)
 
-	// The tiles take only the edit state, so a change of the example, such as the
-	// re-pack that hides the edit control, does not render the tiles again.
+	// The tiles take only the edit state, so a change of the example, such as a
+	// filter or a selection, does not render the tiles again.
 	const tiles = useMemo(() => buildTiles(editing), [editing])
-
-	// A narrow board shows a re-pack, and edit mode stops there. The edit control then hides.
-	const [projected, setProjected] = useState(false)
-
-	const project = useCallback((next: boolean) => {
-		setProjected(next)
-
-		if (next) setEditing(false)
-	}, [])
 
 	const [filter, setFilter] = useState<QueryGroup>(startFilter)
 
@@ -156,18 +146,13 @@ export default function Query() {
 						Clear selection
 					</Button>
 				)}
-				<Button
-					color={editing ? 'zinc' : 'blue'}
-					hidden={projected}
-					onClick={() => setEditing((prev) => !prev)}
-				>
+				<Button color={editing ? 'zinc' : 'blue'} onClick={() => setEditing((prev) => !prev)}>
 					{editing ? 'Done' : 'Edit layout'}
 				</Button>
 			</Flex>
 			<Dashboard
 				aria-label="Filtered sales dashboard"
 				editing={editing}
-				onProjectedChange={project}
 				layout={{ defaultValue: layout }}
 				filter={{ value: filter, onValueChange: setFilter }}
 				selection={{ value: selection, onValueChange: setSelection }}

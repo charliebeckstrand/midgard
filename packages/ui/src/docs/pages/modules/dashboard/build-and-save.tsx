@@ -86,7 +86,6 @@ const widgets: Readonly<Record<string, DashboardWidget>> = {
 		render: () => <ProductMix />,
 		widgetActions: () => <ProductMixActions />,
 		ratio: 16 / 9,
-		fitContent: true,
 		defaultSize: { w: 12 },
 	},
 	trend: {
@@ -246,15 +245,6 @@ export default function BuildAndSave() {
 
 	const [editing, setEditing] = useState(false)
 
-	// A narrow board shows a re-pack, and edit mode stops there. The edit control then hides.
-	const [projected, setProjected] = useState(false)
-
-	const project = useCallback((next: boolean) => {
-		setProjected(next)
-
-		if (next) setEditing(false)
-	}, [])
-
 	const pristine = useMemo(() => JSON.stringify(board) === JSON.stringify(fresh(initial)), [board])
 
 	const restart = (next: Board) => {
@@ -262,10 +252,7 @@ export default function BuildAndSave() {
 
 		setEditing(false)
 
-		// A start mounts a new board, which reports its own projection.
 		setStarts((count) => count + 1)
-
-		setProjected(false)
 	}
 
 	useEffect(() => {
@@ -390,11 +377,7 @@ export default function BuildAndSave() {
 						</Button>
 					)}
 					{!empty && (
-						<Button
-							color={editing ? 'zinc' : 'blue'}
-							hidden={projected}
-							onClick={() => setEditing((prev) => !prev)}
-						>
+						<Button color={editing ? 'zinc' : 'blue'} onClick={() => setEditing((prev) => !prev)}>
 							{editing ? 'Done' : 'Edit layout'}
 						</Button>
 					)}
@@ -417,7 +400,6 @@ export default function BuildAndSave() {
 					ref={dashboardRef}
 					aria-label="Custom dashboard"
 					editing={editing}
-					onProjectedChange={project}
 					layout={{
 						value: spec.layout,
 						onValueChange: (layout) => setSpec((prev) => ({ ...prev, layout })),
