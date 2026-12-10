@@ -58,8 +58,6 @@ export type DashboardTileCardProps = {
 	onError: (error: unknown) => void
 	/** Whether the expand control shows at rest. */
 	expandable: boolean
-	/** The `width / height` ratio of the tile on the board, which the expand dialog keeps. */
-	shape: number
 	/** Clears a selection that the app holds and the tile shows. */
 	onClear?: () => void
 	/** The widget. */
@@ -101,7 +99,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 	onDuplicate,
 	expandable,
 	onClear,
-	shape,
 	shell,
 	children,
 }: DashboardTileCardProps) {
@@ -188,7 +185,6 @@ export const DashboardTileCard = memo(function DashboardTileCard({
 				widget={widgetControls}
 				fallback={fallback}
 				onError={onError}
-				shape={shape}
 			>
 				{children}
 			</DashboardTileExpand>

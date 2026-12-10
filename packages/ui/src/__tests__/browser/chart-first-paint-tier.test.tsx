@@ -332,7 +332,12 @@ const COUNTRIES = [
 
 /** A pie whose side legend lists each of the {@link COUNTRIES} with its share. */
 function countryPie(
-	size: { height?: number; aspectRatio?: false; labels?: { callouts: true } } = {},
+	size: {
+		height?: number
+		aspectRatio?: false
+		labels?: { callouts: true }
+		className?: string
+	} = {},
 ) {
 	return (
 		<PieChart
@@ -375,6 +380,13 @@ describe('chart first paint side legend columns (real browser)', () => {
 			chart: countryPie({ aspectRatio: false }),
 			width,
 			height: 240,
+		})),
+		// The padding of the chart is outside the container that the query reads.
+		...[480, 496, 512, 528, 544].map((width) => ({
+			name: 'padded',
+			chart: countryPie({ className: 'p-4' }),
+			width,
+			height: undefined,
 		})),
 		...[640, 800].map((width) => ({
 			name: 'capped callouts',

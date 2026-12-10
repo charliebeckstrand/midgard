@@ -539,7 +539,6 @@ function ReferenceRuleStroke({
  * rise in reverse and fades as it falls ({@link REFERENCE_FALL}). @internal
  */
 function RuleRise({ rise, children }: { rise: ReferenceRuleProps['rise']; children: ReactNode }) {
-	// The server cannot read the preference, so it renders the rule at its value.
 	const still = usePrefersReducedMotion()
 
 	const entry = useChartMarkEntry()

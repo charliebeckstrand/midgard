@@ -67,15 +67,15 @@ export function useMarkMotionReader(): () => MarkMotion {
 
 	const { animate } = useMarkScope()
 
-	const reduce = usePrefersReducedMotionReader()
+	const readReducedMotion = usePrefersReducedMotionReader()
 
 	return useCallback(() => {
 		if (!animate) return 'none'
 
 		const motion = setting.get()
 
-		return motion === 'default' && reduce() ? 'reduced' : motion
-	}, [animate, reduce, setting])
+		return motion === 'default' && readReducedMotion() ? 'reduced' : motion
+	}, [animate, readReducedMotion, setting])
 }
 
 /** The attributes of a label of a mark scope (`useMarkLabel`). */

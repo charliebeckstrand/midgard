@@ -40,6 +40,16 @@ function returnFocus(button: HTMLButtonElement | null, input: HTMLInputElement |
 	if (button && button.ownerDocument.activeElement === button) focusFromInput(input)
 }
 
+/**
+ * The place of the clear button in the suffix: alone, before the suffix of the
+ * caller, or none.
+ */
+function clearButtonPlacement(clear: boolean, suffixed: boolean) {
+	if (!clear) return 'none'
+
+	return suffixed ? 'first' : 'only'
+}
+
 /** Props for {@link Input}: `size`/`variant`, `prefix`/`suffix` affixes, the `clearable` feature, and `invalid` override atop native `<input>` attributes. */
 export type InputProps = Omit<InputVariants, 'size' | 'variant'> & {
 	/**
@@ -199,7 +209,7 @@ export function Input({
 		variant: field.variant,
 		affixed: hasContent(prefix) || Boolean(clear) || hasContent(suffix),
 		width,
-		clearOnly: Boolean(clear) && !hasContent(suffix),
+		clearButton: clearButtonPlacement(Boolean(clear), hasContent(suffix)),
 	})
 
 	const clearButton = clear ? (

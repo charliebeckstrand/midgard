@@ -5,8 +5,8 @@ import { isApplePlatform } from '../../utilities/apple-platform.ts'
 // request name the platform. Thus the docs server writes a class on the root
 // element for a platform that is not Apple ({@link shortcutRootClasses}). A
 // rule of `ShortcutHint` then shows ⌃ from the first paint. The markup does
-// not change, so the hydration render matches it, and the client then shows
-// the same text.
+// not change, so the hydration render matches it. After the hydration, the
+// platform of the client decides.
 
 /** A `Sec-CH-UA-Platform` value of an Apple platform. The value is a quoted string. */
 const APPLE_HINT = /^"(macOS|iOS)"$/

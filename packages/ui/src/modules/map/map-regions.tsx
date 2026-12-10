@@ -5,7 +5,6 @@ import { Fragment, memo, useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import type { EntryWindow } from '../../hooks/use-entry-window'
 import { useEntryWindow } from '../../hooks/use-entry-window'
-import { useHydrated } from '../../hooks/use-hydrated'
 import type { ChartPress } from '../../plot/press'
 import { clickPress } from '../../plot/press'
 import type { WashDelay } from '../../plot/use-plot-sweep'
@@ -214,8 +213,9 @@ const Region = memo(function Region({
 			d={d}
 			// A numeric bin's color rides the `fill` presentation attribute, not
 			// an inline style. A CSSOM style declaration on each element is a large
-			// share of the choropleth mount. A value paint never carries a fill
-			// class, so nothing in the cascade sits above the attribute.
+			// share of the choropleth mount. A value paint carries no fill class.
+			// Only the `@starting-style` of its wash (`k.entry.region.wash`) sits
+			// above the attribute, at the start of the entry.
 			fill={fillColor}
 			// No width of its own: the seam is inherited from `MapRegionsGroup`, which
 			// states why.
@@ -378,9 +378,7 @@ export const MapRegions = memo(function MapRegions({
 	// mounts opens an entry window, and the regions wash in from the neutral
 	// (`k.entry.region.wash`). The window opens once, so a resize never replays
 	// the wash.
-	const hydrated = useHydrated()
-
-	const { open, props: entry } = useEntryWindow(animate && hydrated)
+	const { open, props: entry } = useEntryWindow(animate)
 
 	const delay = usePlotSweep(sweep, open, layer)
 

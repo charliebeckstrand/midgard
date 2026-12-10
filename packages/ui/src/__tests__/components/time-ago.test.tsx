@@ -235,7 +235,8 @@ describe('TimeAgo', () => {
 			'7 minutes ago',
 		)
 
-		expect(value.sizer).toContain('7 minutes ago')
+		// The sizer holds a text of the same width: one digit, tabular.
+		expect(value.sizer).toContain('5 minutes ago')
 	})
 
 	it.each([

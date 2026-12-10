@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { hydrateOnPlatform } from '../../__tests__/helpers/hydrate.tsx'
+import { hydrateOnPlatform, serverMarkup } from '../../__tests__/helpers/hydrate.tsx'
 import { renderUI } from '../../__tests__/helpers/render-ui.tsx'
 import { ShortcutHint } from '../kit/shortcut-hint.tsx'
 import { shortcutRootClasses } from '../kit/shortcut-marks.ts'
@@ -9,8 +9,9 @@ import KeyboardShortcut from '../pages/components/command-palette/keyboard-short
 // The key of an example is in the HTML of the build, so it is in the first
 // paint. The build cannot know the platform, so it writes the two texts and
 // shows ⌘. On other platforms, a root class of the docs server shows ⌃ from
-// the first paint, and the client shows ⌃ after the hydration. The markup
-// keeps the two texts, so the key keeps its size (CONVENTIONS §3.13).
+// the first paint. After the hydration, the platform of the client decides.
+// The markup keeps the two texts, so the key keeps its size (CONVENTIONS
+// §3.13).
 
 const hint = (
 	<kbd>
@@ -44,13 +45,21 @@ describe('ShortcutHint', () => {
 	it('shows ⌃ and hides ⌘ under the root class of a platform that is not Apple', () => {
 		const [root] = shortcutRootClasses('Windows NT 10.0')
 
-		const { container } = renderUI(hint)
-
-		const [command, control] = container.querySelectorAll('kbd span span')
+		const [command, control] = serverMarkup(hint).querySelectorAll('kbd span span')
 
 		expect(command?.className).toContain(`[:root.${root}_&]:invisible`)
 
 		expect(control?.className).toContain(`[:root.${root}_&]:visible`)
+	})
+
+	// A request can name another platform than the client reads, such as under a
+	// user-agent override. tinykeys binds by the client, so its platform wins.
+	it('drops the root rule after the hydration, so the platform of the client decides', () => {
+		const [root] = shortcutRootClasses('Windows NT 10.0')
+
+		const ruled = (container: Element) => String(container.innerHTML.includes(`:root.${root}`))
+
+		expect(hydrateOnPlatform(hint, 'MacIntel', ruled)).toEqual({ before: 'true', after: 'false' })
 	})
 })
 

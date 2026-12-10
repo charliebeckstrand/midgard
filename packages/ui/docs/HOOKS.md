@@ -42,7 +42,7 @@ import { useControllable, useTimeout } from 'ui/hooks'
 | `useMediaQuery` | True when `query` matches the viewport; false during SSR and hydration. |
 | `usePrefersReducedMotion` | True when the reader asks for reduced motion through the platform or `AppearanceProvider`; false on the server. Use it in place of the `useReducedMotion` of motion. |
 | `usePrefersReducedMotionReader` | A function that reads the reduced-motion setting when an effect or a handler calls it. The caller does not render again after hydration. |
-| `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, or at the width of a breakpoint frame, as its classes give it. |
+| `useResponsiveValue` | The value of a `Responsive<T>` prop at the viewport, or at the width of a breakpoint frame, as its classes give it. On the server and in hydration, it is the value of its largest breakpoint. |
 | `useScrollRegion` | Callback ref that makes a scroll container a tab stop, and optionally a named `region`, while its content overflows. |
 
 ## Exported types

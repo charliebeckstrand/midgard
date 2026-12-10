@@ -231,6 +231,40 @@ describe.concurrent('the document of the docs build', () => {
 	})
 })
 
+/** Whether the chart pane of the map-and-chart example of the chat is below its map pane. */
+type PanesState = { stacked: boolean }
+
+/** Reads the {@link PanesState} of the page. */
+const READ_PANES = `(() => {
+	const handle = document.querySelector('[aria-label="Resize the map and the chart"]')
+	const [map, chart] = handle.parentElement.querySelectorAll(':scope > [data-slot="resizable-panel"] > *')
+	return { stacked: chart.getBoundingClientRect().top >= map.getBoundingClientRect().bottom }
+})()`
+
+// The panes of the example stack in a frame that is narrower than `@lg`, by a
+// container query, so the server paints the layout of the width, and the
+// hydration keeps it. A panel of a stack has no box, so the case reads the
+// boxes of the panes.
+describe.concurrent('the map-and-chart example of the chat in the docs build', () => {
+	it.for([
+		{ width: 390, stacked: true },
+		{ width: 1280, stacked: false },
+	])('paints its panes at $width px before hydration', async ({ width, stacked }, context) => {
+		const { expect } = context
+
+		const { painted, hydrated } = await readBoth<PanesState>(
+			context,
+			'/modules/chat/citations',
+			width,
+			READ_PANES,
+		)
+
+		expect(painted.stacked).toBe(stacked)
+
+		expect(hydrated).toEqual(painted)
+	})
+})
+
 // Before hydration, the browser submits a `Form` itself. The form posts, so the
 // values do not go in the URL, and the server sends the page again.
 describe('a Form of the docs build before hydration', () => {

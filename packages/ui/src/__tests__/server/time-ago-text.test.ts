@@ -9,6 +9,11 @@ const NOW = Date.UTC(2026, 3, 29, 12)
 
 const MINUTE = 60_000
 
+/** The texts of a sizer with each digit as `0`: one for each width, under tabular figures. */
+function widths(at: number) {
+	return formatTimeAgoText(at, { now: NOW })?.sizer.map((text) => text.replace(/\d/g, '0'))
+}
+
 describe('formatTimeAgoText', () => {
 	it('writes the text at the clock of the server, in the source locale', () => {
 		expect(formatTimeAgoText(NOW - 5 * MINUTE, { now: NOW })).toMatchObject({
@@ -18,34 +23,37 @@ describe('formatTimeAgoText', () => {
 		})
 	})
 
-	it('holds each text of the unit and of the next coarser unit of a past age', () => {
-		const sizer = formatTimeAgoText(NOW - 5 * MINUTE, { now: NOW })?.sizer
-
-		expect(sizer).toEqual(
-			expect.arrayContaining(['1 minute ago', '59 minutes ago', '23 hours ago']),
-		)
-
-		expect(sizer).not.toContain('59 seconds ago')
+	it('holds one text of each width of the unit and of the next coarser unit of a past age', () => {
+		expect(formatTimeAgoText(NOW - 5 * MINUTE, { now: NOW })?.sizer).toEqual([
+			'5 minutes ago',
+			'1 minute ago',
+			'10 minutes ago',
+			'1 hour ago',
+			'2 hours ago',
+			'10 hours ago',
+		])
 	})
 
-	it('holds each text of the next finer unit of a future age', () => {
-		const sizer = formatTimeAgoText(NOW + 5 * MINUTE, { now: NOW })?.sizer
+	it('holds one text of each width of the next finer unit of a future age', () => {
+		const sizer = widths(NOW + 5 * MINUTE)
 
-		expect(sizer).toEqual(expect.arrayContaining(['in 59 minutes', 'in 59 seconds']))
+		expect(sizer).toEqual(expect.arrayContaining(['in 00 minutes', 'in 00 seconds', 'in 0 second']))
 
-		expect(sizer).not.toContain('in 23 hours')
+		expect(sizer).not.toContain('in 00 hours')
 	})
 
 	it('holds the texts of both signs at an age that rounds to zero', () => {
-		const sizer = formatTimeAgoText(NOW, { now: NOW })?.sizer
+		const sizer = widths(NOW)
 
-		expect(sizer).toEqual(expect.arrayContaining(['now', '59 seconds ago', 'in 59 seconds']))
+		expect(sizer).toEqual(
+			expect.arrayContaining(['now', '00 seconds ago', 'in 00 seconds', '00 minutes ago']),
+		)
+
+		expect(sizer).toHaveLength(new Set(sizer).size)
 	})
 
 	it('holds the texts of both signs for a future age of seconds', () => {
-		const sizer = formatTimeAgoText(NOW + 2000, { now: NOW })?.sizer
-
-		expect(sizer).toEqual(expect.arrayContaining(['in 59 seconds', '59 seconds ago']))
+		expect(widths(NOW + 2000)).toEqual(expect.arrayContaining(['in 00 seconds', '00 seconds ago']))
 	})
 
 	it('rounds half a unit in the past toward now', () => {
@@ -55,11 +63,11 @@ describe('formatTimeAgoText', () => {
 	})
 
 	it('holds each year with as many digits as the count', () => {
-		const sizer = formatTimeAgoText(NOW - 3 * 365 * 24 * 60 * MINUTE, { now: NOW })?.sizer
+		const sizer = widths(NOW - 3 * 365 * 24 * 60 * MINUTE)
 
-		expect(sizer).toEqual(expect.arrayContaining(['9 years ago']))
+		expect(sizer).toEqual(expect.arrayContaining(['0 years ago']))
 
-		expect(sizer).not.toContain('10 years ago')
+		expect(sizer).not.toContain('00 years ago')
 	})
 
 	it('writes each text with formatValue, from the age', () => {
@@ -71,7 +79,7 @@ describe('formatTimeAgoText', () => {
 
 		expect(text?.text).toBe('-5m')
 
-		expect(text?.sizer).toContain('-59m')
+		expect(text?.sizer).toEqual(['-5m', '-10m', '-120m', '-1020m'])
 
 		for (const [diffMs, now, then] of formatValue.mock.calls) {
 			expect(then.getTime() - now.getTime()).toBe(diffMs)

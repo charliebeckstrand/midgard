@@ -4,6 +4,7 @@ import type { RefCallback } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dataAttr } from '../core/data-attr'
 import { whenLanded } from '../utilities/transition-landed'
+import { useHydrated } from './use-hydrated'
 
 /**
  * The CSS properties that the entry of a mark moves. Each entry class of the
@@ -41,13 +42,13 @@ export type EntryWindow = {
  *
  * A server mark is in the page before its stylesheet, so a `@starting-style`
  * does not apply to it. A window that the server markup opened would still
- * enter the marks that hydration mounts, so the caller opens a window only for
- * a group that the client mounts. A `display: none` ancestor, such as a hidden
+ * enter the marks that hydration mounts, so only a group that the client
+ * mounts opens a window. A `display: none` ancestor, such as a hidden
  * `Activity`, cancels the transitions, so the window closes, and the marks do
  * not enter again when they show.
  *
- * @param opens - Whether the group opens a window. Its first render decides,
- * and a later `false` closes the window.
+ * @param opens - Whether the group opens a window when the client mounts it.
+ * Its first render decides, and a later `false` closes the window.
  * @internal
  */
 export function useEntryWindow(opens: boolean): EntryWindow {
@@ -58,7 +59,9 @@ export function useEntryWindow(opens: boolean): EntryWindow {
 		group.current = node
 	}, [])
 
-	const [open, setOpen] = useState(opens)
+	const hydrated = useHydrated()
+
+	const [open, setOpen] = useState(opens && hydrated)
 
 	useEffect(() => {
 		if (!open) return
