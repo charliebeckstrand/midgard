@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { JsonTree } from '../../components/json-tree'
 import { fireEvent, present, renderUI, screen, waitFor } from '../helpers'
+import { makeLongJson } from '../helpers/json-tree'
 
 /**
  * Keyboard reach of the windowed JsonTree (real browser). jsdom renders no virtualized rows, so
@@ -26,7 +27,7 @@ function mountTree({ className, button }: { className?: string; button?: string 
 				data={DATA}
 				rootKey="root"
 				defaultExpandDepth={Number.POSITIVE_INFINITY}
-				virtualize={{ maxHeight: '240px', overscan: 2 }}
+				maxHeight="240px"
 				className={className}
 			/>
 		</>,
@@ -67,7 +68,7 @@ const mountAndFocusRoot = vi.defineHelper(async () => {
 	return tree
 })
 
-describe('JsonTree under virtualize: keyboard reach past the window', () => {
+describe('JsonTree in a window: keyboard reach past the window', () => {
 	it('End focuses the last leaf of the flat list, and Home returns to the root', async () => {
 		await mountAndFocusRoot()
 
@@ -133,7 +134,7 @@ const focusLeafAndScrollAway = vi.defineHelper(async () => {
 	return tree
 })
 
-describe('JsonTree under virtualize: a focused row that scrolls out of the window', () => {
+describe('JsonTree in a window: a focused row that scrolls out of the window', () => {
 	it('keeps the focused row mounted, and ArrowDown focuses the next row', async () => {
 		const tree = await focusLeafAndScrollAway()
 
@@ -211,7 +212,7 @@ describe('JsonTree under virtualize: a focused row that scrolls out of the windo
 
 // A chord such as Alt+ArrowLeft (history back) is for the browser. The keys go as dispatched
 // events, so a chord that the browser takes does not move this page.
-describe('JsonTree under virtualize: browser chords', () => {
+describe('JsonTree in a window: browser chords', () => {
 	it.each([
 		['Alt+ArrowUp', 'ArrowUp', { altKey: true }],
 		['Ctrl+End', 'End', { ctrlKey: true }],
@@ -244,7 +245,7 @@ describe('JsonTree under virtualize: browser chords', () => {
 	})
 })
 
-describe('JsonTree under virtualize: the Tab stop', () => {
+describe('JsonTree in a window: the Tab stop', () => {
 	it('puts the Tab stop on a row in view after a scroll past the overscan', async () => {
 		const tree = mountTree({ button: 'Before' })
 
@@ -256,10 +257,10 @@ describe('JsonTree under virtualize: the Tab stop', () => {
 
 		const pitch = present(next, 'the second row').getBoundingClientRect().top - rootTop
 
-		// Twenty rows down, far past the two rows of overscan. The top edge of a row meets the top
+		// Forty rows down, far past the ten rows of `OVERSCAN`. The top edge of a row meets the top
 		// of the viewport, so the first row in view shows in full. A row that the viewport cuts
 		// scrolls a small distance when it gets focus.
-		tree.scrollTop = rootTop - tree.getBoundingClientRect().top - tree.clientTop + 20 * pitch
+		tree.scrollTop = rootTop - tree.getBoundingClientRect().top - tree.clientTop + 40 * pitch
 
 		await waitFor(() => expect(leafRow(tree, 3)).toBeUndefined())
 
@@ -285,7 +286,7 @@ describe('JsonTree under virtualize: the Tab stop', () => {
 	})
 })
 
-describe('JsonTree under virtualize: the horizontal arrows', () => {
+describe('JsonTree in a window: the horizontal arrows', () => {
 	it('ArrowLeft on a leaf past the window focuses its parent branch', async () => {
 		const tree = await mountAndFocusRoot()
 
@@ -318,7 +319,7 @@ describe('JsonTree under virtualize: the horizontal arrows', () => {
 	})
 })
 
-describe('JsonTree under virtualize: the scroller', () => {
+describe('JsonTree in a window: the scroller', () => {
 	it.each([
 		['only maxHeight', undefined],
 		['a fixed height', 'h-60'],
@@ -340,14 +341,14 @@ describe('JsonTree under virtualize: the scroller', () => {
 	})
 })
 
-describe('JsonTree under virtualize: collapsible', () => {
+describe('JsonTree in a window: collapsible', () => {
 	it('keeps a fixed branch open, and ArrowLeft moves from it to its parent', async () => {
 		renderUI(
 			<JsonTree
-				data={{ outer: { inner: 1 } }}
+				data={makeLongJson({ outer: { inner: 1 } })}
 				collapsible="root"
 				defaultExpandDepth={0}
-				virtualize={{ maxHeight: '240px' }}
+				maxHeight="240px"
 			/>,
 		)
 
@@ -378,9 +379,9 @@ describe('JsonTree under virtualize: collapsible', () => {
 	it('moves ArrowRight from a fixed branch to its first child', async () => {
 		renderUI(
 			<JsonTree
-				data={{ outer: { inner: 1 } }}
+				data={makeLongJson({ outer: { inner: 1 } })}
 				collapsible={false}
-				virtualize={{ maxHeight: '240px' }}
+				maxHeight="240px"
 			/>,
 		)
 

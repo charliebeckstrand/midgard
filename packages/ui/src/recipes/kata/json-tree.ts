@@ -55,9 +55,21 @@ export const k = defineKata(
 		/**
 		 * The scroller of the windowed tree. Focus parks on it while the focused row is outside
 		 * the window. `focus.inset` removes the browser outline and draws the inset ring of the
-		 * library. The scroll clips an outset ring.
+		 * library. The scroll clips an outset ring. A window is never taller than the screen, so
+		 * `region.fill` in a parent with no height still binds.
 		 */
-		windowed: { true: focus.inset, false: '' },
+		windowed: { true: [focus.inset, 'max-h-dvh'], false: '' },
+		/**
+		 * The scroll region that `maxHeight` makes: `cap` under a CSS length, which
+		 * the style of the tree gives, and `fill` under `'fill'`. A print renders
+		 * each row, so the region drops its cap and its scroll, the inline cap
+		 * included.
+		 */
+		region: {
+			none: '',
+			cap: 'overflow-auto print:overflow-visible print:max-h-none!',
+			fill: 'h-full overflow-auto print:h-auto print:overflow-visible print:max-h-none!',
+		},
 		slots: {
 			/**
 			 * A spacer of the windowed tree. It holds the height of the rows outside the

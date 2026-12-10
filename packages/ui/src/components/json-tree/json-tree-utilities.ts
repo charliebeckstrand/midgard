@@ -49,6 +49,27 @@ export function isBranch(value: JsonValue) {
 	return typeof value === 'object' && value !== null
 }
 
+/**
+ * Whether `data` holds more than `limit` nodes, open or closed. The root and
+ * each entry of a branch is a node. The walk stops at the first node past
+ * `limit`, so a large value costs no full walk.
+ *
+ * @internal
+ */
+export function hasMoreNodes(data: JsonValue, limit: number): boolean {
+	let left = limit
+
+	function walk(value: JsonValue): boolean {
+		left -= 1
+
+		if (left < 0) return true
+
+		return isBranch(value) && Object.values(value).some(walk)
+	}
+
+	return walk(data)
+}
+
 /** Branch entries as `[key, value]` pairs (array indices or object keys); leaves yield none. @internal */
 export function getEntries(value: JsonValue): [string | number, JsonValue][] {
 	if (Array.isArray(value)) return value.map((item, index) => [index, item])

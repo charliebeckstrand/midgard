@@ -8,10 +8,12 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
 import { useKeyedStore } from '../../hooks/use-keyed-store'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessage } from '../../primitives/intl/intl-messages'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/json-tree'
 import { toggleItem } from '../../utilities/toggle-item'
 import { treeMoveTarget } from '../tree/tree-keyboard'
@@ -20,15 +22,12 @@ import { TREE_ITEM_SELECTOR } from './json-tree-constants'
 import { isBranchToggle, jsonTreeMoveForKey } from './json-tree-keyboard'
 import { JsonTreeRoot } from './json-tree-root'
 import type { JsonTreeCollapsible, JsonTreeSearch } from './json-tree-utilities'
-import { collectMatchPaths, normalizeSearch } from './json-tree-utilities'
+import { collectMatchPaths, hasMoreNodes, normalizeSearch } from './json-tree-utilities'
 import { JsonTreeVirtualized } from './json-tree-virtualized'
 import type { JsonValue } from './types'
 import { NO_PATHS, unionExpandedSet } from './use-json-tree-expansion'
 import { useSearchIndex, useSearchStore } from './use-json-tree-search'
 import { useJsonTreeSearchSeed } from './use-json-tree-search-seed'
-
-/** Row-virtualization options for {@link JsonTree}: the required scroll-container `maxHeight`, plus optional windowing tuning. */
-export type JsonTreeVirtualize = { maxHeight: string; estimateSize?: number; overscan?: number }
 
 /** The name of a tree with no `rootKey`. */
 const labelMessage = defineMessage({
@@ -38,7 +37,7 @@ const labelMessage = defineMessage({
 })
 
 /**
- * Props for {@link JsonTree}: the `data` value, expansion controls, `search`, and optional `virtualize` windowing.
+ * Props for {@link JsonTree}: the `data` value, expansion controls, `search`, and an optional `maxHeight` scroll region.
  * The `<div>` of the tree takes the rest. The tree sets its `role` after the rest.
  */
 export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -87,21 +86,23 @@ export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 */
 	search?: JsonTreeSearch
 	/**
-	 * Enables row virtualization with `{ maxHeight }` (the cap on the scroll
-	 * container) plus optional `estimateSize` / `overscan`. Flattens the visible
-	 * tree into a linear list and renders only the viewport slice plus overscan.
-	 * Expand/collapse is instant (no animation); leave this off when the
-	 * animation matters.
+	 * Puts the tree in a scroll region, and caps the height of that region. A
+	 * fixed CSS length (`'320px'`, `'50vh'`), or `'fill'` to take the height of
+	 * the parent. The tree sizes itself from its content, up to the cap, and
+	 * then scrolls. Without `maxHeight`, the tree scrolls with the page and
+	 * renders each row.
 	 *
 	 * @remarks
-	 * `maxHeight` alone is enough. The tree sizes itself from its content, up to
-	 * the cap, and then scrolls. A fixed height from `className` also works, under
-	 * the same cap. Each rendered row measures its real height, and a long value
-	 * that wraps makes a taller row. `estimateSize` is only the first guess for a
-	 * row that has not rendered yet. A guess near the usual row height keeps the
-	 * scrollbar steady.
+	 * Under `maxHeight`, a tree of more than 100 nodes renders only the rows in
+	 * view, plus overscan. The count includes each node of `data`, open or
+	 * closed, so an expand or a collapse does not change how the tree renders.
+	 * The window flattens the open rows to a linear list, so expand and collapse
+	 * are instant there (no animation). Each rendered row measures its real
+	 * height, and a long value that wraps makes a taller row. A window is never
+	 * taller than the screen, so `'fill'` in a parent with no height still binds.
+	 * A print renders each row.
 	 */
-	virtualize?: JsonTreeVirtualize
+	maxHeight?: string
 	/**
 	 * Accessible name for the tree.
 	 *
@@ -110,6 +111,13 @@ export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
 	'aria-label'?: string
 	/** Id of a visible element that names the tree. It replaces the default `aria-label`. */
 	'aria-labelledby'?: string
+}
+
+/** The scroll region that `maxHeight` makes (see `k.region`). */
+function resolveRegion(maxHeight: string | undefined): 'none' | 'cap' | 'fill' {
+	if (maxHeight === undefined) return 'none'
+
+	return maxHeight === 'fill' ? 'fill' : 'cap'
 }
 
 /** Reads whether a path is in the controlled expanded set. */
@@ -129,8 +137,7 @@ function expansionReader(expanded: ReadonlySet<string> | undefined): (path: stri
  * child and `ArrowLeft` moves to the parent. The two keys swap in a
  * right-to-left layout.
  *
- * Under `virtualize`, the tree flattens the visible rows to a linear list and
- * renders only the viewport slice plus overscan. There, Home, End and the
+ * In a window of rows (see {@link JsonTreeProps.maxHeight}), Home, End and the
  * arrows also reach rows outside the window: the tree scrolls the row in and
  * focuses it when it mounts. When the focused row scrolls out of the window,
  * the focus stays in the tree, and the next key moves on from that row. The row
@@ -138,8 +145,7 @@ function expansionReader(expanded: ReadonlySet<string> | undefined): (path: stri
  * first row in view.
  *
  * @remarks
- * Client component. `virtualize` carries its own `maxHeight` and
- * disables expand/collapse animation.
+ * Client component.
  */
 export function JsonTree({
 	data,
@@ -149,10 +155,11 @@ export function JsonTree({
 	expanded,
 	onExpandedChange,
 	search,
-	virtualize,
+	maxHeight,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	className,
+	style,
 	ref: consumerRef,
 	onKeyDown,
 	...props
@@ -197,7 +204,21 @@ export function JsonTree({
 
 	const searchIndex = indexFor(searchValue)
 
-	const windowed = virtualize != null
+	const printing = useMediaQuery('print')
+
+	// Each node counts, open or closed, so an expand never swaps the variant.
+	const long = useMemo(() => hasMoreNodes(data, WINDOW_ABOVE), [data])
+
+	// A long tree in a scroll region renders only the rows in view. A print
+	// renders each row.
+	const windowed = maxHeight !== undefined && long && !printing
+
+	const region = resolveRegion(maxHeight)
+
+	// The cap of a length region. `k.region` drops it in a print.
+	const rootStyle = region === 'cap' ? { ...style, maxHeight } : style
+
+	const rootClassName = cn(k({ region, windowed }).base, className)
 
 	// Every branch whose subtree holds a search match. Also keyed on `data`, so
 	// the set follows a new payload. A controlled tree takes the set as a seed,
@@ -283,7 +304,7 @@ export function JsonTree({
 	if (windowed) {
 		return (
 			<JsonTreeVirtualized
-				rootProps={props}
+				rootProps={{ ...props, style: rootStyle }}
 				ref={ref}
 				setRoot={setRoot}
 				data={data}
@@ -296,12 +317,11 @@ export function JsonTree({
 				filter={filter}
 				searchIndex={searchIndex}
 				matchPaths={matchPaths}
-				virtualize={virtualize}
-				maxHeight={virtualize.maxHeight}
+				userOpen={userOpen}
 				onKeyDown={onKeyDown}
 				aria-label={label}
 				aria-labelledby={ariaLabelledby}
-				className={className}
+				className={rootClassName}
 			/>
 		)
 	}
@@ -315,7 +335,8 @@ export function JsonTree({
 				role="tree"
 				aria-label={label}
 				aria-labelledby={ariaLabelledby}
-				className={cn(k().base, className)}
+				className={rootClassName}
+				style={rootStyle}
 				// Roving takes no gate: the consumer's handler runs first, then roving.
 				onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
 					checkForDefaultPrevented: false,

@@ -28,16 +28,20 @@ describe('unionExpandedSet', () => {
 
 type Options = Parameters<typeof useJsonTreeExpansion>[0]
 
-const uncontrolled: Options = {
-	expanded: undefined,
-	onExpandedChange: undefined,
-	defaultExpandDepth: 1,
+/** Options of an uncontrolled tree, with a memory of its own, so no case sees the toggles of another. */
+function makeUncontrolled(): Options {
+	return {
+		expanded: undefined,
+		onExpandedChange: undefined,
+		defaultExpandDepth: 1,
+		memory: { current: new Map() },
+	}
 }
 
 describe('useJsonTreeExpansion', () => {
 	describe('uncontrolled', () => {
 		it('resolves the depth default per render, with no seed', () => {
-			const { result } = renderHook(() => useJsonTreeExpansion(uncontrolled))
+			const { result } = renderHook(() => useJsonTreeExpansion(makeUncontrolled()))
 
 			expect(result.current.isOpen('$', 0)).toBe(true)
 
@@ -46,7 +50,7 @@ describe('useJsonTreeExpansion', () => {
 
 		it('opens an auto-open path below the depth default', () => {
 			const { result } = renderHook(() =>
-				useJsonTreeExpansion({ ...uncontrolled, autoOpen: new Set(['$.a']) }),
+				useJsonTreeExpansion({ ...makeUncontrolled(), autoOpen: new Set(['$.a']) }),
 			)
 
 			expect(result.current.isOpen('$.a', 1)).toBe(true)
@@ -56,7 +60,7 @@ describe('useJsonTreeExpansion', () => {
 
 		it('keeps a user toggle over the default rules', () => {
 			const { result } = renderHook(() =>
-				useJsonTreeExpansion({ ...uncontrolled, autoOpen: new Set(['$.a']) }),
+				useJsonTreeExpansion({ ...makeUncontrolled(), autoOpen: new Set(['$.a']) }),
 			)
 
 			act(() => {
@@ -82,7 +86,7 @@ describe('useJsonTreeExpansion', () => {
 			const onExpandedChange = vi.fn()
 
 			const { result } = renderHook(() =>
-				useJsonTreeExpansion({ ...uncontrolled, onExpandedChange }),
+				useJsonTreeExpansion({ ...makeUncontrolled(), onExpandedChange }),
 			)
 
 			act(() => {
@@ -92,12 +96,31 @@ describe('useJsonTreeExpansion', () => {
 			expect(onExpandedChange).not.toHaveBeenCalled()
 		})
 
+		it('seeds its toggles from the memory, and writes each toggle through', () => {
+			const options = { ...makeUncontrolled(), memory: { current: new Map([['$.a', true]]) } }
+
+			const { result } = renderHook(() => useJsonTreeExpansion(options))
+
+			expect(result.current.isOpen('$.a', 1)).toBe(true)
+
+			act(() => {
+				result.current.toggle('$', true)
+			})
+
+			expect(options.memory.current).toEqual(
+				new Map([
+					['$.a', true],
+					['$', false],
+				]),
+			)
+		})
+
 		// B06-C12: the old hook seeded the open set once, from the first `data`.
 		// A null placeholder gave an empty seed, and the payload rendered collapsed.
 		it('opens the payload to the depth default after a null placeholder', () => {
 			const { result, rerender } = renderHook(
 				({ data }: { data: JsonValue }) => {
-					const { isOpen } = useJsonTreeExpansion(uncontrolled)
+					const { isOpen } = useJsonTreeExpansion(makeUncontrolled())
 
 					return flattenTree({
 						data,
@@ -123,6 +146,7 @@ describe('useJsonTreeExpansion', () => {
 		it('resolves open state from the controlled set alone', () => {
 			const { result } = renderHook(() =>
 				useJsonTreeExpansion({
+					memory: { current: new Map() },
 					expanded: new Set(['$.a']),
 					onExpandedChange: vi.fn(),
 					defaultExpandDepth: 1,
@@ -142,6 +166,7 @@ describe('useJsonTreeExpansion', () => {
 
 			const { result } = renderHook(() =>
 				useJsonTreeExpansion({
+					memory: { current: new Map() },
 					expanded: new Set(['x']),
 					onExpandedChange,
 					defaultExpandDepth: 1,
@@ -160,6 +185,7 @@ describe('useJsonTreeExpansion', () => {
 
 			const { result } = renderHook(() =>
 				useJsonTreeExpansion({
+					memory: { current: new Map() },
 					expanded: new Set(['x']),
 					onExpandedChange,
 					defaultExpandDepth: 1,
@@ -174,13 +200,13 @@ describe('useJsonTreeExpansion', () => {
 		})
 
 		it('stays controlled when expanded turns undefined, and reads it as an empty set (§7.3)', () => {
-			const seeded: Options = { ...uncontrolled, expanded: new Set(['$']) }
+			const seeded: Options = { ...makeUncontrolled(), expanded: new Set(['$']) }
 
 			const { result, rerender } = renderHook((options: Options) => useJsonTreeExpansion(options), {
 				initialProps: seeded,
 			})
 
-			rerender(uncontrolled)
+			rerender(makeUncontrolled())
 
 			// The depth default would open the root.
 			expect(result.current.isOpen('$', 0)).toBe(false)
@@ -189,6 +215,7 @@ describe('useJsonTreeExpansion', () => {
 		it('does nothing when no onExpandedChange is provided', () => {
 			const { result } = renderHook(() =>
 				useJsonTreeExpansion({
+					memory: { current: new Map() },
 					expanded: new Set(['x']),
 					onExpandedChange: undefined,
 					defaultExpandDepth: 1,

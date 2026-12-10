@@ -145,7 +145,7 @@ describe('JsonTree measures each row', () => {
 					data={DATA}
 					rootKey="root"
 					defaultExpandDepth={Number.POSITIVE_INFINITY}
-					virtualize={{ maxHeight: '240px', overscan: 2 }}
+					maxHeight="240px"
 				/>
 			</div>,
 		)
