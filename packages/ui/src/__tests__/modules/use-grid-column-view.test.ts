@@ -66,7 +66,7 @@ describe('useGridColumnView', () => {
 			}),
 		)
 
-		// Only hidden columns appear (false); the rest default to visible (absent).
+		// Only hidden columns are in the set; the rest show.
 		expect(result.current.layoutHidden).toEqual(new Set(['age']))
 	})
 
@@ -211,7 +211,7 @@ describe('useGridColumnView', () => {
 		expect(onValueChange).toHaveBeenCalledWith(['d', 'b', 'c', 'a'])
 	})
 
-	it('keeps selectable, actions, and pinned columns out of the hidden map even when listed as hidden', () => {
+	it('keeps selectable, actions, and pinned columns out of the layout hidden set even when listed as hidden', () => {
 		const cols: GridColumn<Row>[] = [
 			{ id: 'select', selectable: true },
 			{ id: 'name', title: 'Name', cell: (row) => row.name },
@@ -233,11 +233,11 @@ describe('useGridColumnView', () => {
 		)
 
 		// Only the hideable data column ('name') is marked hidden; selection,
-		// actions, and pinned columns always stay visible (absent from the map).
+		// actions, and pinned columns always stay visible (out of the set).
 		expect(result.current.layoutHidden).toEqual(new Set(['name']))
 	})
 
-	it('keeps a hideable=false column out of the hidden map when the hidden set names it', () => {
+	it('keeps a hideable=false column out of the layout hidden set when the hidden set names it', () => {
 		const cols: GridColumn<Row>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.name, hideable: false },
 			{ id: 'age', title: 'Age', cell: (row) => row.age },
@@ -336,7 +336,7 @@ describe('useGridColumnView', () => {
 		expect(byId.status?.hideable).toBeUndefined()
 	})
 
-	it('keeps a locked column out of the hidden map and holds it in place on reorder', () => {
+	it('keeps a locked column out of the layout hidden set and holds it in place on reorder', () => {
 		const cols: GridColumn<Row>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.name, locked: 'left' },
 			{ id: 'age', title: 'Age', cell: (row) => row.age },

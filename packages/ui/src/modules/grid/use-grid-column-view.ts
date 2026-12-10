@@ -212,9 +212,8 @@ export function useGridColumnView<T>({
 		setHidden(next)
 	})
 
-	// The visibility map of the column layout: only orderable ids are marked hidden,
-	// so non-data and frozen columns always show, and an id absent from the map
-	// defaults to visible. Collapsed-group members hide here too, kept apart from
+	// The hidden set of the column layout: it holds only orderable ids, so non-data
+	// and frozen columns always show, and an id that the set does not hold shows. Collapsed-group members hide here too, kept apart from
 	// the manager's user-hidden set so collapsing a group doesn't uncheck them.
 	// A collapsed group keeps its first member that shows as the anchor of its
 	// band: a member that the reader hid, or that is pinned away from the band,
