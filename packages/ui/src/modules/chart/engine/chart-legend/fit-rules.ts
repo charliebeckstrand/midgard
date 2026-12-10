@@ -449,7 +449,7 @@ function contentFitHeight(reserve: ContentReserve, width: string): string {
 }
 
 /**
- * The CSS width of the widest switch of `items` in the side panel of a pie, as
+ * The CSS width of the widest switch of `widths` in the side panel of a pie, as
  * the ghost gives it to each column. A name truncates at its cap
  * ({@link NAME_MAX_WIDTH}). A switch that is not wider than another in its
  * chrome and in its name cannot be the widest, so it adds no term.
@@ -493,7 +493,7 @@ function widestSwitch(widths: readonly SwitchWidths[]): string {
  * @param id - The value of the `data-legend-panel` attribute of the panel.
  * @param reserve - How the plot box reserves its height (`useChartPlotReserve`).
  * @returns The rules, or `null` when the reserve is not `content`, or when the
- * table cannot give the width of the switches ({@link widestSwitch}).
+ * table cannot give the width of the switches ({@link switchWidths}).
  * @internal
  */
 export function contentBodyRules(
