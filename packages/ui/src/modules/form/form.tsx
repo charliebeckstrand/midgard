@@ -137,11 +137,11 @@ export type FormProps<T extends Record<string, unknown>> = {
  * `noValidate={false}` to turn native validation back on.
  *
  * Before hydration, the browser submits the `<form>` itself. The form
- * therefore sets `method="post"`, so the values go in the body of the request,
- * not in the URL, where the history and the server logs keep a password. The
- * form takes no `action` or `method`: after hydration it always cancels the
- * native submit, so before hydration these props can only send the values to
- * a different place.
+ * therefore sets `method="post"`, so the values go in the body of the request.
+ * In the URL, the history and the server logs keep each value, a password too.
+ * After hydration, the form always cancels the native submit. Thus it takes no
+ * `action` or `method`, because they can only send the values to a different
+ * place before hydration.
  *
  * The parts of the module act on the state of the form. Put a
  * {@link FormSubmit}, a {@link FormReset}, a {@link FormError}, or a
