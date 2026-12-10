@@ -185,6 +185,14 @@ describe('MapPlat overlays at hydration', () => {
 	})
 })
 
+describe('MapPlat overlays that the client mounts', () => {
+	it('draw their lines in, as the server lines do not', () => {
+		const { container } = renderUI(plat(KINDS))
+
+		expect(allBySlot(container, 'map-route')[0]?.getAttribute('stroke-dasharray')).toBe('1 1')
+	})
+})
+
 describe('MapPlat overlays that mount late', () => {
 	/** A point that mounts after the plat, as a mark whose data loads does. */
 	function Late(props: MapPointProps) {

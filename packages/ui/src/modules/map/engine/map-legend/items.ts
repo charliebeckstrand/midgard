@@ -101,7 +101,9 @@ export function legendItems(
 			// One key per distinct shape, not per member: the swatches state what KINDS
 			// of mark the group holds, so a catchment with five depots on it still reads
 			// as an area and a point rather than six keys wide. Shape alone decides it,
-			// because a group's members share one color by construction (`slots.ts`).
+			// because the members of a group among the children of the plat share one
+			// color (`slots.ts`). A member inside a component of the caller's names
+			// the color of the group itself (`MapOverlayProps.color`).
 			if (!existing.swatches.some((held) => held.shape === swatch.shape))
 				existing.swatches.push(swatch)
 

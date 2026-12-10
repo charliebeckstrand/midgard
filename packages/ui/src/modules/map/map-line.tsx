@@ -1,8 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import { cn } from '../../core/cn'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { k } from '../../recipes/kata/map'
-import { useMapPlat } from './context'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { entryDelay } from './map-entry'
 import type { MapOverlayHit } from './use-map-overlay'
@@ -70,10 +71,11 @@ type MapLineProps = {
  * cap at the far end, and does not show the destination before the line gets
  * to it. Under reduced motion the line mounts whole.
  *
- * Before the box is measured, the canonical frame scales to meet it and its
- * strokes do not scale, so a dash would cover only a part of the line there.
- * The line takes no dash until the measure. It does not enter in that frame:
- * the server drew it, or the measure lands before the first paint.
+ * A line that the server drew takes no dash. The canonical frame of the server
+ * scales to meet the box and its strokes do not scale, so a dash would cover
+ * only a part of the line there. Such a line does not enter either
+ * (`MapEntry`). A line that the client mounts takes the dash, and its box is
+ * measured before its first paint.
  *
  * @internal
  */
@@ -86,9 +88,12 @@ export function MapLine({
 	animate,
 	delay,
 }: MapLineProps) {
-	const { unmeasured } = useMapPlat()
+	const hydrated = useHydrated()
 
-	const draws = animate && unmeasured === null
+	// Whether the client mounted the line, which its first render decides.
+	const [mounted] = useState(hydrated)
+
+	const draws = animate && mounted
 
 	return (
 		<path
