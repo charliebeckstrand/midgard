@@ -245,15 +245,13 @@ let measuring = false
  * mounts after the hydration assumes no size, because no server markup waits
  * for it. Its first window then holds no rows, and the scroller measures before
  * the paint. A larger first window there costs the mount of each row past the
- * real height. The window needs only an
- * upper bound of the height in view, because the rows past the real height
- * unmount out of view when the scroller measures. The height is that of a
- * tall screen. A scroller that shows more of its height than this, such as a
- * full-height list on a zoomed-out page, still gets its lower rows after
- * hydration. A window
- * anchored to its end assumes no size, because its first rows are the last
- * rows. Its caller draws them until the scroller measures, as a chat
- * transcript does.
+ * real height. The window needs only an upper bound of the height in view,
+ * because the rows past the real height unmount out of view when the scroller
+ * measures. The height is that of a tall screen. A scroller that shows more of
+ * its height than this, such as a full-height list on a zoomed-out page, still
+ * gets its lower rows after hydration. A window anchored to its end assumes no
+ * size, because its first rows are the last rows. Its caller draws them until
+ * the scroller measures, as a chat transcript does.
  *
  * @internal
  */
@@ -860,9 +858,9 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * it, the virtualizer reads a write of `scrollTop` only from the next `scroll`
  * event. A render before that event would paint the window at the old offset.
  * A second list change in that gap would anchor against a stale offset.
- * The anchor step of virtual-core 3.19 acts only with `anchorTo: 'end'`. A scroller that does not scroll takes no
- * change, and the render after a move holds no anchor, so a move never starts
- * another.
+ * The anchor step of virtual-core 3.19 acts only with `anchorTo: 'end'`. A
+ * scroller that does not scroll takes no change, and the render after a move
+ * holds no anchor, so a move never starts another.
  *
  * The measured path also takes the virtualizer's end anchor. `anchorTo: 'end'`
  * and `followOnAppend` pass through as they are, so a list pinned to its newest
@@ -883,13 +881,13 @@ export function pitchLength(rows: number, pitch: string): number | string {
  * start assumes the height of a tall screen ({@link FIRST_WINDOW_RECT}). A
  * server render thus paints the rows in view, and the hydration render matches
  * them. A window that mounts after the hydration, and a window anchored to its
- * end, are empty until the scroller measures. The window is also empty while the
- * scroller measures zero. While the window is empty, `bottomSpacer` holds the height of every
- * row: `count` times a number estimate, the sum of a function estimate, or
- * `count` rows at the `pitch` below. A
- * scroller that only `maxHeight` bounds thus grows to its cap, and the first
- * window can resolve. A caller that draws stand-in rows while the window is
- * empty, such as a skeleton, can leave this spacer out until rows render.
+ * end, are empty until the scroller measures. The window is also empty while
+ * the scroller measures zero. While the window is empty, `bottomSpacer` holds
+ * the height of every row: `count` times a number estimate, the sum of a
+ * function estimate, or `count` rows at the `pitch` below. A scroller that only
+ * `maxHeight` bounds thus grows to its cap, and the first window can resolve.
+ * A caller that draws stand-in rows while the window is empty, such as a
+ * skeleton, can leave this spacer out until rows render.
  *
  * A server render cannot measure a row, so a pixel spacer counts each row at
  * its estimate. A caller whose rows CSS gives one height passes that height as

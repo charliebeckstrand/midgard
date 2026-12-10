@@ -22,8 +22,8 @@ export type ColumnModel<T> = {
 	columns: readonly GridColumn<T>[]
 	/** The display order, as column ids. A column that the list does not name follows the named columns, in definition order. */
 	order: readonly string[]
-	/** The hidden columns (`{ id: false }`). A column that the map does not name shows. */
-	visibility: Readonly<Record<string, boolean>>
+	/** The ids of the hidden columns. A column that the set does not hold shows. */
+	hidden: ReadonlySet<string>
 	pinning: ColumnPinningState
 }
 
@@ -76,7 +76,7 @@ function orderedColumns<T>(model: ColumnModel<T>): readonly GridColumn<T>[] {
  * @internal
  */
 export function columnLayout<T>(model: ColumnModel<T>): ColumnLayout<T> {
-	const visible = (col: GridColumn<T>) => model.visibility[String(col.id)] !== false
+	const visible = (col: GridColumn<T>) => !model.hidden.has(String(col.id))
 
 	const byId = new Map(model.columns.map((col) => [String(col.id), col]))
 

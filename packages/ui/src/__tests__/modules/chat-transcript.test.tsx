@@ -37,7 +37,7 @@ describe('ChatTranscript', () => {
 		expect(present(bubbles[1], 'assistant bubble')).toHaveAttribute('data-sender', 'assistant')
 	})
 
-	it('makes the box of the rows the initial scroll target while the rows stand in', () => {
+	it('makes the box of the rows the initial target while the rows stand in', () => {
 		const { container } = renderUI(<ChatTranscript messages={messages} />)
 
 		const rows = present(allBySlot(container, 'chat-message')[0]?.parentElement, 'rows')

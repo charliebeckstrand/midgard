@@ -91,3 +91,24 @@ export function resolveTooltip(value: TooltipValue | undefined): ResolvedTooltip
 
 	return isThenable(content) || hasContent(content) ? { ...options, content, echo: false } : null
 }
+
+/**
+ * The text of a `tooltip` prop as the name of a trigger that has no name. The
+ * text becomes the `aria-label` of the trigger, and the tooltip becomes `true`,
+ * so it shows that name and adds no description (WCAG 2.5.3).
+ *
+ * @param value - The value of the `tooltip` prop.
+ * @returns The name and the tooltip, or `undefined` for content that is not text.
+ * @internal
+ */
+export function nameFromTooltip(
+	value: TooltipValue | undefined,
+): { label: string; tooltip: TooltipValue } | undefined {
+	const options = isTooltipOptions(value) ? value : undefined
+
+	const content = options ? options.content : value
+
+	if (typeof content !== 'string' || content.trim() === '') return undefined
+
+	return { label: content, tooltip: options ? { ...options, content: true } : true }
+}

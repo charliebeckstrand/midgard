@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { LineChart } from '../../../modules/chart/line-chart'
@@ -7,11 +8,13 @@ import { getSlot, renderUI, screen } from '../../helpers'
 
 /**
  * A chart in a tile keeps its ratio. Its height follows the width of the tile,
- * and the content box of the tile caps it. The expand dialog takes the shape of
- * the content box of the tile. The sizes come from flex, CSS `aspect-ratio`, and
- * the grid of the board, which jsdom can't measure, so this rides the real
- * browser. In the re-pack of a narrow board, the chart claims the height of its
- * ratio, so the tile does not cap it. A held tile keeps the size of its cell.
+ * and the content box of the tile caps it. In the expand dialog, a chart takes
+ * the height of its ratio up to the cap of the box, and a widget that fills its
+ * box gets the room that the panel leaves. The sizes come from flex, CSS
+ * `aspect-ratio`, and the grid of the board, which jsdom can't measure, so this
+ * rides the real browser. In the re-pack of a narrow board, the chart claims the
+ * height of its ratio, so the tile does not cap it. A held tile keeps the size of
+ * its cell.
  */
 beforeAll(() => page.viewport(1100, 900))
 
@@ -19,6 +22,15 @@ beforeAll(() => page.viewport(1100, 900))
 const PIXEL = 1.5
 
 const DATA = [3, 8, 5, 9, 4, 7].map((value, index) => ({ week: `W${index + 1}`, value }))
+
+const CHART = (
+	<LineChart
+		aria-label="Signups"
+		data={DATA}
+		series={[{ xKey: 'week', yKey: 'value', yName: 'Value' }]}
+		contextMenu={false}
+	/>
+)
 
 /**
  * A board `width` px wide with one free-form tile. At the default 960 px, a
@@ -29,22 +41,19 @@ function Board({
 	width = 960,
 	minWidth = 0,
 	mount,
+	children = CHART,
 }: {
 	layout: DashboardLayoutItem[]
 	width?: number
 	minWidth?: number
 	mount?: DashboardTileProps['mount']
+	children?: ReactNode
 }) {
 	return (
 		<div style={{ width }}>
 			<Dashboard aria-label="Board" layout={{ value: layout }}>
 				<DashboardTile id="trend" title="Trend" expandable minWidth={minWidth} mount={mount}>
-					<LineChart
-						aria-label="Signups"
-						data={DATA}
-						series={[{ xKey: 'week', yKey: 'value', yName: 'Value' }]}
-						contextMenu={false}
-					/>
+					{children}
 				</DashboardTile>
 			</Dashboard>
 		</div>
@@ -136,14 +145,36 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 		expect(chart).toHaveAttribute('data-content-height')
 	})
 
-	it('opens the expand dialog in the shape of the content box of the tile', async () => {
-		renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 24 }]} />)
+	it('gives a widget that fills its box the room that the expand dialog leaves', async () => {
+		renderUI(
+			<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 24 }]}>
+				<div className="size-full" />
+			</Board>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Trend' })
+
+		const box = getSlot(dialog, 'dashboard-tile-expanded')
+
+		// The panel floats 1rem in from each edge of the 900 px viewport.
+		await expect
+			.poll(() => getSlot(dialog, 'dialog').getBoundingClientRect().height)
+			.toBeNear(900 - 32, PIXEL)
+
+		const body = box.parentElement as HTMLElement
+
+		expect(box.clientHeight).toBeNear(body.clientHeight, PIXEL)
+
+		expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + PIXEL)
+	})
+
+	it('gives a chart in the expand dialog the height of its ratio', async () => {
+		// A tall tile: the shape of its content box is far from the 16:9 of the chart.
+		renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]} />)
 
 		await chartHeight()
-
-		const { content } = parts()
-
-		const shape = content.clientWidth / content.clientHeight
 
 		await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
 
@@ -153,6 +184,37 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 
 		await expect.poll(() => box.clientHeight).toBeGreaterThan(0)
 
-		expect(box.clientWidth / box.clientHeight).toBeNear(shape, 0.05)
+		expect(box.clientHeight).toBeNear(box.clientWidth * (9 / 16), PIXEL)
+
+		expect(getSlot(box, 'chart').getBoundingClientRect().height).toBeNear(box.clientHeight, PIXEL)
+	})
+
+	it('caps a chart in the expand dialog at the cap of the box, with no scroll', async () => {
+		// A square chart in the dialog is taller than the cap: 70% of the 900 px viewport.
+		renderUI(
+			<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]}>
+				<LineChart
+					aria-label="Signups"
+					aspectRatio="1/1"
+					data={DATA}
+					series={[{ xKey: 'week', yKey: 'value', yName: 'Value' }]}
+					contextMenu={false}
+				/>
+			</Board>,
+		)
+
+		await chartHeight()
+
+		await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Trend' })
+
+		const box = getSlot(dialog, 'dashboard-tile-expanded')
+
+		await expect.poll(() => box.clientHeight).toBeNear(900 * 0.7, PIXEL)
+
+		const content = getSlot(box, 'dashboard-tile-content')
+
+		expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
 	})
 })

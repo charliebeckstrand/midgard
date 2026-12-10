@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import type { GridSortState } from '../../modules/grid/engine/grid-sort/state'
+import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { renderUI } from '../helpers'
 
 /**
@@ -25,17 +26,20 @@ import { renderUI } from '../helpers'
  * Each gesture also commits one render. An extra render of the grid body
  * costs O(page), and this file finds it all the same.
  *
- * Under `virtualize`, jsdom lays nothing out, so the window holds no rows.
+ * In a window of rows, jsdom lays nothing out, so the window holds no rows.
  * The windowed passes come from the arrays of every loaded row, and the
  * window adds no call.
  */
 
 type Row = { id: string; origin: string; weight: number }
 
-/** The two counts of loaded rows that each case compares. */
-const SMALL = 100
+/**
+ * The two counts of loaded rows that each case compares. Both are more than
+ * `WINDOW_ABOVE`, so the windowed layout windows at each count.
+ */
+const SMALL = WINDOW_ABOVE + 100
 
-const LARGE = 200
+const LARGE = SMALL + 100
 
 /** The rows of one page of a paged grid. */
 const PAGE_SIZE = 10
@@ -162,7 +166,7 @@ function countGestures(layout: Layout, count: number): Partial<Record<Gesture, C
 				sort={{ value: view.sort }}
 				{...(layout === 'paged'
 					? { pagination: { value: { pageIndex: view.pageIndex, pageSize: PAGE_SIZE } } }
-					: { virtualize: true, maxHeight: '600px' })}
+					: { maxHeight: '600px' })}
 			/>
 		</Profiler>
 	)

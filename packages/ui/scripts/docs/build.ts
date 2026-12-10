@@ -66,9 +66,10 @@ const ASSETS = `${path.sep}assets${path.sep}`
 
 /**
  * The cache headers of `file`. A hashed file does not change, so a cache keeps
- * it for a year. An HTML file changes with each deploy and with the locale of
- * the request, so a cache asks the server each time. A file that the server
- * compresses also changes with the codings that the request takes.
+ * it for a year. An HTML file changes with each deploy, and with the cookies,
+ * the locale, and the platform of the request. Thus a cache asks the server
+ * each time. A file that the server compresses also changes with the codings
+ * that the request takes.
  */
 export function cacheHeaders(file: string): Record<string, string> {
 	const html = file.endsWith('.html')

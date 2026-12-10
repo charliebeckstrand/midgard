@@ -14,7 +14,7 @@ import type { GridPaginationOptions } from './types'
  *
  * @typeParam T - Shape of a single row.
  */
-export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight' | 'windowed'> & {
+export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'windowed'> & {
 	/**
 	 * Pagination. `true` gives pages of 10 rows in client mode. A
 	 * {@link GridPaginationOptions} binding also controls the page, the
@@ -27,13 +27,16 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 * navigation.
 	 *
 	 * Omit it to render every row with no footer. The exception is a grid with
-	 * `maxHeight="fill"` and no `infiniteScroll`. That grid shows
-	 * pages of 10 rows, and stamps `data-content-height`, so a box that can grow
-	 * takes the height of a page. An example is a dashboard tile in the re-pack
-	 * of a narrow board: the document then has no scroll region inside a scroll
-	 * region. In a box of fixed height, the 10 rows scroll. Pass `false` to keep
-	 * all the rows in the scroll region of the box (see `maxHeight` for the
-	 * window of a long grid).
+	 * `maxHeight="fill"` and no `infiniteScroll`. That grid shows pages of 10
+	 * rows. Pass `false` to keep all the rows in the scroll region of the box
+	 * (see `maxHeight` for the window of a long grid).
+	 *
+	 * A grid with `maxHeight="fill"` that shows pages, and no window of rows,
+	 * stamps `data-content-height`, so a box that can grow takes the height of a
+	 * page. An example is a dashboard tile in the re-pack of a narrow board: the
+	 * document then has no scroll region inside a scroll region. In a box of fixed
+	 * height, the rows of a page scroll. Client grouping shows every group with no
+	 * pages, so a grouped grid keeps the height of its box.
 	 *
 	 * The page navigation is a `<nav>` landmark. Its name comes from the name that
 	 * `tableProps` gives the grid: an `aria-label` of `Orders` gives
@@ -46,9 +49,6 @@ export type GridProps<T> = Omit<GridDataProps<T>, 'pagination' | 'contentHeight'
 	 */
 	pagination?: boolean | GridPaginationOptions
 }
-
-/** The pages of a grid that fills its box, with `pagination` unset. */
-const FILL_PAGINATION: GridPaginationOptions = { defaultValue: { pageIndex: 0, pageSize: 10 } }
 
 /** The pagination of `pagination={true}`: client mode, at the default page size. */
 const DEFAULT_PAGINATION: GridPaginationOptions = {}
@@ -107,13 +107,13 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	// `maxHeight` gives a cap.
 	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
 
-	// A grid that fills its box shows pages, so a box that can grow holds them.
-	// Infinite scroll replaces the pages.
-	const pages = pagination === undefined && cap === 'fill' && !infiniteScroll
+	// A grid that fills its box shows pages by default, so a box that can grow
+	// holds them. Infinite scroll replaces the pages.
+	const fillPages = cap === 'fill' && infiniteScroll === undefined
 
 	const resolved = useMemo(
-		() => resolveOption(pagination, DEFAULT_PAGINATION) ?? undefined,
-		[pagination],
+		() => resolveOption(pagination ?? fillPages, DEFAULT_PAGINATION) ?? undefined,
+		[pagination, fillPages],
 	)
 
 	const printing = useMediaQuery('print')
@@ -132,8 +132,7 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 			infiniteScroll={infiniteScroll}
 			windowed={windowed}
 			maxHeight={cap}
-			pagination={pages ? FILL_PAGINATION : resolved}
-			contentHeight={pages}
+			pagination={resolved}
 		/>
 	)
 }

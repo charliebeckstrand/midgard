@@ -11,8 +11,8 @@ import { PieChart } from '../../modules/chart/pie-chart'
  * The server markup of the animated chart marks that grow, fade, wipe, or
  * slide in.
  *
- * The server cannot read the reduced-motion preference of the reader, so these
- * marks render at rest there, as the lines and the points do. A mark at its
+ * The first marks of a chart that the server painted render at rest there, as
+ * the lines and the points do. A mark at its
  * `initial` state stays hidden, clipped, scaled to zero, or out of place until
  * the motion features load in the browser. The suite renders with the real motion,
  * so it sits in the node project, which has no module doubles.

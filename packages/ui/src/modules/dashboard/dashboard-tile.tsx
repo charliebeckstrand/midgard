@@ -12,7 +12,7 @@ import { useDashboardActions } from './context'
 import { DashboardTileCard } from './dashboard-tile-card'
 import { DashboardTileEdges } from './dashboard-tile-edges'
 import type { DashboardTileSize } from './engine/dashboard-layout'
-import { ROW_SUBDIVISION, gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
+import { gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import { useDashboardFlip } from './use-dashboard-flip'
 import { useDashboardStore } from './use-dashboard-store'
@@ -31,6 +31,17 @@ const selectEditable = (view: DashboardView) => view.editable
 
 /** Whether the board paints the responsive re-pack. */
 const selectProjected = (view: DashboardView) => view.projected
+
+/**
+ * The height of a tile in the re-pack. A held tile keeps the size of its cell,
+ * because its content is not there to give a height (`mount`). Another tile
+ * takes the height of its content, with `fitContent` or when its widget claims it.
+ */
+function tileHeight(mount: Mount, fitContent: boolean) {
+	if (mount !== 'always') return 'cell'
+
+	return fitContent ? 'fit' : 'claim'
+}
 
 /** Whether a gesture runs in the responsive re-pack. */
 const selectStacked = (view: DashboardView, state: DashboardState) =>
@@ -227,9 +238,11 @@ export type DashboardTileProps = {
 	onDuplicate?: () => void
 	/**
 	 * Shows an expand control at rest. It opens the content in a dialog, at a
-	 * larger size, in the scope of the same tile. The content box of the dialog
-	 * keeps the shape of the tile on the board, up to 70% of the viewport height
-	 * or 40rem, whichever is less. When edit mode starts, an open dialog closes.
+	 * larger size, in the scope of the same tile. A widget that fills its box
+	 * gets the room that the dialog leaves at the full height of the dialog. A
+	 * widget that stamps `data-content-height`, such as a chart with a ratio,
+	 * takes the height of its content there. Its cap is 70% of the viewport
+	 * height or 40rem, whichever is less. When edit mode starts, an open dialog closes.
 	 * The focus then moves to the grip of the tile. A tile with no grip, such as a
 	 * tile with a `static` layout entry, gives the focus to the board.
 	 *
@@ -291,7 +304,7 @@ export type DashboardTileProps = {
  * its content, and the other tiles of its shelf stretch to the same height. A
  * widget can also claim the height of its content: it stamps
  * `data-content-height` on its root. A chart with a ratio claims it, and so does
- * a `Grid` with `maxHeight="fill"`, which shows pages of 10 rows. Either way, the
+ * a `Grid` with `maxHeight="fill"` that shows pages, by default of 10 rows. Either way, the
  * document has no scroll region inside a scroll region, and CSS sets the height
  * from the first paint. A tile under `lazy` or `active` keeps the size of its
  * cell, because its content is not there to give a height. In that tile, the
@@ -408,10 +421,6 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	if (cell === undefined) return null
 
-	// A held tile keeps the size of its cell, because its content is not there to
-	// give a height (`mount`).
-	const contentHeight = mount === 'always'
-
 	const carried = drag.carried
 
 	// The re-pack paints shelves, and the saved layout paints the grid area of the cell.
@@ -433,8 +442,7 @@ export function DashboardTile(props: DashboardTileProps) {
 			}}
 			className={cn(
 				k({
-					fit: fitContent && contentHeight,
-					claim: contentHeight,
+					height: tileHeight(mount, fitContent),
 					lifted: drag.dragging || resizing,
 				}).tile,
 				className,
@@ -461,8 +469,6 @@ export function DashboardTile(props: DashboardTileProps) {
 				onDuplicate={onDuplicate}
 				expandable={expandable}
 				onClear={onClear}
-				// The rows follow the column pitch, so the span gives the shape of the tile.
-				shape={(cell.w * ROW_SUBDIVISION) / cell.h}
 				shell={node}
 			>
 				{children}

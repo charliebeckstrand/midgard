@@ -5291,10 +5291,6 @@
 		"defaultMessage": "Copy link",
 		"description": "Text of a demo in the docs, in components/menu/submenus.tsx, components/menu/with-descriptions.tsx, components/toast/with-id.tsx and 1 more."
 	},
-	"docs.demo.dc3254ffeb1f": {
-		"defaultMessage": "3 more",
-		"description": "Text of a demo in the docs as alt, in components/avatar/avatar-group.tsx."
-	},
 	"docs.demo.dc380888c4e2": {
 		"defaultMessage": "Loading",
 		"description": "Text of a demo in the docs as label, in components/loading/inside-a-button.tsx, primitives/skeleton/index.tsx."

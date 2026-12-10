@@ -1,7 +1,7 @@
 'use client'
 
 import { animate } from 'motion'
-import type { MouseEvent, PointerEvent } from 'react'
+import type { CSSProperties, MouseEvent, PointerEvent } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { cn } from '../../../core/cn'
 import { useHoverAcrossScroll } from '../../../hooks/use-hover-across-scroll'
@@ -93,7 +93,8 @@ export function labelFade(entry: ChartMarkEntry, still: boolean, reflowed: boole
 
 	return {
 		className: cn(mounts === 'css' && k.entry.slice.fade),
-		style: mounts === 'css' ? { transitionDelay: `${sweepDelay(mid)}s` } : undefined,
+		style:
+			mounts === 'css' ? ({ '--mark-delay': `${sweepDelay(mid)}s` } as CSSProperties) : undefined,
 		initial: mountsAtRest(mounts, still) ? false : { opacity: 0 },
 		animate: { opacity: 1 },
 		transition: { ...SLICE_FADE, delay: reflowed ? SLICE_MORPH.duration : sweepDelay(mid) },
@@ -214,7 +215,6 @@ export function SectorSegmentLabels({
 }: SectorSegmentLabelsProps) {
 	const emphasis = useChartSeriesEmphasis()
 
-	// The server cannot read the preference, so it renders the labels at rest.
 	const still = usePrefersReducedMotion()
 
 	const entry = useChartMarkEntry()

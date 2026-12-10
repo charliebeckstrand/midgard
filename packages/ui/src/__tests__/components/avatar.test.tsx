@@ -162,6 +162,90 @@ describe('AvatarGroup', () => {
 		expect(screen.getByRole('img', { name: '3 more' })).toBeInTheDocument()
 	})
 
+	it('shows the first max avatars and one avatar that counts the rest', () => {
+		const { container } = renderUI(
+			<AvatarGroup max={2}>
+				<Avatar initials="A" alt="Ada" />
+				<Avatar initials="B" alt="Ben" />
+				<Avatar initials="C" alt="Cy" />
+				<Avatar initials="D" alt="Di" />
+			</AvatarGroup>,
+		)
+
+		expect(allBySlot(container, 'avatar')).toHaveLength(3)
+
+		expect(screen.getByRole('img', { name: 'Ben' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('img', { name: 'Cy' })).not.toBeInTheDocument()
+
+		expect(screen.getByRole('img', { name: '2 more' })).toBeInTheDocument()
+
+		expect(container.textContent).toContain('+2')
+	})
+
+	it.each([
+		['at max', 2],
+		['below max', 1],
+	])('adds no overflow avatar %s', (_, count) => {
+		const { container } = renderUI(
+			<AvatarGroup max={2}>
+				{['A', 'B'].slice(0, count).map((name) => (
+					<Avatar key={name} initials={name} alt={name} />
+				))}
+			</AvatarGroup>,
+		)
+
+		expect(allBySlot(container, 'avatar')).toHaveLength(count)
+
+		expect(screen.queryByRole('img', { name: /more/ })).not.toBeInTheDocument()
+	})
+
+	it('writes the count of the overflow avatar in the number format of the reader', () => {
+		const { container } = renderUI(
+			<AvatarGroup max={1}>
+				{Array.from({ length: 1001 }, (_, index) => `member-${index}`).map((id) => (
+					<Avatar key={id} initials="A" />
+				))}
+			</AvatarGroup>,
+		)
+
+		expect(container.textContent).toContain('+1,000')
+
+		expect(screen.getByRole('img', { name: '1,000 more' })).toBeInTheDocument()
+	})
+
+	it('counts the avatars inside a Fragment', () => {
+		renderUI(
+			<AvatarGroup max={2}>
+				<Avatar initials="A" alt="Ada" />
+				<>
+					<Avatar initials="B" alt="Ben" />
+					<Avatar initials="C" alt="Cy" />
+					<Avatar initials="D" alt="Di" />
+				</>
+			</AvatarGroup>,
+		)
+
+		expect(screen.getByRole('img', { name: 'Ben' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('img', { name: 'Cy' })).not.toBeInTheDocument()
+
+		expect(screen.getByRole('img', { name: '2 more' })).toBeInTheDocument()
+	})
+
+	it.each([0, Number.NaN])('shows one avatar at the least with max %s', (max) => {
+		renderUI(
+			<AvatarGroup max={max}>
+				<Avatar initials="A" alt="Ada" />
+				<Avatar initials="B" alt="Ben" />
+			</AvatarGroup>,
+		)
+
+		expect(screen.getByRole('img', { name: 'Ada' })).toBeInTheDocument()
+
+		expect(screen.getByRole('img', { name: '1 more' })).toBeInTheDocument()
+	})
+
 	it('projects the gap outline onto the avatar circle, not the status wrapper', () => {
 		const { container } = renderUI(
 			<AvatarGroup>

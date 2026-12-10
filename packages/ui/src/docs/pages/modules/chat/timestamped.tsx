@@ -8,9 +8,9 @@ import type { DateText } from 'ui/server'
  * 'numeric', minute: 'numeric', timeZone: 'America/Chicago' })`. The first
  * paint shows the time, with no skeleton.
  */
-const SENT: DateText = { at: '2026-01-05T17:10:00.000Z', text: '11:10 AM' }
+const SENT: DateText = { at: '2026-01-05T17:10:00.000Z', locale: 'en', text: '11:10 AM' }
 
-const REPLIED: DateText = { at: '2026-01-05T17:12:00.000Z', text: '11:12 AM' }
+const REPLIED: DateText = { at: '2026-01-05T17:12:00.000Z', locale: 'en', text: '11:12 AM' }
 
 export default function Timestamped() {
 	return (

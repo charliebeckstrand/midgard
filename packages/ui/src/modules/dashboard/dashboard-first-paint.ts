@@ -36,11 +36,11 @@ function px(value: number): string {
  * The server cannot measure the container, so its markup holds each tile at its
  * cell of the saved layout. On a narrow container the store then paints a
  * re-pack. These rules paint that re-pack from the first frame: the canvas
- * takes rows of auto height, and each tile takes the paint of
- * {@link shelfPaint}. Each rule applies only while the canvas has no
- * `data-measured`, and it takes `!important` to pass the inline style. After
- * the first measurement, the inline style of the store takes over, with the
- * same paint.
+ * takes rows of auto height, each tile takes the paint of {@link shelfPaint},
+ * and the column guides and the splitters of edit mode hide. Each rule applies
+ * only while the canvas has no `data-measured`, and it takes `!important` to
+ * pass the inline style. After the first measurement, the inline style of the
+ * store takes over, with the same paint.
  *
  * @remarks
  * Only the tiles that the children declare get a rule, also a tile with no
@@ -60,6 +60,9 @@ export function firstPaintRules(
 
 	const canvas = `[data-dashboard=${cssString(scope)}]>[data-slot=dashboard-canvas]:not([data-measured])`
 
+	// The column guides and the splitters belong to the saved layout, and not to the re-pack.
+	const savedChrome = `${canvas}::before,${canvas}>*>[data-slot=dashboard-resize-handle]{display:none!important}`
+
 	// The declarations that the rules before this step give each tile. The first step writes each tile.
 	const painted = new Map<string, string>()
 
@@ -67,7 +70,7 @@ export function firstPaintRules(
 
 	steps.forEach((step, index) => {
 		// Each step is a re-pack, and each later step is narrower, so one canvas rule holds for all.
-		let rules = index === 0 ? `${canvas}{grid-auto-rows:auto!important}` : ''
+		let rules = index === 0 ? `${canvas}{grid-auto-rows:auto!important}${savedChrome}` : ''
 
 		for (const cell of step.cells) {
 			const paint = shelfPaint(cell)

@@ -255,7 +255,6 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		totaled: source.kind === 'grouped' && source.totaled,
 		presentation: props.rowGroupPresentation,
 		toggleGroup,
-		toggleManual: manualToggle,
 		toggleCursor,
 	}
 

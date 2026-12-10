@@ -231,6 +231,40 @@ describe.concurrent('the document of the docs build', () => {
 	})
 })
 
+/** Whether the chart pane of the map-and-chart example of the chat is below its map pane. */
+type PanesState = { stacked: boolean }
+
+/** Reads the {@link PanesState} of the page. */
+const READ_PANES = `(() => {
+	const handle = document.querySelector('[aria-label="Resize the map and the chart"]')
+	const [map, chart] = handle.parentElement.querySelectorAll(':scope > [data-slot="resizable-panel"] > *')
+	return { stacked: chart.getBoundingClientRect().top >= map.getBoundingClientRect().bottom }
+})()`
+
+// The panes of the example stack in a frame that is narrower than `@lg`, by a
+// container query, so the server paints the layout of the width, and the
+// hydration keeps it. A panel of a stack has no box, so the case reads the
+// boxes of the panes.
+describe.concurrent('the map-and-chart example of the chat in the docs build', () => {
+	it.for([
+		{ width: 390, stacked: true },
+		{ width: 1280, stacked: false },
+	])('paints its panes at $width px before hydration', async ({ width, stacked }, context) => {
+		const { expect } = context
+
+		const { painted, hydrated } = await readBoth<PanesState>(
+			context,
+			'/modules/chat/citations',
+			width,
+			READ_PANES,
+		)
+
+		expect(painted.stacked).toBe(stacked)
+
+		expect(hydrated).toEqual(painted)
+	})
+})
+
 // Before hydration, the browser submits a `Form` itself. The form posts, so the
 // values do not go in the URL, and the server sends the page again.
 describe('a Form of the docs build before hydration', () => {
@@ -257,5 +291,49 @@ describe('a Form of the docs build before hydration', () => {
 		expect(response.url()).toBe(`${origin}/modules/form`)
 
 		expect(response.status()).toBe(200)
+	})
+})
+
+/** Whether each "Edit layout" button of the page shows. */
+const READ_EDIT_BUTTONS = `[...document.querySelectorAll('button')]
+	.filter((button) => button.textContent === 'Edit layout')
+	.map((button) => button.checkVisibility())`
+
+// On a phone, each board paints its re-pack. Edit mode reorders the tiles of
+// the re-pack, so the demos keep their edit control after the board measures.
+describe('the dashboard demos of the docs build', () => {
+	it('keep their edit control after each board measures', async (context) => {
+		const { expect } = context
+
+		const server = await openTab(context, 390)
+
+		await server.route(MODULE_SCRIPT, (route) => route.abort())
+
+		await server.goto(`${origin}/modules/dashboard`)
+
+		const painted = await server.evaluate<boolean[]>(READ_EDIT_BUTTONS)
+
+		expect(painted).toEqual([true, true])
+
+		context.signal.throwIfAborted()
+
+		const hydrated = await openTab(context, 390)
+
+		await hydrated.goto(`${origin}/modules/dashboard`)
+
+		await hydrated.waitForFunction(STYLED)
+
+		// A board reports its re-pack in the commit after its measure.
+		await hydrated.waitForFunction(() =>
+			[...document.querySelectorAll('[data-slot="dashboard-canvas"]')].every((canvas) =>
+				canvas.hasAttribute('data-measured'),
+			),
+		)
+
+		await hydrated.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+		)
+
+		expect(await hydrated.evaluate<boolean[]>(READ_EDIT_BUTTONS)).toEqual(painted)
 	})
 })

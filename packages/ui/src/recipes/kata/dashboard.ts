@@ -70,8 +70,7 @@ const claim = 'has-data-content-height:min-h-auto! has-data-content-height:conta
  */
 const tile = {
 	base: 'relative min-h-0 min-w-0 data-gliding:z-20',
-	fit: { true: fit, false: '' },
-	claim: { true: claim, false: '' },
+	height: { cell: '', claim, fit },
 	lifted: { true: 'z-30', false: '' },
 }
 
@@ -202,21 +201,33 @@ const clear = dan.space.button.row
 const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.scroll]
 
 /**
- * The content box of an expanded tile, in its dialog. It takes the ratio of the
- * content box of the tile on the board, and its height from its width. A chart
- * then gets the shape that it had in the tile, and a small tile such as a stat
- * does not get a tall, empty box. The box keeps the full width, and its
- * height stops at 70% of the viewport or 40rem. A tall, narrow tile therefore
- * gets a wider box than its shape.
+ * The content box of an expanded tile, in its dialog. It takes the full width.
+ * A widget that fills its box gets the room that the panel leaves. The panel
+ * takes the full height of its align ({@link expandedPanel}), the body grows
+ * into it, and the box fills the body. A widget that stamps
+ * `data-content-height`, such as a chart with a ratio, takes the height of its
+ * content, as in the tile. Its cap is 70% of the viewport or 40rem. The widget
+ * thus lays out at the width of the dialog, and not in its shape on the board.
+ *
+ * The box is a grid of one row. The row stops at the cap, and a grid area has a
+ * definite height. A chart taller than the cap thus shrinks to it, with no scroll.
  */
-const expanded = [flex.col, 'max-h-[min(70dvh,40rem)] min-h-0 w-full']
+const expanded =
+	'grid h-full w-full grid-rows-[minmax(0,1fr)] has-data-content-height:h-auto has-data-content-height:max-h-[min(70dvh,40rem)]'
+
+/** The body of the expand dialog. It grows into the panel, so the box can fill it. */
+const expandedBody = 'flex-1'
 
 /**
- * The panel of the expand dialog. As on the card of a tile, a widget that fails
- * hides its controls in the title row.
+ * The panel of the expand dialog. With a widget that fills its box, it takes
+ * the full height of its align. With a widget that claims the height of its
+ * content, it keeps the height of its content. As on the card of a tile, a
+ * widget that fails hides its controls in the title row.
  */
-const expandedPanel =
-	'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden'
+const expandedPanel = [
+	'not-has-data-content-height:h-full',
+	'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden',
+]
 
 /** The error state of a tile: a centered message and a retry button. */
 const error = [
@@ -355,6 +366,7 @@ export const k = defineKata(
 			clear,
 			content,
 			expanded,
+			expandedBody,
 			expandedPanel,
 			error,
 			missing,
@@ -368,7 +380,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { editable: false, fit: false, lifted: false, dragging: false, floating: false },
+		defaults: { editable: false, height: 'cell', lifted: false, dragging: false, floating: false },
 	},
 	// Motion transition configs, applied imperatively (`animate()` in
 	// `use-dashboard-flip.ts`), never passed to `cn`.

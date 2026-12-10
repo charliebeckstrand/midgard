@@ -17,7 +17,7 @@ export const EMPTY_COLUMN_FILTERS: GridColumnFilterState[] = []
 export const EMPTY_COLUMN_ORDER: (string | number)[] = []
 
 /** Stable empty column-visibility default (all visible); read-only. @internal */
-export const EMPTY_VISIBILITY: Readonly<Record<string, boolean>> = {}
+export const EMPTY_HIDDEN: ReadonlySet<string> = new Set()
 
 /**
  * Resolves the sort and filter transform modes of the grid. Manual grouping forces

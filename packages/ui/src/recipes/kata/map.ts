@@ -472,7 +472,7 @@ export const k = {
 	 * Motion vocabulary for the mount reveals, from `ugoki`. The chart takes the
 	 * same `mark` family, so the reveals of the two modules do not drift.
 	 */
-	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease, instant: ugoki.instant },
+	motion: { mark: ugoki.mark, duration: ugoki.duration, ease: ugoki.ease },
 	/**
 	 * The CSS entry of the marks of an animated map. Each class acts only in the
 	 * entry window of its mark (`MapEntry`, or the region layer of `MapRegions`),

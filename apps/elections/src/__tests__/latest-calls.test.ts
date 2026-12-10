@@ -37,7 +37,11 @@ describe('latestCalls', () => {
 				: {
 						...called,
 						id,
-						calledAt: { at: '2026-11-05T02:00:00.000Z', text: 'Nov 4, 2026, 9:00 PM EST' },
+						calledAt: {
+							at: '2026-11-05T02:00:00.000Z',
+							locale: 'en',
+							text: 'Nov 4, 2026, 9:00 PM EST',
+						},
 					},
 		)
 

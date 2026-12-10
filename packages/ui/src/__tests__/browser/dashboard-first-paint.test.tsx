@@ -136,6 +136,58 @@ describe('dashboard first paint (real browser)', () => {
 	)
 })
 
+/** The column guides of the canvas, and the splitters of the tiles, that show. */
+function editChrome(container: HTMLElement) {
+	const canvas = getSlot(container, 'dashboard-canvas')
+
+	const splitters = [
+		...container.querySelectorAll<HTMLElement>('[data-slot="dashboard-resize-handle"]'),
+	]
+
+	// A canvas outside edit mode has no guides, so its `::before` has no content.
+	const guides = getComputedStyle(canvas, '::before')
+
+	return {
+		guides: guides.content !== 'none' && guides.display !== 'none',
+		splitters: splitters.filter((splitter) => splitter.checkVisibility()).length,
+	}
+}
+
+/**
+ * A board in edit mode shows the column guides and the splitters of the saved
+ * layout. The re-pack has no span to resize, so in a phone-wide box the first
+ * paint hides them, and the hydrated board does not render them.
+ */
+describe('dashboard first paint in edit mode (real browser)', () => {
+	it.each([
+		{ width: 340, shown: false },
+		{ width: 960, shown: true },
+	])(
+		'shows the edit chrome of a $width px box only in the saved layout',
+		async ({ width, shown }) => {
+			const editing = <Dashboard {...board(false).props} editing />
+
+			const container = attach(serverMarkup(editing))
+
+			container.style.width = `${width}px`
+
+			const before = editChrome(container)
+
+			expect(before.guides).toBe(shown)
+
+			expect(before.splitters > 0).toBe(shown)
+
+			act(() => {
+				unmountAtCleanup(hydrateRoot(container, editing))
+			})
+
+			await frames()
+
+			expect(editChrome(container)).toEqual(before)
+		},
+	)
+})
+
 // A widget that claims the height of its content, as a `Grid` with `maxHeight="fill"` does.
 function Claim() {
 	return (

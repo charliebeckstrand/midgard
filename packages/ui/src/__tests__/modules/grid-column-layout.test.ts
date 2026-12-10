@@ -40,7 +40,7 @@ function referenceSections(model: ColumnModel<Row>) {
 		columns: IDS.map((id) => ({ id })),
 		state: {
 			columnOrder: [...model.order],
-			columnVisibility: { ...model.visibility },
+			columnVisibility: Object.fromEntries([...model.hidden].map((id) => [id, false])),
 			columnPinning: model.pinning,
 		},
 	})
@@ -78,7 +78,7 @@ const modelArbitrary = fc
 		({ order, hidden, pinned, split }): ColumnModel<Row> => ({
 			columns,
 			order,
-			visibility: Object.fromEntries(hidden.map((id) => [id, false])),
+			hidden: new Set(hidden),
 			pinning: { start: pinned.slice(0, split), end: pinned.slice(split) },
 		}),
 	)
@@ -92,7 +92,7 @@ describe('columnLayout', () => {
 		const layout = columnLayout<Row>({
 			columns,
 			order: ['f', 'e'],
-			visibility: { b: false },
+			hidden: new Set(['b']),
 			pinning: { start: ['d'], end: ['a'] },
 		})
 

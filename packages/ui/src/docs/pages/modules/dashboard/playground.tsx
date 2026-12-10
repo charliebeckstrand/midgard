@@ -64,7 +64,6 @@ export default function DashboardPlayground(props: DashboardProps) {
 			</DashboardTile>
 			<DashboardTile
 				id="mix"
-				fitContent
 				expandable
 				title="Product mix"
 				hint={props.editing ? undefined : <FilterHint mark="slice" />}

@@ -82,9 +82,9 @@ type RelativeTimeResult = {
  * @remarks
  * Client-only clock. `now` is `null` until a post-mount effect establishes it.
  * The first render on both server and client therefore emits `serverText`, or
- * an empty `text` without one, and hydration matches at unit boundaries. Picks the display unit by the rounded magnitude,
- * caches one `Intl.RelativeTimeFormat` per locale, and clamps an explicit
- * `interval` with {@link resolveRefreshInterval}.
+ * an empty `text` without one, so hydration matches. Picks the display unit
+ * by the rounded magnitude, caches one `Intl.RelativeTimeFormat` per locale,
+ * and clamps an explicit `interval` with {@link resolveRefreshInterval}.
  * @internal
  */
 export function useTimeAgoRelativeTime({
@@ -95,7 +95,7 @@ export function useTimeAgoRelativeTime({
 	serverText,
 }: RelativeTimeOptions): RelativeTimeResult {
 	// Client-only clock: null until mount. The first render (server and client)
-	// writes no relative text of its own; hydration matches at unit boundaries.
+	// writes no relative text of its own, so hydration matches.
 	const [now, setNow] = useState<Date | null>(null)
 
 	const then = useMemo(() => (value instanceof Date ? value : new Date(value)), [value])

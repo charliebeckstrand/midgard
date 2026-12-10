@@ -1,5 +1,5 @@
 import { currencyParts } from '../components/currency-input/currency-input-utilities'
-import { CATALOG_LOCALES } from '../primitives/intl/intl-language'
+import { CATALOG_LOCALES, canonicalLocale } from '../primitives/intl/intl-language'
 
 /**
  * A currency, a locale, and the affix that a server wrote for them, such as
@@ -51,7 +51,7 @@ export function formatCurrencyText(
 
 	return {
 		currency: currency.toUpperCase(),
-		locale: Intl.getCanonicalLocales(locale)[0] ?? locale,
+		locale: canonicalLocale(locale),
 		symbol,
 		symbolIsPrefix,
 	}

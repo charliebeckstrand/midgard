@@ -153,7 +153,6 @@ export function useGridDataRender<T>(
 		onRowDoubleClick,
 		rowLabel,
 		maxHeight,
-		contentHeight = false,
 		loading = false,
 		rowLoading,
 		empty,
@@ -193,7 +192,7 @@ export function useGridDataRender<T>(
 			hiddenColumns,
 			setHiddenColumns,
 			collapsedHidden,
-			columnVisibility,
+			layoutHidden,
 			reorderColumns,
 			managerItems,
 		},
@@ -293,7 +292,7 @@ export function useGridDataRender<T>(
 		getKey,
 		selection,
 		columnOrder,
-		columnVisibility,
+		layoutHidden,
 		sort,
 		sortManual,
 		// Client grouping only. Manual grouping groups no rows and renders the
@@ -598,12 +597,6 @@ export function useGridDataRender<T>(
 		animateSort: sortConfig?.animate ?? false,
 	})
 
-	// The keys of the leaves that the grouped body shows, in its order. With
-	// client groups, the order of the row manager applies, and the leaves of a
-	// closed group are left out. With manual groups, the segments of the manual
-	// body give the order, and the leaves of a closed group are left out. A span
-	// of the selection runs over them. With no groups, the span runs over the
-	// rows of the engine, which are the rows that the body shows.
 	// The client groups in the order of the row manager, which the body shows.
 	// The manual order applies while the overlay covers every group (see
 	// `useGridRowManager`), and the order of the engine stands otherwise. One
@@ -614,6 +607,12 @@ export function useGridDataRender<T>(
 		[groups, groupOrder],
 	)
 
+	// The keys of the leaves that the grouped body shows, in its order. With
+	// client groups, the order of the row manager applies, and the leaves of a
+	// closed group are left out. With manual groups, the segments of the manual
+	// body give the order, and the leaves of a closed group are left out. A span
+	// of the selection runs over them. With no groups, the span runs over the
+	// rows of the engine, which are the rows that the body shows.
 	const groupLeaves = useMemo(() => {
 		if (manualSegments && manualGroupBody) {
 			return leafKeys(manualSegments, (segment) =>
@@ -830,8 +829,9 @@ export function useGridDataRender<T>(
 						// Flags a body that shows a message in place of rows, so a container
 						// with a fixed height can let an empty grid take its own height.
 						data-empty={dataAttr(bodyEmpty({ loading, showingError, renderRows, manualRows }))}
-						// Asks the box around the grid for the height of its content.
-						data-content-height={dataAttr(contentHeight)}
+						// A grid that fills its box and shows pages asks the box for the height of
+						// its content. A page never windows (see `resolveGroupingGates`).
+						data-content-height={dataAttr(maxHeight === 'fill' && gated.pagination !== undefined)}
 						className={gridWrapperClass(maxHeight === 'fill', windowed)}
 					>
 						<GridBusyStatus
