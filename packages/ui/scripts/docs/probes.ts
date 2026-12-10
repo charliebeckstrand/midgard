@@ -23,13 +23,16 @@ export const HYDRATED = `Object.keys(document.querySelector('h1') ?? {}).some((k
 /**
  * A browser expression that is `true` when the full stylesheet of the page
  * loaded. The app renders the link of the sheet after the hydration commits
- * (`docs/app/root.tsx`), so the effects of the shell have run. A Suspense
+ * (`docs/app/root.tsx`), so the effects of the shell have run. The head of a
+ * prerendered page also links its critical stylesheet with a precedence
+ * (`writePageCss` in `docs/plugin/styles.ts`), and that link loads before the
+ * first paint, so the expression skips it. A Suspense
  * boundary in the content can hydrate later ({@link CONTENT_HYDRATED}).
  * {@link HYDRATED} is `true` earlier: on a loaded machine, the content stayed
  * as the prerendered markup for seconds after it, and a tab panel still had
  * the `tabindex` of the server.
  */
-export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]')?.sheet != null`
+export const STYLED = `document.querySelector('link[rel="stylesheet"][data-precedence]:not([href*="/assets/critical-"])')?.sheet != null`
 
 /**
  * A browser expression that is `true` when each Suspense boundary and each
