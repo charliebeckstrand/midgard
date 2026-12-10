@@ -104,7 +104,7 @@ async function openConfirm() {
 
 	const confirm = await waitFor(() => screen.getByRole('button', { name: 'Delete it' }))
 
-	// The dialog slides in. A click on a moving button can release off the button.
+	// The click waits until the dialog is at rest.
 	await waitForOverlayRest(confirm)
 
 	return confirm

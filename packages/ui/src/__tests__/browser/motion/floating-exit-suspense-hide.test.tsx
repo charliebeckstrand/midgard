@@ -109,7 +109,7 @@ describe('floating surface hidden by Suspense during its exit (real Motion)', ()
 
 		const add = await waitFor(() => screen.getByRole('button', { name: 'Add' }))
 
-		// The dialog slides in. A click on a moving button can release off the button.
+		// The click waits until the dialog is at rest.
 		await waitForOverlayRest(add)
 
 		await userEvent.click(add)
