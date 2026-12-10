@@ -2160,6 +2160,7 @@ describe('Form native submit before hydration', () => {
 		const form = new DOMParser().parseFromString(html, 'text/html').querySelector('form')
 
 		expect(form?.method).toBe('post')
+
 		expect(form).not.toHaveAttribute('action')
 	})
 
