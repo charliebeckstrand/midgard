@@ -200,16 +200,28 @@ describe('AvatarGroup', () => {
 		expect(screen.queryByRole('img', { name: /more/ })).not.toBeInTheDocument()
 	})
 
-	it('counts the avatars inside a Fragment', () => {
-		const team = ['Ben', 'Cy', 'Di']
+	it('writes the count of the overflow avatar in the number format of the reader', () => {
+		const { container } = renderUI(
+			<AvatarGroup max={1}>
+				{Array.from({ length: 1001 }, (_, index) => `member-${index}`).map((id) => (
+					<Avatar key={id} initials="A" />
+				))}
+			</AvatarGroup>,
+		)
 
+		expect(container.textContent).toContain('+1,000')
+
+		expect(screen.getByRole('img', { name: '1,000 more' })).toBeInTheDocument()
+	})
+
+	it('counts the avatars inside a Fragment', () => {
 		renderUI(
 			<AvatarGroup max={2}>
 				<Avatar initials="A" alt="Ada" />
 				<>
-					{team.map((name) => (
-						<Avatar key={name} initials={name[0]} alt={name} />
-					))}
+					<Avatar initials="B" alt="Ben" />
+					<Avatar initials="C" alt="Cy" />
+					<Avatar initials="D" alt="Di" />
 				</>
 			</AvatarGroup>,
 		)
