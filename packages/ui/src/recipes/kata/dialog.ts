@@ -4,7 +4,6 @@ import { dan, shaku, ugoki } from '../kiso'
 import { panel } from '../kumi/panel'
 
 const { space } = dan
-const { popover } = ugoki
 
 /**
  * The unit of the {@link Dialog}: the panel (`base`) and its slots.
@@ -48,7 +47,7 @@ export const k = defineKata(
 	},
 	{
 		/** The fade of the panel. It moves no box, so reduced motion keeps it. */
-		motion: popover,
+		motion: ugoki.popover,
 		/**
 		 * The travel of a `fit` panel between two content heights, for
 		 * {@link usePanelFit}. It is the tempo of the `fit` Drawer.
