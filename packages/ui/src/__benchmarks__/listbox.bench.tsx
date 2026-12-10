@@ -4,14 +4,13 @@
  * through the `open` prop, so they add the rendered options. Bare
  * `role="option"` divs in a matching container are the floor that a rendered
  * `ListboxOption` cannot beat. The virtualized rung mounts the open panel
- * through `VirtualOptions`. jsdom lays nothing out, so its window is empty, and
+ * through `ListboxOptions`. jsdom lays nothing out, so its window is empty, and
  * the rung prices the virtualizer with no rows. The browser is where the rows
  * of a real window show.
  */
 
 import type { ReactNode } from 'react'
-import { Listbox, ListboxLabel, ListboxOption } from '../components/listbox'
-import { VirtualOptions } from '../primitives/virtual'
+import { Listbox, ListboxLabel, ListboxOption, ListboxOptions } from '../components/listbox'
 import { compareBenches } from './compare'
 import { comboboxOptions } from './fixtures'
 import { mountBenches } from './harness'
@@ -89,17 +88,17 @@ compareBenches('Listbox · virtualized', (bench) => {
 		(count) => `${count.toLocaleString()} options · virtualized`,
 		(count) => (
 			<Listbox<string> open>
-				<VirtualOptions
+				<ListboxOptions
 					items={comboboxOptions(count)}
-					estimateSize={36}
-					getOptionId={(option) => option.value}
+					getKey={(option) => option.value}
+					getTextValue={(option) => option.label}
 				>
-					{(option, _index, meta) => (
-						<ListboxOption value={option.value} {...meta}>
+					{(option) => (
+						<ListboxOption value={option.value}>
 							<ListboxLabel>{option.label}</ListboxLabel>
 						</ListboxOption>
 					)}
-				</VirtualOptions>
+				</ListboxOptions>
 			</Listbox>
 		),
 	)

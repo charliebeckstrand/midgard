@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Combobox, ComboboxLabel, ComboboxOption } from '../../components/combobox'
+import { Combobox, ComboboxLabel, ComboboxOption, ComboboxOptions } from '../../components/combobox'
 import {
 	CommandPalette,
 	CommandPaletteItem,
+	CommandPaletteItems,
 	CommandPaletteLabel,
 } from '../../components/command-palette'
-import { VirtualOptions } from '../../primitives/virtual'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
-import { renderUI, screen, stubMatchMedia, waitFor } from '../helpers'
+import { optionByKey, optionKey, renderUI, screen, stubMatchMedia, waitFor } from '../helpers'
 
 /**
- * Keyboard-complete virtualization (real browser). `VirtualOptions` renders
+ * Keyboard-complete virtualization (real browser). A windowed option list renders
  * only a windowed subset of a large option list; these assert that keyboard
  * navigation still reaches options outside that window (the gap this
  * workstream closes) rather than stopping at the rendered edge. Real layout
@@ -35,7 +35,7 @@ const ITEMS = Array.from({ length: LARGE_COUNT }, (_, index) => ({
 	label: `Item ${index}`,
 }))
 
-describe('Combobox + VirtualOptions: arrow reaches an option outside the window', () => {
+describe('Combobox + ComboboxOptions: arrow reaches an option outside the window', () => {
 	function LargeCombobox({ onValueChange }: { onValueChange: (value: number | null) => void }) {
 		return (
 			<Combobox<number>
@@ -43,17 +43,13 @@ describe('Combobox + VirtualOptions: arrow reaches an option outside the window'
 				placeholder="Search"
 				onValueChange={onValueChange}
 			>
-				<VirtualOptions
-					items={ITEMS}
-					estimateSize={32}
-					getOptionId={(item) => `combo-opt-${item.id}`}
-				>
-					{(item, _index, meta) => (
-						<ComboboxOption key={item.id} value={item.id} {...meta}>
+				<ComboboxOptions items={ITEMS} getKey={(item) => String(item.id)}>
+					{(item) => (
+						<ComboboxOption value={item.id}>
 							<ComboboxLabel>{item.label}</ComboboxLabel>
 						</ComboboxOption>
 					)}
-				</VirtualOptions>
+				</ComboboxOptions>
 			</Combobox>
 		)
 	}
@@ -71,16 +67,16 @@ describe('Combobox + VirtualOptions: arrow reaches an option outside the window'
 
 		// The initial window renders only the first ~10-20 rows; nothing near
 		// index 4,999 is in the DOM yet.
-		expect(document.getElementById(`combo-opt-${LARGE_COUNT - 1}`)).toBeNull()
+		expect(optionByKey(String(LARGE_COUNT - 1))).toBeNull()
 
 		await userEvent.keyboard('{ArrowUp}')
 
-		const lastId = `combo-opt-${LARGE_COUNT - 1}`
+		const lastKey = String(LARGE_COUNT - 1)
 
 		await waitFor(() => {
-			expect(input.getAttribute('aria-activedescendant')).toBe(lastId)
+			expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe(lastKey)
 
-			const active = document.getElementById(lastId)
+			const active = optionByKey(lastKey)
 
 			expect(active).not.toBeNull()
 
@@ -111,11 +107,11 @@ describe('Combobox + VirtualOptions: arrow reaches an option outside the window'
 
 		await userEvent.keyboard('{ArrowDown}')
 
-		await waitFor(() => expect(input.getAttribute('aria-activedescendant')).toBe('combo-opt-0'))
+		await waitFor(() => expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe('0'))
 	})
 })
 
-describe('CommandPalette + VirtualOptions: arrow reaches an item outside the window', () => {
+describe('CommandPalette + CommandPaletteItems: arrow reaches an item outside the window', () => {
 	function LargePalette({ onAction }: { onAction: (id: number) => void }) {
 		const [open, setOpen] = useState(true)
 
@@ -131,22 +127,13 @@ describe('CommandPalette + VirtualOptions: arrow reaches an item outside the win
 				    virtualize (a max-height alone has no floor to break the
 				    circularity: 0 content -> 0 height -> 0 rendered rows). */}
 					<div style={{ height: '320px', overflow: 'auto' }}>
-						<VirtualOptions
-							items={ITEMS}
-							estimateSize={32}
-							getOptionId={(item) => `cmd-opt-${item.id}`}
-						>
-							{(item, _index, meta) => (
-								<CommandPaletteItem
-									key={item.id}
-									closeOnAction={false}
-									onAction={() => onAction(item.id)}
-									{...meta}
-								>
+						<CommandPaletteItems items={ITEMS} getKey={(item) => String(item.id)}>
+							{(item) => (
+								<CommandPaletteItem closeOnAction={false} onAction={() => onAction(item.id)}>
 									<CommandPaletteLabel>{item.label}</CommandPaletteLabel>
 								</CommandPaletteItem>
 							)}
-						</VirtualOptions>
+						</CommandPaletteItems>
 					</div>
 				</CommandPalette>
 			</>
@@ -164,16 +151,16 @@ describe('CommandPalette + VirtualOptions: arrow reaches an item outside the win
 
 		await userEvent.click(input)
 
-		expect(document.getElementById(`cmd-opt-${LARGE_COUNT - 1}`)).toBeNull()
+		expect(optionByKey(String(LARGE_COUNT - 1))).toBeNull()
 
 		await userEvent.keyboard('{ArrowUp}')
 
-		const lastId = `cmd-opt-${LARGE_COUNT - 1}`
+		const lastKey = String(LARGE_COUNT - 1)
 
 		await waitFor(() => {
-			expect(input.getAttribute('aria-activedescendant')).toBe(lastId)
+			expect(optionKey(input.getAttribute('aria-activedescendant'))).toBe(lastKey)
 
-			const active = document.getElementById(lastId)
+			const active = optionByKey(lastKey)
 
 			expect(active).not.toBeNull()
 
@@ -195,7 +182,9 @@ describe('CommandPalette + VirtualOptions: arrow reaches an item outside the win
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
 
 		await waitFor(() =>
-			expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBe('cmd-opt-2'),
+			expect(optionKey(screen.getByRole('combobox').getAttribute('aria-activedescendant'))).toBe(
+				'2',
+			),
 		)
 
 		await userEvent.keyboard('{Escape}')
@@ -211,7 +200,9 @@ describe('CommandPalette + VirtualOptions: arrow reaches an item outside the win
 		await userEvent.keyboard('{ArrowDown}')
 
 		await waitFor(() =>
-			expect(screen.getByRole('combobox').getAttribute('aria-activedescendant')).toBe('cmd-opt-0'),
+			expect(optionKey(screen.getByRole('combobox').getAttribute('aria-activedescendant'))).toBe(
+				'0',
+			),
 		)
 	})
 })

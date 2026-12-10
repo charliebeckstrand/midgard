@@ -7,6 +7,7 @@ import {
 	ComboboxDescription,
 	ComboboxLabel,
 	ComboboxOption,
+	ComboboxOptions,
 	ComboboxText,
 } from '../../components/combobox'
 import { ComboboxPanel } from '../../components/combobox/combobox-panel'
@@ -16,7 +17,6 @@ import { Control } from '../../components/control'
 import { Description, Field, Fieldset, Label, Message } from '../../components/fieldset'
 import type { HighlightOrigin, VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { Form } from '../../modules/form'
-import { VirtualOptions } from '../../primitives/virtual'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
 import { LocaleProvider } from '../../providers/locale'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
@@ -451,13 +451,13 @@ describe('Combobox', () => {
 
 		renderUI(
 			<Combobox<string> open>
-				<VirtualOptions items={options} estimateSize={32} getOptionId={(o) => o.value}>
-					{(o, _index, meta) => (
-						<ComboboxOption value={o.value} {...meta}>
+				<ComboboxOptions items={options} getKey={(o) => o.value}>
+					{(o) => (
+						<ComboboxOption value={o.value}>
 							<ComboboxLabel>{o.label}</ComboboxLabel>
 						</ComboboxOption>
 					)}
-				</VirtualOptions>
+				</ComboboxOptions>
 			</Combobox>,
 		)
 
@@ -468,7 +468,7 @@ describe('Combobox', () => {
 
 		expect(virtual).toBeInTheDocument()
 
-		// VirtualOptions resolves its scroll parent via closest('[role="listbox"]');
+		// The list resolves its scroll parent from inside the listbox;
 		// the slot must mount inside the open listbox for that lookup to land.
 		expect(virtual?.closest('[role="listbox"]')).toBe(screen.getByRole('listbox'))
 	})

@@ -32,7 +32,7 @@ export type RovingKeyEvent = Pick<
  * Home/End do likewise, for a container that routes them to roving rather than
  * reserving them, as `Combobox`/`CommandPalette` do for the textbox caret.
  * `VirtualOptions` constructs and registers one from its `items` plus the
- * `getOptionId` / `isDisabled` / `getTextValue` props.
+ * `getKey` / `isDisabled` / `getTextValue` props, while it windows.
  *
  * @internal
  */

@@ -1,11 +1,14 @@
 import entries from 'virtual:docs/search'
 import { useEffect, useMemo, useState } from 'react'
 import { PrefetchPageLinks } from 'react-router'
-import { CommandPalette, useCommandPaletteDeferredQuery } from 'ui/command-palette'
+import {
+	CommandPalette,
+	CommandPaletteItems,
+	useCommandPaletteDeferredQuery,
+} from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
 import type { IntlShape } from 'ui/primitives/intl'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
-import { VirtualOptions } from 'ui/primitives/virtual'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
 import type { SearchIndex } from '../engine/index.ts'
@@ -117,9 +120,9 @@ function Results() {
 			 * match, such as for an empty query, the body hides, and the palette is
 			 * only the search field.
 			 */}
-			<VirtualOptions items={matches} getOptionId={(option) => option.id}>
-				{(option, _index, meta) => <SearchResult key={option.id} option={option} meta={meta} />}
-			</VirtualOptions>
+			<CommandPaletteItems items={matches} getKey={(option) => option.id}>
+				{(option) => <SearchResult option={option} />}
+			</CommandPaletteItems>
 		</>
 	)
 }

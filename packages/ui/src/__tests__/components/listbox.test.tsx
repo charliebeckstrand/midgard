@@ -3,10 +3,15 @@ import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Control } from '../../components/control'
 import { Field, Fieldset, Label } from '../../components/fieldset'
-import { Listbox, ListboxDescription, ListboxOption, ListboxText } from '../../components/listbox'
+import {
+	Listbox,
+	ListboxDescription,
+	ListboxOption,
+	ListboxOptions,
+	ListboxText,
+} from '../../components/listbox'
 import { Form } from '../../modules/form'
-import { VirtualOptions } from '../../primitives/virtual'
-import { act, bySlot, fireEvent, getSlot, renderUI, screen } from '../helpers'
+import { act, bySlot, fireEvent, getSlot, optionKey, renderUI, screen } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { serverMarkup } from '../helpers/hydrate'
 
@@ -440,28 +445,47 @@ describe('Listbox', () => {
 		expect(screen.getByText('4 selected')).toBeInTheDocument()
 	})
 
-	it('VirtualOptions is exported and mounts its window into a listbox', () => {
+	it('mounts the window of ListboxOptions into an open Listbox', () => {
 		const items = Array.from({ length: 500 }, (_, i) => ({ value: `v${i}`, label: `L${i}` }))
 
-		const { container } = renderUI(
-			<div role="listbox" style={{ maxHeight: '200px', overflow: 'auto' }}>
-				<VirtualOptions items={items} estimateSize={32} getOptionId={(o) => o.value}>
-					{(o, _index, meta) => (
-						<div role="option" tabIndex={-1} {...meta}>
-							{o.label}
-						</div>
-					)}
-				</VirtualOptions>
-			</div>,
+		renderUI(
+			<Listbox<string> defaultOpen aria-label="Pick">
+				<ListboxOptions items={items} getKey={(o) => o.value} getTextValue={(o) => o.label}>
+					{(o) => <ListboxOption value={o.value}>{o.label}</ListboxOption>}
+				</ListboxOptions>
+			</Listbox>,
 		)
 
-		expect(bySlot(container, 'virtual-options')).toBeInTheDocument()
+		// The panel is in a portal, so the query reads the document.
+		expect(bySlot(document.body, 'virtual-options')?.closest('[role="listbox"]')).toBe(
+			screen.getByRole('listbox'),
+		)
 
 		// Windowing renders only the in-viewport rows; with no layout under jsdom
 		// the scroll container measures zero, so zero options mount (never all
 		// 500). Real-viewport windowing is asserted in the browser suite
 		// (CONVENTIONS §10.3, §10.5).
-		expect(container.querySelectorAll('[role="option"]')).toHaveLength(0)
+		expect(screen.queryAllByRole('option')).toHaveLength(0)
+	})
+
+	// The row gives each option its id and set position, so the keys of the
+	// panel find a row by the key of its item.
+	it('gives each option of ListboxOptions its id and set position', () => {
+		renderUI(
+			<Listbox<string> defaultOpen aria-label="Pick">
+				<ListboxOptions items={['a', 'b']} getKey={(o) => o} getTextValue={(o) => o}>
+					{(o) => <ListboxOption value={o}>{o}</ListboxOption>}
+				</ListboxOptions>
+			</Listbox>,
+		)
+
+		const option = screen.getByRole('option', { name: 'B' })
+
+		expect(optionKey(option.id)).toBe('b')
+
+		expect(option).toHaveAttribute('aria-setsize', '2')
+
+		expect(option).toHaveAttribute('aria-posinset', '2')
 	})
 })
 

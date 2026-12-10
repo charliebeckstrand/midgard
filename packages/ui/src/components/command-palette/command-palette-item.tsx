@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
-import { useId } from 'react'
+import { use, useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -10,6 +10,9 @@ import { inertLinkProps } from '../../primitives/link/link-inert'
 import { usePanelState } from '../../primitives/panel/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
+import { OptionRowContext } from '../../primitives/virtual/context'
+import type { VirtualOptionsProps } from '../../primitives/virtual/virtual-options'
+import { VirtualOptions } from '../../primitives/virtual/virtual-options'
 import { k } from '../../recipes/kata/command-palette'
 
 type CommandPaletteItemBaseProps = {
@@ -45,9 +48,8 @@ export type CommandPaletteItemProps = CommandPaletteItemBaseProps &
  * `disabled` items are inert on every input path. A disabled link renders an
  * inert `<span>` with no `href`. A press on any row keeps focus on the input:
  * the row cancels the mousedown default after a consumer `onMouseDown` runs.
- * Inside a `VirtualOptions`, the `meta` of the row gives an explicit `id`. It
- * replaces the generated one, which React's `useId` mints per instance and
- * cannot predict before the row mounts.
+ * In a {@link CommandPaletteItems} list, the row gives the item its id and its
+ * `aria-setsize` and `aria-posinset`.
  */
 export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	const { setOpen } = usePanelState()
@@ -56,11 +58,13 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 
 	const autoId = useId()
 
+	// A row of `CommandPaletteItems` names the item, because the host points
+	// `aria-activedescendant` at the row before it mounts.
+	const row = use(OptionRowContext)
+
 	// Stable id; the input's aria-activedescendant points at the active item.
-	// An explicit `id` wins. Inside a `VirtualOptions`, the `meta` of the row
-	// gives it, because the host points `aria-activedescendant` at the row
-	// before it mounts.
-	const id = props.id ?? autoId
+	// Outside a row, an explicit `id` wins.
+	const id = row?.id ?? props.id ?? autoId
 
 	const { disabled, className, children, onAction, closeOnAction = true } = props
 
@@ -99,6 +103,7 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	// `forwardedProps`, so the option wiring wins on collision.
 	const optionProps = {
 		id,
+		...(row && { 'aria-setsize': row.setSize, 'aria-posinset': row.posInSet }),
 		role: 'option' as const,
 		tabIndex: -1,
 		'data-slot': 'command-palette-item',
@@ -149,3 +154,23 @@ function forwardedProps<
 }: T) {
 	return rest
 }
+
+/**
+ * Props for {@link CommandPaletteItems}: the `items`, their `getKey`, an
+ * optional `isDisabled`, and the render function of each item.
+ *
+ * @typeParam T - The item type.
+ */
+export type CommandPaletteItemsProps<T> = Omit<VirtualOptionsProps<T>, 'getTextValue'>
+
+/**
+ * The items of a {@link CommandPalette} from a list, each drawn by the
+ * `children` render function as a {@link CommandPaletteItem}. Past 100 items,
+ * it renders only the items in view, and the arrow keys still reach each one.
+ * Each item takes its id from `getKey`, and its true `aria-setsize` and
+ * `aria-posinset`.
+ *
+ * @typeParam T - The item type.
+ */
+export const CommandPaletteItems: <T>(props: CommandPaletteItemsProps<T>) => ReactNode =
+	VirtualOptions

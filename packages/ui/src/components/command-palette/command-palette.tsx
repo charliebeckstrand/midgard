@@ -104,8 +104,8 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * will need. An arrow key, a filter change that reseats the highlight on the
 		 * top result, and the close that clears it all report. On a device with no
 		 * hover, a filter change clears the highlight and reports `null`. The id is
-		 * the one the option renders with: in a windowed list, `getOptionId` of
-		 * `VirtualOptions` gives it.
+		 * the one the option renders with: in {@link CommandPaletteItems}, a prefix
+		 * and the encoded `getKey` of the item.
 		 */
 		onActiveChange?: (optionId: string | null) => void
 		/**
@@ -143,11 +143,11 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		/**
 		 * Items to render in the palette. Read the deferred query with
 		 * {@link useCommandPaletteDeferredQuery}, and filter against it to keep
-		 * typing responsive. Wrap the filtered items in `VirtualOptions` for large
-		 * lists: the arrow keys then move through the full set by index, and reach
-		 * items outside the rendered window. The `DialogBody` of
-		 * the palette is the scroller of `VirtualOptions`: it grows with the rows
-		 * up to the cap of the panel in the viewport, and then scrolls.
+		 * typing responsive. Render a list of items through
+		 * {@link CommandPaletteItems}: past 100 items, it renders only the items in
+		 * view, and the arrow keys move through the full set by index. The
+		 * `DialogBody` of the palette is its scroller: it grows with the rows up to
+		 * the cap of the panel in the viewport, and then scrolls.
 		 */
 		children: ReactNode
 	}
@@ -174,9 +174,9 @@ const DEFAULT_TRIGGER_SHORTCUT = '$mod+KeyK'
  * filtered set of a query empties, so the change of text announces. A query of
  * only white space is no query. With no query, an empty listbox shows no
  * message, so the items can show only after the reader types. While no option
- * matches, the input reports `aria-expanded="false"`. A
- * `VirtualOptions` inside `children` registers its windowed item source
- * automatically, so the highlight reaches items outside the rendered window.
+ * matches, the input reports `aria-expanded="false"`. A windowed
+ * {@link CommandPaletteItems} inside `children` registers its item source, so
+ * the highlight reaches items outside the rendered window.
  * Roving type-ahead stays off: the search input owns every printable key.
  * An X close at the end of the line of the search field closes the palette.
  * The panel grows with the results up to its cap in the viewport, and the

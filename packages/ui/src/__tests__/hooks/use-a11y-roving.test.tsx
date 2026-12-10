@@ -1083,7 +1083,7 @@ describe('useA11yRoving: row actions', () => {
 
 describe('useA11yRoving: itemSource (indexed navigation over a windowed list)', () => {
 	// Simulates a virtualizer that has only `mountedIds` in the DOM out of a
-	// much larger logical `count`: the scenario a10k-item VirtualOptions
+	// much larger logical `count`: the scenario a 10k-item option list
 	// window presents.
 	function makeIndexedContainer(mountedIds: string[]) {
 		const container = attach(document.createElement('div'))

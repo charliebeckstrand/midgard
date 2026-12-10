@@ -295,7 +295,7 @@ export function makeListItems(count: number): { id: string; title: string }[] {
  */
 export const MENU_ROWS = [8, 24, 64] as const
 
-/** One selectable option, the shape Combobox, Listbox, and `VirtualOptions` all read. */
+/** One selectable option, the shape Combobox and Listbox read. */
 export type Option = { value: string; label: string }
 
 function makeOptions(count: number): Option[] {

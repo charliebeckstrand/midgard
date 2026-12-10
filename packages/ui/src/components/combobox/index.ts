@@ -8,6 +8,8 @@ export {
 	type ComboboxLabelProps,
 	ComboboxOption,
 	type ComboboxOptionProps,
+	ComboboxOptions,
+	type ComboboxOptionsProps,
 } from './combobox-option'
 export {
 	ComboboxDescription,

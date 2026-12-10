@@ -109,13 +109,13 @@ export function followOptions(
  * @internal
  */
 const MIXED_SOURCE_WARNING =
-	'Combobox: an option is outside the `items` of the `VirtualOptions` that registers the keyboard source. Arrow keys and type-ahead move through those items by index, so they do not reach the option. Put each option into the items, a create row too, and spread the `meta` of its row onto it.'
+	'Combobox: an option is outside the `items` of the `ComboboxOptions` that registers the keyboard source. Arrow keys move through those items by index, so they do not reach the option. Put each option into the items, a create row too.'
 /**
  * Warns in development when a registered `source` and an option outside its
  * items are in `node` together. The roving hook moves through the items of a
  * registered source by index, and does not query the DOM. Thus an arrow key or
  * type-ahead does not reach an option whose `id` is not a key of the source,
- * such as a create row after `VirtualOptions`. That mix is not supported.
+ * such as a create row after `ComboboxOptions`. That mix is not supported.
  *
  * It warns one time for each combobox: `warnedRef` holds the flag.
  *

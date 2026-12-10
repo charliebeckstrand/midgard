@@ -14,6 +14,7 @@ import { capitalizeFirst } from '../../utilities/capitalize-first'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import type { KeyedStore } from '../../utilities/keyed-store'
 import { Glyph } from '../glyph/glyph'
+import { OptionRowContext } from '../virtual/context'
 import type { OptionLabelProps } from './option-text'
 import { OptionLabel } from './option-text'
 
@@ -63,8 +64,9 @@ const slots = k()
  *
  * @remarks
  * For active-descendant lists it mints a stable `id` and `preventDefault`s
- * mousedown to keep DOM focus on the owning input; an explicit `id` always
- * wins. With `commitOnTab`, an unselected option commits on Tab before the
+ * mousedown to keep DOM focus on the owning input; an explicit `id` wins. In
+ * a row of an option list (`VirtualOptions`), the row gives the id and the
+ * set position. With `commitOnTab`, an unselected option commits on Tab before the
  * keystroke leaves the widget. A consumer `onClick`, `onKeyDown`, or
  * `onMouseDown` runs first. Its `preventDefault()` does not cancel selection,
  * which is the activation the row exists to perform. The row and its check
@@ -90,8 +92,12 @@ function OptionImpl({
 }: OptionProps) {
 	const autoId = useId()
 
-	// Only mint an id for active-descendant lists; an explicit id always wins.
-	const optionId = id ?? (activeDescendant ? autoId : undefined)
+	// A row of an option list names the option, because the roving owner finds it
+	// by that id. Elsewhere an explicit id wins, and an active-descendant list
+	// mints one.
+	const row = use(OptionRowContext)
+
+	const optionId = row?.id ?? id ?? (activeDescendant ? autoId : undefined)
 
 	// A bare `<Glyph icon={Check}>` sized from the recipe's icon scale: this primitive
 	// never imports `<Icon>` from `components/`.
@@ -105,6 +111,8 @@ function OptionImpl({
 			// After the spread: a consumer prop must not drop the row out of the
 			// list (role), the roving model (tabIndex), or its state.
 			role="option"
+			aria-setsize={row?.setSize ?? props['aria-setsize']}
+			aria-posinset={row?.posInSet ?? props['aria-posinset']}
 			aria-selected={selected}
 			aria-disabled={ariaAttr(disabled)}
 			data-selected={dataAttr(selected)}
@@ -173,21 +181,6 @@ export type SelectOptionProps<TValue = unknown> = {
 	disabled?: boolean
 	/** The classes of the content of the option, which holds `children` beside the check icon. */
 	className?: string
-	/**
-	 * Explicit id, in place of the generated one. Inside a `VirtualOptions`, the
-	 * `meta` of the row gives it. The host needs a data-driven, predictable id to
-	 * point `aria-activedescendant` at before the row mounts. React's `useId` is
-	 * opaque and minted per instance, so it cannot supply one.
-	 */
-	id?: string
-	/**
-	 * Windowed-list a11y position from `VirtualOptions`' render `meta`: spread
-	 * directly (`{...meta}`) so a windowed listbox still reports the option's
-	 * true "n of m" position.
-	 */
-	'aria-setsize'?: number
-	/** Windowed-list a11y position from `VirtualOptions`' render `meta`; see `aria-setsize`. */
-	'aria-posinset'?: number
 } & Omit<
 	ComponentProps<'div'>,
 	'onSelect' | 'role' | 'aria-selected' | 'aria-disabled' | 'tabIndex'

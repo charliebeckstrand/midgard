@@ -69,3 +69,26 @@ export function useVirtualItemSourceRegistry(onRegister?: (source: VirtualItemSo
 
 	return { sourceRef, registry }
 }
+
+/**
+ * The id and the set position of the item of one row of `VirtualOptions`.
+ * `setSize` is the count of the items, and `posInSet` the 1-based position of
+ * the item. A windowed `role="listbox"` otherwise loses the "n of m" context
+ * for a screen reader, because only the rendered rows are in the
+ * accessibility tree.
+ *
+ * @internal
+ */
+export type OptionRowValue = { id: string; setSize: number; posInSet: number }
+
+/**
+ * Gives the option in a row of `VirtualOptions` its id and set position. The
+ * roving owner points `aria-activedescendant` at the id, and finds the row by
+ * it, before the row mounts, so the option takes this id over its own. `null`
+ * outside such a row.
+ *
+ * @internal
+ */
+export const [OptionRowContext] = createContext<OptionRowValue | null>('OptionRow', {
+	default: null,
+})

@@ -6,6 +6,8 @@ export {
 export {
 	CommandPaletteItem,
 	type CommandPaletteItemProps,
+	CommandPaletteItems,
+	type CommandPaletteItemsProps,
 } from './command-palette-item'
 export {
 	CommandPaletteDescription,
