@@ -14,7 +14,7 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * covers the bottom of the page, and only the visual viewport gets smaller. A
  * box that is fixed to the viewport thus stays under the keyboard, and a drawer
  * on its bottom edge goes behind the keyboard. While a field in the box has the
- * focus, the hook sets the top and bottom of the box to the edges of the
+ * focus, the hook sets the top and the height of the box to those of the
  * visual viewport, and follows each change of the visual viewport. The
  * backdrop keeps the full viewport, so the page under a translucent keyboard
  * stays dim.
@@ -56,19 +56,19 @@ export function useOverlayViewportFit(
 
 		if (!active || !node || !viewport) return
 
-		// The edges of the last write. A write that changes nothing is skipped.
-		let edges = { top: 0, bottom: 0 }
+		// The visual viewport of the last write, or `null` while the box keeps the
+		// full viewport. A write that changes nothing is skipped.
+		let fitted: VisualBox | null = null
 
-		// Sets the edges of the box, and moves the backdrop out past the box by
-		// the same amounts.
-		const apply = (top: number, bottom: number) => {
-			if (top === edges.top && bottom === edges.bottom) return
+		// Sets the box to `box`, or gives it the full viewport back for `null`.
+		const apply = (box: VisualBox | null) => {
+			if (sameBox(box, fitted)) return
 
-			edges = { top, bottom }
+			fitted = box
 
-			setEdges(node, top, bottom)
+			setBox(node, box)
 
-			if (backdropRef.current) setEdges(backdropRef.current, -top, -bottom)
+			if (backdropRef.current) setBackdrop(backdropRef.current, box)
 		}
 
 		// The focused element, while the page has the focus.
@@ -87,24 +87,20 @@ export function useOverlayViewportFit(
 			if (keyboard) owned = field
 
 			// A keyboard that is not for a field in the box moves no edge of the box.
-			if (!owned) return apply(0, 0)
+			if (!owned) return apply(null)
 
 			// A pinch zoom moves no edge of the box.
-			if (Math.abs(viewport.scale - 1) > 0.01) return apply(0, 0)
+			if (Math.abs(viewport.scale - 1) > 0.01) return apply(null)
 
-			// iOS Chrome can give a negative offset while it pans the page to the
-			// field, but it draws the box from the top of the visual viewport. Both
-			// edges thus start from the clamped offset. Else the bottom edge moves up
-			// by the negative offset, and the box ends far above the keyboard.
-			const top = Math.max(0, viewport.offsetTop)
-
-			const bottom = Math.max(0, window.innerHeight - top - viewport.height)
-
-			apply(top, bottom)
+			// The box is the visual viewport, read from the visual viewport alone.
+			// The height of the window is not part of it: on iOS, the window and the
+			// visual viewport change at different times for the keyboard, so a box
+			// that mixes the two is wrong between the two changes.
+			apply({ top: Math.max(0, viewport.offsetTop), height: viewport.height })
 
 			// The keyboard of the field is down when the visual viewport fills the
 			// window again. Less than a pixel is layout rounding.
-			if (!field && top < 1 && bottom < 1) owned = false
+			if (!field && window.innerHeight - viewport.height < 1) owned = false
 		}
 
 		fit()
@@ -165,14 +161,39 @@ export function useOverlayViewportFit(
 		return () => {
 			listeners.abort()
 
-			apply(0, 0)
+			apply(null)
 		}
 	}, [node, backdropRef, active])
 }
 
-/** Sets the `top` and `bottom` of `element` in pixels, or clears each one that is zero. @internal */
-function setEdges(element: HTMLElement, top: number, bottom: number) {
-	element.style.top = top === 0 ? '' : `${top}px`
+/** The part of the page that the visual viewport shows, in pixels from the top of the layout viewport. @internal */
+type VisualBox = { top: number; height: number }
 
-	element.style.bottom = bottom === 0 ? '' : `${bottom}px`
+/** Whether `a` and `b` are the same box, or both `null`. @internal */
+function sameBox(a: VisualBox | null, b: VisualBox | null): boolean {
+	if (a === null || b === null) return a === b
+
+	return a.top === b.top && a.height === b.height
+}
+
+/** Sets the box to `box`, or clears the inline edges for `null`. @internal */
+function setBox(element: HTMLElement, box: VisualBox | null) {
+	element.style.top = box ? `${box.top}px` : ''
+
+	element.style.height = box ? `${box.height}px` : ''
+
+	element.style.bottom = box ? 'auto' : ''
+}
+
+/**
+ * Moves the backdrop up to the top of the layout viewport, and makes it as tall
+ * as the largest viewport, so it also dims the page under the keyboard. It
+ * clears the inline edges for `null`. @internal
+ */
+function setBackdrop(element: HTMLElement, box: VisualBox | null) {
+	element.style.top = box ? `${-box.top}px` : ''
+
+	element.style.height = box ? '100lvh' : ''
+
+	element.style.bottom = box ? 'auto' : ''
 }
