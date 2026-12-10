@@ -7,10 +7,12 @@ import { renderInLocale } from './helpers/intl'
 
 // The pages read the router and the query of the App Router, which a server
 // render outside Next does not mount. The query holds the notice after a
-// registration.
+// registration, or a case can set its own.
+const query = vi.hoisted(() => ({ search: 'registered=true' }))
+
 vi.mock('next/navigation', () => ({
 	useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-	useSearchParams: () => new URLSearchParams('registered=true'),
+	useSearchParams: () => new URLSearchParams(query.search),
 }))
 
 describe('LoginPage', () => {
@@ -23,6 +25,20 @@ describe('LoginPage', () => {
 
 		expect(html).toContain('Continue with GitHub')
 	})
+
+	// A key of `Object.prototype` is not a known code, so it reads as a sign-in that did not complete.
+	it.each(['constructor', '__proto__', 'toString'])(
+		'shows the failed sign-in for ?error=%s',
+		(code) => {
+			query.search = `error=${code}`
+
+			try {
+				expect(renderInLocale('en', page)).toContain('That sign-in did not complete. Try again.')
+			} finally {
+				query.search = 'registered=true'
+			}
+		},
+	)
 })
 
 describe('RegisterPage', () => {
