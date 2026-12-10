@@ -213,8 +213,7 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  *
  * The transcript scrolls only on the block axis. It opens at its newest row with
  * no animation, and it is then pinned to the end. The server paint opens there
- * too, where the browser supports `scroll-initial-target`. Elsewhere, the
- * server paint shows the newest rows at the top until the hydration.
+ * too, in each browser.
  *
  * While the transcript is pinned, a new row smooth-scrolls into view, and a
  * row that grows keeps the end in view. The pin is the intent of the reader,
@@ -412,8 +411,8 @@ export function ChatTranscript({
 
 	const measured = virtualItems.length > 0
 
-	// The rows that stand in at the mount are the initial scroll target, so the
-	// server paint opens at the end. A window that drops its rows later, as under
+	// The rows that stand in at the mount are the initial target, so the server
+	// paint opens at the end (`k().base`). A window that drops its rows later, as under
 	// a `display: none` ancestor, does not make them a target again.
 	const initialTarget = useInitialTarget(!measured)
 

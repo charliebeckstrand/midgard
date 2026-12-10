@@ -13,18 +13,22 @@ const { focus, forced } = sen
 // the reader pan it sideways.
 export const k = defineKata(
 	{
-		base: ['flex-1 overflow-y-auto overflow-x-hidden min-h-0', kokkaku.chat.room.side, focus.inset],
+		base: [
+			'flex-1 overflow-y-auto overflow-x-hidden min-h-0',
+			// While the newest rows stand in for the window, the box of the rows is
+			// the initial target. The transcript is then a reversed flex column, which
+			// each browser opens at its end, as the pin does.
+			'has-[>[data-initial-target]]:flex has-[>[data-initial-target]]:flex-col-reverse',
+			kokkaku.chat.room.side,
+			focus.inset,
+		],
 		slots: {
-			// The box of the rows and the spacers. While the newest rows stand in for
-			// the window, the transcript marks it as the initial scroll target
-			// (`scroll-initial-target`). Its end snap alignment puts the end of the
-			// scroll at the end of the view, as the pin does. Chromium ignores the
-			// scroll margin of a target, so the room below the last row is in this
-			// box and not on the scroll. The transcript has no snap type.
-			rows: [
-				kokkaku.chat.room.end,
-				'data-initial-target:[scroll-initial-target:nearest] data-initial-target:snap-end',
-			],
+			// The box of the rows and the spacers. The room below the last row is in
+			// this box, so the end of the box is the end that the pin goes to. In the
+			// reversed column of the initial target, the auto margin keeps rows that do
+			// not fill the view at its top, as in a block box. Rows that overflow take
+			// no margin, so the column still opens at its end.
+			rows: [kokkaku.chat.room.end, 'data-initial-target:mb-auto'],
 			// Each message is a row, and each row has the 24px gap above it, the first
 			// row too. The window measures each row as a whole box. A flex `gap` sits
 			// outside every box, so no row would count it, and the spacers would drift
