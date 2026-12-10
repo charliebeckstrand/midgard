@@ -79,11 +79,11 @@ import {
 
 /**
  * The headers of each response of the server. Another site cannot frame a
- * file, a page loads no plugin content and no `<base>` element, a form posts
- * only to the server, the browser uses only HTTPS, the browser keeps the
- * content type, and another site gets no `Referer`. A page of the same site can
- * frame a file, because the print of `PdfViewer` loads its PDF file into a
- * hidden frame.
+ * file, the browser uses only HTTPS, the browser keeps the content type, and
+ * another site gets no `Referer`. A page loads no plugin content and no
+ * `<base>` element, and a form posts only to the server. A page of the same
+ * site can frame a file, because the print of `PdfViewer` loads its PDF file
+ * into a hidden frame.
  */
 export const securityHeaders: Record<string, string> = {
 	'content-security-policy':

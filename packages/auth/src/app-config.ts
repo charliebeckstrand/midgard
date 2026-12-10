@@ -7,10 +7,11 @@ import type { NextConfig } from 'next'
  */
 
 /**
- * Headers every page and route of the app sends: no framing by any site, no
- * plugin content, no `<base>` element, form posts only to the app, HTTPS
- * only, no content-type sniffing, and no path or query (such as an emailed
- * link's token) in the `Referer` sent to other sites.
+ * Headers every page and route of the app sends. No site can frame a page,
+ * and a page loads no plugin content and no `<base>` element. A form posts
+ * only to the app. The browser uses only HTTPS and keeps the content type.
+ * The `Referer` sent to other sites has no path or query, such as the token of
+ * an emailed link.
  */
 export const securityHeaders = [
 	{
