@@ -8,11 +8,12 @@ import { getSlot, renderUI, screen } from '../../helpers'
 
 /**
  * A chart in a tile keeps its ratio. Its height follows the width of the tile,
- * and the content box of the tile caps it. The expand dialog takes the shape of
- * the content box of the tile, and a chart in it takes the height of its ratio.
- * The sizes come from flex, CSS `aspect-ratio`, and the grid of the board, which
- * jsdom can't measure, so this rides the real browser. In the re-pack of a narrow board, the chart claims the height of its
- * ratio, so the tile does not cap it. A held tile keeps the size of its cell.
+ * and the content box of the tile caps it. In the expand dialog, a chart takes
+ * the height of its ratio up to the cap of the box, and a widget that fills its
+ * box gets the cap. The sizes come from flex, CSS `aspect-ratio`, and the grid of
+ * the board, which jsdom can't measure, so this rides the real browser. In the
+ * re-pack of a narrow board, the chart claims the height of its ratio, so the
+ * tile does not cap it. A held tile keeps the size of its cell.
  */
 beforeAll(() => page.viewport(1100, 900))
 
@@ -177,5 +178,29 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 		expect(box.clientHeight).toBeNear(box.clientWidth * (9 / 16), PIXEL)
 
 		expect(getSlot(box, 'chart').getBoundingClientRect().height).toBeNear(box.clientHeight, PIXEL)
+	})
+	it('caps a chart in the expand dialog at the cap of the box, with no scroll', async () => {
+		// 70% of a 600 px viewport is 420 px, under the 16:9 height of the chart.
+		await page.viewport(1100, 600)
+
+		try {
+			renderUI(<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 48 }]} />)
+
+			await chartHeight()
+
+			await userEvent.click(screen.getByRole('button', { name: 'Expand Trend' }))
+
+			const dialog = await screen.findByRole('dialog', { name: 'Trend' })
+
+			const box = getSlot(dialog, 'dashboard-tile-expanded')
+
+			await expect.poll(() => box.clientHeight).toBeNear(600 * 0.7, PIXEL)
+
+			const content = getSlot(box, 'dashboard-tile-content')
+
+			expect(content.scrollHeight).toBeLessThanOrEqual(content.clientHeight + PIXEL)
+		} finally {
+			await page.viewport(1100, 900)
+		}
 	})
 })

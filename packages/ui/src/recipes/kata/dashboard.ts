@@ -207,11 +207,12 @@ const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.sc
  * stamps `data-content-height`, such as a chart with a ratio, takes the height of
  * its content, as in the tile, up to the same cap. The widget thus lays out at
  * the width of the dialog, and not in the shape that it had on the board.
+ *
+ * The box is a grid of one row. The row stops at the cap, and a grid area has a
+ * definite height, so a chart taller than the cap shrinks to it and does not scroll.
  */
-const expanded = [
-	flex.col,
-	'h-[min(70dvh,40rem)] max-h-[min(70dvh,40rem)] min-h-0 w-full has-data-content-height:h-auto',
-]
+const expanded =
+	'grid h-[min(70dvh,40rem)] max-h-[min(70dvh,40rem)] w-full grid-rows-[minmax(0,1fr)] has-data-content-height:h-auto'
 
 /**
  * The panel of the expand dialog. As on the card of a tile, a widget that fails
