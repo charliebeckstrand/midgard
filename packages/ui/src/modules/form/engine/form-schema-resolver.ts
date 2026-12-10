@@ -124,10 +124,10 @@ function bucketIssues(
  * @param schema - A {@link FormSchema} that validates the whole value record.
  * @param defaultValues - The defaults of the form. Their keys tell which field
  * validators the resolver makes.
- * @returns A `SchemaValidators<T, O>` map with one validator for each field, for the
- * `validate` prop of `Form`. The map also gives the output of the schema, so a
- * submit gives `onSubmit` and `onSettled` the output, not the values of the
- * fields.
+ * @returns A `SchemaValidators<T, O>` map with one validator for each field,
+ * for the `validate` prop of `Form`. The map also gives the output of the
+ * schema, so a submit gives `onSubmit` and `onSettled` the output, not the
+ * values of the fields.
  * @typeParam T - The shape of the value record.
  * @typeParam S - The schema. The type of its output is `O`, or `T` when the
  * schema gives no `types` (see {@link FormSchemaOutput}).
@@ -135,10 +135,11 @@ function bucketIssues(
  * synchronously, so a schema with an async refinement cannot pass as valid.
  * @remarks The resolver validates the whole schema once for each `values`
  * object, and keeps the result. Thus the field validators of one reducer pass,
- * a refinement across fields, and the output share one validation. A field gets each issue whose path starts at the field, in the order
- * of the schema, and the same message only once. The issue of the form is the
- * first issue with an empty or missing path, or with a path that starts at a
- * key that `defaultValues` does not hold. A submit refuses on it, and `FormError` and
+ * a refinement across fields, and the output share one validation. A field
+ * gets each issue whose path starts at the field, in the order of the schema,
+ * and the same message only once. The issue of the form is the first issue
+ * that is about no field. Its path is empty or missing, or it starts at a key
+ * that `defaultValues` does not hold. A submit refuses on it, and `FormError` and
  * `FormErrorSummary` show it. Only a submit runs it, so it does not show while
  * the reader types. To show an issue at a field as the reader types, give the
  * issue a path that starts at the field, as Zod does with
