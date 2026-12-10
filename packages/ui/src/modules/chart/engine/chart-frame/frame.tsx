@@ -5,6 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode, Ref, RefObject } from 'rea
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { announce } from '../../../../core/announcer'
 import { cn } from '../../../../core/cn'
+import { dataAttr } from '../../../../core/data-attr'
 import { legendBandRow } from '../../../../plot/legend/band'
 import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
 import { legendAside } from '../../../../plot/legend/schema'
@@ -13,6 +14,7 @@ import type { ChartPress } from '../../../../plot/press'
 import type { FrameReserve } from '../../../../plot/use-plot-frame'
 import { selectedText, usePlotPickSpeech } from '../../../../plot/use-plot-pick-speech'
 import type { PlotTabStopProps } from '../../../../plot/use-plot-tab-stop'
+import { useContentHeightClaim } from '../../../../primitives/content/use-content-height'
 import { useIntl } from '../../../../primitives/intl/context'
 import type { IntlShape } from '../../../../primitives/intl/types'
 import { k } from '../../../../recipes/kata/chart'
@@ -984,6 +986,11 @@ export function ChartFrame({
 
 	const { capped, capClass } = frameCap(aspect, reserve)
 
+	// A capped chart claims the height of its content, so a box that can grow,
+	// such as a dashboard tile in the re-pack of a narrow board, gives the chart
+	// the height of its ratio and does not cap it.
+	const claims = useContentHeightClaim(capped)
+
 	// A framed tier bands the header above the plot and keeps the legend; spark
 	// strips both to bare marks: the header to a centered hover / focus veil, the
 	// legend gone so the plot reclaims the whole aspect box (see chartChrome).
@@ -1050,6 +1057,7 @@ export function ChartFrame({
 			ref={rootRefs}
 			data-slot="chart"
 			data-tier={tier}
+			data-content-height={dataAttr(claims)}
 			// Capture phase, so the snapshot lands before the menu's own handler opens it: the menu then
 			// renders from a target that stays put however the pointer travels while it is open.
 			onContextMenuCapture={() => setMenuIndex(menuTarget(hoverStore.get(), snap != null))}

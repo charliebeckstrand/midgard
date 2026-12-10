@@ -281,16 +281,17 @@ export type DashboardTileProps = {
  *
  * A chart keeps its `aspectRatio` in the tile. Its height follows its width,
  * and the content box caps it. Thus a chart gets shorter when the tile narrows,
- * and it never scrolls in a tile of fixed height. In the re-pack, a tile with
- * `fitContent` takes the height that the ratio gives the chart. Give a small
+ * and it never scrolls in a tile of fixed height. In the re-pack, the chart
+ * claims the height of its content, so the tile takes the height that the ratio
+ * gives the chart, and the chart keeps its ratio at each width. Give a small
  * trend, such as the chart of a KPI, a wide ratio of its own. A chart with
  * `flex-1` in a column also grows into the room that a taller tile gives it.
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content, and the other tiles of its shelf stretch to the same height. A
  * widget can also claim the height of its content with `useContentHeightClaim`
- * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
- * shows pages of 10 rows at each width. Either way, the document has no scroll
+ * (`ui/primitives/content`). A chart with a ratio claims it. A `Grid` with
+ * `maxHeight="fill"` claims it, and shows pages of 10 rows at each width. Either way, the document has no scroll
  * region inside a scroll region, and CSS sets the height from the first paint.
  * A tile under `lazy` or `active` keeps the size of its cell, because its
  * content is not there to give a height. In that tile, the `Grid` claims
