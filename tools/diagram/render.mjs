@@ -6,27 +6,19 @@
  * Usage:
  *   node render.mjs <file.mmd>...
  *
- * Each `<name>.mmd` gives `<name>.png` in the same folder. The script parses
- * each file before it renders, and a file that does not parse prints its
- * error and makes the script exit with 1, so the caller corrects the source.
+ * Each `<name>.mmd` gives `<name>.png` in the same folder. When a file does
+ * not parse, the script prints the error and goes to the next file. At the
+ * end, the script exits with 1 if a file did not parse.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
-const files = process.argv.slice(2)
-
-if (files.length === 0) {
-	console.error('Usage: node render.mjs <file.mmd>...')
-	process.exit(2)
-}
-
 const FONT = 'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif'
 
 /**
- * One look for each diagram: neutral ink on white, one accent for the
- * subject, and red only for a flaw. The colors are the zinc, indigo, and red
- * steps of Tailwind.
+ * One look for each diagram: neutral ink on white, and red only for a flaw.
+ * The colors are the zinc and red steps of Tailwind.
  */
 const CONFIG = {
 	startOnLoad: false,
@@ -76,18 +68,24 @@ const CONFIG = {
 
 const mermaidPath = fileURLToPath(import.meta.resolve('mermaid/dist/mermaid.min.js'))
 
+const files = process.argv.slice(2)
+
+if (files.length === 0) {
+	console.error('Usage: node render.mjs <file.mmd>...')
+	process.exit(2)
+}
+
 const browser = await chromium.launch()
 const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1600, height: 1200 } })
 
 await page.setContent(
 	'<!doctype html><body style="margin:0;background:#fff"><div id="out" style="display:inline-block;padding:32px;background:#fff"></div></body>',
 )
+
 await page.addScriptTag({ path: mermaidPath })
 await page.evaluate((config) => {
 	window.mermaid.initialize(config)
 }, CONFIG)
-
-let failed = 0
 
 for (const file of files) {
 	const source = readFileSync(file, 'utf8')
@@ -115,7 +113,7 @@ for (const file of files) {
 	}, source)
 
 	if (error) {
-		failed++
+		process.exitCode = 1
 		console.error(`${file}: does not parse.\n${error}`)
 		continue
 	}
@@ -127,5 +125,3 @@ for (const file of files) {
 }
 
 await browser.close()
-
-process.exit(failed ? 1 : 0)
