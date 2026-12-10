@@ -7213,7 +7213,7 @@
 	},
 	"docs.prop.loading": {
 		"defaultMessage": "Loading",
-		"description": "The label of a field of a playground in the docs. The field sets the prop loading of AddressInput, Button, ColumnPicker, Combobox, IconButton, MapPlat, Reveal, SearchInput."
+		"description": "The label of a field of a playground in the docs. The field sets the prop loading of Button, ColumnPicker, Combobox, IconButton, MapPlat, Reveal, SearchInput."
 	},
 	"docs.prop.lockable": {
 		"defaultMessage": "Lockable",

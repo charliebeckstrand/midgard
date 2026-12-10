@@ -333,8 +333,8 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * A native form reset of an uncontrolled combobox, or the reset of the `<Form>`
  * that binds it, drops the typed query, and the input shows the value again.
  *
- * While the open list holds no option, the panel shows "No results", and the
- * shared announcer speaks it. The panel mounts with each open, so a live
+ * While the open list holds no option, the panel shows "No results", or
+ * "Loading" while `loading` is set, and the shared announcer speaks it. The panel mounts with each open, so a live
  * region in it would not speak.
  *
  * The input and the panel stamp `data-open` while the panel is open, and the

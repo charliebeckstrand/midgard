@@ -418,6 +418,40 @@ describe('AddressInput', () => {
 		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeInTheDocument()
 	})
 
+	it('says "Loading" in the open empty list while a new fetch is in flight', async ({ clock }) => {
+		const first = deferred<AddressSuggestion[]>()
+
+		const second = deferred<AddressSuggestion[]>()
+
+		const provider = vi.fn<AddressProvider>()
+
+		provider.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+
+		const { container } = renderUI(<AddressInput provider={provider} debounce={0} />)
+
+		const input = getSlot<HTMLInputElement>(container, 'combobox-input')
+
+		await clock.user.type(input, '123')
+
+		await clock.advance(0)
+
+		first.resolve([])
+
+		await waitFor(() => {
+			expect(screen.getByText('No results')).toBeInTheDocument()
+		})
+
+		await clock.user.type(input, '4')
+
+		await clock.advance(0)
+
+		expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'true')
+
+		expect(screen.getByText('Loading', { selector: 'p' })).toBeInTheDocument()
+
+		expect(screen.queryByText('No results')).not.toBeInTheDocument()
+	})
+
 	it('shows the busy state on the field while a fetch is in flight, then settles', async ({
 		clock,
 	}) => {
