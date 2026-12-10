@@ -193,6 +193,34 @@ describe('the transcript window', () => {
 		expect(texts.some((text) => text.includes('Message 179.'))).toBe(false)
 	})
 
+	it('jumps to the end, with no glide, when its history arrives after the mount', async () => {
+		const { container, rerender } = renderUI(<Frame messages={[]} />)
+
+		const transcript = getTranscript(container)
+
+		await frames(2)
+
+		const offsets: number[] = []
+
+		const record = () => offsets.push(transcript.scrollTop)
+
+		transcript.addEventListener('scroll', record)
+
+		onTestFinished(() => transcript.removeEventListener('scroll', record))
+
+		rerender(<Frame messages={history(200)} />)
+
+		// The jump lands before the paint, so the end is in view at once.
+		expect(distanceFromEnd(transcript)).toBeLessThanOrEqual(1)
+
+		await waitFor(() => atEnd(transcript, 'Message 199.'))
+
+		// A glide sends scroll events on its way: a jump sends none short of the end.
+		const end = transcript.scrollHeight - transcript.clientHeight
+
+		expect(offsets.filter((offset) => offset < end - 1 && offset > 0)).toEqual([])
+	})
+
 	it('renders each row of a transcript of 100 messages', async () => {
 		const { container } = await mountAtEnd(history(100))
 

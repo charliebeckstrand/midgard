@@ -75,6 +75,20 @@ describe('ChatTranscript', () => {
 		expect(rows.at(-1)).toHaveTextContent('Message 100')
 	})
 
+	it('renders each row of a long transcript while it prints', () => {
+		stubMatchMedia((query) => query === 'print')
+
+		const history: ChatMessageData[] = Array.from({ length: 101 }, (_, index) => ({
+			id: `m-${index}`,
+			sender: 'user',
+			content: `Message ${index}`,
+		}))
+
+		const { container } = renderUI(<ChatTranscript messages={history} />)
+
+		expect(allBySlot(container, 'chat-message')).toHaveLength(101)
+	})
+
 	it('renders nothing in the list when there are no messages', () => {
 		const { container } = renderUI(<ChatTranscript messages={[]} />)
 

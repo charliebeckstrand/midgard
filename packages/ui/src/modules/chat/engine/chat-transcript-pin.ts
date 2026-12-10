@@ -27,7 +27,7 @@ export type ChatPinState = {
 	 * end until it lands there, so the pin does not jump to the end meanwhile.
 	 */
 	gliding: boolean
-	/** The scroll offset at the last `scroll` event, or at the first jump. */
+	/** The scroll offset at the last `scroll` event, or at the `open`. */
 	top: number
 }
 

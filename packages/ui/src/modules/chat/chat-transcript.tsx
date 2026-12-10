@@ -400,11 +400,8 @@ export function ChatTranscript({
 		goToEnd: (behavior) => scrollToIndex(count - 1, { align: 'end', behavior }),
 	})
 
-	const { open } = pin
-
-	useLayoutEffect(() => {
-		if (mountOffset !== null) open(mountOffset)
-	}, [mountOffset, open])
+	// Whether the transcript opened at its end (below).
+	const opened = useRef(false)
 
 	// The newest row as the last commit held it. A row appended at the end
 	// changes the newest key, and a row inserted above it does not.
@@ -418,7 +415,7 @@ export function ChatTranscript({
 
 		newest.current = { count, key: newestKey }
 
-		if (mountOffset === null || count <= before.count || newestKey === before.key) return
+		if (!opened.current || count <= before.count || newestKey === before.key) return
 
 		// One commit can hold the reader's message and the reply that opened
 		// after it, so every row after the old newest counts, not just the last.
@@ -427,6 +424,17 @@ export function ChatTranscript({
 		while (start > 0 && getItemKey(start - 1) !== before.key) start--
 
 		pin.arrive(messages.slice(start).some((message) => message.sender === 'user'))
+	})
+
+	// The transcript opens once it has rows, with no glide, also when its history
+	// arrives after the mount. The rule above runs first, so the rows that open it
+	// do not count as new.
+	useLayoutEffect(() => {
+		if (opened.current || mountOffset === null || count === 0) return
+
+		opened.current = true
+
+		pin.open(mountOffset)
 	})
 
 	const slots = k()
