@@ -4,9 +4,9 @@ import { GatewayError } from '../fetch'
 import { getSession, requireAdmin, requireSession } from '../session'
 import { stubGateway } from './helpers/stub-gateway'
 
-const cookies = vi.hoisted(() => vi.fn())
+const { cookies, headers } = vi.hoisted(() => ({ cookies: vi.fn(), headers: vi.fn() }))
 
-vi.mock('next/headers', () => ({ cookies }))
+vi.mock('next/headers', () => ({ cookies, headers }))
 
 const user = {
 	id: 'u1',
@@ -44,6 +44,8 @@ async function readRedirect(call: Promise<unknown>): Promise<string | undefined>
 
 beforeEach(() => {
 	cookies.mockResolvedValue(cookieStore('__Host-session=abc'))
+
+	headers.mockResolvedValue(new Headers())
 })
 
 describe('getSession', () => {

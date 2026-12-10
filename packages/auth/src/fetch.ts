@@ -1,7 +1,8 @@
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
 import createClient from 'openapi-fetch'
-import { BIFROST_URL } from './env'
+import { setClientIp } from './client-ip'
+import { BIFROST_URL, clientIpSecret } from './env'
 import type { components, paths } from './openapi'
 
 /**
@@ -17,12 +18,15 @@ export type Paths = paths
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name]
 
 /**
- * Makes a typed client of the gateway on the server. It forwards the session cookies of the request.
+ * Makes a typed client of the gateway on the server. It forwards the session cookies and the browser address of the request.
  *
  * @remarks
- * For Server Components and route handlers only, because `cookies()` reads the
- * incoming request. The session travels in the `cookie` header, so callers never
- * hold a token or name the gateway origin (CONVENTIONS.md §6.2).
+ * For Server Components and route handlers only, because `cookies()` and
+ * `headers()` read the incoming request. The session travels in the `cookie`
+ * header, so callers never hold a token or name the gateway origin
+ * (CONVENTIONS.md §6.2). The address of the browser travels in `x-client-ip`
+ * (see `setClientIp`), so the gateway rate-limits and bans by browser, not the
+ * app.
  *
  * A request has no `cache` option. With Cache Components, a fetch without a
  * `cache` option does not go into a cache, and it is dynamic. Do not give the
@@ -42,9 +46,11 @@ export function createGatewayClient<P extends {}>() {
 	return createClient<P>({
 		baseUrl: BIFROST_URL,
 		async fetch(request) {
-			const cookieStore = await cookies()
+			const [cookieStore, incoming] = await Promise.all([cookies(), headers()])
 
 			request.headers.set('cookie', cookieStore.toString())
+
+			setClientIp(request.headers, incoming, clientIpSecret())
 
 			return fetch(request)
 		},
@@ -150,7 +156,7 @@ export async function readGateway<Data>(
 
 		console.error(`auth: GET ${path} failed (${response.status})`)
 	} catch (error) {
-		// A prerender reads `cookies()`, and Next throws to mark the route dynamic. Let it through.
+		// A prerender reads the request, and Next throws to mark the route dynamic. Let it through.
 		unstable_rethrow(error)
 
 		console.error(`auth: GET ${path} threw`, error)

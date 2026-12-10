@@ -80,7 +80,7 @@ In production, a build or a server start without it fails.
 
 The gateway rate-limits sign-in and register by client address.
 On App Platform, each hop writes its own address into `do-connecting-ip`, so the gateway sees the address of the app.
-The proxy of each app behind the gateway sends the address of the browser in `x-client-ip`, with `CLIENT_IP_SECRET` in `x-client-ip-secret`.
+The proxy of each app behind the gateway, and each server-side client of the gateway (`createGatewayClient`), send the address of the browser in `x-client-ip`, with `CLIENT_IP_SECRET` in `x-client-ip-secret`.
 The gateway uses that address only when the secret agrees with its own `CLIENT_IP_SECRET`.
 Set the same value in the `CLIENT_IP_SECRET` repository secret of midgard and of asgard.
 In production, such an app without the secret fails each request, and its health check stops the deploy.
