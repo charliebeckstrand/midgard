@@ -10,10 +10,11 @@ import { getSlot, renderUI, screen } from '../../helpers'
  * A chart in a tile keeps its ratio. Its height follows the width of the tile,
  * and the content box of the tile caps it. In the expand dialog, a chart takes
  * the height of its ratio up to the cap of the box, and a widget that fills its
- * box gets the cap. The sizes come from flex, CSS `aspect-ratio`, and the grid of
- * the board, which jsdom can't measure, so this rides the real browser. In the
- * re-pack of a narrow board, the chart claims the height of its ratio, so the
- * tile does not cap it. A held tile keeps the size of its cell.
+ * box gets the room that the panel leaves. The sizes come from flex, CSS
+ * `aspect-ratio`, and the grid of the board, which jsdom can't measure, so this
+ * rides the real browser. In the re-pack of a narrow board, the chart claims the
+ * height of its ratio, so the tile does not cap it. A held tile keeps the size of
+ * its cell.
  */
 beforeAll(() => page.viewport(1100, 900))
 
@@ -144,7 +145,7 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 		expect(chart).toHaveAttribute('data-content-height')
 	})
 
-	it('gives a widget that fills its box the full height of the expand dialog', async () => {
+	it('gives a widget that fills its box the room that the expand dialog leaves', async () => {
 		renderUI(
 			<Board layout={[{ id: 'trend', x: 0, y: 0, w: 12, h: 24 }]}>
 				<div className="size-full" />
@@ -157,8 +158,16 @@ describe('chart ratio in a dashboard tile (real browser)', () => {
 
 		const box = getSlot(dialog, 'dashboard-tile-expanded')
 
-		// 70% of the 900 px viewport is under 40rem.
-		await expect.poll(() => box.clientHeight).toBeNear(900 * 0.7, PIXEL)
+		// The panel floats 1rem in from each edge of the 900 px viewport.
+		await expect
+			.poll(() => getSlot(dialog, 'dialog').getBoundingClientRect().height)
+			.toBeNear(900 - 32, PIXEL)
+
+		const body = box.parentElement as HTMLElement
+
+		expect(box.clientHeight).toBeNear(body.clientHeight, PIXEL)
+
+		expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight + PIXEL)
 	})
 
 	it('gives a chart in the expand dialog the height of its ratio', async () => {

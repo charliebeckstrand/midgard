@@ -181,7 +181,7 @@ export function DashboardTileExpand({
 							</DialogHeader>
 						)}
 
-						<DialogBody>
+						<DialogBody className={slots.expandedBody}>
 							<div data-slot="dashboard-tile-expanded" className={slots.expanded}>
 								<DashboardTileContent
 									id={id}

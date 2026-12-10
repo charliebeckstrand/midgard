@@ -202,24 +202,34 @@ const clear = dan.space.button.row
 const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.scroll]
 
 /**
- * The content box of an expanded tile, in its dialog. It takes the full width,
- * and a height of 70% of the viewport or 40rem, whichever is less. A widget that
- * stamps `data-content-height`, such as a chart with a ratio, takes the height of
- * its content, as in the tile, up to the same cap. The widget thus lays out at
- * the width of the dialog, and not in the shape that it had on the board.
+ * The content box of an expanded tile, in its dialog. It takes the full width.
+ * A widget that fills its box gets the room that the panel leaves: the panel
+ * takes the full height of its align ({@link expandedPanel}), the body grows
+ * into it, and the box fills the body. A widget that stamps
+ * `data-content-height`, such as a chart with a ratio, takes the height of its
+ * content, as in the tile, up to 70% of the viewport or 40rem. The widget thus
+ * lays out at the width of the dialog, and not in the shape that it had on the
+ * board.
  *
  * The box is a grid of one row. The row stops at the cap, and a grid area has a
  * definite height, so a chart taller than the cap shrinks to it and does not scroll.
  */
 const expanded =
-	'grid h-[min(70dvh,40rem)] max-h-[min(70dvh,40rem)] w-full grid-rows-[minmax(0,1fr)] has-data-content-height:h-auto'
+	'grid h-full w-full grid-rows-[minmax(0,1fr)] has-data-content-height:h-auto has-data-content-height:max-h-[min(70dvh,40rem)]'
+
+/** The body of the expand dialog. It grows into the panel, so the box can fill it. */
+const expandedBody = 'flex-1'
 
 /**
- * The panel of the expand dialog. As on the card of a tile, a widget that fails
- * hides its controls in the title row.
+ * The panel of the expand dialog. With a widget that fills its box, it takes
+ * the full height of its align. With a widget that claims the height of its
+ * content, it keeps the height of its content. As on the card of a tile, a
+ * widget that fails hides its controls in the title row.
  */
-const expandedPanel =
-	'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden'
+const expandedPanel = [
+	'not-has-data-content-height:h-full',
+	'[&:has([data-slot=dashboard-tile-error])_[data-slot=dashboard-tile-widget-actions]]:hidden',
+]
 
 /** The error state of a tile: a centered message and a retry button. */
 const error = [
@@ -358,6 +368,7 @@ export const k = defineKata(
 			clear,
 			content,
 			expanded,
+			expandedBody,
 			expandedPanel,
 			error,
 			missing,
