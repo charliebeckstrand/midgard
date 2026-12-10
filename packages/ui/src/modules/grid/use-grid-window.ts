@@ -5,7 +5,7 @@ import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { whenLanded } from '../../utilities/transition-landed'
-import type { GridItemList, GridItemPhase, GridRowMotion } from './engine/grid-items/items'
+import type { GridItemList, GridItemMotion, GridItemPhase } from './engine/grid-items/items'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
 import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
@@ -18,7 +18,7 @@ import { useGridWindowOffsets } from './use-grid-window-offsets'
  *
  * @internal
  */
-export type GridItemWindowOptions = {
+export type GridWindowOptions = {
 	scrollRef: RefObject<HTMLDivElement | null>
 	/**
 	 * The row height: the consumer's `estimateSize`, else the measured row (see
@@ -50,29 +50,20 @@ export type GridItemWindowOptions = {
 	stickyHeader: boolean
 	/** The cursor's row scroller. The body sets it while it is mounted, so the cursor can reach a row outside the window. */
 	scrollIntoViewRef: RefObject<GridScrollRowIntoView | null>
-}
-
-/**
- * The window wiring that the grid gives a windowed body: the item window
- * options, and the infinite-scroll gates, which only a flat body reads.
- *
- * @internal
- */
-export type GridRowWindow = GridItemWindowOptions & {
-	/** Infinite-scroll gates driving end-detection and the trailing loading/end/error row, or `null` when off. */
+	/** Infinite-scroll gates driving end-detection and the trailing loading/end/error row, or `null` when off. Only a flat body reads them. */
 	infiniteScroll: ResolvedInfiniteScroll | null
 }
 
 /**
- * The closing rows of a windowed body, as {@link useGridItemWindow} reads
+ * The closing rows of a windowed body, as {@link useGridWindow} reads
  * them, by the React key of each item. `motions` holds the motion of each row.
  * `release` drops a closing row whose reveal landed. `retain` drops each
  * closing row whose key is not in the set.
  *
  * @internal
  */
-export type GridItemWindowClosing = {
-	motions: ReadonlyMap<string, GridRowMotion>
+export type GridWindowClosing = {
+	motions: ReadonlyMap<string, GridItemMotion>
 	release: (key: string) => void
 	retain: (keys: ReadonlySet<string>) => void
 }
@@ -180,7 +171,7 @@ export function gridWindowView(
  * rendered row of a measured window attaches. After each commit it writes the
  * window to `recordRef`. It releases a closing row when its reveal lands, and
  * it drops each closing row that the commit does not render (see
- * {@link GridItemWindowClosing}).
+ * {@link GridWindowClosing}).
  *
  * @remarks A `measured` window caches each measured height against the item
  * key. Before a row measures, a closing row guesses the height that it had in
@@ -207,11 +198,11 @@ export function gridWindowView(
  *
  * @internal
  */
-export function useGridItemWindow<I extends WindowItem>(
+export function useGridWindow<I extends WindowItem>(
 	list: GridItemList<I>,
-	options: GridItemWindowOptions & { measured: boolean },
+	options: GridWindowOptions & { measured: boolean },
 	recordRef: RefObject<GridWindowRecord>,
-	closing: GridItemWindowClosing,
+	closing: GridWindowClosing,
 ) {
 	const {
 		scrollRef,

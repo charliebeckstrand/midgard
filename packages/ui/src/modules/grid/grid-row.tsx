@@ -109,7 +109,7 @@ type GridRowWindowProps = Pick<GridWindowRowProps, 'ref' | 'data-index'>
  * wiring. `key` is the React key of its item. `rowIndex` is the 1-based aria
  * position. It is set only under grid semantics. `windowRow` is the measure
  * ref and the index of a windowed row. The panel of a master-detail row is an
- * item of its own (see `gridBodyItems`).
+ * item of its own (see `gridItems`).
  *
  * @internal
  */

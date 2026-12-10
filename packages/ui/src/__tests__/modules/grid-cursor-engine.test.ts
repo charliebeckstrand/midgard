@@ -28,8 +28,8 @@ import {
 } from '../../modules/grid/engine/grid-cursor/position'
 import type { GridManualGroupSegment } from '../../modules/grid/engine/grid-group/segments'
 import type { GridGroup } from '../../modules/grid/engine/grid-group/tree'
-import type { GridBodySource } from '../../modules/grid/engine/grid-items/items'
-import { NO_MOTIONS, gridBodyItems } from '../../modules/grid/engine/grid-items/items'
+import type { GridItemSource } from '../../modules/grid/engine/grid-items/items'
+import { NO_MOTIONS, gridItems } from '../../modules/grid/engine/grid-items/items'
 
 const SLOTS: GridNewRowPosition[] = [null, 'top', 'bottom']
 
@@ -245,10 +245,10 @@ describe('cursorRows', () => {
 	]
 
 	/** The cursor order of a source, with the items that a body keeps mounted. */
-	const order = (source: GridBodySource<Row>, toggled: (key: string | number) => void = toggle) =>
-		cursorRows(gridBodyItems(source, { keepCollapsed: true, motions: NO_MOTIONS }), toggled)
+	const order = (source: GridItemSource<Row>, toggled: (key: string | number) => void = toggle) =>
+		cursorRows(gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS }), toggled)
 
-	const manual = (expanded: string[]): GridBodySource<Row> => ({
+	const manual = (expanded: string[]): GridItemSource<Row> => ({
 		kind: 'manual',
 		segments,
 		expanded: new Set(expanded),
@@ -303,7 +303,7 @@ describe('cursorRows', () => {
 	it('gives each master-detail row, then its open panel', () => {
 		const rows = [{ key: 1 }, { key: 2 }]
 
-		const source: GridBodySource<Row> = {
+		const source: GridItemSource<Row> = {
 			kind: 'detail',
 			rows,
 			rowKeys: [1, 2],
@@ -320,7 +320,7 @@ describe('cursorRows', () => {
 	it('keeps a header or a leaf with no key under the id of its place, and counts it', () => {
 		const keyed = (id: string) => ({ ...leaf(undefined), id })
 
-		const source: GridBodySource<Row> = {
+		const source: GridItemSource<Row> = {
 			kind: 'manual',
 			segments: [
 				{
@@ -339,9 +339,7 @@ describe('cursorRows', () => {
 			['leaf:2', 'data', 'group:#keyless:0'],
 		])
 
-		expect(keylessCount(gridBodyItems(source, { keepCollapsed: true, motions: NO_MOTIONS }))).toBe(
-			2,
-		)
+		expect(keylessCount(gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS }))).toBe(2)
 	})
 })
 

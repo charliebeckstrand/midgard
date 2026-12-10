@@ -15,7 +15,7 @@ import {
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import { shownManualSegments } from './engine/grid-group/segments'
 import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
-import { bodyRowCount, groupTotaled } from './engine/grid-items/items'
+import { groupTotaled, itemRowCount } from './engine/grid-items/items'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumnResize } from './engine/grid-table/resize-view'
@@ -40,7 +40,7 @@ import type { useGridRowGrouping } from './use-grid-row-grouping'
 type RowGrouping<T> = ReturnType<typeof useGridRowGrouping<T>>
 
 /**
- * {@link bodyRowCount}, memoized. A grouped, server-grouped, or master-detail
+ * {@link itemRowCount}, memoized. A grouped, server-grouped, or master-detail
  * body walks each group, segment, or row to count its rows. The count
  * therefore runs again only when the rows, the columns, or an expansion
  * change. @internal
@@ -67,7 +67,7 @@ function useBodyRowCount<T>(args: {
 
 	return useMemo(() => {
 		if (manualSegments && manualExpanded) {
-			return bodyRowCount({
+			return itemRowCount({
 				kind: 'manual',
 				segments: manualSegments,
 				expanded: manualExpanded,
@@ -76,7 +76,7 @@ function useBodyRowCount<T>(args: {
 		}
 
 		if (groups) {
-			return bodyRowCount({
+			return itemRowCount({
 				kind: 'grouped',
 				groups,
 				totaled: groupTotaled(groupTotalRow, columns),
@@ -84,7 +84,7 @@ function useBodyRowCount<T>(args: {
 		}
 
 		if (expanded && rowExpandable) {
-			return bodyRowCount({
+			return itemRowCount({
 				kind: 'detail',
 				rows,
 				rowKeys,
@@ -318,7 +318,7 @@ export function useGridDataFrame<T>({
 	// goes ARIA-indeterminate (`-1`) rather than advertising the loaded window as
 	// the full set (see `resolveAriaRowCount`). A grouped or master-detail body
 	// counts its headers, totals, and open detail panels as rows (see
-	// `bodyRowCount`).
+	// `itemRowCount`).
 	const ariaRowCount = resolveAriaRowCount(
 		pagination,
 		useBodyRowCount({

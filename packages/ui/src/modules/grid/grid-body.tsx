@@ -1,24 +1,87 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, use, useCallback, useMemo } from 'react'
 import { Alert } from '../../components/alert'
 import { TableBody, TableEmpty } from '../../components/table'
 import { useIntl } from '../../primitives/intl/context'
+import { MotionRoot } from '../../primitives/motion'
+import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import type { GridGroup } from './engine/grid-group/tree'
-import type { GridBodySource } from './engine/grid-items/items'
-import { groupTotaled } from './engine/grid-items/items'
+import type { GridItemSource } from './engine/grid-items/items'
+import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
 import type { GridGroupBy, GridGroupHeaderRow } from './grid-data-types'
-import type { GridItemsRender } from './grid-items-body'
-import { GridItemsBody } from './grid-items-body'
-import { GridItemsWindow } from './grid-items-window'
+import type { GridItemRowContext } from './grid-item-row'
+import { renderItemRow } from './grid-item-row'
 import type { GridRowsProps } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridSkeletonRows } from './grid-skeleton-cells'
-import type { GridRowWindow } from './use-grid-item-window'
+import { GridWindowBody } from './grid-window-body'
+import { useGridCursorOrder } from './use-grid-cursor-order'
+import type { GridWindowOptions } from './use-grid-window'
+
+/** Props for {@link GridBodyRows}. @internal */
+type GridBodyRowsProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
+	/** What the body shows. */
+	source: GridItemSource<T>
+}
+
+/**
+ * The rows of a Grid body without a window. It renders every item of its source (see
+ * `gridItems`), and gives their order to the cursor. The rows of a closed
+ * group or panel stay mounted as `closed` items, and each animates open and
+ * closed with its group or panel. The collapse therefore plays reliably, rather
+ * than relying on `AnimatePresence` to track a table row's exit.
+ *
+ * A flat body wraps its rows in the root of the layout motion of a sort, and
+ * in the sortable context of a row reorder. Both wrap a list of data rows
+ * only, so a grouped or master-detail body takes neither.
+ *
+ * @internal
+ */
+function GridBodyRows<T>({ source, ...shared }: GridBodyRowsProps<T>) {
+	const context: GridItemRowContext<T> = { ...shared, motions: NO_MOTIONS }
+
+	const props = context.rowsProps
+
+	// The drag and drop module, or `null` until it is loaded. The rows then render at rest.
+	const reorderKit = use(GridReorderKitContext)
+
+	const items = useMemo(
+		() => gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS }),
+		[source],
+	)
+
+	const flat = source.kind === 'flat'
+
+	// A flat body gives no order, so the cursor walks the data rows.
+	useGridCursorOrder(flat ? null : items, context.toggleCursor)
+
+	const rows = items.map((item) => renderItemRow(item, context, {}))
+
+	if (!flat) return <TableBody>{rows}</TableBody>
+
+	// Sort-animated rows load layout projection through one root for the body. The
+	// root renders no element, so it nests inside `<tbody>`.
+	const body = props.animateSortRows ? <MotionRoot layout>{rows}</MotionRoot> : rows
+
+	// When rows are drag-reorderable, the sortable context of the drag and drop
+	// module wraps them (its `<DndContext>` sits outside the `<table>`, provided
+	// by the grid). A DOM-less fragment, so it nests inside `<tbody>` without
+	// adding an element.
+	return (
+		<TableBody>
+			{props.rowReorderActive && reorderKit ? (
+				<reorderKit.RowSortableScope>{body}</reorderKit.RowSortableScope>
+			) : (
+				body
+			)}
+		</TableBody>
+	)
+}
 
 /** Props for {@link GridBody}. @internal */
 type GridBodyProps<T> = GridRowsProps<T> & {
@@ -64,18 +127,18 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	 */
 	rowGroupPresentation: GridRowGroupPresentation | null
 	/** The window wiring, or `null` when the grid isn't windowed. */
-	virtualize: GridRowWindow | null
-	/** Whether the backend pages the rows of a server grouping (see `GridBodySource`). */
+	virtualize: GridWindowOptions | null
+	/** Whether the backend pages the rows of a server grouping (see `GridItemSource`). */
 	paged: boolean
 }
 
 /**
- * What the body shows (see `GridBodySource`): the segments of a server
+ * What the body shows (see `GridItemSource`): the segments of a server
  * grouping, the client groups, the rows with their panels, or the rows. One
  * source for each change of its parts, so a body render that keeps them builds
  * no new item list. @internal
  */
-function useBodySource<T>(props: GridBodyProps<T>): GridBodySource<T> {
+function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, paged } = props
 
 	const totaled = groupTotaled(props.groupTotalRow, props.visibleColumns)
@@ -88,7 +151,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridBodySource<T> {
 
 	const indexed = expansion?.indexed ?? false
 
-	return useMemo((): GridBodySource<T> => {
+	return useMemo((): GridItemSource<T> => {
 		if (manualSegments && manualExpanded) {
 			return { kind: 'manual', segments: manualSegments, expanded: manualExpanded, paged }
 		}
@@ -117,7 +180,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridBodySource<T> {
 /**
  * Body for {@link Grid}. It branches between the loading skeleton, the error
  * slot, the `empty` slot, and the item list of its source (see
- * `gridBodyItems`), which it renders whole or through a window.
+ * `gridItems`), which it renders whole or through a window.
  *
  * @internal
  */
@@ -185,7 +248,7 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 		return <TableEmpty columns={visibleColumns.length}>{empty}</TableEmpty>
 	}
 
-	const context: Omit<GridItemsRender<T>, 'motions'> = {
+	const context: Omit<GridItemRowContext<T>, 'motions'> = {
 		rowsProps: props,
 		groupColumnId,
 		renderHeader: props.groupRenderHeader,
@@ -197,14 +260,14 @@ function GridBodyImpl<T>(props: GridBodyProps<T>) {
 	}
 
 	// The windowed body paints a first window before its scroller measures in a
-	// server render and in the hydration render (see `GridWindowBody`).
+	// server render and in the hydration render (see `GridWindowRows`).
 	if (virtualize) {
 		return (
-			<GridItemsWindow<T> key={source.kind} {...context} source={source} rowWindow={virtualize} />
+			<GridWindowBody<T> key={source.kind} {...context} source={source} virtualize={virtualize} />
 		)
 	}
 
-	return <GridItemsBody<T> {...context} source={source} />
+	return <GridBodyRows<T> {...context} source={source} />
 }
 
 /**

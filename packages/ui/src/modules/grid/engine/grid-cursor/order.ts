@@ -1,5 +1,5 @@
 import { hasLeafKey } from '../grid-group/tree'
-import type { GridBodyItem } from '../grid-items/items'
+import type { GridItem } from '../grid-items/items'
 import type { Coord } from './position'
 import { chromeRow } from './position'
 
@@ -10,7 +10,7 @@ import { chromeRow } from './position'
  * kinds are one stop each. The cursor keeps its column while it sits on one.
  * A step past a group header thus lands in the same column again.
  *
- * The keys are the item keys of the body (see `gridBodyItems`). A window thus
+ * The keys are the item keys of the body (see `gridItems`). A window thus
  * finds the row that the cursor names without an index map of its own.
  *
  * @internal
@@ -23,7 +23,7 @@ export type GridCursorRow =
 
 /**
  * The cursor's order of a body: each open row of its item list (see
- * `gridBodyItems`), in display order. A header of a client or a server group,
+ * `gridItems`), in display order. A header of a client or a server group,
  * a group total, and a detail panel are one stop each. A data row and a leaf
  * are data rows. A closed or closing row, and a loading row of a server group,
  * are not stops.
@@ -33,7 +33,7 @@ export type GridCursorRow =
  * @internal
  */
 export function cursorRows<T>(
-	items: readonly GridBodyItem<T>[],
+	items: readonly GridItem<T>[],
 	toggle: (key: string | number) => void,
 ): GridCursorRow[] {
 	const rows: GridCursorRow[] = []
@@ -51,7 +51,7 @@ export function cursorRows<T>(
 
 /** The cursor row of one open item, or `null` for a row that is not a stop. @internal */
 function cursorRow<T>(
-	item: GridBodyItem<T>,
+	item: GridItem<T>,
 	toggle: (key: string | number) => void,
 ): GridCursorRow | null {
 	const { key } = item
@@ -84,7 +84,7 @@ function cursorRow<T>(
  * The count of the rows of a server grouping in `items` that `getKey` gives no
  * key. Each takes an id from its place (see `toManualRowLeaf`). @internal
  */
-export function keylessCount<T>(items: readonly GridBodyItem<T>[]): number {
+export function keylessCount<T>(items: readonly GridItem<T>[]): number {
 	let count = 0
 
 	for (const item of items) {

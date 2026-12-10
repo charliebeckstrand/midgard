@@ -1,12 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { use, useMemo } from 'react'
-import { TableBody } from '../../components/table'
-import { MotionRoot } from '../../primitives/motion'
-import { GridReorderKitContext } from './context'
-import type { GridBodyItem, GridBodySource, GridRowMotion } from './engine/grid-items/items'
-import { NO_MOTIONS, getGroupKey, gridBodyItems } from './engine/grid-items/items'
+import type { GridItem, GridItemMotion } from './engine/grid-items/items'
+import { getGroupKey } from './engine/grid-items/items'
 import type { GridWindowRowProps } from './engine/grid-row/shell'
 import { itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridGroupBy } from './grid-data-types'
@@ -18,15 +14,13 @@ import type { GridRowsProps } from './grid-row'
 import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
 import { GridTotalRow } from './grid-total-row'
-import { useGridCursorOrder } from './use-grid-cursor-order'
-
 /**
  * What each item of a Grid body reads to render its row: the shared row
  * wiring, the group header wiring, and the motion of each row of a window.
  *
  * @internal
  */
-export type GridItemsRender<T> = {
+export type GridItemRowContext<T> = {
 	/** The shared row wiring. A window gives the expansion that it applies (see `useGridWindowMotion`). */
 	rowsProps: GridRowsProps<T>
 	/** The grouped column id, read for each group header's value; `null` when ungrouped. */
@@ -44,7 +38,7 @@ export type GridItemsRender<T> = {
 	/** Opens or closes a group for the cursor: the toggle of the body's grouping (see `cursorRows`). */
 	toggleCursor: (key: string | number) => void
 	/** The motion of each row of a window, by its React key. A body without a window has none. */
-	motions: ReadonlyMap<string, GridRowMotion>
+	motions: ReadonlyMap<string, GridItemMotion>
 }
 
 /**
@@ -56,9 +50,9 @@ export type GridItemsRender<T> = {
  *
  * @internal
  */
-export function renderBodyItem<T>(
-	item: GridBodyItem<T>,
-	context: GridItemsRender<T>,
+export function renderItemRow<T>(
+	item: GridItem<T>,
+	context: GridItemRowContext<T>,
 	windowRow: Pick<GridWindowRowProps, 'ref' | 'data-index'>,
 ): ReactNode {
 	const { rowsProps: props, motions } = context
@@ -174,64 +168,4 @@ export function renderBodyItem<T>(
 				/>
 			)
 	}
-}
-
-/** Props for {@link GridItemsBody}. @internal */
-type GridItemsBodyProps<T> = Omit<GridItemsRender<T>, 'motions'> & {
-	/** What the body shows. */
-	source: GridBodySource<T>
-}
-
-/**
- * The Grid body without a window. It renders every item of its source (see
- * `gridBodyItems`), and gives their order to the cursor. The rows of a closed
- * group or panel stay mounted as `closed` items, and each animates open and
- * closed with its group or panel. The collapse therefore plays reliably, rather
- * than relying on `AnimatePresence` to track a table row's exit.
- *
- * A flat body wraps its rows in the root of the layout motion of a sort, and
- * in the sortable context of a row reorder. Both wrap a list of data rows
- * only, so a grouped or master-detail body takes neither.
- *
- * @internal
- */
-export function GridItemsBody<T>({ source, ...shared }: GridItemsBodyProps<T>) {
-	const context: GridItemsRender<T> = { ...shared, motions: NO_MOTIONS }
-
-	const props = context.rowsProps
-
-	// The drag and drop module, or `null` until it is loaded. The rows then render at rest.
-	const reorderKit = use(GridReorderKitContext)
-
-	const items = useMemo(
-		() => gridBodyItems(source, { keepCollapsed: true, motions: NO_MOTIONS }),
-		[source],
-	)
-
-	const flat = source.kind === 'flat'
-
-	// A flat body gives no order, so the cursor walks the data rows.
-	useGridCursorOrder(flat ? null : items, context.toggleCursor)
-
-	const rows = items.map((item) => renderBodyItem(item, context, {}))
-
-	if (!flat) return <TableBody>{rows}</TableBody>
-
-	// Sort-animated rows load layout projection through one root for the body. The
-	// root renders no element, so it nests inside `<tbody>`.
-	const body = props.animateSortRows ? <MotionRoot layout>{rows}</MotionRoot> : rows
-
-	// When rows are drag-reorderable, the sortable context of the drag and drop
-	// module wraps them (its `<DndContext>` sits outside the `<table>`, provided
-	// by the grid). A DOM-less fragment, so it nests inside `<tbody>` without
-	// adding an element.
-	return (
-		<TableBody>
-			{props.rowReorderActive && reorderKit ? (
-				<reorderKit.RowSortableScope>{body}</reorderKit.RowSortableScope>
-			) : (
-				body
-			)}
-		</TableBody>
-	)
 }

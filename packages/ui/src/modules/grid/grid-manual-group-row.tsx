@@ -127,7 +127,7 @@ export const GridManualGroupRow = memo(GridManualGroupRowImpl) as typeof GridMan
  * still loading. The group opened the instant its header was toggled, and while
  * the consumer's {@link GridGroupBy.onGroupExpand} fetch is in flight the
  * placeholders fill the gap. Each is one item of the body (see
- * `gridBodyItems`), `min(count, cap)` deep (see
+ * `gridItems`), `min(count, cap)` deep (see
  * `MANUAL_GROUP_PLACEHOLDER_ROWS`), so an enormous group shows a brief
  * affordance rather than thousands of rows. Its cells are
  * {@link GridSkeletonCells}, the same silhouette the whole-grid loading body

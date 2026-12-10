@@ -155,7 +155,7 @@ export function spokenRowNumber(row: HTMLTableRowElement): number {
 }
 
 /**
- * The `aria-rowindex` of an item of a Grid body (see `gridBodyItems`).
+ * The `aria-rowindex` of an item of a Grid body (see `gridItems`).
  * `position` is its place among the rows that assistive tech sees. A closed or
  * closing row has position `-1`, and it carries no index. A table with no grid
  * semantics carries none either.

@@ -225,7 +225,7 @@ export function resolveGroupByContext(args: {
  *
  * Grouping, client or manual, and master-detail keep `virtualize` when the
  * consumer sets it. Their bodies then window a list of items through the
- * measured path of `useVirtualWindow` (see `gridBodyItems`). A group header, a
+ * measured path of `useVirtualWindow` (see `gridItems`). A group header, a
  * leaf, a total, and a detail panel do not share one height. Infinite scroll
  * implies `virtualize`, but an implied window does not lift the gate. A
  * grouped or master-detail grid thus renders as before unless the consumer

@@ -3,7 +3,7 @@ import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useGridNavContext } from './context'
 import type { GridCursorRow } from './engine/grid-cursor/order'
 import { cursorRows, keylessCount, sameOrder } from './engine/grid-cursor/order'
-import type { GridBodyItem } from './engine/grid-items/items'
+import type { GridItem } from './engine/grid-items/items'
 
 /**
  * The warning for a row of a server grouping with no key. The row takes a key
@@ -28,7 +28,7 @@ const MANUAL_ROW_KEY_WARNING =
  * @internal
  */
 export function useGridCursorOrder<T>(
-	items: readonly GridBodyItem<T>[] | null,
+	items: readonly GridItem<T>[] | null,
 	toggle: (key: string | number) => void,
 ): void {
 	const store = useGridNavContext()

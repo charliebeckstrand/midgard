@@ -29,7 +29,7 @@ export type GridItemPhase = 'open' | 'closed' | 'closing'
  *
  * @internal
  */
-export type GridRowMotion = { phase: 'closing'; size: number } | { phase: 'entering' }
+export type GridItemMotion = { phase: 'closing'; size: number } | { phase: 'entering' }
 
 /**
  * The part of an item that each kind shares. `key` is the item key: the cursor
@@ -73,7 +73,7 @@ type ItemBase = {
  *
  * @internal
  */
-export type GridBodyItem<T> = ItemBase &
+export type GridItem<T> = ItemBase &
 	(
 		| { kind: 'data'; row: T; dataIndex: number }
 		| { kind: 'detail'; row: T; dataIndex: number; parent: string }
@@ -105,7 +105,7 @@ type DetailWiring<T> = {
 }
 
 /**
- * What one body shows, as {@link gridBodyItems} reads it.
+ * What one body shows, as {@link gridItems} reads it.
  *
  * - `flat`: the rows, each a `data` item.
  * - `detail`: the rows, each followed by its panel. `indexed` tells whether an
@@ -118,7 +118,7 @@ type DetailWiring<T> = {
  *
  * @internal
  */
-export type GridBodySource<T> =
+export type GridItemSource<T> =
 	| { kind: 'flat'; rows: readonly T[]; rowKeys: (string | number)[] }
 	| {
 			kind: 'detail'
@@ -135,16 +135,16 @@ export type GridBodySource<T> =
 	  }
 
 /**
- * How {@link gridBodyItems} treats the rows of a closed group or panel.
+ * How {@link gridItems} treats the rows of a closed group or panel.
  * `keepCollapsed` keeps each as a `closed` item. A body without a window sets
  * it, because it keeps every row mounted. A window does not, and it keeps only
  * the rows that `motions` marks as closing.
  *
  * @internal
  */
-export type GridBodyItemsOptions = {
+export type GridItemOptions = {
 	keepCollapsed: boolean
-	motions: ReadonlyMap<string, GridRowMotion>
+	motions: ReadonlyMap<string, GridItemMotion>
 }
 
 /** The text key of a group (see {@link GridGroup.key}), which keys its color and its order. @internal */
@@ -236,17 +236,20 @@ export function detailOpen<T>(row: T, key: string | number, expansion: DetailWir
 }
 
 /** The size of a closing row in `motions`, or `undefined` when the row is not closing. @internal */
-function closingSize(motions: ReadonlyMap<string, GridRowMotion>, key: string): number | undefined {
+function closingSize(
+	motions: ReadonlyMap<string, GridItemMotion>,
+	key: string,
+): number | undefined {
 	const motion = motions.get(key)
 
 	return motion?.phase === 'closing' ? motion.size : undefined
 }
 
 /**
- * The state of one walk of {@link gridBodyItems}: the item list, the next
+ * The state of one walk of {@link gridItems}: the item list, the next
  * position, and the options. @internal
  */
-type Walk<T> = GridBodyItemsOptions & { items: GridBodyItem<T>[]; position: number }
+type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number }
 
 /**
  * Pushes one row, an item that the caller builds open under its open key with
@@ -256,7 +259,7 @@ type Walk<T> = GridBodyItemsOptions & { items: GridBodyItem<T>[]; position: numb
  * The walk sets the fields of the new item in place, because a copy of each
  * item makes the list of a large body slower. @internal
  */
-function pushRow<T>(walk: Walk<T>, item: GridBodyItem<T>, open: boolean, counted = true): void {
+function pushRow<T>(walk: Walk<T>, item: GridItem<T>, open: boolean, counted = true): void {
 	if (open) {
 		if (counted) item.position = walk.position++
 
@@ -296,7 +299,7 @@ function visitsClosed<T>(walk: Walk<T>): boolean {
 }
 
 /** The open `data` item of one row, with no position. @internal */
-function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridBodyItem<T> {
+function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridItem<T> {
 	const key = rowItemKey(rowKey)
 
 	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, dataIndex }
@@ -305,7 +308,7 @@ function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridBo
 /** Pushes the rows of a flat or a master-detail body. @internal */
 function pushRows<T>(
 	walk: Walk<T>,
-	source: Extract<GridBodySource<T>, { kind: 'flat' | 'detail' }>,
+	source: Extract<GridItemSource<T>, { kind: 'flat' | 'detail' }>,
 ): void {
 	const expansion = source.kind === 'detail' ? source.expansion : null
 
@@ -402,7 +405,7 @@ function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean):
  */
 function pushSegments<T>(
 	walk: Walk<T>,
-	source: Extract<GridBodySource<T>, { kind: 'manual' }>,
+	source: Extract<GridItemSource<T>, { kind: 'manual' }>,
 ): void {
 	const headed = source.segments.filter((segment) => segment.header !== null).length
 
@@ -505,10 +508,7 @@ function pushSegmentRows<T>(
  *
  * @internal
  */
-export function gridBodyItems<T>(
-	source: GridBodySource<T>,
-	options: GridBodyItemsOptions,
-): GridBodyItem<T>[] {
+export function gridItems<T>(source: GridItemSource<T>, options: GridItemOptions): GridItem<T>[] {
 	const walk: Walk<T> = { ...options, items: [], position: 0 }
 
 	if (source.kind === 'grouped') pushGroups(walk, source.groups, source.totaled)
@@ -533,11 +533,11 @@ export function itemList<I>(items: readonly I[]): GridItemList<I> {
  * The {@link GridItemList} of a flat body. It builds each `data` item when the
  * window reads it, and not the list of all the rows, because a flat body opens
  * and closes nothing. The item of each row is the item that
- * {@link gridBodyItems} gives. @internal
+ * {@link gridItems} gives. @internal
  */
 export function flatItemList<T>(
-	source: Extract<GridBodySource<T>, { kind: 'flat' }>,
-): GridItemList<GridBodyItem<T>> {
+	source: Extract<GridItemSource<T>, { kind: 'flat' }>,
+): GridItemList<GridItem<T>> {
 	const { rows, rowKeys } = source
 
 	return {
@@ -555,15 +555,15 @@ export function flatItemList<T>(
 }
 
 /** The motion of no row: the motions of a body without a window. @internal */
-export const NO_MOTIONS: ReadonlyMap<string, GridRowMotion> = new Map()
+export const NO_MOTIONS: ReadonlyMap<string, GridItemMotion> = new Map()
 
 /**
  * Counts the rows that assistive tech sees in a body: the open items of
- * {@link gridBodyItems} that take a position. It builds no item list.
+ * {@link gridItems} that take a position. It builds no item list.
  *
  * @internal
  */
-export function bodyRowCount<T>(source: GridBodySource<T>): number {
+export function itemRowCount<T>(source: GridItemSource<T>): number {
 	if (source.kind === 'flat') return source.rows.length
 
 	if (source.kind === 'detail') {

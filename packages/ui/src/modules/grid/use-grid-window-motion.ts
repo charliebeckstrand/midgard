@@ -3,9 +3,9 @@
 import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import type { GridRowMotion } from './engine/grid-items/items'
-import type { GridWindowRecord, GridWindowView } from './use-grid-item-window'
-import { gridWindowView } from './use-grid-item-window'
+import type { GridItemMotion } from './engine/grid-items/items'
+import type { GridWindowRecord, GridWindowView } from './use-grid-window'
+import { gridWindowView } from './use-grid-window'
 
 /**
  * What one toggle does to the motion of the rows.
@@ -63,11 +63,11 @@ type MotionState<L, S, G, K> = {
 	applied: L
 	captured: S
 	pending: PendingToggle<L, S, G> | null
-	motions: ReadonlyMap<K, GridRowMotion>
+	motions: ReadonlyMap<K, GridItemMotion>
 }
 
 /** Whether any row in `motions` has `phase`. @internal */
-function hasPhase<K>(motions: ReadonlyMap<K, GridRowMotion>, phase: GridRowMotion['phase']) {
+function hasPhase<K>(motions: ReadonlyMap<K, GridItemMotion>, phase: GridItemMotion['phase']) {
 	for (const motion of motions.values()) if (motion.phase === phase) return true
 
 	return false
@@ -75,17 +75,17 @@ function hasPhase<K>(motions: ReadonlyMap<K, GridRowMotion>, phase: GridRowMotio
 
 /** `motions` without the rows that have `phase`. @internal */
 function withoutPhase<K>(
-	motions: ReadonlyMap<K, GridRowMotion>,
-	phase: GridRowMotion['phase'],
-): ReadonlyMap<K, GridRowMotion> {
+	motions: ReadonlyMap<K, GridItemMotion>,
+	phase: GridItemMotion['phase'],
+): ReadonlyMap<K, GridItemMotion> {
 	return new Map([...motions].filter(([, motion]) => motion.phase !== phase))
 }
 
 /** Applies one {@link GridMotionChange} to `motions`. @internal */
 function applyChange<K>(
-	motions: ReadonlyMap<K, GridRowMotion>,
+	motions: ReadonlyMap<K, GridItemMotion>,
 	change: GridMotionChange<K>,
-): ReadonlyMap<K, GridRowMotion> {
+): ReadonlyMap<K, GridItemMotion> {
 	if (change.opened.length + change.closing.length + change.entering.length === 0) return motions
 
 	const next = new Map(motions)
@@ -127,7 +127,7 @@ function noFlips<G>(flips: GridMotionFlips<G>) {
  * because a row that mounts later, as the reader scrolls, mounts open.
  * `release` drops a closing row when its reveal lands. `retain` drops each
  * closing row that the window does not render: a row that left the window, or
- * whose item left the list, can no longer land (see `useGridItemWindow`). The
+ * whose item left the list, can no longer land (see `useGridWindow`). The
  * hook reads reduced motion live.
  *
  * @internal

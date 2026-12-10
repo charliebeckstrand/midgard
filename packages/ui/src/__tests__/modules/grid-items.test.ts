@@ -4,11 +4,11 @@ import { resolveGroupingGates } from '../../modules/grid/engine/grid-group/resol
 import type { GridManualGroupSegment } from '../../modules/grid/engine/grid-group/segments'
 import type { GridGroup } from '../../modules/grid/engine/grid-group/tree'
 import type {
-	GridBodyItem,
-	GridBodySource,
-	GridRowMotion,
+	GridItem,
+	GridItemMotion,
+	GridItemSource,
 } from '../../modules/grid/engine/grid-items/items'
-import { NO_MOTIONS, bodyRowCount, gridBodyItems } from '../../modules/grid/engine/grid-items/items'
+import { NO_MOTIONS, gridItems, itemRowCount } from '../../modules/grid/engine/grid-items/items'
 
 type Person = { id: number }
 
@@ -29,12 +29,12 @@ function leaf(id: number) {
 }
 
 /** The items of a window: no closed row, and the motions of `motions`. */
-function windowItems(source: GridBodySource<Person>, motions = NO_MOTIONS) {
-	return gridBodyItems(source, { keepCollapsed: false, motions })
+function windowItems(source: GridItemSource<Person>, motions = NO_MOTIONS) {
+	return gridItems(source, { keepCollapsed: false, motions })
 }
 
 /** The positioned items of a source, which assistive tech sees. */
-function exposed(items: GridBodyItem<Person>[]) {
+function exposed(items: GridItem<Person>[]) {
 	return items.filter((item) => item.position >= 0)
 }
 
@@ -86,10 +86,10 @@ describe('resolveGroupingGates', () => {
 	})
 })
 
-describe('gridBodyItems, client groups', () => {
+describe('gridItems, client groups', () => {
 	const groups = [group('role:A', true, ['1', '2']), group('role:B', false, ['3'])]
 
-	const source: GridBodySource<Person> = { kind: 'grouped', groups, totaled: true }
+	const source: GridItemSource<Person> = { kind: 'grouped', groups, totaled: true }
 
 	it('prefixes the key of each item kind', () => {
 		const items = windowItems(source)
@@ -123,7 +123,7 @@ describe('gridBodyItems, client groups', () => {
 	})
 
 	it('keeps the closing rows of a collapsed group under their own keys', () => {
-		const motions = new Map<string, GridRowMotion>([
+		const motions = new Map<string, GridItemMotion>([
 			['leaf:3', { phase: 'closing', size: 40 }],
 			['total:role:B', { phase: 'closing', size: 30 }],
 		])
@@ -139,13 +139,13 @@ describe('gridBodyItems, client groups', () => {
 	})
 
 	it('leaves out the rows of a collapsed group that are not closing', () => {
-		const motions = new Map<string, GridRowMotion>([['leaf:3', { phase: 'entering' }]])
+		const motions = new Map<string, GridItemMotion>([['leaf:3', { phase: 'entering' }]])
 
 		expect(windowItems(source, motions).slice(5)).toEqual([])
 	})
 
 	it('keeps the rows of a collapsed group as closed items with no place, under keepCollapsed', () => {
-		const items = gridBodyItems(source, { keepCollapsed: true, motions: NO_MOTIONS })
+		const items = gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS })
 
 		expect(items.slice(5).map((item) => [item.key, item.phase, item.position])).toEqual([
 			['leaf:3', 'closed', -1],
@@ -157,14 +157,14 @@ describe('gridBodyItems, client groups', () => {
 
 	it('counts the exposed items without the list', () => {
 		for (const totaled of [false, true]) {
-			const each: GridBodySource<Person> = { kind: 'grouped', groups, totaled }
+			const each: GridItemSource<Person> = { kind: 'grouped', groups, totaled }
 
-			expect(bodyRowCount(each)).toBe(exposed(windowItems(each)).length)
+			expect(itemRowCount(each)).toBe(exposed(windowItems(each)).length)
 		}
 	})
 })
 
-describe('gridBodyItems, master-detail', () => {
+describe('gridItems, master-detail', () => {
 	const rows: Person[] = [{ id: 1 }, { id: 2 }, { id: 3 }]
 
 	const rowKeys = rows.map((row) => row.id)
@@ -175,7 +175,7 @@ describe('gridBodyItems, master-detail', () => {
 		indexed: true,
 	}
 
-	const source: GridBodySource<Person> = { kind: 'detail', rows, rowKeys, expansion }
+	const source: GridItemSource<Person> = { kind: 'detail', rows, rowKeys, expansion }
 
 	it('follows each open row with its panel, under prefixed keys', () => {
 		const items = windowItems(source)
@@ -184,7 +184,7 @@ describe('gridBodyItems, master-detail', () => {
 
 		expect(items.map((item) => item.position)).toEqual([0, 1, 2, 3])
 
-		expect(bodyRowCount(source)).toBe(items.length)
+		expect(itemRowCount(source)).toBe(items.length)
 	})
 
 	it('keeps a closing panel as an item that assistive tech does not count', () => {
@@ -200,7 +200,7 @@ describe('gridBodyItems, master-detail', () => {
 	})
 
 	it('keeps each closed panel under keepCollapsed', () => {
-		const items = gridBodyItems(source, { keepCollapsed: true, motions: NO_MOTIONS })
+		const items = gridItems(source, { keepCollapsed: true, motions: NO_MOTIONS })
 
 		expect(items.map((item) => [item.key, item.phase])).toEqual([
 			['row:1', 'open'],
@@ -213,7 +213,7 @@ describe('gridBodyItems, master-detail', () => {
 	})
 
 	it('gives no panel to a row that cannot expand', () => {
-		const items = gridBodyItems(
+		const items = gridItems(
 			{ ...source, expansion: { ...expansion, rowExpandable: () => false } },
 			{ keepCollapsed: true, motions: NO_MOTIONS },
 		)
@@ -228,7 +228,7 @@ describe('gridBodyItems, master-detail', () => {
 	})
 })
 
-describe('gridBodyItems, manual groups', () => {
+describe('gridItems, manual groups', () => {
 	const segments: GridManualGroupSegment<Person>[] = [
 		{ header: null, info: null, leaves: [leaf(1)] },
 		{ header: leaf(10), info: { key: 'a', value: 'A', count: 2 }, leaves: [leaf(2), leaf(3)] },
@@ -236,7 +236,7 @@ describe('gridBodyItems, manual groups', () => {
 		{ header: leaf(30), info: { key: 'c', value: 'C', count: 1 }, leaves: [leaf(4)] },
 	]
 
-	const source = (expanded: string[], paged = false): GridBodySource<Person> => ({
+	const source = (expanded: string[], paged = false): GridItemSource<Person> => ({
 		kind: 'manual',
 		segments,
 		expanded: new Set(expanded),
@@ -257,7 +257,7 @@ describe('gridBodyItems, manual groups', () => {
 			['group:30', 5],
 		])
 
-		expect(bodyRowCount(source(['a', 'b']))).toBe(6)
+		expect(itemRowCount(source(['a', 'b']))).toBe(6)
 	})
 
 	it('gives each header its place among the headers, and each leaf its place in the count of its group', () => {
@@ -289,7 +289,7 @@ describe('gridBodyItems, manual groups', () => {
 	})
 
 	it('keeps the leaves of a closed group, and drops its loading rows, under keepCollapsed', () => {
-		const items = gridBodyItems(source([]), { keepCollapsed: true, motions: NO_MOTIONS })
+		const items = gridItems(source([]), { keepCollapsed: true, motions: NO_MOTIONS })
 
 		expect(items.map((item) => [item.key, item.phase])).toEqual([
 			['leaf:1', 'open'],
@@ -303,8 +303,8 @@ describe('gridBodyItems, manual groups', () => {
 	})
 })
 
-describe('bodyRowCount', () => {
+describe('itemRowCount', () => {
 	it('counts the data rows of a flat body', () => {
-		expect(bodyRowCount({ kind: 'flat', rows: [{ id: 1 }, { id: 2 }], rowKeys: [1, 2] })).toBe(2)
+		expect(itemRowCount({ kind: 'flat', rows: [{ id: 1 }, { id: 2 }], rowKeys: [1, 2] })).toBe(2)
 	})
 })
