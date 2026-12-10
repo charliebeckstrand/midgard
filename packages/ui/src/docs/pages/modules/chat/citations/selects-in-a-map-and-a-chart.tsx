@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useMediaQuery } from 'ui/hooks'
 import { BarChart } from 'ui/modules/chart'
 import type { ChatCitation, ChatMessageData } from 'ui/modules/chat'
 import {
@@ -112,10 +111,6 @@ export default function SelectsInAMapAndAChart() {
 
 	const pickedDays = filter === null ? undefined : [filter]
 
-	// At phone width, half of the column is too narrow for the map, so the panes
-	// stack. A resizable group puts its panels side by side only.
-	const narrow = useMediaQuery('(width < 40rem)')
-
 	const map = (
 		<Pane title="Late stops" onClear={cited?.target === 'late-stops' ? clearCited : undefined}>
 			<MapPlat
@@ -158,7 +153,7 @@ export default function SelectsInAMapAndAChart() {
 	)
 
 	return (
-		<Stack gap="lg">
+		<Stack gap="lg" className="@container">
 			<ChatCitationProvider
 				targets={targets}
 				trigger={['hover', 'click']}
@@ -171,23 +166,19 @@ export default function SelectsInAMapAndAChart() {
 			</ChatCitationProvider>
 			{/* The handle between the panes resizes both at once. Each surface keeps its
 			    aspect ratio, so it gets taller as its pane gets wider, and the taller
-			    surface sets the height of the group. */}
-			{narrow ? (
-				<Stack gap="lg">
+			    surface sets the height of the group. In a narrow frame, half of the frame
+			    is too narrow for the map. There, the group and its panels give up their
+			    boxes, so the panes stack as items of the example with its gap, and the
+			    handle hides. The server paints this layout. */}
+			<ResizableGroup className="@max-lg:contents">
+				<ResizablePanel defaultSize={50} minSize={30} className="@max-lg:contents">
 					{map}
+				</ResizablePanel>
+				<ResizableHandle aria-label="Resize the map and the chart" className="@max-lg:hidden" />
+				<ResizablePanel defaultSize={50} minSize={30} className="@max-lg:contents">
 					{chart}
-				</Stack>
-			) : (
-				<ResizableGroup>
-					<ResizablePanel defaultSize={50} minSize={30}>
-						{map}
-					</ResizablePanel>
-					<ResizableHandle aria-label="Resize the map and the chart" />
-					<ResizablePanel defaultSize={50} minSize={30}>
-						{chart}
-					</ResizablePanel>
-				</ResizableGroup>
-			)}
+				</ResizablePanel>
+			</ResizableGroup>
 		</Stack>
 	)
 }
