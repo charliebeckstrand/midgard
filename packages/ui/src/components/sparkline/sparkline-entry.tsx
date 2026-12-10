@@ -2,7 +2,6 @@
 
 import type { ReactNode } from 'react'
 import { useEntryWindow } from '../../hooks/use-entry-window'
-import { useHydrated } from '../../hooks/use-hydrated'
 
 /**
  * The group of the marks of an animated {@link Sparkline}, which holds their
@@ -13,7 +12,7 @@ import { useHydrated } from '../../hooks/use-hydrated'
  * @internal
  */
 export function SparklineEntry({ children }: { children: ReactNode }) {
-	const { props } = useEntryWindow(useHydrated())
+	const { props } = useEntryWindow(true)
 
 	return (
 		<g data-slot="sparkline-marks" {...props}>

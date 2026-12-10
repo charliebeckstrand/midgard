@@ -342,10 +342,11 @@ export const k = {
 			],
 			/**
 			 * The fade of a segment label or a callout of a pie as the sweep
-			 * uncovers its slice: `SLICE_FADE`. The label gives its delay.
+			 * uncovers its slice: `SLICE_FADE`. The label gives its delay as
+			 * `--mark-delay`.
 			 */
 			fade: [
-				'motion-safe:in-data-entry:[transition:opacity_300ms_cubic-bezier(0,0,0.58,1)]',
+				'motion-safe:in-data-entry:[transition:opacity_300ms_cubic-bezier(0,0,0.58,1)_var(--mark-delay,0s)]',
 				'motion-safe:in-data-entry:starting:opacity-0!',
 			],
 		},

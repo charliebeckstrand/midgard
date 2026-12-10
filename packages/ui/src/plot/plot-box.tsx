@@ -123,7 +123,7 @@ function ContentBox({ reserve, children }: { reserve: ContentReserve; children: 
  * shrinks (`min-h-0`), and the drawing takes the measured height.
  *
  * Every mode is a `relative overflow-hidden` box the SVG anchors to at its
- * committed pixel size (see {@link ChartFrame}), never one it stretches to fill.
+ * committed pixel size, never one it stretches to fill.
  * A resize moves the box's CSS size at once, while the SVG holds its last
  * commit. The box therefore clips a shrinking edge, or reveals a growing sliver.
  * It does not scale the whole drawing (axis labels included) against a stale

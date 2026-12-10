@@ -221,7 +221,6 @@ export function ChartLabelText({
 export function ChartValueLabels({ labels, animate, dataKey }: ChartValueLabelsProps) {
 	const spark = useChartTier() === 'spark'
 
-	// The server cannot read the preference, so it renders the labels at rest.
 	const still = usePrefersReducedMotion()
 
 	if (spark || labels.length === 0) return null

@@ -51,9 +51,10 @@ const AT_ONCE: WashDelay = () => undefined
  * the marks, or `null` for no sweep. A thunk, so the positions are read only
  * when the reveal starts. Hold its identity across renders.
  * @param revealed - Whether the wash of the reveal starts: the marks have
- * flipped to their colors, or they mount in an open entry window. A running
- * transition keeps the delay that it started with, so a window that closes
- * before the wash lands does not cut the sweep short.
+ * flipped to their colors, or they mount in an open entry window. An entry
+ * window does not wait for a wash, so it can close before the sweep lands. A
+ * running transition keeps the delay that it started with, so the sweep plays
+ * out.
  * @param layer - The element that holds the marks, whose wash the hook waits for.
  * @returns The delay style of each mark, by index.
  * @internal

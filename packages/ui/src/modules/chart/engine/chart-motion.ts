@@ -141,7 +141,7 @@ export const LABEL_FADE = {
 	transition: POINT_POP,
 }
 
-/** {@link LABEL_FADE} at rest on the first render, for a reduced-motion preference. @internal */
+/** {@link LABEL_FADE} at rest on the first render, for a label that mounts at rest (`mountsAtRest`). @internal */
 export const LABEL_FADE_STILL = { ...LABEL_FADE, initial: false }
 
 /**
