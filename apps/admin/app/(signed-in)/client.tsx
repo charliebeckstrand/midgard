@@ -1,18 +1,14 @@
 'use client'
 
-import {
-	ChevronUpDownIcon,
-	KeyIcon,
-	ShieldExclamationIcon,
-	UsersIcon,
-} from '@heroicons/react/20/solid'
 import type { User } from 'auth'
+import { ChevronsUpDown, KeyRound, ShieldExclamationPoint, Users } from 'lucide-react'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { SignOutMenuItem } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
+import { Icon } from 'ui/icon'
 import { SidebarLayout, StackedLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
@@ -94,12 +90,10 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 						</SidebarHeader>
 						<SidebarBody>
 							<SidebarSection>
-								<SidebarItem href="/users" match="prefix">
-									<UsersIcon />
+								<SidebarItem href="/users" match="prefix" icon={<Users />}>
 									<SidebarLabel>Users</SidebarLabel>
 								</SidebarItem>
-								<SidebarItem href="/security" match="prefix">
-									<ShieldExclamationIcon />
+								<SidebarItem href="/security" match="prefix" icon={<ShieldExclamationPoint />}>
 									<SidebarLabel>Security</SidebarLabel>
 								</SidebarItem>
 							</SidebarSection>
@@ -115,7 +109,7 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 										<SidebarItem current={pathname.startsWith('/account')} closeOnClick={false}>
 											<UserAvatar user={user} />
 											<SidebarLabel>{user.email}</SidebarLabel>
-											<ChevronUpDownIcon />
+											<Icon icon={<ChevronsUpDown />} />
 										</SidebarItem>
 									</UserMenu>
 								</div>
@@ -240,7 +234,7 @@ function UserMenu({ placement, children }: UserMenuProps) {
 			<MenuTrigger>{children}</MenuTrigger>
 			<MenuContent>
 				<MenuItem href="/account" onClick={closeOffcanvas}>
-					<KeyIcon />
+					<Icon icon={<KeyRound />} />
 					<MenuLabel>Account</MenuLabel>
 				</MenuItem>
 				<MenuSeparator />

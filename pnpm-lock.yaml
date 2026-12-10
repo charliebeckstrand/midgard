@@ -311,9 +311,6 @@ importers:
 
   apps/admin:
     dependencies:
-      '@heroicons/react':
-        specifier: ^2.2.0
-        version: 2.2.0(react@19.3.1)
       '@simplewebauthn/browser':
         specifier: 'catalog:'
         version: 14.0.0
@@ -323,6 +320,9 @@ importers:
       auth:
         specifier: workspace:*
         version: link:../../packages/auth
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 'catalog:'
         version: 16.4.6(patch_hash=b2b63c202930e5554c4e26e22b28db4402cee0bb6128a9b602e561bb8017aaac)(@babel/core@7.29.17)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1)(react@19.3.1)
@@ -1656,11 +1656,6 @@ packages:
 
   '@formatjs/intl@6.2.1':
     resolution: {integrity: sha512-ONOk8qLnUD0NOlWj6uSNEjeq/Ta9rJ6Z4LytoZMh2ILqXeCtlWGExgc5pYiLZ37kCBKkm3Pr365nz9Lmnhq7AQ==}
-
-  '@heroicons/react@2.2.0':
-    resolution: {integrity: sha512-LMcepvRaS9LYHJGsF0zzmgKCUim/X3N/DQKc4jepAXJ7l8QxJ1PmxJzqplF2Z3FE4PqBAIGyJAQ/w4B5dsqbtQ==}
-    peerDependencies:
-      react: '>= 16 || ^19.0.0-rc'
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -6103,10 +6098,6 @@ snapshots:
       '@formatjs/fast-memoize': 3.1.8
       '@formatjs/icu-messageformat-parser': 3.5.23
       intl-messageformat: 12.2.1
-
-  '@heroicons/react@2.2.0(react@19.3.1)':
-    dependencies:
-      react: 19.3.1
 
   '@iconify/types@2.0.0': {}
 

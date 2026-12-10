@@ -14,10 +14,10 @@
 		"test:changed": "export LANG=en-US && base=$(git merge-base HEAD origin/main) && vitest run --passWithNoTests --changed=\"$base\""
 	},
 	"dependencies": {
-		"@heroicons/react": "^2.2.0",
 		"@simplewebauthn/browser": "catalog:",
 		"@tanstack/react-query": "catalog:",
 		"auth": "workspace:*",
+		"lucide-react": "catalog:",
 		"next": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",

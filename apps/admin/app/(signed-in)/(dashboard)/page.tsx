@@ -1,5 +1,5 @@
-import { ArrowRightIcon } from '@heroicons/react/20/solid'
 import { bifrost, requireGateway } from 'auth'
+import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { Button } from 'ui/button'
@@ -33,7 +33,7 @@ function Summary({ label, value, href, children }: SummaryProps) {
 				<StatLabel>{label}</StatLabel>
 				{value === null ? <StatValueSkeleton /> : <StatValue>{value ?? '—'}</StatValue>}
 				<StatDescription>
-					<Button href={href} variant="bare" suffix={<Icon icon={<ArrowRightIcon />} />}>
+					<Button href={href} variant="bare" suffix={<Icon icon={<ArrowRight />} />}>
 						{children}
 					</Button>
 				</StatDescription>
