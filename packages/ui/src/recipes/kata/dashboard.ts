@@ -202,14 +202,16 @@ const clear = dan.space.button.row
 const content = ['@container relative min-h-0 flex-auto overflow-auto', touch.scroll]
 
 /**
- * The content box of an expanded tile, in its dialog. It takes the ratio of the
- * content box of the tile on the board, and its height from its width. A chart
- * then gets the shape that it had in the tile, and a small tile such as a stat
- * does not get a tall, empty box. The box keeps the full width, and its
- * height stops at 70% of the viewport or 40rem. A tall, narrow tile therefore
- * gets a wider box than its shape.
+ * The content box of an expanded tile, in its dialog. It takes the full width,
+ * and a height of 70% of the viewport or 40rem, whichever is less. A widget that
+ * stamps `data-content-height`, such as a chart with a ratio, takes the height of
+ * its content, as in the tile, up to the same cap. The widget thus lays out at
+ * the width of the dialog, and not in the shape that it had on the board.
  */
-const expanded = [flex.col, 'max-h-[min(70dvh,40rem)] min-h-0 w-full']
+const expanded = [
+	flex.col,
+	'h-[min(70dvh,40rem)] max-h-[min(70dvh,40rem)] min-h-0 w-full has-data-content-height:h-auto',
+]
 
 /**
  * The panel of the expand dialog. As on the card of a tile, a widget that fails

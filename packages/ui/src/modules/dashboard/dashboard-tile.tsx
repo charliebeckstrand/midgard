@@ -12,7 +12,7 @@ import { useDashboardActions } from './context'
 import { DashboardTileCard } from './dashboard-tile-card'
 import { DashboardTileEdges } from './dashboard-tile-edges'
 import type { DashboardTileSize } from './engine/dashboard-layout'
-import { ROW_SUBDIVISION, gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
+import { gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import { useDashboardFlip } from './use-dashboard-flip'
 import { useDashboardStore } from './use-dashboard-store'
@@ -228,8 +228,9 @@ export type DashboardTileProps = {
 	/**
 	 * Shows an expand control at rest. It opens the content in a dialog, at a
 	 * larger size, in the scope of the same tile. The content box of the dialog
-	 * keeps the shape of the tile on the board, up to 70% of the viewport height
-	 * or 40rem, whichever is less. When edit mode starts, an open dialog closes.
+	 * is 70% of the viewport height or 40rem high, whichever is less. A widget
+	 * that stamps `data-content-height`, such as a chart with a ratio, takes the
+	 * height of its content there, up to the same cap. When edit mode starts, an open dialog closes.
 	 * The focus then moves to the grip of the tile. A tile with no grip, such as a
 	 * tile with a `static` layout entry, gives the focus to the board.
 	 *
@@ -461,8 +462,6 @@ export function DashboardTile(props: DashboardTileProps) {
 				onDuplicate={onDuplicate}
 				expandable={expandable}
 				onClear={onClear}
-				// The rows follow the column pitch, so the span gives the shape of the tile.
-				shape={(cell.w * ROW_SUBDIVISION) / cell.h}
 				shell={node}
 			>
 				{children}
