@@ -32,9 +32,7 @@ import { holdRoot } from './helpers/root-state'
  *
  * The track and the thumb of `Slider` have a case in `density-scope.test.tsx`.
  *
- * Each block sets its width, because the dialog inset reads the `max-sm` breakpoint. The block of
- * the dialog from `sm` up sets a desktop width, and each other block a phone width. No other case
- * reads the width.
+ * Each block sets a phone width. No case reads the width.
  */
 
 /** A density scope: a step, or a control slot. */
@@ -466,15 +464,13 @@ describe('a list of three values (real browser)', () => {
 })
 
 /**
- * Below `sm`, the panel of a dialog sits on the bottom edge. Its one bottom padding adds
- * `--ui-panel-bottom` (`density-set-[3,4.5,6,7.5,9]/[--ui-panel-bottom]`) and `--ui-panel-safe`, which
- * holds the safe-area inset of the home indicator below `sm` only. So the panel inset is the step
- * inset plus the safe-area inset below `sm`, and the step inset alone from `sm` up. A consumer
- * padding replaces the padding of the panel at each width.
+ * The panel of a dialog takes the step inset at its bottom edge, also on a page with a safe-area
+ * inset, and floats clear of the home indicator instead. A consumer padding replaces the padding of
+ * the panel.
  *
- * In Chromium, the file sets a safe-area inset through CDP, so the two forms give different lengths
- * and the case sees which form wins. Firefox and WebKit have no such override. There the safe-area
- * inset is zero, the two forms give the same length, and the case holds only that length.
+ * In Chromium, the file sets a safe-area inset through CDP, so the case sees that the inset moves
+ * the panel and not its padding. Firefox and WebKit have no such override. There the safe-area inset
+ * is zero, and the panel floats 1rem in from the bottom edge.
  */
 describe('the bottom inset of an open dialog at 390px (real browser)', () => {
 	beforeAll(() => page.viewport(390, 844))
@@ -516,7 +512,7 @@ describe('the bottom inset of an open dialog at 390px (real browser)', () => {
 
 		renderUI(dialog)
 
-		expect(inset()).toEqual({ step, inset: INSET_PX[step] + SAFE_AREA_PX })
+		expect(inset()).toEqual({ step, inset: INSET_PX[step] })
 	})
 
 	it.each<['compact' | 'loose', DensityStep, DensityStep]>([
@@ -527,7 +523,17 @@ describe('the bottom inset of an open dialog at 390px (real browser)', () => {
 
 		renderUI(<DensityProvider density={density}>{dialog}</DensityProvider>)
 
-		expect(inset()).toEqual({ step, inset: INSET_PX[step] + SAFE_AREA_PX })
+		expect(inset()).toEqual({ step, inset: INSET_PX[step] })
+	})
+
+	it('floats the panel clear of the home indicator', () => {
+		holdRoot('lg')
+
+		renderUI(dialog)
+
+		const { bottom } = getSlot(document.body, 'dialog').getBoundingClientRect()
+
+		expect(window.innerHeight - bottom).toBe(Math.max(16, SAFE_AREA_PX))
 	})
 
 	it('gives a consumer padding of the panel priority over the inset', () => {
@@ -542,41 +548,6 @@ describe('the bottom inset of an open dialog at 390px (real browser)', () => {
 		)
 
 		expect(inset()).toEqual({ step: 'lg', inset: 0 })
-	})
-})
-
-/**
- * From `sm` up, the panel of a dialog does not sit on the bottom edge, so `--ui-panel-safe` is zero
- * and the panel inset is the step inset alone, also on a page with a safe-area inset.
- */
-describe('the bottom inset of an open dialog from sm up (real browser)', () => {
-	beforeAll(() => page.viewport(1024, 844))
-
-	/** The bottom safe-area inset of the page, in pixels. Only Chromium can set one. */
-	const SAFE_AREA_PX = server.browser === 'chromium' ? 34 : 0
-
-	beforeAll(async () => {
-		if (SAFE_AREA_PX)
-			await cdp().send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: SAFE_AREA_PX } })
-	})
-
-	// The page is shared with the files that run after this one, so the inset goes back to zero.
-	afterAll(async () => {
-		if (SAFE_AREA_PX) await cdp().send('Emulation.setSafeAreaInsetsOverride', { insets: {} })
-	})
-
-	it('insets the panel at the step inset alone', () => {
-		holdRoot('lg')
-
-		renderUI(
-			<Dialog open onOpenChange={() => {}}>
-				<DialogPanel aria-label="Panel">
-					<DialogBody>Body</DialogBody>
-				</DialogPanel>
-			</Dialog>,
-		)
-
-		expect(px(getSlot(document.body, 'dialog'), 'paddingBottom')).toBe(30)
 	})
 })
 

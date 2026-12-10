@@ -26,9 +26,9 @@ describe('safe-area insets on edge surfaces', () => {
 	it('floats each sheet clear of the inset at the top and the bottom edge', () => {
 		const classes = sheet({ side: 'right', layout: 'floating' }).base.split(' ')
 
-		expect(classes).toContain('[--ui-sheet-top:max(--spacing(4),env(safe-area-inset-top))]')
+		expect(classes).toContain('[--ui-sheet-top:max(1rem,env(safe-area-inset-top))]')
 
-		expect(classes).toContain(`[--ui-sheet-bottom:max(--spacing(4),${bottom})]`)
+		expect(classes).toContain(`[--ui-sheet-bottom:max(1rem,${bottom})]`)
 
 		expect(classes).toContain('top-(--ui-sheet-top)')
 
@@ -41,19 +41,11 @@ describe('safe-area insets on edge surfaces', () => {
 		)
 	})
 
-	// `browser/density-contract.test.tsx` holds the length of this inset at each step.
-	it('pads the dialog where it docks to the bottom edge, at each density step', () => {
-		const classes = dialog({}).base.split(' ')
-
-		expect(classes).not.toContain('density-pb-[3,4.5,6,7.5,9]')
-
-		expect(classes).toContain('density-set-[3,4.5,6,7.5,9]/[--ui-panel-bottom]')
-
-		expect(classes).toContain('pb-[calc(var(--ui-panel-bottom)+var(--ui-panel-safe,0px))]')
-
-		expect(dialog({ align: 'bottom' }).base).toContain(`[--ui-panel-safe:${bottom}]`)
-
-		expect(dialog({ align: 'center' }).base).toContain('[--ui-panel-safe:0px]')
+	// `browser/density-contract.test.tsx` holds the gap in a real browser.
+	it('floats the dialog clear of the home indicator at each align', () => {
+		for (const align of ['bottom', 'center', 'top'] as const) {
+			expect(dialog({ align }).base).toContain(`bottom-[max(1rem,${bottom})]`)
+		}
 	})
 
 	it('pads each drawer height by the inset alone', () => {

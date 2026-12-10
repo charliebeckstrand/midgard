@@ -1,14 +1,11 @@
 import { maxHeightIn } from '../../utilities/measure-box'
 
 /**
- * The tallest a dialog is drawn at: the cap of its `align`, in the height
- * between the insets of the panel.
+ * The tallest a dialog is drawn at: the height between the insets of the panel.
  *
- * A floating panel has an inset of 1rem on each edge, and its cap is that
- * height, so it stops 1rem short of each edge of the screen. A docked panel
- * has no inset, and stops at its share of the screen. The cap of a floating
- * panel is a `calc()` that the browser can give back as a formula, and
- * `maxHeightIn` then gives the room, which is the same height.
+ * The panel floats 1rem in from each edge, and from the bottom edge also clear
+ * of the home indicator. Its cap is a `calc()` that the browser can give back as a
+ * formula, and `maxHeightIn` then gives the room, which is the same height.
  *
  * A `fit` panel reads it to know that it stands at its cap (`usePanelFit`).
  *

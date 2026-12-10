@@ -51,7 +51,7 @@
  * `density-set` writes a custom property, and a plain utility reads it. The
  * modifier gives the name of the property in brackets, and the list gives
  * stops of the spacing scale, for example
- * `density-set-[3,4.5,6,7.5,9]/[--ui-panel-bottom]`. A stop can be negative.
+ * `density-set-[2,3,4,5,6]/[--touch-target-gap-x]`. A stop can be negative.
  * A modifier that is not the name of a custom property, or no modifier, writes
  * no CSS. So does a name that the stepped classes read: a weight
  * (`--ui-d<step>` or `--ui-h<step>`), `--spacing`, or a name of Tailwind
@@ -60,7 +60,7 @@
  * weight, so the property holds the length of the step of that element. Each
  * descendant reads that length, and not the length of its own step. Thus a
  * plain reader gives a value that the stepped utilities cannot give, for
- * example `pb-[calc(var(--ui-panel-bottom)+var(--ui-panel-safe,0px))]` or
+ * example `ms-(--touch-target-gap-x)` or
  * `space-x-(--ui-avatar-overlap)`.
  *
  * A kasane surface draws a 1 px ring inside its box. A ring utility takes a
@@ -352,7 +352,7 @@ function stepped(
 
 /**
  * The custom property that the modifier of `density-set` gives, such as
- * `--ui-panel-bottom` for `/[--ui-panel-bottom]`, or `null` for each other
+ * `--touch-target-gap-x` for `/[--touch-target-gap-x]`, or `null` for each other
  * modifier and for a name that the stepped classes read. Tailwind removes the brackets of an arbitrary modifier, and
  * the function also removes them if they are there.
  */

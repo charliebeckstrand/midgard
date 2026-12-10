@@ -207,15 +207,6 @@ export const space = {
 			sheet:
 				'[&:last-child:not(:where([data-slot=sheet]_:not(:last-child)_&))]:density-mb-[3,4.5,6,7.5,9]',
 		},
-		/**
-		 * The bottom padding of a panel that can sit on the bottom edge.
-		 * `--ui-panel-bottom` holds the stop of `bottom` at the step of the panel.
-		 * The panel sets `--ui-panel-safe` to the inset of the home indicator of a
-		 * page with `viewport-fit=cover` while it is on the bottom edge, and it is
-		 * zero elsewhere. One plain padding adds the two, so `cn` merges it with the
-		 * padding of a consumer `className`.
-		 */
-		safe: 'density-set-[3,4.5,6,7.5,9]/[--ui-panel-bottom] pb-[calc(var(--ui-panel-bottom)+var(--ui-panel-safe,0px))]',
 	},
 	shell: {
 		/** The padding of the sidebar layout regions. */

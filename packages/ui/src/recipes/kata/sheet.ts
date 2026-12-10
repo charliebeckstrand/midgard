@@ -159,8 +159,8 @@ export const k = defineKata(
 			overscroll.contain,
 			// The insets of a floating panel at the top and the bottom edge: 1rem, or
 			// the notch or the home indicator in a page with `viewport-fit=cover`.
-			'[--ui-sheet-top:max(--spacing(4),env(safe-area-inset-top))]',
-			'[--ui-sheet-bottom:max(--spacing(4),env(safe-area-inset-bottom))]',
+			'[--ui-sheet-top:max(1rem,env(safe-area-inset-top))]',
+			'[--ui-sheet-bottom:max(1rem,env(safe-area-inset-bottom))]',
 		],
 		// The `layout` rules give a side its insets and its width. A logical side
 		// slides by the sign of its inline axis.

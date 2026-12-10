@@ -79,7 +79,7 @@ export type PanelOverlayProps = {
 	 * focus it. A control in the panel that has the focus at the open, such as
 	 * a field with `autoFocus`, keeps it.
 	 * @defaultValue the dialog: the root of the overlay, which does not move as
-	 * the panel slides in. A screen reader reads its name, Tab goes to the first
+	 * the panel arrives. A screen reader reads its name, Tab goes to the first
 	 * control, and no on-screen keyboard opens.
 	 */
 	initialFocus?: RefObject<HTMLElement | null>

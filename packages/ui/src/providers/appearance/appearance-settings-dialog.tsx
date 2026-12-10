@@ -53,8 +53,7 @@ type AppearanceSettingsDialogProps = {
  * dialog shows its fields with no `Segment`.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
- * height of each tab, and it grows up to the top edge of the screen before its
- * body scrolls. An `auto` panel on the bottom edge stops at 85% of the screen.
+ * height of each tab.
  *
  * @internal
  */

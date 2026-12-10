@@ -329,17 +329,8 @@
 @source inline('{sm,md,lg,xl,2xl}:[--stepper-title-top:{--spacing(2),0px}]');
 /* Classes that several axes below read: Dialog, offcanvas, PdfViewer, QueryBuilder, Sheet, SidebarLayout, and Toast. */
 @source inline('{sm,md,lg,xl,2xl}:{min-w-auto,w-full,mt-0,block,hidden,flex}');
-/* Dialog `align`: the insets and the margins that place the panel, and its look (`mt-0` is a line above). */
-@source inline('{sm,md,lg,xl,2xl}:{inset-0,inset-4,mt-auto,mb-0,mb-auto}');
-@source inline('{sm,md,lg,xl,2xl}:max-h-[calc(100%-2rem)]');
-@source inline('{sm,md,lg,xl,2xl}:{rounded-t-2xl,rounded-b-none,rounded-b-2xl,max-h-full,overflow-y-auto,overflow-y-visible,overscroll-contain,overscroll-auto}');
-@source inline('{sm,md,lg,xl,2xl}:max-h-[85%]');
-@source inline('{sm,md,lg,xl,2xl}:[--ui-panel-safe:env(safe-area-inset-bottom)]');
-@source inline('{sm,md,lg,xl,2xl}:[--ui-panel-safe:0px]');
-/* Dialog `height="fit"`: the corner of a docked panel at the top edge. */
-@source inline('{sm,md,lg,xl,2xl}:data-full:rounded-t-{none,2xl}');
-@source inline('{sm,md,lg,xl,2xl}:motion-safe:transition-[border-radius]');
-@source inline('{sm,md,lg,xl,2xl}:motion-safe:duration-150');
+/* Dialog `align`: the margins that place the panel (`mt-0` is a line above). */
+@source inline('{sm,md,lg,xl,2xl}:{mt-auto,mb-0,mb-auto}');
 /* Toast `position`: the viewport (its `justify-*` are a line above, and `left-0` and `right-0` are lines below) and the stack. */
 @source inline('{sm,md,lg,xl,2xl}:{left,right}-auto');
 @source inline('{sm,md,lg,xl,2xl}:items-{stretch,start,end}');
@@ -351,7 +342,7 @@
 @source inline('{sm,md,lg,xl,2xl}:{right,left,start,end,inset-x}-{0,4}');
 @source inline('{sm,md,lg,xl,2xl}:top-(--ui-sheet-top)');
 @source inline('{sm,md,lg,xl,2xl}:bottom-(--ui-sheet-bottom)');
-@source inline('{sm,md,lg,xl,2xl}:{rounded-none,rounded-2xl,pt-0,pb-0,w-max,max-w-none,h-fit}');
+@source inline('{sm,md,lg,xl,2xl}:{rounded-none,rounded-2xl,pt-0,pb-0,w-max,max-w-none,h-fit,max-h-full}');
 @source inline('{sm,md,lg,xl,2xl}:pt-[env(safe-area-inset-top)]');
 @source inline('{sm,md,lg,xl,2xl}:pb-[env(safe-area-inset-bottom)]');
 @source inline('{sm,md,lg,xl,2xl}:w-[calc(100%-2rem)]');
