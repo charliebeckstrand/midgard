@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PlaceList } from '../../components/place-summary'
-import { TripList } from '../../components/trip-summary'
+import { TripDetails, TripList } from '../../components/trip-summary'
 import { place, trip } from '../fixtures'
 
 // A windowed list gives each row one height. The content height of a summary row
@@ -33,6 +33,20 @@ describe('summary rows in a windowed list', () => {
 		// The row of a place with no rating has one line less, so its lines fill
 		// the height and sit in its middle.
 		expect(name.parentElement?.parentElement).toHaveClass('grow')
+	})
+
+	it('sets the content height of a place row in the details of a trip', () => {
+		const { container } = render(
+			<TripDetails
+				trip={trip('lisbon', { name: 'Lisbon' })}
+				places={[place('a', { name: 'A' })]}
+				onOpenPlace={() => {}}
+			/>,
+		)
+
+		expect(container.querySelector('ul')?.className).toContain(
+			'density-set-[18.5,19.5,20.5,21.5,22.5]/[--list-row-content-height]',
+		)
 	})
 
 	it('sets the content height of a trip row', () => {
