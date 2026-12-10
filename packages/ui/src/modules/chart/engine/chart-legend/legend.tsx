@@ -42,6 +42,7 @@ import {
 	legendColumns,
 	legendRanges,
 	packLegendRow,
+	sameColumns,
 	visibleLegendCount,
 } from './fit'
 import type { ChartLegendSwatchKey } from './legend-swatch'
@@ -561,9 +562,11 @@ function widestSwitch(
  * height of its plot from `@sm`. The body is then a size container, and the
  * rules of the panel apply ({@link columnRangeRules}). The fit of the plot
  * takes its height from the width of the plot. The plot takes the width that
- * the panel leaves. Where the fit beside a panel of one column shows every
- * switch, the panel has the width of one column. Else it has the width of two,
- * also where the taller fit beside two columns shows every switch in one.
+ * the panel leaves. Where the chart is too narrow for two columns
+ * ({@link twoColumnsFrom}), or where the fit beside a panel of one column
+ * shows every switch, the panel has the width of one column. Else it has the
+ * width of two, also where the taller fit beside two columns shows every
+ * switch in one.
  * The rules give the panel its width, so the ghost cannot make the plot
  * wider than the fit that they choose. A coarse pointer puts a gap between
  * the rows, so it shows every switch from a greater height.
@@ -602,7 +605,9 @@ function contentBodyRules(
 
 	const panel = `[data-legend-panel="${id}"]`
 
-	const sizes = (gap: number) => {
+	const oneColumn = `${body}{height:var(--legend-one-fit)}${panel}{width:var(--legend-one-panel)}`
+
+	const twoColumns = (gap: number) => {
 		const all = rem(
 			items.length * CHART_LEGEND_ROW_HEIGHT + (items.length - 1) * gap,
 			items.length * SWITCH_RING,
@@ -613,7 +618,15 @@ function contentBodyRules(
 		return `${body}{height:${pick('var(--legend-one-fit)', 'var(--legend-two-fit)')}}${panel}{width:${pick('var(--legend-one-panel)', 'var(--legend-two-panel)')}}`
 	}
 
-	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars}}${sizes(0)}@media (pointer: coarse){${sizes(TOUCH_ROW_GAP)}}}`
+	const columns = columnWidths(items, detailRoom)
+
+	const from = columns && twoColumnsQueryWidth(columns.widest, columns.share)
+
+	const sizes = from
+		? `${oneColumn}@container chart (width >= ${from}){${twoColumns(0)}@media (pointer: coarse){${twoColumns(TOUCH_ROW_GAP)}}}`
+		: oneColumn
+
+	return `@container chart (width >= 24rem){${body}{container:chart-body/size;flex:0 1 auto;${vars}}${sizes}}`
 }
 
 /**
@@ -675,9 +688,7 @@ function columnRangeRules(
 							.filter(Boolean)
 							.join(' and ')
 
-						const ghostRows = Math.max(range.rows, Math.ceil(count / LEGEND_MAX_COLUMNS))
-
-						return `@container chart-body ${height}{[data-legend-ghost="${id}"]{--legend-ghost-rows:${ghostRows}}${row}{--legend-column-rows:${range.rows}}${cutRules(row, range.shown, count, more)}}`
+						return `@container chart-body ${height}{[data-legend-ghost="${id}"]{--legend-ghost-rows:${Math.ceil(count / range.columns)}}${row}{--legend-column-rows:${range.rows}}${cutRules(row, range.shown, count, more)}}`
 					})
 					.join('')
 
@@ -735,7 +746,9 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 
 	const columnGap = Number.parseFloat(style.columnGap) || 0
 
-	const chart = ghost.closest<HTMLElement>('[data-slot="chart"]')
+	// The body has the width of the content box of the chart, which the query of
+	// the server reads ({@link columnRangeRules}). The chart can have padding.
+	const body = ghost.closest<HTMLElement>('[data-slot="chart-body"]')
 
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
 
@@ -744,7 +757,7 @@ function columnFit(ghost: HTMLElement): LegendColumns {
 	const share = Math.max(0, ...details.map(layoutWidth))
 
 	const maxColumns =
-		chart && layoutWidth(chart) >= twoColumnsFrom(widest, share, columnGap, rem)
+		body && layoutWidth(body) >= twoColumnsFrom(widest, share, columnGap, rem)
 			? LEGEND_MAX_COLUMNS
 			: 1
 
@@ -807,7 +820,7 @@ type LegendLayout = LegendColumns & { grid: boolean; fitted: boolean }
 
 /** Whether two fits give the same layout. @internal */
 function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
-	return a.shown === b.shown && a.rows === b.rows && a.grid === b.grid && a.fitted === b.fitted
+	return sameColumns(a, b) && a.grid === b.grid && a.fitted === b.fitted
 }
 
 /**
@@ -855,6 +868,7 @@ function useLegendFit(
 
 	const [visible, setVisible] = useState<LegendLayout>({
 		rows: count,
+		columns: 1,
 		shown: count,
 		grid: column,
 		fitted: false,
@@ -909,7 +923,7 @@ function useLegendFit(
 
 			const shown = rows === undefined ? count : rowFit(ghost, rows)
 
-			return { rows: shown, shown, grid: false, fitted: true }
+			return { rows: shown, columns: 1, shown, grid: false, fitted: true }
 		}
 
 		let layout = fit()
@@ -950,6 +964,7 @@ function useLegendFit(
 		shown: list.slice(0, cut),
 		overflow: list.slice(cut),
 		rows: visible.rows,
+		columns: visible.columns,
 		grid: visible.grid,
 		fitted: visible.fitted,
 	}
@@ -1951,6 +1966,7 @@ export function ChartLegend({
 				ghost={items.map((item) => renderEntry(item, true))}
 				count={items.length}
 				rows={series.rows}
+				columns={series.columns}
 				beforeFit={beforeFit}
 			>
 				{seriesControls}
@@ -2048,6 +2064,8 @@ type ChartLegendColumnProps = {
 	count: number
 	/** The rows of each column, from the fit. */
 	rows: number
+	/** The count of the columns that show, from the fit. */
+	columns: number
 	/** The look of the row below `@sm` before the first fit, or `null` after it. */
 	beforeFit: LegendBeforeFit | null
 	/** The series switches that fit, and the `+N` chip. */
@@ -2062,8 +2080,8 @@ type ChartLegendColumnProps = {
  * The switches that fit sit over the panel, out of the flow, centered on the
  * block axis. They fill a column, then a second column, and the fit cuts the
  * rest into the `+N` chip ({@link legendColumns}). Thus the legend never makes
- * the chart taller. The ghost holds every switch in the same count of
- * columns, and the columns share one width. The panel therefore takes the
+ * the chart taller. The ghost holds every switch in the columns that show,
+ * and the columns share one width. The panel therefore takes the
  * width of the widest switch in each column, and no column truncates a name.
  * The rows of the switches and of the ghost are custom properties of the panel.
  * Until the first fit, the rules of the server set them on the switches and on
@@ -2092,11 +2110,12 @@ function ChartLegendColumn({
 	ghost,
 	count,
 	rows,
+	columns,
 	beforeFit,
 	children,
 }: ChartLegendColumnProps) {
-	// The ghost holds every switch, in no more columns than the fit shows.
-	const ghostRows = Math.max(rows, Math.ceil(count / LEGEND_MAX_COLUMNS))
+	// The ghost holds every switch, in the columns that the fit shows.
+	const ghostRows = Math.ceil(count / columns)
 
 	// The grid of the columns from `@sm`, and the wrapping row below it.
 	const grid = '@sm:grid @sm:grid-flow-col @sm:auto-cols-fr @sm:gap-x-3'
