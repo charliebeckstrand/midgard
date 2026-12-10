@@ -8,6 +8,7 @@ import type { Mount } from '../../primitives/mount'
 import { k } from '../../recipes/kata/dashboard'
 import { DashboardTileRankContext, useDashboardTileRank, useDashboardWidgets } from './context'
 import { dashboardMessages } from './dashboard-messages'
+import type { DashboardTileProps } from './dashboard-tile'
 import { DashboardTile } from './dashboard-tile'
 import { sortByOrder } from './engine/dashboard-layout'
 import type { DashboardSpecTile } from './engine/dashboard-spec'
@@ -46,6 +47,38 @@ export function findWidget(
 	name: string,
 ): DashboardWidget | undefined {
 	return Object.hasOwn(widgets, name) ? widgets[name] : undefined
+}
+
+/**
+ * The props of a `DashboardTile` that give its demands, which place it on the board.
+ *
+ * @internal
+ */
+export type DashboardTileDemandProps = Pick<
+	DashboardTileProps,
+	'ratio' | 'minWidth' | 'defaultSize' | 'minSize' | 'maxSize'
+>
+
+/**
+ * The props of the `DashboardTile` of a spec tile that place it, from the widget
+ * of its kind. The board reads them to place the tile on the server, and the
+ * tile gives them to the store, so both read the same demands.
+ *
+ * @internal
+ */
+export function specTileDemands(
+	tile: DashboardSpecTile,
+	widget: DashboardWidget | undefined,
+): DashboardTileDemandProps {
+	return {
+		ratio: widget?.ratio,
+		// A tile with no widget shows a line of text. It demands no width, so a
+		// narrow saved span never re-packs the board or stops edit mode.
+		minWidth: widget === undefined ? 0 : widget.minWidth,
+		defaultSize: tile.defaultSize ?? widget?.defaultSize,
+		minSize: widget?.minSize,
+		maxSize: widget?.maxSize,
+	}
 }
 
 /** Props for {@link DashboardTiles}. */
@@ -270,14 +303,8 @@ const DashboardSpecTileView = memo(function DashboardSpecTileView({
 						<DashboardSpecTileActions actions={widget.widgetActions} tile={tile} />
 					)
 				}
-				ratio={widget?.ratio}
-				// A tile with no widget shows a line of text. It demands no width, so a
-				// narrow saved span never re-packs the board or stops edit mode.
-				minWidth={widget === undefined ? 0 : widget.minWidth}
+				{...specTileDemands(tile, widget)}
 				fitContent={widget?.fitContent}
-				defaultSize={tile.defaultSize ?? widget?.defaultSize}
-				minSize={widget?.minSize}
-				maxSize={widget?.maxSize}
 				mount={mount}
 				onRemove={onRemove && (() => onRemove(tile))}
 				onDuplicate={onDuplicate && (() => onDuplicate(tile))}

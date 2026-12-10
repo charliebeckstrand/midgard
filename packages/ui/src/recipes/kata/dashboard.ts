@@ -70,8 +70,7 @@ const claim = 'has-data-content-height:min-h-auto! has-data-content-height:conta
  */
 const tile = {
 	base: 'relative min-h-0 min-w-0 data-gliding:z-20',
-	fit: { true: fit, false: '' },
-	claim: { true: claim, false: '' },
+	height: { cell: '', claim, fit },
 	lifted: { true: 'z-30', false: '' },
 }
 
@@ -381,7 +380,7 @@ export const k = defineKata(
 				},
 			},
 		},
-		defaults: { editable: false, fit: false, lifted: false, dragging: false, floating: false },
+		defaults: { editable: false, height: 'cell', lifted: false, dragging: false, floating: false },
 	},
 	// Motion transition configs, applied imperatively (`animate()` in
 	// `use-dashboard-flip.ts`), never passed to `cn`.
