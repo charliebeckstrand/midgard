@@ -989,7 +989,7 @@ describe('Grid', () => {
 
 			expect(bySlot(container, 'grid-scroll')).toHaveClass('flex-1')
 
-			expect(bySlot(container, 'grid')).toHaveClass('h-full', 'max-h-dvh')
+			expect(bySlot(container, 'grid')).toHaveClass('h-full', 'max-h-dvh', 'print:h-auto')
 		})
 
 		it('renders a page whole', () => {
