@@ -3,6 +3,8 @@ import { Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
 import { PivotTable } from '../../../components/pivot-table'
+import type { DashboardLayoutItem } from '../../../modules/dashboard'
+import { Dashboard, DashboardTile } from '../../../modules/dashboard'
 import { FormFilters, FormFiltersField, FormFiltersSkeleton } from '../../../modules/form'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
@@ -30,6 +32,12 @@ const jsonSample = {
 	tags: ['engineer', 'mathematician'],
 	address: { city: 'London', zip: 'WC2N' },
 }
+
+/** Two tiles side by side. */
+const dashboardLayout: DashboardLayoutItem[] = [
+	{ id: 'revenue', x: 0, y: 0, w: 12, h: 10 },
+	{ id: 'orders', x: 12, y: 0, w: 12, h: 10 },
+]
 
 type PickerNode = { id: string; label: string; children?: PickerNode[] }
 
@@ -245,6 +253,52 @@ export const dataComplexCases: readonly Case[] = [
 					</KanbanColumn>
 				))}
 			</Kanban>
+		),
+	},
+	{
+		// A named board of titled tiles, read only.
+		name: 'dashboard',
+		element: (
+			<Dashboard key="db" aria-label="Sales" layout={{ defaultValue: dashboardLayout }}>
+				<DashboardTile id="revenue" title="Revenue" description="This quarter">
+					<span>$12,400</span>
+				</DashboardTile>
+				<DashboardTile id="orders" title="Orders">
+					<span>320</span>
+				</DashboardTile>
+			</Dashboard>
+		),
+		passthrough: [
+			{
+				render: (props) => (
+					<Dashboard aria-label="Sales" {...props}>
+						<DashboardTile id="revenue" title="Revenue">
+							<span>$12,400</span>
+						</DashboardTile>
+					</Dashboard>
+				),
+				slot: 'dashboard',
+			},
+		],
+	},
+	{
+		// A board in edit mode: each tile has its drag handle, its resize handles,
+		// and the menu that moves it with one pointer and no drag (WCAG 2.2 SC 2.5.7).
+		name: 'dashboard (editing)',
+		element: (
+			<Dashboard
+				key="db-edit"
+				aria-label="Sales"
+				editing
+				layout={{ defaultValue: dashboardLayout }}
+			>
+				<DashboardTile id="revenue" title="Revenue">
+					<span>$12,400</span>
+				</DashboardTile>
+				<DashboardTile id="orders" title="Orders">
+					<span>320</span>
+				</DashboardTile>
+			</Dashboard>
 		),
 	},
 	{

@@ -168,9 +168,8 @@ describe('CodeBlock', () => {
 		await settled(container)
 	})
 
-	// A refused copy leaves the button at rest, which looks the same as no copy.
 	// A frame with no clipboard-write permission refuses the write, and an
-	// insecure origin has no Clipboard API.
+	// insecure origin has no Clipboard API. The button shows the failed state.
 	it.each([
 		['refuses the write', { writeText: vi.fn().mockRejectedValue(new Error('denied')) }],
 		['has no Clipboard API', undefined],
@@ -182,6 +181,8 @@ describe('CodeBlock', () => {
 		fireEvent.click(present(bySlot(container, 'copy-button'), 'copy button'))
 
 		await expectAnnouncement('Copy failed')
+
+		expect(bySlot(container, 'copy-button')).toHaveAttribute('data-failed', '')
 
 		await settled(container)
 	})

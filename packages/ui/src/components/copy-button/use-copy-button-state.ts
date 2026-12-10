@@ -15,7 +15,7 @@ type CopyStateOptions = {
 	 */
 	text: string | (() => string)
 	/**
-	 * Milliseconds before the "copied" flag resets.
+	 * Milliseconds before the "copied" or the "failed" flag resets.
 	 *
 	 * A value above 2^31−1, `Infinity` included, clamps to 2^31−1. Each copy
 	 * reads the value. A change while the copied state holds applies to the next copy.
@@ -31,24 +31,30 @@ type CopyStateOptions = {
 type CopyStateResult = {
 	/** True for `timeout` milliseconds after a copy succeeds. */
 	copied: boolean
-	/** Writes `text` to the clipboard. On success, it sets `copied`. */
+	/** True for `timeout` milliseconds after a clipboard write rejects. */
+	failed: boolean
+	/** Writes `text` to the clipboard. It sets `copied` on success, and `failed` on a rejection. */
 	copy: () => Promise<void>
 }
 
+/** The state of the button: at rest, after a copy, or after a failed write. */
+type CopyStatus = 'rest' | 'copied' | 'failed'
+
 /**
  * Drives the transient copied state behind {@link CopyButton}: writes `text` to
- * the clipboard, flags success for `timeout` ms, then reverts. Use it to give
+ * the clipboard, flags success or failure for `timeout` ms, then reverts. Use it to give
  * the same copied state to a control other than `CopyButton`. An example is a
  * `Button` with a text label that shows "Copy" and then "Copied" in green.
  *
- * @returns `{ copied, copy }`: `copied` is the current success flag; `copy`
- * writes to the clipboard and, on success, raises the flag and starts the revert
- * timer.
+ * @returns `{ copied, failed, copy }`: `copied` is the current success flag,
+ * and `failed` the current failure flag. `copy` writes to the clipboard, raises
+ * one of the flags, and starts the revert timer.
  * @remarks
  * `copy` rejects nothing: a denied permission, insecure context, or missing
- * Clipboard API leaves `copied` false and reaches `onCopyError` instead. Success
- * is announced via a live region because screen readers skip label changes on an
- * already-focused control. Both callbacks are raised through effect events, so
+ * Clipboard API leaves `copied` false, raises `failed`, and reaches
+ * `onCopyError`. The success and the failure are announced via a live region
+ * because screen readers skip label changes on an already-focused control.
+ * The failed state takes a new copy at once, so the reader can try again. Both callbacks are raised through effect events, so
  * swapping one neither restarts the revert timer nor leaves a copy mid-flight
  * calling the previous one.
  *
@@ -57,8 +63,8 @@ type CopyStateResult = {
  * and a control with a text label acts as `CopyButton` does. The transitions end
  * when the effects clean up: at unmount, or when an `<Activity>` hides the
  * component. The state then goes back to rest, so a component that shows again
- * starts from rest and copies again. A write that resolves after the cleanup
- * does not raise the flag, announce, or call `onCopiedChange`. No callback runs
+ * starts from rest and copies again. A write that settles after the cleanup
+ * does not raise a flag, announce, or call `onCopiedChange`. No callback runs
  * at the cleanup, so a `true` that the consumer saw gets no `false`.
  * @example
  * ```tsx
@@ -75,7 +81,7 @@ export function useCopyButtonState({
 	onCopiedChange,
 	onCopyError,
 }: CopyStateOptions): CopyStateResult {
-	const [copied, setCopied] = useState(false)
+	const [status, setStatus] = useState<CopyStatus>('rest')
 
 	const intl = useIntl()
 
@@ -94,11 +100,13 @@ export function useCopyButtonState({
 	// Whether a write is in flight or the copied state holds. The copied state
 	// turns true only after the write, so it cannot stop a second call during the
 	// write. A ref, because two clicks can come before the next render. A failed
-	// write clears the flag, and the revert of the copied state clears it after a
-	// success. The React Compiler does not compile a `finally` clause.
+	// write clears the flag, so the failed state takes a new copy, and the revert
+	// of the copied state clears it after a success. The React Compiler does not
+	// compile a `finally` clause.
 	const busyRef = useRef(false)
 
-	// The revert timer. The cleanup of the effects clears it.
+	// The revert timer of the copied and the failed state. The cleanup of the
+	// effects clears it.
 	const revert = useTimeout()
 
 	// The cleanup clears the timer that would revert the copied state, so it
@@ -109,7 +117,7 @@ export function useCopyButtonState({
 		() => () => {
 			busyRef.current = false
 
-			setCopied(false)
+			setStatus('rest')
 		},
 		[],
 	)
@@ -134,7 +142,7 @@ export function useCopyButtonState({
 				return
 			}
 
-			setCopied(true)
+			setStatus('copied')
 
 			// Screen readers skip label changes on an already-focused control; announce success explicitly.
 			announce(intl.formatMessage(copyButtonMessages.copied))
@@ -144,7 +152,7 @@ export function useCopyButtonState({
 			revert.set(() => {
 				busyRef.current = false
 
-				setCopied(false)
+				setStatus('rest')
 
 				notifyCopiedChange(false)
 			}, timeout)
@@ -154,8 +162,17 @@ export function useCopyButtonState({
 			// Clipboard write failed (denied permission, insecure context, or missing API);
 			// `copied` stays false and the rejection goes to the caller instead of nowhere.
 			notifyCopyError(error)
+
+			// The effects are down, so the failure shows nothing.
+			if (!mountedRef.current) return
+
+			setStatus('failed')
+
+			announce(intl.formatMessage(copyButtonMessages.failed))
+
+			revert.set(() => setStatus('rest'), timeout)
 		}
 	}, [text, timeout, intl, notifyCopiedChange, notifyCopyError, mountedRef, revert])
 
-	return { copied, copy }
+	return { copied: status === 'copied', failed: status === 'failed', copy }
 }

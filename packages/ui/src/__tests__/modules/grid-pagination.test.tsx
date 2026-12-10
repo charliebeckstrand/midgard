@@ -1,11 +1,8 @@
 import '../setup/grid-modules'
-import type { ReactNode } from 'react'
 import { startTransition, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import { ContentHeightProvider } from '../../primitives/content'
 import { act, renderUI, screen, setupUser } from '../helpers'
 
 describe('Grid pagination', () => {
@@ -36,15 +33,11 @@ describe('Grid pagination', () => {
 		expect(screen.queryByText('Row 11')).not.toBeInTheDocument()
 	})
 
-	describe('in a box that can take the height of its content', () => {
-		const inBox = (grid: ReactNode) => (
-			<ContentHeightProvider value={true}>{grid}</ContentHeightProvider>
-		)
-
+	describe('under maxHeight="fill"', () => {
 		const root = () => document.querySelector('[data-slot="grid"]')
 
 		it('shows pages of 10 rows and stamps the claim on its root', () => {
-			renderUI(inBox(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />))
+			renderUI(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />)
 
 			expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
 
@@ -55,50 +48,14 @@ describe('Grid pagination', () => {
 			expect(root()).toHaveAttribute('data-content-height')
 		})
 
-		it('keeps the rows in its scroll region under pagination={false}', () => {
-			renderUI(
-				inBox(
-					<Grid
-						columns={columns}
-						rows={many}
-						getKey={getKey}
-						maxHeight="fill"
-						pagination={false}
-					/>,
-				),
-			)
-
-			expect(screen.getByText('Row 25')).toBeInTheDocument()
+		it.each([
+			['pagination={false}', { pagination: false }],
+			['virtualize', { virtualize: true }],
+			['infiniteScroll', { infiniteScroll: { onLoadMore: () => {}, hasMore: false } }],
+		] as const)('keeps its scroll region and claims nothing under %s', (_, props) => {
+			renderUI(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" {...props} />)
 
 			expect(screen.queryByRole('navigation', { name: 'Pagination' })).not.toBeInTheDocument()
-
-			expect(root()).not.toHaveAttribute('data-content-height')
-		})
-
-		// React context crosses a portal, but the box ends at one. A dialog that
-		// the box opens does not take the height of its content.
-		it('claims nothing in an overlay that the box opens', () => {
-			renderUI(
-				inBox(
-					<Dialog open onOpenChange={() => {}}>
-						<DialogPanel aria-label="Data">
-							<DialogBody>
-								<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />
-							</DialogBody>
-						</DialogPanel>
-					</Dialog>,
-				),
-			)
-
-			expect(screen.getByText('Row 25')).toBeInTheDocument()
-
-			expect(root()).not.toHaveAttribute('data-content-height')
-		})
-
-		it('claims nothing outside such a box', () => {
-			renderUI(<Grid columns={columns} rows={many} getKey={getKey} maxHeight="fill" />)
-
-			expect(screen.getByText('Row 25')).toBeInTheDocument()
 
 			expect(root()).not.toHaveAttribute('data-content-height')
 		})

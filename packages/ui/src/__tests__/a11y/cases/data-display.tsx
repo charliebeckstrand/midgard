@@ -5,10 +5,12 @@ import {
 	AccordionSkeleton,
 	AccordionTrigger,
 } from '../../../components/accordion'
-import { Avatar, AvatarSkeleton } from '../../../components/avatar'
+import { Avatar, AvatarGroup, AvatarSkeleton } from '../../../components/avatar'
 import { Badge, BadgeSkeleton } from '../../../components/badge'
-import { Code } from '../../../components/code'
+import type { CodeBlockProps } from '../../../components/code'
+import { Code, CodeBlock, primeCodeBlock } from '../../../components/code'
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../../components/collapse'
+import { DateTime } from '../../../components/date-time'
 import {
 	DescriptionDetails,
 	DescriptionList,
@@ -35,12 +37,15 @@ import {
 	StatValueSkeleton,
 } from '../../../components/stat'
 import { StatusDot } from '../../../components/status'
+import { Swatch } from '../../../components/swatch'
 import {
 	Table,
 	TableBody,
 	TableCell,
+	TableEmpty,
 	TableHead,
 	TableHeader,
+	TableLoading,
 	TableRow,
 } from '../../../components/table'
 import { Text } from '../../../components/text'
@@ -129,6 +134,27 @@ const listTasks = [
 	{ id: 'a', label: 'Design the API' },
 	{ id: 'b', label: 'Write the tests' },
 ]
+
+const blockCode = 'pnpm install'
+
+/**
+ * A `CodeBlock` whose highlight is in the cache before it renders, so the first
+ * render paints the highlighted markup. Without it, the highlight lands after
+ * the render, while a gate reads the block. The markup has the form of the
+ * default theme of Shiki. The render fills the cache again each time, because
+ * another suite can evict the entry.
+ */
+function PrimedCodeBlock(props: Omit<CodeBlockProps, 'code'>) {
+	primeCodeBlock({
+		code: blockCode,
+		lang: 'bash',
+		html: `<pre class="shiki github-dark-default" style="background-color:#0d1117;color:#e6edf3" tabindex="-1"><code><span class="line"><span>${blockCode}</span></span></code></pre>`,
+		bg: '#0d1117',
+		type: 'dark',
+	})
+
+	return <CodeBlock code={blockCode} lang="bash" {...props} />
+}
 
 /** Data display: badges, status, disclosures, trees, and tabular data. */
 export const dataDisplayCases: readonly Case[] = [
@@ -293,6 +319,56 @@ export const dataDisplayCases: readonly Case[] = [
 				</TableBody>
 			</Table>
 		),
+	},
+	{
+		// The empty state of a table: one cell across every column holds the alert.
+		name: 'table empty',
+		element: (
+			<Table key="tbl-empty">
+				<TableHead>
+					<TableRow>
+						<TableHeader>Name</TableHeader>
+						<TableHeader>Email</TableHeader>
+					</TableRow>
+				</TableHead>
+				<TableEmpty columns={2} />
+			</Table>
+		),
+		passthrough: [
+			{
+				render: (props) => (
+					<table>
+						<TableEmpty columns={1} {...props} />
+					</table>
+				),
+				slot: 'table-body',
+			},
+		],
+	},
+	{
+		// The loading state of a table: a busy body of placeholder cells.
+		name: 'table loading',
+		element: (
+			<Table key="tbl-loading">
+				<TableHead>
+					<TableRow>
+						<TableHeader>Name</TableHeader>
+						<TableHeader>Email</TableHeader>
+					</TableRow>
+				</TableHead>
+				<TableLoading columns={2} />
+			</Table>
+		),
+		passthrough: [
+			{
+				render: (props) => (
+					<table>
+						<TableLoading columns={1} {...props} />
+					</table>
+				),
+				slot: 'table-body',
+			},
+		],
 	},
 	{
 		// Named list of items; the set is labeled and not sortable here.
@@ -704,6 +780,32 @@ export const dataDisplayCases: readonly Case[] = [
 		skeleton: [{ element: <AvatarSkeleton size="md" />, absentSlot: 'avatar' }],
 	},
 	{
+		// A named group of avatars, as a row of people on a project.
+		name: 'avatar group',
+		element: (
+			<AvatarGroup key="avg" role="group" aria-label="Project members">
+				<Avatar initials="WC" alt="Wade Cooper" />
+				<Avatar initials="AM" alt="Arlene McCoy" />
+			</AvatarGroup>
+		),
+		passthrough: [
+			{
+				render: (props) => (
+					<AvatarGroup {...props}>
+						<Avatar initials="WC" alt="Wade Cooper" />
+					</AvatarGroup>
+				),
+				slot: 'avatar-group',
+			},
+		],
+	},
+	{
+		// A labeled swatch is an image with a name; an unlabeled one is decoration.
+		name: 'swatch',
+		element: <Swatch key="sw" color="blue" label="Revenue" />,
+		passthrough: [{ render: (props) => <Swatch {...props} label="Revenue" />, slot: 'swatch' }],
+	},
+	{
 		name: 'kbd',
 		element: <Kbd key="kb">K</Kbd>,
 		passthrough: [{ render: (props) => <Kbd {...props}>K</Kbd>, slot: 'kbd' }],
@@ -712,6 +814,12 @@ export const dataDisplayCases: readonly Case[] = [
 		name: 'code',
 		element: <Code key="cd">pnpm install</Code>,
 		passthrough: [{ render: (props) => <Code {...props}>x</Code>, slot: 'code' }],
+	},
+	{
+		// A block of code in a named scroll region, with its copy button.
+		name: 'code block',
+		element: <PrimedCodeBlock key="cb" />,
+		passthrough: [{ render: (props) => <PrimedCodeBlock {...props} />, slot: 'code-block' }],
 	},
 	{
 		// A mark fills the space behind its text with its own ink at 15%. That fill
@@ -740,6 +848,17 @@ export const dataDisplayCases: readonly Case[] = [
 		// Relative timestamp rendered into a <time> with a machine-readable datetime.
 		name: 'time ago',
 		element: <TimeAgo key="ta" value={new Date('2026-01-01T00:00:00Z')} />,
+	},
+	{
+		// An absolute date in a <time> with a machine-readable datetime.
+		name: 'date time',
+		element: <DateTime key="dtm" value={new Date('2026-01-01T00:00:00Z')} />,
+		passthrough: [
+			{
+				render: (props) => <DateTime value={new Date('2026-01-01T00:00:00Z')} {...props} />,
+				slot: 'date-time',
+			},
+		],
 	},
 	{
 		// Disclosure: the trigger button controls its panel via aria-expanded/

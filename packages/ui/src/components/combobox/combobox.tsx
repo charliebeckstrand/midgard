@@ -17,7 +17,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
-import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
+import { defineMessages } from '../../primitives/intl/intl-messages'
 import {
 	hasOptionSelection,
 	useOptionSelection,
@@ -41,7 +41,7 @@ import type { TruncateOptions } from '../listbox/listbox-truncate'
 import { ComboboxInput } from './combobox-input'
 import { ComboboxPanel } from './combobox-panel'
 import { ComboboxToggle } from './combobox-toggle'
-import { resolveInputDisplay, resolveInputTitle } from './combobox-utilities'
+import { emptyStatusMessage, resolveInputDisplay, resolveInputTitle } from './combobox-utilities'
 import { ComboboxContext } from './context'
 import { useComboboxHighlight } from './use-combobox-highlight'
 import { useComboboxInput } from './use-combobox-input'
@@ -245,6 +245,14 @@ type ComboboxBaseProps<T> = {
 	/** Fires when the input query changes. */
 	onQueryChange?: (query: string) => void
 	/**
+	 * Marks the options as loading, such as while a fetch for the query runs.
+	 * The listbox sets `aria-busy`. An empty list shows "Loading" in place of
+	 * "No results", in the language of the reader, and the announcer says it.
+	 * The options that the list holds stay, and the reader can select them.
+	 * @defaultValue false
+	 */
+	loading?: boolean
+	/**
 	 * Fires when a paste reaches the input, before the browser inserts it.
 	 *
 	 * For a combobox whose values are TYPED IN rather than selected from a fetched list, a pasted
@@ -325,8 +333,8 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  * A native form reset of an uncontrolled combobox, or the reset of the `<Form>`
  * that binds it, drops the typed query, and the input shows the value again.
  *
- * While the open list holds no option, the panel shows "No results", and the
- * shared announcer speaks it. The panel mounts with each open, so a live
+ * While the open list holds no option, the panel shows "No results", or
+ * "Loading" while `loading` is set, and the shared announcer speaks it. The panel mounts with each open, so a live
  * region in it would not speak.
  *
  * The input and the panel stamp `data-open` while the panel is open, and the
@@ -363,6 +371,7 @@ export function Combobox<T>({
 	defaultOpen,
 	onOpenChange,
 	onQueryChange,
+	loading,
 	onPaste,
 	className,
 	autoComplete,
@@ -490,10 +499,13 @@ export function Combobox<T>({
 	// The panel mounts with each open, and its "No results" line only changes
 	// its display. A screen reader speaks neither the text of a new live region
 	// nor a change of display. The shared announcer stays mounted, so it speaks
-	// the status each time the open list empties (WCAG 4.1.3).
+	// the status each time the open list empties (WCAG 4.1.3). While `loading`
+	// is set, the status is "Loading".
 	const empty = useEmptyResults(optionsNode)
 
-	useA11yAnnouncements(open && empty ? intl.formatMessage(intlMessages.noResults) : '')
+	const status = intl.formatMessage(emptyStatusMessage(loading))
+
+	useA11yAnnouncements(open && empty ? status : '')
 
 	// A read-only or a disabled combobox does not open and does not commit. The
 	// guard blocks each open path (input focus and typing, the suffix toggle,
@@ -737,6 +749,8 @@ export function Combobox<T>({
 						open={open}
 						editing={editing}
 						multiple={multiple}
+						loading={loading}
+						emptyText={status}
 						glass={glass}
 						size={size}
 						ariaLabel={resolvedLabel}

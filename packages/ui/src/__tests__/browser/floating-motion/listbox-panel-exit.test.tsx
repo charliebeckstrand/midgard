@@ -93,8 +93,8 @@ describe('Listbox panel exit (real engine, real Motion)', () => {
 	})
 
 	// A pick of a shorter option shrinks the trigger as it closes the panel. The
-	// panel is at least as wide as the trigger, but a closing panel is not placed
-	// again, so it keeps its width while it animates out.
+	// panel is at least as wide as the trigger. A pass of a closing panel runs no
+	// size middleware, so the panel keeps its width while it animates out.
 	it.each(EXIT_MOTION_CASES)(
 		'keeps its width when the trigger shrinks under $name',
 		async ({ reduced }) => {

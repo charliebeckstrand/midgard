@@ -1,4 +1,5 @@
-import type { IntlShape } from '../../primitives/intl/types'
+import { intlMessages } from '../../primitives/intl/intl-messages'
+import type { IntlShape, MessageDescriptor } from '../../primitives/intl/types'
 import { selectMessages } from '../../primitives/select/select-messages'
 import { OPTION_SELECTOR } from './combobox-constants'
 
@@ -168,4 +169,15 @@ export function resolveInputTitle<T>({
 	const selected = selectedValues(value)
 
 	return selected.length > 1 ? selected.map(displayValue).join(', ') : undefined
+}
+
+/**
+ * The message of the line that shows while the open list holds no option:
+ * "Loading" while the options load, else "No results". The announcer speaks
+ * the same text.
+ *
+ * @internal
+ */
+export function emptyStatusMessage(loading: boolean | undefined): MessageDescriptor {
+	return loading ? intlMessages.loading : intlMessages.noResults
 }

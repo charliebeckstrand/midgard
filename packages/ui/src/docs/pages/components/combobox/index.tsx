@@ -11,6 +11,7 @@ import Creatable from './creatable.tsx'
 import CustomSummary from './custom-summary.tsx'
 import Disabled from './disabled.tsx'
 import DisabledOption from './disabled-option.tsx'
+import Loading from './loading.tsx'
 import ComboboxPlayground from './playground.tsx'
 import ReadOnly from './read-only.tsx'
 import Validation from './validation.tsx'
@@ -30,6 +31,7 @@ export default function ComboboxPage() {
 			<Example of={CustomSummary} />
 			<Example of={Creatable} />
 			<Example of={Virtualized} />
+			<Example of={Loading} />
 			<ExampleControlled of={Controlled} />
 			<Example of={Disabled} />
 			<Example of={DisabledOption} />

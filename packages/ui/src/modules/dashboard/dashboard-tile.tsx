@@ -158,9 +158,9 @@ export type DashboardTileProps = {
 	 * column, with `aspectRatio="3/1"` and `flex-1 min-h-0` on the chart. In the
 	 * flow, the chart takes the height that its ratio gives its width. In a tile of
 	 * fixed height, it fills the room that the stat leaves. A widget that
-	 * claims the height of its content with `useContentHeightClaim` gets the
-	 * same height from the first paint. A tile under `lazy` or `active` keeps
-	 * the height of its cell (`mount`).
+	 * stamps `data-content-height` on its root gets the same height from the
+	 * first paint. A tile under `lazy` or `active` keeps the height of its cell
+	 * (`mount`).
 	 * @defaultValue false
 	 */
 	fitContent?: boolean
@@ -289,13 +289,13 @@ export type DashboardTileProps = {
  *
  * In the re-pack of a narrow board, a tile with `fitContent` takes the height of
  * its content, and the other tiles of its shelf stretch to the same height. A
- * widget can also claim the height of its content with `useContentHeightClaim`
- * (`ui/primitives/content`). A `Grid` with `maxHeight="fill"` claims it, and
- * shows pages of 10 rows at each width. Either way, the document has no scroll
- * region inside a scroll region, and CSS sets the height from the first paint.
- * A tile under `lazy` or `active` keeps the size of its cell, because its
- * content is not there to give a height. In that tile, the `Grid` claims
- * nothing, and it shows each row in the scroll region of the cell.
+ * widget can also claim the height of its content: it stamps
+ * `data-content-height` on its root. A chart with a ratio claims it, and so does
+ * a `Grid` with `maxHeight="fill"`, which shows pages of 10 rows. Either way, the
+ * document has no scroll region inside a scroll region, and CSS sets the height
+ * from the first paint. A tile under `lazy` or `active` keeps the size of its
+ * cell, because its content is not there to give a height. In that tile, the
+ * claim does nothing, and the page of the `Grid` scrolls in the cell.
  *
  * The header row of the tile draws the controls of its widget when the app
  * names them with `widgetActions`, such as the View data button of a chart and
@@ -455,7 +455,6 @@ export function DashboardTile(props: DashboardTileProps) {
 				dragging={drag.dragging}
 				grip={drag.grip}
 				mount={mount}
-				contentHeight={contentHeight}
 				fallback={placeholder}
 				onError={handleError}
 				onRemove={onRemove}
