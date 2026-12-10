@@ -212,9 +212,9 @@ export function useGridColumnView<T>({
 		setHidden(next)
 	})
 
-	// The hidden set of the column layout: it holds only orderable ids, so non-data
-	// and frozen columns always show, and an id that the set does not hold shows. Collapsed-group members hide here too, kept apart from
-	// the manager's user-hidden set so collapsing a group doesn't uncheck them.
+	// The hidden set of the column layout holds only orderable ids. Thus non-data
+	// and frozen columns always show. Collapsed-group members hide here too, kept
+	// apart from the manager's user-hidden set so collapsing a group doesn't uncheck them.
 	// A collapsed group keeps its first member that shows as the anchor of its
 	// band: a member that the reader hid, or that is pinned away from the band,
 	// cannot be the anchor. A `hideable: false` member shows when the hidden set
