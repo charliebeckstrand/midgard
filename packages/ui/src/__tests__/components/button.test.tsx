@@ -513,8 +513,6 @@ describe('Button name warning', () => {
 			String(message).includes('icon-only button has no accessible name'),
 		)
 
-		warn.mockRestore()
-
 		return calls.length
 	}
 
@@ -523,6 +521,13 @@ describe('Button name warning', () => {
 	it.each([
 		['an icon child', <Button key="a">{icon}</Button>],
 		['an icon prefix', <Button key="b" prefix={icon} />],
+		[
+			'a hidden span that no aria-labelledby names',
+			<Button key="h">
+				{icon}
+				<span hidden>Search</span>
+			</Button>,
+		],
 		[
 			'an icon child in headless mode',
 			<HeadlessProvider key="c">

@@ -102,18 +102,25 @@ type NameProps = {
 }
 
 /**
- * Whether a child names the button with no text that shows: a visually
- * hidden child, an `Icon` with a `label`, or an element with an
- * `aria-label` or a `title`.
+ * Whether a child names the button with no text that shows: an `sr-only`
+ * child, an `Icon` with a `label`, or an element with an `aria-label` or a
+ * `title`.
  *
  * @internal
  */
 function namesButton(node: unknown): boolean {
-	if (isVisuallyHiddenElement(node)) return true
-
 	if (!isValidElement(node)) return false
 
-	const props = node.props as { 'aria-label'?: unknown; title?: unknown; label?: unknown }
+	const props = node.props as {
+		'aria-label'?: unknown
+		title?: unknown
+		label?: unknown
+		hidden?: unknown
+	}
+
+	// A `hidden` child adds nothing to the name unless an `aria-labelledby`
+	// names it, and `lacksName` reads that prop first.
+	if (isVisuallyHiddenElement(node)) return props.hidden === undefined || props.hidden === false
 
 	if (node.type === Icon && props.label) return true
 
