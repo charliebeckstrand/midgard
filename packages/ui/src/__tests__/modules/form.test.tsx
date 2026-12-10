@@ -17,13 +17,14 @@ import { useInputValue } from '../../components/input/use-input-value'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../components/popover'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { Tab, TabList, Tabs } from '../../components/tabs'
-import type { FormHelpers, SubmitOutcome } from '../../modules/form'
+import type { FormHelpers, FormSchema, SubmitOutcome } from '../../modules/form'
 import {
 	Form,
 	FormErrorSummary,
 	FormFilters,
 	FormFiltersField,
 	FormSubmit,
+	schemaResolver,
 	useFormActions,
 	useFormField,
 	useFormSelector,
@@ -1017,6 +1018,109 @@ describe('Form', () => {
 		await submit(container)
 
 		expect(onSettled).toHaveBeenCalledExactlyOnceWith({ ok: true, values: { name: 'Ada' } })
+	})
+
+	describe('with a schemaResolver map', () => {
+		type Raw = { name: string; age: string }
+
+		type Parsed = { name: string; age: number }
+
+		// A schema that trims the name and coerces the age, as a Zod `.trim()` and
+		// `z.coerce.number()` do.
+		const schema = {
+			'~standard': {
+				version: 1,
+				vendor: 'test',
+				types: undefined as { input: Raw; output: Parsed } | undefined,
+				validate: (value: unknown) => {
+					const { name, age } = value as Raw
+
+					return { value: { name: name.trim(), age: Number(age) } }
+				},
+			},
+		} satisfies FormSchema
+
+		const defaults: Raw = { name: '  Ada  ', age: '36' }
+
+		it('gives the output of the schema to onSubmit and onSettled, and keeps the raw values in the fields', async () => {
+			const onSubmit = vi.fn()
+
+			const onSettled = vi.fn()
+
+			const { container } = renderUI(
+				<Form
+					defaultValues={defaults}
+					validate={schemaResolver(schema, defaults)}
+					onSubmit={onSubmit}
+					onSettled={onSettled}
+				>
+					<FieldProbe name="name" />
+				</Form>,
+			)
+
+			await submit(container)
+
+			expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ name: 'Ada', age: 36 }, expect.anything())
+
+			expect(onSettled).toHaveBeenCalledExactlyOnceWith({
+				ok: true,
+				values: { name: 'Ada', age: 36 },
+			})
+
+			expect(getFieldProbe('name').value).toBe('  Ada  ')
+		})
+
+		it('settles with the output of the schema when no onSubmit is set', async () => {
+			const onSettled = vi.fn()
+
+			const { container } = renderUI(
+				<Form
+					defaultValues={defaults}
+					validate={schemaResolver(schema, defaults)}
+					onSettled={onSettled}
+				>
+					{null}
+				</Form>,
+			)
+
+			await submit(container)
+
+			expect(onSettled).toHaveBeenCalledExactlyOnceWith({
+				ok: true,
+				values: { name: 'Ada', age: 36 },
+			})
+		})
+
+		it('refuses a submit on a schema issue at a key that the defaults do not hold', async () => {
+			const strict = {
+				'~standard': {
+					version: 1,
+					vendor: 'test',
+					validate: () => ({ issues: [{ path: ['terms'], message: 'Accept the terms' }] }),
+				},
+			} satisfies FormSchema
+
+			const onSubmit = vi.fn()
+
+			const onInvalidSubmit = vi.fn()
+
+			const { container } = renderUI(
+				<Form
+					defaultValues={defaults}
+					validate={schemaResolver(strict, defaults)}
+					onSubmit={onSubmit}
+					onInvalidSubmit={onInvalidSubmit}
+				>
+					{null}
+				</Form>,
+			)
+
+			await submit(container)
+
+			expect(onSubmit).not.toHaveBeenCalled()
+
+			expect(onInvalidSubmit).toHaveBeenCalledExactlyOnceWith({}, 'Accept the terms')
+		})
 	})
 
 	it('does not fire onSettled when validation refuses a submit with no onSubmit', async () => {

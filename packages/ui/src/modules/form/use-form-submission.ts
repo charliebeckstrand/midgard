@@ -15,19 +15,27 @@ import {
 	toError,
 	validateSubmit,
 } from './engine/form-submission'
-import type { Errors, FormAction, FormHelpers, SubmitOutcome, Validators } from './engine/types'
+import type {
+	Errors,
+	FormAction,
+	FormHelpers,
+	SchemaValidators,
+	SubmitOutcome,
+	SubmitValues,
+	Validators,
+} from './engine/types'
 import type { FormProps } from './form'
 import { focusFirstControl } from './form-focus'
 
 /** Options for {@link useFormSubmission}. @internal */
-type FormSubmissionOptions<T extends Record<string, unknown>> = Pick<
-	FormProps<T>,
+type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
+	FormProps<T, O>,
 	'onSubmit' | 'onSettled' | 'onInvalidSubmit'
 > & {
 	store: FormStore
 	dispatch: Dispatch<FormAction<T>>
 	/** The newest validators. Only the handlers read it. */
-	validateRef: RefObject<Validators<T> | undefined>
+	validateRef: RefObject<Validators<T> | SchemaValidators<T, O> | undefined>
 	setSubmitting: (submitting: boolean) => void
 	setErrors: (errors: Record<string, string | string[] | undefined>) => void
 	/** Sets the issue of the whole form, or clears it with `null`. */
@@ -62,7 +70,7 @@ type FormSubmissionResult = {
  * ignored.
  * @internal
  */
-export function useFormSubmission<T extends Record<string, unknown>>({
+export function useFormSubmission<T extends Record<string, unknown>, O = never>({
 	store,
 	dispatch,
 	validateRef,
@@ -75,12 +83,14 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 	onSettled,
 	onInvalidSubmit,
 	targets,
-}: FormSubmissionOptions<T>): FormSubmissionResult {
+}: FormSubmissionOptions<T, O>): FormSubmissionResult {
 	const [failures, setFailures] = useState(0)
 
 	const fail = useCallback(() => setFailures((count) => count + 1), [])
 
-	const reportSettled = useStableEvent((outcome: SubmitOutcome<T>) => onSettled?.(outcome))
+	const reportSettled = useStableEvent((outcome: SubmitOutcome<SubmitValues<T, O>>) =>
+		onSettled?.(outcome),
+	)
 
 	// The payload is built only when a callback reads it.
 	const reportInvalid = useStableEvent((errors: Errors, formError: string | null) => {
@@ -138,7 +148,7 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 				focusFirstControl(doc, Object.keys(invalidFields(errors)), targets.getSnapshot())
 			}
 
-			const { touched, errors, formError, refused } = validateSubmit(
+			const { touched, errors, formError, refused, output } = validateSubmit(
 				validateRef.current,
 				submitValues,
 			)
@@ -171,9 +181,12 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 			// The submit clears the issue of the whole form of the last attempt.
 			dispatch({ type: 'submit-validate', touched, errors, formError })
 
+			// A submit that passes has an output: the values, or the output of a schema.
+			const submitOutput = output as SubmitValues<T, O>
+
 			// With no handler, the passed validation is the terminal outcome.
 			if (!onSubmit) {
-				reportSettled({ ok: true, values: submitValues })
+				reportSettled({ ok: true, values: submitOutput })
 
 				return
 			}
@@ -265,7 +278,7 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 
 				// The outcome carries the values that `onSubmit` got, not the values
 				// after a reset or a write while the handler waited.
-				reportSettled({ ok: true, values: submitValues })
+				reportSettled({ ok: true, values: submitOutput })
 			}
 
 			const applyError = (error: unknown) => {
@@ -279,7 +292,7 @@ export function useFormSubmission<T extends Record<string, unknown>>({
 					let raw: unknown
 
 					try {
-						raw = await onSubmit(submitValues, helpers)
+						raw = await onSubmit(submitOutput, helpers)
 					} catch (error) {
 						applyError(error)
 

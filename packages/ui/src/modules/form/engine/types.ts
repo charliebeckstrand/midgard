@@ -1,3 +1,5 @@
+import type { FORM_OUTPUT } from './form-validate'
+
 /** Per-field issue map: field key to its issue list, or `undefined` when the field is clean. */
 export type Errors = Record<string, string[] | undefined>
 
@@ -26,6 +28,27 @@ export type Validator<T, K extends keyof T> = (
  * `schemaResolver`.
  */
 export type Validators<T> = { [K in keyof T]?: Validator<T, K> }
+
+/**
+ * The {@link Validators} map that `schemaResolver` makes. It also gives the
+ * output of the schema, which a submit gives to `onSubmit` in place of the
+ * values of the fields.
+ *
+ * @typeParam T - The shape of the value record.
+ * @typeParam O - The shape of the output of the schema, or `never` when the
+ * schema gives no type for its output. Then the type of the output is `T`.
+ */
+export type SchemaValidators<T, O> = Validators<T> & {
+	readonly [FORM_OUTPUT]: (values: T) => O
+}
+
+/**
+ * The type of the values that a submit gives to `onSubmit`: `O`, or `T` when
+ * `O` is `never` (see {@link SchemaValidators}).
+ *
+ * @internal
+ */
+export type SubmitValues<T, O> = [O] extends [never] ? T : O
 
 /** When the reducer runs validators: on a field's first blur (`'touched'`), on each change of a field (`'change'`), or only on submit (`'submit'`). A change validates that field and the fields that are touched or have a result already, so that a cross-field rule (a confirmation) stays current. It does not validate a field that the user has not used. A change of one field does not replace an issue of another field that came from `setErrors` or a `{ fieldErrors }` return. A change of the field itself replaces its issue with the result of its validator, or clears the issue when the field has no validator. Under `'submit'`, the issue stays until the next submit. */
 export type ValidateOn = 'touched' | 'change' | 'submit'
@@ -100,7 +123,8 @@ export type SubmitResult<T> = {
  * validation failures, and `{ fieldErrors }` or `{ formError }` returns with at
  * least one issue, are mid-flow and do not fire `onSettled`. A `{ fieldErrors }` return with no
  * issue is a success. On success, `values` are the values that `onSubmit` got,
- * not the values after a later write or reset.
+ * not the values after a later write or reset. From a `schemaResolver` map,
+ * they are the output of the schema.
  */
 export type SubmitOutcome<T> = { ok: true; values: T } | { ok: false; error: Error }
 
@@ -141,6 +165,12 @@ export type FormHelpers<T> = {
 }
 
 /**
+ * Gets the values of a submit that passes validation, and the form helpers.
+ * When `validate` comes from `schemaResolver`, the values are the output of
+ * the schema, such as a coerced number or a trimmed string. Otherwise they are
+ * the values of the fields. The helpers act on the fields, so they take the
+ * shape of the fields, `T`.
+ *
  * Return nothing (or `Promise<void>`) for success. Optionally return a
  * `SubmitResult<T>`, sync or async, to surface server-side validation
  * issues without going through `helpers.setErrors`. A `SubmitResult<T>` with
@@ -148,7 +178,7 @@ export type FormHelpers<T> = {
  * trigger `onSettled({ ok: false, error })`. Annotate the return as
  * `satisfies SubmitResult<T>` for autocomplete on the shape.
  */
-export type FormSubmitHandler<T> = (values: T, helpers: FormHelpers<T>) => unknown
+export type FormSubmitHandler<T, O = T> = (values: O, helpers: FormHelpers<T>) => unknown
 
 /**
  * How a filter bar answers a width that cannot hold its fields.

@@ -16,11 +16,11 @@ import { useFormSubmission } from './use-form-submission'
 import { useFormSync } from './use-form-sync'
 
 /** Options for {@link useFormReducer}: the state props of `Form`, with `validateOn` resolved. @internal */
-type FormReducerOptions<T extends Record<string, unknown>> = Pick<
-	FormProps<T>,
+type FormReducerOptions<T extends Record<string, unknown>, O> = Pick<
+	FormProps<T, O>,
 	'defaultValues' | 'values' | 'validate' | 'onSubmit' | 'onSettled' | 'onInvalidSubmit' | 'onReset'
 > &
-	Required<Pick<FormProps<T>, 'validateOn'>> & {
+	Required<Pick<FormProps<T, O>, 'validateOn'>> & {
 		/** The control ids of the fields, which a refused submit reads to move the focus. */
 		targets?: FormFieldTargets
 	}
@@ -50,7 +50,7 @@ type FormReducerResult = {
  * @returns The {@link FormReducerResult} consumed by the `Form` provider.
  * @internal
  */
-export function useFormReducer<T extends Record<string, unknown>>({
+export function useFormReducer<T extends Record<string, unknown>, O = never>({
 	defaultValues,
 	values: controlledValues,
 	validate,
@@ -60,7 +60,7 @@ export function useFormReducer<T extends Record<string, unknown>>({
 	onInvalidSubmit,
 	onReset,
 	targets,
-}: FormReducerOptions<T>): FormReducerResult {
+}: FormReducerOptions<T, O>): FormReducerResult {
 	const initialValues = controlledValues ?? defaultValues
 
 	const [state, dispatch] = useReducer(
