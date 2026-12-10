@@ -10,7 +10,7 @@ import { lastEntry, useControlledLayout } from '../helpers/dashboard-board'
  * scrolls nothing, so the travel of a pointer through a scroll runs here.
  */
 describe('dashboard resize in a scroll box (real browser)', () => {
-	// At 372 px, the canvas is 384 px with the gutter, so a column is 16 px and a row is 4 px.
+	// At 384 px, the canvas is 384 px, so a column is 16 px and a row is 4 px.
 	const LAYOUT: DashboardLayoutItem[] = [{ id: 'a', x: 0, y: 0, w: 24, h: 20 }]
 
 	type BoardProps = {
@@ -22,7 +22,7 @@ describe('dashboard resize in a scroll box (real browser)', () => {
 
 	function Board({ initial = LAYOUT, onLayout, tail = 1000 }: BoardProps) {
 		return (
-			<div data-testid="scroller" style={{ width: 372, height: 300, overflowY: 'auto' }}>
+			<div data-testid="scroller" style={{ width: 384, height: 300, overflowY: 'auto' }}>
 				<Dashboard aria-label="Board" editing layout={useControlledLayout(initial, onLayout)}>
 					<DashboardTile id="a" title="A" minWidth={0} />
 				</Dashboard>
@@ -88,7 +88,7 @@ describe('dashboard resize in a scroll box (real browser)', () => {
 		const onLayout = vi.fn()
 
 		// The tile is 400 px tall in the 300 px box, and no content follows it. The
-		// canvas starts half a gutter above the box, so the content ends at 394 px.
+		// canvas starts at the top of the box, so the content ends at 400 px.
 		renderUI(
 			<Board initial={[{ id: 'a', x: 0, y: 0, w: 24, h: 100 }]} onLayout={onLayout} tail={0} />,
 		)
@@ -99,7 +99,7 @@ describe('dashboard resize in a scroll box (real browser)', () => {
 
 		await frames()
 
-		expect(scroller.scrollTop).toBe(94)
+		expect(scroller.scrollTop).toBe(100)
 
 		const south = southSplitter()
 

@@ -37,14 +37,14 @@ describe('dashboard geometry (real browser)', () => {
 	}
 
 	it('derives the row unit and the tile heights from the width alone', () => {
-		const { container } = renderUI(board(948))
+		const { container } = renderUI(board(960))
 
 		const [a, b, c] = allBySlot(container, 'dashboard-tile').map((tile) =>
 			tile.getBoundingClientRect(),
 		)
 
-		// The canvas reaches half a gutter past each side, so it is 960 px. 960 px over
-		// 24 columns is a 40 px pitch, so a row is 10 px.
+		// The canvas fills the 960 px container. 960 px over 24 columns is a 40 px
+		// pitch, so a row is 10 px.
 		expect(a?.width).toBeNear(480, HALF_PIXEL)
 
 		expect(a?.height).toBeNear(270, HALF_PIXEL)
@@ -57,9 +57,9 @@ describe('dashboard geometry (real browser)', () => {
 		expect(c?.height).toBeNear(200, HALF_PIXEL)
 	})
 
-	it('lines the outer cards up with the container edges, and keeps the gutter', () => {
+	it('keeps the tiles in the container, and the cards half a gutter in from its edges', () => {
 		const { container } = renderUI(
-			<div style={{ width: 960 }}>
+			<div style={{ width: 960, overflow: 'auto' }}>
 				<Dashboard aria-label="Sales" layout={{ defaultValue: layout }}>
 					<DashboardTile id="a" ratio={16 / 9} minWidth={120}>
 						<div />
@@ -78,11 +78,18 @@ describe('dashboard geometry (real browser)', () => {
 			container.querySelectorAll('[data-slot="dashboard-tile"] > [data-slot="card"]'),
 		).map((card) => card.getBoundingClientRect())
 
-		expect(a?.left).toBeNear(board?.left ?? 0, HALF_PIXEL)
+		// A board flush with a scroll box adds no scroll on either axis.
+		const box = container.firstElementChild as HTMLElement
 
-		expect(b?.right).toBeNear(board?.right ?? 0, HALF_PIXEL)
+		expect(box.scrollWidth).toBe(box.clientWidth)
 
-		expect(a?.top).toBeNear(board?.top ?? 0, HALF_PIXEL)
+		expect(box.scrollHeight).toBe(box.clientHeight)
+
+		expect(a?.left).toBeNear((board?.left ?? 0) + 6, HALF_PIXEL)
+
+		expect(b?.right).toBeNear((board?.right ?? 0) - 6, HALF_PIXEL)
+
+		expect(a?.top).toBeNear((board?.top ?? 0) + 6, HALF_PIXEL)
 
 		// The default gutter stays between the two cards.
 		expect((b?.left ?? 0) - (a?.right ?? 0)).toBeNear(12, HALF_PIXEL)
@@ -125,13 +132,13 @@ describe('dashboard geometry (real browser)', () => {
 		)
 
 		// Each tile demands 320 px, and 12 columns of 360 px is 180 px. Each stacked
-		// tile is a full row of the canvas, half a gutter past each side of the box.
+		// tile is a full row of the canvas, which is the width of the box.
 		await waitFor(() => {
 			const widths = allBySlot(container, 'dashboard-tile').map(
 				(tile) => tile.getBoundingClientRect().width,
 			)
 
-			expect(widths).toEqual([372, 372])
+			expect(widths).toEqual([360, 360])
 		})
 	})
 })
