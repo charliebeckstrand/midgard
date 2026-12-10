@@ -275,10 +275,6 @@
 		"defaultMessage": "{views, plural, one {# embedded view} other {# embedded views}}",
 		"description": "Spoken after a reply of the assistant that holds views, such as charts. The count is the number of views."
 	},
-	"ui.codeBlock.copyFailed": {
-		"defaultMessage": "Copy failed",
-		"description": "Spoken when the copy button of a code block could not copy the code."
-	},
 	"ui.codeBlock.languageRegion": {
 		"defaultMessage": "{language} code",
 		"description": "The name of a scrollable block of code in a known language, such as \"TypeScript code\". The language is a name, such as TypeScript."
@@ -462,6 +458,10 @@
 	"ui.copyButton.copy": {
 		"defaultMessage": "Copy to clipboard",
 		"description": "The name of a button that copies a value to the clipboard."
+	},
+	"ui.copyButton.failed": {
+		"defaultMessage": "Copy failed",
+		"description": "The name of the copy button, and the announcement, after the browser refuses to write to the clipboard."
 	},
 	"ui.creditCardInput.expiry": {
 		"defaultMessage": "Expiration date",

@@ -86,14 +86,53 @@ describe('CopyButton', () => {
 		expect(container.querySelector('button')).toHaveAttribute('aria-label', 'Copy hex value')
 	})
 
-	it('stays in the idle state when clipboard.writeText rejects', async () => {
-		const { button, writeText } = renderCopy({}, vi.fn().mockRejectedValue(new Error('denied')))
+	it('shows and announces the failed state when clipboard.writeText rejects, then reverts', async ({
+		clock,
+	}) => {
+		const { button } = renderCopy({ timeout: 2000 }, vi.fn().mockRejectedValue(new Error('denied')))
 
-		fireEvent.click(button)
+		await act(async () => {
+			fireEvent.click(button)
+		})
 
-		await waitFor(() => expect(writeText).toHaveBeenCalledWith('hello'))
+		await vi.waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copy failed'))
+
+		expect(button).toHaveAttribute('data-failed', '')
+
+		expect(button).not.toHaveAttribute('data-copied')
+
+		await expectAnnouncement('Copy failed')
+
+		await clock.advance(2000)
 
 		expect(button).toHaveAttribute('aria-label', 'Copy to clipboard')
+
+		expect(button).not.toHaveAttribute('data-failed')
+	})
+
+	it('takes a new copy in the failed state', async () => {
+		const writeText = vi
+			.fn<Clipboard['writeText']>()
+			.mockRejectedValueOnce(new Error('denied'))
+			.mockResolvedValueOnce(undefined)
+
+		const { button } = renderCopy({}, writeText)
+
+		await act(async () => {
+			fireEvent.click(button)
+		})
+
+		await vi.waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copy failed'))
+
+		await act(async () => {
+			fireEvent.click(button)
+		})
+
+		await vi.waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copied'))
+
+		expect(writeText).toHaveBeenCalledTimes(2)
+
+		expect(button).not.toHaveAttribute('data-failed')
 	})
 
 	it('hands the rejection to onCopyError and leaves onCopiedChange alone', async () => {
@@ -111,8 +150,7 @@ describe('CopyButton', () => {
 
 		await waitFor(() => expect(onCopyError).toHaveBeenCalledExactlyOnceWith(denial))
 
-		// A refused write is not a copy: the rest glyph means "failed" here, which is
-		// exactly why the failure needs its own channel.
+		// A refused write is not a copy, so the copied state does not change.
 		expect(onCopiedChange).not.toHaveBeenCalled()
 	})
 

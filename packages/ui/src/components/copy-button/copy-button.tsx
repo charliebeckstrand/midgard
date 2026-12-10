@@ -1,7 +1,9 @@
 'use client'
 
-import { Check, Clipboard } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { Check, Clipboard, X } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
+import { useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -31,7 +33,7 @@ export type CopyButtonProps = {
 	/** The density step of the button. Omit it to take the step of the nearest density scope. */
 	size?: ButtonVariants['size']
 	/**
-	 * Milliseconds the copied state holds before reverting to the rest glyph.
+	 * Milliseconds the copied or the failed state holds before reverting to the rest glyph.
 	 *
 	 * The state holds for 2^31−1 ms (about 24.8 days) at most. A larger value,
 	 * `Infinity` included, clamps to that limit. Each copy reads the value, so a
@@ -50,15 +52,14 @@ export type CopyButtonProps = {
 	/**
 	 * Fires when the clipboard write rejects, with whatever the platform threw.
 	 *
-	 * The button cannot report this itself. A refused write leaves `copied` false,
-	 * which is also what it looks like before any copy. The rest glyph therefore
-	 * means both "not copied yet" and "copy failed". A denied permission, an insecure (`http`) context, and a
-	 * missing Clipboard API all land here. Use it to surface the failure (a toast, say),
-	 * or to fall back to a selectable text field.
+	 * A denied permission, an insecure (`http`) context, and a missing Clipboard
+	 * API all land here. The button shows the failed state itself. Use it to
+	 * fall back to a selectable text field, or to log the failure.
 	 */
 	onCopyError?: (error: unknown) => void
 	/**
-	 * The accessible name of the button before a copy. After a copy, the name is "Copied".
+	 * The accessible name of the button before a copy. After a copy, the name
+	 * is "Copied", and after a failed copy, "Copy failed".
 	 * @defaultValue `'Copy to clipboard'`, in the language of the reader.
 	 */
 	'aria-label'?: string
@@ -67,21 +68,24 @@ export type CopyButtonProps = {
 
 /**
  * A button that copies text to the clipboard. It has the look of
- * IconButton. Writes `text`, flips to a check glyph, and reverts after
- * `timeout`.
+ * IconButton. Writes `text`, flips to a green check glyph, and reverts after
+ * `timeout`. When the browser refuses the write, it flips to a red X glyph for
+ * the same time.
  *
  * @remarks
  * It is an action, not a toggle, so it sets no `aria-pressed`. It stays
  * enabled through the success window, so it keeps the keyboard focus (WCAG
  * 2.4.3). It ignores a second copy during the write or the window. The
- * accessible name becomes "Copied" while flipped, otherwise the caller's
+ * failed state takes a new copy, so the reader can try again. The accessible
+ * name becomes "Copied" or "Copy failed" while flipped, otherwise the caller's
  * `aria-label` or "Copy to clipboard". The button has a `data-copied`
- * attribute only while the copied state holds, so a style can select that
- * state (`data-copied:` or `not-data-copied:`). A consumer cannot override the
- * attribute.
+ * attribute only while the copied state holds, and a `data-failed` attribute
+ * only while the failed state holds, so a style can select each state
+ * (`data-copied:` or `data-failed:`). A consumer cannot override the
+ * attributes.
  *
  * `tooltip` adds a tooltip, as on `Button`. A tooltip of `true` shows the
- * accessible name, so it shows "Copied" while the copied state holds. Other
+ * accessible name, so it shows "Copied" or "Copy failed" while that state holds. Other
  * content does not change with the state.
  *
  * A consumer `onClick` runs before the copy. Its `preventDefault()` does not
@@ -105,7 +109,12 @@ export function CopyButton({
 }: CopyButtonProps) {
 	const intl = useIntl()
 
-	const { copied, copy } = useCopyButtonState({ text, timeout, onCopiedChange, onCopyError })
+	const { copied, failed, copy } = useCopyButtonState({
+		text,
+		timeout,
+		onCopiedChange,
+		onCopyError,
+	})
 
 	// The button stays enabled and focused through the success window;
 	// disabling a focused control drops keyboard focus to <body> (WCAG 2.4.3).
@@ -116,10 +125,19 @@ export function CopyButton({
 		checkForDefaultPrevented: false,
 	})
 
-	// In the copied state, the label is always "Copied"; at rest, the caller's
-	// label wins over the generic default.
-	const label = copied
-		? intl.formatMessage(copyButtonMessages.copied)
+	// In the copied or the failed state, the label names the state; at rest, the
+	// caller's label wins over the generic default.
+	const flip = flipState(copied, failed)
+
+	// The glyph of the last flip. It stays while the flip fades out at the
+	// revert, so a red X does not turn into a check as it fades.
+	// A box, because a state setter calls a function that it gets.
+	const [flipGlyph, setFlipGlyph] = useState<{ icon: LucideIcon }>({ icon: Check })
+
+	if (flip && flip.glyph !== flipGlyph.icon) setFlipGlyph({ icon: flip.glyph })
+
+	const label = flip
+		? intl.formatMessage(flip.message)
 		: (ariaLabel ?? intl.formatMessage(copyButtonMessages.copy))
 
 	return (
@@ -131,9 +149,10 @@ export function CopyButton({
 			{...props}
 			type="button"
 			variant="bare"
-			color={copied ? 'green' : undefined}
+			color={flip?.color}
 			size={size}
 			data-copied={dataAttr(copied)}
+			data-failed={dataAttr(failed)}
 			disabled={disabled}
 			onClick={handleClick}
 			aria-label={label}
@@ -141,10 +160,24 @@ export function CopyButton({
 			prefix={
 				<IconButtonSwap
 					icon={icon ?? <Glyph icon={Clipboard} />}
-					pressedIcon={<Glyph icon={Check} />}
-					pressed={copied}
+					pressedIcon={<Glyph icon={flipGlyph.icon} />}
+					pressed={flip !== undefined}
 				/>
 			}
 		/>
 	)
+}
+
+/**
+ * The name, the color, and the glyph of the copied or the failed state, or
+ * `undefined` at rest.
+ *
+ * @internal
+ */
+function flipState(copied: boolean, failed: boolean) {
+	if (copied) return { message: copyButtonMessages.copied, color: 'green', glyph: Check } as const
+
+	if (failed) return { message: copyButtonMessages.failed, color: 'red', glyph: X } as const
+
+	return undefined
 }

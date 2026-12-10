@@ -231,8 +231,8 @@ function splitToolbarEntries(entries: ContextMenuEntry[]): {
  * When the check goes, the focus goes to the bubble, as after the Copy item of
  * the menu. The next Tab thus goes into the toolbar again. The focus moves at
  * the end of the copy, and not at the press, so the button that the reader
- * pressed keeps the focus while it shows the result. A copy that fails shows
- * no check, so the focus moves at once. The focus moves only while it is still
+ * pressed keeps the focus while it shows the result. A copy that fails moves
+ * the focus at once, and the live region says "Copy failed". The focus moves only while it is still
  * on the button, so a reader who moved on keeps the focus.
  *
  * @internal

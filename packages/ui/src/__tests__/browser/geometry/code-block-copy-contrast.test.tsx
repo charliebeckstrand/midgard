@@ -57,6 +57,20 @@ describe('the copy glyph of a code block, in light mode (real browser)', () => {
 
 		expect(getComputedStyle(button).color).not.toBe(rest)
 	})
+
+	it('lets the failed state take its own color', async () => {
+		vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
+
+		const { button } = render()
+
+		const rest = getComputedStyle(button).color
+
+		await userEvent.click(button)
+
+		await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copy failed'))
+
+		expect(getComputedStyle(button).color).not.toBe(rest)
+	})
 })
 
 /**
@@ -75,12 +89,20 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 		document.documentElement.classList.remove('dark')
 	})
 
-	it.each([false, true])(
-		'paints the theme background on the canvas of the frame, and keeps 3:1 in each state (dark: %s)',
-		async (dark) => {
+	it.each([
+		[false, 'Copied'],
+		[true, 'Copied'],
+		[false, 'Copy failed'],
+		[true, 'Copy failed'],
+	])(
+		'paints the theme background on the canvas of the frame, and keeps 3:1 in each state (dark: %s, %s)',
+		async (dark, flipped) => {
 			if (dark) document.documentElement.classList.add('dark')
 
-			vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+			const write = vi.spyOn(navigator.clipboard, 'writeText')
+
+			if (flipped === 'Copied') write.mockResolvedValue(undefined)
+			else write.mockRejectedValue(new Error('denied'))
 
 			const code = `const light = ${dark}`
 
@@ -115,13 +137,13 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 
 			await userEvent.click(button)
 
-			await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copied'))
+			await waitFor(() => expect(button).toHaveAttribute('aria-label', flipped))
 
-			expect(contrast(), 'copied, under the pointer').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			expect(contrast(), `${flipped}, under the pointer`).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 
 			await userEvent.unhover(button)
 
-			expect(contrast(), 'copied, at rest').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			expect(contrast(), `${flipped}, at rest`).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 		},
 	)
 })
