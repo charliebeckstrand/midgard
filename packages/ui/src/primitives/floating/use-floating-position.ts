@@ -31,6 +31,7 @@ import {
 	anchoredView,
 	takeAnchorName,
 } from './floating-anchor'
+import { holdWhileClosed } from './floating-hold'
 import { hideMiddleware, referenceElement } from './floating-middleware'
 
 /**
@@ -72,7 +73,7 @@ export type FloatingPositionResult = {
 }
 
 /**
- * Keeps an open panel on its reference: `autoUpdate` of
+ * Keeps a panel on its reference while both are mounted: `autoUpdate` of
  * floating-ui, with a resize observer that pauses for the rest of each
  * delivery.
  *
@@ -105,12 +106,6 @@ export type FloatingPositionResult = {
  * then stop each later pass that gives the same view, and the panel would
  * stay in the wrong position.
  *
- * A closed panel that is still mounted, as in its exit animation, is not
- * placed again. A pick can resize the reference as it closes the panel, for
- * example a Listbox trigger that shows a shorter label. A pass would then
- * write a new size and a new shift on the panel, and the panel would move as
- * it animates out. `isOpen` gives the open state of the last commit.
- *
  * @internal
  */
 function trackPanel(
@@ -119,11 +114,10 @@ function trackPanel(
 	update: () => void,
 	config: ComputePositionConfig,
 	shown: () => string | undefined,
-	isOpen: () => boolean,
 ) {
 	// The middleware still writes the fallback of the anchor in a pass that
 	// places nothing.
-	const pass =
+	const place =
 		anchorPositioning && reference instanceof HTMLElement
 			? () => {
 					void computePosition(reference, floating, config).then((next) => {
@@ -135,10 +129,6 @@ function trackPanel(
 					})
 				}
 			: update
-
-	const place = () => {
-		if (isOpen()) pass()
-	}
 
 	const stop = autoUpdate(reference, floating, place, { elementResize: false })
 
@@ -197,7 +187,7 @@ export type FloatingPositionOptions = {
 	 */
 	onOpenChange?: (open: boolean, event?: Event, reason?: OpenChangeReason) => void
 	/**
-	 * Reposition strategy while open. `'auto'` wires `autoUpdate`
+	 * Reposition strategy while mounted. `'auto'` wires `autoUpdate`
 	 * (ResizeObserver plus ancestor scroll/resize listeners), the right default
 	 * for a DOM-anchored panel whose reference moves independently. Its observer
 	 * stops for the rest of each delivery, so the size that the middleware writes
@@ -272,19 +262,24 @@ export function useFloatingPosition({
 	strategy = 'absolute',
 	reference,
 }: FloatingPositionOptions): FloatingPositionResult {
-	// The hide middleware goes after the chain, so every panel hides while its
-	// reference is out of view. The anchor offset goes last, so it reads the
-	// final position.
+	// The open state for the hold of a closed panel (see `holdWhileClosed`).
+	const isOpen = useStableEvent(() => open)
+
+	// A closed panel holds its shape, and follows its reference. The hide
+	// middleware goes after the chain, so every panel hides while its reference
+	// is out of view, also while it closes. The anchor offset goes last, so it
+	// reads the final position.
 	const resolvedMiddleware = useMemo(
-		() => [...middleware, hideMiddleware, ...(anchorPositioning ? [anchorOffsetMiddleware] : [])],
-		[middleware],
+		() => [
+			...holdWhileClosed(middleware, isOpen),
+			hideMiddleware,
+			...(anchorPositioning ? [anchorOffsetMiddleware] : []),
+		],
+		[middleware, isOpen],
 	)
 
 	// The view that the panel renders, for the tracker (see `trackPanel`).
 	const shownRef = useRef<string | undefined>(undefined)
-
-	// The open state for the tracker (see `trackPanel`).
-	const isOpen = useStableEvent(() => open)
 
 	// The tracker runs the position passes of floating-ui with the same options.
 	// A change of an option gives floating-ui a new `update`, which starts a new
@@ -297,9 +292,8 @@ export function useFloatingPosition({
 				update,
 				{ placement, strategy, middleware: resolvedMiddleware },
 				() => shownRef.current,
-				isOpen,
 			),
-		[placement, strategy, resolvedMiddleware, isOpen],
+		[placement, strategy, resolvedMiddleware],
 	)
 
 	const {

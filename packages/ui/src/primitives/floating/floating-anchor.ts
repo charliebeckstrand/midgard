@@ -1,8 +1,10 @@
 import type {
 	Alignment,
 	ComputePositionReturn,
+	Coords,
 	Middleware,
 	Placement,
+	Rect,
 	Side,
 } from '@floating-ui/react'
 import type { CSSProperties } from 'react'
@@ -137,6 +139,19 @@ const EDGE_FRACTION: Record<AnchorEdgeX | AnchorEdgeY, number> = {
 }
 
 /**
+ * The point where the edges `edgeX` and `edgeY` of `rect` meet.
+ *
+ * @internal
+ */
+export function edgePoint(
+	{ x, y, width, height }: Rect,
+	edgeX: AnchorEdgeX,
+	edgeY: AnchorEdgeY,
+): Coords {
+	return { x: x + width * EDGE_FRACTION[edgeX], y: y + height * EDGE_FRACTION[edgeY] }
+}
+
+/**
  * Records the final position of the panel as an offset from the anchor edges
  * of its reference (see {@link AnchorOffset}), for the anchored styles of
  * `useFloatingPosition`. It goes after each other middleware, so it reads the
@@ -169,11 +184,7 @@ export const anchorOffsetMiddleware: Middleware = {
 
 		const { edgeX, edgeY } = anchorEdges(placement, rtl)
 
-		const { x: left, y: top, width, height } = rects.reference
-
-		const anchorX = left + width * EDGE_FRACTION[edgeX]
-
-		const anchorY = top + height * EDGE_FRACTION[edgeY]
+		const { x: anchorX, y: anchorY } = edgePoint(rects.reference, edgeX, edgeY)
 
 		floating.style.setProperty(FALLBACK_LEFT, `${anchorX}px`)
 
