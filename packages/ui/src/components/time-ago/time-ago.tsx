@@ -67,8 +67,10 @@ function isServerText(value: TimeAgoProps['value']): value is TimeAgoText {
  * reader knows the current time. The line has the line height of the inherited
  * text, so the row keeps its height. Its width is an estimate, so the text
  * after the mount can be a little wider or narrower. A `TimeAgoText` value
- * from `formatTimeAgoText` shows the text of the server from the first paint,
- * over the texts of its sizer, which hold the width. The text then refreshes
+ * from `formatTimeAgoText` in the locale of the `TimeAgo` shows the text of
+ * the server from the first paint, over the texts of its sizer, which hold the
+ * width. A text in another locale, or a `TimeAgo` with no locale, gets the
+ * skeleton of a raw value. The text then refreshes
  * on the resolved interval.
  *
  * Hydration is deterministic only when `value` is the same value on the server

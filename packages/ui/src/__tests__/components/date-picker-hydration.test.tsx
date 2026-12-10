@@ -234,6 +234,16 @@ describe('DatePicker with the date text of the server', () => {
 		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).not.toBeNull()
 	})
 
+	it('keeps the skeleton with no locale, as the browser reads the default of its runtime', () => {
+		const container = attach(
+			serverMarkup(<DatePicker aria-label="Due" value={START} dateText={START_TEXT} />),
+		)
+
+		expect(trigger(container)?.textContent).not.toContain('Server')
+
+		expect(trigger(container)?.querySelector('[data-slot="placeholder"]')).not.toBeNull()
+	})
+
 	it('writes the label in the browser after the reader picks another locale', () => {
 		const picker = <DatePicker aria-label="Due" value={START} dateText={START_TEXT} />
 

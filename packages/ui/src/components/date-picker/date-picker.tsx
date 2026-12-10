@@ -397,8 +397,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * trigger stamps `data-disabled` while it is disabled.
  *
  * A `dateText` from `formatDateText` in `ui/server` gives the text of the
- * value, and the trigger shows it in the server render and after, so the
- * first paint is final. Without it, the text of the value waits for
+ * value. While the picker reads the locale of the text, the trigger shows it
+ * in the server render and after, so the first paint is final. Without it, the text of the value waits for
  * hydration, as the labels of `Calendar` do. The text of `Intl` comes from the
  * date data of the JavaScript engine, and the engine of a browser, such as
  * Safari, can write other text than the engine of the server. React would

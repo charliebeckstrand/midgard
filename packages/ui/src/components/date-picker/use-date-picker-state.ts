@@ -261,7 +261,8 @@ export function useDatePickerState({
 		onFooterActivate,
 	})
 
-	// The text of the server shows from the first paint. Other text of `Intl`
+	// The text of the server in the locale of the picker shows from the first
+	// paint. Other text of `Intl`
 	// waits for hydration, as in `Calendar`. Until then the trigger shows a
 	// skeleton of the label. A pinned `format` writes no `Intl` text.
 	const hydrated = useHydrated()

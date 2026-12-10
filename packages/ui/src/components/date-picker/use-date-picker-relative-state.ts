@@ -351,7 +351,8 @@ export function useDatePickerRelativeState({
 
 	// --- Display derivations ---
 
-	// The text of the server shows from the first paint. The day is null until
+	// The text of the server in the locale of the picker shows from the first
+	// paint. The day is null until
 	// hydration, and other text of `Intl` waits for it.
 	const pending = today === null
 
