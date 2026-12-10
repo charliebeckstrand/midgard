@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { cn } from '../../core/cn'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { k } from '../../recipes/kata/map'
 import { ROUTE_HIT_WIDTH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { entryDelay } from './map-entry'
@@ -69,6 +71,12 @@ type MapLineProps = {
  * cap at the far end, and does not show the destination before the line gets
  * to it. Under reduced motion the line mounts whole.
  *
+ * A line that the server drew takes no dash. The canonical frame of the server
+ * scales to meet the box and its strokes do not scale, so a dash would cover
+ * only a part of the line there. Such a line does not enter either
+ * (`MapEntry`). A line that the client mounts takes the dash, and its box is
+ * measured before its first paint.
+ *
  * @internal
  */
 export function MapLine({
@@ -80,19 +88,26 @@ export function MapLine({
 	animate,
 	delay,
 }: MapLineProps) {
+	const hydrated = useHydrated()
+
+	// Whether the client mounted the line, which its first render decides.
+	const [mounted] = useState(hydrated)
+
+	const draws = animate && mounted
+
 	return (
 		<path
 			data-slot={slot}
 			d={d}
 			fill="none"
 			// The draw moves the dash along a length of 1, from none to the whole line.
-			pathLength={animate ? 1 : undefined}
-			strokeDasharray={animate ? '1 1' : undefined}
+			pathLength={draws ? 1 : undefined}
+			strokeDasharray={draws ? '1 1' : undefined}
 			strokeWidth={width * scale}
 			strokeLinecap="round"
 			strokeLinejoin="round"
-			className={cn(className, animate && k.entry.line.draw)}
-			style={entryDelay(animate, delay)}
+			className={cn(className, draws && k.entry.line.draw)}
+			style={entryDelay(draws, delay)}
 		/>
 	)
 }

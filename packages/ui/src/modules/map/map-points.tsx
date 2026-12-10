@@ -50,7 +50,15 @@ import type {
 	MapPointShape,
 	MapProjector,
 } from './engine/types'
-import { MapDot, MapDotClip, MapDotCount, MapDotRing, dotClip, dotHitProps } from './map-dot'
+import {
+	MapDot,
+	MapDotClip,
+	MapDotCount,
+	MapDotRing,
+	bandProps,
+	dotClip,
+	dotHitProps,
+} from './map-dot'
 import { MapEntry } from './map-entry'
 import { MapDotHalo } from './map-halo'
 import type { MapOverlay, MapOverlayProps } from './use-map-overlay'
@@ -330,16 +338,6 @@ function prepaintGroups(
 	})
 }
 
-/**
- * The props of the wrapper of one group of a {@link MapPointsPrepaint}: its
- * name for the rules, and the point that its scale keeps in place.
- *
- * @internal
- */
-function bandProps(name: string, at: MapPoint2D) {
-	return { 'data-map-band': name, style: { transformOrigin: `${at.x}px ${at.y}px` } }
-}
-
 /** Props for {@link MapPointsPrepaint}. @internal */
 type MapPointsPrepaintProps = {
 	groups: MapPrepaintGroup[]
@@ -354,7 +352,7 @@ type MapPointsPrepaintProps = {
 	radius: (count: number) => number
 	/** The shape of the mark. */
 	shape: MapPointShape
-	/** The color of the mark: its own, because the ledger has not given one yet. */
+	/** The slot color of the mark. */
 	slot: MapSeriesColor
 	/** The points of this set that the standing picks name, ascending. */
 	picked: readonly number[]
@@ -907,12 +905,9 @@ export function MapPoints({
 
 	// Before the box is measured, the groups of every width (see `MapPointsPrepaint`).
 	// The set groups alone here, as it does before it registers: no render before
-	// the measurement can know the other sets of the plat. Only a mark with its own
-	// color outside a group knows its color before it registers.
+	// the measurement can know the other sets of the plat.
 	const prepaint = useMemo(() => {
-		if (unmeasured === null || overlay.color === undefined || overlay.group !== undefined) {
-			return null
-		}
+		if (unmeasured === null) return null
 
 		const { width, height } = unmeasured
 
@@ -920,9 +915,8 @@ export function MapPoints({
 			groups: prepaintGroups(positions, project, gap, clusters.getRadius, width),
 			width,
 			aspect: width / height,
-			slot: overlay.color,
 		}
-	}, [unmeasured, overlay.color, overlay.group, gap, positions, project, clusters.getRadius])
+	}, [unmeasured, gap, positions, project, clusters.getRadius])
 
 	// A set whose dots the server painted (`MapPointsPrepaint`) shows them at
 	// rest, so they do not enter again after the measure. A client mount measures
@@ -1196,7 +1190,7 @@ export function MapPoints({
 	// A fresh array per render would defeat it, which is what `map-points-render`
 	// pins.
 	const paints = useMemo(() => {
-		const mark = slot === undefined ? '' : cn(...k.series[slot].stroke)
+		const mark = cn(...k.series[slot].stroke)
 
 		return groups.map(({ members }) => groupPaint(points, members, mark))
 	}, [groups, points, slot])
@@ -1210,6 +1204,7 @@ export function MapPoints({
 		return (
 			<MapPointsPrepaint
 				{...prepaint}
+				slot={slot}
 				scope={scope}
 				points={points}
 				radius={clusters.getRadius}
@@ -1219,8 +1214,6 @@ export function MapPoints({
 			/>
 		)
 	}
-
-	if (slot === undefined) return null
 
 	const countInk = cn(...k.series[slot].label)
 

@@ -3,13 +3,14 @@
 import { useCallback, useId, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
+import { useMapPlat } from './context'
 import { ownGround } from './engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, POINT_RADIUS, POINT_SWATCH } from './engine/map-constants'
 import { dotReach } from './engine/map-geometry/mark'
 import type { MapEntryDot } from './engine/map-overlay/entry'
 import { dotTarget } from './engine/map-overlay/spare'
 import type { LngLat, MapPointShape } from './engine/types'
-import { MapDot, MapDotClip, dotHitProps } from './map-dot'
+import { MapDot, MapDotClip, MapPixelBand, dotHitProps } from './map-dot'
 import { MapEntry } from './map-entry'
 import { MapDotHalo } from './map-halo'
 import type { MapOverlayProps } from './use-map-overlay'
@@ -69,7 +70,7 @@ export type MapPointProps = MapOverlayProps & {
  * projection has no image for its position (the US composite drops points
  * outside its insets). The dot is sized in device pixels, so a zoom widens the
  * ground under it and never the dot. Under the plat's `animate` the dot pops
- * in, staggered by its registration order so a cluster of points reveals in
+ * in, staggered by its place in the children of the plat, so a cluster of points reveals in
  * sequence.
  */
 export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
@@ -111,6 +112,9 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 
 	const clipId = `${useId()}-hit`
 
+	// The canonical frame while the box is not measured, so the dot draws at its size in pixels.
+	const { unmeasured } = useMapPlat()
+
 	/*
 	 * Keyed on the ordinates rather than on `at`, and memoized rather than called inline, because
 	 * `projectPoint` hands back a fresh `{ x, y }` per call. An unmemoized position is therefore a
@@ -151,33 +155,37 @@ export function MapPoint({ at, shape = 'circle', ...shared }: MapPointProps) {
 		[position, reach, spare],
 	)
 
-	if (slot === undefined || hidden || position === null) return null
+	if (hidden || position === null) return null
 
 	const clip = ground === null ? undefined : clipId
 
 	return (
 		<>
 			{selected && (
-				<MapDotHalo
-					slot="map-point-selected"
-					at={position}
-					radius={POINT_RADIUS}
-					shape={shape}
-					scale={unitsPerPixel}
-				/>
+				<MapPixelBand at={position} frame={unmeasured}>
+					<MapDotHalo
+						slot="map-point-selected"
+						at={position}
+						radius={POINT_RADIUS}
+						shape={shape}
+						scale={unitsPerPixel}
+					/>
+				</MapPixelBand>
 			)}
 
 			<MapEntry animate={animate} className={dim} onPointerLeave={onPointerLeave}>
-				<MapDot
-					slot="map-point"
-					at={position}
-					radius={POINT_RADIUS}
-					shape={shape}
-					scale={unitsPerPixel}
-					className={cn(...k.series[slot].stroke)}
-					animate={animate}
-					delay={k.motion.mark.stagger.delay(order.index, order.count)}
-				/>
+				<MapPixelBand at={position} frame={unmeasured}>
+					<MapDot
+						slot="map-point"
+						at={position}
+						radius={POINT_RADIUS}
+						shape={shape}
+						scale={unitsPerPixel}
+						className={cn(...k.series[slot].stroke)}
+						animate={animate}
+						delay={k.motion.mark.stagger.delay(order.index, order.count)}
+					/>
+				</MapPixelBand>
 
 				<circle
 					{...dotHitProps({

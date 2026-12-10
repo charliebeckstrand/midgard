@@ -1,18 +1,66 @@
 'use client'
 
-import type { CSSProperties } from 'react'
-import { memo } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { memo, useId } from 'react'
 import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/map'
+import type { Size } from '../../utilities/size'
 import type { MapGround } from './engine/map-cluster/ground'
 import { groundPoints } from './engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, SHARED_RING_WIDTH } from './engine/map-constants'
 import { dotPath, ringArcs, squareDotStroke } from './engine/map-geometry/mark'
+import { pixelScale } from './engine/map-projection/frame'
 import { transformAttribute } from './engine/map-zoom/transform'
 import type { MapPoint2D, MapPointShape } from './engine/types'
 import { entryDelay } from './map-entry'
 import type { MapOverlayHit } from './use-map-overlay'
+
+/**
+ * The props of a group that draws at the scale of one pixel around a point
+ * (`pixelScale`): its name for the rule, and the point that its scale keeps in
+ * place.
+ *
+ * @internal
+ */
+export function bandProps(name: string, at: MapPoint2D) {
+	return { 'data-map-band': name, style: { transformOrigin: `${at.x}px ${at.y}px` } }
+}
+
+/** Props for {@link MapPixelBand}. @internal */
+type MapPixelBandProps = {
+	/** The point that the scale keeps in place. */
+	at: MapPoint2D
+	/** The canonical frame while the box is not measured (`MapPlatContextValue.unmeasured`). */
+	frame: Size | null
+	children: ReactNode
+}
+
+/**
+ * A dot before the box of the plot is measured: on the server, and in the
+ * hydration render. No render knows yet what one pixel spans, so the group
+ * draws its content at the scale of one pixel around `at`, as
+ * `MapPointsPrepaint` draws its groups. A stroke already keeps its width in
+ * pixels in the canonical frame. The scale is for the shape that is not a
+ * stroke alone, a square. Once the box is measured, the content draws as it is.
+ *
+ * @internal
+ */
+export function MapPixelBand({ at, frame, children }: MapPixelBandProps) {
+	const name = useId()
+
+	if (frame === null) return children
+
+	const rule = `[data-map-band="${name}"]{${pixelScale(frame.width, frame.width / frame.height)}}`
+
+	return (
+		<g {...bandProps(name, at)}>
+			<style suppressHydrationWarning>{rule}</style>
+
+			{children}
+		</g>
+	)
+}
 
 /** What {@link dotHitProps} covers: one dot, at one size, under one view. @internal */
 type MapDotHitSpec = {

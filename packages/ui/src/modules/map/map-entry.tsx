@@ -20,10 +20,11 @@ type MapEntryProps = {
  * ({@link useEntryWindow}). Each shape takes its `k.entry` class, which acts
  * only in the window.
  *
- * A mark draws only after it registers with the plat, so the group mounts
- * after hydration, and the window opens on each animated map. The window
- * closes when the entry lands. A shape that mounts after that, such as a dot
- * that a zoom splits from a summary, shows at once. A legend toggle unmounts
+ * A mark that the server drew is at rest when it hydrates, so it opens no
+ * window ({@link useEntryWindow}). A mark that the client mounts opens the
+ * window on an animated map. The window closes when the entry lands. A shape
+ * that mounts after that, such as a dot that a zoom splits from a summary,
+ * shows at once. A legend toggle unmounts
  * the mark, so a mark that the toggle shows again enters again.
  *
  * @internal

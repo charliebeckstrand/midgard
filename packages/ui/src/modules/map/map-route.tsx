@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
-import { ROUTE_STROKE_WIDTH } from './engine/map-constants'
+import { OVERLAY_SWATCH, ROUTE_STROKE_WIDTH } from './engine/map-constants'
 import { lineAnchor, linePath } from './engine/map-geometry/mark'
 import type { LngLat } from './engine/types'
 import { MapEntry } from './map-entry'
@@ -82,11 +82,11 @@ export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 		useMapOverlay({
 			...shared,
 			kind: 'route',
-			swatch: 'line',
+			swatch: OVERLAY_SWATCH.route,
 			stops: anchor,
 		})
 
-	if (slot === undefined || hidden || !drawn) return null
+	if (hidden || !drawn) return null
 
 	return (
 		<>

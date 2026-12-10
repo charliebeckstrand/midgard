@@ -9,7 +9,13 @@ import type { ChartPress } from '../../plot/press'
 import { clickPress } from '../../plot/press'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import { k } from '../../recipes/kata/map'
-import { useMapHoverActions, useMapPlat, useMapPointed, useMapZoomScale } from './context'
+import {
+	useMapHoverActions,
+	useMapOverlaySlot,
+	useMapPlat,
+	useMapPointed,
+	useMapZoomScale,
+} from './context'
 import type { MapGroundDot } from './engine/map-cluster/ground'
 import type { MapClusterInput } from './engine/map-cluster/sets'
 import { markAnchorAt } from './engine/map-hover/anchor'
@@ -55,18 +61,19 @@ export type MapOverlayProps = {
 	 * ONE legend entry. That is a depot's catchment and the depot inside it as a
 	 * single row, rather than the same city listed twice.
 	 *
-	 * The group's first-registered member names the entry and gives it its
-	 * {@link detail}. The order the marks are written in is therefore the order
-	 * that decides it. That is the order a zone already has to be written in, to
-	 * draw behind the marks it holds. The entry keys itself with one swatch per
-	 * distinct mark shape in the group. A square beside a dot therefore says an
+	 * The group's first member names the entry and gives it its {@link detail}.
+	 * The order the marks are written in decides it. That is the order a zone
+	 * already has to be written in, to draw behind the marks it holds. The entry
+	 * keys itself with one swatch per distinct mark shape in the group. A square beside a dot therefore says an
 	 * area and a point, without a word for either. Toggling it hides every member,
 	 * and pointing it emphasizes them together.
 	 *
 	 * The group also takes ONE slot color, its first member's. That holds whether
 	 * it is an explicit {@link color} or the slot the plat assigned. Two colors
-	 * under one label would read as two things. So a group needs no `color` at all
-	 * to draw as one, and naming the first member's color names the group's.
+	 * under one label would read as two things. So a group of children of the plat
+	 * needs no `color` at all to draw as one, and naming the first member's color
+	 * names the group's. A group whose members all stand inside a component of
+	 * your own names its color on each member (see {@link color}).
 	 *
 	 * Omitted, the mark takes an entry of its own, which is every mark's default.
 	 * Merging is worth asking for where the marks are one thing to the reader, and
@@ -80,9 +87,16 @@ export type MapOverlayProps = {
 	/**
 	 * Named mark color override; defaults to the next slot after the region categories.
 	 *
-	 * A `MapPoints` with its own color and no `group` draws its dots in the server
-	 * markup, before the scripts run. Every other mark draws after it registers,
-	 * in the hydration.
+	 * The plat gives each of its children a slot in the order they are written,
+	 * so each mark draws in its color in the server markup, before the scripts
+	 * run. A mark that mounts later, such as a route whose roads load after the
+	 * mount, still takes the color of its place.
+	 *
+	 * @remarks A component of your own that holds marks takes one slot, as one
+	 * mark does. Its marks share that slot unless each names its own `color`. A
+	 * member of a `group` inside it takes the color of the group's first member
+	 * among the children of the plat. Where no member is a child of the plat, give
+	 * each member the `color` of the group.
 	 *
 	 * @defaultValue `'blue'`, or the next slot color in the fixed order after the region categories and the earlier marks.
 	 */
@@ -215,8 +229,8 @@ export type MapOverlayHit = ReturnType<MapOverlay['hit']>
 
 /** The resolved plat state and DOM props an overlay draws itself from. @internal */
 export type MapOverlay = {
-	/** The slot color, `undefined` until registration lands: the mark renders nothing meanwhile. */
-	slot: MapSeriesColor | undefined
+	/** The slot color, from the place of the mark in the children of the plat. */
+	slot: MapSeriesColor
 	/** Whether the legend has toggled this mark off. */
 	hidden: boolean
 	/**
@@ -260,8 +274,8 @@ export type MapOverlay = {
 	/** Whether the plat animates; the mark enters its shapes when it does. */
 	animate: boolean
 	/**
-	 * The registration ordinal of the mark, and the number of marks on the plat,
-	 * so a mount reveal can stagger by it.
+	 * The place of the mark in the children of the plat, and the number of
+	 * children, so a mount reveal can stagger by it.
 	 */
 	order: { index: number; count: number }
 	/** The dim class for the mark's group, under the shared emphasis. */
@@ -368,19 +382,27 @@ export function useMapOverlay({
 	// the legend with the group id that its caller passes, so a grouped mark is
 	// not a case that it learns.
 	//
-	// The toggle resolves plat-side instead, where the same expansion serves the
-	// readers that index `hidden` by mark id and hold no group of their own (the
+	// The toggle reads it too. The plat expands a group that the legend switched
+	// off into its members for the readers that hold no group of their own (the
 	// keyboard stops, the dot pool, the cluster pass, the zone budgets, the
-	// tooltip). The mark
-	// could ask `hidden.has(groupId)` here and be symmetric; it would save none of
-	// them the expansion, so the mark reads the expanded set like every other.
+	// tooltip). That expansion reads the ledger, which is empty until the marks
+	// register. The switchboard holds the group id itself from the first render,
+	// so a mark that a default hides draws nothing on the server either.
 	const groupId = entryLegendId({ id, group })
+
+	// The place of the mark among the children of the plat. A group paints the
+	// color that its first member among the children claimed, wherever the
+	// member stands. Otherwise the mark paints its own color, then the slot of
+	// its place.
+	const place = useMapOverlaySlot()
+
+	const claimed = group === undefined ? undefined : place.groups.get(group)
+
+	const slot = claimed ?? color ?? place.color
 
 	const {
 		project,
 		register,
-		colors,
-		order,
 		hidden,
 		spare,
 		pool,
@@ -543,7 +565,8 @@ export function useMapOverlay({
 				kind,
 				swatch,
 				group,
-				color,
+				slot,
+				index: place.index,
 				detail,
 				stopsAt,
 				dotsAt: ownDots,
@@ -562,7 +585,8 @@ export function useMapOverlay({
 			kind,
 			swatch,
 			group,
-			color,
+			slot,
+			place.index,
 			detail,
 			stopsAt,
 			ownDots,
@@ -641,15 +665,15 @@ export function useMapOverlay({
 	)
 
 	return {
-		slot: colors.get(id),
-		hidden: hidden.has(id),
+		slot,
+		hidden: hidden.has(groupId),
 		project,
 		spare: spareHere,
 		// The resolver, left uncalled (see {@link MapOverlay.neighbors} for why it stays lazy).
 		neighbors,
 		unitsPerPixel,
 		animate,
-		order: { index: order.get(id) ?? 0, count: order.size },
+		order: { index: place.index, count: place.count },
 		// Spread, not passed whole: `cn` memoizes on string arguments and sends an
 		// array straight to the merge, and this resolves per mark on every crossing.
 		dim: cn(...k.group(dimmed)),

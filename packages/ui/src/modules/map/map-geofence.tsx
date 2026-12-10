@@ -5,7 +5,7 @@ import { cn } from '../../core/cn'
 import { AREA_FILL_OPACITY } from '../../plot/constants'
 import { k } from '../../recipes/kata/map'
 import { useMapPlat } from './context'
-import { GEOFENCE_STROKE_WIDTH } from './engine/map-constants'
+import { GEOFENCE_STROKE_WIDTH, OVERLAY_SWATCH } from './engine/map-constants'
 import { circleRing, zoneSpare } from './engine/map-geofence'
 import { areaAnchor, projectArea, ringsPath } from './engine/map-geometry/mark'
 import type { LngLat, MapPolygons } from './engine/types'
@@ -198,12 +198,12 @@ export function MapGeofence({ at, radius, boundary, area, ...shared }: MapGeofen
 		useMapOverlay({
 			...shared,
 			kind: 'geofence',
-			swatch: 'rect',
+			swatch: OVERLAY_SWATCH.geofence,
 			stops: anchor,
 			spare,
 		})
 
-	if (slot === undefined || hidden || !drawn) return null
+	if (hidden || !drawn) return null
 
 	const paint = k.series[slot]
 

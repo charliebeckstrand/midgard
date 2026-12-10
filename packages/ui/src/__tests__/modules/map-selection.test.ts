@@ -16,6 +16,8 @@ const ROUTE: MapOverlayEntry = {
 	label: 'Leg',
 	kind: 'route',
 	swatch: 'line',
+	slot: 'blue',
+	index: 0,
 	stopsAt: () => [],
 	getStop: ownStop,
 }
@@ -29,6 +31,8 @@ const FLEET: MapOverlayEntry = {
 	label: 'Stops',
 	kind: 'point',
 	swatch: 'dot',
+	slot: 'blue',
+	index: 0,
 	stopRows: [{ label: 'Stops' }, { label: 'Yard' }],
 	stopsAt: () => [],
 	getStop: (index) => [0, 0, 1][index] ?? null,

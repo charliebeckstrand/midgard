@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { CSSProperties, ComponentProps, ReactNode, Ref, RefObject } from 'react'
+import type { CSSProperties, ComponentProps, ReactElement, ReactNode, Ref, RefObject } from 'react'
 import { isValidElement, useCallback, useMemo, useRef, useState } from 'react'
 import { useMeasuredWidth } from '../../hooks/use-measured-width'
 import { useReportedChange } from '../../hooks/use-reported-change'
@@ -15,24 +15,30 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { useUnderOverlay } from '../../primitives/overlay/use-under-overlay'
 import type { MapSeriesColor } from '../../recipes/kata/map'
 import type { AccessibleName } from '../../types/accessible-name'
-import { flattenFragments } from '../../utilities/children'
+import { flattenFragments, isElementOfType } from '../../utilities/children'
 import { createValueStore } from '../../utilities/emitter'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { sameElements } from '../../utilities/same-elements'
 import type { MapPlatContextValue } from './context'
-import { MapPlatContext, MapZoomScaleContext, useMapZoomView } from './context'
+import {
+	MapOverlaySlotContext,
+	MapPlatContext,
+	MapZoomScaleContext,
+	useMapZoomView,
+} from './context'
 import { createDotPool } from './engine/map-cluster/pool'
 import { clusterRadius } from './engine/map-cluster/radius'
 import { createClusterStore, sameClusterEntries } from './engine/map-cluster/sets'
-import { MAP_FIT_INSET } from './engine/map-constants'
+import { MAP_FIT_INSET, OVERLAY_SWATCH, POINT_SWATCH } from './engine/map-constants'
 import { cachedRegionCentroids } from './engine/map-geometry/cache'
 import { graticuleStep } from './engine/map-geometry/chrome'
 import { regionSweep } from './engine/map-geometry/region'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
 import { entryTarget, mapStops } from './engine/map-keyboard/stops'
-import { entryLegendId, legendItems, overlaySwatchClass } from './engine/map-legend/items'
+import type { MapLegendEntry } from './engine/map-legend/items'
+import { entryLegendId, legendItems, seriesSwatchClass } from './engine/map-legend/items'
 import { planLegend } from './engine/map-legend/plan'
-import type { MapOverlayAnchor } from './engine/map-overlay/entry'
+import type { MapOverlayAnchor, MapOverlayEntry } from './engine/map-overlay/entry'
 import { sameAnchors } from './engine/map-overlay/entry'
 import { pickedStops, samePicks, targetParts } from './engine/map-overlay/selection'
 import { overlaySlotColors } from './engine/map-overlay/slots'
@@ -52,17 +58,24 @@ import type {
 	MapGeography,
 	MapOverlaySelection,
 	MapProjection,
+	MapSwatchShape,
 	MapZoomControlsPlacement,
 } from './engine/types'
 import { MapChrome } from './map-chrome'
 import { MapFrame, MapPlotRegion } from './map-frame'
+import { MapGeofence } from './map-geofence'
 import { MapLegendRegion } from './map-legend-region'
+import { MapMarker } from './map-marker'
 import { mapMessages } from './map-messages'
+import { MapPoint } from './map-point'
+import { MapPoints } from './map-points'
 import { MapRegions } from './map-regions'
+import { MapRoute } from './map-route'
 import { MapTable } from './map-table'
 import type { MapTooltipEntry, MapTooltipProps } from './map-tooltip'
 import { MapTooltip, describeMapTarget, nameMapTarget, visibleParts } from './map-tooltip'
 import { useMapLegendRegistry } from './use-map-legend-registry'
+import type { MapOverlayProps } from './use-map-overlay'
 import { useMapRegionReadout } from './use-map-region-readout'
 import { useMapShape } from './use-map-shape'
 import { useMapToggle } from './use-map-toggle'
@@ -345,8 +358,8 @@ type MapPlatBaseProps = AccessibleName &
 		/**
 		 * Animates the map in on mount. The geography paints at once, and the color
 		 * of the regions washes in from the neutral. Routes and zone outlines draw
-		 * themselves. Points pop in by registration order. A marker pops its start
-		 * pin, draws its line, then pops its end pin. The geography itself never fades, so the map is
+		 * themselves. Points pop in by their order in the children. A marker pops
+		 * its start pin, draws its line, then pops its end pin. The geography itself never fades, so the map is
 		 * legible immediately and only the data animates on.
 		 *
 		 * The marks enter through CSS, and a reader who asks for reduced motion
@@ -622,7 +635,9 @@ type MapPlatBaseProps = AccessibleName &
 		/**
 		 * Overlay marks: {@link MapRoute}, {@link MapPoint}, {@link MapPoints},
 		 * {@link MapMarker}, {@link MapGeofence}. They draw in the order they are
-		 * given, so a zone drawn before the marks it holds sits behind them.
+		 * given, so a zone drawn before the marks it holds sits behind them. The
+		 * same order gives their slot colors and their legend rows, in the server
+		 * markup too.
 		 */
 		children?: ReactNode
 	}
@@ -646,45 +661,138 @@ export type MapPlatProps<T = never> =
 	| MapPlatNumericProps<T>
 	| MapPlatNoDataProps
 
+/** What {@link declareOverlays} reads off the walk of the children of the plat. @internal */
+type MapDeclaredOverlays = {
+	/** The children, each inside the provider of its place ({@link MapOverlaySlot}). */
+	children: ReactNode[]
+	/** The legend entries of the children of a mark type, before any mark registers. */
+	entries: readonly MapLegendEntry[]
+	/** The legend entries that the children stand for: one per element, one per group. */
+	entryCount: number
+}
+
 /**
- * The overlay entries that the legend counts. Before any entry registers, the
- * children give the count: each element is one entry, and the elements that
- * name one `group` are one entry together, as {@link legendItems} merges them.
- * The server and the first paint thus decide the legend before any entry
- * registers. After that, the registered entries decide, so a child that draws
- * no mark does not hold the legend of one entry open.
+ * The legend swatch of a child of a mark type, from its props. `undefined` for
+ * another element, such as a component of the caller's that holds a mark.
  *
- * @remarks An element is not always one entry. A component that draws more
- * than one mark counts as one, and an element that draws no mark counts as one.
- * When the registered count gives the other answer, the legend shows or hides
- * after hydration, and the frame moves. Set `legend` on such a map to hold the
- * box from the first paint.
- * @param children - The overlay children of the plat.
- * @param registered - The legend entries of the registered overlays.
  * @internal
  */
-function overlayEntryCount(children: ReactNode, registered: number): number {
-	if (registered > 0) return registered
+function childSwatch(node: ReactElement): MapSwatchShape | undefined {
+	if (isElementOfType(node, MapPoint) || isElementOfType(node, MapPoints))
+		return POINT_SWATCH[node.props.shape ?? 'circle']
 
-	const groups = new Set<string>()
+	if (isElementOfType(node, MapRoute)) return OVERLAY_SWATCH.route
 
-	let count = 0
+	if (isElementOfType(node, MapMarker)) return OVERLAY_SWATCH.marker
 
-	for (const { node } of flattenFragments(children)) {
-		if (!isValidElement<{ group?: unknown }>(node)) continue
+	if (isElementOfType(node, MapGeofence)) return OVERLAY_SWATCH.geofence
 
-		const { group } = node.props
+	return undefined
+}
 
-		if (typeof group === 'string') {
-			if (groups.has(group)) continue
+/**
+ * The overlays of the plat, from one walk of its children. Each element takes
+ * one place in the order and one legend entry, and the elements that name one
+ * `group` take one entry together, as {@link legendItems} merges them. The
+ * slot colors follow the same order ({@link overlaySlotColors}).
+ *
+ * Each mark reads its place in its first render (`useMapOverlay`), so the
+ * server draws it in its color, and the ledger keeps the same order when the
+ * marks register. Until the first mark registers, the entries of the children
+ * of a mark type stand in for the ledger, so the server draws the legend rows
+ * too.
+ *
+ * @remarks An element is not always one mark. A component that draws more than
+ * one mark takes one place, and its marks share its slot color. A component
+ * that draws no mark still takes its place. When the registered entries give
+ * another count, the legend shows or hides after hydration, and the frame
+ * moves. Set `legend` on such a map to hold the box from the first paint.
+ * @param children - The overlay children of the plat.
+ * @param offset - How many slots the region categories already hold.
+ * @internal
+ */
+function declareOverlays(children: ReactNode, offset: number): MapDeclaredOverlays {
+	const elements = flattenFragments(children).flatMap(({ node, key }) =>
+		isValidElement<Partial<MapOverlayProps>>(node) ? [{ node, key }] : [],
+	)
 
-			groups.add(group)
+	// A group is a string prop of any element, as the legend merges it. A color
+	// is read only off a mark, whose `color` is a series color by its type.
+	const declared = elements.map(({ node, key }) => {
+		const swatch = childSwatch(node)
+
+		const { group, color } = node.props
+
+		return {
+			key,
+			node,
+			swatch,
+			group: typeof group === 'string' ? group : undefined,
+			color: swatch === undefined ? undefined : color,
 		}
+	})
 
-		count++
+	const colors = overlaySlotColors(declared, offset)
+
+	const count = declared.length
+
+	// The color that each group claimed: the color of its first member.
+	const groups = new Map<string, MapSeriesColor>()
+
+	for (const [index, { group }] of declared.entries()) {
+		if (group !== undefined && !groups.has(group)) groups.set(group, colors[index] ?? 'blue')
 	}
 
-	return count
+	const entries: MapLegendEntry[] = []
+
+	const placed = declared.map(({ key, node, swatch, group }, index) => {
+		const color = colors[index] ?? 'blue'
+
+		if (swatch !== undefined) {
+			const { id = key, label = '', detail } = node.props
+
+			entries.push({ id, label, swatch, group, slot: color, detail })
+		}
+
+		return (
+			<MapOverlaySlotContext key={key} value={{ index, count, color, groups }}>
+				{node}
+			</MapOverlaySlotContext>
+		)
+	})
+
+	return { children: placed, entries, entryCount: legendEntryCount(declared) }
+}
+
+/**
+ * How many legend entries the overlays take: one for each overlay with no
+ * `group`, and one for each group, as {@link legendItems} merges them.
+ *
+ * @internal
+ */
+function legendEntryCount(overlays: readonly { group?: string | undefined }[]): number {
+	const groups = new Set(overlays.flatMap(({ group }) => (group === undefined ? [] : [group])))
+
+	return overlays.filter(({ group }) => group === undefined).length + groups.size
+}
+
+/**
+ * The overlays that the legend lists and counts. Until the first mark
+ * registers, the walk of the children gives both ({@link declareOverlays}).
+ * After that, the registered entries decide, so a child that draws no mark
+ * does not hold the legend of one entry open.
+ *
+ * @param registered - The ledger.
+ * @param declared - The walk of the children.
+ * @internal
+ */
+function legendOverlays(
+	registered: readonly MapOverlayEntry[],
+	declared: MapDeclaredOverlays,
+): Pick<MapDeclaredOverlays, 'entries' | 'entryCount'> {
+	if (registered.length === 0) return declared
+
+	return { entries: registered, entryCount: legendEntryCount(registered) }
 }
 
 /**
@@ -1160,12 +1268,17 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// so they read the ledger itself.
 	const anchored = useStableValue<readonly MapOverlayAnchor[]>(entries, sameAnchors)
 
-	// Overlay slot colors continue the fixed order after the categories, by
-	// registration order, one slot per legend entry, so a merged group's members
-	// share their first member's color rather than each drawing one.
+	// The places of the children, their slot colors, and their legend entries
+	// before any mark registers (see `declareOverlays`).
+	const overlays = useMemo(
+		() => declareOverlays(children, categoryMetas.length),
+		[children, categoryMetas.length],
+	)
+
+	// The slot color of each registered mark, which it registered from its place.
 	const colors = useMemo<ReadonlyMap<string, MapSeriesColor>>(
-		() => overlaySlotColors(anchored, categoryMetas.length),
-		[anchored, categoryMetas.length],
+		() => new Map(anchored.map((entry) => [entry.id, entry.slot])),
+		[anchored],
 	)
 
 	// What the legend has switched off, as the MARKS it silences: the switchboard's
@@ -1247,12 +1360,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// every mark on the map again for picks that did not move.
 	const markSelection = useHeldPicks(selectedOverlays, NO_PICKS, samePicks, svgRef)
 
-	// Registration ordinal per entry, so a staggered reveal can key off it.
-	const order = useMemo<ReadonlyMap<string, number>>(
-		() => new Map(anchored.map((entry, index) => [entry.id, index])),
-		[anchored],
-	)
-
 	const numeric = valueKey !== undefined
 
 	// The entries the legend draws. Memoized like the sibling derivations
@@ -1261,9 +1368,11 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// Without the memo, each such render rebuilds every item object and its class
 	// join. Resolved here rather than beside the legend it feeds, because the
 	// emphasis gate below is the other reader and has to agree with it exactly.
+	const listed = useMemo(() => legendOverlays(entries, overlays), [entries, overlays])
+
 	const items = useMemo(
-		() => legendItems(categoryMetas, entries, colors, numeric),
-		[categoryMetas, entries, colors, numeric],
+		() => legendItems(categoryMetas, listed.entries, numeric),
+		[categoryMetas, listed.entries, numeric],
 	)
 
 	// The focused id can outlive its entry: an overlay unmounting under the
@@ -1482,7 +1591,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			project: shape.project,
 			register,
 			colors,
-			order,
 			hidden,
 			spare,
 			pool,
@@ -1498,7 +1606,6 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			shape.project,
 			register,
 			colors,
-			order,
 			hidden,
 			spare,
 			pool,
@@ -1517,10 +1624,10 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			new Map<string, MapTooltipEntry>(
 				entries.map((entry) => [
 					entry.id,
-					{ ...entry, swatchClass: overlaySwatchClass(colors, entry.id) },
+					{ ...entry, swatchClass: seriesSwatchClass(entry.slot) },
 				]),
 			),
-		[entries, colors],
+		[entries],
 	)
 
 	// Whether the map zooms at all, read off the prop alone. The view state
@@ -1768,7 +1875,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		{ width: containerWidth, height: shape.boxHeight },
 		{
 			categoryCount: categoryMetas.length,
-			entryCount: overlayEntryCount(children, items.length - categoryMetas.length),
+			entryCount: listed.entryCount,
 			switchedOff: items.some((item) => switched.has(item.id)),
 		},
 		{
@@ -1834,7 +1941,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 							loading={loading}
 						/>
 
-						{children}
+						{overlays.children}
 					</MapZoomLayer>
 				</MapPlatContext>
 			</svg>

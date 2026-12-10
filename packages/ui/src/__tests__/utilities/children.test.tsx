@@ -71,6 +71,15 @@ describe('flattenFragments', () => {
 
 		expect(new Set(flat.map(({ key }) => key)).size).toBe(2)
 	})
+
+	it('keys two arrays apart where they use the same keys', () => {
+		const flat = flattenFragments([
+			['a', 'b'].map((id) => <Other key={id} />),
+			['a', 'b'].map((id) => <Slot key={id} />),
+		])
+
+		expect(flat.map(({ key }) => key)).toEqual(['0.$a', '0.$b', '1.$a', '1.$b'])
+	})
 })
 
 describe('isElementOfType', () => {
