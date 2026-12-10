@@ -291,7 +291,7 @@ export type DashboardTileProps = {
  * its content, and the other tiles of its shelf stretch to the same height. A
  * widget can also claim the height of its content: it stamps
  * `data-content-height` on its root. A chart with a ratio claims it, and so does
- * a `Grid` with `maxHeight="fill"`, which shows pages of 10 rows. Either way, the
+ * a `Grid` with `maxHeight="fill"` that shows pages, by default of 10 rows. Either way, the
  * document has no scroll region inside a scroll region, and CSS sets the height
  * from the first paint. A tile under `lazy` or `active` keeps the size of its
  * cell, because its content is not there to give a height. In that tile, the
