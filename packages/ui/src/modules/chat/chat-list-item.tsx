@@ -8,6 +8,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
 import { Mark } from '../../primitives/mark'
+import { useMarkLabel } from '../../primitives/mark/context'
 import { k } from '../../recipes/kata/chat-list-item'
 import { hasContent } from '../../utilities/children'
 import { useInChatList } from './context'
@@ -66,7 +67,8 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * travels between rows as the selection moves, as `SidebarItem` does. The
  * mark travels only from a mark of the nearest `MarkScope`. {@link ChatList}
  * opens one, so its rows travel to each other and not from a mark outside the
- * list.
+ * list. On the mark, the preview takes the muted ink of the mark, which
+ * clears 4.5:1 on its fill.
  *
  * Inside a {@link ChatList}, the row is an `<li>` and joins the roving-tabindex
  * keyboard model of the list. Standalone, it is a `<div>`.
@@ -96,12 +98,19 @@ export function ChatListItem({
 
 	const [titleRef, truncated] = useTruncation<HTMLSpanElement>({ armRef: selectRef })
 
+	// The preview changes its ink on the mark, so it is a label of the mark.
+	const markLabel = useMarkLabel(current)
+
 	const body = (
 		<>
 			<span ref={titleRef} className={slots.title}>
 				{title}
 			</span>
-			{hasContent(preview) && <span className={slots.preview}>{preview}</span>}
+			{hasContent(preview) && (
+				<span {...markLabel} className={slots.preview}>
+					{preview}
+				</span>
+			)}
 		</>
 	)
 

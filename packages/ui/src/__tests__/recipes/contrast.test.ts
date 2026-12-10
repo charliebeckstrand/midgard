@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { PaletteColor } from '../../core/recipe'
 import { colors, extendedColors } from '../../core/recipe'
 import { k as button } from '../../recipes/kata/button'
+import { k as chatListItem } from '../../recipes/kata/chat-list-item'
 import { k as commandPalette } from '../../recipes/kata/command-palette'
 import { k as grid } from '../../recipes/kata/grid'
 import { k as input } from '../../recipes/kata/input'
@@ -11,6 +12,7 @@ import type { JsonValueType } from '../../recipes/kata/json-tree'
 import { k as jsonTree } from '../../recipes/kata/json-tree'
 import { k as kanban } from '../../recipes/kata/kanban'
 import { k as list } from '../../recipes/kata/list'
+import { k as mark } from '../../recipes/kata/mark'
 import { k as menu } from '../../recipes/kata/menu'
 import { k as nav } from '../../recipes/kata/nav'
 import { k as option } from '../../recipes/kata/option'
@@ -523,6 +525,41 @@ describe('segment archetype contrast', () => {
 		expect(getContrast(SELECTED[mode], WASH[mode])).toBeGreaterThanOrEqual(
 			SEPARATION * getContrast(MUTED[mode], WASH[mode]),
 		)
+	})
+})
+
+/**
+ * The default fill of a Mark is an opaque ground of its own, so a muted label
+ * on it takes the `on.mark` rung. The ground and the ink come off the recipes,
+ * so a change to either is measured here. The rung is also the least emphatic
+ * one that clears: the `muted` rung of the page misses on the fill.
+ */
+describe('Mark fill foreground contrast', () => {
+	const GROUND = byMode(
+		classNames([mark().base]).filter((className) => /^(?:dark:)?bg-zinc-\d+$/.test(className)),
+	)
+
+	const FILL = {
+		light: tinted(GROUND.light, SURFACE.light),
+		dark: tinted(GROUND.dark.replace('dark:', ''), SURFACE.dark),
+	}
+
+	const INK = byMode(iro.on.mark.muted)
+
+	const PAGE_MUTED = byMode(onSurface.zinc)
+
+	it.each(MODES)('muted rung clears text AA on the %s fill', (mode) => {
+		expect(getContrast(INK[mode], FILL[mode])).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+
+	it.each(MODES)('page muted rung misses text AA on the %s fill', (mode) => {
+		expect(getContrast(PAGE_MUTED[mode], FILL[mode])).toBeLessThan(TEXT_AA)
+	})
+
+	it('inks the ChatList preview with the rung on the mark', () => {
+		expect(chatListItem().preview).toEqual(expect.stringContaining(INK.light))
+
+		expect(chatListItem().preview).toEqual(expect.stringContaining(INK.dark))
 	})
 })
 
