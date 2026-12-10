@@ -1,7 +1,7 @@
 'use client'
 
-import { KeyIcon } from '@heroicons/react/20/solid'
 import type { User } from 'auth'
+import { KeyRound } from 'lucide-react'
 import { latestError } from 'shared/providers'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
@@ -123,7 +123,7 @@ export function AccountClient({
 						>
 							{(passkey, index) => (
 								<ListItem
-									prefix={<Icon icon={<KeyIcon />} />}
+									prefix={<Icon icon={<KeyRound />} />}
 									suffix={
 										<Button
 											variant="plain"
