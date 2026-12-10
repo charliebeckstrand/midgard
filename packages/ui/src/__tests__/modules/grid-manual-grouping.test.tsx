@@ -476,6 +476,7 @@ describe('Grid manual (server-side) row grouping', () => {
 			{ rowKey: 'w2', columnId: 'rep', value: 'Tara' },
 		])
 	})
+
 	it('indexes the rows of a server page from the page offset, and places each leaf in its group', () => {
 		const { container } = renderUI(
 			<Grid

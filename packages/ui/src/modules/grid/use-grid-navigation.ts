@@ -952,7 +952,7 @@ export function useGridNavigation({
 
 			// Bring a row that moved into the virtualized window, as a move does.
 			if (followed && from && followed.row !== from.row && followed.row !== NEW_ROW_INDEX) {
-				scrollRowIntoViewRef.current?.(followed.row, orderRef.current?.[followed.row]?.key)
+				scrollRowIntoViewRef.current?.(followed.row)
 			}
 
 			if (!activeHeld()) return
