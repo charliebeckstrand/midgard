@@ -11,9 +11,9 @@ import { anchorEdges, edgePoint } from './floating-anchor'
  *
  * A pick can resize the reference as it closes the panel, as a Listbox option
  * with a shorter label does. The pass that follows then writes no new size on
- * the panel, and gives it no new shift or side. The panel still follows its reference when a
- * scroll moves it, and the middleware after the chain, such as the hide
- * middleware, still runs.
+ * the panel, and gives it no new shift or side. The panel still follows its
+ * reference when a scroll moves it, and the middleware after the chain, such
+ * as the hide middleware, still runs.
  *
  * @param middleware - The chain that places an open panel.
  * @param isOpen - Gives the open state of the last commit.
