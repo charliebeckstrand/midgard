@@ -71,12 +71,6 @@ jobs:
       # (`github_token`), so the action does not use the Claude GitHub app.
       # A comment that the job token writes starts no run.
       pull-requests: write
-    # Claude Code removes the Anthropic and cloud secrets from the environment
-    # of each command that it starts, and keeps the GitHub token for `gh`. On
-    # Linux, each command then runs in a sandbox. Thus an instruction in the
-    # text of a pull request cannot make a command read the OAuth token.
-    env:
-      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
     steps:
       # The review runs only for a pull request from a branch of this
       # repository, and only when one of the two secrets is set. A
