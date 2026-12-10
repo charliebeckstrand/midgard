@@ -71,3 +71,13 @@ describe('withAuth', () => {
 		})
 	})
 })
+
+describe('securityHeaders', () => {
+	it('block plugin content, a base URL, and a form post to another site', () => {
+		const policy = securityHeaders.find(({ key }) => key === 'Content-Security-Policy')?.value
+
+		expect(policy?.split('; ')).toEqual(
+			expect.arrayContaining(["object-src 'none'", "base-uri 'none'", "form-action 'self'"]),
+		)
+	})
+})

@@ -294,6 +294,12 @@ describe('securityHeaders', () => {
 
 	afterAll(() => rm(root, { recursive: true, force: true }))
 
+	it('block plugin content, a base URL, and a form post to another site', () => {
+		expect(securityHeaders['content-security-policy']?.split('; ')).toEqual(
+			expect.arrayContaining(["object-src 'none'", "base-uri 'none'", "form-action 'self'"]),
+		)
+	})
+
 	it.each([
 		['GET', '/button', 200],
 		['GET', '/', 302],
