@@ -39,24 +39,38 @@ describe('the copy glyph of a code block, in light mode (real browser)', () => {
 	})
 
 	/**
-	 * The override paints only at rest. An override with no gate also passes the
-	 * case above, but it hides the green palette of the copied state.
+	 * The rest override paints only at rest. An override with no gate also
+	 * passes the case above, but it hides the green of the copied state and the
+	 * red of the failed state. Each state paints its dark-mode color on the dark
+	 * canvas, so it keeps 3:1 too.
 	 */
-	it('lets the copied state take its own color under the pointer', async () => {
-		vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+	it.each(['Copied', 'Copy failed'])(
+		'lets the state "%s" take its own color, and keeps 3:1 (WCAG 1.4.11)',
+		async (flipped) => {
+			const write = vi.spyOn(navigator.clipboard, 'writeText')
 
-		const { button } = render()
+			if (flipped === 'Copied') write.mockResolvedValue(undefined)
+			else write.mockRejectedValue(new Error('denied'))
 
-		await userEvent.hover(button)
+			const { button, contrast } = render()
 
-		const rest = getComputedStyle(button).color
+			await userEvent.hover(button)
 
-		await userEvent.click(button)
+			const rest = getComputedStyle(button).color
 
-		await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copied'))
+			await userEvent.click(button)
 
-		expect(getComputedStyle(button).color).not.toBe(rest)
-	})
+			await waitFor(() => expect(button).toHaveAttribute('aria-label', flipped))
+
+			expect(getComputedStyle(button).color).not.toBe(rest)
+
+			expect(contrast(), 'under the pointer').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+
+			await userEvent.unhover(button)
+
+			expect(contrast(), 'at rest').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		},
+	)
 })
 
 /**
@@ -75,12 +89,20 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 		document.documentElement.classList.remove('dark')
 	})
 
-	it.each([false, true])(
-		'paints the theme background on the canvas of the frame, and keeps 3:1 in each state (dark: %s)',
-		async (dark) => {
+	it.each([
+		[false, 'Copied'],
+		[true, 'Copied'],
+		[false, 'Copy failed'],
+		[true, 'Copy failed'],
+	])(
+		'paints the theme background on the canvas of the frame, and keeps 3:1 in each state (dark: %s, %s)',
+		async (dark, flipped) => {
 			if (dark) document.documentElement.classList.add('dark')
 
-			vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+			const write = vi.spyOn(navigator.clipboard, 'writeText')
+
+			if (flipped === 'Copied') write.mockResolvedValue(undefined)
+			else write.mockRejectedValue(new Error('denied'))
 
 			const code = `const light = ${dark}`
 
@@ -115,13 +137,13 @@ describe('the copy glyph of a code block with a light theme (real browser)', () 
 
 			await userEvent.click(button)
 
-			await waitFor(() => expect(button).toHaveAttribute('aria-label', 'Copied'))
+			await waitFor(() => expect(button).toHaveAttribute('aria-label', flipped))
 
-			expect(contrast(), 'copied, under the pointer').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			expect(contrast(), `${flipped}, under the pointer`).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 
 			await userEvent.unhover(button)
 
-			expect(contrast(), 'copied, at rest').toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			expect(contrast(), `${flipped}, at rest`).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 		},
 	)
 })

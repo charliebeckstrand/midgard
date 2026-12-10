@@ -318,8 +318,8 @@ export function hasCodeBlockHighlight(
  * Markup paints only for the current code. While `code` streams, one
  * tokenization runs at a time and the next one takes the newest code.
  *
- * A refused copy leaves the CopyButton at rest. The block then announces
- * "Copy failed" in the shared live region, where the button announces "Copied".
+ * A refused copy shows the failed state of the CopyButton, which announces
+ * "Copy failed" as it announces "Copied".
  *
  * A canvas layer over the frame paints the background of the theme, as Shiki
  * gives it, so the block has one tone with each theme. Before the markup
