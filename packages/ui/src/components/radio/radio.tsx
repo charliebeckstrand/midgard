@@ -54,8 +54,8 @@ export type RadioProps = RadioVariants & {
  * @remarks Unlike {@link Checkbox} and {@link Switch}, this binds no Form
  * field. It has no internal checked state, and stays a native input controlled
  * by `checked`/`defaultChecked` and a shared `name`. An uncontrolled radio
- * reads its input after each change of a radio and after each form reset, so
- * its disc follows the native state. Group radios with
+ * reads its input after each change of a radio, after each click on a radio,
+ * and after each form reset, so its disc follows the native state. Group radios with
  * {@link RadioGroup} and a common `name` for single-selection.
  *
  * `name` here is the native grouping name, not the CONVENTIONS §7.2 value
