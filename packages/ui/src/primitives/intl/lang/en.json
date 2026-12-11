@@ -1703,6 +1703,10 @@
 		"defaultMessage": "Hide thumbnails",
 		"description": "The button that hides the small images of the pages of a PDF."
 	},
+	"ui.pdfViewer.highlightCleared": {
+		"defaultMessage": "Highlighted region cleared",
+		"description": "Spoken when the reader clears the selection of a highlighted region on a page of a PDF, so that no region is selected."
+	},
 	"ui.pdfViewer.highlightedRegion": {
 		"defaultMessage": "Highlighted region: {label}",
 		"description": "Spoken when the reader selects a highlighted region on a page of a PDF. The label is the name of the region."

@@ -46,6 +46,7 @@ type PdfViewerValues = {
 	openFile: Record<never, never>
 	noPages: Record<never, never>
 	highlightedRegion: { label: string }
+	highlightCleared: Record<never, never>
 	highlightedRegions: Record<never, never>
 	magnifierSettings: Record<never, never>
 	magnifier: Record<never, never>
@@ -296,6 +297,12 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 		defaultMessage: 'Highlighted region: {label}',
 		description:
 			'Spoken when the reader selects a highlighted region on a page of a PDF. The label is the name of the region.',
+	},
+	highlightCleared: {
+		id: 'ui.pdfViewer.highlightCleared',
+		defaultMessage: 'Highlighted region cleared',
+		description:
+			'Spoken when the reader clears the selection of a highlighted region on a page of a PDF, so that no region is selected.',
 	},
 	highlightedRegions: {
 		id: 'ui.pdfViewer.highlightedRegions',

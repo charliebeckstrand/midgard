@@ -70,8 +70,10 @@ export type PdfViewerHighlightsResult = {
 	regions: PdfViewerRegion[]
 	/** True when regions are controls: `onActiveHighlightIdChange` is set. */
 	interactive: boolean
-	/** Label of the active region, for the announcement; `null` when none is active. */
+	/** Label of the active region, for the announcement; `null` when none is active on this page. */
 	activeLabel: string | null
+	/** True when a region is active on any page, so that a clear can be told from a page turn. */
+	selected: boolean
 	activate: (id: string) => void
 	/** Reports a press on any region, the already-active one included. */
 	press: (id: string) => void
@@ -269,6 +271,7 @@ export function usePdfViewerHighlights({
 		regions,
 		interactive: onActiveHighlightIdChange !== undefined,
 		activeLabel,
+		selected: !!activeId,
 		activate: setActiveId,
 		press,
 		clear,
