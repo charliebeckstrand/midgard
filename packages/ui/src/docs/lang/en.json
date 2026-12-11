@@ -5675,6 +5675,10 @@
 		"defaultMessage": "Acme Inc.",
 		"description": "Text of a demo in the docs as aria-label, in components/sidebar/playground.tsx, layouts/sidebar-layout/app-shell.tsx, providers/density/playground.tsx."
 	},
+	"docs.demo.ee709378b5a2": {
+		"defaultMessage": "People by role",
+		"description": "Text of a demo in the docs as aria-label, in modules/grid/expansion/grouped-expandable-rows.tsx."
+	},
 	"docs.demo.ee7da936b5cb": {
 		"defaultMessage": "Store",
 		"description": "Text of a demo in the docs as aria-label, in primitives/mark/components.tsx."
@@ -8918,6 +8922,10 @@
 	"docs.title.group-editor": {
 		"defaultMessage": "Group editor",
 		"description": "The title of an example on a page of the docs. It comes from the file name group-editor.tsx."
+	},
+	"docs.title.grouped-expandable-rows": {
+		"defaultMessage": "Grouped expandable rows",
+		"description": "The title of an example on a page of the docs. It comes from the file name grouped-expandable-rows.tsx."
 	},
 	"docs.title.grouped-window": {
 		"defaultMessage": "Grouped window",

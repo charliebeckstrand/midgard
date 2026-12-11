@@ -292,7 +292,7 @@ describe('gridItems, panels of grouped leaves', () => {
 		expect(items.some((item) => item.key === 'detail:3')).toBe(false)
 	})
 
-	it('closes the open panels of a group with its leaves in a window', () => {
+	it('gives the open panels of a group among the rows that close with it', () => {
 		const source = grouped(true, [2])
 
 		expect(
