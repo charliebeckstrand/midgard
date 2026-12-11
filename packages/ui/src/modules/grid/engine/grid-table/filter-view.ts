@@ -1,3 +1,4 @@
+import { foldText } from '../../../../core/fold-text'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import { isQueryActive } from '../../../query/engine/query-active'
 import { isQueryGroup } from '../../../query/engine/query-node'
@@ -17,8 +18,10 @@ import { compareSmart, naturalCollator } from '../grid-sort/utilities'
 export type GridColumnFacets = {
 	/**
 	 * The distinct cell values, sorted and de-duplicated: what a `select` filter
-	 * offers when it declares no explicit `filterOptions`. Empty under
-	 * server-side (manual) filtering or for a column without a value accessor.
+	 * offers when it declares no explicit `filterOptions`. Two values that differ
+	 * only in case or accents are one value, because the filter matches them
+	 * alike. Empty under server-side (manual) filtering or for a column without
+	 * a value accessor.
 	 */
 	values: string[]
 	/**
@@ -119,21 +122,35 @@ const NO_FACETS: GridColumnFacets = { values: [], span: undefined }
 /**
  * The facets of a column from the distinct values of its cells. The facets
  * hold each value that is not blank as text, and the span of the numbers.
- * The text sorts by {@link compareSmart}, as the column sort of the grid does,
- * so "2" comes before "10", and "-10" and "$900" sort by their numbers.
+ * Two texts with one fold ({@link foldText}) are one facet, in the spelling
+ * that comes first, because the `equals` and `in` operators of a filter fold
+ * the text too. An option for each spelling would select the same rows. The
+ * text sorts by {@link compareSmart}, as the column sort of the grid does, so
+ * "2" comes before "10", and "-10" and "$900" sort by their numbers.
  *
+ * @param values - The distinct cell values, in the order of the rows.
  * @param locale - The locale that the values collate in.
  * @internal
  */
 export function toColumnFacets(values: Iterable<unknown>, locale?: string): GridColumnFacets {
 	const all = [...values]
 
-	const texts = all.filter((value) => value != null && value !== '').map((value) => String(value))
+	const texts = new Map<string, string>()
+
+	for (const value of all) {
+		if (value == null || value === '') continue
+
+		const text = String(value)
+
+		const folded = foldText(text)
+
+		if (!texts.has(folded)) texts.set(folded, text)
+	}
 
 	const collator = naturalCollator(locale)
 
 	return {
-		values: [...new Set(texts)].sort((a, b) => compareSmart(a, b, collator)),
+		values: [...texts.values()].sort((a, b) => compareSmart(a, b, collator)),
 		span: facetSpan(all),
 	}
 }
