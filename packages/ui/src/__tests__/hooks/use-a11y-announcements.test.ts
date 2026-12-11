@@ -7,7 +7,8 @@ import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 
 /**
  * Renders the hook with a first message. The returned function renders again
- * with the next message and the same options.
+ * with the next message, and with the next options when the call gives them.
+ * Otherwise the options stay as they were.
  */
 function renderAnnouncer(message: string | null, options?: A11yAnnouncementsOptions) {
 	const { rerender } = renderHook(
@@ -16,7 +17,6 @@ function renderAnnouncer(message: string | null, options?: A11yAnnouncementsOpti
 		{ initialProps: { message, options } },
 	)
 
-	// The options stay as they were unless the call gives new ones.
 	let current = options
 
 	return (next: string | null, nextOptions?: A11yAnnouncementsOptions) => {
