@@ -26,6 +26,7 @@ import {
 import { CurrencyInput } from '../../../components/currency-input'
 import { DateInput } from '../../../components/date-input'
 import { DatePicker } from '../../../components/date-picker'
+import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { FileUploadButton, FileUploadInput } from '../../../components/file-upload'
 import { Group } from '../../../components/group'
@@ -213,6 +214,14 @@ const FIXTURES: { [N in SizedComponent]: (size: (typeof SIZE_AXES)[N][number]) =
 	DateInput: (size) => <DateInput size={size as never} aria-label="Date" />,
 	DatePicker: (size) => (
 		<DatePicker size={size as never} aria-label="Date" defaultValue={new Date(2026, 0, 1)} />
+	),
+	DialogPanel: (size) => (
+		<Dialog open onOpenChange={() => {}}>
+			<DialogPanel size={size}>
+				<DialogTitle>Title</DialogTitle>
+				<DialogBody>Body</DialogBody>
+			</DialogPanel>
+		</Dialog>
 	),
 	DrawerPanel: (size) => (
 		<Drawer open onOpenChange={() => {}}>

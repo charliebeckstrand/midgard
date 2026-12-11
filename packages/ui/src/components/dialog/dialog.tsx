@@ -3,14 +3,16 @@
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import type { ScaleStep } from '../../core/density/scale'
 import { usePanelFit } from '../../hooks/use-panel-fit'
+import { Density } from '../../primitives/density/context'
 import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
 import type { PanelRootProps } from '../../primitives/panel/panel-root'
 import { PanelRoot } from '../../primitives/panel/panel-root'
 import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
-import type { DialogPanelVariants } from '../../recipes/kata/dialog'
+import type { DialogPanelVariants, scale } from '../../recipes/kata/dialog'
 import { k } from '../../recipes/kata/dialog'
 import type { Responsive } from '../../utilities/responsive'
 import { withInitial } from '../../utilities/responsive'
@@ -57,6 +59,12 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * @see {@link DrawerPanelProps.onOpenComplete} for the same contract on the sibling panel.
 		 */
 		onOpenComplete?: () => void
+		/**
+		 * The density step of the panel content. Omit it to take the step of the
+		 * nearest density scope of the dialog, which the portal carries. A step
+		 * makes the panel a density scope.
+		 */
+		size?: ScaleStep<typeof scale>
 		/**
 		 * Where the panel floats: at the foot (`bottom`), in the middle
 		 * (`center`), or near the `top`. The panel stops 1rem short of each edge
@@ -133,11 +141,13 @@ export function Dialog(props: DialogProps) {
 
 /**
  * The surface of a {@link Dialog}, rendered in an `Overlay` with focus trapping and
- * backdrop dismiss. It reads the open state of the enclosing `<Dialog>`. By default it
+ * backdrop dismiss. It reads the open state of the enclosing `<Dialog>`. An explicit `size`
+ * opens a density scope on the panel, so descendants scale in step. By default it
  * floats in the middle at each width (`align`). The
  * surface follows the Surfaces setting of the reader: flat by default, glass for
  * `'glass'`. The panel has no `glass` prop, and a `<GlassProvider>` does not
- * change it. `Confirm` and `CommandPalette` are dialogs, so they follow the
+ * change it. The phone dialog of a `DatePicker` takes the glass of the popover
+ * that it replaces. `Confirm` and `CommandPalette` are dialogs, so they follow the
  * same setting. Compose `<DialogClose>`
  * and the slot family (`<DialogContent>`, `<DialogHeader>`, `<DialogTitle>`,
  * `<DialogDescription>`, `<DialogBody>`, `<DialogFooter>`) within. With no
@@ -157,6 +167,7 @@ export function Dialog(props: DialogProps) {
  * panel stamps `data-open` while it is open.
  */
 export function DialogPanel({
+	size,
 	align: alignProp = 'center',
 	width,
 	height = 'auto',
@@ -189,6 +200,7 @@ export function DialogPanel({
 		<PanelSurface
 			data-slot="dialog"
 			{...props}
+			data-density={size}
 			motion={() => k.motion}
 			// A floating panel holds its place as the on-screen keyboard goes down.
 			keyboard="hold"
@@ -198,8 +210,12 @@ export function DialogPanel({
 			{/* Content that moves its own height tells a `fit` panel, which then follows it. An
 			`auto` panel gives `null`, so its content does not tell a `fit` panel outside it. */}
 			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
-				{children}
-				<DialogDefaultFooter>{footer === undefined ? <DialogClose /> : footer}</DialogDefaultFooter>
+				<Density step={size}>
+					{children}
+					<DialogDefaultFooter>
+						{footer === undefined ? <DialogClose /> : footer}
+					</DialogDefaultFooter>
+				</Density>
 			</MotionHeightContext>
 		</PanelSurface>
 	)

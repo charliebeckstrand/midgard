@@ -231,16 +231,16 @@ export type DatePickerBaseProps = {
 	 */
 	placement?: FloatingPlacement
 	/**
-	 * Opens the panel as a bottom sheet on a phone, which is a narrow viewport
-	 * with no hover. The sheet holds the same calendar, presets, and footer at
-	 * the full width of the screen, with a Close button below them. The Close
+	 * Opens the panel as a Dialog in the middle of the screen on a phone, which
+	 * is a narrow viewport with no hover. The dialog holds the same calendar,
+	 * presets, and footer, with a Close button below them. The Close
 	 * button, a selection, the backdrop, or `Escape` closes it. Set `false` for a
 	 * picker that must stay next to its trigger. The Start and End fields of a
 	 * `relative` custom range take the same value.
 	 * @defaultValue true
 	 * @media phone
 	 */
-	sheet?: boolean
+	dialog?: boolean
 	/**
 	 * The density step of the trigger padding, the text, the calendar icon, and
 	 * the panel. Omit it to take the step of the nearest density scope. A step
@@ -382,7 +382,7 @@ export type DatePickerProps = DatePickerBaseProps &
  * ArrowDown stay with the text until a day is highlighted. A keyboard user
  * therefore never loses the field. It also keeps the reference group out of
  * the modal trap's `aria-hidden` marking, and closes its own Tab cycle. On a
- * phone, the sheet covers the field, so the sheet takes the focus as the
+ * phone, the dialog covers the field, so the dialog takes the focus as the
  * calendar variants do. The `relative` variant's preset list uses real focusable toggle
  * buttons, shown as chips in the trigger. It swaps to Start/End `input`-mode
  * date fields for a custom range.

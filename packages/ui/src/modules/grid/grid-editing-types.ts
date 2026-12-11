@@ -398,7 +398,7 @@ export type GridEditableConfig = {
 	 * from the side. Save commits as Enter does, and shows a spinner while an
 	 * async {@link GridEditableConfig.onCommit} runs. Cancel, Escape, and a
 	 * press outside the overlay discard, as Escape does. The phone is the one
-	 * of the DatePicker sheet: no hover, and a viewport narrower than the `sm`
+	 * of the DatePicker dialog: no hover, and a viewport narrower than the `sm`
 	 * breakpoint. A wider screen, and a screen with hover, edit in place. Under
 	 * `scope: 'row'` the overlay shows each editable column of the row, and
 	 * under `scope: 'cell'` it shows the one cell. When more than one row is

@@ -1,3 +1,4 @@
+import { defineScale } from '../../core/density'
 import type { VariantProps } from '../../core/recipe'
 import { defineKata } from '../../core/recipe'
 import { dan, shaku, ugoki } from '../kiso'
@@ -82,3 +83,6 @@ export type DialogPanelVariants = Omit<VariantProps<typeof k>, 'surface' | 'widt
 	 */
 	width?: VariantProps<typeof k>['width']
 }
+
+/** The size scale of {@link Dialog}: the steps of the panel title, which the dialog writes as a density scope. */
+export const scale = defineScale(dan.text.title)

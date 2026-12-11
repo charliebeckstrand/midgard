@@ -6,14 +6,14 @@ import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { bySlot, renderUI, screen, stubMatchMedia, waitFor, within } from '../../helpers'
 
 /**
- * The focus return of the DatePicker sheet, with the real floating engine. The
- * calendar button keeps the focus where it is as it opens the sheet, so the
- * focus manager of the sheet can record an unrelated control, such as the next
- * editor in a grid row. When the sheet closes, the focus must go to the field,
- * not to that control. The jsdom suite mocks the focus manager, so only this
+ * The focus return of the DatePicker phone dialog, with the real floating
+ * engine. The calendar button keeps the focus where it is as it opens the
+ * dialog, so the focus manager of the dialog can record an unrelated control,
+ * such as the next editor in a grid row. When the dialog closes, the focus
+ * must go to the field, not to that control. The jsdom suite mocks the focus manager, so only this
  * suite shows the return.
  */
-describe('DatePicker sheet focus return (real browser)', () => {
+describe('DatePicker phone dialog focus return (real browser)', () => {
 	// A phone: no hover and a narrow viewport.
 	beforeEach(() => {
 		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
@@ -35,12 +35,12 @@ describe('DatePicker sheet focus return (real browser)', () => {
 	}
 
 	async function closeWith(how: 'close' | 'backdrop') {
-		const sheet = await screen.findByRole('dialog', { name: 'Select a date' })
+		const panel = await screen.findByRole('dialog', { name: 'Select a date' })
 
-		await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true))
+		await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true))
 
 		if (how === 'close') {
-			await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
+			await userEvent.click(within(panel).getByRole('button', { name: 'Close' }))
 		} else {
 			const backdrop = bySlot(document.body, 'overlay-backdrop')
 

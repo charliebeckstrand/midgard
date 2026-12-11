@@ -110,7 +110,7 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 	})
 
 	// A Menu or a DatePicker on a phone writes the glass of its popover for the
-	// drawer that replaces it. A panel that opens inside follows its own rule.
+	// panel that replaces it. A panel that opens inside follows its own rule.
 	it('takes the popover glass, and clears it for a panel inside it', () => {
 		renderUI(
 			<PopoverGlassContext value={true}>

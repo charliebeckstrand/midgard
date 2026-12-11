@@ -15,8 +15,8 @@ import { DatePickerContent } from './date-picker-content'
 import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerTrigger } from './date-picker-trigger'
+import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerInputTab } from './use-date-picker-input-tab'
-import { useDatePickerSheet } from './use-date-picker-sheet'
 import { useDatePickerState } from './use-date-picker-state'
 
 /**
@@ -80,7 +80,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 
 	const setInputRefs = useComposedRefs<HTMLInputElement>(inputRef, setConsumerRef)
 
-	const sheet = useDatePickerSheet(props.sheet)
+	const dialog = useDatePickerDialog(props.dialog)
 
 	const { onDialogKeyDown, onReferenceKeyDown } = useDatePickerInputTab({
 		open: open,
@@ -89,10 +89,10 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 	})
 
 	// The text field keeps DOM focus only in the `input` popover, and the picker
-	// then steers a highlight of the grid. The sheet is modal and covers the
-	// reference, so it takes the focus as the popover without `input` does:
+	// then steers a highlight of the grid. The phone dialog is modal and covers
+	// the reference, so it takes the focus as the popover without `input` does:
 	// DOM focus goes to a day, and the calendar owns the keys.
-	const steered = input && !sheet
+	const steered = input && !dialog
 
 	// With `input`, the dialog's Tab edges hand focus back to the reference
 	// group before the keyboard model sees the key.
@@ -116,7 +116,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 		<DatePickerContent
 			state={state}
 			size={size}
-			sheet={sheet}
+			dialog={dialog}
 			footer={<DatePickerFooter {...footer} />}
 			onKeyDown={handleContentKeyDown}
 			// The steered popover seeds open-focus on the editable DateInput, so the
