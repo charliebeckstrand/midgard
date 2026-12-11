@@ -4,8 +4,13 @@ import { markHosts } from '../pages/primitives/mark/components.tsx'
 
 // The Mark page shows one of `markHosts` at a time, and the page smoke test
 // renders only the first, so each host must show its mark here. A Switch
-// gives its mark the slot of its thumb.
-const MARK = '[data-slot="mark"], [data-slot="switch-thumb"], [data-slot="switch-choice-thumb"]'
+// gives its mark the slot of its thumb, and a Radio the slot of its disc.
+const MARK = [
+	'[data-slot="mark"]',
+	'[data-slot="switch-thumb"]',
+	'[data-slot="switch-choice-thumb"]',
+	'[data-slot="radio-disc"]',
+].join(', ')
 
 describe('markHosts', () => {
 	it.each(markHosts.map(({ name, component }) => [name, component] as const))(
