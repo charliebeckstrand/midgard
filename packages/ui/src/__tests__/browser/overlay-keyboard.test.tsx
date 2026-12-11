@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import { userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
-import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { act, getSlot, renderUI, screen } from '../helpers'
 
 /**
  * A modal overlay on a phone with the on-screen keyboard up.
@@ -158,17 +158,11 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(box.getBoundingClientRect().height).toBe(fitted)
 	})
 
-	// A desktop browser covers no part of the largest viewport, so the box of a
-	// dialog holds no fit, and it follows the window when the window gets taller.
-	it('lets the box of a dialog grow with the window when no keyboard is up', async ({
-		onTestFinished,
-	}) => {
-		const width = window.innerWidth
-
-		const height = window.innerHeight
-
-		onTestFinished(() => page.viewport(width, height))
-
+	// A desktop browser covers no part of the largest viewport, so the fit at
+	// the focus holds nothing, and the box follows the window when the window
+	// gets taller. The file keeps one window size, so the case makes the visual
+	// viewport taller in its place.
+	it('lets the box of a dialog grow with the window when no keyboard is up', () => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel align="top" aria-label="Search">
@@ -179,13 +173,11 @@ describe('overlay with the on-screen keyboard', () => {
 
 		focusField()
 
-		await page.viewport(width, height + KEYBOARD)
+		setViewportHeight(window.innerHeight + KEYBOARD)
 
-		await waitFor(() =>
-			expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
-				height + KEYBOARD,
-				0,
-			),
+		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+			window.innerHeight + KEYBOARD,
+			0,
 		)
 	})
 
