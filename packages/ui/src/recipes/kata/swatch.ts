@@ -9,9 +9,9 @@
  *   component writes it as a density scope. Without it, the swatch takes the
  *   step of its nearest density scope.
  *
- * The hue is a caller-supplied `currentColor` value applied on top: a `text-*`
- * utility, a data-viz slot name, or a raw hex / `oklch()`. `Swatch` resolves
- * it. A slot name inks through {@link series}, the `zu` palette that the chart
+ * The hue is a caller-supplied `currentColor` value applied on top: a data-viz
+ * slot name or any CSS color in `color`, which `Swatch` resolves, or a `text-*`
+ * utility in `className`. A slot name inks through {@link series}, the `zu` palette that the chart
  * and map kata read too. The CVD-validated data-viz palette therefore never
  * forks, and any hue works. `solid` fills with it, `outline` frames with
  * it, and `soft` tints with it at 15% inside a 1px edge in the hue. `dashed`

@@ -666,7 +666,15 @@ describe('AppearanceSettings', () => {
 		const user = setupUser()
 
 		renderUI(
-			<AppearanceProvider focus={{ presets: [{ name: 'Brand', color: 'rebeccapurple' }] }}>
+			<AppearanceProvider
+				focus={{
+					presets: [
+						{ name: 'Brand', color: 'rebeccapurple' },
+						// A CSS color with the name of a palette slot.
+						{ name: 'Signal', color: 'red' },
+					],
+				}}
+			>
 				<AppearanceFocusField />
 			</AppearanceProvider>,
 		)
@@ -677,10 +685,16 @@ describe('AppearanceSettings', () => {
 
 		const brand = screen.getByRole('option', { name: 'Brand' })
 
-		// A CSS color that is not a hex or `oklch()` inks the swatch too.
-		expect(brand.querySelector<HTMLElement>('[data-slot="swatch"]')?.style.color).toBe(
-			'rebeccapurple',
-		)
+		// The swatch of each CSS color inks in the color that the ring takes, also
+		// a color with the name of a palette slot.
+		const swatch = (name: string) =>
+			screen.getByRole('option', { name }).querySelector<HTMLElement>('[data-slot="swatch"]')
+
+		expect(swatch('Brand')?.style.color).toBe('rebeccapurple')
+
+		expect(swatch('Signal')?.style.color).toBe('red')
+
+		expect(swatch('Signal')?.className).not.toMatch(/\btext-red/)
 
 		await user.click(brand)
 
