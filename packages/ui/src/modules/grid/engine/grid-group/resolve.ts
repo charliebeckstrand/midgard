@@ -24,7 +24,7 @@ export type GridExpansionResult<T> = {
 }
 
 /**
- * The master-detail wiring of the flat rows: the expanded-key set, the per-row
+ * The master-detail wiring of the data rows and the group leaves: the expanded-key set, the per-row
  * expandability predicate, the stable toggle, and the detail renderer. @internal
  */
 export type GridDetailExpansion<T> = {

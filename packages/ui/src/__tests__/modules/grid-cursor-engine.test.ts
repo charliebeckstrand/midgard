@@ -201,10 +201,21 @@ describe('grid cursor order', () => {
 		expect(rowAtPlace(null, 3, -1)).toBeUndefined()
 	})
 
-	it('names the seated row and its parent', () => {
-		expect(seatedRow(grouped, { row: 1, col: 0 })).toEqual({ key: 'r:1', parent: 'g:a' })
+	it('names the seated row and its ancestors, nearest first', () => {
+		expect(seatedRow(grouped, { row: 1, col: 0 })).toEqual({ key: 'r:1', ancestors: ['g:a'] })
 
-		expect(seatedRow(grouped, { row: 0, col: 0 })).toEqual({ key: 'g:a', parent: undefined })
+		expect(seatedRow(grouped, { row: 0, col: 0 })).toEqual({ key: 'g:a', ancestors: [] })
+
+		const withPanel: GridCursorRow[] = [
+			...grouped.slice(0, 2),
+			{ key: 'd:1', kind: 'detail', parent: 'r:1' },
+			...grouped.slice(2),
+		]
+
+		expect(seatedRow(withPanel, { row: 2, col: 0 })).toEqual({
+			key: 'd:1',
+			ancestors: ['r:1', 'g:a'],
+		})
 
 		expect(seatedRow(grouped, { row: HEADER_ROW_INDEX, col: 0 })).toBeNull()
 
@@ -353,15 +364,25 @@ describe('grid cursor follow', () => {
 
 		const moved = [grouped[4], ...grouped.slice(0, 4)] as GridCursorRow[]
 
-		expect(reseat(prev, moved, { key: 'r:1', parent: 'g:a' })).toEqual({ row: 2, col: 1 })
+		expect(reseat(prev, moved, { key: 'r:1', ancestors: ['g:a'] })).toEqual({ row: 2, col: 1 })
 
 		const closed = [grouped[0], grouped[4]] as GridCursorRow[]
 
-		expect(reseat(prev, closed, { key: 'r:1', parent: 'g:a' })).toEqual({ row: 0, col: 1 })
+		expect(reseat(prev, closed, { key: 'r:1', ancestors: ['g:a'] })).toEqual({ row: 0, col: 1 })
 
 		expect(reseat({ row: 4, col: 1 }, closed, null)).toEqual({ row: 1, col: 1 })
 
-		expect(reseat(prev, grouped, { key: 'r:1', parent: 'g:a' })).toBe(prev)
+		expect(reseat(prev, grouped, { key: 'r:1', ancestors: ['g:a'] })).toBe(prev)
+	})
+
+	it('reseats the panel of a leaf in a group that closed on the group header', () => {
+		// The leaf left the order with its panel, so the nearest ancestor left is the header.
+		const closed = [grouped[0], grouped[4]] as GridCursorRow[]
+
+		expect(reseat({ row: 2, col: 1 }, closed, { key: 'd:1', ancestors: ['r:1', 'g:a'] })).toEqual({
+			row: 0,
+			col: 1,
+		})
 	})
 
 	it('clears with no order, and keeps a cursor on the header row', () => {

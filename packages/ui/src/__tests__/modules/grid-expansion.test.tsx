@@ -293,7 +293,7 @@ describe('Grid master-detail under grouping', () => {
 
 		expect(panel).not.toHaveAttribute('aria-hidden')
 
-		expect(ariaTarget(open, 'aria-controls')).toBe(panel.querySelector('section'))
+		expect(open).toControl(panel.querySelector('section') as HTMLElement)
 
 		// The panel follows its leaf.
 		expect(screen.getByText('Wade').closest('tr')?.nextElementSibling).toBe(panel)
@@ -313,6 +313,29 @@ describe('Grid master-detail under grouping', () => {
 		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: false }))
 
 		expect(detailRow(container, 1)).not.toHaveAttribute('aria-hidden')
+	})
+
+	it('counts an open panel of a leaf in the row count of the table', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				navigable
+				groupBy={{ value: 'role', defaultExpanded: true }}
+				expandable={{ render: detail }}
+			/>,
+		)
+
+		const table = screen.getByRole('treegrid')
+
+		const before = Number(table.getAttribute('aria-rowcount'))
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		expect(table).toHaveAttribute('aria-rowcount', String(before + 1))
 	})
 
 	it('gives an open panel a row index, as grouping stands the pagination down', async () => {

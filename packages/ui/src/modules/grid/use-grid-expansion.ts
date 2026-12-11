@@ -15,7 +15,8 @@ const ALWAYS_EXPANDABLE = () => true
  * controllable expanded-key set (uncontrolled from `defaultValue`, else an empty
  * set). The state also holds a stable per-key toggle, the detail renderer, and
  * the per-row expandability predicate. Then {@link resolveDetailExpansion} gives
- * whether it is active and the body wiring of the flat rows. The result is one
+ * whether it is active and the body wiring of the data rows and the group
+ * leaves. The result is one
  * object while its parts hold, so the memoized body does not render again.
  *
  * @param config - The `expandable` binding, or `undefined` when the grid isn't expandable.

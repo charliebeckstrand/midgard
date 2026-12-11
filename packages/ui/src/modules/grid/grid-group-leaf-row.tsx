@@ -161,7 +161,7 @@ type GridGroupLeafCellProps<T> = {
  * holds it open. Its content nests in a CSS grid whose single row tweens
  * `1fr`↔`0fr` (`data-open`). That is the modern auto-height reveal, which
  * collapses the cell (and so the row) to nothing without JS measurement. `min-h-0` +
- * `overflow-hidden` on the clip lets the track shrink past the content; the
+ * `overflow-clip` on the clip lets the track shrink past the content; the
  * density padding rides the innermost wrapper so it collapses with the row.
  *
  * @internal

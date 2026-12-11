@@ -507,4 +507,30 @@ describe('Grid manual (server-side) row grouping', () => {
 
 		for (const row of rows.slice(1)) expect(row).toHaveAttribute('aria-setsize', '3')
 	})
+
+	it('opens the detail panel of a leaf under it, as a client group does', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Grid
+				columns={[{ id: 'expand', expander: true }, ...columns]}
+				rows={[westHeader, ...westChildren]}
+				getKey={getKey}
+				rowLabel={(row) => row.rep ?? row.region}
+				groupBy={{ manual: true, value: 'region', groupRow, expanded: new Set(['west']) }}
+				expandable={{ render: (row) => <p>Deals of {row.rep}</p> }}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Details for Tanya', expanded: false }))
+
+		const panel = container.querySelector('[data-detail-row="w2"]')
+
+		expect(panel).not.toHaveAttribute('aria-hidden')
+
+		expect(leafRow('Tanya')?.nextElementSibling).toBe(panel)
+
+		// A group header is no leaf, so it has no panel.
+		expect(container.querySelector('[data-detail-row="g:west"]')).toBeNull()
+	})
 })

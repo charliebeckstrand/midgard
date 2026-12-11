@@ -7,7 +7,9 @@ import { chromeRow } from './position'
 /**
  * Finds the cursor's place again in a new order. The same row is found by key.
  * A row that left the order, such as a leaf of a group that closed, gives way
- * to its parent row. Else the place clamps into the order. A body that stops
+ * to its nearest ancestor row in the order, so the panel of a leaf in a group
+ * that closed gives way to the group header. Else the place clamps into the
+ * order. A body that stops
  * publishing clears the cursor, because its places mean nothing now. @internal
  */
 export function reseat(
@@ -24,7 +26,11 @@ export function reseat(
 
 	let row = find(seated?.key)
 
-	if (row === -1) row = find(seated?.parent)
+	for (const ancestor of seated?.ancestors ?? []) {
+		if (row !== -1) break
+
+		row = find(ancestor)
+	}
 
 	if (row === -1 && order.length > 0) row = clamp(prev.row, 0, order.length - 1)
 
