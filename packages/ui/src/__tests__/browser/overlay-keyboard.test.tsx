@@ -319,6 +319,28 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	// A horizontal scrollbar of the page on a desktop is not in the visual
+	// viewport. It covers no part of the page, so no keyboard is on screen.
+	it('keeps the focus on the field when the page loses the focus over a horizontal scrollbar', () => {
+		renderDrawer()
+
+		focusField()
+
+		const scrollbar = 17
+
+		vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+			window.innerHeight - scrollbar,
+		)
+
+		setViewportHeight(window.innerHeight - scrollbar)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
 	// A pinch zoom makes the visual viewport smaller, but no keyboard is on screen.
 	it('keeps the focus on the field when the page loses the focus in a pinch zoom', () => {
 		renderDrawer()

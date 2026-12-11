@@ -53,10 +53,12 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * The backdrop has the height of the largest viewport. The keyboard is on
  * screen when the visual viewport at no zoom is shorter than the backdrop. On
  * a phone, a toolbar of the browser also makes the visual viewport shorter.
- * The field then also loses the focus when the reader goes to another app. A desktop browser has no keyboard and no such toolbar. The
- * largest viewport there is the window, also after a resize. So a field keeps
- * the focus when the reader goes to another window and back. With no
- * backdrop, the field keeps the focus.
+ * The field then also loses the focus when the reader goes to another app. A
+ * desktop browser has no keyboard and no such toolbar. The largest viewport
+ * there is the window, also after a resize. The visual viewport does not hold
+ * a horizontal scrollbar of the page, so the hook adds the height of that
+ * scrollbar back. So a field keeps the focus when the reader goes to another
+ * window and back. With no backdrop, the field keeps the focus.
  *
  * A pinch zoom also makes the visual viewport smaller, but the page is then
  * larger, not covered. The box then keeps the full viewport.
@@ -95,11 +97,16 @@ export function useOverlayViewportFit(
 
 		// Whether the browser covers a part of the largest viewport, with a keyboard
 		// or a toolbar. The backdrop has the height of the largest viewport. A
-		// difference of less than one pixel comes from the layout.
-		const covered = (backdrop: HTMLElement | null) =>
-			backdrop !== null &&
-			Math.abs(viewport.scale - 1) <= 0.01 &&
-			viewport.height < backdrop.offsetHeight - 1
+		// horizontal scrollbar of the page is not in the visual viewport, so its
+		// height goes back in. A difference of less than one pixel comes from the
+		// layout.
+		const covered = (backdrop: HTMLElement | null) => {
+			if (backdrop === null || Math.abs(viewport.scale - 1) > 0.01) return false
+
+			const scrollbar = window.innerHeight - document.documentElement.clientHeight
+
+			return viewport.height + scrollbar < backdrop.offsetHeight - 1
+		}
 
 		// The focused element, while the page has the focus.
 		let focused: Element | null = document.activeElement
