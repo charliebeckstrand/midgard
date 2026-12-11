@@ -155,7 +155,9 @@ export function Dialog(props: DialogProps) {
  * `aria-label` fallback. Set `role='alertdialog'` for prompts that demand a response. The
  * panel, its close parts, and its dismissal share the open-state setter of the root.
  * A click in the panel stops at the panel, so it does not reach a clickable ancestor of the
- * Dialog. With a `container`, the panel stays in the box of that element. The
+ * Dialog. On a phone, the panel stays above the on-screen keyboard of a field in it, and it
+ * keeps that place until it closes, so it does not move as the keyboard goes down. With a
+ * `container`, the panel stays in the box of that element. The
  * breakpoints of `align`, which select the place of the panel, still read the viewport,
  * or the width of the breakpoint frame that holds the container. The
  * panel stamps `data-open` while it is open.
@@ -194,6 +196,8 @@ export function DialogPanel({
 			data-slot="dialog"
 			{...props}
 			motion={() => k.motion}
+			// A floating panel holds its place as the on-screen keyboard goes down.
+			keyboard="hold"
 			ref={panelRef}
 			className={cn(slots.base, className)}
 		>

@@ -13,7 +13,6 @@ import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
-import { k } from '../../recipes/kata/panel'
 import type { DelayedFocus } from '../focus/focus-delay'
 import { delayFocus } from '../focus/focus-delay'
 import { opensKeyboard } from '../focus/focus-keyboard'
@@ -54,6 +53,8 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		 * setting of the reader.
 		 */
 		motion: (reduced: boolean) => P
+		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
+		keyboard?: 'follow' | 'hold'
 		onOpenComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
 		'aria-label'?: string
@@ -130,12 +131,10 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   focus at the open, also in a panel that slides in. iOS opens the
  *   keyboard only for a focus in the press that opened the panel, so a focus
  *   at the arrival opens no keyboard. The keyboard scrolls to show its field
- *   in any case, and the content box of the overlay fits the visual viewport
- *   over the keyboard.
+ *   in any case, and the overlay fits the visual viewport over the keyboard.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
- *   popover that the panel replaces. The backdrop follows it, and is the
- *   backdrop of the panel group for each family. The panel clears the
- *   popover glass for its contents.
+ *   popover that the panel replaces. The dim of the page under the overlay
+ *   follows it. The panel clears the popover glass for its contents.
  * - A glass panel opens the glass cascade to its contents:
  *   `hannou.tint.glass` keys on `group-data-glass/glass`, which needs the named
  *   group and the attribute on one element. Rows inside then take their hover
@@ -156,6 +155,7 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
 export function PanelSurface<P extends PanelMotion>({
 	role = 'dialog',
 	motion,
+	keyboard,
 	onOpenComplete,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
@@ -178,8 +178,7 @@ export function PanelSurface<P extends PanelMotion>({
 	// The root holds the state. One setter drives the Overlay and the close parts.
 	const { open, setOpen, panelId, paneId } = usePanelState()
 
-	// The Surfaces setting of the reader sets the glass cascade and the backdrop.
-	// The backdrop of each family is the one of the panel group.
+	// The Surfaces setting of the reader sets the glass cascade and the dim of the page.
 	const surface = useReaderGlass()
 
 	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
@@ -263,6 +262,7 @@ export function PanelSurface<P extends PanelMotion>({
 			modal={modal}
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
+			keyboard={keyboard}
 			container={container}
 			initialFocus={() => {
 				const target = initialFocus?.current
@@ -270,7 +270,7 @@ export function PanelSurface<P extends PanelMotion>({
 				return !arrival || opensKeyboard(target) ? target : null
 			}}
 			returnFocusTo={returnFocusTo}
-			backdropClassName={k({ surface }).backdrop}
+			surface={surface}
 			{...root}
 			role={role}
 			aria-modal={ariaAttr(modal && !scoped)}

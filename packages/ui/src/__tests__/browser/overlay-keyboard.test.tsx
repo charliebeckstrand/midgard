@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
@@ -131,6 +132,55 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
+	// A floating panel holds its place as the keyboard goes down, so nothing on
+	// the page follows the keyboard one or two frames late.
+	it('keeps the box of a dialog at the keyboard when the keyboard goes down', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		const box = getSlot(document.body, 'overlay')
+
+		const fitted = box.getBoundingClientRect().height
+
+		expect(fitted).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+
+		setViewportHeight(window.innerHeight)
+
+		expect(box.getBoundingClientRect().height).toBe(fitted)
+	})
+
+	// A desktop browser covers no part of the largest viewport, so the fit at
+	// the focus holds nothing, and the box follows the window when the window
+	// gets taller. The file keeps one window size, so the case makes the visual
+	// viewport taller in its place.
+	it('lets the box of a dialog grow with the window when no keyboard is up', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight + KEYBOARD)
+
+		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+			window.innerHeight + KEYBOARD,
+			0,
+		)
+	})
+
 	// The keyboard of the address bar, with the focus on a button in the drawer.
 	it('keeps the full viewport for a keyboard that is not for a field in the box', () => {
 		const panel = renderDrawer()
@@ -249,28 +299,26 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
-	// iOS paints a part of a child outside a fixed box only after the box
-	// changes. A backdrop that hung out of a box fitted to the keyboard thus
-	// showed the page under the keyboard as the keyboard went down. Only the
-	// content box follows the keyboard, so the backdrop stays in the box.
-	it('keeps the box and its backdrop at the largest viewport while the content box fits the keyboard', () => {
-		const panel = renderDrawer()
+	// On iOS Chrome, the window gets smaller with the keyboard. It gets its height
+	// back one frame at a time after the keyboard starts to go down. Chromium
+	// does not change its window, so the case reads the height that the backdrop
+	// asks for.
+	it('keeps the backdrop at the largest viewport when the box gives the viewport back', () => {
+		renderDrawer()
 
 		focusField()
 
 		setViewportHeight(window.innerHeight - KEYBOARD)
 
-		const box = getSlot(document.body, 'overlay').getBoundingClientRect()
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
 
-		const backdrop = getSlot(document.body, 'overlay-backdrop').getBoundingClientRect()
+		const backdrop = getSlot(document.body, 'overlay-backdrop')
 
-		expect(box.top).toBeCloseTo(0, 0)
+		expect(backdrop.style.height).toBe('100lvh')
 
-		expect(box.bottom).toBeCloseTo(window.innerHeight, 0)
-
-		expect(backdrop.bottom).toBeCloseTo(box.bottom, 0)
-
-		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+		expect(backdrop.getBoundingClientRect().top).toBeCloseTo(0, 0)
 	})
 
 	// The button of iOS Chrome that hides the keyboard takes the focus from the
@@ -289,8 +337,9 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
-	// A non-modal overlay has no backdrop. The box still has the height of the
-	// largest viewport, so the hook reads the keyboard all the same.
+	// A non-modal overlay paints no backdrop, but its backdrop is there all the
+	// same, with the height of the largest viewport, so the hook reads the
+	// keyboard from it.
 	it('blurs the field of a non-modal drawer when the page loses the focus with the keyboard up', () => {
 		renderUI(
 			<Drawer open onOpenChange={() => {}}>
@@ -303,8 +352,6 @@ describe('overlay with the on-screen keyboard', () => {
 			</Drawer>,
 		)
 
-		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeNull()
-
 		focusField()
 
 		setViewportHeight(window.innerHeight - KEYBOARD)
@@ -314,6 +361,34 @@ describe('overlay with the on-screen keyboard', () => {
 		})
 
 		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
+	// The page pans under the keyboard. A held box keeps its height, and its top
+	// follows the visual viewport.
+	it('moves the held box of a dialog with a pan of the page', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(40)
+
+		act(() => {
+			window.visualViewport?.dispatchEvent(new Event('scroll'))
+		})
+
+		const box = getSlot(document.body, 'overlay').getBoundingClientRect()
+
+		expect(box.top).toBeCloseTo(40, 0)
+
+		expect(box.height).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 	})
 
 	// A desktop browser has no on-screen keyboard. The field keeps the focus

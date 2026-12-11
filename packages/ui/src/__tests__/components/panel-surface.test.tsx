@@ -4,7 +4,6 @@ import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerPanel } from '../../components/drawer'
 import { Sheet, SheetPanel } from '../../components/sheet'
 import { GlassSurfacesContext, PopoverGlassContext } from '../../primitives/glass/context'
-import { k } from '../../recipes/kata/panel'
 import { createFixedStore } from '../../utilities/emitter'
 import { attach, fireEvent, getSlot, renderUI, screen } from '../helpers'
 
@@ -146,12 +145,12 @@ describe.each(FAMILIES)('$name panel surface', ({ name, Root, Panel }) => {
 	it.each([
 		{ glass: true, surface: 'glass' as const },
 		{ glass: false, surface: 'flat' as const },
-	])('paints the $surface backdrop of the panel group', ({ glass, surface }) => {
+	])('dims the page at the $surface strength of the panel group', ({ glass, surface }) => {
+		const page = attach(document.createElement('main'))
+
 		panel({ glass })
 
-		const backdrop = document.body.querySelector('[data-slot="overlay-backdrop"]')
-
-		expect(backdrop).toHaveAttribute('class', k({ surface }).backdrop)
+		expect(page).toHaveAttribute('data-page-dim', surface)
 	})
 
 	it('stops a click at the panel', () => {

@@ -4,8 +4,6 @@
  * `createPanel`.
  *
  * - `base` is the panel. The `surface` axis sets its fill.
- * - `backdrop` is the full-bleed scrim behind a modal panel. The `surface`
- *   axis sets it too: a glass panel takes a denser scrim.
  * - `header`, `title`, `description`, `content`, `body`, and `footer` are the
  *   slots of the panel.
  *
@@ -40,10 +38,6 @@ export const panel = defineGroup({
 	 */
 	surface: { flat: omote.panel.axis.flat, glass: ['group/glass', ...omote.panel.axis.glass] },
 	slots: {
-		backdrop: {
-			base: 'absolute inset-0',
-			surface: omote.backdrop.axis,
-		},
 		/**
 		 * Optional wrapper around title + description for the tighter `sm` gap, or around
 		 * a row such as a title with a close button; sits outside the body's overflow container.
