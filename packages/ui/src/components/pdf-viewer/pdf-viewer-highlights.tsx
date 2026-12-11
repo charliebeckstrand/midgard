@@ -85,8 +85,8 @@ export function PdfViewerHighlights() {
 	const intl = useIntl()
 
 	// Only an interactive layer speaks: a decorative layer is aria-hidden, and an announcement
-	// would name something a reader cannot reach. The gate keeps the message, so a layer that
-	// becomes interactive with no selection does not speak a clear.
+	// would name something a reader cannot reach. The hook records the message while the layer
+	// is decorative, so a layer that becomes interactive speaks no change from that time.
 	useA11yAnnouncements(selectionMessage(), { enabled: interactive })
 
 	/**

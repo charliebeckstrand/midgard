@@ -11,11 +11,19 @@ import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
  */
 function renderAnnouncer(message: string | null, options?: A11yAnnouncementsOptions) {
 	const { rerender } = renderHook(
-		({ message }: { message: string | null }) => useA11yAnnouncements(message, options),
-		{ initialProps: { message } },
+		({ message, options }: { message: string | null; options?: A11yAnnouncementsOptions }) =>
+			useA11yAnnouncements(message, options),
+		{ initialProps: { message, options } },
 	)
 
-	return (next: string | null) => rerender({ message: next })
+	// The options stay as they were unless the call gives new ones.
+	let current = options
+
+	return (next: string | null, nextOptions?: A11yAnnouncementsOptions) => {
+		current = nextOptions ?? current
+
+		rerender({ message: next, options: current })
+	}
 }
 
 // The unit project runs `isolate: false`, so one module registry serves every
@@ -90,5 +98,19 @@ describe('useA11yAnnouncements', () => {
 		rerender('b')
 
 		expect(announce).not.toHaveBeenCalled()
+	})
+
+	it('does not announce a change from while it was disabled when it turns on', () => {
+		const rerender = renderAnnouncer('a', { enabled: false })
+
+		rerender('b', { enabled: false })
+
+		rerender('b', { enabled: true })
+
+		expect(announce).not.toHaveBeenCalled()
+
+		rerender('c', { enabled: true })
+
+		expect(announce).toHaveBeenLastCalledWith('c', { assertive: false })
 	})
 })
