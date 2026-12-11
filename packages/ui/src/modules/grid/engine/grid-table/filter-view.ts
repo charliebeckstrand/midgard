@@ -1,7 +1,8 @@
+import { foldText } from '../../../../core/fold-text'
 import { parseNumeric } from '../../../../utilities/parse-numeric'
 import { isQueryActive } from '../../../query/engine/query-active'
 import { isQueryGroup } from '../../../query/engine/query-node'
-import type { QueryGroup } from '../../../query/engine/types'
+import type { QueryGroup, QueryNode } from '../../../query/engine/types'
 import type { GridColumn, GridColumnFilterState } from '../../types'
 import type { ColumnTests, RowTest } from '../grid-filter/filter'
 import { uniqueValues } from '../grid-filter/filter'
@@ -17,8 +18,10 @@ import { compareSmart, naturalCollator } from '../grid-sort/utilities'
 export type GridColumnFacets = {
 	/**
 	 * The distinct cell values, sorted and de-duplicated: what a `select` filter
-	 * offers when it declares no explicit `filterOptions`. Empty under
-	 * server-side (manual) filtering or for a column without a value accessor.
+	 * offers when it declares no explicit `filterOptions`. Two values that differ
+	 * only in case or accents are one value, because the filter matches them
+	 * alike. Empty under server-side (manual) filtering or for a column without
+	 * a value accessor.
 	 */
 	values: string[]
 	/**
@@ -58,9 +61,11 @@ export type GridColumnFilter = {
 	/**
 	 * Reads the column's {@link GridColumnFacets}, which the grid computes from
 	 * its own rows (see {@link columnFilterActions}). The facets change with the
-	 * rows and the other filters, so a sheet reads them when it opens.
+	 * rows and the other filters, so a sheet reads them when it opens. `applied`
+	 * is the query that the sheet opens on. Each text value of its rules is the
+	 * spelling of its fold among the facets, so the sheet shows the value.
 	 */
-	facets: (id: string | number) => GridColumnFacets
+	facets: (id: string | number, applied?: QueryGroup) => GridColumnFacets
 	/**
 	 * How a filterable column surfaces its filter. `'header'` (default) shows the
 	 * funnel button in every filterable column header. `'menu'` drops the resting
@@ -117,23 +122,62 @@ export function facetSpan(values: Iterable<unknown>): readonly [number, number] 
 const NO_FACETS: GridColumnFacets = { values: [], span: undefined }
 
 /**
- * The facets of a column from the distinct values of its cells. The facets
- * hold each value that is not blank as text, and the span of the numbers.
- * The text sorts by {@link compareSmart}, as the column sort of the grid does,
- * so "2" comes before "10", and "-10" and "$900" sort by their numbers.
+ * The text values of the rules of a query, the members of a set included. A
+ * select filter writes its options as these values.
  *
- * @param locale - The locale that the values collate in.
  * @internal
  */
-export function toColumnFacets(values: Iterable<unknown>, locale?: string): GridColumnFacets {
+function queryTexts(node: QueryNode | undefined): string[] {
+	if (!node) return []
+
+	if (isQueryGroup(node)) return node.children.flatMap(queryTexts)
+
+	const values = Array.isArray(node.value) ? node.value : [node.value]
+
+	return values.filter((value): value is string => typeof value === 'string')
+}
+
+/**
+ * The facets of a column from the distinct values of its cells. The facets
+ * hold each value that is not blank as text, and the span of the numbers.
+ * Two texts with one fold ({@link foldText}) are one facet, because the
+ * `equals` and `in` operators of a filter fold the text too. An option for
+ * each spelling would select the same rows. The facet takes the spelling of
+ * `preferred` for its fold, else the spelling that comes first. The text sorts
+ * by {@link compareSmart}, as the column sort of the grid does, so "2" comes
+ * before "10", and "-10" and "$900" sort by their numbers.
+ *
+ * @param values - The distinct cell values, in the order of the rows.
+ * @param locale - The locale that the values collate in.
+ * @param preferred - The spellings that win their fold, such as the values of
+ *   the applied filter. A spelling whose fold no cell holds adds no facet.
+ * @internal
+ */
+export function toColumnFacets(
+	values: Iterable<unknown>,
+	locale?: string,
+	preferred: readonly string[] = [],
+): GridColumnFacets {
 	const all = [...values]
 
-	const texts = all.filter((value) => value != null && value !== '').map((value) => String(value))
+	const spellings = new Map(preferred.map((text) => [foldText(text), text] as const))
+
+	const texts = new Map<string, string>()
+
+	for (const value of all) {
+		if (value == null || value === '') continue
+
+		const text = String(value)
+
+		const folded = foldText(text)
+
+		if (!texts.has(folded)) texts.set(folded, spellings.get(folded) ?? text)
+	}
 
 	const collator = naturalCollator(locale)
 
 	return {
-		values: [...new Set(texts)].sort((a, b) => compareSmart(a, b, collator)),
+		values: [...texts.values()].sort((a, b) => compareSmart(a, b, collator)),
 		span: facetSpan(all),
 	}
 }
@@ -206,10 +250,10 @@ export function columnFilterActions(
 	return {
 		setQuery: (id, query) => write((prev) => withColumnQuery(prev, String(id), query, filterable)),
 		clear: () => write(() => []),
-		facets: (id) => {
+		facets: (id, applied) => {
 			if (manual) return NO_FACETS
 
-			return toColumnFacets(facetValues(String(id)), locale)
+			return toColumnFacets(facetValues(String(id)), locale, queryTexts(applied))
 		},
 	}
 }

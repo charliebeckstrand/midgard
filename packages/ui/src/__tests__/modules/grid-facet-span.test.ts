@@ -45,4 +45,14 @@ describe('toColumnFacets', () => {
 			'$1,000',
 		])
 	})
+
+	it('gives one value for texts that differ only in case or accents, in the first spelling', () => {
+		// The `in` operator of a select filter folds the text, so `cafe` selects
+		// the rows of `Café` too, and a second option would select the same rows.
+		expect(toColumnFacets(['Café', 'Lee', 'cafe', 'LEE', 'São']).values).toEqual([
+			'Café',
+			'Lee',
+			'São',
+		])
+	})
 })
