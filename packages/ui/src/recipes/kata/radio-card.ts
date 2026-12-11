@@ -73,8 +73,8 @@ export const k = {
 	/**
 	 * The classes of a RadioGroup for its cards: the named group that the
 	 * variant classes of a card read, and the gap of a separated group. The group
-	 * is a stacking context, so a row or a card that goes over its siblings while
-	 * the disc travels stays under the content around the group.
+	 * is a stacking context, so a row that goes over its siblings while the disc
+	 * travels stays under the content around the group.
 	 */
 	group: ['group/radio-group', travel.group, dan.space.fieldset.card],
 } as const
