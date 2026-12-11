@@ -94,7 +94,7 @@ export type SearchOption = Matchable & { id: string }
 export function SearchResult({ option }: { option: SearchOption }) {
 	const { pick } = useSearch()
 
-	// A Ctrl, Meta, or Alt click opens the entry in a new tab, and the page stays.
+	// A Ctrl, Meta, or Alt click is for the browser, such as a new tab, and the page stays.
 	// So it runs no pick, as for an item of the sidebar (`useOffcanvasClose`).
 	const pickUnlessBrowser = (event: MouseEvent) => {
 		if (!hasBrowserModifier(event)) pick()
