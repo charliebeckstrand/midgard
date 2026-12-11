@@ -39,10 +39,12 @@ const RING = /^ring(?:-\d+)?$/
 const NOT_GATE = /^(?:dark|forced-colors|before|after|\[&::[^\]]+\]|\*\*?|data-\[slot=[^\]]+\])$/
 
 /**
- * The text of a message: the `defaultMessage` and the `description` of an intl
- * descriptor. It is prose, and "the focus ring" in it is not a class.
+ * The text of an intl message: a `defaultMessage` and the `description` after
+ * it. It is prose, and "the focus ring" in it is not a class. A `description`
+ * with no `defaultMessage` before it, such as the slot of a kata, is read.
  */
-const PROSE = /\b(?:defaultMessage|description):\s*(['"`])(?:(?!\1)[^\\]|\\.)*\1/g
+const PROSE =
+	/\bdefaultMessage:\s*(['"`])(?:(?!\1)[^\\]|\\.)*\1,\s*description:\s*(['"`])(?:(?!\2)[^\\]|\\.)*\2/g
 
 /** A gate on the invalid state of a control. */
 const INVALID = /data-invalid\b/
@@ -244,8 +246,8 @@ describe('forced-colors fallbacks in ui', () => {
 			),
 		).toEqual([])
 
-		expect(offenders('providers/x.ts', "{ className: 'ring-2', description: 'A ring.' }")).toEqual([
-			'providers/x.ts (no gate) (ring-2)',
+		expect(offenders('recipes/kata/x.ts', "{ description: 'rounded-md ring-1' }")).toEqual([
+			'recipes/kata/x.ts (no gate) (ring-1)',
 		])
 	})
 
