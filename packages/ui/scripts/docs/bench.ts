@@ -50,6 +50,7 @@ import {
 	isFallback,
 	listen,
 	pickEncoding,
+	preloadHeader,
 	readBody,
 	readerFonts,
 	resolveFile,
@@ -364,10 +365,15 @@ async function serve(tls: SecureServerOptions): Promise<{ origin: string; close:
 
 		const body = await readBody(file, encoding, NO_MARKS, fonts)
 
+		const link = await preloadHeader(file)
+
 		// The browser closes the streams of a run that ends.
 		if (response.stream.closed) return
 
-		response.writeHead(isFallback(file) ? 404 : 200, fileHeaders(file, encoding))
+		response.writeHead(isFallback(file) ? 404 : 200, {
+			...(link && { link }),
+			...fileHeaders(file, encoding),
+		})
 
 		downlink.send({
 			...parsePriority(request.headers.priority),

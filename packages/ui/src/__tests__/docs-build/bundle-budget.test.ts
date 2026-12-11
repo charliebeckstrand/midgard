@@ -54,13 +54,17 @@ function readEagerChunks(): Set<string> {
 	return new Set(Array.from(links).flatMap(([, file]) => (file === undefined ? [] : [file])))
 }
 
-/** Measures each asset in the build output. */
+// The critical stylesheet of a page (`writeCriticalCss`). It was in the HTML
+// of the page, and the budgets do not count the HTML.
+const CRITICAL_CSS = /^critical-[0-9a-f]{16}\.css$/
+
+/** Measures each asset in the build output, except the critical stylesheets of the pages. */
 function readBundle(): BundleReport {
 	const report: BundleReport = { totalGzip: 0, eagerGzip: 0 }
 
 	const eager = readEagerChunks()
 
-	for (const file of fs.readdirSync(ASSETS_DIR)) {
+	for (const file of fs.readdirSync(ASSETS_DIR).filter((name) => !CRITICAL_CSS.test(name))) {
 		const gzip = gzipSync(fs.readFileSync(path.join(ASSETS_DIR, file))).length
 
 		report.totalGzip += gzip
@@ -172,10 +176,31 @@ describe('the bundle of the docs app', () => {
 		expect(html).not.toMatch(/<link[^>]+(?:as="font"|\.woff2)/)
 	})
 
+	// The rules of the page are in a stylesheet that the head links, and the
+	// `<style>` holds only the font faces. A large `<style>` used most of the
+	// first slice of the parser, so Chrome painted the sidebar with no main
+	// content (`writeCriticalCss`).
+	it('links the rules of the page from a stylesheet, and holds only the font faces in the HTML', () => {
+		const html = fs.readFileSync(SHELL_PAGE, 'utf8')
+
+		const critical = /<style data-precedence="default" data-href="critical">(.*?)<\/style>/s.exec(
+			html,
+		)
+
+		expect(critical?.[1]?.replace(FONT_FACE, '')).toBe('')
+
+		const file =
+			/<link rel="stylesheet" href="\/assets\/(critical-[0-9a-f]{16}\.css)" data-precedence="default">/.exec(
+				html,
+			)?.[1]
+
+		expect(fs.existsSync(path.join(ASSETS_DIR, String(file)))).toBe(true)
+	})
+
 	// The `<style>` of the critical CSS stays in the head after hydration and
 	// after a route change. Thus the full stylesheet needs no second copy of the
 	// `@font-face` rules. The basic faces are `data:` URLs, and gzip cannot make
-	// their bytes smaller (`inlineCriticalCss`).
+	// their bytes smaller (`writeCriticalCss`).
 	it('keeps the font faces in the critical CSS of each page, and not in the full stylesheet', () => {
 		const [stylesheet, ...others] = fs.globSync('app-*.css', { cwd: ASSETS_DIR })
 

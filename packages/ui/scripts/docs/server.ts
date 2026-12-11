@@ -33,6 +33,9 @@
  * and with that cookie the page loads the file from the cache
  * (`src/docs/plugin/font-files.ts`).
  *
+ * The response of an HTML file has a `Link` header that preloads the critical
+ * stylesheet of the page ({@link preloadHeader}).
+ *
  * ```sh
  * pnpm --filter ui docs:preview   # http://localhost:3456
  * ```
@@ -72,6 +75,7 @@ import {
 	listen,
 	marksKey,
 	pickEncoding,
+	preloadHeader,
 	readBody,
 	readerFonts,
 	resolveFile,
@@ -180,6 +184,8 @@ async function respond(
 
 	const missing = isFallback(file)
 
+	const link = await preloadHeader(file).catch(() => undefined)
+
 	// A file that the server cannot read gives 500, and the server keeps running.
 	const stats = await stat(file).catch(() => undefined)
 
@@ -213,6 +219,7 @@ async function respond(
 	response.writeHead(missing ? 404 : 200, {
 		'content-length': body.length,
 		...(etag && { etag }),
+		...(link && { link }),
 		...fileHeaders(file, encoding),
 	})
 

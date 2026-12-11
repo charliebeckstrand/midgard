@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { globSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import path from 'node:path'
@@ -152,9 +153,11 @@ export async function compilePage(
 	return optimize(compiler.build(classes), { minify: true }).code
 }
 
-/** What each worker of {@link inlineCriticalCss} needs for each page. */
+/** What each worker of {@link writeCriticalCss} needs for each page. */
 export type CriticalCssData = {
 	clientDir: string
+	/** The path of the site, such as `/` or `/docs/`, which starts the URL of each file in `assets/`. */
+	base: string
 	stylesheet: string
 	/** The text of `stylesheet`. The build reads it one time, and not one time for each page. */
 	source: string
@@ -164,14 +167,19 @@ export type CriticalCssData = {
 	inline: string[]
 }
 
+/** The name of the stylesheet in `assets/` with `css`, from the hash of `css`. */
+function pageCssName(css: string): string {
+	return `critical-${createHash('sha256').update(css).digest('hex').slice(0, 16)}.css`
+}
+
 /**
- * Writes the critical CSS of `pages` into the head of each HTML file. Each page
- * is a path of an HTML file relative to `clientDir`, and the pages are the
- * copies of one page in each locale ({@link inlineCriticalCss}). Each worker of
- * {@link inlineCriticalCss} runs this function (`styles-worker.ts`).
+ * Writes the critical CSS of `pages`, and links it from the head of each HTML
+ * file. Each page is a path of an HTML file relative to `clientDir`, and the
+ * pages are the copies of one page in each locale ({@link writeCriticalCss}).
+ * Each worker of {@link writeCriticalCss} runs this function (`styles-worker.ts`).
  */
-export async function inlinePage(
-	{ clientDir, stylesheet, source, fontFaces, inline }: CriticalCssData,
+export async function writePageCss(
+	{ clientDir, base, stylesheet, source, fontFaces, inline }: CriticalCssData,
 	pages: readonly string[],
 ): Promise<void> {
 	const files = pages.map((page) => {
@@ -184,11 +192,13 @@ export async function inlinePage(
 
 	const compiled = await compilePage(source, path.dirname(stylesheet), inline, classes)
 
-	const css = fontFaces + compiled.replace(FONT_FACE, '')
+	const css = compiled.replace(FONT_FACE, '')
 
-	if (css.includes('</')) throw new Error(`docs: ${pages[0]}: the CSS can close its <style>`)
+	const name = pageCssName(css)
 
-	const style = `<style data-precedence="default" data-href="critical">${css}</style>`
+	writeFileSync(path.join(clientDir, 'assets', name), css)
+
+	const style = `<style data-precedence="default" data-href="critical">${fontFaces}</style><link rel="stylesheet" href="${base}assets/${name}" data-precedence="default">`
 
 	for (const { file, html } of files) {
 		// A function gives the text as it is: a string reads `$&` and `$'` as patterns.
@@ -217,7 +227,9 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
 }
 
 /**
- * Writes the critical CSS of each prerendered page into the head of its HTML.
+ * Writes the critical CSS of each prerendered page: a stylesheet in `assets/`
+ * with the rules of the page, and a `<style>` with the `@font-face` rules. The
+ * head of the HTML holds the `<style>` and a link to the stylesheet.
  *
  * Tailwind's `Scanner` finds the classes in the HTML of the page, and
  * Tailwind compiles `stylesheet` for those classes only. The `dark:` variant
@@ -226,10 +238,22 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * the full stylesheet loads. The full stylesheet loads after hydration
  * (`app/root.tsx`).
  *
- * The `<style>` takes the `default` precedence of React, so React puts the
- * full stylesheet after it, and a rule of the full stylesheet wins over the
- * same rule here. Only Vite knows the hashed URL of a font file, so the
- * `@font-face` rules come from the built stylesheet, and then leave it.
+ * The rules of the page are in a file, and not in the HTML. Chrome parses the
+ * HTML in slices of about 10 ms, and it can paint between two slices. A
+ * `<style>` of 100 KB used most of the first slice, so the slice stopped in the
+ * sidebar, and a frame showed the sidebar with no main content. The browser
+ * parses a linked stylesheet outside the slices of the HTML. The stylesheet
+ * blocks the first paint until it loads. Its name has the hash of its content,
+ * so it stays in the cache of the browser, and the docs server sends a
+ * preload of it in the headers of the page (`scripts/docs/build.ts`). The
+ * copies of a page in each locale, and each page with the same rules, use one
+ * file.
+ *
+ * The `<style>` and the link take the `default` precedence of React, so React
+ * puts the full stylesheet after them, and a rule of the full stylesheet wins
+ * over the same rule of the page. Only Vite knows the hashed URL of a font
+ * file, so the `@font-face` rules come from the built stylesheet, and then
+ * leave it.
  *
  * The `@source inline(...)` rules of `ui` add the breakpoint classes that a
  * structure unit makes at run time. The full stylesheet needs each of them,
@@ -245,8 +269,9 @@ function pageGroups(clientDir: string, copies: (page: string) => string[]): stri
  * classes of all the copies. A copy gets a rule only when the classes of
  * another copy need it.
  */
-export async function inlineCriticalCss(
+export async function writeCriticalCss(
 	clientDir: string,
+	base: string,
 	stylesheet: string,
 	copies: (page: string) => string[],
 ): Promise<void> {
@@ -256,6 +281,8 @@ export async function inlineCriticalCss(
 
 	const fontFaces = builtCss.match(FONT_FACE)?.join('') ?? ''
 
+	if (fontFaces.includes('</')) throw new Error('docs: the font faces can close their <style>')
+
 	const threads = availableParallelism()
 
 	const pool = new Piscina<readonly string[], void>({
@@ -263,6 +290,7 @@ export async function inlineCriticalCss(
 		name: 'run',
 		workerData: {
 			clientDir,
+			base,
 			stylesheet,
 			source: readFileSync(stylesheet, 'utf8'),
 			fontFaces,

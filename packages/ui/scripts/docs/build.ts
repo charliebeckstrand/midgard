@@ -251,6 +251,32 @@ export async function readerFonts(
 	return new Set([...hashes].filter((hash) => cached.has(hash)))
 }
 
+// The link to the critical stylesheet in the head of a page (`writePageCss`
+// in `src/docs/plugin/styles.ts`).
+const PAGE_CSS = /<link rel="stylesheet" href="([^"]+)" data-precedence="default">/
+
+/** The `Link` header of each page, by the file, its time, and its size. */
+const pagePreloads = new Map<string, Promise<string | undefined>>()
+
+/**
+ * The `Link` header of `file`: a preload of the critical stylesheet of a page,
+ * or `undefined` for another file. The browser starts to load the stylesheet
+ * when the headers come, before it parses the head of the page. The first
+ * paint waits for the stylesheet, so this makes the first paint of a first
+ * visit come earlier. A CDN can also send the header as an early hint.
+ */
+export async function preloadHeader(file: string): Promise<string | undefined> {
+	if (!file.endsWith('.html')) return undefined
+
+	const { mtimeMs, size } = await stat(file)
+
+	return getOrCompute(pagePreloads, `${file}:${mtimeMs}:${size}`, async () => {
+		const href = PAGE_CSS.exec(await readFile(file, 'utf8'))?.[1]
+
+		return href && `<${href}>; rel=preload; as=style`
+	})
+}
+
 /** A key that names the font files in `fonts`: empty with no files. */
 export function fontsKey(fonts: ReadonlySet<string>): string {
 	return [...fonts].sort().join('+')

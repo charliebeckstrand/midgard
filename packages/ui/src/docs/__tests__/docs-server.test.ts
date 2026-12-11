@@ -255,6 +255,45 @@ describe('the root element of a page', () => {
 	})
 })
 
+describe('the preload of the critical stylesheet', () => {
+	let root = ''
+
+	beforeAll(async () => {
+		root = await mkdtemp(path.join(tmpdir(), 'docs-server-'))
+
+		await mkdir(path.join(root, 'button'))
+
+		await mkdir(path.join(root, 'assets'))
+
+		await writeFile(
+			path.join(root, 'button', 'index.html'),
+			'<html><head><link rel="stylesheet" href="/assets/critical-0123456789abcdef.css" data-precedence="default"></head></html>',
+		)
+
+		await writeFile(path.join(root, 'assets', 'critical-0123456789abcdef.css'), 'p{}')
+	})
+
+	afterAll(() => rm(root, { recursive: true, force: true }))
+
+	it('goes in the headers of the page, and not of another file', async () => {
+		const { origin, server } = await serveDocs(0, 'localhost', root)
+
+		try {
+			const page = await fetch(`${origin}/button`)
+
+			expect(page.headers.get('link')).toBe(
+				'</assets/critical-0123456789abcdef.css>; rel=preload; as=style',
+			)
+
+			const stylesheet = await fetch(`${origin}/assets/critical-0123456789abcdef.css`)
+
+			expect(stylesheet.headers.get('link')).toBeNull()
+		} finally {
+			server.close()
+		}
+	})
+})
+
 describe('the root path', () => {
 	it('goes to the first page of the sidebar, with its query', () => {
 		const first = findPages(path.join(import.meta.dirname, '..'))[0]?.path

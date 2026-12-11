@@ -56,7 +56,7 @@ export function Layout({ children }: { children: ReactNode }) {
 	)
 }
 
-// The full stylesheet. Each prerendered page holds its own critical CSS, so
+// The full stylesheet. Each prerendered page links its own critical CSS, so
 // the full sheet loads after hydration and does not delay the first paint.
 // React holds a commit until each new stylesheet in it is ready. The sheet
 // thus comes in a transition: in an urgent update, it would hold each urgent
