@@ -1,12 +1,13 @@
 import { NextRequest } from 'next/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { proxy } from '../proxy'
+import { appSignature } from '../sign-request'
 
 const session = '__Host-session=abc'
 
 // Runs the proxy on a path, and names the outcome: `next`, a redirect, or a status.
-function outcome(pathname: string, cookie?: string): string {
-	const response = proxy(
+async function outcome(pathname: string, cookie?: string): Promise<string> {
+	const response = await proxy(
 		new NextRequest(`https://app.example${pathname}`, {
 			headers: cookie ? { cookie } : {},
 		}),
@@ -31,97 +32,116 @@ describe('proxy', () => {
 		['/api/users', session, 'next'],
 		['/api/users', undefined, '401'],
 		['/auth/login', undefined, 'next'],
-	])('sends %s with the cookie %o to %s', (pathname, cookie, expected) => {
-		expect(outcome(pathname, cookie)).toBe(expected)
+	])('sends %s with the cookie %o to %s', async (pathname, cookie, expected) => {
+		await expect(outcome(pathname, cookie)).resolves.toBe(expected)
 	})
 
 	it('answers an API request without the cookie with a 401 JSON body', async () => {
-		const response = proxy(new NextRequest('https://app.example/api/users'))
+		const response = await proxy(new NextRequest('https://app.example/api/users'))
 
 		await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' })
 	})
 
-	it('sends no request to the gateway', () => {
+	it('sends no request to the gateway', async () => {
 		const fetch = vi.fn()
 
 		vi.stubGlobal('fetch', fetch)
 
-		outcome('/users', session)
+		await outcome('/users', session)
 
-		outcome('/api/users', session)
+		await outcome('/api/users', session)
 
 		expect(fetch).not.toHaveBeenCalled()
 	})
 })
 
 describe('proxy address forwarding', () => {
-	const secret = 'a-client-ip-secret-of-at-least-32-chars'
+	const key = 'an-app-signing-key-of-at-least-32-chars'
 
-	// The proxy reads `CLIENT_IP_SECRET` once, at load, so each case loads a new instance.
+	// The proxy reads `APP_SIGNING_KEY` once, at load, so each case loads a new instance.
 	async function forwarded(
-		pathname: string,
-		env: { CLIENT_IP_SECRET?: string } = {},
+		path: string,
+		env: { APP_SIGNING_KEY?: string } = {},
 		entry: 'proxy' | 'forwardClientIp' = 'proxy',
 	) {
-		vi.stubEnv('CLIENT_IP_SECRET', env.CLIENT_IP_SECRET)
+		vi.stubEnv('APP_SIGNING_KEY', env.APP_SIGNING_KEY)
 
 		vi.resetModules()
 
 		const handler = (await import('../proxy'))[entry]
 
-		const response = handler(
-			new NextRequest(`https://app.example${pathname}`, {
+		const response = await handler(
+			new NextRequest(`https://app.example${path}`, {
+				method: 'POST',
 				headers: {
 					cookie: session,
 					'do-connecting-ip': '203.0.113.9',
 					'x-client-ip': '198.51.100.66',
-					'x-client-ip-secret': 'forged',
+					'x-app-signature': 'forged',
 				},
 			}),
 		)
 
 		return {
 			ip: response.headers.get('x-middleware-request-x-client-ip'),
-			secret: response.headers.get('x-middleware-request-x-client-ip-secret'),
+			signature: response.headers.get('x-middleware-request-x-app-signature'),
 		}
 	}
 
-	it.each(['/auth/login', '/api/users'])(
-		'sends the browser address and the secret with %s',
-		async (pathname) => {
-			await expect(forwarded(pathname, { CLIENT_IP_SECRET: secret })).resolves.toEqual({
+	// The signature of a POST of `path` from 203.0.113.9 at the time of the test.
+	function buildSignature(path: string) {
+		return appSignature(key, {
+			method: 'POST',
+			path,
+			ip: '203.0.113.9',
+			time: Math.floor(Date.now() / 1000),
+		})
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] })
+	})
+
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	it.each(['/auth/login', '/api/users?limit=10'])(
+		'sends the browser address and signs %s',
+		async (path) => {
+			await expect(forwarded(path, { APP_SIGNING_KEY: key })).resolves.toEqual({
 				ip: '203.0.113.9',
-				secret,
+				signature: await buildSignature(path),
 			})
 		},
 	)
 
-	it('sends the browser address from the proxy of an app with no gate', async () => {
+	it('signs from the proxy of an app with no gate', async () => {
 		await expect(
-			forwarded('/auth/login', { CLIENT_IP_SECRET: secret }, 'forwardClientIp'),
-		).resolves.toEqual({ ip: '203.0.113.9', secret })
+			forwarded('/auth/login', { APP_SIGNING_KEY: key }, 'forwardClientIp'),
+		).resolves.toEqual({ ip: '203.0.113.9', signature: await buildSignature('/auth/login') })
 	})
 
-	it('removes the forged values when no secret is set', async () => {
-		await expect(forwarded('/auth/login')).resolves.toEqual({ ip: null, secret: null })
+	it('removes the forged values when no key is set', async () => {
+		await expect(forwarded('/auth/login')).resolves.toEqual({ ip: null, signature: null })
 	})
 
-	it('does not send the secret with a page request', async () => {
-		await expect(forwarded('/users', { CLIENT_IP_SECRET: secret })).resolves.toEqual({
+	it('does not sign a page request', async () => {
+		await expect(forwarded('/users', { APP_SIGNING_KEY: key })).resolves.toEqual({
 			ip: null,
-			secret: null,
+			signature: null,
 		})
 	})
 
-	it('fails to load in production when the secret is not set', async () => {
+	it('fails to load in production when the key is not set', async () => {
 		vi.stubEnv('NODE_ENV', 'production')
 
 		vi.stubEnv('BIFROST_URL', 'https://bifrost.example')
 
-		vi.stubEnv('CLIENT_IP_SECRET', undefined)
+		vi.stubEnv('APP_SIGNING_KEY', undefined)
 
 		vi.resetModules()
 
-		await expect(import('../proxy')).rejects.toThrow(/CLIENT_IP_SECRET is not set/)
+		await expect(import('../proxy')).rejects.toThrow(/APP_SIGNING_KEY is not set/)
 	})
 })

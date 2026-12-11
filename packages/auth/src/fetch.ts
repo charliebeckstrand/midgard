@@ -1,9 +1,9 @@
 import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
 import createClient from 'openapi-fetch'
-import { setClientIp } from './client-ip'
-import { BIFROST_URL, clientIpSecret } from './env'
+import { BIFROST_URL, appSigningKey } from './env'
 import type { components, paths } from './openapi'
+import { signRequest } from './sign-request'
 
 /**
  * The routes of the gateway, with their parameters, bodies, and responses.
@@ -24,9 +24,9 @@ export type Schema<Name extends keyof components['schemas']> = components['schem
  * For Server Components and route handlers only, because `cookies()` and
  * `headers()` read the incoming request. The session travels in the `cookie`
  * header, so callers never hold a token or name the gateway origin
- * (CONVENTIONS.md §6.2). The address of the browser travels in `x-client-ip`
- * (see `setClientIp`), so the gateway rate-limits and bans by browser, not the
- * app.
+ * (CONVENTIONS.md §6.2). The address of the browser travels in `x-client-ip`,
+ * and the client signs each request (see `signRequest`), so the gateway
+ * rate-limits and bans by browser, not the app, and knows that an app sent it.
  *
  * A request has no `cache` option. With Cache Components, a fetch without a
  * `cache` option does not go into a cache, and it is dynamic. Do not give the
@@ -50,7 +50,7 @@ export function createGatewayClient<P extends {}>() {
 
 			request.headers.set('cookie', cookieStore.toString())
 
-			setClientIp(request.headers, incoming, clientIpSecret())
+			await signRequest(request.headers, incoming, request, appSigningKey())
 
 			return fetch(request)
 		},

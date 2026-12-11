@@ -13,9 +13,9 @@ import { VS_SEGMENT, createSeed, runPath } from '@/utilities/seed'
  * before the page runs. The redirect then needs a script.
  *
  * Sign-in is optional, so no route needs a session. An auth or API request gets
- * the address of the browser (`forwardClientIp`).
+ * the address of the browser and the signature of the app (`forwardClientIp`).
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
 	const { pathname } = request.nextUrl
 
 	if (pathname === '/' || pathname === `/${VS_SEGMENT}`) {
