@@ -6917,7 +6917,7 @@
 	},
 	"docs.prop.dialog": {
 		"defaultMessage": "Dialog",
-		"description": "The label of a field of a playground in the docs. The field sets the prop dialog of DatePicker."
+		"description": "The label of a field of a playground in the docs. The field sets the prop dialog of ColorPicker, DatePicker."
 	},
 	"docs.prop.dir": {
 		"defaultMessage": "Dir",
