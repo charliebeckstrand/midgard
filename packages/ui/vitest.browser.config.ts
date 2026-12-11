@@ -313,14 +313,16 @@ const pressPointer: BrowserCommand<[selector: string, at?: { x: number; y: numbe
 ) => {
 	const target = context.iframe.locator(selector)
 
-	await target.hover()
-
 	if (at) {
+		// A hover goes to the center, which another element can cover, such as a
+		// dialog panel over its backdrop. The point of `at` is the target.
 		const box = await target.boundingBox()
 
 		if (!box) throw new Error(`pressPointer: ${selector} has no box`)
 
 		await context.page.mouse.move(box.x + box.width * at.x, box.y + box.height * at.y)
+	} else {
+		await target.hover()
 	}
 
 	await context.page.mouse.down()
