@@ -8,6 +8,7 @@ import {
 	present,
 	renderUI,
 	sampleDrift,
+	screen,
 	waitFor,
 	watchReveals,
 	windowBody,
@@ -364,5 +365,75 @@ describe('grid virtualized master-detail body (real browser)', () => {
 		expect(Number(panel.getAttribute('aria-rowindex'))).toBe(
 			Number(row.getAttribute('aria-rowindex')) + 1,
 		)
+	})
+})
+
+/**
+ * The panels of grouped leaves over a measured window, in a real browser. A
+ * panel opens under its leaf, and it closes with its group over the reveal of
+ * the group.
+ */
+describe('grid virtualized master-detail under grouping (real browser)', () => {
+	type Item = { id: number; name: string; team: string }
+
+	const rows: Item[] = Array.from({ length: 200 }, (_, index) => ({
+		id: index + 1,
+		name: `Row ${index + 1}`,
+		team: index < 100 ? 'Alpha' : 'Bravo',
+	}))
+
+	const columns: GridColumn<Item>[] = [
+		{ id: 'expand', expander: true },
+		{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
+		{ id: 'team', title: 'Team', cell: (row) => row.team, value: (row) => row.team },
+	]
+
+	async function renderGrid() {
+		const view = renderUI(
+			<div style={{ width: 500 }}>
+				<Grid<Item>
+					columns={columns}
+					rows={rows}
+					getKey={(row) => row.id}
+					maxHeight="400px"
+					groupBy={{ value: 'team', defaultExpanded: true }}
+					expandable={{ render: (row) => <div style={{ height: 80 }}>Detail {row.name}</div> }}
+				/>
+			</div>,
+		)
+
+		const body = windowBody(view.container)
+
+		await waitFor(() => expect(body.querySelector(':scope > tr[data-index]')).not.toBeNull())
+
+		return { ...view, body }
+	}
+
+	it('opens a panel under its leaf, and closes it with its group over the reveal', async () => {
+		const { body } = await renderGrid()
+
+		const runs = watchReveals(body, (row) => row?.getAttribute('data-detail-row') ?? '')
+
+		screen.getByRole('button', { name: 'Details for row 2', expanded: false }).click()
+
+		await waitFor(() => expect(runs).toContain('2'))
+
+		const panel = present(body.querySelector('tr[data-detail-row="2"]'), 'the panel')
+
+		expect(panel.previousElementSibling?.getAttribute('data-grid-row')).toBe('2')
+
+		await waitFor(() => expect(panel.getBoundingClientRect().height).toBeGreaterThan(50))
+
+		runs.length = 0
+
+		screen.getByRole('button', { name: /^Alpha \(/, expanded: true }).click()
+
+		// The panel stays as a closing row of the group, and its reveal plays.
+		await waitFor(() => expect(runs).toContain('2'))
+
+		expect(body.querySelector('tr[data-detail-row="2"]')).toHaveAttribute('aria-hidden', 'true')
+
+		// Once the reveal lands, the closed panel leaves the item list.
+		await waitFor(() => expect(body.querySelector('tr[data-detail-row="2"]')).toBeNull())
 	})
 })

@@ -5,6 +5,7 @@ import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../grid-constants'
 import type { GridManualGroupSegment } from '../grid-group/segments'
 import { manualSegmentOpen } from '../grid-group/segments'
 import type { GridGroup, GridLeaf } from '../grid-group/tree'
+import { hasLeafKey } from '../grid-group/tree'
 
 /**
  * The phase of a row of the body.
@@ -56,8 +57,8 @@ type ItemBase = {
  *
  * - `data` is a row of a flat or a master-detail body: `row:<rowKey>`.
  *   `dataIndex` is its index in the rows of the body.
- * - `detail` is the panel of a master-detail row: `detail:<rowKey>`. `parent`
- *   is the item key of its row.
+ * - `detail` is the panel of a master-detail row or leaf: `detail:<rowKey>`.
+ *   `parent` is the item key of its row.
  * - `groupHeader` is the header of a client group: `group:<group.id>`.
  * - `leaf` is a row of a client or a server group: `leaf:<leaf.id>`. `group`
  *   is its client group, or `null` under server grouping. `parent` is the item
@@ -76,7 +77,7 @@ type ItemBase = {
 export type GridItem<T> = ItemBase &
 	(
 		| { kind: 'data'; row: T; dataIndex: number }
-		| { kind: 'detail'; row: T; dataIndex: number; parent: string }
+		| { kind: 'detail'; row: T; rowKey: string | number; parent: string }
 		| { kind: 'groupHeader'; group: GridGroup<T>; place: number; setSize: number }
 		| {
 				kind: 'leaf'
@@ -105,16 +106,25 @@ type DetailWiring<T> = {
 }
 
 /**
+ * The master-detail wiring of a body. `indexed` tells whether an open panel
+ * takes a place (see `GridDetailExpansion.indexed`). @internal
+ */
+export type GridItemDetails<T> = DetailWiring<T> & { indexed: boolean }
+
+/**
  * What one body shows, as {@link gridItems} reads it.
  *
  * - `flat`: the rows, each a `data` item.
- * - `detail`: the rows, each followed by its panel. `indexed` tells whether an
- *   open panel takes a place (see `GridDetailExpansion.indexed`).
+ * - `detail`: the rows, each followed by its panel.
  * - `grouped`: the client groups, in display order. `totaled` tells whether
  *   each group shows a total row.
  * - `manual`: the segments of a server grouping, in display order, and the
  *   expanded group keys. `paged` tells whether the backend pages the rows.
  *   A page holds only some of the groups, so a header then gives no place.
+ *
+ * A grouped or a manual source with `details` follows each leaf with its
+ * panel, as a `detail` source follows each row. The panel of a leaf in a
+ * closed group is closed too.
  *
  * @internal
  */
@@ -124,14 +134,20 @@ export type GridItemSource<T> =
 			kind: 'detail'
 			rows: readonly T[]
 			rowKeys: (string | number)[]
-			expansion: DetailWiring<T> & { indexed: boolean }
+			expansion: GridItemDetails<T>
 	  }
-	| { kind: 'grouped'; groups: GridGroup<T>[]; totaled: boolean }
+	| {
+			kind: 'grouped'
+			groups: GridGroup<T>[]
+			totaled: boolean
+			details: GridItemDetails<T> | null
+	  }
 	| {
 			kind: 'manual'
 			segments: readonly GridManualGroupSegment<T>[]
 			expanded: ReadonlySet<string | number>
 			paged: boolean
+			details: GridItemDetails<T> | null
 	  }
 
 /**
@@ -196,9 +212,33 @@ function placeholderItemKeys(headerId: string, count: number): string[] {
 	)
 }
 
-/** The open keys of the rows of a client group, in display order. @internal */
-export function groupRowKeys<T>(group: GridGroup<T>, totaled: boolean): string[] {
-	const keys = group.leaves.map((leaf) => leafItemKey(leaf.id))
+/**
+ * The open keys of the rows of some leaves, in display order: each leaf, then
+ * its panel while the panel is open. @internal
+ */
+function leafRowKeys<T>(leaves: readonly GridLeaf<T>[], details: DetailWiring<T> | null): string[] {
+	const keys: string[] = []
+
+	for (const leaf of leaves) {
+		keys.push(leafItemKey(leaf.id))
+
+		if (details && leafPanelOpen(leaf, details)) keys.push(detailItemKey(leaf.key))
+	}
+
+	return keys
+}
+
+/**
+ * The open keys of the rows of a client group, in display order: its leaves
+ * with their open panels, then its total. A window closes these rows with the
+ * group. @internal
+ */
+export function groupRowKeys<T>(
+	group: GridGroup<T>,
+	totaled: boolean,
+	details: DetailWiring<T> | null,
+): string[] {
+	const keys = leafRowKeys(group.leaves, details)
 
 	if (totaled) keys.push(totalItemKey(group.id))
 
@@ -210,12 +250,15 @@ export function groupRowKeys<T>(group: GridGroup<T>, totaled: boolean): string[]
  * or its loading rows while its leaves did not arrive (see
  * {@link manualShowsPlaceholder}). @internal
  */
-export function manualRowKeys<T>(segment: GridManualGroupSegment<T>): string[] {
+export function manualRowKeys<T>(
+	segment: GridManualGroupSegment<T>,
+	details: DetailWiring<T> | null,
+): string[] {
 	if (segment.header && manualShowsPlaceholder(segment)) {
 		return placeholderItemKeys(segment.header.id, segment.info?.count ?? 0)
 	}
 
-	return segment.leaves.map((leaf) => leafItemKey(leaf.id))
+	return leafRowKeys(segment.leaves, details)
 }
 
 /**
@@ -233,6 +276,20 @@ function manualShowsPlaceholder<T>(segment: GridManualGroupSegment<T>): boolean 
  */
 export function detailOpen<T>(row: T, key: string | number, expansion: DetailWiring<T>): boolean {
 	return expansion.expanded.has(key) && expansion.rowExpandable(row)
+}
+
+/**
+ * Whether a leaf has a panel: the row can expand, and the leaf has a key. A
+ * leaf of a server group with no key takes an id from its place, which does not
+ * follow the row, so an expanded key could not name it. @internal
+ */
+export function leafHasPanel<T>(leaf: GridLeaf<T>, expansion: DetailWiring<T>): boolean {
+	return hasLeafKey(leaf) && expansion.rowExpandable(leaf.row)
+}
+
+/** Whether the panel of a leaf is open, whatever the state of its group. @internal */
+function leafPanelOpen<T>(leaf: GridLeaf<T>, expansion: DetailWiring<T>): boolean {
+	return leafHasPanel(leaf, expansion) && expansion.expanded.has(leaf.key)
 }
 
 /** The size of a closing row in `motions`, or `undefined` when the row is not closing. @internal */
@@ -319,28 +376,61 @@ function pushRows<T>(
 
 		pushRow(walk, item, true)
 
-		const parent = item.key
-
 		// A row that `rowExpandable` rejects has no panel, so `render` never sees it.
-		if (!expansion?.rowExpandable(row)) return
-
-		const open = expansion.expanded.has(rowKey)
-
-		if (!open && !visitsClosed(walk)) return
-
-		const key = detailItemKey(rowKey)
-
-		pushRow(
-			walk,
-			{ position: -1, phase: 'open', kind: 'detail', key, reactKey: key, row, dataIndex, parent },
-			open,
-			expansion.indexed,
-		)
+		if (expansion?.rowExpandable(row)) pushDetail(walk, row, rowKey, item.key, true, expansion)
 	})
 }
 
+/**
+ * Pushes the panel of a row or a leaf that can expand, after the row. The
+ * panel is open while its key is expanded and the row itself is open, so the
+ * panel of a leaf closes with its group. @internal
+ */
+function pushDetail<T>(
+	walk: Walk<T>,
+	row: T,
+	rowKey: string | number,
+	parent: string,
+	rowOpen: boolean,
+	details: GridItemDetails<T>,
+): void {
+	const open = rowOpen && details.expanded.has(rowKey)
+
+	if (!open && !visitsClosed(walk)) return
+
+	const key = detailItemKey(rowKey)
+
+	pushRow(
+		walk,
+		{ position: -1, phase: 'open', kind: 'detail', key, reactKey: key, row, rowKey, parent },
+		open,
+		details.indexed,
+	)
+}
+
+/** Pushes one leaf of a group, then its panel when the leaf has one. @internal */
+function pushLeaf<T>(
+	walk: Walk<T>,
+	item: Extract<GridItem<T>, { kind: 'leaf' }>,
+	open: boolean,
+	details: GridItemDetails<T> | null,
+): void {
+	const parent = item.key
+
+	pushRow(walk, item, open)
+
+	if (details && leafHasPanel(item.leaf, details)) {
+		pushDetail(walk, item.leaf.row, item.leaf.key, parent, open, details)
+	}
+}
+
 /** Pushes each client group: its header, then its leaves and its total. @internal */
-function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean): void {
+function pushGroups<T>(
+	walk: Walk<T>,
+	source: Extract<GridItemSource<T>, { kind: 'grouped' }>,
+): void {
+	const { groups, totaled, details } = source
+
 	groups.forEach((group, place) => {
 		const parent = groupItemKey(group.id)
 
@@ -368,7 +458,7 @@ function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean):
 		group.leaves.forEach((leaf, leafPlace) => {
 			const key = leafItemKey(leaf.id)
 
-			pushRow(
+			pushLeaf(
 				walk,
 				{
 					position: -1,
@@ -383,6 +473,7 @@ function pushGroups<T>(walk: Walk<T>, groups: GridGroup<T>[], totaled: boolean):
 					setSize,
 				},
 				open,
+				details,
 			)
 		})
 
@@ -440,7 +531,7 @@ function pushSegments<T>(
 			place += 1
 		}
 
-		if (open || visitsClosed(walk)) pushSegmentRows(walk, segment, open)
+		if (open || visitsClosed(walk)) pushSegmentRows(walk, segment, open, source.details)
 	}
 }
 
@@ -453,6 +544,7 @@ function pushSegmentRows<T>(
 	walk: Walk<T>,
 	segment: GridManualGroupSegment<T>,
 	open: boolean,
+	details: GridItemDetails<T> | null,
 ): void {
 	const { header, info } = segment
 
@@ -461,7 +553,7 @@ function pushSegmentRows<T>(
 	if (parent && manualShowsPlaceholder(segment)) {
 		if (!open) return
 
-		for (const key of manualRowKeys(segment)) {
+		for (const key of manualRowKeys(segment, null)) {
 			pushRow(
 				walk,
 				{ position: -1, phase: 'open', kind: 'placeholder', key, reactKey: key, parent },
@@ -476,7 +568,7 @@ function pushSegmentRows<T>(
 	segment.leaves.forEach((leaf, leafPlace) => {
 		const key = leafItemKey(leaf.id)
 
-		pushRow(
+		pushLeaf(
 			walk,
 			{
 				position: -1,
@@ -493,6 +585,7 @@ function pushSegmentRows<T>(
 				setSize: info?.count,
 			},
 			open,
+			details,
 		)
 	})
 }
@@ -511,7 +604,7 @@ function pushSegmentRows<T>(
 export function gridItems<T>(source: GridItemSource<T>, options: GridItemOptions): GridItem<T>[] {
 	const walk: Walk<T> = { ...options, items: [], position: 0 }
 
-	if (source.kind === 'grouped') pushGroups(walk, source.groups, source.totaled)
+	if (source.kind === 'grouped') pushGroups(walk, source)
 	else if (source.kind === 'manual') pushSegments(walk, source)
 	else pushRows(walk, source)
 
@@ -586,7 +679,9 @@ export function itemRowCount<T>(source: GridItemSource<T>): number {
 		for (const group of source.groups) {
 			count += 1
 
-			if (group.expanded) count += group.leaves.length + Number(source.totaled)
+			if (group.expanded) {
+				count += leafRowCount(group.leaves, source.details) + Number(source.totaled)
+			}
 		}
 
 		return count
@@ -598,8 +693,27 @@ export function itemRowCount<T>(source: GridItemSource<T>): number {
 		count += Number(segment.header !== null)
 
 		if (manualSegmentOpen(segment, source.expanded) && !manualShowsPlaceholder(segment)) {
-			count += segment.leaves.length
+			count += leafRowCount(segment.leaves, source.details)
 		}
+	}
+
+	return count
+}
+
+/**
+ * Counts the rows of the leaves of an open group that take a position: each
+ * leaf, and each open panel when the panels take places. @internal
+ */
+function leafRowCount<T>(
+	leaves: readonly GridLeaf<T>[],
+	details: GridItemDetails<T> | null,
+): number {
+	if (!details?.indexed) return leaves.length
+
+	let count = leaves.length
+
+	for (const leaf of leaves) {
+		if (leafPanelOpen(leaf, details)) count += 1
 	}
 
 	return count

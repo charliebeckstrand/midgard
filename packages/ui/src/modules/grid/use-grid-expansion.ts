@@ -19,14 +19,13 @@ const ALWAYS_EXPANDABLE = () => true
  * object while its parts hold, so the memoized body does not render again.
  *
  * @param config - The `expandable` binding, or `undefined` when the grid isn't expandable.
- * @param groupingActive - Whether grouping is active; expansion stands down under it.
  * @param idScope - The grid's own id, the prefix of each panel id.
- * @param paginated - Whether the grid is paginated; an open panel then takes no row index.
+ * @param paginated - Whether the grid pages its rows after the grouping gates
+ *   (see `resolveGroupingGates`); an open panel then takes no row index.
  * @internal
  */
 export function useGridExpansion<T>(
 	config: GridExpandable<T> | undefined,
-	groupingActive: boolean,
 	idScope: string,
 	paginated: boolean,
 ) {
@@ -47,10 +46,9 @@ export function useGridExpansion<T>(
 		() =>
 			resolveDetailExpansion(
 				{ active, expanded, toggle, render, rowExpandable },
-				groupingActive,
 				idScope,
 				paginated,
 			),
-		[active, expanded, toggle, render, rowExpandable, groupingActive, idScope, paginated],
+		[active, expanded, toggle, render, rowExpandable, idScope, paginated],
 	)
 }

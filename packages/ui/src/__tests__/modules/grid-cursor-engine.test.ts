@@ -253,6 +253,7 @@ describe('cursorRows', () => {
 		segments,
 		expanded: new Set(expanded),
 		paged: false,
+		details: null,
 	})
 
 	const shape = (rows: GridCursorRow[]) =>
@@ -286,7 +287,9 @@ describe('cursorRows', () => {
 
 		const toggled: (string | number)[] = []
 
-		const rows = order({ kind: 'grouped', groups, totaled: true }, (key) => toggled.push(key))
+		const rows = order({ kind: 'grouped', groups, totaled: true, details: null }, (key) =>
+			toggled.push(key),
+		)
 
 		expect(shape(rows)).toEqual([
 			['group:g1', 'group', undefined],
@@ -331,6 +334,7 @@ describe('cursorRows', () => {
 			],
 			expanded: new Set(['a']),
 			paged: false,
+			details: null,
 		}
 
 		expect(shape(order(source))).toEqual([

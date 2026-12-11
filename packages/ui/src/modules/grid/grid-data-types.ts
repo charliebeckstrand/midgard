@@ -1232,6 +1232,10 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * no `aria-rowindex`, so the row indexes of each page stay in step with the
 	 * row count.
 	 *
+	 * Under {@link GridProps.groupBy | row grouping}, each leaf opens its panel
+	 * under it. A panel closes with its group, and opens again with the group.
+	 * A leaf of a server grouping that `getKey` gives no key has no panel.
+	 *
 	 * @see {@link GridExpandable}
 	 */
 	expandable?: GridExpandable<T>

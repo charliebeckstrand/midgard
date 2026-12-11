@@ -264,3 +264,78 @@ describe('Grid master-detail', () => {
 		expect(screen.getByText('Arlene').closest('tr')).toHaveAttribute('aria-rowindex', '3')
 	})
 })
+
+describe('Grid master-detail under grouping', () => {
+	const grouped = (
+		<Grid
+			columns={columns}
+			rows={people}
+			getKey={getKey}
+			groupBy={{ value: 'role', defaultExpanded: true }}
+			expandable={{ render: detail }}
+		/>
+	)
+
+	it('gives each leaf the chevron of a flat row, and opens its panel under it', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(grouped)
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 1', expanded: false })
+
+		await user.click(toggle)
+
+		const open = screen.getByRole('button', { name: 'Details for row 1', expanded: true })
+
+		expect(open).toBeExpanded()
+
+		const panel = detailRow(container, 1) as HTMLElement
+
+		expect(panel).not.toHaveAttribute('aria-hidden')
+
+		expect(ariaTarget(open, 'aria-controls')).toBe(panel.querySelector('section'))
+
+		// The panel follows its leaf.
+		expect(screen.getByText('Wade').closest('tr')?.nextElementSibling).toBe(panel)
+	})
+
+	it('closes an open panel with its group, and opens it again with the group', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(grouped)
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: true }))
+
+		expect(detailRow(container, 1)).toHaveAttribute('aria-hidden', 'true')
+
+		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: false }))
+
+		expect(detailRow(container, 1)).not.toHaveAttribute('aria-hidden')
+	})
+
+	it('gives an open panel a row index, as grouping stands the pagination down', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				navigable
+				groupBy={{ value: 'role', defaultExpanded: true }}
+				pagination={{ defaultValue: { pageIndex: 0, pageSize: 2 } }}
+				expandable={{ render: detail }}
+			/>,
+		)
+
+		const last = () => screen.getByText('Devon').closest('tr')
+
+		const before = Number(last()?.getAttribute('aria-rowindex'))
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		expect(last()).toHaveAttribute('aria-rowindex', String(before + 1))
+	})
+})

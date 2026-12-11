@@ -275,9 +275,10 @@ export function resolveGroupingGates(args: {
 
 /**
  * Resolves the master-detail hook into what {@link GridData} threads onward.
- * That is whether it's active, plus the body wiring the flat rows read. The
- * wiring is the expanded set, the per-row predicate, the toggle, and the detail
- * renderer. Grouping renders its own body, so expansion stands down under it.
+ * That is whether it's active, plus the body wiring that the data rows and the
+ * group leaves read. The wiring is the expanded set, the per-row predicate,
+ * the toggle, and the detail renderer. A grouped body opens a panel under its
+ * leaf, so grouping keeps it active.
  * `idScope` is the grid's own id, the prefix of each panel id.
  * Under pagination an open panel takes no row index (see `GridDetailExpansion.indexed`). The result is
  * `null` when inactive. Kept off {@link GridData}'s complexity
@@ -287,11 +288,10 @@ export function resolveGroupingGates(args: {
  */
 export function resolveDetailExpansion<T>(
 	expansion: GridExpansionResult<T>,
-	groupingActive: boolean,
 	idScope: string,
 	paginated: boolean,
 ): { active: boolean; body: GridDetailExpansion<T> | null } {
-	const active = expansion.active && !groupingActive
+	const active = expansion.active
 
 	if (!active || !expansion.render) return { active: false, body: null }
 

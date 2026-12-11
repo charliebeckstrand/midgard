@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
+import { manualSegmentOpen } from './engine/grid-group/segments'
 import type { GridItemMotion, GridItemSource } from './engine/grid-items/items'
 import {
 	NO_MOTIONS,
@@ -10,6 +11,7 @@ import {
 	groupItemKey,
 	groupRowKeys,
 	itemList,
+	leafItemKey,
 	manualRowKeys,
 	rowItemKey,
 } from './engine/grid-items/items'
@@ -34,97 +36,168 @@ import { useGridWindowMotion } from './use-grid-window-motion'
  */
 type GridToggleUnit = { anchor: string; rows: () => string[] }
 
-/**
- * A snapshot of what is open in a source: the id and the open state of each
- * client group, or the expanded key set of a master-detail or a server body. A
- * flat body opens nothing. @internal
- */
-type OpenSnapshot = { ids: string[]; open: boolean[] } | ReadonlySet<string | number> | null
+/** The open state of each client group: its id and whether it is open. @internal */
+type GroupSnapshot = { ids: string[]; open: boolean[] }
 
-/** The expanded key set of a master-detail or a server source, or `null`. @internal */
-function expandedSet<T>(source: GridItemSource<T>): ReadonlySet<string | number> | null {
+/**
+ * A snapshot of what is open in a source. `groups` is the state of each client
+ * group, or the expanded key set of a server grouping, or `null` with no
+ * groups. `panels` is the expanded key set of the detail panels, or `null`
+ * with no panels. A flat body opens nothing. @internal
+ */
+type OpenSnapshot = {
+	groups: GroupSnapshot | ReadonlySet<string | number> | null
+	panels: ReadonlySet<string | number> | null
+}
+
+/** The expanded key set of the detail panels of a source, or `null`. @internal */
+function panelSet<T>(source: GridItemSource<T>): ReadonlySet<string | number> | null {
 	if (source.kind === 'detail') return source.expansion.expanded
 
-	return source.kind === 'manual' ? source.expanded : null
+	return source.kind === 'flat' ? null : (source.details?.expanded ?? null)
 }
 
 /** The {@link OpenSnapshot} of a source. @internal */
 function captureOpen<T>(source: GridItemSource<T>): OpenSnapshot {
-	if (source.kind !== 'grouped') return expandedSet(source)
+	const panels = panelSet(source)
 
-	return {
-		ids: source.groups.map((group) => group.id),
-		open: source.groups.map((group) => group.expanded),
+	if (source.kind === 'grouped') {
+		return {
+			groups: {
+				ids: source.groups.map((group) => group.id),
+				open: source.groups.map((group) => group.expanded),
+			},
+			panels,
+		}
 	}
+
+	return { groups: source.kind === 'manual' ? source.expanded : null, panels }
 }
 
 /** Whether a source still opens what a snapshot holds, with no allocation. @internal */
 function sameOpen<T>(captured: OpenSnapshot, source: GridItemSource<T>): boolean {
-	if (source.kind !== 'grouped') return captured === expandedSet(source)
+	if (captured.panels !== panelSet(source)) return false
 
-	if (!captured || !('ids' in captured) || captured.ids.length !== source.groups.length) {
-		return false
-	}
+	const { groups } = captured
+
+	if (source.kind !== 'grouped')
+		return groups === (source.kind === 'manual' ? source.expanded : null)
+
+	if (!groups || !('ids' in groups) || groups.ids.length !== source.groups.length) return false
 
 	return source.groups.every(
-		(group, index) => captured.ids[index] === group.id && captured.open[index] === group.expanded,
+		(group, index) => groups.ids[index] === group.id && groups.open[index] === group.expanded,
 	)
 }
 
-/** The toggle unit of the master-detail row or the server group with this key. @internal */
-function keyedUnit<T>(source: GridItemSource<T>, key: string | number): GridToggleUnit | null {
-	if (source.kind === 'detail') {
-		return { anchor: rowItemKey(key), rows: () => [detailItemKey(key)] }
+/** The leaf with this row key in an open group of a source, or `undefined`. @internal */
+function openLeafByKey<T>(source: GridItemSource<T>, key: string | number) {
+	if (source.kind === 'grouped') {
+		for (const group of source.groups) {
+			if (!group.expanded) continue
+
+			const leaf = group.leaves.find((each) => each.key === key)
+
+			if (leaf) return leaf
+		}
+
+		return undefined
 	}
 
-	if (source.kind !== 'manual') return null
+	if (source.kind !== 'manual') return undefined
 
+	for (const segment of source.segments) {
+		if (!manualSegmentOpen(segment, source.expanded)) continue
+
+		const leaf = segment.leaves.find((each) => each.key === key)
+
+		if (leaf) return leaf
+	}
+
+	return undefined
+}
+
+/**
+ * The toggle unit of the detail panel with this row key. Its anchor is the
+ * row, or the leaf in an open group. A panel in a closed group moves no row,
+ * so it gives no unit. @internal
+ */
+function panelUnit<T>(source: GridItemSource<T>, key: string | number): GridToggleUnit | null {
+	const rows = () => [detailItemKey(key)]
+
+	if (source.kind === 'detail') return { anchor: rowItemKey(key), rows }
+
+	const leaf = openLeafByKey(source, key)
+
+	return leaf ? { anchor: leafItemKey(leaf.id), rows } : null
+}
+
+/** The toggle unit of the server group with this key. @internal */
+function manualUnit<T>(
+	source: Extract<GridItemSource<T>, { kind: 'manual' }>,
+	key: string | number,
+): GridToggleUnit | null {
 	const segment = source.segments.find((each) => each.info?.key === key)
 
 	if (!segment?.header) return null
 
-	return { anchor: groupItemKey(segment.header.id), rows: () => manualRowKeys(segment) }
+	const { details } = source
+
+	return { anchor: groupItemKey(segment.header.id), rows: () => manualRowKeys(segment, details) }
 }
 
-/** The units that open and close between a snapshot and a source. @internal */
+/**
+ * Pushes a unit to `flips` for each key that leaves or joins a key set. A
+ * closed unit reads the rows of the source that it closes in, which still
+ * holds them. @internal
+ */
+function keyFlips(
+	flips: GridMotionFlips<GridToggleUnit>,
+	prev: ReadonlySet<string | number> | null,
+	next: ReadonlySet<string | number> | null,
+	unit: (key: string | number) => GridToggleUnit | null,
+): void {
+	if (!prev || !next || prev === next) return
+
+	for (const key of prev) {
+		const each = next.has(key) ? null : unit(key)
+
+		if (each) flips.closed.push(each)
+	}
+
+	for (const key of next) {
+		const each = prev.has(key) ? null : unit(key)
+
+		if (each) flips.opened.push(each)
+	}
+}
+
+/** The units that open and close between a snapshot and a source: groups, then panels. @internal */
 function findFlips<T>(
 	prev: OpenSnapshot,
 	source: GridItemSource<T>,
 ): GridMotionFlips<GridToggleUnit> {
-	if (source.kind === 'grouped') return groupFlips(prev, source)
-
 	const flips: GridMotionFlips<GridToggleUnit> = { opened: [], closed: [] }
 
-	const expanded = expandedSet(source)
+	const { groups } = prev
 
-	if (!expanded || !prev || 'ids' in prev) return flips
-
-	// A closed unit reads the rows of the source that it closes in, which still
-	// holds them.
-	for (const key of prev) {
-		const unit = expanded.has(key) ? null : keyedUnit(source, key)
-
-		if (unit) flips.closed.push(unit)
+	if (source.kind === 'grouped') {
+		if (groups && 'ids' in groups) groupFlips(flips, groups, source)
+	} else if (source.kind === 'manual' && groups && !('ids' in groups)) {
+		keyFlips(flips, groups, source.expanded, (key) => manualUnit(source, key))
 	}
 
-	for (const key of expanded) {
-		const unit = prev.has(key) ? null : keyedUnit(source, key)
-
-		if (unit) flips.opened.push(unit)
-	}
+	keyFlips(flips, prev.panels, panelSet(source), (key) => panelUnit(source, key))
 
 	return flips
 }
 
-/** The client groups that open and close between a snapshot and a source. @internal */
+/** Pushes the client groups that open and close between a snapshot and a source. @internal */
 function groupFlips<T>(
-	prev: OpenSnapshot,
+	flips: GridMotionFlips<GridToggleUnit>,
+	prev: GroupSnapshot,
 	source: Extract<GridItemSource<T>, { kind: 'grouped' }>,
-): GridMotionFlips<GridToggleUnit> {
-	const flips: GridMotionFlips<GridToggleUnit> = { opened: [], closed: [] }
-
-	if (!prev || !('ids' in prev)) return flips
-
+): void {
 	const was = new Map(prev.ids.map((id, index) => [id, prev.open[index]]))
 
 	for (const group of source.groups) {
@@ -134,14 +207,12 @@ function groupFlips<T>(
 
 		const unit = {
 			anchor: groupItemKey(group.id),
-			rows: () => groupRowKeys(group, source.totaled),
+			rows: () => groupRowKeys(group, source.totaled, source.details),
 		}
 
 		if (group.expanded) flips.opened.push(unit)
 		else flips.closed.push(unit)
 	}
-
-	return flips
 }
 
 /**
@@ -313,9 +384,11 @@ export function GridWindowBody<T>({ source, virtualize, ...context }: GridWindow
 	})
 
 	// The rows render from the expansion that the motion applies.
+	const appliedPanels = panelSet(applied)
+
 	const expansion =
-		applied.kind === 'detail' && props.expansion
-			? { ...props.expansion, expanded: applied.expansion.expanded }
+		appliedPanels && props.expansion
+			? { ...props.expansion, expanded: appliedPanels }
 			: props.expansion
 
 	const rendered: GridItemRowContext<T> = {
