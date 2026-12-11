@@ -172,7 +172,7 @@ export function GridColumnFilterButton({ column, filter, query }: GridColumnFilt
 	// effect. With no applied query it opens on one new rule. An unapplied draft
 	// is dropped on close.
 	function openSheet() {
-		const next = takesFacets(column) ? filter.facets(column.id) : null
+		const next = takesFacets(column) ? filter.facets(column.id, query) : null
 
 		setFacets(next)
 

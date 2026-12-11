@@ -1176,6 +1176,55 @@ describe('Grid faceted select filter', () => {
 		expect(screen.getAllByRole('option')).toHaveLength(2)
 	})
 
+	it('reopens the sheet on the applied spelling of a value that the facets fold', () => {
+		type Place = { id: number; place: string }
+
+		const columns: GridColumn<Place>[] = [
+			{
+				id: 'place',
+				title: 'Place',
+				cell: (row) => row.place,
+				value: (row) => row.place,
+				filterable: true,
+				filterType: 'select',
+			},
+		]
+
+		const placeField: QueryField = { name: 'place', label: 'Place', type: 'select' }
+
+		// `Café` comes first, so it is the facet of the fold, but the filter holds `cafe`.
+		const applied = createGroup('and', [
+			{ ...createRule(placeField), operator: 'equals', value: 'cafe' },
+		])
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={[
+					{ id: 1, place: 'Café' },
+					{ id: 2, place: 'cafe' },
+				]}
+				getKey={(row) => row.id}
+				columnFilters={{ defaultValue: [{ id: 'place', value: applied }] }}
+			/>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: /^Filter Place/ }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Edit filters' }))
+
+		// The trigger capitalizes its label, so `cafe` reads `Cafe`. With no option
+		// for `cafe`, it shows its placeholder.
+		expect(screen.getByRole('combobox', { name: 'Place value' })).toHaveTextContent('Cafe')
+
+		fireEvent.click(screen.getByRole('combobox', { name: 'Place value' }))
+
+		// One option for the fold, in the applied spelling, and it is the selected one.
+		expect(screen.getAllByRole('option')).toHaveLength(1)
+
+		expect(screen.getByRole('option', { name: 'Cafe' })).toHaveAttribute('aria-selected', 'true')
+	})
+
 	it('uses explicit filterOptions over the faceted values when provided', () => {
 		const columns: GridColumn<Row>[] = [
 			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
