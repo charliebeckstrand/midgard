@@ -20,6 +20,7 @@ import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { catalogs } from './catalogs.ts'
 import { NavigateContext, useDocumentLocale } from './context.ts'
+import { useDocsDirection } from './direction.tsx'
 import { LOCALES } from './language.ts'
 import { PageError } from './page-error.tsx'
 import { RouterLink } from './router-link.tsx'
@@ -107,14 +108,20 @@ const LOCALE_CHOICES = LOCALES.length > 1 ? LOCALES : undefined
  * reader chooses in the settings. The server sends the HTML of that locale, so
  * the two are the same at the first paint. The provider holds the whole shell,
  * so the settings dialog reads the choice, and the shell shows its text in the
- * language of the choice.
+ * language of the choice. The provider also takes the direction that the reader
+ * chooses in the settings (`direction.tsx`).
  */
 export default function App() {
 	const navigate = useNavigate()
 
 	return (
 		<NavigateContext value={navigate}>
-			<LocaleProvider locale={useDocumentLocale()} locales={LOCALE_CHOICES} catalogs={catalogs}>
+			<LocaleProvider
+				locale={useDocumentLocale()}
+				locales={LOCALE_CHOICES}
+				dir={useDocsDirection()}
+				catalogs={catalogs}
+			>
 				<Shell />
 			</LocaleProvider>
 		</NavigateContext>
