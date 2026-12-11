@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import type { DensityStep } from '../../core/density/steps'
 import { ControlFrame } from '../../primitives/control/control-frame'
@@ -15,6 +16,8 @@ type InputFrameProps = {
 	slots: { readonly base: string; readonly prefix: string; readonly suffix: string }
 	/** The `size` of the input. A step makes the frame a density scope. */
 	density?: DensityStep
+	/** Whether the input is disabled. Each affix slot then takes `aria-disabled`. */
+	disabled?: boolean
 }
 
 /**
@@ -25,9 +28,14 @@ type InputFrameProps = {
  * guards each affix here. Under `<HeadlessProvider>`, the frame and each affix
  * slot drop their element, and the affixes render bare beside the field.
  *
+ * A disabled input dims its frame, the affixes included. Each affix slot then
+ * takes `aria-disabled`, so AT reads the text of an affix, such as a card brand
+ * or a list of tags, as part of an inactive control. WCAG 1.4.3 exempts that
+ * text from the contrast minimum, and axe reads the state from the slot.
+ *
  * @internal
  */
-export function InputFrame({ input, prefix, suffix, slots, density }: InputFrameProps) {
+export function InputFrame({ input, prefix, suffix, slots, density, disabled }: InputFrameProps) {
 	const hasPrefix = hasContent(prefix)
 
 	const hasSuffix = hasContent(suffix)
@@ -35,7 +43,12 @@ export function InputFrame({ input, prefix, suffix, slots, density }: InputFrame
 	return (
 		<ControlFrame density={density} className={cn(slots.base)}>
 			{hasPrefix && (
-				<HeadlessShell data-slot="prefix" data-density="slot" className={cn(slots.prefix)}>
+				<HeadlessShell
+					data-slot="prefix"
+					data-density="slot"
+					aria-disabled={ariaAttr(disabled)}
+					className={cn(slots.prefix)}
+				>
 					{prefix}
 				</HeadlessShell>
 			)}
@@ -43,7 +56,12 @@ export function InputFrame({ input, prefix, suffix, slots, density }: InputFrame
 			{input}
 
 			{hasSuffix && (
-				<HeadlessShell data-slot="suffix" data-density="slot" className={cn(slots.suffix)}>
+				<HeadlessShell
+					data-slot="suffix"
+					data-density="slot"
+					aria-disabled={ariaAttr(disabled)}
+					className={cn(slots.suffix)}
+				>
 					{suffix}
 				</HeadlessShell>
 			)}

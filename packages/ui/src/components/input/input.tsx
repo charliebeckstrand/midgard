@@ -248,6 +248,13 @@ export function Input({
 	)
 
 	return (
-		<InputFrame input={inputEl} prefix={prefix} suffix={frameSuffix} slots={slots} density={size} />
+		<InputFrame
+			input={inputEl}
+			prefix={prefix}
+			suffix={frameSuffix}
+			slots={slots}
+			density={size}
+			disabled={field.attrs.disabled}
+		/>
 	)
 }
