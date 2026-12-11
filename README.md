@@ -82,7 +82,7 @@ The gateway rate-limits sign-in and register by client address.
 On App Platform, each hop writes its own address into `do-connecting-ip`, so the gateway sees the address of the app.
 The proxy of each app behind the gateway, and each server-side client of the gateway (`createGatewayClient`), send the address of the browser in `x-client-ip`, and sign the request with `APP_SIGNING_KEY` in `x-app-signature`.
 The gateway uses that address only from a valid signature, and in production it refuses a request with no signature.
-asgard [`.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md) gives the form of the signature.
+The contract file of asgard, [`.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md), gives the form of the signature.
 Set the same value in the `APP_SIGNING_KEY` repository secret of midgard and of asgard.
 In production, such an app without the key fails each request, and its health check stops the deploy.
 
