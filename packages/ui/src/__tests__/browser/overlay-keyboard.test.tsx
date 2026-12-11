@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
@@ -129,6 +130,32 @@ describe('overlay with the on-screen keyboard', () => {
 		setViewportHeight(window.innerHeight)
 
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
+	})
+
+	// A floating panel holds its place as the keyboard goes down, so nothing on
+	// the page follows the keyboard one or two frames late.
+	it('keeps the box of a dialog at the keyboard when the keyboard goes down', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		const box = getSlot(document.body, 'overlay')
+
+		const fitted = box.getBoundingClientRect().height
+
+		expect(fitted).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+
+		setViewportHeight(window.innerHeight)
+
+		expect(box.getBoundingClientRect().height).toBe(fitted)
 	})
 
 	// The keyboard of the address bar, with the focus on a button in the drawer.

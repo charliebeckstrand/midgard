@@ -53,6 +53,8 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		 * setting of the reader.
 		 */
 		motion: (reduced: boolean) => P
+		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
+		keyboard?: 'follow' | 'hold'
 		onOpenComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
 		'aria-label'?: string
@@ -153,6 +155,7 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
 export function PanelSurface<P extends PanelMotion>({
 	role = 'dialog',
 	motion,
+	keyboard,
 	onOpenComplete,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
@@ -259,6 +262,7 @@ export function PanelSurface<P extends PanelMotion>({
 			modal={modal}
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
+			keyboard={keyboard}
 			container={container}
 			initialFocus={() => {
 				const target = initialFocus?.current

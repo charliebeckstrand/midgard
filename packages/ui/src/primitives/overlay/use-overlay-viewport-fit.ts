@@ -57,18 +57,28 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * scrollbar back. So a field keeps the focus when the reader goes to another
  * window and back. With no backdrop, the field keeps the focus.
  *
+ * A box that holds its fit (`hold`) follows the keyboard up, but not down.
+ * It keeps the smallest box that the keyboard gave it until the overlay
+ * closes. On iOS Chrome, the keyboard shows a band of the page as it goes down
+ * one or two frames before the page gets the new size. A panel that followed
+ * the keyboard down thus came after it. A floating panel, such as a Dialog,
+ * holds its fit, so nothing on the page moves with the keyboard. A panel
+ * docked to an edge follows the keyboard, so it stays on its edge.
+ *
  * A pinch zoom also makes the visual viewport smaller, but the page is then
  * larger, not covered. The box then keeps the full viewport.
  *
  * @param node - The box of the overlay, or `null` before it mounts.
  * @param backdropRef - The backdrop in the box, if it renders.
  * @param active - Whether the box is fixed to the viewport and on screen.
+ * @param hold - Whether the box holds its fit until the overlay closes.
  * @internal
  */
 export function useOverlayViewportFit(
 	node: HTMLElement | null,
 	backdropRef: RefObject<HTMLElement | null>,
 	active: boolean,
+	hold: boolean,
 ): void {
 	useLayoutEffect(() => {
 		const viewport = window.visualViewport
@@ -79,9 +89,12 @@ export function useOverlayViewportFit(
 		// full viewport. A write that changes nothing is skipped.
 		let fitted: VisualBox | null = null
 
-		// Sets the box to `box`, or gives it the full viewport back for `null`.
+		// Sets the box to `box`, or gives it the full viewport back for `null`. A
+		// box that holds its fit does not get taller.
 		const apply = (box: VisualBox | null) => {
 			if (sameBox(box, fitted)) return
+
+			if (hold && fitted && (box === null || box.height >= fitted.height)) return
 
 			fitted = box
 
@@ -207,11 +220,11 @@ export function useOverlayViewportFit(
 		return () => {
 			listeners.abort()
 
-			apply(null)
+			setBox(node, null)
 
 			if (backdropRef.current) clearBackdrop(backdropRef.current)
 		}
-	}, [node, backdropRef, active])
+	}, [node, backdropRef, active, hold])
 }
 
 /** The part of the page that the visual viewport shows, in pixels from the top of the layout viewport. @internal */

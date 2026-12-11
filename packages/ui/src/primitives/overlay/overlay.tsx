@@ -47,6 +47,15 @@ export type OverlayProps = {
 	 * translucent fill shows the page through it. @defaultValue 'flat'
 	 */
 	surface?: 'flat' | 'glass'
+	/**
+	 * How the box of an overlay fixed to the viewport follows the on-screen
+	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
+	 * goes up and down, so a panel docked to an edge stays on that edge. `hold`
+	 * fits the box as the keyboard goes up, and keeps that box until the overlay
+	 * closes, so a floating panel does not move as the keyboard goes down.
+	 * @defaultValue 'follow'
+	 */
+	keyboard?: 'follow' | 'hold'
 	children: ReactNode
 	/**
 	 * Optional element to portal into. When provided, the overlay is scoped to this
@@ -191,6 +200,7 @@ export function Overlay({
 	onOpenChange,
 	dismissOnBackdrop = true,
 	surface = 'flat',
+	keyboard = 'follow',
 	children,
 	container: containerProp,
 	initialFocus,
@@ -254,7 +264,7 @@ export function Overlay({
 	const backdropRef = useRef<HTMLDivElement>(null)
 
 	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field in it.
-	useOverlayViewportFit(floating, backdropRef, present && !scoped)
+	useOverlayViewportFit(floating, backdropRef, present && !scoped, keyboard === 'hold')
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.
