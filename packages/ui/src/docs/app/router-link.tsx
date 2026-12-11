@@ -35,7 +35,7 @@ function isNativeClick(event: MouseEvent<HTMLAnchorElement>, target: string | un
  * A press also loads the code, at once. A touch screen gives no hover, and the
  * focus and the click come only when the finger lifts. Thus the code of the
  * page loads during the tap, and the click does not wait for the network. A
- * press that becomes a scroll cancels the load, as a hover that ends does.
+ * press that becomes a scroll removes the preload, as a hover that ends does.
  *
  * A hash alone, such as `#disabled`, also goes through the router, to an
  * element of the current page.
