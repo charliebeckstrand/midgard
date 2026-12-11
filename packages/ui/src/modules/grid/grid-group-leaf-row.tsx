@@ -29,7 +29,7 @@ import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { cellBody } from './grid-cell-content'
 import { GridExpandToggle } from './grid-detail-row'
 import type { GridRowsProps } from './grid-row'
-import { GridRowSpecialCell } from './grid-row-special-cell'
+import { GridFitBox, GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 import { useGridRevealHold } from './use-grid-reveal-hold'
 
@@ -97,18 +97,22 @@ function leafCellInner<T>(props: GridGroupLeafCellProps<T>): ReactNode {
 	// The Add column of the new-row slot is empty in a leaf row.
 	if (isNewRowAddColumn(col.id)) return null
 
+	// The chevron sits in the fit box of a flat row, so the autosizer sizes the
+	// column to it.
 	if (col.expander) {
 		return (
-			props.toggleExpand && (
-				<GridExpandToggle
-					expanded={props.detailExpanded ?? false}
-					expandable={props.rowExpandable ?? false}
-					rowKey={rowKey}
-					rowLabel={rowLabel}
-					toggle={props.toggleExpand}
-					panelId={props.detailPanelId}
-				/>
-			)
+			<GridFitBox col={col}>
+				{props.toggleExpand && (
+					<GridExpandToggle
+						expanded={props.detailExpanded ?? false}
+						expandable={props.rowExpandable ?? false}
+						rowKey={rowKey}
+						rowLabel={rowLabel}
+						toggle={props.toggleExpand}
+						panelId={props.detailPanelId}
+					/>
+				)}
+			</GridFitBox>
 		)
 	}
 

@@ -156,7 +156,11 @@ const fitCell = 'w-px text-center align-middle leading-0'
  * with no JS measurement, which is reliable in a `<table>`, where a JS height
  * tween on a `<td>` is not. The track moves on the tempo of `ugoki.collapse`
  * (`css.collapse`), and only while motion is on. The `clip` sits between the track and the content: `min-h-0` lets the track
- * shrink past the content, and `overflow-hidden` hides what the collapse clips.
+ * shrink past the content, and `overflow-clip` hides what the collapse clips.
+ * It is `clip`, not `hidden`, because a box that hides its overflow scrolls,
+ * and a scroll box gives no minimum width to its track. The content then
+ * would not widen its column, and a fit column, such as the expander, of a
+ * grouped leaf would shrink to its padding.
  */
 const reveal = {
 	track: [
@@ -166,7 +170,7 @@ const reveal = {
 		'motion-safe:transition-[grid-template-rows]',
 		css.collapse,
 	],
-	clip: ['overflow-hidden', 'min-h-0'],
+	clip: ['overflow-clip', 'min-h-0'],
 }
 
 /**

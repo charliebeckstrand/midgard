@@ -409,6 +409,20 @@ describe('grid virtualized master-detail under grouping (real browser)', () => {
 		return { ...view, body }
 	}
 
+	it('sizes the expander column of the leaves to the chevron', async () => {
+		await renderGrid()
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 2', expanded: false })
+
+		const cell = present(toggle.closest('td'), 'the expander cell')
+
+		// The reveal of a leaf clips its content, and the clip must not hide its
+		// width from the column, as a scroll box would.
+		expect(cell.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+			toggle.getBoundingClientRect().width,
+		)
+	})
+
 	it('opens a panel under its leaf, and closes it with its group over the reveal', async () => {
 		const { body } = await renderGrid()
 
