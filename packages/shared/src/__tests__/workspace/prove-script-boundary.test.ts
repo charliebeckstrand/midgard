@@ -278,6 +278,14 @@ describe('prove.mjs', () => {
 			note: '',
 		})
 
+		const other = { key: 'a > two', cls: 'timeout', line: 'Error: Test timed out in 5000ms.' }
+
+		expect(script.hunkResult([one, other], [other], 3)).toEqual({
+			result: 'timeout',
+			tests: ['a > two'],
+			note: '',
+		})
+
 		expect(script.hunkResult([one], [crash], 3)).toMatchObject({
 			result: 'crash',
 			tests: ['a > one'],
