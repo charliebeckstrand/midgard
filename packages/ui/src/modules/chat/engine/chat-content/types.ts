@@ -199,7 +199,7 @@ export type ChatActionField = {
  * - `choice` asks for one option. The message draws the options as radios with
  *   a Submit button.
  * - `form` asks for the values of fields. The message draws a button, and the
- *   button opens the fields in a panel: a Dialog, or a Drawer on a phone.
+ *   button opens the fields in a Dialog.
  */
 export type ChatActionInput =
 	| {

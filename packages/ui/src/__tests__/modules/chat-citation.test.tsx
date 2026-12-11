@@ -1000,7 +1000,7 @@ describe('ChatCitationProvider render', () => {
 		expect(bySlot(document.body, 'drawer')).toBeNull()
 	})
 
-	it('opens a Drawer on a phone', async () => {
+	it('opens the same Dialog on a phone', async () => {
 		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
 
 		const user = setupUser()
@@ -1010,8 +1010,10 @@ describe('ChatCitationProvider render', () => {
 		await user.click(screen.getByRole('button', { name: 'Twelve stops are late' }))
 
 		expect(
-			bySlot(await screen.findByRole('dialog', { name: 'Late stops this week' }), 'drawer'),
-		).not.toBeNull()
+			bySlot(await screen.findByRole('dialog', { name: 'Late stops this week' }), 'dialog'),
+		).toHaveClass('sm:max-w-4xl')
+
+		expect(bySlot(document.body, 'drawer')).toBeNull()
 
 		expect(screen.getByTestId('view')).toHaveTextContent('View of late')
 	})
