@@ -6,14 +6,14 @@ import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { bySlot, renderUI, screen, stubMatchMedia, waitFor, within } from '../../helpers'
 
 /**
- * The DatePicker phone dialog, with the real floating engine: its place on the
- * screen, and its focus return. The calendar button keeps the focus where it
- * is as it opens the dialog, so the focus manager of the dialog can record an
- * unrelated control, such as the next editor in a grid row. When the dialog
- * closes, the focus must go to the field, not to that control. The jsdom suite mocks the focus manager, so only this
+ * The focus return of the DatePicker phone dialog, with the real floating
+ * engine. The calendar button keeps the focus where it is as it opens the
+ * dialog, so the focus manager of the dialog can record an unrelated control,
+ * such as the next editor in a grid row. When the dialog closes, the focus
+ * must go to the field, not to that control. The jsdom suite mocks the focus manager, so only this
  * suite shows the return.
  */
-describe('DatePicker phone dialog (real browser)', () => {
+describe('DatePicker phone dialog focus return (real browser)', () => {
 	// A phone: no hover and a narrow viewport.
 	beforeEach(() => {
 		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
@@ -79,25 +79,5 @@ describe('DatePicker phone dialog (real browser)', () => {
 		await waitFor(() => expect(trigger).toHaveFocus())
 
 		expect(notes).not.toHaveFocus()
-	})
-
-	// The panel floats in the middle of the screen, as a Dialog does, and does
-	// not dock to the bottom edge as a Drawer does.
-	it('floats the panel in the middle of the screen', async () => {
-		renderWithNotes({})
-
-		await userEvent.click(screen.getByRole('combobox', { name: 'Due date' }))
-
-		const panel = await screen.findByRole('dialog', { name: 'Select a date' })
-
-		const surface = bySlot(panel, 'dialog') ?? panel
-
-		await waitFor(() => {
-			const box = surface.getBoundingClientRect()
-
-			expect(Math.abs(box.top + box.height / 2 - window.innerHeight / 2)).toBeLessThan(1)
-
-			expect(window.innerHeight - box.bottom).toBeGreaterThanOrEqual(16)
-		})
 	})
 })

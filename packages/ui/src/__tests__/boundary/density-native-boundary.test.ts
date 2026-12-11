@@ -109,7 +109,8 @@ function filesMatching(pattern: RegExp): string[] {
 // below open the context by hand:
 //
 //   - The primitives that own the prop.
-//   - Drawer, whose element is a `motion.div`. It writes both channels itself.
+//   - Dialog and Drawer, whose element is a `motion.div`. Each writes both
+//     channels itself.
 //   - The grid's `GridOverlayDensity`, a context-only relay around a surface
 //     that writes its own `data-density`. Its context is private to its file.
 
