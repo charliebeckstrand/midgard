@@ -7,7 +7,11 @@ import { announce } from '../../core/announcer'
 export type A11yAnnouncementsOptions = {
 	/** Announce assertively (interrupts the user) rather than politely. @defaultValue false */
 	assertive?: boolean
-	/** Gate announcing without unmounting the hook. @defaultValue true */
+	/**
+	 * Gate announcing without unmounting the hook. The hook still records each
+	 * message while the gate is closed, so it does not speak a change from that
+	 * time when the gate opens. @defaultValue true
+	 */
 	enabled?: boolean
 }
 
@@ -31,15 +35,13 @@ export function useA11yAnnouncements(
 	const prevRef = useRef(message)
 
 	useEffect(() => {
-		if (!enabled) return
-
 		// The baseline records an empty message too, so a status that clears and comes back is
-		// spoken again.
+		// spoken again. It also records a message while the gate is closed.
 		const prev = prevRef.current
 
 		prevRef.current = message
 
-		if (!message || message === prev) return
+		if (!enabled || !message || message === prev) return
 
 		announce(message, { assertive })
 	}, [message, enabled, assertive])

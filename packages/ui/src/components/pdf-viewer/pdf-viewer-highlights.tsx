@@ -68,7 +68,7 @@ function within(element: HTMLElement | null, x: number, y: number) {
 }
 
 /**
- * Gates the overlay and announces the active region.
+ * Gates the overlay and announces the selection.
  *
  * @remarks The layer is a separate component below, not an early return inside one,
  * because its effects have to run against a mounted container. The roving tab-stop owner
@@ -80,19 +80,31 @@ function within(element: HTMLElement | null, x: number, y: number) {
 export function PdfViewerHighlights() {
 	const { visible } = usePdfViewerContext()
 
-	const { regions, interactive, activeLabel } = usePdfViewerHighlightsContext()
+	const { regions, interactive, activeLabel, selected } = usePdfViewerHighlightsContext()
 
 	const intl = useIntl()
 
-	// A visual box announces nothing on its own. The page change an activation can cause
-	// already speaks through the viewport's own live region, so this says only the name,
-	// and only when the regions are in the tree at all, since a decorative layer is
-	// aria-hidden and an announcement would name something a reader cannot reach.
-	useA11yAnnouncements(
-		interactive && activeLabel
-			? intl.formatMessage(pdfViewerMessages.highlightedRegion, { label: activeLabel })
-			: null,
-	)
+	// Only an interactive layer speaks: a decorative layer is aria-hidden, and an announcement
+	// would name something a reader cannot reach. The hook records the message while the layer
+	// is decorative, so a layer that becomes interactive speaks no change from that time.
+	useA11yAnnouncements(selectionMessage(), { enabled: interactive })
+
+	/**
+	 * What the reader hears about the selection.
+	 *
+	 * @remarks A visual box announces nothing on its own. The page change an activation can
+	 * cause already speaks through the viewport's own live region, so this says only the name.
+	 * A clear says that no region is selected. Otherwise a reader hears nothing when a press,
+	 * `Escape`, or a click on the page clears the selection. A selection on a page that is not
+	 * shown says nothing, because that change is a page turn, not a clear.
+	 */
+	function selectionMessage() {
+		if (activeLabel) {
+			return intl.formatMessage(pdfViewerMessages.highlightedRegion, { label: activeLabel })
+		}
+
+		return selected ? null : intl.formatMessage(pdfViewerMessages.highlightCleared)
+	}
 
 	if (!visible || regions.length === 0) return null
 

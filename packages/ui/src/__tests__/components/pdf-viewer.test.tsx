@@ -26,8 +26,11 @@ import {
 	allBySlot,
 	bySlot,
 	deferred,
+	expectAnnouncement,
 	fireEvent,
+	flushAnnouncer,
 	getSlot,
+	liveRegion,
 	mouseClick,
 	noop,
 	present,
@@ -1864,6 +1867,62 @@ describe('PdfViewer highlights', () => {
 
 		// One accessible node with this name: the region itself.
 		expect(screen.getAllByLabelText('Total charges')).toHaveLength(1)
+	})
+
+	/*
+	 * A clear removes the wash and the name. The region keeps the focus and its name, so a reader
+	 * hears no change. The announcement is the one place that says the selection went down.
+	 */
+	it('announces the selection and its clear', async () => {
+		renderHighlights()
+
+		const region = screen.getByLabelText('Total charges')
+
+		fireEvent.click(region)
+
+		await expectAnnouncement('Highlighted region: Total charges')
+
+		fireEvent.keyDown(region, { key: 'Escape' })
+
+		await expectAnnouncement('Highlighted region cleared')
+	})
+
+	/** A layer that becomes interactive has cleared nothing. */
+	it('announces no clear when the regions become pressable', async () => {
+		const { rerender } = renderUI(<PdfViewer pages={sizedPages} highlights={highlights} />)
+
+		rerender(
+			<PdfViewer pages={sizedPages} highlights={highlights} onActiveHighlightIdChange={noop} />,
+		)
+
+		await flushAnnouncer()
+
+		expect(liveRegion()?.textContent ?? '').not.toContain('cleared')
+	})
+
+	/*
+	 * A page turn takes the selected region off the screen, but the selection stays. The turn
+	 * speaks through the viewport's own live region, and a clear here would say something false.
+	 */
+	it('announces no clear when a page turn hides the selected region', async () => {
+		const { rerender } = renderHighlights({ page: 1 })
+
+		fireEvent.click(screen.getByLabelText('Total charges'))
+
+		await expectAnnouncement('Highlighted region: Total charges')
+
+		rerender(
+			<PdfViewer
+				pages={sizedPages}
+				page={2}
+				highlights={highlights}
+				onActiveHighlightIdChange={noop}
+			/>,
+		)
+
+		await flushAnnouncer()
+
+		expect(liveRegion()).not.toHaveTextContent('cleared')
 	})
 
 	it('offers the visibility toggle only when there are regions', () => {
