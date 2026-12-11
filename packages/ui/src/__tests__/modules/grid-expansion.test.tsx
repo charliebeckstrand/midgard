@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { ariaTarget, renderUI, screen, setupUser, stubMatchMedia, within } from '../helpers'
+import {
+	ariaTarget,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+	stubMatchMedia,
+	within,
+} from '../helpers'
 
 type Person = { id: number; name: string; role: string }
 
@@ -293,7 +301,7 @@ describe('Grid master-detail under grouping', () => {
 
 		expect(panel).not.toHaveAttribute('aria-hidden')
 
-		expect(open).toControl(panel.querySelector('section') as HTMLElement)
+		expect(open).toControl(present(panel.querySelector('section'), 'the panel section'))
 
 		// The panel follows its leaf.
 		expect(screen.getByText('Wade').closest('tr')?.nextElementSibling).toBe(panel)
