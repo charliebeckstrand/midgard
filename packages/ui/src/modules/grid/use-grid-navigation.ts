@@ -240,9 +240,9 @@ function createActiveCursor() {
  * A body that renders more than data rows publishes its order through the
  * store (see {@link GridCursorRow}). The cursor then walks that order: a group
  * header, a group total, and a detail panel are one stop each. A new order
- * reseats the cursor on the same row by its key, then on its parent row, then
- * at the same place clamped to the order, and clears it when the order is
- * empty.
+ * reseats the cursor on the same row by its key, then on its nearest ancestor
+ * row in the order, then at the same place clamped to the order, and clears
+ * it when the order is empty.
  *
  * The bounds come from the published order, else from `rowsRef`/`colCountRef`,
  * at event time. The hook thus holds no stale counts, and its callbacks stay

@@ -554,7 +554,7 @@ export const k = {
 			// beside the label. A right-to-left grid mirrors it, so a collapsed chevron
 			// points to the inline end. The mirror leaves the down chevron as it is.
 			chevron: ['shrink-0', 'rtl:-scale-x-100'],
-			// The reveal wrapper inside each leaf cell. Its clip is `overflow-clip`, which
+			// The reveal wrapper inside each leaf and group total cell. Its clip is `overflow-clip`, which
 			// does not scroll, so the content widens its column as on a flat row. Else a
 			// fit column with an empty header, such as the expander, shrinks to its
 			// padding. A detail panel keeps `overflow-hidden`, so wide content in it
