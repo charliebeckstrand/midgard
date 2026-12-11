@@ -31,13 +31,15 @@ describe('ColorPicker phone dialog focus return (real browser)', () => {
 		)
 	}
 
-	async function closeWith(how: 'close' | 'backdrop') {
+	async function closeWith(how: 'close' | 'backdrop' | 'escape') {
 		const panel = await screen.findByRole('dialog', { name: 'Select color' })
 
 		await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true))
 
 		if (how === 'close') {
 			await userEvent.click(within(panel).getByRole('button', { name: 'Close' }))
+		} else if (how === 'escape') {
+			await userEvent.keyboard('{Escape}')
 		} else {
 			const backdrop = bySlot(document.body, 'overlay-backdrop')
 
@@ -49,7 +51,7 @@ describe('ColorPicker phone dialog focus return (real browser)', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	}
 
-	it.each(['close', 'backdrop'] as const)(
+	it.each(['close', 'backdrop', 'escape'] as const)(
 		'returns focus to the trigger after another control opened the panel (%s)',
 		async (how) => {
 			renderUI(<Harness />)

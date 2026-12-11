@@ -1,7 +1,7 @@
 'use client'
 
 import type { FloatingRootContext } from '@floating-ui/react'
-import type { CSSProperties, ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -39,13 +39,6 @@ type ColorPickerContentProps = {
 	 */
 	size?: ScaleStep<typeof scale>
 	/**
-	 * The element that gets the focus when the dialog closes: the trigger. The
-	 * dialog then does not rely on the order of its own focus return and the
-	 * return of the picker disclosure. Without it, the dialog can return the
-	 * focus to the control that had it at the open.
-	 */
-	returnFocusRef?: RefObject<HTMLElement | null>
-	/**
 	 * Render the panel as a Dialog in the middle of the screen in place of the
 	 * popover. The picker gives `true` on a phone when its `dialog` prop is on.
 	 */
@@ -66,7 +59,10 @@ type ColorPickerContentProps = {
  * `useFloatingDisclosure`'s `returnFocusTo` gives the focus back: Escape
  * returns focus to the trigger, while an outside-press lets focus follow the
  * pointer. The open of the dialog moves the focus to the dialog, and each
- * close of the dialog returns the focus to `returnFocusRef`, the trigger.
+ * close of the dialog returns the focus to the trigger, through the same
+ * `returnFocusTo`. The disclosure is in an ancestor of the dialog, so its
+ * return runs after the return of the dialog, and the trigger keeps the
+ * focus.
  *
  * @internal
  */
@@ -80,7 +76,6 @@ export function ColorPickerContent({
 	context,
 	size,
 	dialog = false,
-	returnFocusRef,
 	children,
 }: ColorPickerContentProps) {
 	const intl = useIntl()
@@ -99,7 +94,7 @@ export function ColorPickerContent({
 			// The panel takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>
 				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-					<DialogPanel size={size} width="auto" returnFocusTo={returnFocusRef}>
+					<DialogPanel size={size} width="auto">
 						<DialogHeader>
 							<DialogTitle>{label}</DialogTitle>
 						</DialogHeader>
