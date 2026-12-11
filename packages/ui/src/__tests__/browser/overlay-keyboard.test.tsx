@@ -580,6 +580,39 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(drawer.style.bottom).toBe('auto')
 	})
 
+	// A layer can change its height after it opens, as in a turn of the phone.
+	// The height to keep is the height when the keyboard comes up.
+	it('keeps a layer under a dialog at its height when the keyboard comes up', () => {
+		renderUI(
+			<>
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height="fit" aria-label="Edit">
+						<DrawerBody>Body</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel align="top" aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>
+			</>,
+		)
+
+		const drawer = screen.getByRole('dialog', { name: 'Edit' }).closest('[data-slot="overlay"]')
+
+		if (!(drawer instanceof HTMLElement)) throw new Error('no drawer overlay')
+
+		drawer.style.bottom = '100px'
+
+		const { height } = drawer.getBoundingClientRect()
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		expect(drawer.style.height).toBe(`${height}px`)
+	})
+
 	// A desktop browser covers no part of the window, so a layer under the
 	// layer of the field keeps no inline box, and it follows the window.
 	it('gives a layer under a dialog no inline box with no keyboard on screen', () => {
