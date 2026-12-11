@@ -607,6 +607,26 @@ describe('Kanban empty column message', () => {
 })
 
 /**
+ * A Kanban column takes a heavier fill while a dragged card is over it
+ * (`data-over`). The header of the column holds the ink of the consumer, such
+ * as a count, and the ramp calls `on.wash.muted` legal on the tint fill. Thus
+ * that rung must also clear text AA on the fill of the drop target.
+ */
+describe('Kanban drop target header ink', () => {
+	const fills = byMode(
+		classNames([kanban().column.base])
+			.filter((className) => /^(?:dark:)?data-over:bg-/.test(className))
+			.map((className) => className.replace('data-over:', '').replace('dark:', '')),
+	)
+
+	it.each(MODES)('clears text AA for the muted wash rung on the %s fill', (mode) => {
+		const ground = tinted(fills[mode], SURFACE[mode])
+
+		expect(getContrast(MUTED[mode], ground)).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+})
+
+/**
  * The validation message of a grid cell is white text on a solid red fill. The
  * fill is the surface of the text, so the test measures the text against each
  * fill of the recipe, in each mode.

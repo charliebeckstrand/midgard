@@ -27,9 +27,11 @@ export const k = defineKata(
 		base: ['flex', dan.gap.scale.lg, 'items-stretch', 'min-h-0', ...rail],
 		slots: {
 			// The column is a `Card` with the `tint` fill. A dragged card from another
-			// column (`data-over`) steps the fill and the outline up one rung, so the
-			// drop target shows. Forced colors remove the fill and give each outline one
-			// color, so there the drop target draws a heavier outline.
+			// column (`data-over`) steps the outline up one rung, so the drop target
+			// shows. In light, the fill also steps up. In dark, the fill stays at the
+			// tint, because a heavier fill puts `on.wash.muted` in the header under
+			// text AA. Forced colors remove the fill and give each outline one color,
+			// so there the drop target draws a heavier outline.
 			column: {
 				base: [
 					flex.col,
@@ -37,7 +39,7 @@ export const k = defineKata(
 					'w-72 shrink-0',
 					...mode(
 						'data-over:bg-zinc-950/10 data-over:outline-zinc-950/20',
-						'dark:data-over:bg-white/15 dark:data-over:outline-white/20',
+						'dark:data-over:bg-white/10 dark:data-over:outline-white/20',
 					),
 					'forced-colors:data-over:outline-2 forced-colors:data-over:-outline-offset-2',
 				],
