@@ -16,11 +16,10 @@ const INK = 'text-focus-600 dark:text-focus-500'
 /**
  * The swatch of `look`: a dot in the colors that the focus ring takes, in
  * light and in dark. A CSS color paints the ring on light and on dark, so its
- * dot takes the color itself, inline: in `color`, a CSS color with the name of
- * a palette slot, such as `'red'`, would paint the slot. A preset gives the dot
- * its class. The aurora
- * class marks an ancestor of the dot, because the `focus-hue` utility turns
- * the hue only under that class.
+ * dot takes the color itself, inline. In `color`, a CSS color with the name of
+ * a palette slot, such as `'red'`, would paint the slot. A preset gives the
+ * dot its class. The aurora class marks an ancestor of the dot, because the
+ * `focus-hue` utility turns the hue only under that class.
  */
 function focusSwatch(look: FocusLook) {
 	if ('color' in look) return <Swatch shape="circle" style={{ color: look.color }} />
