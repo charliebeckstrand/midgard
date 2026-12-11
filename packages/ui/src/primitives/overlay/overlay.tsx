@@ -73,6 +73,10 @@ export type OverlayProps = {
 	 * chrome, such as a maximized drawer under a tab strip, thus keeps the chrome
 	 * reachable. Give it a container that is the box under the chrome.
 	 *
+	 * A viewport frame with no `container` also seals only the frame, but Tab
+	 * cycles in the panel, as in an overlay fixed to the viewport. The frame
+	 * acts as a window, and no chrome of the app is outside it.
+	 *
 	 * @defaultValue `document.body` with full-viewport `fixed` positioning. In a
 	 * viewport frame, such as an example of the docs with `viewport`, the frame.
 	 */
@@ -443,6 +447,7 @@ export function Overlay({
 			{modal ? (
 				<OverlayFocus
 					container={container}
+					tabOut={containerProp != null}
 					context={context}
 					floating={floating}
 					returnFocusTo={returnFocusTo}
@@ -542,6 +547,7 @@ function outside(box: Element): Element[] {
  */
 function OverlayFocus({
 	container,
+	tabOut,
 	context,
 	floating,
 	returnFocusTo,
@@ -549,6 +555,8 @@ function OverlayFocus({
 }: {
 	/** The box that the overlay covers, or none for the viewport. */
 	container: HTMLElement | null | undefined
+	/** Whether Tab can leave the panel for the page outside the container. */
+	tabOut: boolean
 	context: FloatingRootContext
 	/** The panel of the overlay, the floating element of `context`. */
 	floating: HTMLElement | null
@@ -561,12 +569,16 @@ function OverlayFocus({
 	//
 	// An overlay in a container seals only the container. `inside` gives the
 	// page outside the container to the trap as part of the surface, so the
-	// trap does not mark it. Two halves of the trap then change. The focus
-	// guards must not bounce a Tab back inside, so the trap has no guards, and
-	// it marks the covered content `inert`, not `aria-hidden` (`outsideInert`).
-	// Thus the tab order skips that content with no guard, and a press does not
-	// get to it. The tab order runs in DOM order out of the panel, through the
-	// page, and back.
+	// trap does not mark it. The trap marks the covered content `inert`, not
+	// `aria-hidden` (`outsideInert`), so the tab order skips that content, and a
+	// press does not get to it.
+	//
+	// The Tab guards depend on the source of the container. A `container` of
+	// the caller is the box under the chrome of an app, such as a tab strip, so
+	// Tab must get to the chrome (`tabOut`). The trap has no guards, and the tab
+	// order runs in DOM order out of the panel, through the page, and back. A
+	// viewport frame acts as a window, so the guards bounce a Tab at the edge of
+	// the panel back inside, as for an overlay fixed to the viewport.
 	const scoped = container != null
 
 	// The focus manager seals the page only while the overlay is present
@@ -584,6 +596,7 @@ function OverlayFocus({
 			mode="modal"
 			inside={scoped ? () => outside(container) : undefined}
 			outsideInert={scoped}
+			tabOut={tabOut}
 		>
 			{children}
 		</FocusManager>

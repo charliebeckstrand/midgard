@@ -9,7 +9,8 @@ import { liveLayers } from '../../utilities/live-layer'
 /**
  * How a {@link FocusManager} manages the focus while its surface is present.
  *
- * - `'modal'`: Tab cycles in the surface, and the page outside is sealed.
+ * - `'modal'`: the page outside is sealed, and Tab cycles in the surface,
+ *   unless `tabOut` lets it leave.
  * - `'tab-order'`: the surface is in the tab order right after its trigger. Tab
  *   goes from the trigger into the surface, and from the surface on to the
  *   element after the trigger.
@@ -35,12 +36,20 @@ export type FocusManagerProps = {
 	 */
 	inside?: () => Element[]
 	/**
-	 * Whether a `'modal'` manager seals the page outside as `inert`, with no Tab
-	 * guards, in place of `aria-hidden` and guards. The tab order then skips the
-	 * sealed page with no guard, and a press does not get to it.
+	 * Whether a `'modal'` manager seals the page outside as `inert`, in place of
+	 * `aria-hidden`. The tab order then skips the sealed page, and a press does
+	 * not get to it.
 	 * @defaultValue false
 	 */
 	outsideInert?: boolean
+	/**
+	 * Whether Tab can leave a `'modal'` surface for the elements that `inside`
+	 * gives. The manager then has no Tab guards, so Tab goes on in DOM order and
+	 * does not cycle in the surface. It needs `outsideInert`, which holds the tab
+	 * order off the sealed page with no guard.
+	 * @defaultValue false
+	 */
+	tabOut?: boolean
 	/** The surface. */
 	children: ReactElement
 }
@@ -75,6 +84,7 @@ export function FocusManager({
 	mode,
 	inside,
 	outsideInert = false,
+	tabOut = false,
 	children,
 }: FocusManagerProps) {
 	const present = useIsPresent()
@@ -93,7 +103,7 @@ export function FocusManager({
 			// `guards={false}` alone already forces the `inert` marking in 0.27.
 			// `outsideElementsInert` states the intent, because no version promises
 			// to keep that side effect.
-			guards={!outsideInert}
+			guards={!tabOut}
 			outsideElementsInert={outsideInert}
 			getInsideElements={insideElements}
 		>

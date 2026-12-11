@@ -212,10 +212,11 @@ export function PanelSurface<P extends PanelMotion>({
 		onOpenComplete?.()
 	})
 
-	// An overlay in a container seals only the container, and Tab goes on into
-	// the page outside it. `aria-modal` would hide that page from assistive
-	// technology while the keyboard still gets to it, so the panel states it
-	// only when it covers the viewport (WCAG 4.1.2).
+	// An overlay in a container or a viewport frame seals only that box. The
+	// page outside it stays in the accessibility tree and takes presses, and
+	// with a `container` of the caller, Tab goes on into it. `aria-modal` would
+	// hide that page from assistive technology while the user still gets to
+	// it, so the panel states it only when it covers the viewport (WCAG 4.1.2).
 	const scoped = useOverlayContainer(container) != null
 
 	const scope = useA11yScope({ slots: PANEL_SLOTS })
