@@ -2,6 +2,7 @@
 
 import type { RefObject } from 'react'
 import { useCallback, useSyncExternalStore } from 'react'
+import { noopSubscribe } from '../../utilities/noop'
 
 /** The listener of each radio that reads its checked state from its input. */
 const listeners = new Set<() => void>()
@@ -63,9 +64,6 @@ function subscribe(listener: () => void): () => void {
 	}
 }
 
-/** The subscription of a controlled radio: React gives its state, so it listens to nothing. */
-const subscribeNothing = () => () => {}
-
 /**
  * Whether a radio is checked, for the render. A controlled radio gives
  * `checked`. An uncontrolled radio reads its input after each change of a
@@ -92,9 +90,6 @@ export function useRadioChecked(
 
 	const serverRead = useCallback(() => seed, [seed])
 
-	return useSyncExternalStore(
-		checked === undefined ? subscribe : subscribeNothing,
-		read,
-		serverRead,
-	)
+	// A controlled radio listens to nothing, because React gives its state.
+	return useSyncExternalStore(checked === undefined ? subscribe : noopSubscribe, read, serverRead)
 }
