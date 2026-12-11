@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { proxy } from '../proxy'
 import { appSignature } from '../sign-request'
+import { freezeClock } from './helpers/freeze-clock'
 
 const session = '__Host-session=abc'
 
@@ -94,16 +95,14 @@ describe('proxy address forwarding', () => {
 			method: 'POST',
 			path,
 			ip: '203.0.113.9',
-			time: Math.floor(Date.now() / 1000),
+			time,
 		})
 	}
 
-	beforeEach(() => {
-		vi.useFakeTimers({ toFake: ['Date'] })
-	})
+	const time = 1_800_000_000
 
-	afterEach(() => {
-		vi.useRealTimers()
+	beforeEach(() => {
+		freezeClock(time)
 	})
 
 	it.each(['/auth/login', '/api/users?limit=10'])(

@@ -1,6 +1,5 @@
 import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
-import { connection } from 'next/server'
 import createClient from 'openapi-fetch'
 import { BIFROST_URL, appSigningKey } from './env'
 import type { components, paths } from './openapi'
@@ -18,6 +17,10 @@ export type Paths = paths
 /** A named schema of the gateway, such as `Schema<'Passkey'>`. */
 export type Schema<Name extends keyof components['schemas']> = components['schemas'][Name]
 
+// The path of `BIFROST_URL`, such as `/gateway`, or empty. The gateway serves the
+// path after it, so the signature leaves it out.
+const gatewayPath = new URL(BIFROST_URL).pathname.replace(/\/$/, '')
+
 /**
  * Makes a typed client of the gateway on the server. It forwards the session cookies and the browser address of the request.
  *
@@ -34,8 +37,7 @@ export type Schema<Name extends keyof components['schemas']> = components['schem
  * `Request` an `init` such as `{ cache: 'no-store' }`. Next merges that `init`
  * into the `Request`, and then it does not hold the fetch for the dynamic stage
  * of the render. The read then ends in the runtime stage, where the `Date.now()`
- * of the fetch is a prerender error. For the same reason, the client waits for
- * `connection()` before it signs, because the signature reads the clock.
+ * of the fetch is a prerender error.
  *
  * `P` is the paths type of a spec that the gateway serves. {@link bifrost} is
  * one. An app makes its own for a service that the gateway forwards to, such as
@@ -52,11 +54,9 @@ export function createGatewayClient<P extends {}>() {
 
 			request.headers.set('cookie', cookieStore.toString())
 
-			// The signature reads the clock, which a prerender allows only in the dynamic stage.
-			await connection()
+			const { pathname, search } = new URL(request.url)
 
-			// The gateway serves the path after `BIFROST_URL`, so the signature leaves out its path.
-			const path = request.url.slice(BIFROST_URL.length)
+			const path = `${pathname.slice(gatewayPath.length)}${search}`
 
 			await signRequest(
 				request.headers,

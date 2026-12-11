@@ -78,7 +78,10 @@ export async function signRequest(
 
 	const query = searchParams.size ? `?${searchParams}` : ''
 
-	const time = Math.floor(Date.now() / 1000)
+	// Not `Date.now()`: Next refuses it in the runtime stage of a prerender, which
+	// a server read of the gateway reaches. Next keeps `performance` for a time
+	// that is not output, and the signature never reaches the page.
+	const time = Math.floor((performance.timeOrigin + performance.now()) / 1000)
 
 	headers.set(
 		'x-app-signature',

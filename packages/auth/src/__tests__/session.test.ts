@@ -8,11 +8,6 @@ const { cookies, headers } = vi.hoisted(() => ({ cookies: vi.fn(), headers: vi.f
 
 vi.mock('next/headers', () => ({ cookies, headers }))
 
-vi.mock('next/server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('next/server')>()),
-	connection: async () => {},
-}))
-
 const user = {
 	id: 'u1',
 	email: 'ada@example.com',

@@ -1,22 +1,16 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bifrost } from '../fetch'
 import { appSignature } from '../sign-request'
+import { freezeClock } from './helpers/freeze-clock'
 import { stubGateway } from './helpers/stub-gateway'
 
-const { connection, cookies, headers } = vi.hoisted(() => ({
-	connection: vi.fn(),
-	cookies: vi.fn(),
-	headers: vi.fn(),
-}))
+const { cookies, headers } = vi.hoisted(() => ({ cookies: vi.fn(), headers: vi.fn() }))
 
 vi.mock('next/headers', () => ({ cookies, headers }))
 
-vi.mock('next/server', async (importOriginal) => ({
-	...(await importOriginal<typeof import('next/server')>()),
-	connection,
-}))
-
 const key = 'an-app-signing-key-of-at-least-32-chars'
+
+const time = 1_800_000_000
 
 // Sends one read through `bifrost`, and resolves to the headers that reach the gateway.
 async function sentHeaders(): Promise<Headers | undefined> {
@@ -30,8 +24,6 @@ async function sentHeaders(): Promise<Headers | undefined> {
 }
 
 beforeEach(() => {
-	connection.mockResolvedValue(undefined)
-
 	cookies.mockResolvedValue({ toString: () => '__Host-session=abc' })
 
 	headers.mockResolvedValue(
@@ -45,11 +37,7 @@ beforeEach(() => {
 
 describe('bifrost', () => {
 	it('sends the cookies and the browser address, and signs the request', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] })
-
-		onTestFinished(() => {
-			vi.useRealTimers()
-		})
+		freezeClock(time)
 
 		vi.stubEnv('APP_SIGNING_KEY', key)
 
@@ -59,7 +47,7 @@ describe('bifrost', () => {
 			method: 'GET',
 			path: '/auth/session',
 			ip: '203.0.113.9',
-			time: Math.floor(Date.now() / 1000),
+			time,
 		})
 
 		expect(sent?.get('cookie')).toBe('__Host-session=abc')
@@ -69,43 +57,16 @@ describe('bifrost', () => {
 		expect(sent?.get('x-app-signature')).toBe(signature)
 	})
 
-	// A prerender allows the clock that the signature reads only in the dynamic stage.
-	it('waits for the dynamic stage before it signs and sends the request', async () => {
-		let resolve = () => {}
-
-		connection.mockReturnValue(
-			new Promise<void>((done) => {
-				resolve = done
-			}),
-		)
-
-		const fetch = stubGateway(200, {})
-
-		const read = bifrost.GET('/auth/session')
-
-		await vi.waitFor(() => {
-			expect(connection).toHaveBeenCalled()
-		})
-
-		expect(fetch).not.toHaveBeenCalled()
-
-		resolve()
-
-		await read
-
-		expect(fetch).toHaveBeenCalledOnce()
-	})
-
-	it('signs the path that the gateway serves, without the path of BIFROST_URL', async () => {
-		vi.useFakeTimers({ toFake: ['Date'] })
-
-		onTestFinished(() => {
-			vi.useRealTimers()
-		})
+	it.each([
+		['https://example.com/gateway', 'https://example.com/gateway/auth/session'],
+		['https://example.com:443', 'https://example.com/auth/session'],
+		['https://example.com:443/gateway/', 'https://example.com/gateway/auth/session'],
+	])('signs the path that the gateway serves, with BIFROST_URL %s', async (gateway, url) => {
+		freezeClock(time)
 
 		vi.stubEnv('APP_SIGNING_KEY', key)
 
-		vi.stubEnv('BIFROST_URL', 'https://example.com/gateway')
+		vi.stubEnv('BIFROST_URL', gateway)
 
 		vi.resetModules()
 
@@ -121,10 +82,10 @@ describe('bifrost', () => {
 			method: 'GET',
 			path: '/auth/session',
 			ip: '203.0.113.9',
-			time: Math.floor(Date.now() / 1000),
+			time,
 		})
 
-		expect(request?.url).toBe('https://example.com/gateway/auth/session')
+		expect(request?.url).toBe(url)
 
 		expect(request?.headers.get('x-app-signature')).toBe(signature)
 	})

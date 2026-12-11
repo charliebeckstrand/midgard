@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { appSignature, signRequest } from '../sign-request'
+import { freezeClock } from './helpers/freeze-clock'
 
 const key = 'an-app-signing-key-of-at-least-32-chars'
 
@@ -28,13 +29,7 @@ describe('signRequest', () => {
 	}
 
 	beforeEach(() => {
-		vi.useFakeTimers({ toFake: ['Date'] })
-
-		vi.setSystemTime(time * 1000)
-	})
-
-	afterEach(() => {
-		vi.useRealTimers()
+		freezeClock(time)
 	})
 
 	it('sets the browser address and signs the path and the query', async () => {
@@ -78,6 +73,15 @@ describe('signRequest', () => {
 		expect(headers.get('x-app-signature')).toBe(
 			't=1800000000,v1=7a9aebb725e7e3ac28105094b7a8207c7fa1bd58280717db10aa3cc9da88219d',
 		)
+	})
+
+	// Next refuses `Date.now()` in the runtime stage of a prerender, which a server read of the gateway reaches.
+	it('does not read Date.now()', async () => {
+		const now = vi.spyOn(Date, 'now')
+
+		await signRequest(new Headers(), new Headers(), { method: 'GET', path: '/auth/session' }, key)
+
+		expect(now).not.toHaveBeenCalled()
 	})
 
 	it('removes the forged values and sets nothing without a key', async () => {
