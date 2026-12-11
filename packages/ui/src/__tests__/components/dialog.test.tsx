@@ -216,7 +216,7 @@ describe('Dialog', () => {
 
 		expect(classes).toEqual(expect.arrayContaining([...below, 'sm:mt-0', 'sm:mb-auto']))
 
-		// The panel floats at the foot as it does at the top: inset from each edge, and round at each corner.
+		// The panel floats below `sm` as it does at the top: inset from each edge, and round at each corner.
 		expect(classes).toEqual(expect.arrayContaining(['inset-4', 'rounded-2xl']))
 
 		expect(classes).not.toContain('rounded-b-none')

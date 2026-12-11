@@ -87,8 +87,7 @@ On a reload on the map, the page reads the county shapes on the server, so the f
 `src/utilities/elections-url.ts` reads and writes the paths and the params, and `src/hooks/use-drawer.ts` moves the Drawer.
 
 The Drawer is a `Dialog` of `ui`.
-On a phone, it is docked to the bottom edge.
-From `sm`, it is centered, and it is as wide as its content.
+It is centered at each width, and it is as wide as its content.
 Its height travels to each new height of its content (`height="fit"`).
 
 The search in the header of an election finds its states and races, and a pick opens the Drawer on the page.
