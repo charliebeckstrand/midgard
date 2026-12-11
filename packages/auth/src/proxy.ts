@@ -28,7 +28,9 @@ export async function forwardClientIp(request: NextRequest): Promise<NextRespons
 
 	const headers = new Headers(request.headers)
 
-	await signRequest(headers, request.headers, request, key)
+	const path = `${pathname}${request.nextUrl.search}`
+
+	await signRequest(headers, request.headers, { method: request.method, path }, key)
 
 	return NextResponse.next({ request: { headers } })
 }

@@ -42,12 +42,7 @@ describe('signRequest', () => {
 
 		const incoming = new Headers({ 'do-connecting-ip': '203.0.113.9' })
 
-		await signRequest(
-			headers,
-			incoming,
-			{ method: 'post', url: 'https://bifrost.example/api/places?limit=10' },
-			key,
-		)
+		await signRequest(headers, incoming, { method: 'post', path: '/api/places?limit=10' }, key)
 
 		expect(headers.get('x-client-ip')).toBe('203.0.113.9')
 
@@ -58,15 +53,15 @@ describe('signRequest', () => {
 
 	// Next's rewrite writes the query again, so the gateway reads it as `URLSearchParams` writes it.
 	it.each([
-		['https://bifrost.example/api/places?limit=10&q=a%20b', '/api/places?limit=10&q=a+b'],
-		['https://bifrost.example/api/places?flag', '/api/places?flag='],
-		['https://bifrost.example/api/places?', '/api/places'],
-	])('signs %s as %s', async (url, path) => {
+		['/api/places?limit=10&q=a%20b', '/api/places?limit=10&q=a+b'],
+		['/api/places?flag', '/api/places?flag='],
+		['/api/places?', '/api/places'],
+	])('signs %s as %s', async (sent, path) => {
 		const headers = new Headers()
 
 		const incoming = new Headers({ 'do-connecting-ip': '203.0.113.9' })
 
-		await signRequest(headers, incoming, { method: 'GET', url }, key)
+		await signRequest(headers, incoming, { method: 'GET', path: sent }, key)
 
 		expect(headers.get('x-app-signature')).toBe(
 			await appSignature(key, { method: 'GET', path, ip: '203.0.113.9', time }),
@@ -76,12 +71,7 @@ describe('signRequest', () => {
 	it('signs an empty address when the incoming request has none', async () => {
 		const headers = new Headers(forged)
 
-		await signRequest(
-			headers,
-			new Headers(),
-			{ method: 'GET', url: 'https://bifrost.example/auth/session' },
-			key,
-		)
+		await signRequest(headers, new Headers(), { method: 'GET', path: '/auth/session' }, key)
 
 		expect(headers.get('x-client-ip')).toBeNull()
 
@@ -95,12 +85,7 @@ describe('signRequest', () => {
 
 		const incoming = new Headers({ 'do-connecting-ip': '203.0.113.9' })
 
-		await signRequest(
-			headers,
-			incoming,
-			{ method: 'GET', url: 'https://bifrost.example/auth/session' },
-			undefined,
-		)
+		await signRequest(headers, incoming, { method: 'GET', path: '/auth/session' }, undefined)
 
 		expect(headers.get('x-client-ip')).toBeNull()
 

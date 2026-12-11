@@ -42,9 +42,9 @@ export const BIFROST_URL = url.replace(/\/+$/, '')
  * @remarks
  * Read from `process.env.APP_SIGNING_KEY`. The gateway holds the same value.
  * In production, an unset value throws, because the gateway refuses a request
- * with no signature. Outside production, an unset value signs nothing and sends
- * no browser address. A function, not a constant, because `next build` loads
- * this module and the build does not get the key.
+ * with no signature, except its public reads. Outside production, an unset
+ * value signs nothing and sends no browser address. A function, not a constant,
+ * because `next build` loads this module and the build does not get the key.
  *
  * @internal
  */
@@ -53,7 +53,7 @@ export function appSigningKey(): string | undefined {
 
 	if (!key && process.env.NODE_ENV === 'production') {
 		throw new Error(
-			'APP_SIGNING_KEY is not set: the gateway refuses a request that it does not sign',
+			'APP_SIGNING_KEY is not set: the gateway refuses a request that the app does not sign',
 		)
 	}
 

@@ -1,5 +1,6 @@
 import { cookies, headers } from 'next/headers'
 import { unstable_rethrow } from 'next/navigation'
+import { connection } from 'next/server'
 import createClient from 'openapi-fetch'
 import { BIFROST_URL, appSigningKey } from './env'
 import type { components, paths } from './openapi'
@@ -33,7 +34,8 @@ export type Schema<Name extends keyof components['schemas']> = components['schem
  * `Request` an `init` such as `{ cache: 'no-store' }`. Next merges that `init`
  * into the `Request`, and then it does not hold the fetch for the dynamic stage
  * of the render. The read then ends in the runtime stage, where the `Date.now()`
- * of the fetch is a prerender error.
+ * of the fetch is a prerender error. For the same reason, the client waits for
+ * `connection()` before it signs, because the signature reads the clock.
  *
  * `P` is the paths type of a spec that the gateway serves. {@link bifrost} is
  * one. An app makes its own for a service that the gateway forwards to, such as
@@ -50,7 +52,18 @@ export function createGatewayClient<P extends {}>() {
 
 			request.headers.set('cookie', cookieStore.toString())
 
-			await signRequest(request.headers, incoming, request, appSigningKey())
+			// The signature reads the clock, which a prerender allows only in the dynamic stage.
+			await connection()
+
+			// The gateway serves the path after `BIFROST_URL`, so the signature leaves out its path.
+			const path = request.url.slice(BIFROST_URL.length)
+
+			await signRequest(
+				request.headers,
+				incoming,
+				{ method: request.method, path },
+				appSigningKey(),
+			)
 
 			return fetch(request)
 		},
@@ -66,7 +79,10 @@ export const bifrost = createGatewayClient<Paths>()
  * @internal
  * @remarks
  * For the public reads of the gateway, such as the sign-in providers. It reads
- * no request data, so a `"use cache"` function can call it.
+ * no request data, so a `"use cache"` function can call it. It does not sign a
+ * request, because `next build` calls it with no key. The gateway answers its
+ * two reads, `GET /auth/oauth/providers` and `GET /auth/register/options`, with
+ * no signature.
  */
 export const publicBifrost = createClient<Paths>({
 	baseUrl: BIFROST_URL,

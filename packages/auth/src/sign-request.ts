@@ -39,26 +39,29 @@ export async function appSignature(
  *
  * @internal
  * @remarks
- * App Platform writes the address of the client into `do-connecting-ip`, and it
- * writes it again on each hop. Thus a request from the app to the gateway holds
- * the address of the app. This function copies the address of the incoming
- * request into `x-client-ip`, and signs the request in `x-app-signature` (see
- * {@link appSignature}). It signs the query as `URLSearchParams` writes it,
- * because the rewrite of Next writes the query again, so `?q=a%20b` and `?q=a+b`
- * reach the gateway in one form. The gateway trusts `x-client-ip` only from a valid
- * signature, and in production it refuses a request with no signature. The
- * function always removes the values that the client sent in these headers.
+ * App Platform writes the address of the client into `do-connecting-ip` on each
+ * hop, so a request from the app to the gateway holds the address of the app.
+ * This function copies the address of the incoming request into `x-client-ip`.
+ * Then it signs the request in `x-app-signature` (see {@link appSignature}).
+ *
+ * The gateway trusts `x-client-ip` only from a valid signature. In production,
+ * it refuses a request with no signature, except its public reads.
+ *
+ * The query is signed as `URLSearchParams` writes it. The rewrite of Next writes
+ * the query again, so `?q=a%20b` and `?q=a+b` must give one signature.
+ *
+ * The function always removes the values that the client sent in these headers.
  * Without a key, it sets neither header.
  *
  * @param headers - The headers of the request to the gateway.
  * @param incoming - The headers of the request from the browser.
- * @param request - The method and the URL of the request to the gateway. Only the path and the query of the URL count.
+ * @param request - The method, and the path with the query that the gateway serves, such as `/auth/session`. The path of `BIFROST_URL` is not part of it.
  * @param key - The key that the gateway shares, from `APP_SIGNING_KEY`.
  */
 export async function signRequest(
 	headers: Headers,
 	incoming: Headers,
-	request: { method: string; url: string },
+	request: { method: string; path: string },
 	key: string | undefined,
 ) {
 	headers.delete('x-client-ip')
@@ -70,7 +73,8 @@ export async function signRequest(
 
 	if (ip) headers.set('x-client-ip', ip)
 
-	const { pathname, searchParams } = new URL(request.url)
+	// Any origin works as the base, because only the path and the query count.
+	const { pathname, searchParams } = new URL(request.path, 'http://gateway')
 
 	const query = searchParams.size ? `?${searchParams}` : ''
 
