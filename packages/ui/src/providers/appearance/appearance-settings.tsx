@@ -77,6 +77,10 @@ export type AppearanceSettingsProps = {
  * The dialog has no Language picker of its own. Under a `LocaleProvider` that
  * has `locales`, give {@link AppearanceLanguageField} as a child.
  *
+ * The dialog has no Direction picker of its own. To let a reader lay out the
+ * app right to left, such as to check a page, give
+ * {@link AppearanceDirectionField} as a child.
+ *
  * The button is `bare` by default. `variant` sets another fill style.
  *
  * A segment at the top of the dialog switches between the "UI" tab of the

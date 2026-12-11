@@ -26,6 +26,21 @@ export const appearanceMessages = defineMessages({
 		defaultMessage: 'Motion',
 		description: 'The label of the picker for animation.',
 	},
+	direction: {
+		id: 'ui.settings.direction',
+		defaultMessage: 'Direction',
+		description: 'The label of the picker that lays out the app left to right or right to left.',
+	},
+	ltr: {
+		id: 'ui.settings.direction.ltr',
+		defaultMessage: 'Left to right',
+		description: 'The option of the direction picker that lays out the app left to right.',
+	},
+	rtl: {
+		id: 'ui.settings.direction.rtl',
+		defaultMessage: 'Right to left',
+		description: 'The option of the direction picker that lays out the app right to left.',
+	},
 	sidebar: {
 		id: 'ui.settings.sidebar',
 		defaultMessage: 'Sidebar',

@@ -6047,18 +6047,6 @@
 		"defaultMessage": "Draw your signature or type your full name.",
 		"description": "Text of a demo in the docs as validate, in components/signature-pad/in-a-form.tsx."
 	},
-	"docs.direction.label": {
-		"defaultMessage": "Direction",
-		"description": "The label of the setting that lays out the docs site left to right or right to left."
-	},
-	"docs.direction.ltr": {
-		"defaultMessage": "Left to right",
-		"description": "The option of the direction setting that lays out the site left to right."
-	},
-	"docs.direction.rtl": {
-		"defaultMessage": "Right to left",
-		"description": "The option of the direction setting that lays out the site right to left."
-	},
 	"docs.example.actions": {
 		"defaultMessage": "Actions",
 		"description": "The heading of the list under an example that shows each call of a callback of the example, such as onValueChange(\"Payment\")."
