@@ -117,9 +117,10 @@ describe('outside press over nested surfaces (real browser)', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Open dialog' }))
 
-		await screen.findByTestId('dialog-body')
+		const dialog = (await screen.findByTestId('dialog-body')).closest('[data-slot="overlay"]')
 
-		pressAndClick(getSlot(document.body, 'overlay-backdrop'))
+		// The sheet has a backdrop with no paint too, so query the backdrop of the dialog.
+		pressAndClick(getSlot(dialog ?? document.body, 'overlay-backdrop'))
 
 		await waitFor(() => expect(screen.queryByTestId('dialog-body')).toBeNull())
 
