@@ -395,7 +395,8 @@ export type GridEditableConfig = {
 	 * editor in place. The row or the cell that a session opens shows its
 	 * editors in the overlay, with Cancel and Save. `'drawer'` is a
 	 * `Drawer` from the bottom edge, and `'sheet'` is a `Sheet`
-	 * from the side. Save commits as Enter does, and shows a spinner while an
+	 * from the side. `'dialog'` is a `Dialog` in the middle of the screen,
+	 * at the full width between its insets. Save commits as Enter does, and shows a spinner while an
 	 * async {@link GridEditableConfig.onCommit} runs. Cancel, Escape, and a
 	 * press outside the overlay discard, as Escape does. The phone is the one
 	 * of the DatePicker dialog: no hover, and a viewport narrower than the `sm`
@@ -420,7 +421,7 @@ export type GridEditableConfig = {
 	 * the overlay open with its values, and nothing commits.
 	 * @defaultValue 'drawer'
 	 */
-	overlay?: 'drawer' | 'sheet' | false
+	overlay?: 'drawer' | 'sheet' | 'dialog' | false
 	/**
 	 * The controlled active cell of a cell-scoped session: the one cell with an
 	 * open editor. Pair it with {@link GridEditableConfig.onCellChange}.

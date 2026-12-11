@@ -1,8 +1,9 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '../../components/button'
+import { Dialog, DialogBody, DialogFooter, DialogPanel, DialogTitle } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Field, Label, Message } from '../../components/fieldset'
 import { Sheet, SheetBody, SheetFooter, SheetPanel, SheetTitle } from '../../components/sheet'
@@ -76,16 +77,17 @@ function sameTarget(a: OverlayTarget | null, b: OverlayTarget | null): boolean {
 	return a.rowKey === b.rowKey && a.columnId === b.columnId
 }
 
-/** The slots of each overlay. The two panels share their slot props. @internal */
+/** The slots of each overlay. The panels share their slot props. @internal */
 const PARTS = {
 	drawer: { Title: DrawerTitle, Body: DrawerBody, Footer: DrawerFooter },
 	sheet: { Title: SheetTitle, Body: SheetBody, Footer: SheetFooter },
+	dialog: { Title: DialogTitle, Body: DialogBody, Footer: DialogFooter },
 }
 
 /** Props for {@link GridEditOverlay}. @internal */
 type GridEditOverlayProps<T> = {
-	/** The overlay to edit in: a drawer from the bottom edge, or a sheet from the side. */
-	kind: 'drawer' | 'sheet'
+	/** The overlay to edit in: a drawer from the bottom edge, a sheet from the side, or a dialog in the middle. */
+	kind: 'drawer' | 'sheet' | 'dialog'
 	/**
 	 * The rows that the overlay shows: each open row, as on a phone, or only
 	 * the expanded row, as the form on a wider screen.
@@ -324,32 +326,61 @@ export function GridEditOverlay<T>({
 
 	return (
 		<GridOverlayDensity>
-			{kind === 'drawer' ? (
-				<Drawer open={open} onOpenChange={onOpenChange}>
-					<DrawerPanel
-						height="fit"
-						aria-label={title}
-						initialFocus={initialFocusRef}
-						returnFocusTo={returnRef}
-						onOpenComplete={() => setLanded(true)}
-					>
-						{content}
-					</DrawerPanel>
-				</Drawer>
-			) : (
-				<Sheet open={open} onOpenChange={onOpenChange}>
-					<SheetPanel
-						aria-label={title}
-						initialFocus={initialFocusRef}
-						returnFocusTo={returnRef}
-						onOpenComplete={() => setLanded(true)}
-					>
-						{content}
-					</SheetPanel>
-				</Sheet>
-			)}
+			<GridEditOverlayPanel
+				kind={kind}
+				open={open}
+				onOpenChange={onOpenChange}
+				aria-label={title}
+				initialFocus={initialFocusRef}
+				returnFocusTo={returnRef}
+				onOpenComplete={() => setLanded(true)}
+			>
+				{content}
+			</GridEditOverlayPanel>
 		</GridOverlayDensity>
 	)
+}
+
+/** Props for {@link GridEditOverlayPanel}. @internal */
+type GridEditOverlayPanelProps = {
+	kind: 'drawer' | 'sheet' | 'dialog'
+	open: boolean
+	onOpenChange: (open: boolean) => void
+	'aria-label': string
+	initialFocus: RefObject<HTMLElement | null>
+	returnFocusTo: RefObject<HTMLElement | null>
+	onOpenComplete: () => void
+	children: ReactNode
+}
+
+/**
+ * The panel of a {@link GridEditOverlay}: a drawer from the bottom edge, a
+ * sheet from the side, or a dialog in the middle. The drawer and the dialog
+ * travel to the height of the form.
+ *
+ * @internal
+ */
+function GridEditOverlayPanel({ kind, open, onOpenChange, ...panel }: GridEditOverlayPanelProps) {
+	switch (kind) {
+		case 'drawer':
+			return (
+				<Drawer open={open} onOpenChange={onOpenChange}>
+					<DrawerPanel height="fit" {...panel} />
+				</Drawer>
+			)
+		case 'dialog':
+			return (
+				<Dialog open={open} onOpenChange={onOpenChange}>
+					<DialogPanel height="fit" {...panel} />
+				</Dialog>
+			)
+		case 'sheet':
+			return (
+				<Sheet open={open} onOpenChange={onOpenChange}>
+					<SheetPanel {...panel} />
+				</Sheet>
+			)
+	}
 }
 
 /** Props for {@link GridEditOverlayField}. @internal */

@@ -312,6 +312,32 @@ describe('Grid editing on a phone', () => {
 		expect(within(sheet).getByRole('button', { name: 'Save' })).toBeInTheDocument()
 	})
 
+	it('opens the row in a dialog with overlay dialog, and saves it', async () => {
+		const { editRow1, user, onCommit } = renderPhoneGrid({ overlay: 'dialog' })
+
+		await editRow1()
+
+		const dialog = screen.getByRole('dialog', { name: 'Edit row 1' })
+
+		expect(bySlot(dialog, 'dialog')).not.toBeNull()
+
+		expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull()
+
+		const name = within(dialog).getByRole('textbox', { name: 'Name' })
+
+		await user.clear(name)
+
+		await user.type(name, 'Ann')
+
+		await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+		expect(onCommit).toHaveBeenCalledWith([
+			expect.objectContaining({ rowKey: 1, columnId: 'name', value: 'Ann' }),
+		])
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
 	it('puts the row in edit in its actions when the drawer lands', async () => {
 		// The motion mock lands the slide at the mount, as the library does.
 		const { editRow1 } = renderPhoneGrid({}, [

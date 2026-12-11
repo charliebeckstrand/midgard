@@ -333,12 +333,12 @@ export type GridEditingSession = {
 	 * place. With an overlay, the data cells show their content, and no editor
 	 * mounts in the table.
 	 */
-	overlay: 'drawer' | 'sheet' | null
+	overlay: 'drawer' | 'sheet' | 'dialog' | null
 	/**
 	 * The surface of the form of an expanded row: the phone overlay on a
 	 * phone, and a `Sheet` from the side on a wider screen.
 	 */
-	form: 'drawer' | 'sheet'
+	form: 'drawer' | 'sheet' | 'dialog'
 	/**
 	 * Ends the session on a row with a save, as Enter does, for the Save of
 	 * the overlay. It settles when the commit of the row settles, so an async
