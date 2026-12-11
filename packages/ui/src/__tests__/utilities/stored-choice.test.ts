@@ -27,6 +27,23 @@ describe('readChoice', () => {
 		expect(cookie).toHaveBeenCalledOnce()
 	})
 
+	// A page reads many choices in each render: one read of the cookies serves each of them.
+	it('reads the cookies of the page once in one task for each choice', () => {
+		const other: StoredChoice<'x' | 'y'> = { key: 'other', values: ['x', 'y'], fallback: 'x' }
+
+		writeCookie(CHOICE.key, 'b')
+
+		writeCookie(other.key, 'y')
+
+		const cookie = vi.spyOn(document, 'cookie', 'get')
+
+		expect(readChoice(CHOICE)).toBe('b')
+
+		expect(readChoice(other)).toBe('y')
+
+		expect(cookie).toHaveBeenCalledOnce()
+	})
+
 	it('reads a cookie that changes from outside in a later task', async () => {
 		expect(readChoice(CHOICE)).toBe('a')
 
