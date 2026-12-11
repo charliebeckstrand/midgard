@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
 import { Overlay } from '../../primitives/overlay/overlay'
 import { useOverlayLayer } from '../../primitives/overlay/use-overlay-layer'
+import { k } from '../../recipes/kata/overlay'
 import { act, attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /** The backdrop of the open overlay. */
@@ -180,7 +181,7 @@ describe('Overlay', () => {
 		const onOpenChange = vi.fn()
 
 		renderUI(
-			<Overlay open backdrop={false} backdropClassName="scrim" onOpenChange={onOpenChange}>
+			<Overlay open backdrop={false} onOpenChange={onOpenChange}>
 				<span>content</span>
 			</Overlay>,
 		)
@@ -221,15 +222,119 @@ describe('Overlay', () => {
 		expect(onClick).toHaveBeenCalledOnce()
 	})
 
-	it('applies a custom backdropClassName override on the backdrop', () => {
+	// An overlay fixed to the viewport dims the page with a filter, not with a
+	// scrim (`core/overlay/base.ts`).
+	it('dims the page outside the overlay, and paints no scrim', () => {
+		const page = attach(document.createElement('main'))
+
 		renderUI(
-			<Overlay open backdropClassName="custom-backdrop" onOpenChange={() => {}}>
+			<Overlay open onOpenChange={() => {}}>
 				<span>content</span>
 			</Overlay>,
 		)
 
-		// The override takes the place of the default.
-		expect(backdrop().className).toBe('custom-backdrop')
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		expect(backdrop().className).toBe('absolute inset-0')
+
+		expect(overlayRoot()).not.toHaveAttribute('data-page-dim')
+	})
+
+	it('dims the page at the glass strength for a glass surface', () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Overlay open surface="glass" onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'glass')
+	})
+
+	it('dims no page with backdrop={false}', () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Overlay open backdrop={false} onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+	})
+
+	// The dim fades out with the exit, then the mark goes.
+	it('clears the dim at the close, and takes the mark off after the exit', async () => {
+		const page = attach(document.createElement('main'))
+
+		const { rerender } = renderUI(
+			<Overlay open onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		rerender(
+			<Overlay open={false} onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(page.getAttribute('data-page-dim') ?? 'none').toMatch(/^(clear|none)$/)
+
+		await waitFor(() => expect(page).not.toHaveAttribute('data-page-dim'))
+	})
+
+	it('paints the scrim of an overlay in a container, and dims no page', () => {
+		const page = attach(document.createElement('main'))
+
+		const container = attach(document.createElement('div'))
+
+		renderUI(
+			<Overlay open container={container} surface="glass" onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(backdrop().className).toBe(k({ scoped: true, surface: 'glass' }).backdrop)
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+	})
+
+	// A Dialog over a Sheet: the page is dim once, at the strongest strength,
+	// and the lower overlay is dim under the upper one.
+	it('dims the page at the strongest strength of the open overlays', () => {
+		const page = attach(document.createElement('main'))
+
+		const { rerender } = renderUI(
+			<>
+				<Overlay open onOpenChange={() => {}}>
+					<span>lower</span>
+				</Overlay>
+				<Overlay open surface="glass" onOpenChange={() => {}}>
+					<span>upper</span>
+				</Overlay>
+			</>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'glass')
+
+		const lower = screen.getByText('lower').closest('[data-slot="overlay"]')
+
+		expect(lower?.closest('[data-page-dim]')).toHaveAttribute('data-page-dim', 'glass')
+
+		rerender(
+			<>
+				<Overlay open onOpenChange={() => {}}>
+					<span>lower</span>
+				</Overlay>
+				<Overlay open={false} surface="glass" onOpenChange={() => {}}>
+					<span>upper</span>
+				</Overlay>
+			</>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
 	})
 
 	// The overlay moves the focus in after the commit, so the case waits for it.

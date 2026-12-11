@@ -64,4 +64,25 @@ describe('Overlay open in the server render (real floating-ui)', () => {
 		// The overlay focuses its dialog, the root that holds the panel.
 		await waitFor(() => expect(document.activeElement).toBe(panel().closest('[role="dialog"]')))
 	})
+	// The server painted the page under a scrim. A dim of the page in its place
+	// would fade in at hydration, so the restored overlay keeps its scrim.
+	it('keeps the scrim of the server paint, and dims no page', async () => {
+		const page = attach(document.createElement('main'))
+
+		const container = attach(serverMarkup(drawer))
+
+		hydrate(container, drawer)
+
+		await waitFor(() => expect(panel().closest('[data-floating-ui-portal]')).not.toBeNull())
+
+		await frame()
+
+		const backdrop = bySlot(document.body, 'overlay-backdrop')
+
+		expect(backdrop?.className).not.toBe('absolute inset-0')
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+
+		expect(container).not.toHaveAttribute('data-page-dim')
+	})
 })

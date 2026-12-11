@@ -7,8 +7,10 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
+import { dimPage } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -40,16 +42,10 @@ export type OverlayProps = {
 	 */
 	dismissOnBackdrop?: boolean
 	/**
-	 * Class for the dimming backdrop. It fully replaces the backdrop's default
-	 * classes (including `absolute inset-0`), and applies only when the backdrop
-	 * paints; with `backdrop={false}` it has no effect.
-	 *
-	 * @remarks
-	 * The one channel that styles the backdrop. Every panel drives its glass
-	 * surface through its own recipe's `backdrop` here, so nothing can be set
-	 * and then silently outranked.
+	 * The surface of the panel. A glass panel dims the page more, as its
+	 * translucent fill shows the page through it. @defaultValue 'flat'
 	 */
-	backdropClassName?: string
+	surface?: 'flat' | 'glass'
 	children: ReactNode
 	/**
 	 * Optional element to portal into. When provided, the overlay is scoped to this
@@ -104,10 +100,10 @@ export type OverlayProps = {
 	 */
 	modal?: boolean
 	/**
-	 * Paint the dimming backdrop independently of modality. A non-modal surface,
-	 * such as a hover-revealed sheet, can opt in to blur and dim the page while
-	 * staying interactive. The backdrop inherits the wrapper's
-	 * `pointer-events-none`, so it never intercepts a press.
+	 * Dim the page independently of modality. A non-modal surface, such as a
+	 * hover-revealed sheet, can opt in to blur and dim the page while staying
+	 * interactive. The backdrop inherits the wrapper's `pointer-events-none`, so
+	 * it never intercepts a press.
 	 *
 	 * The flag changes paint only. A modal overlay with `backdrop={false}` keeps
 	 * a backdrop with no paint, so it still closes on a press outside the panel,
@@ -164,6 +160,16 @@ export type OverlayProps = {
  * The portal carries the density scope and the direction of the place that
  * opened the overlay (see {@link Portal}), so the panel follows that place.
  *
+ * An overlay fixed to the viewport dims the page itself, with a `filter` on
+ * the elements of the page outside its box (`core/overlay/base.ts`). Its
+ * backdrop paints nothing. On iOS Chrome, a scrim did not cover the band that
+ * the on-screen keyboard uncovers as it moves, for one or two frames. The
+ * filter is a part of the page, so the band shows dim too. The dim fades with
+ * the backdrop, and it fades out at the close. An overlay that the server
+ * painted open keeps its scrim until its exit completes, so the server paint
+ * does not change at hydration. An overlay in a container paints its scrim
+ * over the container.
+ *
  * The backdrop fades in from clear. Until it arrives, a mark on the page under
  * it holds a change that came with the open, such as the ring of a Map region
  * that a pick selected (`useUnderOverlay`). The mark therefore does not
@@ -183,7 +189,7 @@ export function Overlay({
 	open,
 	onOpenChange,
 	dismissOnBackdrop = true,
-	backdropClassName,
+	surface = 'flat',
 	children,
 	container: containerProp,
 	initialFocus,
@@ -228,6 +234,9 @@ export function Overlay({
 
 	if (open && !present) setPresent(true)
 
+	// An overlay fixed to the viewport dims the page, in place of a scrim.
+	const { dims, settle } = usePageDim(floating, open, backdrop && !scoped, surface)
+
 	useScrollLock(present && !scoped && modal)
 
 	// A modal overlay moves the focus in itself, without a scroll of the page.
@@ -243,12 +252,8 @@ export function Overlay({
 
 	const backdropRef = useRef<HTMLDivElement>(null)
 
-	// The box in the overlay that the content lays out in.
-	const [content, setContent] = useState<HTMLDivElement | null>(null)
-
-	// The content box of an overlay fixed to the viewport keeps clear of the
-	// on-screen keyboard of a field in it.
-	useOverlayViewportFit(floating, content, present && !scoped)
+	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field in it.
+	useOverlayViewportFit(floating, backdropRef, present && !scoped)
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.
@@ -305,7 +310,7 @@ export function Overlay({
 		if (active instanceof HTMLElement && node.contains(active)) active.blur()
 	}, [open, inert])
 
-	const slots = k({ scoped })
+	const slots = k({ scoped, surface })
 
 	const panel = (
 		<div
@@ -362,7 +367,7 @@ export function Overlay({
 					onAnimationComplete={onBackdropAnimationComplete}
 					ref={backdropRef}
 					data-slot="overlay-backdrop"
-					className={backdrop ? (backdropClassName ?? slots.backdrop) : 'absolute inset-0'}
+					className={backdrop && !dims ? slots.backdrop : 'absolute inset-0'}
 					// React carries a click in the portal up the component tree, and each
 					// panel stops its own clicks. The backdrop stops its clicks too. If it
 					// did not, the press that dismisses a menu sheet would also click the
@@ -400,14 +405,21 @@ export function Overlay({
 					aria-hidden="true"
 				/>
 			)}
-			<div ref={setContent} data-slot="overlay-content" className={slots.content}>
-				<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
-			</div>
+			<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
 		</div>
 	)
 
 	return (
-		<Portal open={open} container={container} ssr onExitComplete={() => setPresent(false)}>
+		<Portal
+			open={open}
+			container={container}
+			ssr
+			onExitComplete={() => {
+				setPresent(false)
+
+				settle()
+			}}
+		>
 			{modal ? (
 				<OverlayFocus
 					container={container}
@@ -422,6 +434,38 @@ export function Overlay({
 			)}
 		</Portal>
 	)
+}
+
+/**
+ * Dims the page outside `box` while `active` (`dimPage`): at the strength
+ * `surface` while the overlay is open, and `clear` for its exit.
+ *
+ * @remarks An overlay that the server painted open keeps its scrim until its
+ * exit completes, so the page that the server painted does not change at
+ * hydration. `settle` ends this, at the end of the exit.
+ *
+ * @returns Whether the overlay dims the page, and the call for the end of its exit.
+ * @internal
+ */
+function usePageDim(
+	box: HTMLElement | null,
+	open: boolean,
+	active: boolean,
+	surface: 'flat' | 'glass',
+): { dims: boolean; settle: () => void } {
+	const hydrated = useHydrated()
+
+	const [restored, setRestored] = useState(open && !hydrated)
+
+	const dims = active && !restored
+
+	useLayoutEffect(() => {
+		if (!dims || !box) return
+
+		return dimPage(outside(box), open ? surface : 'clear')
+	}, [dims, box, open, surface])
+
+	return { dims, settle: () => setRestored(false) }
 }
 
 /**

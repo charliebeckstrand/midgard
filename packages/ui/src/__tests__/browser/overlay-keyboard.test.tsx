@@ -249,33 +249,11 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
-	// iOS paints a part of a child outside a fixed box only after the box
-	// changes. A backdrop that hung out of a box fitted to the keyboard thus
-	// showed the page under the keyboard as the keyboard went down. Only the
-	// content box follows the keyboard, so the backdrop stays in the box.
-	it('keeps the box and its backdrop at the largest viewport while the content box fits the keyboard', () => {
-		const panel = renderDrawer()
-
-		focusField()
-
-		setViewportHeight(window.innerHeight - KEYBOARD)
-
-		const box = getSlot(document.body, 'overlay').getBoundingClientRect()
-
-		const backdrop = getSlot(document.body, 'overlay-backdrop').getBoundingClientRect()
-
-		expect(box.top).toBeCloseTo(0, 0)
-
-		expect(box.bottom).toBeCloseTo(window.innerHeight, 0)
-
-		expect(backdrop.bottom).toBeCloseTo(box.bottom, 0)
-
-		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
-	})
-
-	// The button of iOS Chrome that hides the keyboard takes the focus from the
-	// page and leaves it on the field. The next tap would focus the field again.
-	it('blurs the field when the page loses the focus with the keyboard up', () => {
+	// On iOS Chrome, the window gets smaller with the keyboard. It gets its height
+	// back one frame at a time after the keyboard starts to go down. Chromium
+	// does not change its window, so the case reads the height that the backdrop
+	// asks for.
+	it('keeps the backdrop at the largest viewport when the box gives the viewport back', () => {
 		renderDrawer()
 
 		focusField()
@@ -286,24 +264,17 @@ describe('overlay with the on-screen keyboard', () => {
 			window.dispatchEvent(new FocusEvent('blur'))
 		})
 
-		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
+		const backdrop = getSlot(document.body, 'overlay-backdrop')
+
+		expect(backdrop.style.height).toBe('100lvh')
+
+		expect(backdrop.getBoundingClientRect().top).toBeCloseTo(0, 0)
 	})
 
-	// A non-modal overlay has no backdrop. The box still has the height of the
-	// largest viewport, so the hook reads the keyboard all the same.
-	it('blurs the field of a non-modal drawer when the page loses the focus with the keyboard up', () => {
-		renderUI(
-			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel height="fit" modal={false} aria-label="Edit">
-					<DrawerTitle>Edit</DrawerTitle>
-					<DrawerBody>
-						<Input aria-label="Name" />
-					</DrawerBody>
-				</DrawerPanel>
-			</Drawer>,
-		)
-
-		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeNull()
+	// The button of iOS Chrome that hides the keyboard takes the focus from the
+	// page and leaves it on the field. The next tap would focus the field again.
+	it('blurs the field when the page loses the focus with the keyboard up', () => {
+		renderDrawer()
 
 		focusField()
 
