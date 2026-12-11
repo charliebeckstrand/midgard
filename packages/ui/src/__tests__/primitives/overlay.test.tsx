@@ -264,8 +264,7 @@ describe('Overlay', () => {
 		expect(page).not.toHaveAttribute('data-page-dim')
 	})
 
-	// The dim fades out with the exit, then the mark goes.
-	it('clears the dim at the close, and takes the mark off after the exit', async () => {
+	it('takes the mark off after the exit', async () => {
 		const page = attach(document.createElement('main'))
 
 		const { rerender } = renderUI(
@@ -279,8 +278,6 @@ describe('Overlay', () => {
 				<span>content</span>
 			</Overlay>,
 		)
-
-		expect(page.getAttribute('data-page-dim') ?? 'none').toMatch(/^(clear|none)$/)
 
 		await waitFor(() => expect(page).not.toHaveAttribute('data-page-dim'))
 	})

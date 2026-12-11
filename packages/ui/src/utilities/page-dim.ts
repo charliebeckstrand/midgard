@@ -32,68 +32,100 @@ function show(element: Element) {
 	element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
 }
 
+/** A dim of the page that an overlay holds. @internal */
+export type PageDimHandle = {
+	/** Sets the dim of the overlay: its strength, or `clear` for its exit. */
+	set: (dim: PageDim) => void
+	/** Takes the marks of the overlay off the page. */
+	release: () => void
+}
+
 /**
- * Dims the elements of the page `page` at the strength `dim`
- * (`core/overlay/base.ts`).
+ * Marks the elements `page` of the page under the overlay `box`, so the page
+ * shows the dim that the handle sets (`core/overlay/base.ts`).
  *
- * @remarks A `filter` makes an element the containing block of each `fixed`
- * element in it. A fixed bar of the page would then move with the element,
- * for example on a page that scrolls. So an element is not marked when its
- * filter would move a fixed element in it. Its children are, each by the same
- * rule. The paint of the element itself, such as a border, then stays clear.
- * A fixed element in a box that is already its containing block, such as a
- * frame with `contain: layout`, does not move, so it does not stop the mark.
+ * @remarks An element that stacks above the overlay, such as the toasts, is
+ * not under it, so it is not marked.
  *
- * @param page - The elements of the page under the overlay.
- * @param dim - The strength of the dim.
- * @returns The function that takes the marks of this call off the page.
+ * A `filter` makes an element the containing block of each `fixed` element in
+ * it. A fixed bar of the page would then move with the element, for example on
+ * a page that scrolls. So an element is not marked when its filter would move
+ * a fixed element in it. Its children are, each by the same rule. The paint of
+ * the element itself, such as a border, then stays clear. A fixed element in a
+ * box that is already its containing block, such as a frame with
+ * `contain: layout`, does not move, so it does not stop the mark.
+ *
+ * The handle finds the elements once. A change of the dim then writes only the
+ * attribute, so the style of the old dim, and its `transition`, are in place
+ * when the browser reads the new dim, and the filter fades.
+ *
+ * @param page - The elements of the page outside the overlay.
+ * @param box - The box of the overlay.
+ * @returns The handle of the dim. It marks nothing until `set`.
  * @internal
  */
-export function dimPage(page: Iterable<Element>, dim: PageDim): () => void {
+export function pageDim(page: Iterable<Element>, box: Element): PageDimHandle {
 	const owner = {}
+
+	const layer = zIndex(box)
 
 	const elements: Element[] = []
 
-	for (const element of page) collect(element, elements)
+	for (const element of page) collect(element, layer, elements)
 
-	for (const element of elements) {
-		let dims = marks.get(element)
+	return {
+		set: (dim) => {
+			for (const element of elements) {
+				let dims = marks.get(element)
 
-		if (!dims) {
-			dims = new Map()
+				if (!dims) {
+					dims = new Map()
 
-			marks.set(element, dims)
-		}
+					marks.set(element, dims)
+				}
 
-		dims.set(owner, dim)
+				dims.set(owner, dim)
 
-		show(element)
+				show(element)
+			}
+		},
+		release: () => {
+			for (const element of elements) {
+				marks.get(element)?.delete(owner)
+
+				show(element)
+			}
+		},
 	}
+}
 
-	return () => {
-		for (const element of elements) {
-			marks.get(element)?.delete(owner)
+/** The `z-index` of `element`, or `null` for `auto`. @internal */
+function zIndex(element: Element): number | null {
+	const value = Number.parseInt(getComputedStyle(element).zIndex, 10)
 
-			show(element)
-		}
-	}
+	return Number.isNaN(value) ? null : value
 }
 
 /**
  * Adds `element` to `elements`, or its children when it has no box of its own
- * (`display: contents`), or when its filter would move a fixed element.
- * A filter on an element with no box paints nothing.
+ * (`display: contents`), or when its filter would move a fixed element. A
+ * filter on an element with no box paints nothing. An element above the layer
+ * `layer` of the overlay is not added.
  *
  * @internal
  */
-function collect(element: Element, elements: Element[]) {
+function collect(element: Element, layer: number | null, elements: Element[]) {
+	const z = zIndex(element)
+
+	if (layer !== null && z !== null && z > layer) return
+
 	if (getComputedStyle(element).display !== 'contents' && !movesFixed(element)) {
 		elements.push(element)
 
 		return
 	}
 
-	for (const child of element.children) collect(child, elements)
+	for (const child of element.children) collect(child, layer, elements)
 }
 
 /**

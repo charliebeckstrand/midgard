@@ -4,13 +4,14 @@ import type { FloatingRootContext } from '@floating-ui/react'
 import { useFloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs, useIsPresent } from 'motion/react'
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import { dimPage } from '../../utilities/page-dim'
+import type { PageDimHandle } from '../../utilities/page-dim'
+import { pageDim } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -437,7 +438,7 @@ export function Overlay({
 }
 
 /**
- * Dims the page outside `box` while `active` (`dimPage`): at the strength
+ * Dims the page outside `box` while `active` (`pageDim`): at the strength
  * `surface` while the overlay is open, and `clear` for its exit.
  *
  * @remarks An overlay that the server painted open keeps its scrim until its
@@ -459,11 +460,32 @@ function usePageDim(
 
 	const dims = active && !restored
 
+	const dim = open ? surface : 'clear'
+
+	const currentDim = useEffectEvent(() => dim)
+
+	const handleRef = useRef<PageDimHandle | null>(null)
+
 	useLayoutEffect(() => {
 		if (!dims || !box) return
 
-		return dimPage(outside(box), open ? surface : 'clear')
-	}, [dims, box, open, surface])
+		const handle = pageDim(outside(box), box)
+
+		handle.set(currentDim())
+
+		handleRef.current = handle
+
+		return () => {
+			handle.release()
+
+			handleRef.current = null
+		}
+	}, [dims, box])
+
+	// A change of the dim keeps the marks, so the filter fades to the new dim.
+	useLayoutEffect(() => {
+		handleRef.current?.set(dim)
+	}, [dim])
 
 	return { dims, settle: () => setRestored(false) }
 }

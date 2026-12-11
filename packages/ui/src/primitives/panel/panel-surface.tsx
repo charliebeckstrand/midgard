@@ -131,9 +131,8 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   at the arrival opens no keyboard. The keyboard scrolls to show its field
  *   in any case, and the overlay fits the visual viewport over the keyboard.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
- *   popover that the panel replaces. The backdrop follows it, and is the
- *   backdrop of the panel group for each family. The panel clears the
- *   popover glass for its contents.
+ *   popover that the panel replaces. The dim of the page under the overlay
+ *   follows it. The panel clears the popover glass for its contents.
  * - A glass panel opens the glass cascade to its contents:
  *   `hannou.tint.glass` keys on `group-data-glass/glass`, which needs the named
  *   group and the attribute on one element. Rows inside then take their hover
@@ -176,8 +175,7 @@ export function PanelSurface<P extends PanelMotion>({
 	// The root holds the state. One setter drives the Overlay and the close parts.
 	const { open, setOpen, panelId, paneId } = usePanelState()
 
-	// The Surfaces setting of the reader sets the glass cascade and the backdrop.
-	// The backdrop of each family is the one of the panel group.
+	// The Surfaces setting of the reader sets the glass cascade and the dim of the page.
 	const surface = useReaderGlass()
 
 	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
