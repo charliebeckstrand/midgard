@@ -165,7 +165,10 @@ function useForceRender(): () => void {
  *
  * @internal
  */
-function formKind(phone: boolean, overlay: 'drawer' | 'sheet' | false): 'drawer' | 'sheet' {
+function formKind(
+	phone: boolean,
+	overlay: 'drawer' | 'sheet' | 'dialog' | false,
+): 'drawer' | 'sheet' | 'dialog' {
 	if (!phone) return 'sheet'
 
 	return overlay === false ? 'drawer' : overlay
