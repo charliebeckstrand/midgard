@@ -36,7 +36,7 @@ The renders and reads that the two halves share go in [`../helpers`](../helpers)
 
 ## What stays out
 
-- [`recipes/forced-colors.test.ts`](../../recipes/forced-colors.test.ts) and [`boundary/forced-colors-boundary.test.ts`](../../boundary/forced-colors-boundary.test.ts) read the classes of the recipes.
+- [`recipes/forced-colors.test.ts`](../../recipes/forced-colors.test.ts) and [`boundary/forced-colors-boundary.test.ts`](../../boundary/forced-colors-boundary.test.ts) read classes in the source: the first reads the recipes, and the second reads each layer that ships.
   They paint nothing, so they stay in the jsdom and the boundary suites.
 - [`file-upload-contrast-more.test.tsx`](../file-upload-contrast-more.test.tsx) emulates `prefers-contrast: more`, not forced colors.
   Forced colors do not make Chromium match `prefers-contrast: more`, so it stays in the `browser` instance.

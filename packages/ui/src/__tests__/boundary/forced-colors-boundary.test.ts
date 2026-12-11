@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { isSourceFile, stripSourceComments, walkSource } from '../../../scripts/source/walk'
 import { forced } from '../../recipes/kiso/sen/forced'
 import { classNames } from '../helpers/class-stops'
-import { srcDir, srcRelative } from '../helpers/walk-source'
+import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Forced-colors boundary (CONVENTIONS §5.10).
 //
@@ -37,6 +37,12 @@ const RING = /^ring(?:-\d+)?$/
  * the children that take the class.
  */
 const NOT_GATE = /^(?:dark|forced-colors|before|after|\[&::[^\]]+\]|\*\*?|data-\[slot=[^\]]+\])$/
+
+/**
+ * The text of a message: the `defaultMessage` and the `description` of an intl
+ * descriptor. It is prose, and "the focus ring" in it is not a class.
+ */
+const PROSE = /\b(?:defaultMessage|description):\s*(['"`])(?:(?!\1)[^\\]|\\.)*\1/g
 
 /** A gate on the invalid state of a control. */
 const INVALID = /data-invalid\b/
@@ -98,7 +104,7 @@ function entry(path: string): string[] {
 
 /** Each class in the string literals of a source file and in its `forced.<name>` references, parsed. */
 function read(content: string): Parsed[] {
-	const code = stripSourceComments(content)
+	const code = stripSourceComments(content).replace(PROSE, '')
 
 	const literals = [...code.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)].map((m) => m[2] ?? '')
 
@@ -140,10 +146,10 @@ function offenders(file: string, content: string): string[] {
 	return [...rings, ...bare.map(({ name }) => `${file} bare outline (${name})`)]
 }
 
-/** The rings that break the rule in the recipes, the components, the modules, and the plot layer. */
+/** The rings that break the rule in each layer that ships. */
 const found: string[] = []
 
-for (const dir of ['recipes', 'components', 'modules', 'plot']) {
+for (const dir of shippedLayers) {
 	walkSource(join(srcDir, dir), (file, content) => {
 		if (isSourceFile(file)) found.push(...offenders(srcRelative(file), content))
 	})
@@ -228,6 +234,19 @@ describe('forced-colors fallbacks in ui', () => {
 				"'hover:ring-2 data-warning:ring-2 has-[[data-valid]]:ring-2'",
 			),
 		).toEqual([])
+	})
+
+	it('reads no class in the text of a message', () => {
+		expect(
+			offenders(
+				'providers/x.ts',
+				"{ defaultMessage: 'Ring', description:\n'A Focus setting: the focus ring is rose.' }",
+			),
+		).toEqual([])
+
+		expect(offenders('providers/x.ts', "{ className: 'ring-2', description: 'A ring.' }")).toEqual([
+			'providers/x.ts (no gate) (ring-2)',
+		])
 	})
 
 	it('finds an invalid ring with no fallback behind an invalid gate', () => {
