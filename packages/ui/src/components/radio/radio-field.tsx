@@ -1,7 +1,9 @@
 'use client'
 
 import type { ComponentProps } from 'react'
+import { cn } from '../../core/cn'
 import { ToggleField } from '../../primitives/toggle/toggle-field'
+import { k } from '../../recipes/kata/radio'
 import { ControlField } from '../control/control-field'
 
 /** Props for {@link RadioField}: native `<div>` attributes plus an optional `htmlFor` to pin the generated id. */
@@ -15,10 +17,10 @@ export type RadioFieldProps = {
  * broadcasts it through `ControlContext`; the inner Radio and Label auto-wire
  * without the consumer touching `id` / `htmlFor`. Pass `htmlFor` to pin the id.
  */
-export function RadioField({ htmlFor, ...props }: RadioFieldProps) {
+export function RadioField({ htmlFor, className, ...props }: RadioFieldProps) {
 	return (
 		<ControlField htmlFor={htmlFor}>
-			<ToggleField {...props} />
+			<ToggleField {...props} className={cn(k().field, className)} />
 		</ControlField>
 	)
 }

@@ -57,6 +57,12 @@ export const k = defineKata(
 				'[input:not(:checked)~&[data-slot=radio-disc]]:invisible',
 				'forced-colors:hidden',
 			],
+			/**
+			 * The row of a RadioField. The row of a toggle field is a stacking
+			 * context, so it holds the z-index of the disc. While the disc travels
+			 * out of the row, the row goes over the other rows of the group.
+			 */
+			field: travel.lift,
 		},
 	},
 	{ skeleton: radio },
