@@ -4,6 +4,7 @@ export {
 	type AppearanceProviderProps,
 } from './appearance'
 export { AppearanceDirectionField } from './appearance-direction-field'
+export { AppearanceFocusField } from './appearance-focus-field'
 export { AppearanceLanguageField } from './appearance-language-field'
 export {
 	AppearanceSettings,

@@ -105,9 +105,12 @@ export function ChartLegendSwatch({
 				shape={swatch === 'rect' ? 'square' : 'line'}
 				variant={variant}
 				orientation={orientation}
-				color={swatchClass}
 				style={swatchColor ? { color: swatchColor } : undefined}
-				className={cn((swatch === 'line' || inked) && keptInk(variant), k.legend.off.key)}
+				className={cn(
+					swatchClass,
+					(swatch === 'line' || inked) && keptInk(variant),
+					k.legend.off.key,
+				)}
 			/>
 		)
 	}
@@ -118,8 +121,7 @@ export function ChartLegendSwatch({
 	return (
 		<Swatch
 			shape="square"
-			color={swatchClass}
-			className={cn('relative overflow-hidden', k.legend.off.key)}
+			className={cn(swatchClass, 'relative overflow-hidden', k.legend.off.key)}
 		>
 			<svg
 				aria-hidden="true"

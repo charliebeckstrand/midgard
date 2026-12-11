@@ -15,6 +15,7 @@ import { MarkMotionContext } from '../../primitives/mark/context'
 import { MotionRoot } from '../../primitives/motion'
 import {
 	AppearanceDirectionField,
+	AppearanceFocusField,
 	AppearanceLanguageField,
 	AppearanceProvider,
 	AppearanceSettings,
@@ -659,6 +660,33 @@ describe('AppearanceSettings', () => {
 		expect(root.style.getPropertyValue('--focus-600')).toBe('red')
 
 		expect(root).not.toHaveClass('focus-rose')
+	})
+
+	it('lets the app give the Focus picker outside the dialog, with a swatch in each CSS color', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<AppearanceProvider focus={{ presets: [{ name: 'Brand', color: 'rebeccapurple' }] }}>
+				<AppearanceFocusField />
+			</AppearanceProvider>,
+		)
+
+		const picker = screen.getByRole('combobox', { name: 'Focus' })
+
+		await user.click(picker)
+
+		const brand = screen.getByRole('option', { name: 'Brand' })
+
+		// A CSS color that is not a hex or `oklch()` inks the swatch too.
+		expect(brand.querySelector<HTMLElement>('[data-slot="swatch"]')?.style.color).toBe(
+			'rebeccapurple',
+		)
+
+		await user.click(brand)
+
+		expect(localStorage.getItem('focus')).toBe('Brand')
+
+		expect(document.documentElement.style.getPropertyValue('--focus-600')).toBe('rebeccapurple')
 	})
 
 	it('gives the focus cookie back from localStorage when the cookie is missing', () => {

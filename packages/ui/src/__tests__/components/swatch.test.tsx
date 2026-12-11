@@ -4,7 +4,7 @@ import { bySlot, renderUI, screen } from '../helpers'
 
 describe('Swatch', () => {
 	it('passes through HTML attributes and applies the currentColor class', () => {
-		const { container } = renderUI(<Swatch color="text-blue-600" id="test" />)
+		const { container } = renderUI(<Swatch className="text-blue-600" id="test" />)
 
 		const el = bySlot(container, 'swatch')
 
@@ -14,7 +14,7 @@ describe('Swatch', () => {
 	})
 
 	it('is decorative (no role or name) by default', () => {
-		const { container } = renderUI(<Swatch shape="circle" color="text-red-600" />)
+		const { container } = renderUI(<Swatch shape="circle" className="text-red-600" />)
 
 		const el = bySlot(container, 'swatch')
 
@@ -25,7 +25,7 @@ describe('Swatch', () => {
 	})
 
 	it('exposes a text alternative as role="img" when given a label', () => {
-		const { container } = renderUI(<Swatch color="text-green-600" label="Revenue" />)
+		const { container } = renderUI(<Swatch className="text-green-600" label="Revenue" />)
 
 		const el = bySlot(container, 'swatch')
 
@@ -35,7 +35,9 @@ describe('Swatch', () => {
 	})
 
 	it('reflects shape and variant on data attributes', () => {
-		const { container } = renderUI(<Swatch shape="line" variant="outline" color="text-blue-600" />)
+		const { container } = renderUI(
+			<Swatch shape="line" variant="outline" className="text-blue-600" />,
+		)
 
 		const el = bySlot(container, 'swatch')
 
@@ -45,13 +47,15 @@ describe('Swatch', () => {
 	})
 
 	it('fills the solid variant from currentColor', () => {
-		const { container } = renderUI(<Swatch variant="solid" color="text-blue-600" />)
+		const { container } = renderUI(<Swatch variant="solid" className="text-blue-600" />)
 
 		expect(bySlot(container, 'swatch')).toHaveClass('bg-current')
 	})
 
 	it('strokes the dashed line variant as a currentColor dash run', () => {
-		const { container } = renderUI(<Swatch shape="line" variant="dashed" color="text-blue-600" />)
+		const { container } = renderUI(
+			<Swatch shape="line" variant="dashed" className="text-blue-600" />,
+		)
 
 		const el = bySlot(container, 'swatch')
 
@@ -64,7 +68,7 @@ describe('Swatch', () => {
 
 	it('runs a vertical line down, as wide as a horizontal line', () => {
 		const { container } = renderUI(
-			<Swatch shape="line" variant="dashed" orientation="vertical" color="text-blue-600" />,
+			<Swatch shape="line" variant="dashed" orientation="vertical" className="text-blue-600" />,
 		)
 
 		const el = bySlot(container, 'swatch')
@@ -82,11 +86,11 @@ describe('Swatch', () => {
 	})
 
 	it('runs a line across by default, and stamps no direction on a box', () => {
-		const line = renderUI(<Swatch shape="line" color="text-blue-600" />)
+		const line = renderUI(<Swatch shape="line" className="text-blue-600" />)
 
 		expect(bySlot(line.container, 'swatch')).toHaveAttribute('data-orientation', 'horizontal')
 
-		const box = renderUI(<Swatch orientation="vertical" color="text-blue-600" />)
+		const box = renderUI(<Swatch orientation="vertical" className="text-blue-600" />)
 
 		expect(bySlot(box.container, 'swatch')).not.toHaveAttribute('data-orientation')
 	})
@@ -95,7 +99,7 @@ describe('Swatch', () => {
 		'frames the dashed %s variant with a dashed border',
 		(shape) => {
 			const { container } = renderUI(
-				<Swatch shape={shape} variant="dashed" color="text-blue-600" />,
+				<Swatch shape={shape} variant="dashed" className="text-blue-600" />,
 			)
 
 			const el = bySlot(container, 'swatch')
@@ -139,6 +143,19 @@ describe('Swatch', () => {
 
 		expect(el).toHaveStyle({ color: 'oklch(0.62 0.19 259)' })
 	})
+
+	it.each(['rebeccapurple', 'rgb(225, 29, 72)', 'var(--brand)'])(
+		'inks the CSS color %s inline on currentColor, with no class',
+		(color) => {
+			const { container } = renderUI(<Swatch color={color} />)
+
+			const el = bySlot(container, 'swatch')
+
+			expect(el?.style.color).toBe(color)
+
+			expect(el).not.toHaveClass(color)
+		},
+	)
 
 	it('lets a raw color win over the color of a style prop, and keeps the other keys', () => {
 		const { container } = renderUI(

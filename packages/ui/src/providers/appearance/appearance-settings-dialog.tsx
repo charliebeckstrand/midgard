@@ -12,11 +12,11 @@ import type { MessageDescriptor } from '../../primitives/intl/types'
 import { Stack } from '../../structure/stack'
 import { densityLevels } from '../density/context'
 import { UIProvider } from '../ui'
+import { AppearanceFocusField } from './appearance-focus-field'
 import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
-import { useAppearance, useFocusScope, useMarkMotionLimit } from './context'
-import { FocusSwatch } from './focus-swatch'
+import { useAppearance, useMarkMotionLimit } from './context'
 import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
@@ -70,13 +70,11 @@ export function AppearanceSettingsDialog({
 		motion,
 		surfaces,
 		markMotion,
-		focus,
 		setTheme,
 		setDensity,
 		setMotion,
 		setSurfaces,
 		setMarkMotion,
-		setFocus,
 	} = useAppearance()
 
 	// The app can limit the Mark motion, so the picker offers only the choices
@@ -93,14 +91,6 @@ export function AppearanceSettingsDialog({
 	// The options of a picker, with the label of each choice in the language of the reader.
 	const choices = <T extends string>(options: { message: MessageDescriptor; value: T }[]) =>
 		options.map(({ message, value }) => ({ value, label: intl.formatMessage(message) }))
-
-	// The Focus options of the app, each with its swatch. A built-in look has a
-	// translated name, and a preset of the app has the name that the app gives.
-	const focusOptions = useFocusScope().options.map((option) => ({
-		value: option.value,
-		label: option.message ? intl.formatMessage(option.message) : (option.name ?? option.value),
-		swatch: <FocusSwatch look={option.look} />,
-	}))
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null)
 
@@ -132,10 +122,7 @@ export function AppearanceSettingsDialog({
 				<Label>{intl.formatMessage(appearanceMessages.motion)}</Label>
 				<ChoiceListbox options={choices(motionModes)} value={motion} onValueChange={setMotion} />
 			</Field>
-			<Field>
-				<Label>{intl.formatMessage(appearanceMessages.focus)}</Label>
-				<ChoiceListbox options={focusOptions} value={focus} onValueChange={setFocus} />
-			</Field>
+			<AppearanceFocusField />
 			{children}
 		</Stack>
 	)
