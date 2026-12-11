@@ -10,7 +10,8 @@
  * result of each locate call (`locate-*.json`) in place of its `UNLOCATED`
  * claim, and applies each overturn sheet (`overturn*.json`). A refuted finding
  * leaves each group and each step; a step that then closes no row, a group
- * with no member, and a question that gates no step go too. It writes
+ * with no member, and a question that gates no step go too. A step that stays
+ * loses each `dependsOn` id of a step that went. It writes
  * `<work>/sheets/folded.json`, which is the input of the merge call.
  *
  * `write` reads `<work>/plan.json`, the sweeps, `folded.json`, and the merge
@@ -129,6 +130,8 @@ function fold() {
 	sheet.steps = sheet.steps
 		.map((step) => ({ ...step, closes: step.closes.filter((id) => !refuted.has(id)) }))
 		.filter((step) => step.closes.length > 0)
+	const kept = new Set(sheet.steps.map((step) => step.id))
+	for (const step of sheet.steps) if (step.dependsOn) step.dependsOn = step.dependsOn.filter((id) => kept.has(id))
 
 	const gates = new Set(sheet.steps.flatMap((step) => String(step.gate ?? '').match(/[A-Z0-9]+-Q\d+|\bQ\d+/g) ?? []))
 	sheet.questions = sheet.questions.filter((question) => gates.has(question.id))

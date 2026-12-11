@@ -1,5 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+	chmodSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -13,13 +21,15 @@ import { workspaceRoot } from './roots'
 
 type Hunk = { oldStart: number; oldLen: number; newStart: number; newLen: number }
 
+type Kill = { key: string; cls: string; line: string }
+
 type Script = {
 	parseHunks: (diff: string) => (Hunk & { path: string; kind: string })[]
 	revertHunk: (text: string, baseText: string, h: Hunk) => string
 	failureClass: (message: string) => string
 	hunkResult: (
-		found: { key: string; cls: string; line: string }[],
-		second: Map<string, { status: string }> | null,
+		found: Kill[],
+		again: Kill[] | null,
 		fileCount: number,
 	) => { result: string; tests: string[]; note: string }
 	readReport: (
@@ -39,32 +49,44 @@ const PROVE = join(workspaceRoot, '.claude', 'skills', 'prove', 'scripts', 'prov
 const script: Script = await import(pathToFileURL(PROVE).href)
 
 // A stub of the vitest bin. Its one test passes while `src/a.js` returns 2,
-// and it writes the JSON report of vitest to the `--outputFile` path.
-const STUB = `#!/usr/bin/env node
-const { readFileSync, writeFileSync } = require('node:fs')
+// and it writes the JSON report of vitest to the `--outputFile` path. The
+// failure message of each failed run comes from `FAILS`, in turn.
+const stub = (fails: string[]) => `#!/usr/bin/env node
+const { existsSync, readFileSync, writeFileSync } = require('node:fs')
 const out = process.argv.find((arg) => arg.startsWith('--outputFile=')).slice(13)
 const ok = readFileSync('src/a.js', 'utf8').includes('return 2')
-const test = { fullName: 'a two', status: ok ? 'passed' : 'failed', failureMessages: ok ? [] : ['AssertionError: expected 1 to be 2'] }
+const FAILS = ${JSON.stringify(fails)}
+const count = existsSync('node_modules/.fails') ? Number(readFileSync('node_modules/.fails', 'utf8')) : 0
+if (!ok) writeFileSync('node_modules/.fails', String(count + 1))
+const test = { fullName: 'a two', status: ok ? 'passed' : 'failed', failureMessages: ok ? [] : [FAILS[Math.min(count, FAILS.length - 1)]] }
 writeFileSync(out, JSON.stringify({ testResults: [{ name: process.cwd() + '/src/a.test.js', status: ok ? 'passed' : 'failed', message: '', assertionResults: [test] }] }))
 `
 
-/** A repository whose working tree changes `a` from 1 to 2, with a comment. */
-function makeRepo(): string {
+const ASSERTION = 'AssertionError: expected 1 to be 2'
+
+/**
+ * A repository whose working tree changes `a` from 1 to 2, with a comment, and
+ * deletes `src/b.js` when `deletes` is true.
+ */
+function makeRepo({ fails = [ASSERTION], deletes = false } = {}): string {
 	const dir = mkdtempSync(join(tmpdir(), 'prove-'))
 
 	const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
 
 	mkdirSync(join(dir, 'src'))
 	mkdirSync(join(dir, 'node_modules', '.bin'), { recursive: true })
-	writeFileSync(join(dir, 'node_modules', '.bin', 'vitest'), STUB)
+	writeFileSync(join(dir, 'node_modules', '.bin', 'vitest'), stub(fails))
 	chmodSync(join(dir, 'node_modules', '.bin', 'vitest'), 0o755)
 	writeFileSync(join(dir, '.gitignore'), 'node_modules\n')
 	writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { test: 'vitest run' } }))
 	writeFileSync(join(dir, 'src', 'a.js'), '// a\nexport function a() {\n\treturn 1\n}\n')
+	writeFileSync(join(dir, 'src', 'b.js'), 'export const b = 1\n')
 	git('init', '-q', '-b', 'main')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.')
 	git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'base')
 	writeFileSync(join(dir, 'src', 'a.js'), '// the a\nexport function a() {\n\treturn 2\n}\n')
+
+	if (deletes) rmSync(join(dir, 'src', 'b.js'))
 
 	return dir
 }
@@ -125,6 +147,26 @@ describe('prove.mjs', () => {
 			['src/a.ts', 22, 1, 'code'],
 			['docs/a.md', 3, 1, 'doc'],
 			['src/a.css', 4, 1, 'code'],
+			['src/gone.ts', 0, 0, 'deleted'],
+		])
+	})
+
+	it('reads a removed `-- x` and an added `++ y` as changed lines, not as headers', () => {
+		const diff = [
+			'diff --git a/src/a.ts b/src/a.ts',
+			'--- a/src/a.ts',
+			'+++ b/src/a.ts',
+			'@@ -2 +2 @@ fn',
+			'--- x',
+			'+++ y',
+			'@@ -9 +9 @@ fn',
+			'-\treturn 1',
+			'+\treturn 2',
+		].join('\n')
+
+		expect(script.parseHunks(diff).map((h) => [h.path, h.newStart, h.lines])).toEqual([
+			['src/a.ts', 2, ['-- x', '++ y']],
+			['src/a.ts', 9, ['\treturn 1', '\treturn 2']],
 		])
 	})
 
@@ -188,10 +230,7 @@ describe('prove.mjs', () => {
 
 		const two = { key: 'a > two', cls: 'assertion', line: 'AssertionError: y' }
 
-		const second = new Map([
-			['a > one', { status: 'failed' }],
-			['a > two', { status: 'passed' }],
-		])
+		const second = [one]
 
 		expect(script.hunkResult([one, two], second, 3)).toEqual({
 			result: 'assertion',
@@ -201,7 +240,7 @@ describe('prove.mjs', () => {
 
 		expect(script.hunkResult([two], second, 3).result).toBe('flaky')
 
-		expect(script.hunkResult([], new Map(), 3)).toEqual({
+		expect(script.hunkResult([], [], 3)).toEqual({
 			result: 'survived',
 			tests: [],
 			note: '3 test files ran',
@@ -219,12 +258,41 @@ describe('prove.mjs', () => {
 
 		const assertion = { key: 'a > one', cls: 'assertion', line: 'AssertionError: console output' }
 
-		expect(
-			script.hunkResult([assertion, crash], new Map([['a > one', { status: 'failed' }]]), 3),
-		).toEqual({
+		expect(script.hunkResult([assertion, crash], [assertion], 3)).toEqual({
 			result: 'crash',
 			tests: ['b > three'],
 			note: 'ReferenceError: x is not defined; also 1 assertion failures, not a proof',
+		})
+	})
+
+	it('proves an assertion only when the second run fails it by an assertion', () => {
+		const one = { key: 'a > one', cls: 'assertion', line: 'AssertionError: x' }
+
+		const timeout = { key: 'a > one', cls: 'timeout', line: 'Error: Test timed out in 5000ms.' }
+
+		const crash = { key: 'a > one', cls: 'crash', line: 'TypeError: x is not a function' }
+
+		expect(script.hunkResult([one], [timeout], 3)).toEqual({
+			result: 'timeout',
+			tests: ['a > one'],
+			note: '',
+		})
+
+		expect(script.hunkResult([one], [crash], 3)).toMatchObject({
+			result: 'crash',
+			tests: ['a > one'],
+		})
+	})
+
+	it('gives a crash when another test crashes on the second run', () => {
+		const one = { key: 'a > one', cls: 'assertion', line: 'AssertionError: x' }
+
+		const crash = { key: 'a > two', cls: 'crash', line: 'ReferenceError: y is not defined' }
+
+		expect(script.hunkResult([one], [one, crash], 3)).toEqual({
+			result: 'crash',
+			tests: ['a > two'],
+			note: 'ReferenceError: y is not defined; also 1 assertion failures, not a proof',
 		})
 	})
 
@@ -316,6 +384,54 @@ describe('prove.mjs', () => {
 		expect(status()).toBe(before)
 
 		expect(readFileSync(join(dir, 'src', 'a.js'), 'utf8')).toContain('return 2')
+	})
+
+	it('gives a crash when the second run fails the test by a crash', () => {
+		const dir = makeRepo({ fails: [ASSERTION, 'TypeError: a is not a function'] })
+
+		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
+
+		let last = spawnSync('node', [PROVE, '--out', out, '--base', 'HEAD'], {
+			cwd: dir,
+			encoding: 'utf8',
+		})
+
+		while (last.status === 3) {
+			last = spawnSync('node', [PROVE, '--out', out], { cwd: dir, encoding: 'utf8' })
+		}
+
+		expect(last.status).toBe(0)
+
+		expect(readFileSync(join(out, 'hunks.tsv'), 'utf8').split('\n')[2]).toBe(
+			'h2\tsrc/a.js\t3\tcode\tcrash\tsrc/a.test.js > a two\tTypeError: a is not a function; also 1 assertion failures, not a proof',
+		)
+	})
+
+	it('gives a code hunk of a deleted file n/a, and does not put the file back', () => {
+		const dir = makeRepo({ deletes: true })
+
+		const out = join(dir, '..', `${dir.split('/').pop()}-out`)
+
+		const plan = spawnSync('node', [PROVE, '--out', out, '--base', 'HEAD'], {
+			cwd: dir,
+			encoding: 'utf8',
+		})
+
+		expect(plan.stdout).toContain('plan: 1 code hunks in 1 files, 1 skipped, 1 in deleted files.')
+
+		let last = plan
+
+		while (last.status === 3) {
+			last = spawnSync('node', [PROVE, '--out', out], { cwd: dir, encoding: 'utf8' })
+		}
+
+		expect(last.status).toBe(0)
+
+		expect(readFileSync(join(out, 'hunks.tsv'), 'utf8').split('\n')[3]).toBe(
+			'h3\tsrc/b.js\t0\tdeleted\tn/a\t\tthe change deletes the file, and the script does not put a deleted file back; prove it by hand',
+		)
+
+		expect(existsSync(join(dir, 'src', 'b.js'))).toBe(false)
 	})
 
 	it('names itself in an error, and ends a cleanup that has no plan', () => {

@@ -24,8 +24,12 @@
  * `TypeError` or a module that is not there, `timeout` for a test that ran out of time,
  * and `assertion` for each other failure. A runtime error can come from a half
  * change that no longer fits the code around it, so it proves nothing. A hunk
- * with one crash is `crash`, also when other tests fail by an assertion. Only an `assertion` kill that fails again on a second run proves
- * the hunk. A hunk of comments or of Markdown is `skipped`.
+ * with one crash is `crash`, also when other tests fail by an assertion. Only
+ * an `assertion` kill that fails by an assertion again on a second run proves
+ * the hunk. A crash on the second run, in a test that passed in the baseline,
+ * makes the hunk `crash`, and a timeout there counts as a timeout. A hunk of
+ * comments or of Markdown is `skipped`. A code hunk of a deleted file is
+ * `n/a`, because the script does not put a deleted file back.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -53,7 +57,10 @@ const CRASH = [
 const TIMEOUT = /\b(?:Test|Hook) timed out\b/
 
 /**
- * Parses the output of `git diff -U0 --no-renames` into hunks.
+ * Parses the output of `git diff -U0 --no-renames` into hunks. A hunk of a
+ * deleted file keeps the old path, and a code hunk there has the kind
+ * `deleted`. A `---` or `+++` line is a header only before the first `@@` of
+ * its file, so a removed `-- x` or an added `++ x` stays a changed line.
  *
  * @param {string} diff - The diff text.
  * @returns {{ path: string, oldStart: number, oldLen: number, newStart: number, newLen: number, kind: string, lines: string[] }[]}
@@ -61,7 +68,11 @@ const TIMEOUT = /\b(?:Test|Hook) timed out\b/
 export function parseHunks(diff) {
 	const hunks = []
 
+	const deleted = new Set()
+
 	let path = null
+
+	let header = false
 
 	let gone = false
 
@@ -70,12 +81,17 @@ export function parseHunks(diff) {
 	for (const line of diff.split('\n')) {
 		if (line.startsWith('diff --git ')) {
 			path = null
+			header = true
 			gone = false
 			hunk = null
-		} else if (line.startsWith('+++ ')) {
-			path = line === '+++ /dev/null' ? null : line.slice(6)
-			gone = path === null
-		} else if (line.startsWith('@@ ') && path && !gone) {
+		} else if (header && line.startsWith('--- ')) {
+			if (line !== '--- /dev/null') path = line.slice(6)
+		} else if (header && line.startsWith('+++ ')) {
+			gone = line === '+++ /dev/null'
+			if (!gone) path = line.slice(6)
+		} else if (line.startsWith('@@ ') && path) {
+			header = false
+
 			const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line)
 
 			if (!m) continue
@@ -91,12 +107,18 @@ export function parseHunks(diff) {
 			}
 
 			hunks.push(hunk)
+
+			if (gone) deleted.add(hunk)
 		} else if (hunk && (line.startsWith('+') || line.startsWith('-'))) {
 			hunk.lines.push(line.slice(1))
 		}
 	}
 
-	for (const h of hunks) h.kind = kindOf(h.path, h.lines)
+	for (const h of hunks) {
+		h.kind = kindOf(h.path, h.lines)
+
+		if (deleted.has(h) && h.kind === 'code') h.kind = 'deleted'
+	}
 
 	return hunks
 }
@@ -413,9 +435,9 @@ function plan(args) {
 	const hunks = parseHunks(diff).map((h, index) => ({
 		id: `h${index + 1}`,
 		...h,
-		result: h.kind === 'code' ? null : 'skipped',
+		result: h.kind === 'code' ? null : h.kind === 'deleted' ? 'n/a' : 'skipped',
 		tests: [],
-		note: '',
+		note: h.kind === 'deleted' ? DELETED : '',
 	}))
 
 	const state = {
@@ -437,8 +459,10 @@ function plan(args) {
 
 	const code = hunks.filter((h) => !h.result)
 
+	const gone = hunks.filter((h) => h.kind === 'deleted').length
+
 	console.log(
-		`plan: ${code.length} code hunks in ${new Set(code.map((h) => h.path)).size} files, ${hunks.length - code.length} skipped.`,
+		`plan: ${code.length} code hunks in ${new Set(code.map((h) => h.path)).size} files, ${hunks.length - code.length - gone} skipped${gone ? `, ${gone} in deleted files` : ''}.`,
 	)
 
 	return state
@@ -535,6 +559,8 @@ function runHunk(state, h, runs, label) {
 
 const NO_REPORT = 'a run wrote no report, or passed the limit of one unit (UNIT_LIMIT); narrow the paths'
 
+const DELETED = 'the change deletes the file, and the script does not put a deleted file back; prove it by hand'
+
 /** Runs one hunk with the hunk undone, and keeps its kills for the second run. */
 function firstRun(state, h, b) {
 	const first = runHunk(state, h, suites(b), h.id)
@@ -544,30 +570,37 @@ function firstRun(state, h, b) {
 		return
 	}
 
-	h.found = kills(new Map(b.failed.map((k) => [k, { status: 'failed' }])), first)
+	h.found = kills(baseFailures(b), first)
 
 	const asserts = h.found.filter((k) => k.cls === 'assertion')
 
-	if (asserts.length === 0 || h.found.some((k) => k.cls === 'crash')) secondRun(state, h, b, new Map())
+	if (asserts.length === 0 || h.found.some((k) => k.cls === 'crash')) secondRun(state, h, b, [])
+}
+
+/** The failures of a baseline, in the form that `kills` reads. */
+function baseFailures(b) {
+	return new Map(b.failed.map((k) => [k, { status: 'failed' }]))
 }
 
 /** Runs each assertion kill of a hunk again, and writes the result. */
-function secondRun(state, h, b, second) {
-	let tests = second
+function secondRun(state, h, b, again) {
+	let found = again
 
-	if (!tests) {
+	if (!found) {
 		const failing = new Set(
 			h.found.filter((k) => k.cls === 'assertion').map((k) => k.key.split(' > ')[0]),
 		)
 
-		const again = suites(b)
+		const runs = suites(b)
 			.map((run) => ({ ...run, files: run.files.filter((f) => failing.has(f)) }))
 			.filter((run) => run.files.length > 0)
 
-		tests = runHunk(state, h, again, `${h.id}-again`)
+		const tests = runHunk(state, h, runs, `${h.id}-again`)
+
+		found = tests && kills(baseFailures(b), tests)
 	}
 
-	Object.assign(h, hunkResult(h.found, tests, b.files.length + (b.browser?.files.length ?? 0)))
+	Object.assign(h, hunkResult(h.found, found, b.files.length + (b.browser?.files.length ?? 0)))
 
 	if (h.result === 'n/a') h.note = `${h.note} (runs/${h.id}-again*.log)`
 
@@ -575,38 +608,46 @@ function secondRun(state, h, b, second) {
 }
 
 /**
- * The result of one hunk from its kills and the second run of its assertion
- * kills.
+ * The result of one hunk from the kills of its first run and of its second
+ * run.
  *
  * A crash means that the undone hunk breaks the code at run time. An error
  * boundary or a console guard then turns the same error into an assertion
- * failure in another test, so no assertion of that run proves the hunk.
+ * failure in another test, so no assertion of that run proves the hunk. A
+ * crash of the second run counts the same, in each test that passed in the
+ * baseline. An assertion kill proves the hunk only when the second run fails
+ * it by an assertion again, and a timeout of the second run counts as a
+ * timeout.
  *
  * @param {{ key: string, cls: string, line: string }[]} found - The kills of the first run.
- * @param {Map<string, { status: string }> | null} second - The tests of the second
- *   run, or `null` when it wrote no report.
+ * @param {{ key: string, cls: string, line: string }[] | null} again - The kills of the
+ *   second run, or `null` when it wrote no report.
  * @param {number} fileCount - The count of test files that ran.
  * @returns {{ result: string, tests: string[], note: string }}
  */
-export function hunkResult(found, second, fileCount) {
+export function hunkResult(found, again, fileCount) {
 	const asserts = found.filter((k) => k.cls === 'assertion')
 
-	const crashes = found.filter((k) => k.cls === 'crash')
+	const all = [...found, ...(again ?? [])]
 
-	const timeouts = found.filter((k) => k.cls === 'timeout')
+	const crashes = all.filter((k) => k.cls === 'crash')
 
-	if (!second && crashes.length === 0 && asserts.length > 0) {
+	const timeouts = all.filter((k) => k.cls === 'timeout')
+
+	if (!again && crashes.length === 0 && asserts.length > 0) {
 		return { result: 'n/a', tests: asserts.map((k) => k.key), note: NO_REPORT }
 	}
 
-	const proven = asserts.filter((k) => second?.get(k.key)?.status === 'failed')
+	const failedAgain = new Map((again ?? []).map((k) => [k.key, k.cls]))
 
-	const flaky = asserts.filter((k) => !proven.includes(k))
+	const proven = asserts.filter((k) => failedAgain.get(k.key) === 'assertion')
+
+	const flaky = asserts.filter((k) => !failedAgain.has(k.key))
 
 	if (crashes.length > 0) {
 		const also = asserts.length > 0 ? `; also ${asserts.length} assertion failures, not a proof` : ''
 
-		return { result: 'crash', tests: crashes.map((k) => k.key), note: `${crashes[0].line}${also}` }
+		return { result: 'crash', tests: unique(crashes), note: `${crashes[0].line}${also}` }
 	}
 
 	const other = [timeouts.length && 'timeout', flaky.length && 'flaky'].filter(Boolean).join(', ')
@@ -615,13 +656,18 @@ export function hunkResult(found, second, fileCount) {
 		return { result: 'assertion', tests: proven.map((k) => k.key), note: other && `also ${other}` }
 	}
 
-	if (timeouts.length > 0) return { result: 'timeout', tests: timeouts.map((k) => k.key), note: '' }
+	if (timeouts.length > 0) return { result: 'timeout', tests: unique(timeouts), note: '' }
 
 	if (flaky.length > 0) {
 		return { result: 'flaky', tests: flaky.map((k) => k.key), note: 'failed once, passed again' }
 	}
 
 	return { result: 'survived', tests: [], note: `${fileCount} test files ran` }
+}
+
+/** The keys of `list`, each one time. */
+function unique(list) {
+	return [...new Set(list.map((k) => k.key))]
 }
 
 function finish(state) {

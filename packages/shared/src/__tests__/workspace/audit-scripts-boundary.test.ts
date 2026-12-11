@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rewrapMarkdown } from '../../../scripts/markdown/rewrap'
 import { workspaceRoot } from './roots'
 
@@ -442,6 +442,77 @@ describe('strip.sh', () => {
 	})
 })
 
+describe('digest.sh', () => {
+	// A git hook exports `GIT_DIR` and other variables that point git at the repository of
+	// the hook, so each case removes them, for its own git and for the script.
+	const repositoryVars = execFileSync('git', ['rev-parse', '--local-env-vars'], {
+		encoding: 'utf8',
+	})
+		.split('\n')
+		.filter(Boolean)
+
+	beforeEach(() => {
+		for (const name of repositoryVars) vi.stubEnv(name, undefined)
+	})
+
+	/** A clone whose origin holds `main` and one branch for each record copy. */
+	function repo(copies: { branch: string; path: string; row: string; time: number }[]): string {
+		const root = mkdtempSync(join(tmpdir(), 'digest-'))
+
+		const origin = join(root, 'origin.git')
+
+		const clone = join(root, 'clone')
+
+		const git = (...args: string[]) =>
+			execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+				cwd: clone,
+				encoding: 'utf8',
+			})
+
+		execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
+		execFileSync('git', ['clone', '-q', origin, clone], { stdio: 'ignore' })
+		git('checkout', '-q', '-b', 'main')
+		git('commit', '-q', '--allow-empty', '-m', 'base')
+		git('push', '-q', 'origin', 'main')
+
+		for (const copy of copies) {
+			git('checkout', '-q', '-B', copy.branch, 'main')
+			mkdirSync(join(clone, 'audits'), { recursive: true })
+			writeFileSync(
+				join(clone, copy.path),
+				`| ID | Status |\n| --- | --- |\n| B01-C01 | ${copy.row} |\n`,
+			)
+			git('add', '.')
+			// The script sorts the copies by the commit time.
+			vi.stubEnv('GIT_COMMITTER_DATE', `${copy.time} +0000`)
+			git('commit', '-q', '-m', copy.branch)
+			vi.stubEnv('GIT_COMMITTER_DATE', undefined)
+			git('push', '-q', 'origin', copy.branch)
+		}
+
+		return clone
+	}
+
+	it('skips a record whose newest copy has no open row, also when an older copy is open', () => {
+		const clone = repo([
+			{ branch: 'old', path: 'audits/X-AUDIT.md', row: '◯ OPEN', time: 1_700_000_000 },
+			{ branch: 'new', path: 'audits/X-AUDIT.md', row: '✓ FIXED', time: 1_700_000_100 },
+			{ branch: 'other', path: 'audits/Y-AUDIT.md', row: '◯ OPEN', time: 1_700_000_050 },
+		])
+
+		const result = spawnSync('bash', [join(SCRIPTS, 'digest.sh'), 'audits'], {
+			cwd: clone,
+			encoding: 'utf8',
+		})
+
+		expect(result.status).toBe(0)
+
+		expect(result.stdout.trim().split('\n')).toEqual([
+			expect.stringMatching(/ audits\/Y-AUDIT\.md origin\/other$/),
+		])
+	})
+})
+
 describe('record.mjs', () => {
 	it('gives the groups and steps of a locate call ids that the judge did not use', () => {
 		const dir = work([claim('B01-C01'), claim('B01-C02')], {
@@ -519,6 +590,33 @@ describe('record.mjs', () => {
 		expect(text).not.toMatch(/^### Q1$/m)
 
 		expect(text).toMatch(/^### S2$/m)
+	})
+
+	it('drops each `dependsOn` id of a step that the overturn removed', () => {
+		const dir = work([claim('B01-C01'), claim('B01-C02')], {
+			findings: [finding('B01-C01', 'independent'), finding('B01-C02', 'independent')],
+			groups: [],
+			steps: [
+				step('B01-S1', ['B01-C01']),
+				{ ...step('B01-S2', ['B01-C02']), dependsOn: ['B01-S1'] },
+			],
+			questions: [],
+		})
+
+		writeFileSync(
+			join(dir, 'sheets', 'overturn.json'),
+			JSON.stringify({
+				findings: [{ id: 'B01-C01', overturn: { result: 'REFUTED', reason: 'deliberate' } }],
+			}),
+		)
+
+		execFileSync('node', [join(SCRIPTS, 'record.mjs'), 'fold', dir])
+
+		const folded = JSON.parse(readFileSync(join(dir, 'sheets', 'folded.json'), 'utf8'))
+
+		expect(
+			folded.steps.map((s: { id: string; dependsOn: string[] }) => [s.id, s.dependsOn]),
+		).toEqual([['B01-S2', []]])
 	})
 
 	it('applies a settle step and an answer under the ids of a one-scope record', () => {
