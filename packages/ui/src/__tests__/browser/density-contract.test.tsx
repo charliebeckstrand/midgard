@@ -526,10 +526,16 @@ describe('the bottom inset of an open dialog at 390px (real browser)', () => {
 		expect(inset()).toEqual({ step, inset: INSET_PX[step] })
 	})
 
-	it('floats the panel clear of the home indicator', () => {
+	it('floats a panel at the foot clear of the home indicator', () => {
 		holdRoot('lg')
 
-		renderUI(dialog)
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel aria-label="Panel" align="bottom">
+					<DialogBody>Body</DialogBody>
+				</DialogPanel>
+			</Dialog>,
+		)
 
 		const { bottom } = getSlot(document.body, 'dialog').getBoundingClientRect()
 

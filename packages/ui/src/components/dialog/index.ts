@@ -1,6 +1,5 @@
 export type { DialogPanelVariants } from '../../recipes/kata/dialog'
 export {
-	DIALOG_ALIGN,
 	Dialog,
 	type DialogAlign,
 	type DialogHeight,

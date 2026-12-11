@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { attach, getSlot, renderUI, waitFor } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * A Dialog with a `container` stays in the box of that container. The overlay
@@ -25,8 +26,12 @@ describe('Dialog in a container', () => {
 
 		const frame = host.getBoundingClientRect()
 
-		// The panel floats at the foot of the container, 1rem in from its edge.
-		await waitFor(() => expect(panel.getBoundingClientRect().bottom).toBe(frame.bottom - 16))
+		// The panel floats in the middle of the container.
+		await waitFor(() => {
+			const box = panel.getBoundingClientRect()
+
+			expect(box.top - frame.top).toBeNear(frame.bottom - box.bottom, HALF_PIXEL)
+		})
 
 		expect(frame).toContainBox(panel.getBoundingClientRect())
 	})

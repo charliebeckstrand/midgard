@@ -13,18 +13,12 @@ import type { PanelOverlayProps } from '../../primitives/panel/types'
 import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { k } from '../../recipes/kata/dialog'
 import type { Responsive } from '../../utilities/responsive'
-import { adaptive, withInitial } from '../../utilities/responsive'
+import { withInitial } from '../../utilities/responsive'
 import { dialogCeiling } from './dialog-ceiling'
 import { DialogClose, DialogDefaultFooter } from './slots'
 
 /** Where a {@link DialogPanel} floats: at the foot (`bottom`), in the middle (`center`), or near the `top`. */
 export type DialogAlign = 'bottom' | 'center' | 'top'
-
-/** The default `align` of a {@link DialogPanel}: at the foot on a compact viewport, in the thumb zone, and centered from medium. */
-export const DIALOG_ALIGN = adaptive({
-	compact: 'bottom',
-	medium: 'center',
-}) satisfies Responsive<DialogAlign>
 
 /** How a {@link DialogPanel} takes its height: `auto` snaps to its content, and `fit` travels to it. */
 export type DialogHeight = 'auto' | 'fit'
@@ -68,7 +62,7 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * (`center`), or near the `top`. The panel stops 1rem short of each edge
 		 * of the screen, and clear of the home indicator, and fades in. A per-breakpoint map sets the place from
 		 * each breakpoint, mobile-first. A single value sets it at each width.
-		 * @defaultValue {@link DIALOG_ALIGN}
+		 * @defaultValue 'center'
 		 */
 		align?: Responsive<DialogAlign>
 		/**
@@ -140,7 +134,7 @@ export function Dialog(props: DialogProps) {
 /**
  * The surface of a {@link Dialog}, rendered in an `Overlay` with focus trapping and
  * backdrop dismiss. It reads the open state of the enclosing `<Dialog>`. By default it
- * floats at the foot on a compact viewport and in the middle from medium (`align`). The
+ * floats in the middle at each width (`align`). The
  * surface follows the Surfaces setting of the reader: flat by default, glass for
  * `'glass'`. The panel has no `glass` prop, and a `<GlassProvider>` does not
  * change it. `Confirm` and `CommandPalette` are dialogs, so they follow the
@@ -161,7 +155,7 @@ export function Dialog(props: DialogProps) {
  * panel stamps `data-open` while it is open.
  */
 export function DialogPanel({
-	align: alignProp = DIALOG_ALIGN,
+	align: alignProp = 'center',
 	width,
 	height = 'auto',
 	className,
@@ -172,8 +166,8 @@ export function DialogPanel({
 }: DialogPanelProps) {
 	const surface = useReaderGlass()
 
-	// A map with no `initial` value floats at the foot there.
-	const align = withInitial(alignProp, 'bottom')
+	// A map with no `initial` value floats in the middle there.
+	const align = withInitial(alignProp, 'center')
 
 	// A `fit` panel travels between the heights of its content. No drag holds
 	// the height of a dialog.
