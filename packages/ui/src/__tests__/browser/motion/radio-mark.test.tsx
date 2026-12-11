@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { Radio, RadioCard, RadioGroup } from '../../../components/radio'
 import { getSlot, renderUI } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
@@ -118,5 +120,74 @@ describe('Radio disc Mark (real Motion)', () => {
 		})
 
 		expect(sizes).toEqual([2, 4, 6, 8, 10].map((dot) => ({ covers: true, dot, ring: true })))
+	})
+})
+
+describe('Radio disc outside a group (real Motion)', () => {
+	it('paints the disc of a bare radio with no travel', async () => {
+		const { container } = renderUI(
+			<div>
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</div>,
+		)
+
+		await nextPaint()
+
+		const [, pro] = radiosIn(container)
+
+		const transforms: string[] = []
+
+		pro?.click()
+
+		for (let frame = 0; frame < 6; frame++) {
+			await nextPaint()
+
+			transforms.push(getSlot(container, 'radio-disc').style.transform)
+		}
+
+		expect(transforms.every((transform) => transform === '')).toBe(true)
+
+		expect(pro?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
+	})
+})
+
+describe('Radio disc after a canceled click', () => {
+	it('keeps the disc at the radio that the browser keeps', async () => {
+		function Plans() {
+			const [tries, setTries] = useState(0)
+
+			return (
+				<RadioGroup aria-label="Plan" data-tries={tries}>
+					<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+					<Radio
+						name="plan"
+						value="pro"
+						aria-label="Pro"
+						onClick={(event) => {
+							event.preventDefault()
+
+							setTries((count) => count + 1)
+						}}
+					/>
+				</RadioGroup>
+			)
+		}
+
+		const { container } = renderUI(<Plans />)
+
+		await nextPaint()
+
+		const [free, pro] = radiosIn(container)
+
+		await userEvent.click(pro as HTMLInputElement)
+
+		await new Promise((resolve) => setTimeout(resolve))
+
+		await nextPaint()
+
+		expect(free).toBeChecked()
+
+		expect(free?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
 	})
 })

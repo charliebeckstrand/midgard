@@ -10,6 +10,9 @@ const listeners = new Set<() => void>()
 /** The frame that reads the radios after a form reset. */
 let frame = 0
 
+/** The task that reads the radios after a click on a radio. */
+let task: ReturnType<typeof setTimeout> | undefined
+
 /**
  * Tells each radio to read its input again. One call tells all of them, so
  * the radio that a press checks and the radio that the browser clears render
@@ -25,9 +28,29 @@ function notify(): void {
  * is composed, so a radio in a shadow root reaches the document too.
  */
 function handleInput(event: Event): void {
+	if (isRadioEvent(event)) notify()
+}
+
+/**
+ * Reads the radios in the task after a click on a radio. A click that a
+ * handler cancels checks the radio while the click dispatches, and the browser
+ * then checks the old radio again with no event. A render during the dispatch
+ * reads the radio that the click checked, so the read after the task paints
+ * the disc at the radio that the browser keeps.
+ */
+function handleClick(event: Event): void {
+	if (!isRadioEvent(event)) return
+
+	clearTimeout(task)
+
+	task = setTimeout(notify)
+}
+
+/** Whether the target of `event` is a radio input, also in a shadow root. */
+function isRadioEvent(event: Event): boolean {
 	const [target] = event.composedPath()
 
-	if (target instanceof HTMLInputElement && target.type === 'radio') notify()
+	return target instanceof HTMLInputElement && target.type === 'radio'
 }
 
 /**
@@ -46,6 +69,8 @@ function subscribe(listener: () => void): () => void {
 	if (listeners.size === 0) {
 		document.addEventListener('input', handleInput, true)
 
+		document.addEventListener('click', handleClick, true)
+
 		document.addEventListener('reset', handleReset, true)
 	}
 
@@ -58,18 +83,23 @@ function subscribe(listener: () => void): () => void {
 
 		document.removeEventListener('input', handleInput, true)
 
+		document.removeEventListener('click', handleClick, true)
+
 		document.removeEventListener('reset', handleReset, true)
 
 		cancelAnimationFrame(frame)
+
+		clearTimeout(task)
 	}
 }
 
 /**
  * Whether a radio is checked, for the render. A controlled radio gives
  * `checked`. An uncontrolled radio reads its input after each change of a
- * radio and after each form reset, because the browser clears it with no
- * event when a different radio of its name is checked. Before the input
- * mounts, and on the server, it gives `defaultChecked`.
+ * radio, after each click on a radio, and after each form reset, because the
+ * browser clears it with no event when a different radio of its name is
+ * checked. Before the input mounts, and on the server, it gives
+ * `defaultChecked`.
  *
  * @param input - The ref of the native input of the radio.
  * @param checked - The `checked` prop. A defined value makes the radio controlled.
