@@ -24,11 +24,18 @@ function findWeek(schedule: Schedule, segment: string): Week | undefined {
 	return schedule.weeks.find((entry) => String(entry.number) === segment)
 }
 
-/** The title of the page: the label of the week, such as `Week 3`. */
+/**
+ * The title of the page: the label of the week, such as `Week 3`.
+ *
+ * @remarks
+ * The title depends on the path segment, so the function reads the schedule
+ * only after the params. At build, the params of the route are not known, so
+ * the build does not read the scoreboard of ESPN.
+ */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-	const [{ week: segment }, schedule] = await Promise.all([params, getSchedule()])
+	const { week: segment } = await params
 
-	return { title: findWeek(schedule, segment)?.label }
+	return { title: findWeek(await getSchedule(), segment)?.label }
 }
 
 /**

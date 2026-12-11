@@ -30,6 +30,8 @@ The cache holds the calendar for days.
 A week in play, or a week with a kickoff within the hour, refreshes each minute.
 A week that is over holds for days, and another week to come holds for hours.
 The prediction form reads the games of its week through `app/api/scoreboard/[season]/[week]`.
+The build reads no scoreboard, so a failure of ESPN does not stop a build.
+The title of a week page reads the schedule only after the params of the route, which the build does not know.
 
 ## The picks
 
