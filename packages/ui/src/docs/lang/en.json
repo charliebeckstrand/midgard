@@ -4397,7 +4397,7 @@
 	},
 	"docs.demo.ad5751430e29": {
 		"defaultMessage": "Shipping",
-		"description": "Text of a demo in the docs as label, in primitives/mark/components.tsx, primitives/mount-hold/mount-policy.tsx."
+		"description": "Text of a demo in the docs as aria-label, label, in primitives/mark/components.tsx, primitives/mount-hold/mount-policy.tsx."
 	},
 	"docs.demo.ad5aeef12584": {
 		"defaultMessage": "Hold to publish",

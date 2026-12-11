@@ -1,12 +1,15 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/radio'
 import { k as card } from '../../recipes/kata/radio-card'
 import type { RadioProps } from './radio'
+import { RadioDisc } from './radio-disc'
+import { useRadioChecked } from './use-radio-checked'
 import { useRadioInput } from './use-radio-input'
 
 /**
@@ -53,6 +56,8 @@ export function RadioCard({
 	required,
 	invalid,
 	ref,
+	checked,
+	defaultChecked,
 	onChange,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -73,6 +78,12 @@ export function RadioCard({
 		'aria-describedby': ariaDescribedBy,
 	})
 
+	const inputRef = useRef<HTMLInputElement>(null)
+
+	const setRef = useComposedRefs(ref, inputRef)
+
+	const on = useRadioChecked(inputRef, checked, defaultChecked)
+
 	const slots = k({ color })
 
 	return (
@@ -86,7 +97,9 @@ export function RadioCard({
 					{...props}
 					type="radio"
 					data-slot="radio"
-					ref={ref}
+					ref={setRef}
+					checked={checked}
+					defaultChecked={defaultChecked}
 					{...inputProps}
 					aria-labelledby={joinIds(titleId, inputProps['aria-labelledby'])}
 					aria-describedby={joinIds(
@@ -95,7 +108,7 @@ export function RadioCard({
 					)}
 					className={slots.input}
 				/>
-				<span data-slot="radio-indicator" aria-hidden="true" className={slots.indicator} />
+				<RadioDisc checked={on} className={slots.disc} />
 			</span>
 			<span data-slot="radio-card-content" className={cn(card.content)}>
 				<span id={titleId} data-slot="radio-card-title" className={cn(card.title)}>

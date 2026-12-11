@@ -1,11 +1,15 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { TouchTarget } from '../../primitives/touch'
 import type { RadioVariants } from '../../recipes/kata/radio'
 import { k } from '../../recipes/kata/radio'
+import { RadioDisc } from './radio-disc'
+import { useRadioChecked } from './use-radio-checked'
 import { useRadioInput } from './use-radio-input'
 
 /** Props for {@link Radio}: the recipe `color` and the `size` step, plus native `<input>` attributes (less `type`/`size`). */
@@ -43,9 +47,18 @@ export type RadioProps = RadioVariants & {
  * size. Outside a RadioGroup, an `aria-labelledby` merges after the label of
  * the enclosing Field, and it wins over `aria-label`.
  *
+ * The disc of a checked radio is a `Mark`. In a {@link RadioGroup}, a press
+ * or a key that checks a different radio travels the disc to it. A radio
+ * outside a group paints its disc with no motion.
+ *
  * @remarks Unlike {@link Checkbox} and {@link Switch}, this binds no Form
  * field. It has no internal checked state, and stays a native input controlled
- * by `checked`/`defaultChecked` and a shared `name`. Group radios with
+ * by `checked`/`defaultChecked` and a shared `name`. An uncontrolled radio
+ * reads its input after each change of a radio, after each click on a radio,
+ * and after each form reset, so its disc follows the native state. A script
+ * that checks a radio fires no event, so the disc moves at the next event. Until
+ * then, the circle of the checked radio paints the look of the disc, and the
+ * disc of the cleared radio hides. Group radios with
  * {@link RadioGroup} and a common `name` for single-selection.
  *
  * `name` here is the native grouping name, not the CONVENTIONS §7.2 value
@@ -64,6 +77,8 @@ export function Radio({
 	required,
 	invalid,
 	ref,
+	checked,
+	defaultChecked,
 	onChange,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -79,6 +94,12 @@ export function Radio({
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 	})
+
+	const inputRef = useRef<HTMLInputElement>(null)
+
+	const setRef = useComposedRefs(ref, inputRef)
+
+	const on = useRadioChecked(inputRef, checked, defaultChecked)
 
 	const slots = k({ color })
 
@@ -98,11 +119,13 @@ export function Radio({
 					{...props}
 					type="radio"
 					data-slot="radio"
-					ref={ref}
+					ref={setRef}
+					checked={checked}
+					defaultChecked={defaultChecked}
 					{...inputProps}
 					className={slots.input}
 				/>
-				<span data-slot="radio-indicator" aria-hidden="true" className={slots.indicator} />
+				<RadioDisc checked={on} className={slots.disc} />
 			</TouchTarget>
 		</label>
 	)
