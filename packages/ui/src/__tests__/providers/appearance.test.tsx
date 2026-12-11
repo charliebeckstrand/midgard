@@ -1013,6 +1013,43 @@ describe('AppearanceSettings', () => {
 		expect(readDir(screen.getByText('App'))).toBe('ltr')
 	})
 
+	it('sets the direction of the app from a picker under a nested provider', async () => {
+		const user = setupUser()
+
+		await openSettings(
+			<AppearanceProvider>
+				<LocaleProvider locale="en-US" dir="rtl">
+					<p>App</p>
+					<LocaleProvider currency="EUR">
+						<AppearanceSettings>
+							<AppearanceDirectionField />
+						</AppearanceSettings>
+					</LocaleProvider>
+				</LocaleProvider>
+			</AppearanceProvider>,
+			user,
+		)
+
+		const readDir = (node: Element) => node.closest('[dir]')?.getAttribute('dir')
+
+		// System keeps the `dir` of the provider.
+		expect(readDir(screen.getByText('App'))).toBe('rtl')
+
+		const picker = screen.getByRole('combobox', { name: 'Direction' })
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Left to right' }))
+
+		expect(readDir(screen.getByText('App'))).toBe('ltr')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'System' }))
+
+		expect(readDir(screen.getByText('App'))).toBe('rtl')
+	})
+
 	it('stores no direction choice', async () => {
 		const user = setupUser()
 

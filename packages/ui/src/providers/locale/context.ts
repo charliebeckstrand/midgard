@@ -82,7 +82,7 @@ export const [LocaleChoiceContext, useLocaleChoice] = createContext<LocaleChoice
 
 /**
  * A choice of the direction picker: `'system'` for the direction of the
- * locale, or a direction.
+ * provider (its `dir`, else the direction of its locale), or a direction.
  *
  * @internal
  */

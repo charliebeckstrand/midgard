@@ -60,8 +60,10 @@ export type LocaleProviderProps = LocaleConfig & {
 	 * subtree again. A provider that sets neither `locale` nor `locales` adds
 	 * no element and keeps the direction of the enclosing region.
 	 *
-	 * The choice of `AppearanceDirectionField` wins over it on the outermost
-	 * provider.
+	 * On the outermost provider, a direction that the reader chooses in
+	 * `AppearanceDirectionField` wins over it. If that provider sets no
+	 * `locale`, `locales`, or `dir`, the choice adds the element, and a change
+	 * between System and a direction mounts the subtree again.
 	 *
 	 * @defaultValue The direction of the script of the locale when the provider
 	 * sets `locale` or `locales`, else the direction of the enclosing region.

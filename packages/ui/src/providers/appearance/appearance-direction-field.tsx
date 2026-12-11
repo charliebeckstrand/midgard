@@ -14,8 +14,9 @@ import { ChoiceListbox } from './choice-listbox'
  * it as a child of `AppearanceSettings` to enable it: the dialog does not show
  * it by default.
  *
- * System takes the direction of the locale. The outermost `LocaleProvider`
- * holds the choice. The choice is not stored, so a reload starts at System. A
+ * System keeps the direction of the outermost `LocaleProvider`: its `dir`,
+ * else the direction of its locale. That provider holds the choice, and a
+ * picker under a nested provider also sets it. The choice is not stored, so a reload starts at System. A
  * nested `LocaleProvider` that sets its own locale or `dir` keeps its own
  * direction.
  *
