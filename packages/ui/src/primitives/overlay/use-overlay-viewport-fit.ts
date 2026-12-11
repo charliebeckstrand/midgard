@@ -51,9 +51,9 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * of a field in the box is on screen, the hook blurs the field.
  *
  * The backdrop has the height of the largest viewport. The keyboard is on
- * screen when the visual viewport at no zoom is shorter than the backdrop. On a phone, a toolbar of the browser also makes the visual
- * viewport shorter. The field then also loses the focus when the reader goes
- * to another app. A desktop browser has no keyboard and no such toolbar. The
+ * screen when the visual viewport at no zoom is shorter than the backdrop. On
+ * a phone, a toolbar of the browser also makes the visual viewport shorter.
+ * The field then also loses the focus when the reader goes to another app. A desktop browser has no keyboard and no such toolbar. The
  * largest viewport there is the window, also after a resize. So a field keeps
  * the focus when the reader goes to another window and back. With no
  * backdrop, the field keeps the focus.
