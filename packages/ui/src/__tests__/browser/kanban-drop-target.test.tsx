@@ -14,8 +14,8 @@ import { drag } from './helpers/drag'
 
 /**
  * Kanban drop target (real paint). A column takes `data-over` while a dragged
- * card from another column is in it, after the live move on drag-over. Its fill
- * then steps up one rung. The column that the drag started in stays quiet. jsdom compiles no Tailwind and
+ * card from another column is in it, after the live move on drag-over. In light,
+ * its fill then steps up one rung; in dark, only its outline does. The column that the drag started in stays quiet. jsdom compiles no Tailwind and
  * lays nothing out for the pointer sensor, so only a real browser reads the fill.
  */
 describe('Kanban drop target (real browser)', () => {
@@ -104,7 +104,7 @@ describe('Kanban drop target (real browser)', () => {
 		return { column, card, handle, disable, lock }
 	}
 
-	it('steps up the fill of an empty column while a card is over it', async () => {
+	it('steps up the light fill of an empty column while a card is over it', async () => {
 		const { column, handle } = board([
 			{ id: 'todo', items: [{ id: 'a', label: 'Alpha' }] },
 			{ id: 'done', items: [] },
@@ -131,7 +131,7 @@ describe('Kanban drop target (real browser)', () => {
 		expect(getComputedStyle(target).backgroundColor).toBe(resting)
 	})
 
-	it('steps up the fill of a column that holds cards once the card moves into it', async () => {
+	it('steps up the light fill of a column that holds cards once the card moves into it', async () => {
 		const { column, card, handle } = board([
 			{ id: 'todo', items: [{ id: 'a', label: 'Alpha' }] },
 			{ id: 'done', items: [{ id: 'b', label: 'Bravo' }] },

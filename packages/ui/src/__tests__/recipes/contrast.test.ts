@@ -22,6 +22,7 @@ import { k as tabs } from '../../recipes/kata/tabs'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
+import { contrastRatio } from '../../utilities/contrast'
 import { classNames } from '../helpers/class-stops'
 import { SURFACE, getContrast, tinted } from '../helpers/contrast'
 import { collectPatternViolations, srcDir } from '../helpers/walk-source'
@@ -603,6 +604,40 @@ describe('Kanban empty column message', () => {
 
 		for (const ink of inks[mode])
 			expect(getContrast(ink, WASH[mode]), ink).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+})
+
+/**
+ * A Kanban column takes a heavier fill while a dragged card is over it
+ * (`data-over`). The header of the column holds the ink of the consumer, such
+ * as a count, and the ramp calls `on.wash.muted` legal on the tint fill. Thus
+ * that rung must also clear text AA on the fill of the drop target.
+ */
+describe('Kanban drop target header ink', () => {
+	const fills = byMode(
+		classNames([kanban().column.base])
+			.filter((className) => /^(?:dark:)?data-over:bg-/.test(className))
+			.map((className) => className.replace('data-over:', '').replace('dark:', '')),
+	)
+
+	it.each(MODES)('clears text AA for the muted wash rung on the %s fill', (mode) => {
+		const ground = tinted(fills[mode], SURFACE[mode])
+
+		expect(getContrast(MUTED[mode], ground)).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+
+	// The outline sits inside the edge of the column, over its fill, and the
+	// page is the color next to it.
+	const outlines = byMode(
+		classNames([kanban().column.base])
+			.filter((className) => /^(?:dark:)?data-over:outline-[a-z]+-?\d*\/\d+$/.test(className))
+			.map((className) => className.replace('data-over:outline-', 'bg-').replace('dark:', '')),
+	)
+
+	it.each(MODES)('draws its outline at 3:1 against the %s page', (mode) => {
+		const outline = tinted(outlines[mode], tinted(fills[mode], SURFACE[mode]))
+
+		expect(contrastRatio(outline, SURFACE[mode])).toBeGreaterThanOrEqual(NON_TEXT_AA)
 	})
 })
 
