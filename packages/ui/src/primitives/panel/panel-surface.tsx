@@ -130,7 +130,8 @@ function PanelPane({ onRest, ...props }: HTMLMotionProps<'div'> & { onRest: () =
  *   focus at the open, also in a panel that slides in. iOS opens the
  *   keyboard only for a focus in the press that opened the panel, so a focus
  *   at the arrival opens no keyboard. The keyboard scrolls to show its field
- *   in any case, and the overlay fits the visual viewport over the keyboard.
+ *   in any case, and the content box of the overlay fits the visual viewport
+ *   over the keyboard.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The backdrop follows it, and is the
  *   backdrop of the panel group for each family. The panel clears the

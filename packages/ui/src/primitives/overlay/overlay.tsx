@@ -243,8 +243,12 @@ export function Overlay({
 
 	const backdropRef = useRef<HTMLDivElement>(null)
 
-	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field in it.
-	useOverlayViewportFit(floating, backdropRef, present && !scoped)
+	// The box in the overlay that the content lays out in.
+	const [content, setContent] = useState<HTMLDivElement | null>(null)
+
+	// The content box of an overlay fixed to the viewport keeps clear of the
+	// on-screen keyboard of a field in it.
+	useOverlayViewportFit(floating, content, present && !scoped)
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.
@@ -396,7 +400,9 @@ export function Overlay({
 					aria-hidden="true"
 				/>
 			)}
-			<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
+			<div ref={setContent} data-slot="overlay-content" className={slots.content}>
+				<PortalSurfaceContext value={getNode}>{children}</PortalSurfaceContext>
+			</div>
 		</div>
 	)
 
