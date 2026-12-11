@@ -146,7 +146,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `subscribeMediaQuery` | Subscribes to a media query via one shared `MediaQueryList` and `change` listener per query string; returns an unsubscribe fn. |
 | `matchesMediaQuery` | Whether a media query currently matches, read from the shared `MediaQueryList` when registered (client only). |
 | `NO_HOVER_QUERY` | The `(hover: none)` query, which matches a device with no hover, such as a phone. |
-| `PHONE_QUERY` | The query that matches a phone: no hover, and a viewport narrower than the `sm` breakpoint. A dropdown `Menu` opens as a bottom sheet there, and a `DatePicker` opens as a dialog in the middle of the screen. |
+| `PHONE_QUERY` | The query that matches a phone: no hover, and a viewport narrower than the `sm` breakpoint. A dropdown `Menu` opens as a bottom sheet there, and a `DatePicker` and a `ColorPicker` open as a dialog in the middle of the screen. |
 | `REDUCED_MOTION_QUERY` | The `(prefers-reduced-motion: reduce)` query, for a caller that reads it outside React. |
 | `FORCED_COLORS_QUERY` | The `(forced-colors: active)` query, which matches when the platform forces its own colors, as a high contrast theme does. |
 | `COARSE_POINTER_QUERY` | The `(pointer: coarse)` query, which matches a coarse pointer, such as a finger. |

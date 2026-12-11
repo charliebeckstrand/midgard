@@ -7,13 +7,14 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingSurfaceProps } from '../../primitives/floating/floating-surface'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
-import { useGlass } from '../../primitives/glass/context'
+import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/motion/motion-elements'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'
 import { Box } from '../../structure/box'
 import { getTabbableElements } from '../../utilities/tabbable'
+import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
 import { colorMessages } from './color-messages'
 
 /** The arrival target of the panel: its first tabbable control. */
@@ -37,20 +38,31 @@ type ColorPickerContentProps = {
 	 * makes the panel a density scope.
 	 */
 	size?: ScaleStep<typeof scale>
+	/**
+	 * Render the panel as a Dialog in the middle of the screen in place of the
+	 * popover. The picker gives `true` on a phone when its `dialog` prop is on.
+	 */
+	dialog?: boolean
 	children: ReactNode
 }
 
 /**
  * Portals the picker panel into a focus-managed, animated floating dialog
- * positioned by Floating UI. An explicit `size` makes the panel a density scope,
- * and the panel adopts glass styling from context.
+ * positioned by Floating UI, or into a Dialog in the middle of the screen with
+ * `dialog`. An explicit `size` makes the panel a density scope, and the panel
+ * adopts glass styling from context.
  *
  * @remarks
  * Mounts only while `open`; {@link https://floating-ui.com | Floating UI}
- * supplies `floatingStyles` and the dismiss/role props. The open moves the
- * focus to the first tabbable control (`focusArrival`). `useFloatingDisclosure`'s
- * `returnFocusTo` gives the focus back: Escape returns focus to the trigger,
- * while an outside-press lets focus follow the pointer.
+ * supplies `floatingStyles` and the dismiss/role props. The open of the
+ * popover moves the focus to the first tabbable control (`focusArrival`).
+ * `useFloatingDisclosure`'s `returnFocusTo` gives the focus back: Escape
+ * returns focus to the trigger, while an outside-press lets focus follow the
+ * pointer. The open of the dialog moves the focus to the dialog, and each
+ * close of the dialog returns the focus to the trigger, through the same
+ * `returnFocusTo`. The disclosure is in an ancestor of the dialog, so its
+ * return runs after the return of the dialog, and the trigger keeps the
+ * focus.
  *
  * @internal
  */
@@ -63,11 +75,40 @@ export function ColorPickerContent({
 	getFloatingProps,
 	context,
 	size,
+	dialog = false,
 	children,
 }: ColorPickerContentProps) {
 	const intl = useIntl()
 
+	const label = intl.formatMessage(colorMessages.select)
+
 	const glass = useGlass()
+
+	if (dialog) {
+		// The panel floats in the middle of the screen, as each Dialog does, and
+		// is as wide as the color panel. The open focus goes to the dialog, not
+		// to the first tabbable control. On a phone, a focus on the hex field
+		// opens the on-screen keyboard, and a script focus shows a focus ring.
+		// The footer is the standard Close button.
+		return (
+			// The panel takes the glass of the popover that it replaces.
+			<PopoverGlassContext value={glass}>
+				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
+					<DialogPanel size={size} width="auto">
+						<DialogHeader>
+							<DialogTitle>{label}</DialogTitle>
+						</DialogHeader>
+
+						<DialogBody>
+							<div id={id} data-slot="color-picker-dialog">
+								{children}
+							</div>
+						</DialogBody>
+					</DialogPanel>
+				</Dialog>
+			</PopoverGlassContext>
+		)
+	}
 
 	return (
 		// `useFloatingDisclosure`'s `returnFocusTo` restores focus on Escape, but not on an
@@ -85,7 +126,7 @@ export function ColorPickerContent({
 			id={id}
 			role="dialog"
 			aria-modal="true"
-			aria-label={intl.formatMessage(colorMessages.select)}
+			aria-label={label}
 			className={cn(k.portal)}
 			tabIndex={-1}
 		>

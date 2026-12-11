@@ -2,8 +2,10 @@
 
 import type { Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/color-picker'
+import { PHONE_QUERY } from '../../utilities/media-query'
 import type { ColorPanel } from './color-panel'
 import { ColorPanelView } from './color-panel'
 import { ColorPickerContent } from './color-picker-content'
@@ -40,6 +42,15 @@ type ColorPickerBaseProps = {
 	 * @defaultValue 'bottom-start'
 	 */
 	placement?: FloatingPlacement
+	/**
+	 * Opens the panel as a Dialog in the middle of the screen on a phone, which
+	 * is a narrow viewport with no hover. The dialog holds the same color panel,
+	 * with a Close button below it. The Close button, the backdrop, or `Escape`
+	 * closes it. Set `false` for a picker that must stay next to its trigger.
+	 * @defaultValue true
+	 * @media phone
+	 */
+	dialog?: boolean
 	/**
 	 * Controlled open state of the panel. Pair it with `onOpenChange`.
 	 * @defaultValue Uncontrolled, with `defaultOpen` as the first state.
@@ -125,7 +136,8 @@ export type ColorPickerProps = ColorPickerBaseProps & ColorValueProps
  * floating {@link ColorPanel}. The trigger swatch and the panel share one HSVA,
  * which keeps its full precision and its hue after the panel closes. It speaks
  * a hex string (default) or an HSVA object per `format`. It positions via
- * Floating UI (`placement`). It takes the step of the nearest density scope,
+ * Floating UI (`placement`). On a phone, the panel opens as a Dialog in the
+ * middle of the screen (`dialog`). It takes the step of the nearest density scope,
  * and an explicit `size` opens a scope on the trigger and on the panel.
  * Controlled or uncontrolled. The picker puts no value in a native form, so a
  * native form reset does not change its color. The reset of a `<Form>` sets a
@@ -153,6 +165,7 @@ export function ColorPicker(props: ColorPickerProps) {
 		defaultOpen,
 		onOpenChange,
 		placement = 'bottom-start',
+		dialog = true,
 		size,
 		disabled,
 		readOnly,
@@ -184,6 +197,8 @@ export function ColorPicker(props: ColorPickerProps) {
 		invalid: props.invalid,
 	})
 
+	const phone = useMediaQuery(PHONE_QUERY)
+
 	// `display: contents` wrapper: while open, floating-ui's modal focus manager
 	// inserts a hidden return-focus span as the reference's next sibling
 	// (`domReference.insertAdjacentElement('afterend', …)`). Scoping it under this
@@ -211,6 +226,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				getFloatingProps={state.getFloatingProps}
 				context={state.context}
 				size={size}
+				dialog={dialog && phone}
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
 				    with no wire round trip. A read-only picker writes no color, so a
