@@ -22,6 +22,7 @@ import { k as tabs } from '../../recipes/kata/tabs'
 import { hannou, iro, kasane, omote } from '../../recipes/kiso'
 import { onSurface, strong } from '../../recipes/kiso/iro/ramp'
 import { marker } from '../../recipes/kiso/zu/marker'
+import { contrastRatio } from '../../utilities/contrast'
 import { classNames } from '../helpers/class-stops'
 import { SURFACE, getContrast, tinted } from '../helpers/contrast'
 import { collectPatternViolations, srcDir } from '../helpers/walk-source'
@@ -623,6 +624,20 @@ describe('Kanban drop target header ink', () => {
 		const ground = tinted(fills[mode], SURFACE[mode])
 
 		expect(getContrast(MUTED[mode], ground)).toBeGreaterThanOrEqual(TEXT_AA)
+	})
+
+	// The outline sits inside the edge of the column, over its fill, and the
+	// page is the color next to it.
+	const outlines = byMode(
+		classNames([kanban().column.base])
+			.filter((className) => /^(?:dark:)?data-over:outline-[a-z]+-?\d*\/\d+$/.test(className))
+			.map((className) => className.replace('data-over:outline-', 'bg-').replace('dark:', '')),
+	)
+
+	it.each(MODES)('draws its outline at 3:1 against the %s page', (mode) => {
+		const outline = tinted(outlines[mode], tinted(fills[mode], SURFACE[mode]))
+
+		expect(contrastRatio(outline, SURFACE[mode])).toBeGreaterThanOrEqual(NON_TEXT_AA)
 	})
 })
 
