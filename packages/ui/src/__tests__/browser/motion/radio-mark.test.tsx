@@ -182,12 +182,11 @@ describe('Radio disc after a canceled click', () => {
 
 		await userEvent.click(pro as HTMLInputElement)
 
-		await new Promise((resolve) => setTimeout(resolve))
-
-		await nextPaint()
-
 		expect(free).toBeChecked()
 
-		expect(free?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
+		// The read comes in the task after the click.
+		await expect
+			.poll(() => free?.parentElement?.contains(getSlot(container, 'radio-disc')))
+			.toBe(true)
 	})
 })
