@@ -11,7 +11,7 @@ import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
 import type { PageDimHandle } from '../../utilities/page-dim'
-import { pageDim } from '../../utilities/page-dim'
+import { createPageDim } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -448,7 +448,7 @@ export function Overlay({
 }
 
 /**
- * Dims the page outside `box` while `active` (`pageDim`): at the strength
+ * Dims the page outside `box` while `active` (`createPageDim`): at the strength
  * `surface` while the overlay is open, and `clear` for its exit.
  *
  * @remarks An overlay that the server painted open keeps its scrim until its
@@ -479,7 +479,7 @@ function usePageDim(
 	useLayoutEffect(() => {
 		if (!dims || !box) return
 
-		const handle = pageDim(outside(box), box)
+		const handle = createPageDim(outside(box), box)
 
 		handle.set(currentDim())
 

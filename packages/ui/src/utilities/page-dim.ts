@@ -41,8 +41,8 @@ export type PageDimHandle = {
 }
 
 /**
- * Marks the elements `page` of the page under the overlay `box`, so the page
- * shows the dim that the handle sets (`core/overlay/base.ts`).
+ * Creates the dim of the elements `page` of the page under the overlay `box`.
+ * The page shows the dim that the handle sets (`core/overlay/base.ts`).
  *
  * @remarks An element that stacks above the overlay, such as the toasts, is
  * not under it, so it is not marked.
@@ -64,7 +64,7 @@ export type PageDimHandle = {
  * @returns The handle of the dim. It marks nothing until `set`.
  * @internal
  */
-export function pageDim(page: Iterable<Element>, box: Element): PageDimHandle {
+export function createPageDim(page: Iterable<Element>, box: Element): PageDimHandle {
 	const owner = {}
 
 	const layer = zIndex(box)

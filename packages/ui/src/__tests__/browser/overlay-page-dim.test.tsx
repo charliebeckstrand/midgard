@@ -137,6 +137,7 @@ describe('page dim under an overlay', () => {
 
 		expect(host).not.toHaveAttribute('data-page-dim')
 	})
+
 	// A toast stacks above each surface, so it is not under the overlay.
 	it('does not dim an element that stacks above the overlay', async () => {
 		const toast = attach(document.createElement('section'))

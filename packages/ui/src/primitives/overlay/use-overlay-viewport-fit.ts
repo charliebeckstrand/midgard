@@ -59,7 +59,9 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  *
  * A box that holds its fit (`hold`) follows the keyboard up, but not down.
  * It keeps the smallest box that the keyboard gave it until the overlay
- * closes. On iOS Chrome, the keyboard shows a band of the page as it goes down
+ * closes, while the browser covers a part of the largest viewport, as on a
+ * phone. A desktop browser covers no part of it, so there the box follows the
+ * window, for example when the window gets taller. On iOS Chrome, the keyboard shows a band of the page as it goes down
  * one or two frames before the page gets the new size. A panel that followed
  * the keyboard down thus came after it. A floating panel, such as a Dialog,
  * holds its fit, so nothing on the page moves with the keyboard. A panel
@@ -89,22 +91,6 @@ export function useOverlayViewportFit(
 		// full viewport. A write that changes nothing is skipped.
 		let fitted: VisualBox | null = null
 
-		// Sets the box to `box`, or gives it the full viewport back for `null`. A
-		// box that holds its fit does not get taller.
-		const apply = (box: VisualBox | null) => {
-			if (sameBox(box, fitted)) return
-
-			if (hold && fitted && (box === null || box.height >= fitted.height)) return
-
-			fitted = box
-
-			setBox(node, box)
-
-			if (backdropRef.current) setBackdrop(backdropRef.current, box)
-		}
-
-		if (backdropRef.current) setBackdrop(backdropRef.current, null)
-
 		// Whether the browser covers a part of the largest viewport, with a keyboard
 		// or a toolbar. The backdrop has the height of the largest viewport. A
 		// horizontal scrollbar of the page is not in the visual viewport, so its
@@ -117,6 +103,30 @@ export function useOverlayViewportFit(
 
 			return viewport.height + scrollbar < backdrop.offsetHeight - 1
 		}
+
+		// Sets the box to `box`, or gives it the full viewport back for `null`. A
+		// box that holds its fit does not get taller while the browser covers a
+		// part of the largest viewport.
+		const apply = (box: VisualBox | null) => {
+			if (sameBox(box, fitted)) return
+
+			if (
+				hold &&
+				fitted &&
+				(box === null || box.height >= fitted.height) &&
+				covered(backdropRef.current)
+			) {
+				return
+			}
+
+			fitted = box
+
+			setBox(node, box)
+
+			if (backdropRef.current) setBackdrop(backdropRef.current, box)
+		}
+
+		if (backdropRef.current) setBackdrop(backdropRef.current, null)
 
 		// The focused element, while the page has the focus.
 		let focused: Element | null = document.activeElement

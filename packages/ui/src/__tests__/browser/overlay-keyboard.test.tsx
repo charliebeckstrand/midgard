@@ -25,6 +25,9 @@ import { act, getSlot, renderUI, screen } from '../helpers'
 
 const KEYBOARD = 300
 
+/** The height of the toolbar of a phone browser, which stays after the keyboard goes down. */
+const TOOLBAR = 50
+
 /**
  * Sets the height of the visual viewport and sends its `resize`. A height
  * `KEYBOARD` pixels under the window is the keyboard up.
@@ -153,9 +156,37 @@ describe('overlay with the on-screen keyboard', () => {
 
 		expect(fitted).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 
-		setViewportHeight(window.innerHeight)
+		// On a phone, the toolbar of the browser still covers a part of the
+		// largest viewport after the keyboard goes down.
+		setViewportHeight(window.innerHeight - TOOLBAR)
 
 		expect(box.getBoundingClientRect().height).toBe(fitted)
+	})
+
+	// A desktop browser covers no part of the largest viewport, so the box of a
+	// dialog follows the window when the window gets taller.
+	it('lets the box of a dialog grow with the window when no keyboard is up', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		const height = window.innerHeight
+
+		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height - KEYBOARD)
+
+		focusField()
+
+		setViewportHeight(height - KEYBOARD)
+
+		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height)
+
+		setViewportHeight(height)
+
+		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(height, 0)
 	})
 
 	// The keyboard of the address bar, with the focus on a button in the drawer.
