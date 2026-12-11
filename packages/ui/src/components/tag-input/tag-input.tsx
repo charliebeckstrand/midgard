@@ -460,6 +460,9 @@ export function TagInput({
 				data-wrap={dataAttr(wrap)}
 				role="list"
 				aria-label={intl.formatMessage(messages.tags)}
+				// A disabled field dims its tags, and this state tells AT. WCAG 1.4.3
+				// exempts the text of an inactive component, and axe reads the state here.
+				aria-disabled={ariaAttr(ambient.disabled)}
 				gap="xs"
 				wrap={wrap}
 				className={k({ wrap }).tags}

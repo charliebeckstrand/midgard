@@ -104,7 +104,7 @@ export function CreditCardInput({
 	const brand = useMemo(() => detectCardBrand(digitsOnly(fieldValue)), [fieldValue])
 
 	// The brand describes the input, unless the caller replaces the suffix.
-	const brandAffix = useInputAffixText(brand?.label, suffix, ariaDescribedBy)
+	const brandAffix = useInputAffixText(brand?.label, suffix, ariaDescribedBy, props.disabled)
 
 	return (
 		<Input

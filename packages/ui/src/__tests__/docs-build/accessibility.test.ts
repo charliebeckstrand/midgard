@@ -61,25 +61,7 @@ const DARK_QUIET = 100
  * The violations that a known defect of `ui` causes, by path and rule. The
  * case fails when the violation is gone, so the entry goes with the fix.
  */
-const KNOWN: readonly { path: string; rule: string; reason: string; theme?: Theme }[] = [
-	// WCAG 1.4.3 exempts the text of an inactive component. axe skips the text
-	// of a disabled control, but these spans sit beside the disabled input, not
-	// in it, so axe reads them. Dimmed on the dark surface they measure 2.46:1.
-	// axe 4.10 did not measure the tags of TagInput, and axe 4.14 does.
-	{
-		path: '/credit-card-input',
-		rule: 'color-contrast',
-		reason:
-			'The card brand of the disabled CreditCardInput example, which WCAG exempts as inactive.',
-		theme: 'dark',
-	},
-	{
-		path: '/tag-input',
-		rule: 'color-contrast',
-		reason: 'The tags of the disabled TagInput example, which WCAG exempts as inactive.',
-		theme: 'dark',
-	},
-]
+const KNOWN: readonly { path: string; rule: string; reason: string; theme?: Theme }[] = []
 
 /** The script of axe, which each page loads. */
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js')

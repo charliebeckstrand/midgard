@@ -183,7 +183,12 @@ export function CurrencyInput({
 
 	// The symbol goes in the slot that the locale puts it in. A slot from the
 	// caller wins.
-	const affix = useInputAffixText(symbol, symbolIsPrefix ? prefix : suffix, ariaDescribedBy)
+	const affix = useInputAffixText(
+		symbol,
+		symbolIsPrefix ? prefix : suffix,
+		ariaDescribedBy,
+		props.disabled,
+	)
 
 	const joinedRef = useComposedRefs(resetRef, ref)
 

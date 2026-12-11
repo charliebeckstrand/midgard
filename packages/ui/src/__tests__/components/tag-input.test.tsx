@@ -33,6 +33,26 @@ function badgeLabels(container: HTMLElement) {
 }
 
 describe('TagInput', () => {
+	// A disabled field dims its tags. WCAG 1.4.3 exempts the text of an inactive
+	// component, and axe reads the state from the list.
+	it('marks the tags disabled for AT only while the field is disabled', () => {
+		const { container, rerender } = renderUI(<TagInput aria-label="Tags" value={['a']} disabled />)
+
+		expect(getSlot(container, 'tags')).toHaveAttribute('aria-disabled', 'true')
+
+		rerender(<TagInput aria-label="Tags" value={['a']} readOnly />)
+
+		expect(getSlot(container, 'tags')).not.toHaveAttribute('aria-disabled')
+
+		rerender(
+			<Control disabled>
+				<TagInput aria-label="Tags" value={['a']} />
+			</Control>,
+		)
+
+		expect(getSlot(container, 'tags')).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('merges aria-labelledby after the Field label on the draft input', () => {
 		const { container } = renderUI(
 			<>
