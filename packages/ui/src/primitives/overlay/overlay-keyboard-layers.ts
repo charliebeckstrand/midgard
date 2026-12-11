@@ -12,11 +12,14 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * that is fixed to the viewport then goes behind the keyboard, and it moves
  * up the screen with the pan.
  *
+ * On iOS Chrome, the window also gets smaller with the keyboard, so a box
+ * that is fixed to the bottom edge moves up with the keyboard.
+ *
  * The rule: the keyboard belongs to the layer of the focused field. That layer
  * alone fits its box to the visual viewport, so it stays above the keyboard.
- * Each other layer keeps its full box and cancels the pan, so it does not move
- * on the screen. A layer is not resized or moved for a keyboard that it does
- * not own.
+ * Each other layer keeps the height that it had before the keyboard came up,
+ * and its top follows the pan, so it does not move on the screen. A layer is
+ * not resized or moved for a keyboard that it does not own.
  *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
@@ -27,8 +30,8 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * the whole stack.
  */
 
-/** The box of a layer, in pixels from the top of the layout viewport. A `null` height keeps the full height. @internal */
-type LayerBox = { top: number; height: number | null }
+/** The box of a layer, in pixels from the top of the layout viewport. @internal */
+type LayerBox = { top: number; height: number }
 
 /** A layer that {@link registerKeyboardLayer} adds. @internal */
 type KeyboardLayer = {
@@ -42,6 +45,8 @@ type KeyboardLayer = {
 	box: LayerBox | null
 	/** The height that the layer holds, or `null`. */
 	held: number | null
+	/** The height of the box before the keyboard of another layer came up. */
+	rest: number
 }
 
 const layers = new Set<KeyboardLayer>()
@@ -73,7 +78,7 @@ export function registerKeyboardLayer(
 	backdrop: RefObject<HTMLElement | null>,
 	hold: boolean,
 ): () => void {
-	const layer: KeyboardLayer = { node, backdrop, hold, box: null, held: null }
+	const layer: KeyboardLayer = { node, backdrop, hold, box: null, held: null, rest: 0 }
 
 	layers.add(layer)
 
@@ -171,8 +176,16 @@ function update() {
 
 	if (!viewport) return
 
+	const before = owner
+
 	if (opensKeyboard(focused)) owner = findLayer(focused)
 	else if (window.innerHeight - viewport.height < 1) owner = null
+
+	// A keyboard comes up: each layer has its full box still, before the window
+	// gets smaller, so its height is the height to keep.
+	if (before === null && owner !== null) {
+		for (const layer of layers) layer.rest = layer.node.getBoundingClientRect().height
+	}
 
 	// The box reads the visual viewport alone. On iOS, the window and the visual
 	// viewport change at different times for the keyboard, so a box that mixes
@@ -185,7 +198,7 @@ function update() {
 		let next: LayerBox | null = null
 
 		if (layer === owner && !zoomed(viewport)) next = { top: pan, height: viewport.height }
-		else if (owner !== null && pan > 0) next = { top: pan, height: null }
+		else if (owner !== null) next = { top: pan, height: layer.rest }
 
 		write(layer, holdFit(layer, next, viewport))
 	}
@@ -203,13 +216,11 @@ function holdFit(
 	next: LayerBox | null,
 	viewport: VisualViewport,
 ): LayerBox | null {
-	const height = next?.height ?? null
-
-	if (layer.held !== null && (height === null || height > layer.held)) {
+	if (layer.held !== null && (next === null || next.height > layer.held)) {
 		return { top: next?.top ?? 0, height: layer.held }
 	}
 
-	layer.held = layer.hold && height !== null && covered(layer, viewport) ? height : null
+	layer.held = layer.hold && next !== null && covered(layer, viewport) ? next.height : null
 
 	return next
 }
@@ -294,21 +305,13 @@ function listen(): () => void {
 	return () => listeners.abort()
 }
 
-/**
- * Sets the box of a layer: its top and height for a fit, its top and the full
- * height for a canceled pan, or no inline edges for `null`.
- */
+/** Sets the top and the height of the box of a layer, or clears the inline edges for `null`. */
 function setBox(element: HTMLElement, box: LayerBox | null) {
 	element.style.top = box ? `${box.top}px` : ''
 
-	element.style.height = box && box.height !== null ? `${box.height}px` : ''
+	element.style.height = box ? `${box.height}px` : ''
 
-	element.style.bottom = box ? boxBottom(box) : ''
-}
-
-/** The bottom edge of `box`: free for a fit, and moved down with the top for a canceled pan, so the height stays. */
-function boxBottom(box: LayerBox): string {
-	return box.height === null ? `${-box.top}px` : 'auto'
+	element.style.bottom = box ? 'auto' : ''
 }
 
 /**

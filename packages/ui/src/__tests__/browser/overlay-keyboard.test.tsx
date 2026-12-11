@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
@@ -494,7 +494,7 @@ describe('overlay with the on-screen keyboard', () => {
 	})
 
 	// iOS pans the visual viewport down the page while the keyboard is up. A
-	// layer under the layer of the field keeps its full box, and its top
+	// layer under the layer of the field keeps its height, and its top
 	// follows the pan, so it does not move on the screen.
 	it('keeps a drawer under a dialog in place on the screen in a pan', () => {
 		renderUI(
@@ -542,6 +542,44 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(drawer.getBoundingClientRect().top).toBeCloseTo(0, 0)
 
 		expect((drawer as HTMLElement).style.top).toBe('')
+	})
+
+	// On iOS Chrome, the window gets smaller with the keyboard. A layer under the
+	// layer of the field keeps the height that it had before, so a drawer on the
+	// bottom edge does not move up with the keyboard.
+	it('keeps a drawer under a dialog at its height when the window gets smaller', async () => {
+		renderUI(
+			<>
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height="fit" aria-label="Edit">
+						<DrawerBody>Body</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel align="top" aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>
+			</>,
+		)
+
+		const panel = getSlot(document.body, 'drawer')
+
+		const before = panel.getBoundingClientRect()
+
+		focusField()
+
+		const { width, height } = { width: window.innerWidth, height: window.innerHeight }
+
+		await page.viewport(width, height - KEYBOARD)
+
+		try {
+			setViewportHeight(window.innerHeight)
+
+			expect(panel.getBoundingClientRect().top).toBeCloseTo(before.top, 0)
+		} finally {
+			await page.viewport(width, height)
+		}
 	})
 
 	// A modal overlay stops a touch pan of the page under it. A non-modal one
