@@ -24,7 +24,7 @@ type Hunk = { oldStart: number; oldLen: number; newStart: number; newLen: number
 type Kill = { key: string; cls: string; line: string }
 
 type Script = {
-	parseHunks: (diff: string) => (Hunk & { path: string; kind: string })[]
+	parseHunks: (diff: string) => (Hunk & { path: string; kind: string; lines: string[] })[]
 	revertHunk: (text: string, baseText: string, h: Hunk) => string
 	failureClass: (message: string) => string
 	hunkResult: (
