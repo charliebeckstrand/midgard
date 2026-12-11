@@ -116,10 +116,13 @@ describe('Radio disc Mark (real Motion)', () => {
 				covers: box.width === circle?.width && box.height === circle?.height,
 				dot: box.width - 2 - 2 * 6,
 				ring: getComputedStyle(disc).boxShadow.includes('6px inset'),
+				visible: getComputedStyle(disc).visibility === 'visible',
 			}
 		})
 
-		expect(sizes).toEqual([2, 4, 6, 8, 10].map((dot) => ({ covers: true, dot, ring: true })))
+		expect(sizes).toEqual(
+			[2, 4, 6, 8, 10].map((dot) => ({ covers: true, dot, ring: true, visible: true })),
+		)
 	})
 })
 
@@ -188,5 +191,46 @@ describe('Radio disc after a canceled click', () => {
 		await expect
 			.poll(() => free?.parentElement?.contains(getSlot(container, 'radio-disc')))
 			.toBe(true)
+	})
+})
+
+describe('Radio disc after a write of a script', () => {
+	it('shows the radio that a script checks as checked, and the cleared radio as clear', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		await nextPaint()
+
+		const [free, pro] = radiosIn(container)
+
+		const disc = getSlot(container, 'radio-disc')
+
+		const look = (input: HTMLInputElement | undefined) => {
+			const circle = input?.parentElement as HTMLElement
+
+			return getComputedStyle(circle).boxShadow.includes('inset')
+		}
+
+		expect(look(pro)).toBe(false)
+
+		if (pro) pro.checked = true
+
+		await nextPaint()
+
+		expect(free).toBeUnchecked()
+
+		// The disc stays in the cleared radio, as no event tells it, but it hides.
+		expect(getComputedStyle(disc).visibility).toBe('hidden')
+
+		// The circle of the checked radio paints the look of the disc.
+		expect(look(pro)).toBe(true)
+
+		expect(getComputedStyle(pro?.parentElement as HTMLElement).backgroundColor).toBe(
+			getComputedStyle(disc).backgroundColor,
+		)
 	})
 })

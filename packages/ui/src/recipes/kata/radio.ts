@@ -14,6 +14,16 @@ export const k = defineKata(
 		base: [
 			rounded.full,
 			'not-has-[:disabled,[aria-disabled=true],[data-readonly]]:has-checked:hover:opacity-90',
+			// A checked radio with no disc paints the look of the disc on its circle.
+			// The disc follows the state that React reads, and a script can check a
+			// radio with no event (`checked = true`, or the `value` of a
+			// `RadioNodeList`). The circle follows the DOM, so it shows the radio that
+			// the browser keeps until the next event moves the disc there.
+			...mode(
+				'has-checked:not-has-data-[slot=radio-disc]:border-(--check-border) has-checked:not-has-data-[slot=radio-disc]:bg-(--check-mark)',
+				'dark:has-checked:not-has-data-[slot=radio-disc]:bg-(--check-mark)',
+			),
+			'has-checked:not-has-data-[slot=radio-disc]:shadow-[inset_0_0_0_--spacing(1.5)_var(--check-bg)]',
 		],
 		color: {
 			zinc: mode(
@@ -41,6 +51,10 @@ export const k = defineKata(
 				// The disc is the whole state of the radio, so it paints over each
 				// radio that it crosses.
 				travel.over,
+				// A disc whose radio a script cleared hides, so only the radio that
+				// the browser keeps looks checked. The copy that fades out in a
+				// dissolve has a different slot, so it still paints.
+				'[input:not(:checked)~&[data-slot=radio-disc]]:invisible',
 				'forced-colors:hidden',
 			],
 		},
