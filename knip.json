@@ -40,6 +40,7 @@
 				"src/core/text-trim/variants.ts",
 				"src/core/scroll/fade.ts",
 				"src/core/panel/base.ts",
+				"src/core/overlay/base.ts",
 				"src/core/focus/base.ts"
 			]
 		}

@@ -59,13 +59,16 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  *
  * A box that holds its fit (`hold`) follows the keyboard up, but not down.
  * It keeps the smallest box that the keyboard gave it until the overlay
- * closes, while the browser covers a part of the largest viewport, as on a
- * phone. A desktop browser covers no part of it, so there the box follows the
- * window, for example when the window gets taller. On iOS Chrome, the keyboard shows a band of the page as it goes down
- * one or two frames before the page gets the new size. A panel that followed
- * the keyboard down thus came after it. A floating panel, such as a Dialog,
- * holds its fit, so nothing on the page moves with the keyboard. A panel
- * docked to an edge follows the keyboard, so it stays on its edge.
+ * closes. On iOS Chrome, the keyboard shows a band of the page as it goes
+ * down, one or two frames before the page gets the new size. A panel that
+ * followed the keyboard down thus came after it. A floating panel, such as a
+ * Dialog, holds its fit, so nothing on the page moves with the keyboard. A
+ * panel docked to an edge follows the keyboard, so it stays on its edge.
+ *
+ * A fit holds only when the keyboard made it, that is, when the browser covers
+ * a part of the largest viewport, as on a phone. A desktop browser covers no
+ * part of it, so there the box holds no fit, and it follows the window, for
+ * example when the window gets taller.
  *
  * A pinch zoom also makes the visual viewport smaller, but the page is then
  * larger, not covered. The box then keeps the full viewport.
@@ -104,20 +107,18 @@ export function useOverlayViewportFit(
 			return viewport.height + scrollbar < backdrop.offsetHeight - 1
 		}
 
-		// Sets the box to `box`, or gives it the full viewport back for `null`. A
-		// box that holds its fit does not get taller while the browser covers a
-		// part of the largest viewport.
+		// Whether the box holds its fit: a box that holds its fit takes no taller
+		// box. A fit holds when the keyboard made it, that is, when the browser
+		// covers a part of the largest viewport.
+		let held = false
+
+		// Sets the box to `box`, or gives it the full viewport back for `null`.
 		const apply = (box: VisualBox | null) => {
 			if (sameBox(box, fitted)) return
 
-			if (
-				hold &&
-				fitted &&
-				(box === null || box.height >= fitted.height) &&
-				covered(backdropRef.current)
-			) {
-				return
-			}
+			if (held && fitted && (box === null || box.height >= fitted.height)) return
+
+			held = hold && box !== null && covered(backdropRef.current)
 
 			fitted = box
 

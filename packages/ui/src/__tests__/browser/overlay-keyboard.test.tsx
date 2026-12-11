@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
-import { act, getSlot, renderUI, screen } from '../helpers'
+import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /**
  * A modal overlay on a phone with the on-screen keyboard up.
@@ -24,9 +24,6 @@ import { act, getSlot, renderUI, screen } from '../helpers'
  */
 
 const KEYBOARD = 300
-
-/** The height of the toolbar of a phone browser, which stays after the keyboard goes down. */
-const TOOLBAR = 50
 
 /**
  * Sets the height of the visual viewport and sends its `resize`. A height
@@ -156,16 +153,22 @@ describe('overlay with the on-screen keyboard', () => {
 
 		expect(fitted).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
 
-		// On a phone, the toolbar of the browser still covers a part of the
-		// largest viewport after the keyboard goes down.
-		setViewportHeight(window.innerHeight - TOOLBAR)
+		setViewportHeight(window.innerHeight)
 
 		expect(box.getBoundingClientRect().height).toBe(fitted)
 	})
 
 	// A desktop browser covers no part of the largest viewport, so the box of a
-	// dialog follows the window when the window gets taller.
-	it('lets the box of a dialog grow with the window when no keyboard is up', () => {
+	// dialog holds no fit, and it follows the window when the window gets taller.
+	it('lets the box of a dialog grow with the window when no keyboard is up', async ({
+		onTestFinished,
+	}) => {
+		const width = window.innerWidth
+
+		const height = window.innerHeight
+
+		onTestFinished(() => page.viewport(width, height))
+
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel align="top" aria-label="Search">
@@ -174,19 +177,16 @@ describe('overlay with the on-screen keyboard', () => {
 			</Dialog>,
 		)
 
-		const height = window.innerHeight
-
-		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height - KEYBOARD)
-
 		focusField()
 
-		setViewportHeight(height - KEYBOARD)
+		await page.viewport(width, height + KEYBOARD)
 
-		vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height)
-
-		setViewportHeight(height)
-
-		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(height, 0)
+		await waitFor(() =>
+			expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+				height + KEYBOARD,
+				0,
+			),
+		)
 	})
 
 	// The keyboard of the address bar, with the focus on a button in the drawer.
