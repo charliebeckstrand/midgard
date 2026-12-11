@@ -188,8 +188,8 @@ export function compareSmart(a: unknown, b: unknown, collator: Intl.Collator): n
  * One resolved column of a client sort:
  *
  * - Its direction.
- * - The accessor that reads its value from a row (`value` or the id field, the
- *   engine's `accessorFn`).
+ * - The accessor that reads its value from a row: `value`, else the id field
+ *   (`columnAccessor`).
  * - An optional custom `sortFn` that overrides the smart comparison.
  *
  * The caller resolves these from the sort list and column set, so this stays

@@ -64,7 +64,7 @@ export function cellText(value: unknown): string {
  * expander) skipped. Each resolves once to its export label and
  * {@link columnAccessor}. A per-row export loop therefore reads
  * them directly rather than re-branching on `value` for every cell. It exports
- * the same values sort, filter, and aggregation read.
+ * the same values that the sort and the aggregation read.
  *
  * @internal
  */

@@ -369,6 +369,27 @@ describe('Grid export', () => {
 		expect(screen.getByRole('menuitem', { name: 'Print' })).toBeInTheDocument()
 	})
 
+	it('gives each toolbar Export item the icon of its action, as the right-click menu does', () => {
+		renderUI(
+			<Grid
+				exportable={{ types: ['csv', 'print'], toolbar: true }}
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+			/>,
+		)
+
+		openExportMenu()
+
+		const csv = screen.getByRole('menuitem', { name: 'Export to CSV' })
+
+		const print = screen.getByRole('menuitem', { name: 'Print' })
+
+		expect(csv.querySelector('svg.lucide-download')).not.toBeNull()
+
+		expect(print.querySelector('svg.lucide-printer')).not.toBeNull()
+	})
+
 	it('narrows to an explicit subset of types', () => {
 		renderUI(<Grid exportable={['csv']} columns={columns} rows={rows} getKey={getKey} />)
 

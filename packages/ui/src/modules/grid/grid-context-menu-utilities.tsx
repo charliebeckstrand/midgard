@@ -53,8 +53,14 @@ import { sameSorts } from './engine/grid-sort/state'
 import type { GridColumnGroup } from './grid-group-types'
 import type { GridColumn, GridMenuItem } from './types'
 
-/** Menu-item icon for an export action: a printer for `print`, a download glyph otherwise. @internal */
-function exportIcon(type: GridExportAction['type']): ReactElement {
+/**
+ * The menu-item icon of an export action: a printer for `print`, else a
+ * download glyph. The right-click menu and the Export menu of the toolbar
+ * show the same icon for each action.
+ *
+ * @internal
+ */
+export function exportIcon(type: GridExportAction['type']): ReactElement {
 	return type === 'print' ? <Glyph icon={Printer} /> : <Glyph icon={Download} />
 }
 

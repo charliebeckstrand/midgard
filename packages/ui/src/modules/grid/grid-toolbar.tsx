@@ -20,6 +20,7 @@ import { getTabbableElements } from '../../utilities/tabbable'
 import type { GridExportAction } from './engine/grid-export/types'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFilter, GridGlobalFilterView } from './engine/grid-table/filter-view'
+import { exportIcon } from './grid-context-menu-utilities'
 import { preloadDataDialogs } from './grid-data-dialogs'
 import type { GridSelection } from './grid-data-types'
 import { GridFilter } from './grid-filter'
@@ -109,7 +110,8 @@ function toolLabel(label: ReactNode, button: Required<GridToolbarButtonOptions>)
 type GridExportMenuProps = Pick<GridToolbarProps, 'exportActions' | 'exportButton' | 'exporting'>
 
 /**
- * The "Export" dropdown of the tools cluster: one menu item for each action.
+ * The "Export" dropdown of the tools cluster: one menu item for each action,
+ * with the icon of the action, as in the right-click menu.
  *
  * While an export runs, the trigger shows a spinner in place of the download
  * icon and ignores activation. The trigger does not use `disabled` for this
@@ -149,6 +151,7 @@ function GridExportMenu({ exportActions, exportButton, exporting }: GridExportMe
 					// this item does: the trigger's spinner and the grid's overlay both
 					// follow from the count it flips.
 					<MenuItem key={action.type} onAction={action.run}>
+						<Icon icon={exportIcon(action.type)} />
 						<MenuLabel>{action.label}</MenuLabel>
 					</MenuItem>
 				))}
