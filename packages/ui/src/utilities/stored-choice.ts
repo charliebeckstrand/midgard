@@ -53,7 +53,7 @@ const choiceChange = createEmitter()
 // The cookies of the page, and the cookie of each choice that a read got,
 // since the last microtask checkpoint. Each subscriber reads its choice in
 // each render. A read of `document.cookie` is slow, so one render pass would
-// read and parse the cookies many times: one read serves each choice until the
+// read and parse the cookies many times. One read serves each choice until the
 // checkpoint. The copy goes at the next checkpoint, at the latest when the task
 // ends, so a change from outside this task always applies. `writeChoice` and
 // `restoreChoiceCookie` remove the copy after they write a cookie.
