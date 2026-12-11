@@ -101,9 +101,9 @@ export type ResultDrawerProps = {
 }
 
 /**
- * The panel of a result, a centered Dialog, so the panel is as wide as its
- * content and not as wide as the page. Its title is the trail, as in the summary Drawer of
- * Places. A crumb is the way back along the trail, so the panel needs no Back
+ * The panel of a result, a centered Dialog. On a phone it fills the width
+ * between its insets, and from `sm` it stops at the `lg` width of a panel.
+ * Its title is the trail, as in the summary Drawer of Places. A crumb is the way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,
  * with a button above the body. The close sits at the end of the trail row. A crumb with a menu switches between
  * its choices, as the office crumb does. The panel is as tall as its body, and
