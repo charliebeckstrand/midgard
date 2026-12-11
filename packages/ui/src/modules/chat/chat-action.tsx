@@ -10,6 +10,7 @@ import {
 	DescriptionList,
 	DescriptionTerm,
 } from '../../components/description-list'
+import { DialogBody, DialogClose, DialogFooter } from '../../components/dialog'
 import { Description, Field, Label, Message } from '../../components/fieldset'
 import { Heading } from '../../components/heading'
 import { Input } from '../../components/input'
@@ -25,7 +26,7 @@ import { Stack } from '../../structure/stack'
 import { Form, FormSubmit } from '../form'
 import type { Validators } from '../form/engine/types'
 import { ACTION_HEADING_LEVEL } from './chat-constants'
-import { ChatPanel, ChatPanelBody, ChatPanelClose, ChatPanelFooter } from './chat-panel'
+import { ChatPanel } from './chat-panel'
 import { ChatActionContext, useChatAction } from './context'
 import { actionDefaults, actionReview } from './engine/chat-action'
 import type {
@@ -140,21 +141,21 @@ function ChatActionForm({
 
 	return (
 		<Form defaultValues={actionDefaults(fields)} validate={validate} onSubmit={onSubmit}>
-			<ChatPanelBody>
+			<DialogBody>
 				<Stack gap="lg">
 					{fields.map((field) => (
 						<ChatActionFieldControl key={field.name} field={field} />
 					))}
 				</Stack>
-			</ChatPanelBody>
-			<ChatPanelFooter>
-				<ChatPanelClose>
+			</DialogBody>
+			<DialogFooter>
+				<DialogClose>
 					<Button type="button" variant="plain" lockable={false}>
 						{intl.formatMessage(intlMessages.cancel)}
 					</Button>
-				</ChatPanelClose>
+				</DialogClose>
 				<FormSubmit>{intl.formatMessage(messages.submit)}</FormSubmit>
-			</ChatPanelFooter>
+			</DialogFooter>
 		</Form>
 	)
 }
@@ -164,7 +165,7 @@ function ChatActionReview({ part }: { part: ChatActionPart }) {
 	const intl = useIntl()
 
 	return (
-		<ChatPanelBody>
+		<DialogBody>
 			<DescriptionList>
 				{actionReview(part).map((row) => (
 					<div key={row.label} className="contents">
@@ -177,7 +178,7 @@ function ChatActionReview({ part }: { part: ChatActionPart }) {
 					</div>
 				))}
 			</DescriptionList>
-		</ChatPanelBody>
+		</DialogBody>
 	)
 }
 
@@ -249,7 +250,7 @@ export type ChatActionProps = {
  *
  * @remarks
  * A `choice` draws its options as radios and a Submit button. A `form` draws a
- * button that opens its fields in a panel: a Dialog, or a Drawer on a phone.
+ * button that opens its fields in a Dialog.
  * The panel takes the `title` of the action, and the heading in the message
  * takes its `prompt`.
  *

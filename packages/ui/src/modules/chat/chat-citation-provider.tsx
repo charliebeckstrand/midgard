@@ -2,8 +2,9 @@
 
 import type { ReactNode } from 'react'
 import { useCallback, useMemo, useState } from 'react'
+import { DialogBody } from '../../components/dialog'
 import { useDevWarning } from '../../hooks/use-dev-warning'
-import { ChatPanel, ChatPanelBody } from './chat-panel'
+import { ChatPanel } from './chat-panel'
 import type { ChatCitationScope } from './context'
 import { ChatCitationContext, useChatCitations } from './context'
 import type { ChatCitation } from './engine/chat-content/types'
@@ -115,7 +116,7 @@ export type ChatCitationProviderProps = {
  * in place of the pick.
  *
  * A target with `render` is a view that the chat shows. A press on its
- * citation opens a panel over the page: a wide Dialog (`4xl`), or a Drawer on a phone. The
+ * citation opens a wide Dialog (`4xl`) over the page, at each screen width. The
  * label of the target is the title of the panel, and `render` draws the view
  * from the citation, such as a chart of the data that supports the phrase. The
  * chat holds the open state, because the panel belongs to the chat. The
@@ -239,9 +240,7 @@ export function ChatCitationProvider({
 					title={value.targets[panel.citation.target]?.label}
 					width="4xl"
 				>
-					<ChatPanelBody>
-						{value.targets[panel.citation.target]?.render?.(panel.citation)}
-					</ChatPanelBody>
+					<DialogBody>{value.targets[panel.citation.target]?.render?.(panel.citation)}</DialogBody>
 				</ChatPanel>
 			)}
 		</ChatCitationContext>

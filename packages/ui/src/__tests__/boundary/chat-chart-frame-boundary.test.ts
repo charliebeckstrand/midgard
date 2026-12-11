@@ -11,8 +11,8 @@ import { srcDir } from '../helpers/walk-source.ts'
 // edge sets the width up to the full column. The frame of the example stays full width. A
 // chart with `aspectRatio={false}` fills a box of a fixed height, so the rule
 // does not apply to it. A chart that a citation target draws in its `render`
-// is in the panel of the chat, a Dialog or a Drawer, and not in the column. The
-// panel sets its width, so the rule does not apply to it either.
+// is in the Dialog of the chat, and not in the column. The
+// Dialog sets its width, so the rule does not apply to it either.
 
 const CHAT_PAGES = path.join(srcDir, 'docs', 'pages', 'modules', 'chat')
 
