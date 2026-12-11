@@ -60,7 +60,8 @@ Run `pnpm intl` when you add or change a demo text, and take a word of the demo 
 
 13.13 The docs app uses React, Vite, TypeScript, and CSS as they are, with as few parts as possible.
 Make it fast through correct code, not through a trick.
-A link that blocks the render and a script before the paint are tricks.
+A link with `blocking="render"`, a `rel="expect"` link, and a script before the paint are tricks.
+A plain stylesheet link is CSS as it is, so a page can link its critical CSS.
 Each language that a fence names is in the Shiki set (`shiki-set-boundary.test.ts`).
 
 13.14 A component page lists the Playground first, then the features, then the states, and the API table last.
