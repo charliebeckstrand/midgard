@@ -39,7 +39,7 @@ const columns: GridColumn<Row>[] = [
 /**
  * A grid on a phone, with a button that opens row 1 as the pencil of a
  * consumer does. The phone is a stubbed media query: no hover and a narrow
- * viewport, as for the drawer of the DatePicker. An `<Activity>` holds the
+ * viewport, as for the dialog of the DatePicker. An `<Activity>` holds the
  * grid, and `hide` and `show` change its mode.
  */
 function renderPhoneGrid(

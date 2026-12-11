@@ -21,8 +21,8 @@ import { datePickerMessages } from './date-picker-messages'
 import { relativeListRows } from './date-picker-relative-utilities'
 import { DatePickerSingle } from './date-picker-single'
 import { DatePickerTrigger } from './date-picker-trigger'
+import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerRelativeState } from './use-date-picker-relative-state'
-import { useDatePickerSheet } from './use-date-picker-sheet'
 
 /**
  * Relative variant of {@link DatePicker}: a multi-select list of relative-range
@@ -51,7 +51,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 
 	const state = useDatePickerRelativeState({ ...props, onReset })
 
-	const sheet = useDatePickerSheet(props.sheet)
+	const dialog = useDatePickerDialog(props.dialog)
 
 	const intl = useIntl()
 
@@ -118,7 +118,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 			<DatePickerContent
 				state={state}
 				size={size}
-				sheet={sheet}
+				dialog={dialog}
 				// One footer for both modes. Its Clear shows on a committed span in
 				// list mode and on a settled Start+End in custom mode (gated in the
 				// state hook). It clears the whole selection either way.
@@ -197,7 +197,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									max={state.custom.end ?? props.max}
 									isDayDisabled={props.isDayDisabled}
 									size={size}
-									sheet={props.sheet}
+									dialog={props.dialog}
 									footer={props.footer}
 								/>
 							</DatePickerFrame>
@@ -216,7 +216,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									max={props.max}
 									isDayDisabled={props.isDayDisabled}
 									size={size}
-									sheet={props.sheet}
+									dialog={props.dialog}
 									footer={props.footer}
 								/>
 							</DatePickerFrame>

@@ -137,7 +137,8 @@ export function Dialog(props: DialogProps) {
  * floats in the middle at each width (`align`). The
  * surface follows the Surfaces setting of the reader: flat by default, glass for
  * `'glass'`. The panel has no `glass` prop, and a `<GlassProvider>` does not
- * change it. `Confirm` and `CommandPalette` are dialogs, so they follow the
+ * change it. The phone dialog of a `DatePicker` takes the glass of the popover
+ * that it replaces. `Confirm` and `CommandPalette` are dialogs, so they follow the
  * same setting. Compose `<DialogClose>`
  * and the slot family (`<DialogContent>`, `<DialogHeader>`, `<DialogTitle>`,
  * `<DialogDescription>`, `<DialogBody>`, `<DialogFooter>`) within. With no

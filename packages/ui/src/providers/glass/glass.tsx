@@ -11,8 +11,8 @@ export type GlassProviderProps = {
  * flag switches each glass-aware descendant to its glass variant. Form fields
  * adopt the glass variant when no explicit variant is set. Popover, Menu, and
  * Tooltip read the flag themselves through `useResolvedGlass`. On a phone,
- * the bottom sheet of a Menu or a DatePicker takes the glass of the popover
- * that it replaces. Dialog, Drawer, and Sheet do not read the flag: they follow
+ * the bottom sheet of a Menu and the dialog of a DatePicker take the glass of
+ * the popover that they replace. Dialog, Drawer, and Sheet do not read the flag: they follow
  * the Surfaces setting of the reader. Button does not read the flag. Renders a `display: contents` span.
  *
  * A glass surface has no fill. Under forced colors, or when the reader asks for

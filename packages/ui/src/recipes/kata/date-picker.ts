@@ -39,15 +39,15 @@ const extras = {
 	content: {
 		...content,
 		body,
-		sheet: {
-			// The drawer of the bottom sheet on a phone. It holds focus for the
+		dialog: {
+			// The panel of the dialog on a phone. It holds focus for the
 			// keyboard model, as the popover does, but it shows no ring, because a
 			// tap does not mean keyboard focus.
 			panel: 'outline-hidden',
-			// The content of the sheet. The drawer is the surface and gives the
+			// The content of the dialog. The panel is the surface and gives the
 			// inset, so the content keeps only the column and its gap.
 			body: [flex.col, 'items-center', dan.gap.y.sm],
-			// The actions of the picker in the footer row of the sheet. The auto
+			// The actions of the picker in the footer row of the dialog. The auto
 			// margin holds them at the start and the Close button at the end, also
 			// when the picker shows no action.
 			actions: 'me-auto',

@@ -185,7 +185,7 @@ describe('API extractor', { timeout: 60_000 }, () => {
 
 		expect(findProp(api, 'Menu', 'sheet')).toMatchObject({ media: 'phone' })
 
-		expect(findProp(api, 'DatePicker', 'sheet')).toMatchObject({ media: 'phone' })
+		expect(findProp(api, 'DatePicker', 'dialog')).toMatchObject({ media: 'phone' })
 
 		expect(findProp(api, 'Table', 'hover')).toMatchObject({ media: 'hover' })
 

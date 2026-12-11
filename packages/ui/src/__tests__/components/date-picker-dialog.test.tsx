@@ -15,7 +15,7 @@ import {
 } from '../helpers'
 
 /**
- * A picker on a phone opens as a bottom sheet. The phone is a stubbed media
+ * A picker on a phone opens as a dialog in the middle of the screen. The phone is a stubbed media
  * query: no hover and a narrow viewport. The jsdom stub matches nothing, so the
  * other suites get the popover.
  */
@@ -31,8 +31,8 @@ function renderPhonePicker(props: DatePickerProps, { inGlass = false } = {}) {
 	return { user, container }
 }
 
-function day(sheet: HTMLElement, label: number) {
-	const option = within(sheet)
+function day(panel: HTMLElement, label: number) {
+	const option = within(panel)
 		.getAllByRole('option')
 		.find((cell) => cell.textContent?.trim() === String(label))
 
@@ -42,39 +42,39 @@ function day(sheet: HTMLElement, label: number) {
 }
 
 describe('DatePicker on a phone', () => {
-	it('opens the calendar in a sheet that the trigger controls', async () => {
+	it('opens the calendar in a centered Dialog that the trigger controls', async () => {
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
 
 		const trigger = screen.getByRole('combobox', { name: 'Due date' })
 
 		await user.click(trigger)
 
-		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+		const panel = screen.getByRole('dialog', { name: 'Select a date' })
 
-		expect(bySlot(sheet, 'drawer')).not.toBeNull()
+		expect(bySlot(panel, 'dialog')).not.toBeNull()
 
-		expect(within(sheet).getByRole('listbox')).toBeInTheDocument()
+		expect(within(panel).getByRole('listbox')).toBeInTheDocument()
 
-		expect(trigger).toControl(bySlot(sheet, 'datepicker-sheet'))
+		expect(trigger).toControl(bySlot(panel, 'datepicker-dialog'))
 
 		expect(bySlot(document.body, 'datepicker-content')).toBeNull()
 	})
 
-	// The sheet replaces the popover, so it takes the glass of the popover.
+	// The panel replaces the popover, so it takes the glass of the popover.
 	it.each([
 		['flat by default', false],
 		['glass inside a GlassProvider', true],
-	])('shows the sheet %s', async (_name, inGlass) => {
+	])('shows the panel %s', async (_name, inGlass) => {
 		const { user } = renderPhonePicker({}, { inGlass })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
-		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+		const panel = screen.getByRole('dialog', { name: 'Select a date' })
 
-		expect(getSlot(sheet, 'drawer').hasAttribute('data-glass')).toBe(inGlass)
+		expect(getSlot(panel, 'dialog').hasAttribute('data-glass')).toBe(inGlass)
 	})
 
-	it('commits a picked day and closes the sheet', async () => {
+	it('commits a picked day and closes the panel', async () => {
 		const onValueChange = vi.fn()
 
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15), onValueChange })
@@ -88,7 +88,7 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('closes the sheet with the Close button below the calendar', async () => {
+	it('closes the panel with the Close button below the calendar', async () => {
 		const onValueChange = vi.fn()
 
 		const { user } = renderPhonePicker({ onValueChange })
@@ -102,14 +102,14 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('shows the actions of the picker in the sheet footer, before Close', async () => {
+	it('shows the actions of the picker in the panel footer, before Close', async () => {
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
-		const footer = bySlot(screen.getByRole('dialog'), 'drawer-footer')
+		const footer = bySlot(screen.getByRole('dialog'), 'dialog-footer')
 
-		if (!footer) throw new Error('No sheet footer')
+		if (!footer) throw new Error('No panel footer')
 
 		const buttons = within(footer).getAllByRole('button')
 
@@ -118,7 +118,7 @@ describe('DatePicker on a phone', () => {
 		expect(within(footer).getByRole('toolbar', { name: 'Date picker actions' })).toBeInTheDocument()
 	})
 
-	it('commits today from the sheet footer', async () => {
+	it('commits today from the panel footer', async () => {
 		const onValueChange = vi.fn()
 
 		const { user } = renderPhonePicker({ onValueChange })
@@ -132,33 +132,33 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('moves focus to the selected day of the sheet', async () => {
+	it('moves focus to the selected day of the panel', async () => {
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
-		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+		const panel = screen.getByRole('dialog', { name: 'Select a date' })
 
-		await waitFor(() => expect(day(sheet, 15)).toHaveFocus())
+		await waitFor(() => expect(day(panel, 15)).toHaveFocus())
 
 		await user.keyboard('{ArrowRight}')
 
-		expect(day(sheet, 16)).toHaveFocus()
+		expect(day(panel, 16)).toHaveFocus()
 	})
 
-	// The sheet covers the field, so focus goes to a day of the sheet, not back
+	// The panel covers the field, so focus goes to a day of the panel, not back
 	// to the typed input as in the popover.
-	it('moves focus into the sheet in input mode', async () => {
+	it('moves focus into the panel in input mode', async () => {
 		const { user } = renderPhonePicker({ input: true, defaultValue: new Date(2025, 5, 15) })
 
 		await user.click(screen.getByRole('button', { name: 'Open calendar' }))
 
-		const sheet = screen.getByRole('dialog', { name: 'Select a date' })
+		const panel = screen.getByRole('dialog', { name: 'Select a date' })
 
-		await waitFor(() => expect(day(sheet, 15)).toHaveFocus())
+		await waitFor(() => expect(day(panel, 15)).toHaveFocus())
 	})
 
-	it('picks a range in the sheet', async () => {
+	it('picks a range in the panel', async () => {
 		const onValueChange = vi.fn()
 
 		const { user } = renderPhonePicker({
@@ -169,19 +169,19 @@ describe('DatePicker on a phone', () => {
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
-		const sheet = screen.getByRole('dialog')
+		const panel = screen.getByRole('dialog')
 
-		await user.click(day(sheet, 10))
+		await user.click(day(panel, 10))
 
-		await user.click(day(sheet, 14))
+		await user.click(day(panel, 14))
 
 		expect(onValueChange).toHaveBeenCalledWith([new Date(2025, 5, 10), new Date(2025, 5, 14)])
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	// The draft of a custom range drops when the sheet has gone, as it does
-	// when the popover has gone, so the sheet opens again on the presets.
+	// The draft of a custom range drops when the panel has gone, as it does
+	// when the popover has gone, so the panel opens again on the presets.
 	it('opens the relative presets again after a custom range', async () => {
 		const { user } = renderPhonePicker({ relative: true })
 
@@ -200,14 +200,14 @@ describe('DatePicker on a phone', () => {
 		expect(screen.getByRole('dialog', { name: 'Select range' })).toBeInTheDocument()
 	})
 
-	it('keeps the popover when the sheet is turned off', async () => {
-		const { user } = renderPhonePicker({ sheet: false })
+	it('keeps the popover when the dialog is turned off', async () => {
+		const { user } = renderPhonePicker({ dialog: false })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
 		expect(screen.getByRole('dialog', { name: 'Select a date' })).not.toHaveAttribute(
 			'data-slot',
-			'drawer',
+			'dialog',
 		)
 
 		expect(bySlot(document.body, 'datepicker-content')).toBeInTheDocument()

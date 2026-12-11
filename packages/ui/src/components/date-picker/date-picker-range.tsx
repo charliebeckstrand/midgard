@@ -7,8 +7,8 @@ import { DatePickerContent } from './date-picker-content'
 import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerTrigger } from './date-picker-trigger'
+import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerRangeState } from './use-date-picker-range-state'
-import { useDatePickerSheet } from './use-date-picker-sheet'
 
 /**
  * Range variant of {@link DatePicker}: a `CalendarRange` in the popover with a
@@ -35,7 +35,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 		...state
 	} = useDatePickerRangeState(props)
 
-	const sheet = useDatePickerSheet(props.sheet)
+	const dialog = useDatePickerDialog(props.dialog)
 
 	const intl = useIntl()
 
@@ -56,7 +56,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 			<DatePickerContent
 				state={state}
 				size={size}
-				sheet={sheet}
+				dialog={dialog}
 				footer={<DatePickerFooter {...footer} />}
 				initialFocusRef={state.entryFocusRef}
 			>

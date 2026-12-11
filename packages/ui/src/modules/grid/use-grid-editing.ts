@@ -261,7 +261,7 @@ export function useGridEditing<T>({
 
 	const commitOn = useCommitOn(config?.commitOn, managed)
 
-	// A phone edits in an overlay, at the rule of the DatePicker sheet. The
+	// A phone edits in an overlay, at the rule of the DatePicker dialog. The
 	// overlay commits only on its Save, so no commit on leave runs while it
 	// shows.
 	const phone = useMediaQuery(PHONE_QUERY)

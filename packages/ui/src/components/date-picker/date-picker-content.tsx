@@ -16,7 +16,7 @@ import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
-import { Drawer, DrawerBody, DrawerClose, DrawerHeader, DrawerPanel, DrawerTitle } from '../drawer'
+import { Dialog, DialogBody, DialogClose, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
 
@@ -38,14 +38,14 @@ export type DatePickerContentState = {
 	context: FloatingRootContext
 	/**
 	 * The element that gets focus when the panel closes: the field in `input`
-	 * mode, else the trigger. The sheet returns the focus to it. Without it, the
-	 * focus manager of the sheet returns the focus to the last element that it
-	 * recorded, which can be an unrelated control.
+	 * mode, else the trigger. The phone dialog returns the focus to it. Without
+	 * it, the focus manager of the phone dialog returns the focus to the last
+	 * element that it recorded, which can be an unrelated control.
 	 */
 	returnFocusRef?: RefObject<HTMLElement | null>
 	/**
-	 * Fires when the popover has finished its exit. The sheet does not report
-	 * it. Each variant also resets its draft on the next open.
+	 * Fires when the popover has finished its exit. The phone dialog does not
+	 * report it. Each variant also resets its draft on the next open.
 	 */
 	onExitComplete?: () => void
 }
@@ -93,10 +93,10 @@ type DatePickerContentProps = {
 	 */
 	initialFocusRef?: RefObject<HTMLElement | null>
 	/**
-	 * Render the panel as a bottom sheet in place of the popover. The variant
-	 * gives the result of {@link useDatePickerSheet}.
+	 * Render the panel as a Dialog in the middle of the screen in place of the
+	 * popover. The variant gives the result of {@link useDatePickerDialog}.
 	 */
-	sheet?: boolean
+	dialog?: boolean
 	/**
 	 * Accessible name for the dialog.
 	 *
@@ -105,8 +105,8 @@ type DatePickerContentProps = {
 	label?: string
 	/**
 	 * The action row of the picker ({@link DatePickerFooter}). The popover shows
-	 * it below the content. The sheet shows it at the start of its own footer
-	 * row, and the Close button at the end.
+	 * it below the content. The phone dialog shows it at the start of its own
+	 * footer row, and the Close button at the end.
 	 */
 	footer?: ReactNode
 	children: ReactNode
@@ -133,7 +133,7 @@ export function DatePickerContent({
 	onKeyDown,
 	getInsideElements,
 	initialFocusRef,
-	sheet = false,
+	dialog = false,
 	label: labelProp,
 	footer,
 	children,
@@ -158,8 +158,8 @@ export function DatePickerContent({
 
 	// The fallback of the open focus in the popover: the dialog container
 	// (tabIndex -1), not the first tabbable, which is the "Previous month"
-	// button. The sheet does not attach it, because the
-	// root of the drawer is the dialog there.
+	// button. The phone dialog does not attach it, because the root of the
+	// dialog panel is the dialog there.
 	const dialogRef = useRef<HTMLDivElement | null>(null)
 
 	const focusRef = initialFocusRef ?? dialogRef
@@ -205,38 +205,44 @@ export function DatePickerContent({
 		? (event: MouseEvent<HTMLElement>) => event.preventDefault()
 		: undefined
 
-	if (sheet) {
-		// The root of the drawer is the dialog. It takes the keys, and the open
-		// focus when no entry day is given, as the dialog of the popover does.
+	if (dialog) {
+		// The root of the dialog panel is the dialog. It takes the keys, and the
+		// open focus when no entry day is given, as the dialog of the popover does.
+		// The panel floats in the middle of the screen, as each Dialog does.
 		return (
-			// The sheet takes the glass of the popover that it replaces.
+			// The panel takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>
-				<Drawer open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-					<DrawerPanel
-						size={size}
+				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
+					<DialogPanel
+						// A step makes the panel a density scope, as the popover does.
+						data-density={size}
 						initialFocus={initialFocusRef}
 						returnFocusTo={returnFocusRef}
-						className={cn(k.content.sheet.panel)}
+						className={cn(k.content.dialog.panel)}
 						onKeyDown={handleDialogKeyDown}
 						onMouseDown={handleMouseDown}
 						footer={
 							<>
-								<div className={cn(k.content.sheet.actions)}>{footer}</div>
-								<DrawerClose />
+								<div className={cn(k.content.dialog.actions)}>{footer}</div>
+								<DialogClose />
 							</>
 						}
 					>
-						<DrawerHeader>
-							<DrawerTitle>{label}</DrawerTitle>
-						</DrawerHeader>
+						<DialogHeader>
+							<DialogTitle>{label}</DialogTitle>
+						</DialogHeader>
 
-						<DrawerBody>
-							<div id={dialogId} data-slot="datepicker-sheet" className={cn(k.content.sheet.body)}>
+						<DialogBody>
+							<div
+								id={dialogId}
+								data-slot="datepicker-dialog"
+								className={cn(k.content.dialog.body)}
+							>
 								{children}
 							</div>
-						</DrawerBody>
-					</DrawerPanel>
-				</Drawer>
+						</DialogBody>
+					</DialogPanel>
+				</Dialog>
 			</PopoverGlassContext>
 		)
 	}
