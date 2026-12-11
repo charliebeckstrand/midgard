@@ -102,7 +102,7 @@ export type OverlayProps = {
 	 * Modal overlays (the default) trap focus, move it into the panel on open,
 	 * lock body scroll, and dim the page behind a blocking backdrop. Pass
 	 * `false` for transient, pointer-driven surfaces that must not steal focus or
-	 * block the page. A hover-revealed sheet is the example. No backdrop renders
+	 * block the page. A hover-revealed sheet is the example. The page is not dim
 	 * unless `backdrop` is set. The page behind stays interactive, because the
 	 * panel re-enables its own pointer events. Escape dismisses, and so does a
 	 * pointer press outside the panel, unless `dismissOnBackdrop` is `false`.
@@ -142,7 +142,7 @@ export type OverlayProps = {
  * `document.body`. In a viewport frame, the frame is the container when no
  * `container` is given. A `container` scopes the overlay to that element
  * (`absolute`, no scroll lock). For transient pointer-driven surfaces,
- * `modal={false}` drops focus management, scroll lock, and the backdrop (unless
+ * `modal={false}` drops focus management, scroll lock, and the dim (unless
  * `backdrop` is set). A modal overlay seals the box that it covers: the page
  * for an overlay fixed to the viewport, or the `container`. Fires the overlay signal on open so
  * non-modal floats (tooltips) dismiss. A modal overlay, or one with a backdrop,
@@ -255,8 +255,10 @@ export function Overlay({
 	useInitialFocus(modal ? floating : null, open, initialFocus)
 
 	// A modal press outside the panel lands on the backdrop. With no paint, the
-	// backdrop stays for that press alone.
-	const catchesPress = modal && dismissOnBackdrop
+	// backdrop stays for that press alone. An overlay fixed to the viewport
+	// always has a backdrop, because the backdrop has the height of the largest
+	// viewport, and `useOverlayViewportFit` reads the keyboard from it.
+	const hasBackdrop = backdrop || (modal && dismissOnBackdrop) || !scoped
 
 	// Whether the current press started on the backdrop.
 	const pressedRef = useRef(false)
@@ -372,7 +374,7 @@ export function Overlay({
 				className,
 			)}
 		>
-			{(backdrop || catchesPress) && (
+			{hasBackdrop && (
 				<m.div
 					{...k.motion}
 					onAnimationComplete={onBackdropAnimationComplete}

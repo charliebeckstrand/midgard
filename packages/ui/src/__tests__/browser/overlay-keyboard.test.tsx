@@ -337,6 +337,60 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	// A non-modal overlay paints no backdrop, but its backdrop is there all the
+	// same, with the height of the largest viewport, so the hook reads the
+	// keyboard from it.
+	it('blurs the field of a non-modal drawer when the page loses the focus with the keyboard up', () => {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" modal={false} aria-label="Edit">
+					<DrawerTitle>Edit</DrawerTitle>
+					<DrawerBody>
+						<Input aria-label="Name" />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
+	// The page pans under the keyboard. A held box keeps its height, and its top
+	// follows the visual viewport.
+	it('moves the held box of a dialog with a pan of the page', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(40)
+
+		act(() => {
+			window.visualViewport?.dispatchEvent(new Event('scroll'))
+		})
+
+		const box = getSlot(document.body, 'overlay').getBoundingClientRect()
+
+		expect(box.top).toBeCloseTo(40, 0)
+
+		expect(box.height).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+	})
+
 	// A desktop browser has no on-screen keyboard. The field keeps the focus
 	// when the reader goes to another window and back.
 	it('keeps the focus on the field when the page loses the focus with no keyboard', () => {

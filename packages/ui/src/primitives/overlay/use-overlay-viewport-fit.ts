@@ -55,7 +55,7 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * there is the window, also after a resize. The visual viewport does not hold
  * a horizontal scrollbar of the page, so the hook adds the height of that
  * scrollbar back. So a field keeps the focus when the reader goes to another
- * window and back. With no backdrop, the field keeps the focus.
+ * window and back.
  *
  * A box that holds its fit (`hold`) follows the keyboard up, but not down.
  * It keeps the smallest box that the keyboard gave it until the overlay
@@ -112,19 +112,23 @@ export function useOverlayViewportFit(
 		// covers a part of the largest viewport.
 		let held = false
 
-		// Sets the box to `box`, or gives it the full viewport back for `null`.
+		// Sets the box to `box`, or gives it the full viewport back for `null`. A
+		// box that holds its fit keeps its height, and its top follows the visual
+		// viewport, for example in a pan of the page.
 		const apply = (box: VisualBox | null) => {
-			if (sameBox(box, fitted)) return
+			const kept = held && fitted ? holdFit(box, fitted) : null
 
-			if (held && fitted && (box === null || box.height >= fitted.height)) return
+			const next = kept ?? box
 
-			held = hold && box !== null && covered(backdropRef.current)
+			if (sameBox(next, fitted)) return
 
-			fitted = box
+			if (!kept) held = hold && next !== null && covered(backdropRef.current)
 
-			setBox(node, box)
+			fitted = next
 
-			if (backdropRef.current) setBackdrop(backdropRef.current, box)
+			setBox(node, next)
+
+			if (backdropRef.current) setBackdrop(backdropRef.current, next)
 		}
 
 		if (backdropRef.current) setBackdrop(backdropRef.current, null)
@@ -240,6 +244,18 @@ export function useOverlayViewportFit(
 
 /** The part of the page that the visual viewport shows, in pixels from the top of the layout viewport. @internal */
 type VisualBox = { top: number; height: number }
+
+/**
+ * The box that the held fit `fitted` keeps for the fit `box`: the height of
+ * the held fit, at the top of `box`, or at the top of the viewport for `null`.
+ * A box that is not taller needs no hold, so it gives `null`.
+ * @internal
+ */
+function holdFit(box: VisualBox | null, fitted: VisualBox): VisualBox | null {
+	if (box !== null && box.height <= fitted.height) return null
+
+	return { top: box?.top ?? 0, height: fitted.height }
+}
 
 /** Whether `a` and `b` are the same box, or both `null`. @internal */
 function sameBox(a: VisualBox | null, b: VisualBox | null): boolean {

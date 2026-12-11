@@ -404,14 +404,18 @@ describe('Overlay', () => {
 		expect(document.body.style.overflow).toBe('')
 	})
 
-	it('renders no backdrop and disables wrapper pointer events when modal=false', () => {
+	// The backdrop of an overlay fixed to the viewport stays, with no paint, as
+	// the measure of the largest viewport.
+	it('paints no backdrop and disables wrapper pointer events when modal=false', () => {
 		renderUI(
 			<Overlay open modal={false} onOpenChange={() => {}}>
 				<span>content</span>
 			</Overlay>,
 		)
 
-		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeNull()
+		expect(backdrop().className).toBe('absolute inset-0')
+
+		expect(document.querySelector('[data-page-dim]')).toBeNull()
 
 		const overlay = overlayRoot()
 

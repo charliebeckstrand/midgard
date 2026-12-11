@@ -112,7 +112,7 @@ describe('Sheet', () => {
 		expect(document.body.style.overflow).toBe('')
 	})
 
-	it('renders no backdrop on a non-modal sheet by default', () => {
+	it('dims no page for a non-modal sheet by default', () => {
 		renderUI(
 			<Sheet open onOpenChange={() => {}}>
 				<SheetPanel modal={false} aria-label="Peek">
@@ -121,7 +121,7 @@ describe('Sheet', () => {
 			</Sheet>,
 		)
 
-		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeNull()
+		expect(document.querySelector('[data-page-dim]')).toBeNull()
 	})
 
 	it('names a title-less sheet via the aria-label escape hatch', () => {
