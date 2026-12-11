@@ -402,3 +402,44 @@ describe('JsonTree in a window: collapsible', () => {
 		await waitFor(() => expect(focusedLabel()).toMatch(/"inner"/))
 	})
 })
+
+describe('JsonTree in a window: a consumer onKeyDown', () => {
+	// The handler of the consumer gets each key, as in the recursive tree. This includes a
+	// key that the tree uses for a move, and a key that a branch row uses to open or close.
+	it('gets each tree key', async () => {
+		const onKeyDown = vi.fn()
+
+		renderUI(
+			<JsonTree
+				data={makeLongJson({ outer: { inner: 1 } })}
+				defaultExpandDepth={1}
+				maxHeight="240px"
+				onKeyDown={(event) => onKeyDown(event.key)}
+			/>,
+		)
+
+		const tree = present(screen.getByRole('tree'), 'the tree')
+
+		await waitFor(() => expect(rows(tree).length).toBeGreaterThan(0))
+
+		const root = present(rows(tree)[0], 'the root row')
+
+		root.focus()
+
+		// A move to the first child, an open, a close, and a move to the parent.
+		await userEvent.keyboard('{ArrowRight}')
+
+		await waitFor(() => expect(focusedLabel()).toMatch(/"outer"/))
+
+		await userEvent.keyboard('{ArrowRight}{ArrowLeft}{ArrowLeft}')
+
+		await waitFor(() => expect(document.activeElement).toBe(root))
+
+		expect(onKeyDown.mock.calls.map(([key]) => key)).toEqual([
+			'ArrowRight',
+			'ArrowRight',
+			'ArrowLeft',
+			'ArrowLeft',
+		])
+	})
+})

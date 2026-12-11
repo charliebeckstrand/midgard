@@ -9,7 +9,6 @@ import type {
 	RefObject,
 } from 'react'
 import { Fragment, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { composeEventHandlers } from '../../core/compose-event-handlers'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { focusVirtualIndexed, useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
@@ -82,7 +81,7 @@ type JsonTreeVirtualizedProps = {
 	matchPaths: ReadonlySet<string> | undefined
 	/** The uncontrolled toggles of the tree, which the recursive variant shares. */
 	userOpen: RefObject<Map<string, boolean>>
-	/** The handler of the consumer. It runs before roving, for each key that the tree does not move itself. */
+	/** The handler of the consumer. It runs first for each key, also a key that the tree uses. */
 	onKeyDown: KeyboardEventHandler<HTMLDivElement> | undefined
 	'aria-label': string | undefined
 	'aria-labelledby': string | undefined
@@ -230,11 +229,6 @@ export function JsonTreeVirtualized({
 		itemSource: sourceRef,
 	})
 
-	// Roving takes no gate: the handler of the consumer runs first, then roving.
-	const handleRovingKeyDown = composeEventHandlers(onKeyDown, roving, {
-		checkForDefaultPrevented: false,
-	})
-
 	// A row that leaves the flat list with the focus, as at a collapse or a filter, drops the
 	// focus to the page. The focus keep of the tree gives it to the container.
 	const [tree, setTree] = useState<HTMLDivElement | null>(null)
@@ -243,11 +237,14 @@ export function JsonTreeVirtualized({
 
 	const setTreeRoot = useComposedRefs(setRoot, setTree)
 
-	// The tree moves of the horizontal arrows take their target from the flat index. Roving
-	// scrolls the target in, and focuses it when it mounts. Each other key goes to the
-	// consumer, then to roving.
+	// The handler of the consumer gets each key first, as in the recursive tree. The tree takes
+	// no gate on it: a cancel by the consumer does not stop a move (CONVENTIONS §3.9). The tree
+	// moves of the horizontal arrows take their target from the flat index. Roving scrolls the
+	// target in, and focuses it when it mounts. Each other key goes to roving.
 	const handleKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLDivElement>) => {
+			onKeyDown?.(event)
+
 			const container = ref.current
 
 			// A branch row that opened or closed itself has handled the key.
@@ -259,7 +256,7 @@ export function JsonTreeVirtualized({
 				container && !hasBrowserModifier(event) ? treeMoveIndex(container, event, flatNodes) : null
 
 			if (container === null || target === null) {
-				handleRovingKeyDown(event)
+				roving(event)
 
 				return
 			}
@@ -268,7 +265,7 @@ export function JsonTreeVirtualized({
 
 			focusVirtualIndexed(container, source, focusable.indexOf(target))
 		},
-		[ref, flatNodes, focusable, source, handleRovingKeyDown],
+		[onKeyDown, ref, flatNodes, focusable, source, roving],
 	)
 
 	return (
