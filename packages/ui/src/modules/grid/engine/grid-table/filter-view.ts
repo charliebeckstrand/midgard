@@ -62,7 +62,7 @@ export type GridColumnFilter = {
 	 * Reads the column's {@link GridColumnFacets}, which the grid computes from
 	 * its own rows (see {@link columnFilterActions}). The facets change with the
 	 * rows and the other filters, so a sheet reads them when it opens. `applied`
-	 * is the query that the sheet opens on: each text value of its rules is the
+	 * is the query that the sheet opens on. Each text value of its rules is the
 	 * spelling of its fold among the facets, so the sheet shows the value.
 	 */
 	facets: (id: string | number, applied?: QueryGroup) => GridColumnFacets
@@ -127,7 +127,7 @@ const NO_FACETS: GridColumnFacets = { values: [], span: undefined }
  *
  * @internal
  */
-export function queryTexts(node: QueryNode | undefined): string[] {
+function queryTexts(node: QueryNode | undefined): string[] {
 	if (!node) return []
 
 	if (isQueryGroup(node)) return node.children.flatMap(queryTexts)
