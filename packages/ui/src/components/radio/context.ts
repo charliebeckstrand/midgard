@@ -28,6 +28,11 @@ export type RadioGroupContextValue = {
 	 * are for the group and not for one radio.
 	 */
 	fieldId: string | undefined
+	/**
+	 * Whether the group opens the `MarkScope` of the discs of its radios. A
+	 * radio outside a group opens a scope of its own.
+	 */
+	scoped: boolean
 }
 
 /**
@@ -39,5 +44,5 @@ export type RadioGroupContextValue = {
  */
 export const [RadioGroupContext, useRadioGroup] = createContext<RadioGroupContextValue>(
 	'RadioGroup',
-	{ default: { readOnly: undefined, invalid: undefined, fieldId: undefined } },
+	{ default: { readOnly: undefined, invalid: undefined, fieldId: undefined, scoped: false } },
 )

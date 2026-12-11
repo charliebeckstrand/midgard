@@ -10,6 +10,7 @@ import {
 	PaginationPage,
 	PaginationPrevious,
 } from 'ui/pagination'
+import { Radio, RadioField, RadioGroup } from 'ui/radio'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Sidebar, SidebarBody, SidebarItem, SidebarLabel, SidebarList } from 'ui/sidebar'
 import { Stepper, StepperSeparator, StepperStep, StepperTitle } from 'ui/stepper'
@@ -187,6 +188,19 @@ function SwitchChoiceDemo() {
 	)
 }
 
+function RadioDemo() {
+	return (
+		<RadioGroup aria-label="Shipping">
+			{['Standard', 'Express', 'Overnight'].map((label, index) => (
+				<RadioField key={label}>
+					<Radio name="shipping" value={label} defaultChecked={index === 0} />
+					<Label>{label}</Label>
+				</RadioField>
+			))}
+		</RadioGroup>
+	)
+}
+
 /** Components of the library that paint the mark of their active item with `Mark`, by name. */
 export const markHosts = [
 	{ name: 'Segment', component: SegmentDemo },
@@ -199,6 +213,7 @@ export const markHosts = [
 	{ name: 'Tree', component: TreeDemo },
 	{ name: 'Switch', component: SwitchDemo },
 	{ name: 'SwitchChoice', component: SwitchChoiceDemo },
+	{ name: 'Radio', component: RadioDemo },
 ]
 
 // Each of these components paints the mark of its active item with `Mark`,

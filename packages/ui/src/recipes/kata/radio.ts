@@ -5,7 +5,7 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, kasane, kokkaku } from '../kiso'
 import { check } from '../kumi/check'
 
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { radio } = kokkaku
 
 export const k = defineKata(
@@ -13,7 +13,6 @@ export const k = defineKata(
 		extends: check,
 		base: [
 			rounded.full,
-			'has-checked:bg-(--check-bg) has-checked:border-(--check-border)',
 			'not-has-[:disabled,[aria-disabled=true],[data-readonly]]:has-checked:hover:opacity-90',
 		],
 		color: {
@@ -24,23 +23,33 @@ export const k = defineKata(
 		},
 		slots: {
 			/**
-			 * The dot: the sibling that follows the native input. It shows when the
-			 * input is checked, and it takes the step of the nearest density scope. Each
-			 * class selects the dot itself, so Chromium tests the rules only against the
-			 * dots.
+			 * The disc of a checked radio: the `Mark` of the checked radio of the
+			 * group. It covers the circle and its border, so it travels from circle
+			 * to circle with its fill, its border, and its dot. The dot is the fill
+			 * of the disc inside an inset ring of the checked color. The ring is
+			 * 1.5 stops wide at each step, so the dot is the box less 14 px: 2 px
+			 * to 10 px from `xs` to `xl`. The inset shadow is a color of the disc,
+			 * so the dot fades with the disc in a dissolve. Forced colors show the
+			 * native radio, so the disc does not paint there.
 			 */
-			indicator: [
-				'absolute rounded-full bg-(--check-mark) opacity-0 pointer-events-none',
-				'[:checked~&]:opacity-100',
-				dan.size.radio.dot,
+			disc: [
+				'-inset-px border border-(--check-border)',
+				// The dark half replaces the dark fill of the default mark too.
+				...mode('bg-(--check-mark)', 'dark:bg-(--check-mark)'),
+				rounded.full,
+				'shadow-[inset_0_0_0_--spacing(1.5)_var(--check-bg)]',
+				// The disc is the whole state of the radio, so it paints over each
+				// radio that it crosses.
+				travel.over,
+				'forced-colors:hidden',
 			],
 		},
 	},
 	{ skeleton: radio },
 )
 
-/** The size scale of {@link Radio}: the steps of its circle and dot. */
-export const scale = defineScale(dan.size.check.box, dan.size.radio.dot)
+/** The size scale of {@link Radio}: the steps of its circle. */
+export const scale = defineScale(dan.size.check.box)
 
 /** Recipe variant props for {@link Radio}: the `color` axis of its kata, and the `size` step that the component writes as a density scope. */
 export type RadioVariants = Omit<VariantProps<typeof k>, 'color'> & {

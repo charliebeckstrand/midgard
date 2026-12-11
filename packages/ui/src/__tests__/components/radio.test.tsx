@@ -415,3 +415,122 @@ describe('Radio native form reset', () => {
 		expect(screen.getByRole('radio', { name: 'Pro' })).toBeUnchecked()
 	})
 })
+
+describe('Radio disc', () => {
+	/** The radio whose label holds the disc, by the accessible names of the radios. */
+	const discOwners = (container: HTMLElement) =>
+		[...container.querySelectorAll('[data-slot="radio-disc"]')].map(
+			(disc) => disc.parentElement?.querySelector('input')?.getAttribute('aria-label') ?? null,
+		)
+
+	it('paints the disc only in the defaultChecked radio', () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		expect(discOwners(container)).toEqual(['Free'])
+	})
+
+	it('moves the disc of an uncontrolled group to the radio that a click checks', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(discOwners(container)).toEqual(['Pro'])
+	})
+
+	it('moves the disc of an uncontrolled group with an arrow key', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Free' }))
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(screen.getByRole('radio', { name: 'Pro' })).toBeChecked()
+
+		expect(discOwners(container)).toEqual(['Pro'])
+	})
+
+	it('keeps the disc of a read-only group at its radio', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan" readOnly>
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(discOwners(container)).toEqual(['Free'])
+	})
+
+	it('follows the checked prop of a controlled group', async () => {
+		const user = setupUser()
+
+		function Plans() {
+			const [plan, setPlan] = useState('free')
+
+			return (
+				<RadioGroup aria-label="Plan">
+					{['free', 'pro'].map((value) => (
+						<Radio
+							key={value}
+							name="plan"
+							value={value}
+							aria-label={value}
+							checked={plan === value}
+							onChange={() => setPlan(value)}
+						/>
+					))}
+				</RadioGroup>
+			)
+		}
+
+		const { container } = renderUI(<Plans />)
+
+		await user.click(screen.getByRole('radio', { name: 'pro' }))
+
+		expect(discOwners(container)).toEqual(['pro'])
+	})
+
+	it('returns the disc to the defaultChecked radio after a form reset', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<form>
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+				<button type="reset">Reset</button>
+			</form>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Pro' }))
+
+		expect(discOwners(container)).toEqual(['Pro'])
+
+		await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+		await act(() => new Promise(requestAnimationFrame))
+
+		expect(discOwners(container)).toEqual(['Free'])
+	})
+})

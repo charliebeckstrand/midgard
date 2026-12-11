@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { Radio, RadioCard, RadioGroup } from '../../../components/radio'
+import { getSlot, renderUI } from '../../helpers'
+import { nextPaint } from '../../helpers/frames'
+import { sampleMotionFrames } from '../helpers/motion-frame'
+
+/** The inline transform of the disc in each frame, from the event that `during` sends until it rests. */
+async function sampleDisc(container: HTMLElement, during: () => void): Promise<string[]> {
+	// A reader presses a radio that has painted.
+	await nextPaint()
+
+	const samples: string[] = []
+
+	await sampleMotionFrames(
+		() => {
+			samples.push(getSlot(container, 'radio-disc').style.transform)
+
+			return samples
+		},
+		(read) => read.some((transform) => transform !== '') && read.at(-1) === '',
+		{ during: async () => during() },
+	)
+
+	return samples.filter((transform) => transform !== '')
+}
+
+/** The radios of `container`, in the order of the DOM. */
+const radiosIn = (container: HTMLElement) => [
+	...container.querySelectorAll<HTMLInputElement>('[data-slot="radio"]'),
+]
+
+/**
+ * Real-Motion check of the disc of a Radio. The disc is a `Mark` in the checked radio, and a
+ * click on a different radio of the group travels it there.
+ */
+describe('Radio disc Mark (real Motion)', () => {
+	it('travels the disc to the radio that a click checks', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		const [, pro] = radiosIn(container)
+
+		const travel = await sampleDisc(container, () => pro?.click())
+
+		expect(travel.length).toBeGreaterThan(1)
+
+		expect(pro?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
+	})
+
+	it('travels the disc between cards', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<RadioCard name="plan" value="free" title="Free" defaultChecked />
+				<RadioCard name="plan" value="pro" title="Pro" />
+			</RadioGroup>,
+		)
+
+		const [, pro] = radiosIn(container)
+
+		const travel = await sampleDisc(container, () => pro?.click())
+
+		expect(travel.length).toBeGreaterThan(1)
+
+		expect(pro?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
+	})
+
+	it('paints the disc with no travel in a group with animate off', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan" animate={false}>
+				<Radio name="plan" value="free" aria-label="Free" defaultChecked />
+				<Radio name="plan" value="pro" aria-label="Pro" />
+			</RadioGroup>,
+		)
+
+		await nextPaint()
+
+		const [, pro] = radiosIn(container)
+
+		pro?.click()
+
+		await nextPaint()
+
+		await nextPaint()
+
+		expect(getSlot(container, 'radio-disc').style.transform).toBe('')
+
+		expect(pro?.parentElement).toContainElement(getSlot(container, 'radio-disc'))
+	})
+
+	it('covers the circle at rest, with a dot of the old size at each step', async () => {
+		const { container } = renderUI(
+			<>
+				{(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+					<Radio key={size} size={size} aria-label={size} defaultChecked name={size} />
+				))}
+			</>,
+		)
+
+		await nextPaint()
+
+		const discs = [...container.querySelectorAll<HTMLElement>('[data-slot="radio-disc"]')]
+
+		const sizes = discs.map((disc) => {
+			const circle = disc.parentElement?.getBoundingClientRect()
+
+			const box = disc.getBoundingClientRect()
+
+			// The inset ring of the checked color is 6 px wide, inside a 1 px border.
+			return {
+				covers: box.width === circle?.width && box.height === circle?.height,
+				dot: box.width - 2 - 2 * 6,
+				ring: getComputedStyle(disc).boxShadow.includes('6px inset'),
+			}
+		})
+
+		expect(sizes).toEqual([2, 4, 6, 8, 10].map((dot) => ({ covers: true, dot, ring: true })))
+	})
+})

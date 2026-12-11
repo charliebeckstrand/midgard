@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { MarkScope } from '../../primitives/mark'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { k as grid } from '../../recipes/kata/columns'
 import type { RadioCardVariant } from '../../recipes/kata/radio-card'
@@ -69,6 +70,16 @@ export type RadioGroupProps = {
 	 * @defaultValue 1
 	 */
 	columns?: ResponsiveColumnCount
+	/**
+	 * Whether the disc of the checked radio moves: a press or a key that checks
+	 * a different radio travels the disc to it. Set `false` to paint the disc at
+	 * its radio with no motion. Under reduced motion, or with the Mark motion
+	 * setting `'reduced'` of `AppearanceProvider`, it fades to its radio and
+	 * does not travel. With the setting `'none'`, it never moves.
+	 *
+	 * @defaultValue true
+	 */
+	animate?: boolean
 } & ComponentProps<'div'>
 
 /**
@@ -76,6 +87,10 @@ export type RadioGroupProps = {
  * `role="radiogroup"`. Give it a name: the Label of an enclosing `<Field>`, an
  * `aria-label`, or an `aria-labelledby`. An enclosing `<fieldset>` legend does
  * not name the group.
+ *
+ * The group is the `MarkScope` of its radios: the disc of the checked radio
+ * is a `Mark`, so a press or a key that checks a different radio travels the
+ * disc to it, as the mark of a Segment travels (`animate`).
  *
  * @remarks Layout, ARIA role, and the read-only state only; it adds no
  * roving-focus or arrow-key handling. Wire radios to a shared `name` for native
@@ -102,6 +117,7 @@ export function RadioGroup({
 	invalid,
 	variant = 'outline',
 	columns,
+	animate = true,
 	className,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
@@ -130,7 +146,7 @@ export function RadioGroup({
 	const groupReadOnly = resolvedReadOnly || (readOnly === false ? false : undefined)
 
 	const group = useMemo(
-		() => ({ readOnly: groupReadOnly, invalid, fieldId }),
+		() => ({ readOnly: groupReadOnly, invalid, fieldId, scoped: true }),
 		[groupReadOnly, invalid, fieldId],
 	)
 
@@ -144,18 +160,20 @@ export function RadioGroup({
 	// precedence.
 	return (
 		<RadioGroupContext value={group}>
-			<ToggleGroup
-				{...props}
-				className={cn(card.group, inColumns && grid({ columns, gap: 'sm' }).base, className)}
-				data-variant={inColumns ? 'separated' : variant}
-				data-columns={dataAttr(inColumns)}
-				id={resolvedId}
-				role="radiogroup"
-				aria-labelledby={resolvedLabelledBy}
-				aria-describedby={resolvedDescribedBy}
-				aria-readonly={ariaAttr(resolvedReadOnly)}
-				aria-invalid={ariaAttr(resolvedInvalid)}
-			/>
+			<MarkScope animate={animate}>
+				<ToggleGroup
+					{...props}
+					className={cn(card.group, inColumns && grid({ columns, gap: 'sm' }).base, className)}
+					data-variant={inColumns ? 'separated' : variant}
+					data-columns={dataAttr(inColumns)}
+					id={resolvedId}
+					role="radiogroup"
+					aria-labelledby={resolvedLabelledBy}
+					aria-describedby={resolvedDescribedBy}
+					aria-readonly={ariaAttr(resolvedReadOnly)}
+					aria-invalid={ariaAttr(resolvedInvalid)}
+				/>
+			</MarkScope>
 		</RadioGroupContext>
 	)
 }

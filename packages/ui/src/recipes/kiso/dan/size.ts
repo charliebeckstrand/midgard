@@ -81,10 +81,6 @@ export const size = {
 		 */
 		box: glyph,
 	},
-	radio: {
-		/** The dot of a checked radio. */
-		dot: 'density-size-[0.5,1,1.5,2,2.5]',
-	},
 	colorPanel: {
 		/** The color preview of a color panel. */
 		preview: 'density-size-[7,8,9,10,11]',
