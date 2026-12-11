@@ -298,4 +298,22 @@ describe('Radio disc over the radios that it crosses', () => {
 
 		expect(crossed).toBe(true)
 	})
+
+	it('keeps a raised row under the content around the group', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				<RadioField>
+					<Radio name="plan" value="free" defaultChecked />
+					<Label>Free</Label>
+				</RadioField>
+			</RadioGroup>,
+		)
+
+		await nextPaint()
+
+		const group = container.querySelector<HTMLElement>('[role="radiogroup"]') as HTMLElement
+
+		// The group is a stacking context, so the `z-1` of a row inside it does not reach the box.
+		expect(getComputedStyle(group).isolation).toBe('isolate')
+	})
 })
