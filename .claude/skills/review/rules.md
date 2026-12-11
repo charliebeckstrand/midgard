@@ -87,19 +87,22 @@ It checks each fix, and it reads each area that a Fixed or a Look again item nam
 It does each Not verified check that its tools permit.
 It does not run a test, a gate, a build, or another check of the CI.
 It does not report that it did not run one, because the CI of the pull request runs these checks.
+When the description has no `## Review` section, the review does not use one, and it does not report that the section is absent.
+It is the same as a review of a change that no review read before.
 
 3.3 The review reports only its own findings (§2).
 It does not restate, grade, or agree with an item of the section.
 When a finding concerns an item, the finding cites the item.
 These are findings:
 
-- a missing section, or a missing part;
+- a missing part of a section that exists;
 - an item that is not true;
 - an item that leaves out a field of the table of §3.1, such as a Fixed item with no reach;
 - a skip of the `review` skill for a change that has behavior (`workflow` §5.2).
 
 These are not findings:
 
+- a missing section (§3.2);
 - the layout of the section, such as its labels, its list form, and its order;
 - an item that the part does not need, such as a Not verified check that CI also does.
 
