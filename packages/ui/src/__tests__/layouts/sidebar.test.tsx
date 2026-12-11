@@ -621,12 +621,10 @@ describe('SidebarLayout offcanvas mode', () => {
 
 		openPeek(container)
 
-		// The sheet paints its own blurred backdrop: no hand-rolled scrim.
-		const backdrop = document.querySelector('[data-slot="overlay-backdrop"]')
+		// The sheet dims and blurs the page itself: no hand-rolled scrim.
+		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeInTheDocument()
 
-		expect(backdrop).toBeInTheDocument()
-
-		expect(backdrop?.className).toContain('backdrop-blur')
+		expect(document.querySelector('[data-page-dim="flat"]')).not.toBeNull()
 
 		// The wrapper stays non-interactive so the blurred page is still usable.
 		const overlay = getSlot(document, 'overlay')
