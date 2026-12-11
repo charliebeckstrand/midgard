@@ -50,9 +50,8 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * its focus ring again. So, when the page loses the focus while the keyboard
  * of a field in the box is on screen, the hook blurs the field.
  *
- * The hook knows that the keyboard is on screen when the visual viewport at no
- * zoom is shorter than the backdrop, which has the height of the largest
- * viewport. On a phone, a toolbar of the browser also makes the visual
+ * The backdrop has the height of the largest viewport. The keyboard is on
+ * screen when the visual viewport at no zoom is shorter than the backdrop. On a phone, a toolbar of the browser also makes the visual
  * viewport shorter. The field then also loses the focus when the reader goes
  * to another app. A desktop browser has no keyboard and no such toolbar. The
  * largest viewport there is the window, also after a resize. So a field keeps

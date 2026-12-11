@@ -301,6 +301,24 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	// A desktop window can get shorter after the field gets the focus. The largest
+	// viewport gets shorter with it, so no keyboard is on screen.
+	it('keeps the focus on the field when the page loses the focus after the window gets shorter', () => {
+		renderDrawer()
+
+		focusField()
+
+		setViewportHeight(window.innerHeight + 100)
+
+		setViewportHeight(window.innerHeight)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
 	// A pinch zoom makes the visual viewport smaller, but no keyboard is on screen.
 	it('keeps the focus on the field when the page loses the focus in a pinch zoom', () => {
 		renderDrawer()
