@@ -114,6 +114,7 @@ function filesMatching(pattern: RegExp): string[] {
 //     that writes its own `data-density`. Its context is private to its file.
 
 const CONTEXT_OPENERS = [
+	'components/dialog/dialog.tsx',
 	'components/drawer/drawer.tsx',
 	'modules/grid/grid-region.tsx',
 	'primitives/floating/floating-surface.tsx',

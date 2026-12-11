@@ -214,8 +214,7 @@ export function DatePickerContent({
 			<PopoverGlassContext value={glass}>
 				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DialogPanel
-						// A step makes the panel a density scope, as the popover does.
-						data-density={size}
+						size={size}
 						initialFocus={initialFocusRef}
 						returnFocusTo={returnFocusRef}
 						className={cn(k.content.dialog.panel)}

@@ -74,6 +74,17 @@ describe('DatePicker on a phone', () => {
 		expect(getSlot(panel, 'dialog').hasAttribute('data-glass')).toBe(inGlass)
 	})
 
+	// The panel replaces the popover, so it takes the density step of the picker.
+	it('makes the panel a density scope at the step of the picker', async () => {
+		const { user } = renderPhonePicker({ size: 'sm' })
+
+		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
+
+		const panel = screen.getByRole('dialog', { name: 'Select a date' })
+
+		expect(getSlot(panel, 'dialog')).toHaveAttribute('data-density', 'sm')
+	})
+
 	it('commits a picked day and closes the panel', async () => {
 		const onValueChange = vi.fn()
 

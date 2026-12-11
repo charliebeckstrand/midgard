@@ -42,6 +42,7 @@ export const SIZE_AXES = {
 	CurrencyInput: ['xs', 'sm', 'md', 'lg', 'xl'],
 	DateInput: ['xs', 'sm', 'md', 'lg', 'xl'],
 	DatePicker: ['xs', 'sm', 'md', 'lg', 'xl'],
+	DialogPanel: ['xs', 'sm', 'md', 'lg', 'xl'],
 	DrawerPanel: ['xs', 'sm', 'md', 'lg', 'xl'],
 	FileUploadButton: ['xs', 'sm', 'md', 'lg', 'xl'],
 	FileUploadInput: ['xs', 'sm', 'md', 'lg', 'xl'],
