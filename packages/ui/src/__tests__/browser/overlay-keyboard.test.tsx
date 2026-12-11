@@ -289,6 +289,33 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	// A non-modal overlay has no backdrop. The box still has the height of the
+	// largest viewport, so the hook reads the keyboard all the same.
+	it('blurs the field of a non-modal drawer when the page loses the focus with the keyboard up', () => {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" modal={false} aria-label="Edit">
+					<DrawerTitle>Edit</DrawerTitle>
+					<DrawerBody>
+						<Input aria-label="Name" />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		expect(document.querySelector('[data-slot="overlay-backdrop"]')).toBeNull()
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(document.activeElement).not.toBe(screen.getByRole('textbox', { name: 'Name' }))
+	})
+
 	// A desktop browser has no on-screen keyboard. The field keeps the focus
 	// when the reader goes to another window and back.
 	it('keeps the focus on the field when the page loses the focus with no keyboard', () => {

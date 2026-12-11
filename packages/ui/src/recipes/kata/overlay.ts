@@ -27,9 +27,9 @@ export const k = defineKata(
 			/**
 			 * The box of an overlay fixed to the viewport: from the top of the viewport,
 			 * as tall as the largest viewport. Thus the backdrop in it also covers the
-			 * page under the toolbars and the on-screen keyboard of a phone, and the box
+			 * page under the toolbars and the on-screen keyboard of a phone. The box
 			 * holds all of its paint. iOS paints a part of a child outside a fixed box
-			 * only after the box changes, so a backdrop that hung out of a shorter box
+			 * only after the box changes. A backdrop that hung out of a shorter box thus
 			 * showed the page under the keyboard as the keyboard went down.
 			 */
 			false: 'fixed inset-x-0 top-0 h-lvh',
