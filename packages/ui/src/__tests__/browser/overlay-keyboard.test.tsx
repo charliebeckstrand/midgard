@@ -462,6 +462,88 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	// Only the layer of the focused field fits the keyboard. A Dialog that
+	// opens from a Drawer is a layer of its own, so the Drawer under it keeps
+	// its full box.
+	it('fits only the dialog when its field takes the keyboard over a drawer', () => {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" aria-label="Edit">
+					<DrawerBody>
+						<Dialog open onOpenChange={() => {}}>
+							<DialogPanel align="top" aria-label="Search">
+								<Input aria-label="Name" />
+							</DialogPanel>
+						</Dialog>
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const drawer = getSlot(document.body, 'drawer')
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		expect(drawer.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
+
+		const dialog = screen.getByRole('dialog', { name: 'Search' }).closest('[data-slot="overlay"]')
+
+		expect(dialog?.getBoundingClientRect().height).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+	})
+
+	// iOS pans the visual viewport down the page while the keyboard is up. A
+	// layer under the layer of the field keeps its full box, and its top
+	// follows the pan, so it does not move on the screen.
+	it('keeps a drawer under a dialog in place on the screen in a pan', () => {
+		renderUI(
+			<>
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height="fit" aria-label="Edit">
+						<DrawerBody>Body</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel align="top" aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>
+			</>,
+		)
+
+		const drawer = screen.getByRole('dialog', { name: 'Edit' }).closest('[data-slot="overlay"]')
+
+		if (!drawer) throw new Error('no drawer overlay')
+
+		const { height } = drawer.getBoundingClientRect()
+
+		focusField()
+
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(40)
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		const box = drawer.getBoundingClientRect()
+
+		expect(box.top).toBeCloseTo(40, 0)
+
+		expect(box.height).toBeCloseTo(height, 0)
+
+		// The keyboard goes down, and the pan with it. The drawer gets its box back.
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(0)
+
+		act(() => {
+			screen.getByRole('textbox', { name: 'Name' }).blur()
+		})
+
+		setViewportHeight(window.innerHeight)
+
+		expect(drawer.getBoundingClientRect().top).toBeCloseTo(0, 0)
+
+		expect((drawer as HTMLElement).style.top).toBe('')
+	})
+
 	// A modal overlay stops a touch pan of the page under it. A non-modal one
 	// leaves the touch actions of the page.
 	it.each([

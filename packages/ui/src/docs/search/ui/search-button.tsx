@@ -1,9 +1,11 @@
 import { Search } from 'lucide-react'
+import { use } from 'react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { IconButton } from 'ui/icon-button'
 import { Kbd } from 'ui/kbd'
 import { IntlMessage, defineMessages, useIntl } from 'ui/primitives/intl'
+import { OffcanvasContext } from 'ui/primitives/offcanvas'
 import { ShortcutHint } from '../../kit/shortcut-hint.tsx'
 import { useShortcutPlatformKeys } from '../../kit/use-shortcut-platform.ts'
 import { useSearch } from './context.ts'
@@ -19,10 +21,15 @@ const messages = defineMessages({
 
 /**
  * The button that opens the search, with its key ({@link ShortcutHint}). A pick
- * goes to a new page, so it closes the mobile sidebar (`DocsSidebar`).
+ * goes to a new page, so it closes the mobile sidebar. It closes the sidebar in
+ * the press of the pick, as an item of the sidebar does. The search, the
+ * sidebar, and the on-screen keyboard then go away together. The sidebar does
+ * not wait for the router to load the new page (`DocsSidebar`).
  */
 export function SearchButton() {
 	const { request, preload } = useSearch()
+
+	const offcanvas = use(OffcanvasContext)
 
 	const keys = useShortcutPlatformKeys('K')
 
@@ -44,7 +51,7 @@ export function SearchButton() {
 			aria-keyshortcuts={keys}
 			onPointerEnter={preload}
 			onFocus={preload}
-			onClick={() => request()}
+			onClick={() => request({ onPick: offcanvas?.close })}
 		>
 			<Icon icon={<Search />} />
 			<span className="flex-1 text-start">

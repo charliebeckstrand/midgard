@@ -12,6 +12,7 @@ import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
 import type { Matchable } from '../engine/index.ts'
 import type { SearchKind } from '../types.ts'
+import { useSearch } from './context.ts'
 import { findSection } from './localize.ts'
 
 // One row of the results of the search: a tinted icon of the kind of the
@@ -89,8 +90,10 @@ export type SearchOption = Matchable & { id: string }
 
 /** One row of the results: it goes to the entry on a pick. */
 export function SearchResult({ option }: { option: SearchOption }) {
+	const { pick } = useSearch()
+
 	return (
-		<CommandPaletteItem href={option.href}>
+		<CommandPaletteItem href={option.href} onAction={pick}>
 			<ResultIcon option={option} />
 			{/*
 			 * A name from the code, such as <Grid />, keeps its order on a
