@@ -6,6 +6,7 @@ import {
 	ExamplePlayground,
 	FrameDefaults,
 } from '../../../kit/index.ts'
+import AutoWidth from './auto-width.tsx'
 import Controlled from './controlled.tsx'
 import LongContent from './long-content.tsx'
 import DialogPlayground from './playground.tsx'
@@ -17,6 +18,7 @@ export default function DialogPage() {
 			<ExamplePlayground of={DialogPlayground} api={api} />
 			<Example of={WithForm} />
 			<Example of={LongContent} />
+			<Example of={AutoWidth} />
 			<ExampleControlled of={Controlled} />
 			<ApiTable api={api} />
 		</FrameDefaults>

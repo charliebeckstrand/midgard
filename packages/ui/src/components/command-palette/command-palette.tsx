@@ -68,7 +68,7 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		ComponentProps<'div'>,
 		'children' | 'role' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
 	> & {
-		/** The maximum width of the panel. @defaultValue '2xl' */
+		/** The width of the panel, as the `width` of {@link DialogPanel} gives it. @defaultValue '2xl' */
 		width?: DialogPanelVariants['width']
 		/**
 		 * Fires when the palette asks for a new open state, with that state. It asks
