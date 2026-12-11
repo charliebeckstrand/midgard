@@ -18,24 +18,24 @@ describe('the matcher of the proxy', () => {
 })
 
 describe('proxy', () => {
-	it('sends `/` to the address of a new seed', () => {
-		const response = proxy(new NextRequest('http://localhost/'))
+	it('sends `/` to the address of a new seed', async () => {
+		const response = await proxy(new NextRequest('http://localhost/'))
 
 		expect(response.status).toBe(307)
 
 		expect(response.headers.get('location')).toMatch(/^http:\/\/localhost\/[a-z0-9]{6}$/)
 	})
 
-	it('sends `/vs` to the address of a new seed against the CPU', () => {
-		const response = proxy(new NextRequest('http://localhost/vs'))
+	it('sends `/vs` to the address of a new seed against the CPU', async () => {
+		const response = await proxy(new NextRequest('http://localhost/vs'))
 
 		expect(response.status).toBe(307)
 
 		expect(response.headers.get('location')).toMatch(/^http:\/\/localhost\/vs\/[a-z0-9]{6}$/)
 	})
 
-	it('sends an auth request on to the gateway, with no redirect', () => {
-		const response = proxy(new NextRequest('http://localhost/auth/session'))
+	it('sends an auth request on to the gateway, with no redirect', async () => {
+		const response = await proxy(new NextRequest('http://localhost/auth/session'))
 
 		expect(response.headers.get('location')).toBeNull()
 
