@@ -71,16 +71,16 @@ jobs:
       # Creates the app from .do/app.yaml on the first run, in the Ivory Image
       # project, then updates it from the latest source and waits for the
       # deployment to go live. doctl reads `--project-id` only when it creates
-      # the app. The step puts the secret into a copy of the spec, because
+      # the app. The step puts the key into a copy of the spec, because
       # doctl does not expand variables in the spec.
       - name: Deploy to App Platform
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
-          CLIENT_IP_SECRET: ${{ secrets.CLIENT_IP_SECRET }}
+          APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
           PROJECT_ID: ${{ vars.DIGITALOCEAN_PROJECT_ID }}
         run: |
           spec="$RUNNER_TEMP/app.yaml"
-          envsubst "\${CLIENT_IP_SECRET}" < .do/app.yaml > "$spec"
+          envsubst "\${APP_SIGNING_KEY}" < .do/app.yaml > "$spec"
 
           app=$(doctl apps create --spec "$spec" --upsert --update-sources \
             --project-id "$PROJECT_ID" --format ID --no-header)

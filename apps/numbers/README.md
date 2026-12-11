@@ -242,4 +242,4 @@ A run that counts makes its board read again.
 ## Deploy
 
 Each push to `main` deploys the app to `numbers.ivoryimage.dev`, through the `numbers` component of [`.do/app.yaml`](../../.do/app.yaml).
-The component has `BIFROST_URL` and `CLIENT_IP_SECRET`, as Places has.
+The component has `BIFROST_URL` and `APP_SIGNING_KEY`, as Places has.

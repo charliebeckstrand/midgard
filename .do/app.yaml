@@ -101,8 +101,8 @@ services:
         operator: GREATER_THAN
         value: 80
         window: TEN_MINUTES
-    # The proxy fails each request when CLIENT_IP_SECRET is not set, so this
-    # check stops a deploy that lost the secret. Without a session, `/` is a
+    # The proxy fails each request when APP_SIGNING_KEY is not set, so this
+    # check stops a deploy that lost the key. Without a session, `/` is a
     # redirect that the proxy sends, and the check does not call the gateway.
     health_check:
       http_path: /
@@ -115,12 +115,12 @@ services:
       - key: BIFROST_URL
         scope: RUN_AND_BUILD_TIME
         value: https://auth.ivoryimage.dev
-      # The gateway uses the browser address that the app sends only with
-      # this secret. The gateway holds the same value.
-      - key: CLIENT_IP_SECRET
+      # The app signs each request to the gateway with this key, and the
+      # gateway refuses a request with no signature. It holds the same value.
+      - key: APP_SIGNING_KEY
         scope: RUN_TIME
         type: SECRET
-        value: ${CLIENT_IP_SECRET}
+        value: ${APP_SIGNING_KEY}
 
   - name: places
     github:
@@ -157,13 +157,13 @@ services:
         scope: RUN_AND_BUILD_TIME
         value: https://auth.ivoryimage.dev
       # The same reason as for admin.
-      - key: CLIENT_IP_SECRET
+      - key: APP_SIGNING_KEY
         scope: RUN_TIME
         type: SECRET
-        value: ${CLIENT_IP_SECRET}
+        value: ${APP_SIGNING_KEY}
 
   # The elections app is public. It has no sign-in and does not call the
-  # gateway, so it needs no BIFROST_URL and no CLIENT_IP_SECRET. Its server
+  # gateway, so it needs no BIFROST_URL and no APP_SIGNING_KEY. Its server
   # reads civicAPI, also during `next build`, which prerenders the pages.
   - name: elections
     github:
@@ -231,10 +231,10 @@ services:
         scope: RUN_AND_BUILD_TIME
         value: https://auth.ivoryimage.dev
       # The same reason as for admin.
-      - key: CLIENT_IP_SECRET
+      - key: APP_SIGNING_KEY
         scope: RUN_TIME
         type: SECRET
-        value: ${CLIENT_IP_SECRET}
+        value: ${APP_SIGNING_KEY}
 
   # The docs site of `ui`. The build writes each page to `<path>/index.html`,
   # and in each other language to `<path>/index.<locale>.html`, such as
