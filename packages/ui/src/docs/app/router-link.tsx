@@ -12,7 +12,7 @@ import { useShellNavigate } from './context.ts'
 /**
  * The time in ms that the reader points at a link or focuses it before the
  * link loads the code of its page. It is the delay of the `prefetch="intent"`
- * of the `Link` of React Router.
+ * of the `Link` of React Router. A press has no delay.
  */
 const PREFETCH_DELAY = 100
 
@@ -31,6 +31,11 @@ function isNativeClick(event: MouseEvent<HTMLAnchorElement>, target: string | un
  * router, so a page switch keeps the shell. The link loads the code of its
  * page when the reader points at it or focuses it for {@link PREFETCH_DELAY},
  * as the `prefetch="intent"` of `Link` does.
+ *
+ * A press also loads the code, at once. A touch screen gives no hover, and the
+ * focus and the click come only when the finger lifts. Thus the code of the
+ * page loads during the tap, and the click does not wait for the network. A
+ * press that becomes a scroll cancels the load, as a hover that ends does.
  *
  * A hash alone, such as `#disabled`, also goes through the router, to an
  * element of the current page.
@@ -58,6 +63,8 @@ export function RouterLink({
 	onMouseLeave,
 	onFocus,
 	onBlur,
+	onPointerDown,
+	onPointerCancel,
 	...props
 }: LinkProps) {
 	const navigate = useShellNavigate()
@@ -84,6 +91,13 @@ export function RouterLink({
 	// A second hover or focus does not start the delay again.
 	const start = () => {
 		if (!timeout.pending()) timeout.set(() => setPrefetch(true), PREFETCH_DELAY)
+	}
+
+	// A press comes just before a click, so it does not wait for the delay.
+	const press = () => {
+		timeout.clear()
+
+		setPrefetch(true)
 	}
 
 	const cancel = () => {
@@ -122,6 +136,8 @@ export function RouterLink({
 				onMouseLeave={composeEventHandlers(onMouseLeave, cancel)}
 				onFocus={composeEventHandlers(onFocus, start)}
 				onBlur={composeEventHandlers(onBlur, cancel)}
+				onPointerDown={composeEventHandlers(onPointerDown, press)}
+				onPointerCancel={composeEventHandlers(onPointerCancel, cancel)}
 			/>
 			{isPage && prefetch && <PrefetchPageLinks page={url} />}
 		</>
