@@ -38,7 +38,8 @@ export type ColorPickerStateOptions = {
  * and the Control-derived field metadata (`triggerId`,
  * `describedBy`, `disabled`, `readOnly`, `validation`). It also returns the
  * Floating UI plumbing (`dialogId`, `setReference`, `setFloating`,
- * `floatingStyles`, `getReferenceProps`, `getFloatingProps`, `context`).
+ * `floatingStyles`, `getReferenceProps`, `getFloatingProps`, `context`), and
+ * the element that gets the focus when the dialog closes (`returnFocusRef`).
  * @remarks
  * Binds to an enclosing `<Form>` field by `name` (CONVENTIONS §7.2); the field's
  * own errors reach `validation` beside the Control severity, as
@@ -128,5 +129,6 @@ export function useColorPickerState({
 		getReferenceProps: popover.getReferenceProps,
 		getFloatingProps: popover.getFloatingProps,
 		context: popover.context,
+		returnFocusRef: popover.returnFocusRef,
 	}
 }

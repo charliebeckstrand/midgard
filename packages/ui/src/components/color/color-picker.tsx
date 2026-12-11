@@ -227,6 +227,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				context={state.context}
 				size={size}
 				dialog={dialog && phone}
+				returnFocusRef={state.returnFocusRef}
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
 				    with no wire round trip. A read-only picker writes no color, so a
