@@ -82,6 +82,9 @@ export function registerKeyboardLayer(
 
 	layers.add(layer)
 
+	// A layer that opens while a keyboard is up keeps the box that it opens with.
+	layer.rest = node.getBoundingClientRect().height
+
 	if (!stop) {
 		focused = document.activeElement
 
@@ -176,6 +179,33 @@ function update() {
 
 	if (!viewport) return
 
+	updateOwner(viewport)
+
+	// The box reads the visual viewport alone. On iOS, the window and the visual
+	// viewport change at different times for the keyboard, so a box that mixes
+	// the two is wrong between the two changes. iOS Chrome gives a negative
+	// offset while it pans the page to the field, and the box then stays at the
+	// top.
+	const pan = zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
+
+	// A keyboard is on screen for the owner when the browser covers a part of
+	// the largest viewport. A desktop browser covers no part of it, so there a
+	// layer under the owner follows the window.
+	const shown = owner !== null && covered(owner, viewport)
+
+	for (const layer of layers) {
+		if (layer !== owner) {
+			write(layer, keepHeld(layer, shown ? { top: pan, height: layer.rest } : null))
+		} else {
+			const fit = zoomed(viewport) ? null : { top: pan, height: viewport.height }
+
+			write(layer, holdFit(layer, fit, viewport))
+		}
+	}
+}
+
+/** Sets the owner of the keyboard from the focused field and the visual viewport. */
+function updateOwner(viewport: VisualViewport) {
 	const before = owner
 
 	if (opensKeyboard(focused)) owner = findLayer(focused)
@@ -186,26 +216,20 @@ function update() {
 	if (before === null && owner !== null) {
 		for (const layer of layers) layer.rest = layer.node.getBoundingClientRect().height
 	}
-
-	// The box reads the visual viewport alone. On iOS, the window and the visual
-	// viewport change at different times for the keyboard, so a box that mixes
-	// the two is wrong between the two changes. iOS Chrome gives a negative
-	// offset while it pans the page to the field, and the box then stays at the
-	// top.
-	const pan = zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
-
-	for (const layer of layers) {
-		let next: LayerBox | null = null
-
-		if (layer === owner && !zoomed(viewport)) next = { top: pan, height: viewport.height }
-		else if (owner !== null) next = { top: pan, height: layer.rest }
-
-		write(layer, holdFit(layer, next, viewport))
-	}
 }
 
 /**
- * The box that `layer` takes for `next`. A layer that holds its fit takes no
+ * The box of a layer under the owner: `next`, or the height of a fit that the
+ * layer holds from a keyboard of its own.
+ */
+function keepHeld(layer: KeyboardLayer, next: LayerBox | null): LayerBox | null {
+	if (layer.held === null || (next !== null && next.height <= layer.held)) return next
+
+	return { top: next?.top ?? 0, height: layer.held }
+}
+
+/**
+ * The box that the owner `layer` takes for its fit `next`. A layer that holds its fit takes no
  * taller box, and no full box: it keeps the height of its fit, and its top
  * follows the pan. A fit holds only when the keyboard made it, that is, when
  * the browser covers a part of the largest viewport. A desktop browser covers
@@ -216,9 +240,9 @@ function holdFit(
 	next: LayerBox | null,
 	viewport: VisualViewport,
 ): LayerBox | null {
-	if (layer.held !== null && (next === null || next.height > layer.held)) {
-		return { top: next?.top ?? 0, height: layer.held }
-	}
+	const kept = keepHeld(layer, next)
+
+	if (kept !== next) return kept
 
 	layer.held = layer.hold && next !== null && covered(layer, viewport) ? next.height : null
 

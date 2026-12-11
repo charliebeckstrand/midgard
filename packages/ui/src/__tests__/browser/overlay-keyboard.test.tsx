@@ -580,6 +580,100 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(drawer.style.bottom).toBe('auto')
 	})
 
+	// A desktop browser covers no part of the window, so a layer under the
+	// layer of the field keeps no inline box, and it follows the window.
+	it('gives a layer under a dialog no inline box with no keyboard on screen', () => {
+		renderUI(
+			<>
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height="fit" aria-label="Edit">
+						<DrawerBody>Body</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel align="top" aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>
+			</>,
+		)
+
+		const drawer = screen.getByRole('dialog', { name: 'Edit' }).closest('[data-slot="overlay"]')
+
+		if (!(drawer instanceof HTMLElement)) throw new Error('no drawer overlay')
+
+		focusField()
+
+		setViewportHeight(window.innerHeight)
+
+		expect(drawer.style.height).toBe('')
+	})
+
+	// A layer that opens while the keyboard of another layer is up keeps the box
+	// that it opens with.
+	it('keeps the height of a dialog that opens over a drawer with the keyboard up', () => {
+		const stack = (dialog: boolean) => (
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" aria-label="Edit">
+					<DrawerBody>
+						<Input aria-label="Name" />
+						<Dialog open={dialog} onOpenChange={() => {}}>
+							<DialogPanel align="top" aria-label="Pick">
+								Body
+							</DialogPanel>
+						</Dialog>
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>
+		)
+
+		const { rerender } = renderUI(stack(false))
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		rerender(stack(true))
+
+		const dialog = screen.getByRole('dialog', { name: 'Pick' }).closest('[data-slot="overlay"]')
+
+		expect(dialog?.getBoundingClientRect().height).toBeCloseTo(window.innerHeight, 0)
+	})
+
+	// A dialog holds only a fit of its own keyboard. Under the layer of the
+	// field, it gets its box back when the keyboard goes down.
+	it('gives a dialog under a drawer its box back when the keyboard goes down', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel align="top" aria-label="Pick">
+					<Drawer open onOpenChange={() => {}}>
+						<DrawerPanel height="fit" aria-label="Edit">
+							<DrawerBody>
+								<Input aria-label="Name" />
+							</DrawerBody>
+						</DrawerPanel>
+					</Drawer>
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		const dialog = screen.getByRole('dialog', { name: 'Pick' }).closest('[data-slot="overlay"]')
+
+		if (!(dialog instanceof HTMLElement)) throw new Error('no dialog overlay')
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			screen.getByRole('textbox', { name: 'Name' }).blur()
+		})
+
+		setViewportHeight(window.innerHeight)
+
+		expect(dialog.style.height).toBe('')
+	})
+
 	// A modal overlay stops a touch pan of the page under it. A non-modal one
 	// leaves the touch actions of the page.
 	it.each([

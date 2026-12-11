@@ -8,7 +8,7 @@ import { registerKeyboardLayer } from './overlay-keyboard-layers'
  * Makes the box of an overlay that is fixed to the viewport a layer of the
  * on-screen keyboard (`overlay-keyboard-layers.ts`) while `active`. The layer of the
  * focused field fits its box to the visual viewport, so it stays above the
- * keyboard. Each other layer keeps its full box and does not move.
+ * keyboard. Each other layer keeps its height and does not move.
  *
  * @param node - The box of the overlay, or `null` before it mounts.
  * @param backdropRef - The backdrop in the box. It has the height of the
