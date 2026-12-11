@@ -215,6 +215,8 @@ export function DatePickerContent({
 				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
 					<DialogPanel
 						size={size}
+						// The panel is as wide as the calendar, not as a form.
+						width="auto"
 						initialFocus={initialFocusRef}
 						returnFocusTo={returnFocusRef}
 						className={cn(k.content.dialog.panel)}

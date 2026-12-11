@@ -7,7 +7,8 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * On a phone, the panel of a DatePicker floats in the middle of the screen, as
- * a Dialog does. It does not dock to the bottom edge, as a Drawer does.
+ * a Dialog does. It does not dock to the bottom edge, as a Drawer does, and it
+ * is as wide as its content.
  */
 describe('DatePicker phone dialog place', () => {
 	// A phone: no hover and a narrow viewport.
@@ -26,6 +27,28 @@ describe('DatePicker phone dialog place', () => {
 			const box = panel.getBoundingClientRect()
 
 			expect(box.top).toBeNear(window.innerHeight - box.bottom, HALF_PIXEL)
+		})
+	})
+
+	it('takes the width of the calendar', async () => {
+		renderUI(<DatePicker aria-label="Due date" />)
+
+		await userEvent.click(screen.getByRole('combobox', { name: 'Due date' }))
+
+		const panel = getSlot(await screen.findByRole('dialog', { name: 'Select a date' }), 'dialog')
+
+		const calendar = getSlot(panel, 'calendar')
+
+		await waitFor(() => {
+			const style = getComputedStyle(panel)
+
+			const gutter =
+				Number.parseFloat(style.paddingInlineStart) + Number.parseFloat(style.paddingInlineEnd)
+
+			expect(panel.getBoundingClientRect().width).toBeNear(
+				calendar.getBoundingClientRect().width + gutter,
+				HALF_PIXEL,
+			)
 		})
 	})
 })
