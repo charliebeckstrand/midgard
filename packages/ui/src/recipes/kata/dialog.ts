@@ -15,9 +15,9 @@ export const k = defineKata(
 			// The panel places itself in the box of the overlay, as a sheet and a
 			// drawer do. It floats 1rem in from each edge, and from the bottom edge it
 			// also clears the home indicator of a page with `viewport-fit=cover`. It
-			// takes the width between its insets, up to the `width` step, and the
-			// height of its content, up to the height between its insets. The margins
-			// of the `align` put it in that height.
+			// takes the width that its `width` gives, in the middle of the width
+			// between its insets, and the height of its content, up to the height
+			// between its insets. The margins of the `align` put it in that height.
 			'absolute',
 			'inset-4',
 			'bottom-[max(1rem,env(safe-area-inset-bottom))]',
