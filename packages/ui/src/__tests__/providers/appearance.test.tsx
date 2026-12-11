@@ -14,6 +14,7 @@ import { useReaderGlass } from '../../primitives/glass/context'
 import { MarkMotionContext } from '../../primitives/mark/context'
 import { MotionRoot } from '../../primitives/motion'
 import {
+	AppearanceDirectionField,
 	AppearanceLanguageField,
 	AppearanceProvider,
 	AppearanceSettings,
@@ -952,6 +953,103 @@ describe('AppearanceSettings', () => {
 		expect(localStorage.getItem('locale')).toBe('en-GB')
 
 		expect(screen.getByTestId('locale')).toHaveTextContent('en-GB')
+	})
+
+	it('shows no direction picker by default', async () => {
+		const dialog = await openSettings(
+			<AppearanceProvider>
+				<LocaleProvider locale="en-US" locales={['en-US', 'en-GB']}>
+					<AppearanceSettings />
+				</LocaleProvider>
+			</AppearanceProvider>,
+		)
+
+		expect(dialog).not.toHaveTextContent('Direction')
+	})
+
+	it('lays out the app in the chosen direction, over the direction of its locale', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(
+			<AppearanceProvider>
+				<LocaleProvider locale="en-US" locales={['en-US', 'en-GB']}>
+					<p>App</p>
+					<LocaleProvider locale="en-GB">
+						<p>Region</p>
+					</LocaleProvider>
+					<AppearanceSettings>
+						<AppearanceDirectionField />
+					</AppearanceSettings>
+				</LocaleProvider>
+			</AppearanceProvider>,
+			user,
+		)
+
+		// The direction of a node: the `dir` of its nearest element with one.
+		const readDir = (node: Element) => node.closest('[dir]')?.getAttribute('dir')
+
+		const picker = screen.getByRole('combobox', { name: 'Direction' })
+
+		expect(picker).toHaveTextContent('System')
+
+		expect(readDir(screen.getByText('App'))).toBe('ltr')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'Right to left' }))
+
+		expect(readDir(screen.getByText('App'))).toBe('rtl')
+
+		// The dialog portals out of the app, and takes the direction of the scope.
+		expect(readDir(dialog)).toBe('rtl')
+
+		// A nested provider with its own locale keeps the direction of its locale.
+		expect(readDir(screen.getByText('Region'))).toBe('ltr')
+
+		await user.click(picker)
+
+		await user.click(screen.getByRole('option', { name: 'System' }))
+
+		expect(readDir(screen.getByText('App'))).toBe('ltr')
+	})
+
+	it('stores no direction choice', async () => {
+		const user = setupUser()
+
+		const setItem = vi.spyOn(Storage.prototype, 'setItem')
+
+		await openSettings(
+			<AppearanceProvider>
+				<LocaleProvider locale="en-US">
+					<AppearanceSettings>
+						<AppearanceDirectionField />
+					</AppearanceSettings>
+				</LocaleProvider>
+			</AppearanceProvider>,
+			user,
+		)
+
+		setItem.mockClear()
+
+		await user.click(screen.getByRole('combobox', { name: 'Direction' }))
+
+		await user.click(screen.getByRole('option', { name: 'Right to left' }))
+
+		expect(setItem).not.toHaveBeenCalled()
+
+		expect(document.cookie).not.toContain('dir')
+	})
+
+	it('shows no direction picker outside a locale provider', async () => {
+		const dialog = await openSettings(
+			<AppearanceProvider>
+				<AppearanceSettings>
+					<AppearanceDirectionField />
+				</AppearanceSettings>
+			</AppearanceProvider>,
+		)
+
+		expect(dialog).not.toHaveTextContent('Direction')
 	})
 })
 

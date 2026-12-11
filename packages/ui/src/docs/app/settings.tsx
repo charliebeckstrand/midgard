@@ -4,7 +4,6 @@ import {
 	AppearanceSettings,
 	AppearanceSidebarField,
 } from 'ui/providers/appearance'
-import { DirectionListbox } from './direction.tsx'
 import { RailModeField } from './rail-mode-field.tsx'
 
 const messages = defineMessages({
@@ -23,7 +22,7 @@ const messages = defineMessages({
 
 /**
  * The settings of the docs: the pickers of `AppearanceSettings` with the
- * direction and the language, and a "Sidebar" tab. The tab holds the variant of
+ * language, and a "Sidebar" tab. The tab holds the variant of
  * the inline sidebar, then the navigation of the index rail. The variant shows
  * only while the sidebar is inline, so on a narrow screen the tab holds only the
  * navigation.
@@ -45,7 +44,6 @@ export function DocsSettings() {
 
 	return (
 		<AppearanceSettings tabs={tabs}>
-			<DirectionListbox />
 			<AppearanceLanguageField />
 		</AppearanceSettings>
 	)

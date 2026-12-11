@@ -1,14 +1,26 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import type { TextDirection } from '../../primitives/direction/context'
 import { Direction } from '../../primitives/direction/direction'
 import { IntlProvider } from '../../primitives/intl/intl-provider'
 import type { IntlCatalogs } from '../../primitives/intl/types'
 import { writeChoice } from '../../utilities/stored-choice'
-import type { LocaleChoiceValue, LocaleConfig } from './context'
-import { LocaleChoiceContext, LocaleContext, useLocale, useLocaleChoice } from './context'
+import type {
+	DirectionChoice,
+	DirectionChoiceValue,
+	LocaleChoiceValue,
+	LocaleConfig,
+} from './context'
+import {
+	DirectionChoiceContext,
+	LocaleChoiceContext,
+	LocaleContext,
+	useDirectionChoice,
+	useLocale,
+	useLocaleChoice,
+} from './context'
 import { localeChoice } from './locale-choice'
 import { localeDirection } from './locale-direction'
 import { useStoredLocale } from './use-stored-locale'
@@ -47,6 +59,9 @@ export type LocaleProviderProps = LocaleConfig & {
 	 * element at each direction, so a change of direction does not mount the
 	 * subtree again. A provider that sets neither `locale` nor `locales` adds
 	 * no element and keeps the direction of the enclosing region.
+	 *
+	 * The choice of `AppearanceDirectionField` wins over it on the outermost
+	 * provider.
 	 *
 	 * @defaultValue The direction of the script of the locale when the provider
 	 * sets `locale` or `locales`, else the direction of the enclosing region.
@@ -142,6 +157,14 @@ function scopeDirection(
  * every portal sits under the root. A provider with a `locale` or `locales`
  * takes the direction of its locale with no `dir`, and its scope also gives
  * the direction to the server render, which cannot read the root element.
+ * Thus under such a provider, a `dir` on the root element has no effect.
+ *
+ * The outermost provider also holds the choice of `AppearanceDirectionField`,
+ * so a reader can lay out the app in the other direction. The choice is not
+ * stored, and the server render and the hydration render use the direction of
+ * the provider. A nested provider that sets its own locale or `dir` keeps its
+ * own direction. On an outermost provider with no `locale`, `locales`, or
+ * `dir`, a choice adds the wrapper element, so the subtree mounts again.
  */
 export function LocaleProvider({
 	locale,
@@ -200,7 +223,21 @@ export function LocaleProvider({
 		[locales, stored.choice],
 	)
 
-	const scopeDir = scopeDirection(dir, shown, locale !== undefined || locales !== undefined)
+	const outerDirectionChoice = useDirectionChoice()
+
+	const [direction, setDirection] = useState<DirectionChoice>('system')
+
+	const directionChoice = useMemo<DirectionChoiceValue>(
+		() => ({ choice: direction, setChoice: setDirection }),
+		[direction],
+	)
+
+	// Only the outermost provider holds the choice. A nested provider passes
+	// the outer choice through, so the picker sets the direction of the app.
+	const chosenDir = outerDirectionChoice || direction === 'system' ? undefined : direction
+
+	const scopeDir =
+		chosenDir ?? scopeDirection(dir, shown, locale !== undefined || locales !== undefined)
 
 	const scoped = scopeDir ? (
 		<span data-slot="locale" dir={scopeDir} className="contents">
@@ -213,12 +250,14 @@ export function LocaleProvider({
 	// A provider with no `locales` passes the outer choice through, so a picker
 	// under a nested provider still edits the choice of the root.
 	return (
-		<LocaleChoiceContext value={choice ?? outerChoice}>
-			<LocaleContext value={value}>
-				<IntlProvider locale={shown} catalogs={catalogs}>
-					{scoped}
-				</IntlProvider>
-			</LocaleContext>
-		</LocaleChoiceContext>
+		<DirectionChoiceContext value={outerDirectionChoice ?? directionChoice}>
+			<LocaleChoiceContext value={choice ?? outerChoice}>
+				<LocaleContext value={value}>
+					<IntlProvider locale={shown} catalogs={catalogs}>
+						{scoped}
+					</IntlProvider>
+				</LocaleContext>
+			</LocaleChoiceContext>
+		</DirectionChoiceContext>
 	)
 }

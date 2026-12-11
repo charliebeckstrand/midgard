@@ -3,6 +3,7 @@ export {
 	AppearanceProvider,
 	type AppearanceProviderProps,
 } from './appearance'
+export { AppearanceDirectionField } from './appearance-direction-field'
 export { AppearanceLanguageField } from './appearance-language-field'
 export {
 	AppearanceSettings,

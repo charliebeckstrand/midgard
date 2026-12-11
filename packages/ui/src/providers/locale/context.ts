@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext } from '../../core/create-context'
+import type { TextDirection } from '../../primitives/direction/context'
 
 /**
  * App-wide `Intl` formatting defaults. Format-aware components (currency,
@@ -78,3 +79,33 @@ export const [LocaleChoiceContext, useLocaleChoice] = createContext<LocaleChoice
 	'LocaleChoice',
 	{ default: null },
 )
+
+/**
+ * A choice of the direction picker: `'system'` for the direction of the
+ * locale, or a direction.
+ *
+ * @internal
+ */
+export type DirectionChoice = 'system' | TextDirection
+
+/**
+ * The direction choice of the outermost `<LocaleProvider>`. The Direction
+ * picker of `AppearanceSettings` reads it.
+ *
+ * @internal
+ */
+export type DirectionChoiceValue = {
+	/** The choice. It is not stored, so a reload starts at `'system'`. */
+	choice: DirectionChoice
+	/** Sets a new choice. */
+	setChoice: (choice: DirectionChoice) => void
+}
+
+/**
+ * Reads the {@link DirectionChoiceValue} of the outermost `<LocaleProvider>`;
+ * returns `null` outside one.
+ *
+ * @internal
+ */
+export const [DirectionChoiceContext, useDirectionChoice] =
+	createContext<DirectionChoiceValue | null>('DirectionChoice', { default: null })
