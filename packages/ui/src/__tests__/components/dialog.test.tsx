@@ -180,16 +180,32 @@ describe('Dialog', () => {
 		expect(classes).not.toContain('sm:mt-auto')
 	})
 
-	it.for<[string, DialogPanelProps['align']]>([
+	it('floats in the middle at each width by default', () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel>Default</DialogPanel>
+			</Dialog>,
+		)
+
+		const classes = bySlot(document.body, 'dialog')?.className.split(' ')
+
+		expect(classes).toEqual(expect.arrayContaining(['mt-auto', 'mb-auto']))
+
+		expect(classes?.some((name) => /^sm:m[tb]-/.test(name))).toBe(false)
+	})
+
+	it.for<[string, DialogPanelProps['align'], string[]]>([
 		[
 			'floats at the foot below `sm` and aligns to the top from it, by a per-breakpoint align',
 			{ initial: 'bottom', sm: 'top' },
+			['mt-auto', 'mb-0'],
 		],
 		[
-			'floats at the foot below the first breakpoint of an align that names no `initial`',
+			'floats in the middle below the first breakpoint of an align that names no `initial`',
 			{ sm: 'top' },
+			['mt-auto', 'mb-auto'],
 		],
-	])('%s', ([, align]) => {
+	])('%s', ([, align, below]) => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel align={align}>Responsive</DialogPanel>
@@ -198,9 +214,9 @@ describe('Dialog', () => {
 
 		const classes = bySlot(document.body, 'dialog')?.className.split(' ')
 
-		expect(classes).toEqual(expect.arrayContaining(['mt-auto', 'mb-0', 'sm:mt-0', 'sm:mb-auto']))
+		expect(classes).toEqual(expect.arrayContaining([...below, 'sm:mt-0', 'sm:mb-auto']))
 
-		// The panel floats at the foot as it does at the top: inset from each edge, and round at each corner.
+		// The panel floats below `sm` as it does at the top: inset from each edge, and round at each corner.
 		expect(classes).toEqual(expect.arrayContaining(['inset-4', 'rounded-2xl']))
 
 		expect(classes).not.toContain('rounded-b-none')

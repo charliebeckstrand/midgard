@@ -74,8 +74,8 @@ export type Adaptive<M> = {
  * @returns The per-breakpoint map.
  *
  * @example
- * export const DIALOG_ALIGN = adaptive({ compact: 'bottom', medium: 'center' })
- * // { initial: 'bottom', sm: 'center' }
+ * export const TOAST_POSITION = adaptive({ compact: 'bottom', medium: 'bottom-right' })
+ * // { initial: 'bottom', sm: 'bottom-right' }
  */
 export function adaptive<const M extends SizeClassMap<unknown>>(map: M): Adaptive<M> {
 	const named: Partial<Record<SizeClass, unknown>> = map
