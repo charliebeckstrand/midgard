@@ -1,7 +1,7 @@
 'use client'
 
 import type { FloatingRootContext } from '@floating-ui/react'
-import type { CSSProperties, ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -43,12 +43,6 @@ type ColorPickerContentProps = {
 	 * popover. The picker gives `true` on a phone when its `dialog` prop is on.
 	 */
 	dialog?: boolean
-	/**
-	 * The element that gets the focus when the dialog closes: the trigger.
-	 * Without it, the focus manager of the dialog returns the focus to the last
-	 * element that it recorded, which can be an unrelated control.
-	 */
-	returnFocusRef?: RefObject<HTMLElement | null>
 	children: ReactNode
 }
 
@@ -60,10 +54,13 @@ type ColorPickerContentProps = {
  *
  * @remarks
  * Mounts only while `open`; {@link https://floating-ui.com | Floating UI}
- * supplies `floatingStyles` and the dismiss/role props. The open moves the
- * focus to the first tabbable control (`focusArrival`). `useFloatingDisclosure`'s
- * `returnFocusTo` gives the focus back: Escape returns focus to the trigger,
- * while an outside-press lets focus follow the pointer.
+ * supplies `floatingStyles` and the dismiss/role props. The open of the
+ * popover moves the focus to the first tabbable control (`focusArrival`).
+ * `useFloatingDisclosure`'s `returnFocusTo` gives the focus back: Escape
+ * returns focus to the trigger, while an outside-press lets focus follow the
+ * pointer. The open of the dialog moves the focus to the dialog, and each
+ * close of the dialog returns the focus to the trigger, through the same
+ * `returnFocusTo`.
  *
  * @internal
  */
@@ -77,7 +74,6 @@ export function ColorPickerContent({
 	context,
 	size,
 	dialog = false,
-	returnFocusRef,
 	children,
 }: ColorPickerContentProps) {
 	const intl = useIntl()
@@ -88,15 +84,15 @@ export function ColorPickerContent({
 
 	if (dialog) {
 		// The panel floats in the middle of the screen, as each Dialog does, and
-		// is as wide as the color panel. The open focus goes to the panel, not to
-		// the first tabbable control: on a phone, a focus on the hex field opens
-		// the on-screen keyboard, and a script focus shows a focus ring. The
-		// footer is the standard Close button.
+		// is as wide as the color panel. The open focus goes to the dialog, not
+		// to the first tabbable control. On a phone, a focus on the hex field
+		// opens the on-screen keyboard, and a script focus shows a focus ring.
+		// The footer is the standard Close button.
 		return (
 			// The panel takes the glass of the popover that it replaces.
 			<PopoverGlassContext value={glass}>
 				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-					<DialogPanel size={size} width="auto" returnFocusTo={returnFocusRef}>
+					<DialogPanel size={size} width="auto">
 						<DialogHeader>
 							<DialogTitle>{label}</DialogTitle>
 						</DialogHeader>

@@ -20,10 +20,9 @@ export const GlassContext = glass[0]
  * and Tooltip read the flag themselves through {@link useResolvedGlass}, and
  * their `glass` prop overrides it. Dialog, Drawer, and Sheet do not read the
  * flag: they follow the Surfaces setting of the reader
- * ({@link useReaderGlass}). The phone sheet of a Menu and the phone dialog of
- * a DatePicker are the exception: each takes the glass of the popover that it
- * replaces. Button does
- * not read the flag.
+ * ({@link useReaderGlass}). The phone sheet of a Menu and the phone dialogs of
+ * a DatePicker and a ColorPicker are the exception: each takes the glass of
+ * the popover that it replaces. Button does not read the flag.
  * Read at the leaf; does not compose into size resolution.
  */
 export const useGlass = glass[1]
@@ -55,9 +54,9 @@ const popoverGlass = createContext<boolean>('PopoverGlass', { default: false })
 
 /**
  * The glass of the popover that a panel replaces. On a phone, a Menu opens a
- * Drawer and a DatePicker opens a Dialog in place of its popover, and each
- * writes the resolved glass of the popover here. Then the panel has the surface that the popover
- * has on a desktop. A panel clears the flag for its contents, so a panel that
+ * Drawer, and a DatePicker and a ColorPicker open a Dialog, in place of the
+ * popover. Each writes the resolved glass of the popover here. Then the
+ * panel has the surface that the popover has on a desktop. A panel clears the flag for its contents, so a panel that
  * opens inside it follows its own rule.
  *
  * @internal
