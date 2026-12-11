@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useIdleLoad, useIntentLoad } from 'ui/hooks'
 import { useFail } from '../../../hooks/use-fail.ts'
 import { useStableEvent } from '../../../hooks/use-stable-event.ts'
@@ -23,8 +23,14 @@ export function DocsSearch({ children }: { children: ReactNode }) {
 
 	const [query, setQuery] = useState('')
 
+	// The `onPick` of the request that opened the palette. An open from the key
+	// or a close clears it, so it holds only for the open of its request.
+	const onPickRef = useRef<(() => void) | undefined>(undefined)
+
 	// The palette opens with an empty query, unless a request gives one.
 	const setOpen = useStableEvent((next: boolean) => {
+		onPickRef.current = undefined
+
 		setOpenState(next)
 
 		if (!next) setQuery('')
@@ -36,20 +42,26 @@ export function DocsSearch({ children }: { children: ReactNode }) {
 
 	// A failure goes to the error boundary, which offers a reload, as for each
 	// load that the reader asks for.
-	const request = useStableEvent(({ query: text = '' }: { query?: string } = {}) => {
-		load(() => {
-			setQuery(text)
+	const request = useStableEvent(
+		({ query: text = '', onPick }: { query?: string; onPick?: () => void } = {}) => {
+			load(() => {
+				onPickRef.current = onPick
 
-			setOpenState(true)
-		}, fail)
-	})
+				setQuery(text)
+
+				setOpenState(true)
+			}, fail)
+		},
+	)
+
+	const pick = useStableEvent(() => onPickRef.current?.())
 
 	// The value does not hold the palette module, so the load in idle time does
 	// not change it. A new value reaches each Suspense boundary of the page that
 	// did not hydrate yet, and React then hydrates each one at once.
 	const state = useMemo(
-		() => ({ open, setOpen, query, setQuery, request, preload }),
-		[open, setOpen, query, request, preload],
+		() => ({ open, setOpen, query, setQuery, request, pick, preload }),
+		[open, setOpen, query, request, pick, preload],
 	)
 
 	return <SearchContext value={state}>{children}</SearchContext>

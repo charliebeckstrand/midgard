@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Braces, PanelTop } from 'lucide-react'
+import type { MouseEvent } from 'react'
 import {
 	CommandPaletteDescription,
 	CommandPaletteItem,
@@ -8,10 +9,12 @@ import {
 } from 'ui/command-palette'
 import type { MessageDescriptor } from 'ui/primitives/intl'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
+import { hasBrowserModifier } from '../../../utilities/modifier-keys.ts'
 import { sectionLabel } from '../../app/app-messages.ts'
 import { IconTile, SectionIcon } from '../../app/section-icon.tsx'
 import type { Matchable } from '../engine/index.ts'
 import type { SearchKind } from '../types.ts'
+import { useSearch } from './context.ts'
 import { findSection } from './localize.ts'
 
 // One row of the results of the search: a tinted icon of the kind of the
@@ -89,8 +92,16 @@ export type SearchOption = Matchable & { id: string }
 
 /** One row of the results: it goes to the entry on a pick. */
 export function SearchResult({ option }: { option: SearchOption }) {
+	const { pick } = useSearch()
+
+	// A Ctrl, Meta, or Alt click is for the browser, such as a new tab, and the page stays.
+	// So it runs no pick, as for an item of the sidebar (`useOffcanvasClose`).
+	const pickUnlessBrowser = (event: MouseEvent) => {
+		if (!hasBrowserModifier(event)) pick()
+	}
+
 	return (
-		<CommandPaletteItem href={option.href}>
+		<CommandPaletteItem href={option.href} onClick={pickUnlessBrowser}>
 			<ResultIcon option={option} />
 			{/*
 			 * A name from the code, such as <Grid />, keeps its order on a

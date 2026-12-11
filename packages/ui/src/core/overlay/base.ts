@@ -26,6 +26,14 @@
  *
  * The filter fades with the fade of the overlay (`ugoki.overlay`): 150 ms, ease
  * out.
+ *
+ * An overlay under another overlay is a part of the page of the top overlay,
+ * so it is dim too. When the lower overlay closes, it has no dim at once, also
+ * while the top overlay is open or plays its exit. Its root has
+ * {@link CLOSED_OVERLAY_ATTRIBUTE} for its exit. A filter on the root holds
+ * the panel that slides out, and WebKit then paints the slide in a buffer of
+ * the filter. On iOS, that buffer clips the panel to the part above the
+ * on-screen keyboard, and the slide drops frames.
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
@@ -33,6 +41,9 @@ import { ROOT_GLASS_SURFACES_CLASS } from '../surfaces/root.ts'
 
 /** The attribute that marks an element of the page under an overlay. */
 export const PAGE_DIM_ATTRIBUTE = 'data-page-dim'
+
+/** The attribute on the root of an overlay that is closed and plays its exit. */
+export const CLOSED_OVERLAY_ATTRIBUTE = 'data-overlay-closed'
 
 /**
  * The value of the mark: the strength of the dim, or `clear` while the overlay
@@ -66,5 +77,11 @@ export const handler: PluginCreator = ({ addBase }) => {
 		[`${glass}, ${root} ${flat}`]: { filter: filters.light.glass },
 		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
 		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
+		// The rule wins over the dim of each mode and each surface, whatever the
+		// specificity of their selectors.
+		[`[${PAGE_DIM_ATTRIBUTE}][${CLOSED_OVERLAY_ATTRIBUTE}]`]: {
+			filter: 'none !important',
+			transition: 'none !important',
+		},
 	})
 }

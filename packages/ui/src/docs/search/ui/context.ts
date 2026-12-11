@@ -8,8 +8,14 @@ export type SearchState = {
 	/** The text in the search field of the palette. */
 	query: string
 	setQuery: (query: string) => void
-	/** Opens the palette, after its module loads, with `query` in its search field. */
-	request: (options?: { query?: string }) => void
+	/**
+	 * Opens the palette, after its module loads, with `query` in its search
+	 * field. `onPick` runs when the reader picks a result of this open, in the
+	 * press of the pick. A click that opens the result in a new tab is no pick.
+	 */
+	request: (options?: { query?: string; onPick?: () => void }) => void
+	/** Runs the `onPick` of the request that opened the palette. The results call it. */
+	pick: () => void
 	preload: () => void
 }
 

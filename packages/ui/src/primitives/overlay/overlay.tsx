@@ -7,6 +7,7 @@ import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { CLOSED_OVERLAY_ATTRIBUTE } from '../../core/overlay/base'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
@@ -22,8 +23,8 @@ import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
 import { useOverlayAbsorb } from './use-overlay-absorb'
 import { useOverlayContainer } from './use-overlay-container'
+import { useOverlayKeyboard } from './use-overlay-keyboard'
 import { useOverlayLayer } from './use-overlay-layer'
-import { useOverlayViewportFit } from './use-overlay-viewport-fit'
 
 /**
  * Props for {@link Overlay}: the `open` / `onOpenChange` pair, the `modal` and
@@ -52,7 +53,9 @@ export type OverlayProps = {
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
 	 * goes up and down, so a panel docked to an edge stays on that edge. `hold`
 	 * fits the box as the keyboard goes up, and keeps that box until the overlay
-	 * closes, so a floating panel does not move as the keyboard goes down.
+	 * closes, so a floating panel does not move as the keyboard goes down. Only
+	 * the overlay of the focused field follows the keyboard. An overlay under it
+	 * keeps its box, and it does not move when iOS pans the page.
 	 * @defaultValue 'follow'
 	 */
 	keyboard?: 'follow' | 'hold'
@@ -257,7 +260,7 @@ export function Overlay({
 	// A modal press outside the panel lands on the backdrop. With no paint, the
 	// backdrop stays for that press alone. An overlay fixed to the viewport
 	// always has a backdrop, because the backdrop has the height of the largest
-	// viewport, and `useOverlayViewportFit` reads the keyboard from it.
+	// viewport, and the keyboard layers read the keyboard from it.
 	const hasBackdrop = backdrop || (modal && dismissOnBackdrop) || !scoped
 
 	// Whether the current press started on the backdrop.
@@ -265,8 +268,9 @@ export function Overlay({
 
 	const backdropRef = useRef<HTMLDivElement>(null)
 
-	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field in it.
-	useOverlayViewportFit(floating, backdropRef, present && !scoped, keyboard === 'hold')
+	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field
+	// in it, and does not move for the keyboard of a layer above it.
+	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'hold')
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.
@@ -315,6 +319,9 @@ export function Overlay({
 		if (!node) return
 
 		node.toggleAttribute('inert', inert || !open)
+
+		// A closed overlay wears no dim of an overlay above it (`core/overlay/base.ts`).
+		node.toggleAttribute(CLOSED_OVERLAY_ATTRIBUTE, !open)
 
 		if (open) return
 
