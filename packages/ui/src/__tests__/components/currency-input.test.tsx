@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Control } from '../../components/control'
 import type { CurrencyInputProps } from '../../components/currency-input'
 import { CurrencyInput } from '../../components/currency-input'
 import { Form } from '../../modules/form'
@@ -57,6 +58,26 @@ describe('CurrencyInput', () => {
 		expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveAccessibleDescription(
 			'$ Up to 100',
 		)
+	})
+
+	// A disabled input dims the symbol. WCAG 1.4.3 exempts the text of an
+	// inactive component, and axe reads the state from the symbol.
+	it('marks the symbol disabled for AT only while the input is disabled', () => {
+		const { rerender } = renderUI(<CurrencyInput aria-label="Amount" disabled />)
+
+		expect(screen.getByText('$')).toHaveAttribute('aria-disabled', 'true')
+
+		rerender(<CurrencyInput aria-label="Amount" readOnly />)
+
+		expect(screen.getByText('$')).not.toHaveAttribute('aria-disabled')
+
+		rerender(
+			<Control disabled>
+				<CurrencyInput aria-label="Amount" />
+			</Control>,
+		)
+
+		expect(screen.getByText('$')).toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('describes the input by no symbol when the caller replaces its slot', () => {

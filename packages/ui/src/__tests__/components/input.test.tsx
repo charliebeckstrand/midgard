@@ -70,30 +70,6 @@ describe('Input', () => {
 
 		expect(container.querySelector('[data-slot="suffix"]')?.textContent).toBe('USD')
 	})
-
-	// WCAG 1.4.3 exempts the dimmed text of an inactive component, and axe reads
-	// the state from the slot. An enclosing disabled Control disables the input too.
-	it('marks each affix slot disabled for AT only while the input is disabled', () => {
-		const affixes = { prefix: '$', suffix: 'USD' }
-
-		const { container, rerender } = renderUI(<Input {...affixes} disabled />)
-
-		const slots = () => [getSlot(container, 'prefix'), getSlot(container, 'suffix')]
-
-		for (const slot of slots()) expect(slot).toHaveAttribute('aria-disabled', 'true')
-
-		rerender(<Input {...affixes} readOnly />)
-
-		for (const slot of slots()) expect(slot).not.toHaveAttribute('aria-disabled')
-
-		rerender(
-			<Control disabled>
-				<Input {...affixes} />
-			</Control>,
-		)
-
-		for (const slot of slots()) expect(slot).toHaveAttribute('aria-disabled', 'true')
-	})
 })
 
 describe('Input name', () => {

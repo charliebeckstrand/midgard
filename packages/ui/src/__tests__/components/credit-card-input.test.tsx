@@ -111,6 +111,12 @@ describe('CreditCardInput', () => {
 		expect(input).toHaveAccessibleDescription('Visa')
 	})
 
+	it('marks the brand disabled for AT while the input is disabled', () => {
+		renderUI(<CreditCardInput defaultValue="4242424242424242" disabled />)
+
+		expect(screen.getByText('Visa')).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('formats defaultValue on initial render', () => {
 		const { container } = renderUI(<CreditCardInput defaultValue="4242424242424242" />)
 

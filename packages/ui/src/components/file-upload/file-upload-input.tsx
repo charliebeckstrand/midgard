@@ -179,7 +179,6 @@ export function FileUploadInput(allProps: FileUploadInputProps) {
 					}
 					slots={slots}
 					density={size}
-					disabled={disabled}
 				/>
 			</div>
 			{state.refusal}
