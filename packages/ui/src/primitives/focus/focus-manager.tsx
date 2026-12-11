@@ -9,7 +9,8 @@ import { liveLayers } from '../../utilities/live-layer'
 /**
  * How a {@link FocusManager} manages the focus while its surface is present.
  *
- * - `'modal'`: Tab cycles in the surface, and the page outside is sealed.
+ * - `'modal'`: the page outside is sealed, and Tab cycles in the surface,
+ *   unless `tabOut` lets it leave.
  * - `'tab-order'`: the surface is in the tab order right after its trigger. Tab
  *   goes from the trigger into the surface, and from the surface on to the
  *   element after the trigger.

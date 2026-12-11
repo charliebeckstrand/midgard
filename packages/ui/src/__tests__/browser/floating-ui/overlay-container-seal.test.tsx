@@ -22,9 +22,10 @@ import { getSlot, noop, renderUI, screen, waitFor } from '../../helpers'
  * project both mock `@floating-ui/react`, so no focus guard renders and nothing
  * marks the page. Real Tab keystrokes engage or clear the trap.
  *
- * Each case tabs from the root of the overlay to `Panel first`, and walks out
- * of the panel backwards. The tab strip comes before the container in DOM order, so the
- * walk does not depend on how the engine wraps at the end of the document.
+ * Each case tabs from the root of the overlay to `Panel first`. A case that
+ * walks out of the panel walks backwards. The tab strip comes before the
+ * container in DOM order, so the walk does not depend on how the engine wraps
+ * at the end of the document.
  */
 
 /** The page: a tab strip, then the work area with content that a surface can cover. @internal */
