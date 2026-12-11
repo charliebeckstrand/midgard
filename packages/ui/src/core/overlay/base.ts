@@ -43,7 +43,7 @@ import { ROOT_GLASS_SURFACES_CLASS } from '../surfaces/root.ts'
 export const PAGE_DIM_ATTRIBUTE = 'data-page-dim'
 
 /** The attribute on the root of an overlay that is closed and plays its exit. */
-export const CLOSED_OVERLAY_ATTRIBUTE = 'data-closed'
+export const CLOSED_OVERLAY_ATTRIBUTE = 'data-overlay-closed'
 
 /**
  * The value of the mark: the strength of the dim, or `clear` while the overlay
@@ -77,10 +77,11 @@ export const handler: PluginCreator = ({ addBase }) => {
 		[`${glass}, ${root} ${flat}`]: { filter: filters.light.glass },
 		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
 		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
-		// The selector is more specific than each selector above, so it wins in each mode.
-		[`:root [${PAGE_DIM_ATTRIBUTE}][data-slot='overlay'][${CLOSED_OVERLAY_ATTRIBUTE}]`]: {
-			filter: 'none',
-			transition: 'none',
+		// The rule wins over the dim of each mode and each surface, whatever the
+		// specificity of their selectors.
+		[`[${PAGE_DIM_ATTRIBUTE}][${CLOSED_OVERLAY_ATTRIBUTE}]`]: {
+			filter: 'none !important',
+			transition: 'none !important',
 		},
 	})
 }

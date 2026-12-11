@@ -296,7 +296,7 @@ function listen(): () => void {
 
 /**
  * Sets the box of a layer: its top and height for a fit, its top and the full
- * height for a cancelled pan, or no inline edges for `null`.
+ * height for a canceled pan, or no inline edges for `null`.
  */
 function setBox(element: HTMLElement, box: LayerBox | null) {
 	element.style.top = box ? `${box.top}px` : ''
@@ -306,7 +306,7 @@ function setBox(element: HTMLElement, box: LayerBox | null) {
 	element.style.bottom = box ? boxBottom(box) : ''
 }
 
-/** The bottom edge of `box`: free for a fit, and moved down with the top for a cancelled pan, so the height stays. */
+/** The bottom edge of `box`: free for a fit, and moved down with the top for a canceled pan, so the height stays. */
 function boxBottom(box: LayerBox): string {
 	return box.height === null ? `${-box.top}px` : 'auto'
 }

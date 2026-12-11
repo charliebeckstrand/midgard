@@ -2,11 +2,11 @@
 
 import type { RefObject } from 'react'
 import { useLayoutEffect } from 'react'
-import { registerKeyboardLayer } from './keyboard-layers'
+import { registerKeyboardLayer } from './overlay-keyboard-layers'
 
 /**
  * Makes the box of an overlay that is fixed to the viewport a layer of the
- * on-screen keyboard (`keyboard-layers.ts`) while `active`. The layer of the
+ * on-screen keyboard (`overlay-keyboard-layers.ts`) while `active`. The layer of the
  * focused field fits its box to the visual viewport, so it stays above the
  * keyboard. Each other layer keeps its full box and does not move.
  *
