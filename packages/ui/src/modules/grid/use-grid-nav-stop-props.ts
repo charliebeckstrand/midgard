@@ -8,12 +8,14 @@ import { GRID_ROLE } from './engine/grid-constants'
 import { fromInteractiveContent } from './engine/grid-row/cell'
 
 /**
- * The props of the one cell of a one-stop row: a group header, a group total,
- * or a detail panel. They are the element id that `aria-activedescendant`
- * names, the `gridcell` role, and a press that seats the cursor on the row.
- * A press on focusable content in the cell stands down, as on a data cell.
- * The header's toggle and a control in a panel are such content, and so is a
- * grid nested in a panel, which seats its own cursor. The props are empty
+ * The props of the cell that holds the cursor stop of a one-stop row: the
+ * leading cell of a group header (client or manual) or of a group total, or
+ * the cell of a detail panel. An aggregate cell beside it takes none. The
+ * props are the element id that `aria-activedescendant` names, the `gridcell`
+ * role, and a press that seats the cursor on the stop. A press on interactive
+ * content in the cell, such as the header's toggle or a control in a panel,
+ * stands down, as on a data cell. A press in a grid nested in a panel also
+ * stands down, because that grid seats its own cursor. The props are empty
  * while the cursor is off.
  *
  * @internal
