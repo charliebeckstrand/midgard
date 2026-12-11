@@ -195,7 +195,7 @@ function update() {
 
 	for (const layer of layers) {
 		if (layer !== owner) {
-			write(layer, keepHeld(layer, shown ? { top: pan, height: layer.rest } : null))
+			write(layer, heldBox(layer, shown ? { top: pan, height: layer.rest } : null))
 		} else {
 			const fit = zoomed(viewport) ? null : { top: pan, height: viewport.height }
 
@@ -222,7 +222,7 @@ function updateOwner(viewport: VisualViewport) {
  * The box of a layer under the owner: `next`, or the height of a fit that the
  * layer holds from a keyboard of its own.
  */
-function keepHeld(layer: KeyboardLayer, next: LayerBox | null): LayerBox | null {
+function heldBox(layer: KeyboardLayer, next: LayerBox | null): LayerBox | null {
 	if (layer.held === null || (next !== null && next.height <= layer.held)) return next
 
 	return { top: next?.top ?? 0, height: layer.held }
@@ -240,7 +240,7 @@ function holdFit(
 	next: LayerBox | null,
 	viewport: VisualViewport,
 ): LayerBox | null {
-	const kept = keepHeld(layer, next)
+	const kept = heldBox(layer, next)
 
 	if (kept !== next) return kept
 
