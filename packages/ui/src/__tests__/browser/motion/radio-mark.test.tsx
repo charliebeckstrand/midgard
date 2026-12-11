@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Label } from '../../../components/fieldset'
 import { Radio, RadioCard, RadioField, RadioGroup } from '../../../components/radio'
-import { getSlot, renderUI } from '../../helpers'
+import { getSlot, renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
@@ -300,7 +300,7 @@ describe('Radio disc over the radios that it crosses', () => {
 	})
 
 	it('keeps a raised row under the content around the group', async () => {
-		const { container } = renderUI(
+		renderUI(
 			<RadioGroup aria-label="Plan">
 				<RadioField>
 					<Radio name="plan" value="free" defaultChecked />
@@ -311,7 +311,7 @@ describe('Radio disc over the radios that it crosses', () => {
 
 		await nextPaint()
 
-		const group = container.querySelector<HTMLElement>('[role="radiogroup"]') as HTMLElement
+		const group = screen.getByRole('radiogroup')
 
 		// The group is a stacking context, so the `z-1` of a row inside it does not reach the box.
 		expect(getComputedStyle(group).isolation).toBe('isolate')
