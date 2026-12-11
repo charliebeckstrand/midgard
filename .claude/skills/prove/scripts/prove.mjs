@@ -437,7 +437,10 @@ function plan(args) {
 		...h,
 		result: h.kind === 'code' ? null : h.kind === 'deleted' ? 'n/a' : 'skipped',
 		tests: [],
-		note: h.kind === 'deleted' ? DELETED : '',
+		note:
+			h.kind === 'deleted'
+				? 'the change deletes the file, and the script does not put a deleted file back; prove it by hand'
+				: '',
 	}))
 
 	const state = {
@@ -559,8 +562,6 @@ function runHunk(state, h, runs, label) {
 
 const NO_REPORT = 'a run wrote no report, or passed the limit of one unit (UNIT_LIMIT); narrow the paths'
 
-const DELETED = 'the change deletes the file, and the script does not put a deleted file back; prove it by hand'
-
 /** Runs one hunk with the hunk undone, and keeps its kills for the second run. */
 function firstRun(state, h, b) {
 	const first = runHunk(state, h, suites(b), h.id)
@@ -584,9 +585,9 @@ function baseFailures(b) {
 
 /** Runs each assertion kill of a hunk again, and writes the result. */
 function secondRun(state, h, b, again) {
-	let found = again
+	let second = again
 
-	if (!found) {
+	if (!second) {
 		const failing = new Set(
 			h.found.filter((k) => k.cls === 'assertion').map((k) => k.key.split(' > ')[0]),
 		)
@@ -597,10 +598,10 @@ function secondRun(state, h, b, again) {
 
 		const tests = runHunk(state, h, runs, `${h.id}-again`)
 
-		found = tests && kills(baseFailures(b), tests)
+		second = tests && kills(baseFailures(b), tests)
 	}
 
-	Object.assign(h, hunkResult(h.found, found, b.files.length + (b.browser?.files.length ?? 0)))
+	Object.assign(h, hunkResult(h.found, second, b.files.length + (b.browser?.files.length ?? 0)))
 
 	if (h.result === 'n/a') h.note = `${h.note} (runs/${h.id}-again*.log)`
 
