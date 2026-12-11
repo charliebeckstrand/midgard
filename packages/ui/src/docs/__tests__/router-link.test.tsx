@@ -251,4 +251,19 @@ describe('RouterLink prefetch', () => {
 
 		expect(preloads()).toBe(0)
 	})
+
+	// A touch screen gives no hover, and the click comes when the finger lifts.
+	it('loads the code of a page at a press with no delay, and removes the preload when the press becomes a scroll', () => {
+		renderStub()
+
+		const link = screen.getByRole('link', { name: 'Menu' })
+
+		fireEvent.pointerDown(link, { pointerType: 'touch' })
+
+		expect(preloads()).toBe(1)
+
+		fireEvent.pointerCancel(link, { pointerType: 'touch' })
+
+		expect(preloads()).toBe(0)
+	})
 })

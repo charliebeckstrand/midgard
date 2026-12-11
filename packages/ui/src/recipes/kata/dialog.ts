@@ -16,9 +16,9 @@ export const k = defineKata(
 			// The panel places itself in the box of the overlay, as a sheet and a
 			// drawer do. It floats 1rem in from each edge, and from the bottom edge it
 			// also clears the home indicator of a page with `viewport-fit=cover`. It
-			// takes the width between its insets, up to the `width` step, and the
-			// height of its content, up to the height between its insets. The margins
-			// of the `align` put it in that height.
+			// takes the width that its `width` gives, in the middle of the width
+			// between its insets, and the height of its content, up to the height
+			// between its insets. The margins of the `align` put it in that height.
 			'absolute',
 			'inset-4',
 			'bottom-[max(1rem,env(safe-area-inset-bottom))]',
@@ -30,8 +30,16 @@ export const k = defineKata(
 			space.panel.top,
 			space.panel.bottom,
 		],
-		/** The maximum width of the panel. */
-		width: shaku.panel,
+		/**
+		 * The width of the panel. A step caps the width from `sm` up, and the
+		 * panel fills the width between its insets below it. `auto` takes the
+		 * width of the content at each screen width. It is never narrower than
+		 * 18rem, and never wider than the width between its insets.
+		 */
+		width: {
+			...shaku.panel,
+			auto: ['w-fit', 'min-w-[min(--spacing(72),100%-2rem)]', 'max-w-[calc(100%-2rem)]'],
+		},
 		/**
 		 * The vertical margins of each `align` of the panel: they put the panel at
 		 * the foot, in the middle, or at the top of the height between its insets.
@@ -61,7 +69,18 @@ export const k = defineKata(
 export type DialogPanelVariants = Omit<VariantProps<typeof k>, 'surface' | 'width' | 'align'> & {
 	/** The surface of the panel: `flat` is opaque, and `glass` is translucent and blurred. @defaultValue 'flat' */
 	surface?: VariantProps<typeof k>['surface']
-	/** The maximum width of the panel. @defaultValue 'lg' */
+	/**
+	 * The width of the panel. A step caps the width from `sm` up, and the
+	 * panel fills the width between its insets on a phone. A form fills the
+	 * panel, so a step sizes a form well.
+	 *
+	 * With `auto`, the panel takes the width of its content at each screen
+	 * width, from a minimum of 18rem to the width between its insets. Use it for
+	 * content that has a width of its own, such as a calendar. Text gets no
+	 * width of its own from `auto`: it wraps only at the insets. When the width
+	 * of the content changes, the panel changes its width in one step.
+	 * @defaultValue 'lg'
+	 */
 	width?: VariantProps<typeof k>['width']
 }
 
