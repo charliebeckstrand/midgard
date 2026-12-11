@@ -8,7 +8,13 @@ import type {
 	GridItemMotion,
 	GridItemSource,
 } from '../../modules/grid/engine/grid-items/items'
-import { NO_MOTIONS, gridItems, itemRowCount } from '../../modules/grid/engine/grid-items/items'
+import {
+	NO_MOTIONS,
+	gridItems,
+	groupRowKeys,
+	itemRowCount,
+	manualRowKeys,
+} from '../../modules/grid/engine/grid-items/items'
 
 type Person = { id: number }
 
@@ -93,7 +99,7 @@ describe('resolveGroupingGates', () => {
 describe('gridItems, client groups', () => {
 	const groups = [group('role:A', true, ['1', '2']), group('role:B', false, ['3'])]
 
-	const source: GridItemSource<Person> = { kind: 'grouped', groups, totaled: true }
+	const source: GridItemSource<Person> = { kind: 'grouped', groups, totaled: true, details: null }
 
 	it('prefixes the key of each item kind', () => {
 		const items = windowItems(source)
@@ -121,6 +127,7 @@ describe('gridItems, client groups', () => {
 			kind: 'grouped',
 			groups: [group('7', true, ['7'])],
 			totaled: false,
+			details: null,
 		})
 
 		expect(new Set(items.map((item) => item.key)).size).toBe(items.length)
@@ -161,7 +168,7 @@ describe('gridItems, client groups', () => {
 
 	it('counts the exposed items without the list', () => {
 		for (const totaled of [false, true]) {
-			const each: GridItemSource<Person> = { kind: 'grouped', groups, totaled }
+			const each: GridItemSource<Person> = { kind: 'grouped', groups, totaled, details: null }
 
 			expect(itemRowCount(each)).toBe(exposed(windowItems(each)).length)
 		}
@@ -232,6 +239,100 @@ describe('gridItems, master-detail', () => {
 	})
 })
 
+describe('gridItems, panels of grouped leaves', () => {
+	const details = (expanded: (string | number)[], indexed = true) => ({
+		expanded: new Set<string | number>(expanded),
+		rowExpandable: (row: Person) => row.id !== 3,
+		indexed,
+	})
+
+	const grouped = (open: boolean, expanded: number[]): GridItemSource<Person> => ({
+		kind: 'grouped',
+		groups: [group('role:A', open, ['1', '2', '3'])],
+		totaled: false,
+		details: details(expanded),
+	})
+
+	it('follows a leaf with its open panel, a row of its own', () => {
+		const items = windowItems(grouped(true, [1]))
+
+		expect(items.map((item) => [item.key, item.position])).toEqual([
+			['group:role:A', 0],
+			['leaf:1', 1],
+			['detail:1', 2],
+			['leaf:2', 3],
+			['leaf:3', 4],
+		])
+
+		const panel = items[2]
+
+		expect(panel?.kind === 'detail' && [panel.parent, panel.rowKey]).toEqual(['leaf:1', 1])
+
+		expect(itemRowCount(grouped(true, [1]))).toBe(5)
+	})
+
+	it('closes an open panel with its group, and keeps its key for the next open', () => {
+		const items = gridItems(grouped(false, [1]), { keepCollapsed: true, motions: NO_MOTIONS })
+
+		expect(items.map((item) => [item.key, item.phase])).toEqual([
+			['group:role:A', 'open'],
+			['leaf:1', 'closed'],
+			['detail:1', 'closed'],
+			['leaf:2', 'closed'],
+			['detail:2', 'closed'],
+			['leaf:3', 'closed'],
+		])
+
+		expect(itemRowCount(grouped(false, [1]))).toBe(1)
+	})
+
+	it('gives no panel to a leaf that rowExpandable rejects', () => {
+		const items = windowItems(grouped(true, [3]))
+
+		expect(items.some((item) => item.key === 'detail:3')).toBe(false)
+	})
+
+	it('gives the open panels of a group among the rows that close with it', () => {
+		const source = grouped(true, [2])
+
+		expect(
+			source.kind === 'grouped' &&
+				groupRowKeys(source.groups[0] as GridGroup<Person>, false, source.details),
+		).toEqual(['leaf:1', 'leaf:2', 'detail:2', 'leaf:3'])
+	})
+
+	it('gives a panel of a server group, but none to a leaf with no key', () => {
+		const keyless = { id: '#keyless:5', key: '', row: { id: 5 } }
+
+		const segment: GridManualGroupSegment<Person> = {
+			header: leaf(10),
+			info: { key: 'a', value: 'A', count: 2 },
+			leaves: [leaf(1), keyless],
+		}
+
+		const source: GridItemSource<Person> = {
+			kind: 'manual',
+			segments: [segment],
+			expanded: new Set(['a']),
+			paged: false,
+			details: { ...details([1, '']), rowExpandable: () => true },
+		}
+
+		expect(windowItems(source).map((item) => item.key)).toEqual([
+			'group:10',
+			'leaf:1',
+			'detail:1',
+			'leaf:#keyless:5',
+		])
+
+		expect(manualRowKeys(segment, source.details)).toEqual([
+			'leaf:1',
+			'detail:1',
+			'leaf:#keyless:5',
+		])
+	})
+})
+
 describe('gridItems, manual groups', () => {
 	const segments: GridManualGroupSegment<Person>[] = [
 		{ header: null, info: null, leaves: [leaf(1)] },
@@ -245,6 +346,7 @@ describe('gridItems, manual groups', () => {
 		segments,
 		expanded: new Set(expanded),
 		paged,
+		details: null,
 	})
 
 	it('gives a leading run, each header, the leaves of an open group, and the loading rows', () => {

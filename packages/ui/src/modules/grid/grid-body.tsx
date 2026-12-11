@@ -152,15 +152,15 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 	const indexed = expansion?.indexed ?? false
 
 	return useMemo((): GridItemSource<T> => {
+		const details = expanded && rowExpandable ? { expanded, rowExpandable, indexed } : null
+
 		if (manualSegments && manualExpanded) {
-			return { kind: 'manual', segments: manualSegments, expanded: manualExpanded, paged }
+			return { kind: 'manual', segments: manualSegments, expanded: manualExpanded, paged, details }
 		}
 
-		if (groups) return { kind: 'grouped', groups, totaled }
+		if (groups) return { kind: 'grouped', groups, totaled, details }
 
-		if (expanded && rowExpandable) {
-			return { kind: 'detail', rows, rowKeys, expansion: { expanded, rowExpandable, indexed } }
-		}
+		if (details) return { kind: 'detail', rows, rowKeys, expansion: details }
 
 		return { kind: 'flat', rows, rowKeys }
 	}, [

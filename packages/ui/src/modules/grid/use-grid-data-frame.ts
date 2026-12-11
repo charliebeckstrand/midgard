@@ -66,12 +66,15 @@ function useBodyRowCount<T>(args: {
 	const indexed = args.expansion?.indexed ?? false
 
 	return useMemo(() => {
+		const details = expanded && rowExpandable ? { expanded, rowExpandable, indexed } : null
+
 		if (manualSegments && manualExpanded) {
 			return itemRowCount({
 				kind: 'manual',
 				segments: manualSegments,
 				expanded: manualExpanded,
 				paged: false,
+				details,
 			})
 		}
 
@@ -80,17 +83,11 @@ function useBodyRowCount<T>(args: {
 				kind: 'grouped',
 				groups,
 				totaled: groupTotaled(groupTotalRow, columns),
+				details,
 			})
 		}
 
-		if (expanded && rowExpandable) {
-			return itemRowCount({
-				kind: 'detail',
-				rows,
-				rowKeys,
-				expansion: { expanded, rowExpandable, indexed },
-			})
-		}
+		if (details) return itemRowCount({ kind: 'detail', rows, rowKeys, expansion: details })
 
 		return rows.length
 	}, [

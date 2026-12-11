@@ -76,13 +76,11 @@ export function renderItemRow<T>(
 
 			if (!expansion) return null
 
-			const rowKey = props.rowKeys[item.dataIndex] as string | number
-
 			return (
 				<GridDetailRow<T>
 					key={item.reactKey}
-					rowKey={rowKey}
-					panelId={expansion.panelId(rowKey)}
+					rowKey={item.rowKey}
+					panelId={expansion.panelId(item.rowKey)}
 					row={item.row}
 					render={expansion.render}
 					colSpan={props.visibleColumns.length}

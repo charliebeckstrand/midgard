@@ -157,6 +157,8 @@ const fitCell = 'w-px text-center align-middle leading-0'
  * tween on a `<td>` is not. The track moves on the tempo of `ugoki.collapse`
  * (`css.collapse`), and only while motion is on. The `clip` sits between the track and the content: `min-h-0` lets the track
  * shrink past the content, and `overflow-hidden` hides what the collapse clips.
+ * A box that hides its overflow scrolls, and a scroll box gives no minimum
+ * width to its track, so the content does not widen its cell.
  */
 const reveal = {
 	track: [
@@ -552,9 +554,14 @@ export const k = {
 			// beside the label. A right-to-left grid mirrors it, so a collapsed chevron
 			// points to the inline end. The mirror leaves the down chevron as it is.
 			chevron: ['shrink-0', 'rtl:-scale-x-100'],
-			// The reveal wrapper inside each leaf cell.
+			// The reveal wrapper inside each leaf and group total cell. Its clip is `overflow-clip`, which
+			// does not scroll, so the content widens its column as on a flat row. Else a
+			// fit column with an empty header, such as the expander, shrinks to its
+			// padding. A detail panel keeps `overflow-hidden`, so wide content in it
+			// does not widen the grid.
 			reveal: {
 				...reveal,
+				clip: ['overflow-clip', 'min-h-0'],
 				// The cell padding on the reveal wrapper, in the stepped classes of the
 				// kata/table cell padding, so an animated leaf cell matches an ordinary one,
 				// and collapses that padding to nothing at height 0.

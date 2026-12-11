@@ -12,6 +12,7 @@ import { useGridNavContext, useGridUnselectable } from './context'
 import { isDataColumn } from './engine/grid-column/data'
 import { NO_PADDING } from './engine/grid-constants'
 import type { GridLeaf } from './engine/grid-group/tree'
+import { leafHasPanel } from './engine/grid-items/items'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import type { GridIndexedColumn } from './engine/grid-row/cell'
@@ -26,8 +27,9 @@ import {
 import { fitCellProps } from './engine/grid-sizing/fit-styles'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { cellBody } from './grid-cell-content'
+import { GridExpandToggle } from './grid-detail-row'
 import type { GridRowsProps } from './grid-row'
-import { GridRowSpecialCell } from './grid-row-special-cell'
+import { GridFitBox, GridRowSpecialCell } from './grid-row-special-cell'
 import type { GridColumn } from './types'
 import { useGridRevealHold } from './use-grid-reveal-hold'
 
@@ -64,19 +66,55 @@ type GridGroupLeafRowProps<T> = {
 	 * run of a manual grouping is at level 1.
 	 */
 	level?: number
-} & GridTreePlace &
+} & GridLeafDetail &
+	GridTreePlace &
 	Pick<
 		GridRowsProps<T>,
 		'onRowClick' | 'onCellClick' | 'onRowDoubleClick' | 'onCellDoubleClick' | 'truncate' | 'pinning'
 	> &
 	GridWindowRowProps
 
-/** Resolves a leaf cell's inner content: an inert grip, the checkbox, the actions, or the rendered value. @internal */
+/**
+ * The master-detail state of a leaf, which an {@link GridColumn.expander} cell
+ * reads as a flat row reads it (see `GridRowProps`). Each is a primitive or a
+ * stable function, so the memoized leaf holds. @internal
+ */
+type GridLeafDetail = {
+	/** Whether the leaf's detail panel is open. @defaultValue false */
+	detailExpanded?: boolean
+	/** Whether the leaf has a detail panel. @defaultValue false */
+	rowExpandable?: boolean
+	/** Opens or closes the panel of a row, by its key. */
+	toggleExpand?: (key: string | number) => void
+	/** The id of the leaf's open panel, for the expander's `aria-controls`. */
+	detailPanelId?: string
+}
+
+/** Resolves a leaf cell's inner content: an inert grip, the checkbox, the actions, the detail chevron, or the rendered value. @internal */
 function leafCellInner<T>(props: GridGroupLeafCellProps<T>): ReactNode {
 	const { col, row, rowIndex, rowKey, selected, toggleRow, rowLabel, truncate } = props
 
 	// The Add column of the new-row slot is empty in a leaf row.
 	if (isNewRowAddColumn(col.id)) return null
+
+	// The chevron sits in the fit box of a flat row, so the autosizer sizes the
+	// column to it.
+	if (col.expander) {
+		return (
+			<GridFitBox col={col}>
+				{props.toggleExpand && (
+					<GridExpandToggle
+						expanded={props.detailExpanded ?? false}
+						expandable={props.rowExpandable ?? false}
+						rowKey={rowKey}
+						rowLabel={rowLabel}
+						toggle={props.toggleExpand}
+						panelId={props.detailPanelId}
+					/>
+				)}
+			</GridFitBox>
+		)
+	}
 
 	// Row reorder stands down under grouping, so the leaf gives no sortable and
 	// its grip is inert.
@@ -116,14 +154,14 @@ type GridGroupLeafCellProps<T> = {
 	open: boolean
 	/** The 1-based `aria-colindex`, set when the row carries an `aria-rowindex`. */
 	ariaColIndex?: number
-}
+} & GridLeafDetail
 
 /**
  * One collapsible leaf cell. The `<td>` sits at inline `padding: 0`, so nothing
  * holds it open. Its content nests in a CSS grid whose single row tweens
  * `1fr`↔`0fr` (`data-open`). That is the modern auto-height reveal, which
  * collapses the cell (and so the row) to nothing without JS measurement. `min-h-0` +
- * `overflow-hidden` on the clip lets the track shrink past the content; the
+ * `overflow-clip` on the clip lets the track shrink past the content; the
  * density padding rides the innermost wrapper so it collapses with the row.
  *
  * @internal
@@ -210,6 +248,10 @@ function GridGroupLeafRowImpl<T>({
 	level,
 	place,
 	setSize,
+	detailExpanded,
+	rowExpandable,
+	toggleExpand,
+	detailPanelId,
 	...windowRow
 }: GridGroupLeafRowProps<T>) {
 	// The cursor makes a grouped grid a treegrid, which reads the level.
@@ -279,6 +321,10 @@ function GridGroupLeafRowImpl<T>({
 							color={color}
 							open={revealOpen}
 							ariaColIndex={windowRow['aria-rowindex'] !== undefined ? index + 1 : undefined}
+							detailExpanded={detailExpanded}
+							rowExpandable={rowExpandable}
+							toggleExpand={toggleExpand}
+							detailPanelId={detailPanelId}
 						/>
 					)
 				})}
@@ -310,6 +356,12 @@ export function leafRowProps<T>(
 		level?: number
 	} & GridTreePlace,
 ): ComponentProps<typeof GridGroupLeafRowImpl<T>> {
+	const { expansion } = props
+
+	const rowExpandable = expansion ? leafHasPanel(leaf, expansion) : false
+
+	const detailExpanded = rowExpandable && (expansion?.expanded.has(leaf.key) ?? false)
+
 	return {
 		expanded: args.expanded,
 		columns: props.visibleColumns,
@@ -332,5 +384,10 @@ export function leafRowProps<T>(
 		level: args.level,
 		place: args.place,
 		setSize: args.setSize,
+		detailExpanded,
+		rowExpandable,
+		toggleExpand: expansion?.toggle,
+		// The expander names the panel of an open leaf only, as on a flat row.
+		detailPanelId: expansion && detailExpanded ? expansion.panelId(leaf.key) : undefined,
 	}
 }

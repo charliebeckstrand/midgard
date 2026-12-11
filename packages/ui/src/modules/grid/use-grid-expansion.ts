@@ -15,18 +15,18 @@ const ALWAYS_EXPANDABLE = () => true
  * controllable expanded-key set (uncontrolled from `defaultValue`, else an empty
  * set). The state also holds a stable per-key toggle, the detail renderer, and
  * the per-row expandability predicate. Then {@link resolveDetailExpansion} gives
- * whether it is active and the body wiring of the flat rows. The result is one
+ * whether it is active and the body wiring of the data rows and the group
+ * leaves. The result is one
  * object while its parts hold, so the memoized body does not render again.
  *
  * @param config - The `expandable` binding, or `undefined` when the grid isn't expandable.
- * @param groupingActive - Whether grouping is active; expansion stands down under it.
  * @param idScope - The grid's own id, the prefix of each panel id.
- * @param paginated - Whether the grid is paginated; an open panel then takes no row index.
+ * @param paginated - Whether the grid pages its rows after the grouping gates
+ *   (see `resolveGroupingGates`); an open panel then takes no row index.
  * @internal
  */
 export function useGridExpansion<T>(
 	config: GridExpandable<T> | undefined,
-	groupingActive: boolean,
 	idScope: string,
 	paginated: boolean,
 ) {
@@ -47,10 +47,9 @@ export function useGridExpansion<T>(
 		() =>
 			resolveDetailExpansion(
 				{ active, expanded, toggle, render, rowExpandable },
-				groupingActive,
 				idScope,
 				paginated,
 			),
-		[active, expanded, toggle, render, rowExpandable, groupingActive, idScope, paginated],
+		[active, expanded, toggle, render, rowExpandable, idScope, paginated],
 	)
 }

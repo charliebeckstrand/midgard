@@ -131,29 +131,26 @@ export function useGridDataColumns<T>({
 	// consumer-supplied header/children sequence and needs the row contract.
 	const groupingMode = resolveGroupingMode({ manual: groupingManual, grouping, groupRow })
 
-	// Master-detail: the expanded-key set, per-row toggle, and detail renderer,
-	// resolved to whether it's active (grouping takes precedence, so it stands
-	// down under grouping) and the body wiring the flat rows read.
-	// The grid's own id scope keeps the detail panel ids of two grids apart.
-	const detailIdScope = useId()
-
-	const detail = useGridExpansion<T>(
-		expandableConfig,
-		groupingMode.active,
-		detailIdScope,
-		paginationConfig != null,
-	)
-
 	// Grouping, client or manual, and master-detail keep the window. Client
 	// grouping stands pagination down, manual grouping keeps a manual one, and
 	// master-detail keeps any (see `resolveGroupingGates`).
 	const gated = resolveGroupingGates({
 		groupingActive: groupingMode.groupingActive,
 		manualGroupingActive: groupingMode.manualGroupingActive,
-		expandableActive: detail.active,
+		expandableActive: expandableConfig != null,
 		windowed,
 		pagination: paginationConfig,
 	})
+
+	// Master-detail: the expanded-key set, per-row toggle, and detail renderer,
+	// resolved to whether it's active and the body wiring that the data rows and
+	// the group leaves read. An open panel takes a row index unless the grid
+	// pages, and grouping can stand the pagination down, so the gated pagination
+	// decides. The grid's own id scope keeps the detail panel ids of two grids
+	// apart.
+	const detailIdScope = useId()
+
+	const detail = useGridExpansion<T>(expandableConfig, detailIdScope, gated.pagination != null)
 
 	// Infinite scroll layers on the flat window, so it stands down
 	// under a self-rendering body (`gated.infiniteScroll`). Its `threshold`

@@ -175,11 +175,17 @@ export function stopIn(
 }
 
 /**
- * The key of the row that the cursor sits on, and the key of its parent row,
- * read against the order that it sits in. A new order finds the same row again
- * by them (see `reseat`). A group header has no parent. @internal
+ * The key of the row that the cursor sits on, and the keys of its ancestor
+ * rows, nearest first, read against the order that it sits in. A new order
+ * finds the same row again by them (see `reseat`). The panel of a leaf has the
+ * leaf and the group header as ancestors. A group header has none. @internal
  */
-export type SeatedRow = { key: string; parent: string | undefined }
+export type SeatedRow = { key: string; ancestors: string[] }
+
+/** The parent key of an order row, or `undefined` for a group header. @internal */
+function parentKey(entry: GridCursorRow): string | undefined {
+	return entry.kind === 'group' ? undefined : entry.parent
+}
 
 /**
  * The {@link SeatedRow} of a cursor at `coord` in `order`, or `null` for no
@@ -192,9 +198,23 @@ export function seatedRow(
 ): SeatedRow | null {
 	const entry = coord && !chromeRow(coord.row) ? order?.[coord.row] : undefined
 
-	if (!entry) return null
+	if (!order || !entry) return null
 
-	return { key: entry.key, parent: entry.kind === 'group' ? undefined : entry.parent }
+	const ancestors: string[] = []
+
+	let parent = parentKey(entry)
+
+	while (parent !== undefined && !ancestors.includes(parent)) {
+		ancestors.push(parent)
+
+		const key = parent
+
+		const row = order.find((each) => each.key === key)
+
+		parent = row ? parentKey(row) : undefined
+	}
+
+	return { key: entry.key, ancestors }
 }
 
 /**

@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { ariaTarget, renderUI, screen, setupUser, stubMatchMedia, within } from '../helpers'
+import {
+	ariaTarget,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+	stubMatchMedia,
+	within,
+} from '../helpers'
 
 type Person = { id: number; name: string; role: string }
 
@@ -262,5 +270,103 @@ describe('Grid master-detail', () => {
 
 		// The second row of the first page, and not the first row of the second page.
 		expect(screen.getByText('Arlene').closest('tr')).toHaveAttribute('aria-rowindex', '3')
+	})
+})
+
+describe('Grid master-detail under grouping', () => {
+	const grouped = (
+		<Grid
+			columns={columns}
+			rows={people}
+			getKey={getKey}
+			groupBy={{ value: 'role', defaultExpanded: true }}
+			expandable={{ render: detail }}
+		/>
+	)
+
+	it('gives each leaf the chevron of a flat row, and opens its panel under it', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(grouped)
+
+		const toggle = screen.getByRole('button', { name: 'Details for row 1', expanded: false })
+
+		await user.click(toggle)
+
+		const open = screen.getByRole('button', { name: 'Details for row 1', expanded: true })
+
+		expect(open).toBeExpanded()
+
+		const panel = detailRow(container, 1) as HTMLElement
+
+		expect(panel).not.toHaveAttribute('aria-hidden')
+
+		expect(open).toControl(present(panel.querySelector('section'), 'the panel section'))
+
+		// The panel follows its leaf.
+		expect(screen.getByText('Wade').closest('tr')?.nextElementSibling).toBe(panel)
+	})
+
+	it('closes an open panel with its group, and opens it again with the group', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(grouped)
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: true }))
+
+		expect(detailRow(container, 1)).toHaveAttribute('aria-hidden', 'true')
+
+		await user.click(screen.getByRole('button', { name: /^Developer \(/, expanded: false }))
+
+		expect(detailRow(container, 1)).not.toHaveAttribute('aria-hidden')
+	})
+
+	it('counts an open panel of a leaf in the row count of the table', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				navigable
+				groupBy={{ value: 'role', defaultExpanded: true }}
+				expandable={{ render: detail }}
+			/>,
+		)
+
+		const table = screen.getByRole('treegrid')
+
+		const before = Number(table.getAttribute('aria-rowcount'))
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		expect(table).toHaveAttribute('aria-rowcount', String(before + 1))
+	})
+
+	it('gives an open panel a row index, as grouping stands the pagination down', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={people}
+				getKey={getKey}
+				navigable
+				groupBy={{ value: 'role', defaultExpanded: true }}
+				pagination={{ defaultValue: { pageIndex: 0, pageSize: 2 } }}
+				expandable={{ render: detail }}
+			/>,
+		)
+
+		const last = () => screen.getByText('Devon').closest('tr')
+
+		const before = Number(last()?.getAttribute('aria-rowindex'))
+
+		await user.click(screen.getByRole('button', { name: 'Details for row 1', expanded: false }))
+
+		expect(last()).toHaveAttribute('aria-rowindex', String(before + 1))
 	})
 })
