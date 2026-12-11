@@ -22,6 +22,13 @@
  * travels, it paints over the items that it crosses. Without it, an item after
  * the item of the ring in the DOM paints over the ring.
  *
+ * `lift` is the class of an item that is a stacking context and holds a mark
+ * of `over`. The stacking context holds the z-index of the mark, so the mark
+ * goes over only the content of its own item. While the mark travels, the item
+ * goes over the other items, so the mark paints over each item that it
+ * crosses. Without it, an item after the item of the mark in the DOM paints
+ * over the mark. The item is a child of the group.
+ *
  * Layer: kiso · Concern: the stacking of a mark that travels
  */
 
@@ -29,4 +36,5 @@ export const travel = {
 	group: 'isolate',
 	under: 'isolate has-data-traveling:-z-1',
 	over: 'data-traveling:z-1',
+	lift: 'has-data-traveling:z-1',
 } as const

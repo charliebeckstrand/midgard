@@ -18,7 +18,7 @@ import { dan, hannou, iro, ji, kasane, sen } from '../kiso'
 const { cursor, disabled } = hannou
 const { on, text } = iro
 const { size } = ji
-const { rounded } = kasane
+const { rounded, travel } = kasane
 const { border } = sen
 
 /**
@@ -72,9 +72,11 @@ export const k = {
 	variant,
 	/**
 	 * The classes of a RadioGroup for its cards: the named group that the
-	 * variant classes of a card read, and the gap of a separated group.
+	 * variant classes of a card read, and the gap of a separated group. The group
+	 * is a stacking context, so a row or a card that goes over its siblings while
+	 * the disc travels stays under the content around the group.
 	 */
-	group: ['group/radio-group', dan.space.fieldset.card],
+	group: ['group/radio-group', travel.group, dan.space.fieldset.card],
 } as const
 
 /** The look of the cards of a RadioGroup. */

@@ -1,7 +1,8 @@
 import { defineKata } from '../../core/recipe'
-import { dan, hannou } from '../kiso'
+import { dan, hannou, kasane } from '../kiso'
 
 const { fg } = hannou
+const { travel } = kasane
 const { fieldset } = dan.space
 
 /**
@@ -34,6 +35,9 @@ const field = [
 	// behind the other slots of the row, so a press on the description does not
 	// toggle the control.
 	'relative isolate',
+	// The row is a stacking context, so a mark that travels out of its control,
+	// such as the disc of a radio, goes over the other rows only with the row.
+	travel.lift,
 	'pointer-coarse:*:data-[slot=label]:after:absolute pointer-coarse:*:data-[slot=label]:after:-z-1',
 	'pointer-coarse:*:data-[slot=label]:after:inset-x-0',
 	'pointer-coarse:*:data-[slot=label]:after:-inset-y-[calc(var(--touch-target-gap-y,0px)/2)]',

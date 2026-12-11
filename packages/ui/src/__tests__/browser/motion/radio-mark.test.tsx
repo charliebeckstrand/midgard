@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Radio, RadioCard, RadioGroup } from '../../../components/radio'
+import { Label } from '../../../components/fieldset'
+import { Radio, RadioCard, RadioField, RadioGroup } from '../../../components/radio'
 import { getSlot, renderUI } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
@@ -232,5 +233,69 @@ describe('Radio disc after a write of a script', () => {
 		expect(getComputedStyle(pro?.parentElement as HTMLElement).backgroundColor).toBe(
 			getComputedStyle(disc).backgroundColor,
 		)
+	})
+})
+
+describe('Radio disc over the radios that it crosses', () => {
+	it('paints the disc over a middle field while it travels', async () => {
+		const { container } = renderUI(
+			<RadioGroup aria-label="Plan">
+				{['free', 'pro', 'team'].map((value, index) => (
+					<RadioField key={value}>
+						<Radio name="plan" value={value} defaultChecked={index === 2} />
+						<Label>{value}</Label>
+					</RadioField>
+				))}
+			</RadioGroup>,
+		)
+
+		await nextPaint()
+
+		const [free, pro] = radiosIn(container)
+
+		const middle = pro?.parentElement as HTMLElement
+
+		// The center of the middle circle, which the disc crosses on its way up to the first
+		// radio. The first row comes before the middle row in the DOM.
+		const point = (() => {
+			const box = middle.getBoundingClientRect()
+
+			return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+		})()
+
+		let crossed = false
+
+		let moved = false
+
+		await sampleMotionFrames(
+			() => {
+				const disc = container.querySelector<HTMLElement>('[data-slot="radio-disc"]')
+
+				if (disc?.style.transform) {
+					moved = true
+
+					const box = disc.getBoundingClientRect()
+
+					if (box.top <= point.y && box.bottom >= point.y) {
+						// The disc takes no press, so the hit test sees the element under it. Turn the
+						// press on for one read to find what paints on top at the point.
+						disc.style.pointerEvents = 'auto'
+
+						const top = document.elementFromPoint(point.x, point.y)
+
+						disc.style.pointerEvents = ''
+
+						if (top === disc) crossed = true
+					}
+				}
+
+				// The read ends at the first frame over the point, or when the travel rests.
+				return crossed || (moved && disc?.style.transform === '')
+			},
+			(done) => done,
+			{ during: async () => free?.click() },
+		)
+
+		expect(crossed).toBe(true)
 	})
 })
