@@ -84,18 +84,19 @@ export function PdfViewerHighlights() {
 
 	const intl = useIntl()
 
-	useA11yAnnouncements(interactive ? selectionMessage() : null)
+	// Only an interactive layer speaks: a decorative layer is aria-hidden, and an announcement
+	// would name something a reader cannot reach. The gate keeps the message, so a layer that
+	// becomes interactive with no selection does not speak a clear.
+	useA11yAnnouncements(selectionMessage(), { enabled: interactive })
 
 	/**
 	 * What the reader hears about the selection.
 	 *
 	 * @remarks A visual box announces nothing on its own. The page change an activation can
 	 * cause already speaks through the viewport's own live region, so this says only the name.
-	 * A clear says that no region is selected: the press, the `Escape`, or the click on the page
-	 * that clears it changes nothing that a reader can hear otherwise. A selection on a page
-	 * that is not shown says nothing, because that change is a page turn, not a clear. Only an
-	 * interactive layer speaks, since a decorative layer is aria-hidden and an announcement
-	 * would name something a reader cannot reach.
+	 * A clear says that no region is selected. Otherwise a reader hears nothing when a press,
+	 * `Escape`, or a click on the page clears the selection. A selection on a page that is not
+	 * shown says nothing, because that change is a page turn, not a clear.
 	 */
 	function selectionMessage() {
 		if (activeLabel) {

@@ -1870,9 +1870,8 @@ describe('PdfViewer highlights', () => {
 	})
 
 	/*
-	 * A clear changes what the reader can see, the wash and the name, and nothing that they can
-	 * hear: the region keeps the focus, and its name does not change. The announcement is the
-	 * one place that says the selection went down.
+	 * A clear removes the wash and the name. The region keeps the focus and its name, so a reader
+	 * hears no change. The announcement is the one place that says the selection went down.
 	 */
 	it('announces the selection and its clear', async () => {
 		renderHighlights()
@@ -1886,6 +1885,19 @@ describe('PdfViewer highlights', () => {
 		fireEvent.keyDown(region, { key: 'Escape' })
 
 		await expectAnnouncement('Highlighted region cleared')
+	})
+
+	/** A layer that becomes interactive has cleared nothing. */
+	it('announces no clear when the regions become pressable', async () => {
+		const { rerender } = renderUI(<PdfViewer pages={sizedPages} highlights={highlights} />)
+
+		rerender(
+			<PdfViewer pages={sizedPages} highlights={highlights} onActiveHighlightIdChange={noop} />,
+		)
+
+		await flushAnnouncer()
+
+		expect(liveRegion()?.textContent ?? '').not.toContain('cleared')
 	})
 
 	/*
