@@ -40,9 +40,9 @@ export function MapSwatch({
 		<Swatch
 			shape={readoutSwatchShapes[shape]}
 			size={size}
-			color={className}
 			style={style}
 			className={cn(
+				className,
 				keptInk('solid'),
 				stripes !== undefined && 'relative overflow-hidden',
 				swatchClassName,

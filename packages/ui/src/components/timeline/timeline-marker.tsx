@@ -84,8 +84,7 @@ export function TimelineMarker({
 				<Swatch
 					shape="circle"
 					variant={variant}
-					color={cn(k.color[color])}
-					className={k({ pulse }).marker.dot}
+					className={cn(k.color[color], k({ pulse }).marker.dot)}
 				/>
 			) : (
 				<StatusDot

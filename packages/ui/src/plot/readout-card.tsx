@@ -76,10 +76,9 @@ export function ReadoutSwatch({
 			variant={variant}
 			orientation={orientation}
 			size="sm"
-			color={className}
 			style={color ? { color } : undefined}
 			// A line and a dot keep their hue under forced colors, so their key does too.
-			className={shape === 'rect' ? undefined : keptInk(variant)}
+			className={cn(className, shape !== 'rect' && keptInk(variant))}
 		/>
 	)
 }

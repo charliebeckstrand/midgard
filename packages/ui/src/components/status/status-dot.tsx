@@ -44,10 +44,9 @@ export function StatusDot({
 			shape="circle"
 			variant={variant}
 			size={size}
-			color={cn(k.color[status])}
 			label={label}
 			data-slot="status-dot"
-			className={cn(k({ pulse }).base, className)}
+			className={cn(k.color[status], k({ pulse }).base, className)}
 			{...props}
 		/>
 	)

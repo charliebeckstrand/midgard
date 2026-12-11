@@ -37,6 +37,7 @@ The integration point that an app mounts once in its client providers.
 | `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `aurora`, a preset name, or a `name` and a CSS `color`. |
 | `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, motion, and Focus pickers, plus optional fields and tabs of the app. A Mark tab holds the Mark motion picker when the app allows two or more modes. |
 | `AppearanceDirectionField` | The Direction picker of `AppearanceSettings`: System, Left to right, or Right to left, for the outermost `LocaleProvider`. The dialog does not show it by default; give it as a child of `AppearanceSettings` to enable it. |
+| `AppearanceFocusField` | The Focus picker of `AppearanceSettings`, for the `focus` of the nearest `AppearanceProvider`. The dialog shows it; give it elsewhere, such as on a settings page, to let the reader pick the focus ring there. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
 | `AppearanceSidebarField` | The Sidebar picker of `AppearanceSettings`, for a `SidebarLayout`. Give it as a child of `AppearanceSettings`, or in one of its `tabs`. `label` replaces the label "Sidebar". |
 | `AppearanceSidebarFieldProps` *(type)* | Props for `AppearanceSidebarField`: the label of the picker, and the props of the `div` of its field. |

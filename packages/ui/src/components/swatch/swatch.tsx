@@ -6,12 +6,10 @@ import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 
 /**
- * Resolves a {@link SwatchProps.color} to its `currentColor` carrier:
- *
- * - a data-viz palette slot name, to its CVD-validated `text-*` class;
- * - a raw hex or `oklch()` color, to an inline `color` style;
- * - anything else (a caller-supplied `text-*` utility) through unchanged as a
- *   class.
+ * Resolves a {@link SwatchProps.color} to its `currentColor` carrier: a
+ * data-viz palette slot name to its CVD-validated `text-*` class, and each
+ * other string to an inline `color` style. A slot name wins over a CSS color
+ * of the same name.
  *
  * Mirrors the plot's own `PlotColor` model (`plot/color/paint.ts`): a named
  * slot paints through a class, a raw color paints inline.
@@ -30,13 +28,7 @@ function resolveColor(color: string | undefined): {
 		return { colorClass: cn(series[color as SeriesSlot].text), colorStyle: undefined }
 	}
 
-	// A hex or `oklch()` is a raw CSS color with no class form, so it inks inline
-	// on `currentColor`; any other string is a caller-supplied `text-*` utility.
-	if (color.startsWith('#') || /^oklch\(/i.test(color)) {
-		return { colorClass: undefined, colorStyle: { color } }
-	}
-
-	return { colorClass: color, colorStyle: undefined }
+	return { colorClass: undefined, colorStyle: { color } }
 }
 
 /** Props for {@link Swatch}: the `shape`/`variant`/`orientation`/`size` recipe axes, the `color` hue, an optional accessible `label`, plus `<span>` attributes. */
@@ -47,9 +39,11 @@ export type SwatchProps = TooltipProp &
 		 *
 		 * - a data-viz palette slot name (`'blue'`, `'red'`, …), the slots of a chart
 		 *   series, inked through its CVD-validated `text-*` class;
-		 * - a raw hex (`'#2563eb'`) or `oklch()` string, inked inline;
-		 * - a `text-*` utility class, typically a data-viz palette token (the `text`
-		 *   class of a series slot) or a `zu.marker` shade.
+		 * - any other CSS color, such as `'#2563eb'`, `'rebeccapurple'`,
+		 *   `'oklch(0.6 0.2 20)'`, or `'var(--brand)'`, inked inline.
+		 *
+		 * A slot name wins over a CSS color of the same name. To ink with a `text-*`
+		 * class, give the class in `className`.
 		 *
 		 * `solid` fills with it, `outline` frames with it, `soft` tints with it inside
 		 * a 1px edge, `dashed` strokes it. Omitted, the swatch inherits the ambient text color.
@@ -82,11 +76,12 @@ export type SwatchProps = TooltipProp &
  *
  * @remarks Static leaf: renders in React Server Components.
  *
- * The fill rides on `currentColor`, which `color` sets three ways:
+ * The fill rides on `currentColor`, which `color` sets two ways:
  *
  * - a data-viz palette slot name, inked through its CVD-validated class;
- * - a raw hex / `oklch()` color, inked inline;
- * - a `text-*` utility, passed through.
+ * - any other CSS color, inked inline.
+ *
+ * A `text-*` class in `className` also sets it.
  *
  * The CVD-validated data-viz palette stays in kiso `zu` and never forks, and
  * StatusDot composes this with its marker hues. Color alone conveys meaning:
