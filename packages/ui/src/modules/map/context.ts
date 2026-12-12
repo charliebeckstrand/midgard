@@ -120,12 +120,12 @@ export function useMapPointed<T>(
 export const [MapZoomContext, useMapZoomView] = createContext<MapZoom | null>('MapZoom')
 
 /**
- * What one device pixel spans in frame units under the plat's zoom: `1` at the
+ * What one CSS pixel spans in frame units under the plat's zoom: `1` at the
  * fit, and `1 / k` under a transform. It is the marks' one reading of the zoom,
  * and the whole of it. A mark converts a pixel spec to frame units by one
  * multiply, and never asks what the transform is.
  *
- * Every device-pixel spec the module draws takes that multiply:
+ * Every CSS-pixel spec the module draws takes that multiply:
  *
  * - The stroke width of each mark and each hairline.
  * - A dot's radius, which is half its cap's width.
@@ -141,7 +141,7 @@ export const [MapZoomContext, useMapZoomView] = createContext<MapZoom | null>('M
  * value on every wheel notch. The marks that answer it re-render per notch,
  * while the legend and the plat above them hold. The region layer answers on
  * one group rather than per region. Defaults to `1`, so a mark rendered outside
- * a zooming plat reads the frame as device pixels, which every settled unzoomed
+ * a zooming plat reads the frame as CSS pixels, which every settled unzoomed
  * frame is.
  *
  * @internal
@@ -171,7 +171,7 @@ export type MapPlatContextValue = {
 	hidden: ReadonlySet<string>
 	/**
 	 * The resolver of how much reach the drawn zones leave a mark at a frame
-	 * position, in device pixels. It is the tightest budget any registered zone the legend still shows
+	 * position, in CSS pixels. It is the tightest budget any registered zone the legend still shows
 	 * will allow. A dot standing over two of them has to satisfy both.
 	 * `Infinity` where nothing claims that ground, which `dotTarget` caps. This
 	 * layer states the claim and never the size a target settles at. A dot reads it
@@ -210,7 +210,7 @@ export type MapPlatContextValue = {
 	 * beside another mark, and the overlap goes to the mark that draws last.
 	 *
 	 * Positions rather than a measure, which is what makes pooling possible at all. Every reach in the
-	 * ground rule is a device-pixel one, and the plat cannot see the zoom scale.
+	 * ground rule is a CSS-pixel one, and the plat cannot see the zoom scale.
 	 * `MapZoomScaleContext` sits below it, around the plot alone, so a wheel notch re-renders the marks
 	 * and not the legend or the region layer. Frame units are scale-free, so the plat supplies the
 	 * geometry and the mark applies its own `unitsPerPixel`.

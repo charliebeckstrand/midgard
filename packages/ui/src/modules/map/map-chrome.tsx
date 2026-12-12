@@ -61,7 +61,7 @@ function ChromeLine({ part, d, clip }: ChromeLineProps) {
 			d={d}
 			clipPath={clip}
 			fill="none"
-			// Device pixels, not viewBox units (the region border's discipline: a
+			// CSS pixels, not viewBox units (the region border's discipline: a
 			// zoom must widen the ground a meridian crosses and never the hairline
 			// ruling it). Stated here rather than inherited, because the seam the
 			// region layer publishes to its own group is a different constant that

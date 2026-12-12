@@ -30,7 +30,7 @@ describe('MapGeofence', () => {
 
 		expect(edge?.getAttribute('class')).toContain('stroke-blue-600')
 
-		// The outline's width is stated in device pixels and converted by the mark,
+		// The outline's width is stated in CSS pixels and converted by the mark,
 		// so the ring draws whole under a zoom rather than losing the arc a dashed
 		// reveal in stroke space would drop.
 		expect(edge?.getAttribute('vector-effect')).toBeNull()

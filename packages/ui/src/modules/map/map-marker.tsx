@@ -55,7 +55,7 @@ export type MapMarkerProps = MapOverlayProps & {
  * between the two, and does not go to whichever mark drew last.
  *
  * @remarks Renders only inside {@link MapPlat}. Pins and connector are stated in
- * device pixels, so a zoom widens the ground under them and never the marks
+ * CSS pixels, so a zoom widens the ground under them and never the marks
  * themselves. Under the plat's `animate` the journey plays in travel order. The
  * origin pin pops, the connector draws itself in from it, then the destination
  * pin pops as the line lands. Direction therefore reads from the reveal. A pin

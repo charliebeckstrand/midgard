@@ -47,7 +47,7 @@ export type MapRegionsProps = Omit<MapRegionLayer, 'paints'> & {
 	/**
 	 * The view transform the paths are drawn under, `null` where they already sit
 	 * in the drawn frame. A measured refit carries the canonical paths here, rather
-	 * than rewriting every `d`. The group republishes the device-pixel scale
+	 * than rewriting every `d`. The group republishes the CSS-pixel scale
 	 * beneath it. A spec under it therefore converts by one multiply, and never
 	 * asks what either transform is.
 	 */
@@ -522,7 +522,7 @@ function MapRegionsGroup({
 		>
 			{/* Republished rather than passed down, because this group applies a
 			    transform. Every layer here keeps one rule: the group that transforms
-			    states what a device pixel is beneath it. A spec added later is therefore
+			    states what a CSS pixel is beneath it. A spec added later is therefore
 			    correct by construction, instead of by remembering a divisor. */}
 			<MapZoomScaleContext value={beneath}>{children}</MapZoomScaleContext>
 		</g>
@@ -536,7 +536,7 @@ function MapRegionsGroup({
  * stripes (`k.stripes`).
  *
  * The tile is in the user space of the paths, which the frame and the zoom
- * scale. The tile therefore scales by the units of one device pixel, and a
+ * scale. The tile therefore scales by the units of one CSS pixel, and a
  * band keeps its width at every zoom. It is its own component for the reason
  * {@link MapRegionSelected} gives: a read of the zoom scale re-renders these few
  * patterns, and not the atlas.

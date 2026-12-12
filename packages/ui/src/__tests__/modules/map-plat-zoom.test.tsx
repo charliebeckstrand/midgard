@@ -1305,14 +1305,14 @@ describe('MapPlat wheel zoom', () => {
 
 		// The seam is stated once on the region layer's own group and inherited by
 		// every path under it, so what the browser draws is this width scaled by the
-		// k the zoom applies above. Dividing it out is the whole rule: one device
+		// k the zoom applies above. Dividing it out is the whole rule: one CSS
 		// pixel, at every scale the view takes. To three places, because that is
 		// where `transformAttribute` rounds the scale the width is read back
 		// against: a hairline out by a ten-thousandth.
 		const layer = bySlot(container, 'map-regions')
 
 		// Two scales sit above the width now: the zoom's, and the refit the layer
-		// carries its own paths on. One device pixel is the product of both.
+		// carries its own paths on. One CSS pixel is the product of both.
 		expect(Number(layer?.getAttribute('stroke-width')) * k * layerScale(layer)).toBeCloseTo(
 			REGION_STROKE_WIDTH,
 			3,

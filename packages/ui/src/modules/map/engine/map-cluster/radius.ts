@@ -13,7 +13,7 @@ import {
 } from '../map-constants'
 
 /**
- * The radius, in device pixels, a group of `count` dots draws at. The merge
+ * The radius, in CSS pixels, a group of `count` dots draws at. The merge
  * rule and the drawn mark read the same function, so the two cannot disagree on
  * how wide a summary is. @internal
  */

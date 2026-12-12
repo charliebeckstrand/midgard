@@ -46,7 +46,7 @@ const NO_STOPS: LngLat[] = []
  * they name this mark.
  *
  * @remarks Renders only inside {@link MapPlat}. The line's width is stated in
- * device pixels, so a zoom widens the ground the route covers and never the
+ * CSS pixels, so a zoom widens the ground the route covers and never the
  * line. Under the plat's `animate` the route draws itself in along its length,
  * the same draw as the lines of a chart.
  */

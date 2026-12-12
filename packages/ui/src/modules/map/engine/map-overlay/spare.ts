@@ -16,7 +16,7 @@ import { POINT_HIT_RADIUS } from '../map-constants'
 import type { MapPoint2D } from '../types'
 
 /**
- * How much reach the ground leaves a mark at a frame position, in device pixels.
+ * How much reach the ground leaves a mark at a frame position, in CSS pixels.
  * It is `Infinity` where nothing claims ground, which is the identity of the
  * minimum that the plat folds each claim into (`map-plat.tsx`).
  *
@@ -25,7 +25,7 @@ import type { MapPoint2D } from '../types'
 export type MapSpareResolver = (at: MapPoint2D, unitsPerPixel: number) => number
 
 /**
- * The radius of the pointer target of one drawn dot, in device pixels.
+ * The radius of the pointer target of one drawn dot, in CSS pixels.
  *
  * A dot takes the whole finger target where nothing needs the ground under it, and gives way where
  * a zone or a region under it has only so much room to spare. The target is that room, clamped
@@ -41,9 +41,9 @@ export type MapSpareResolver = (at: MapPoint2D, unitsPerPixel: number) => number
  * on the boundary, and a zone drawn through its own marks puts each of them there. A measure has an
  * answer everywhere, and it is the same for each dot on one zone.
  *
- * @param radius - What the dot paints out to, in device pixels: a lone dot, a summary, or a pin.
+ * @param radius - What the dot paints out to, in CSS pixels: a lone dot, a summary, or a pin.
  * @param room - What the ground under the dot spares it: the {@link MapSpareResolver} at the dot.
- * @returns The target radius, in device pixels.
+ * @returns The target radius, in CSS pixels.
  * @internal
  */
 export function dotTarget(radius: number, room: number): number {

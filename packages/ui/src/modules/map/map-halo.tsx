@@ -11,7 +11,7 @@
  * The halo never answers the pointer: the mark's own hit shape stays the sole
  * target, so the hover resolve can't read one mark twice.
  *
- * Widths are stated in device pixels, like every other mark spec, and convert to
+ * Widths are stated in CSS pixels, like every other mark spec, and convert to
  * frame units through the plat's zoom scale: the multiply {@link MapDot}
  * records. A halo takes the same `scale` its mark took. The band around the edge
  * therefore holds at every view, rather than closing up as the mark grows.
@@ -32,9 +32,9 @@ type MapHaloProps = {
 	slot: string
 	/** The mark's own path data: the halo traces it, so the two can never diverge. */
 	d: string
-	/** The mark's own stroke width in device pixels; the halo takes it plus the clear space either side. */
+	/** The mark's own stroke width in CSS pixels; the halo takes it plus the clear space either side. */
 	width: number
-	/** Frame units per device pixel under the plat's zoom; the drawn width converts through it. */
+	/** Frame units per CSS pixel under the plat's zoom; the drawn width converts through it. */
 	scale: number
 }
 
@@ -59,11 +59,11 @@ type MapDotHaloProps = {
 	slot: string
 	/** The dot's projected frame position. */
 	at: MapPoint2D
-	/** The dot's own radius in device pixels; the halo takes it plus the clear space. */
+	/** The dot's own radius in CSS pixels; the halo takes it plus the clear space. */
 	radius: number
 	/** The dot's own shape, which the halo takes too. */
 	shape?: MapPointShape | undefined
-	/** Frame units per device pixel under the plat's zoom, passed through to the dot. */
+	/** Frame units per CSS pixel under the plat's zoom, passed through to the dot. */
 	scale: number
 }
 

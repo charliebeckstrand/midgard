@@ -70,10 +70,10 @@ type MapDotHitSpec = {
 	at: MapPoint2D
 	/** The mark's own hit props: `useMapOverlay`'s `hit()` return. */
 	hit: MapOverlayHit
-	/** Frame units per device pixel under the plat's zoom; both reaches divide by it. */
+	/** Frame units per CSS pixel under the plat's zoom; both reaches divide by it. */
 	scale: number
 	/**
-	 * What a fine pointer's target can reach, in device pixels: the `dotTarget` of
+	 * What a fine pointer's target can reach, in CSS pixels: the `dotTarget` of
 	 * this dot. It answers what claims the ground under the dot: a drawn zone it
 	 * stands on, and a region layer that answers the pointer. {@link POINT_HIT_RADIUS}
 	 * where nothing does, which is what makes the fine target opt-in.
@@ -95,7 +95,7 @@ type MapDotProps = {
 	slot: string
 	/** The dot's projected frame position. */
 	at: MapPoint2D
-	/** The dot's radius in device pixels; drawn as half the cap's stroke width. */
+	/** The dot's radius in CSS pixels; drawn as half the cap's stroke width. */
 	radius: number
 	/**
 	 * The shape of the dot. A `square` is a box with rounded corners, the shape
@@ -104,7 +104,7 @@ type MapDotProps = {
 	 * @defaultValue 'circle'
 	 */
 	shape?: MapPointShape | undefined
-	/** Frame units per device pixel under the plat's zoom; the drawn width converts through it. */
+	/** Frame units per CSS pixel under the plat's zoom; the drawn width converts through it. */
 	scale: number
 	/** The slot's stroke paint class: the cap is stroke-painted, so `stroke-*` carries the color. */
 	className: string
@@ -191,11 +191,11 @@ type MapDotRingArc = {
 type MapDotRingProps = {
 	/** The summary's projected frame position; the ring centers on it. */
 	at: MapPoint2D
-	/** The summary's radius in device pixels. The ring sits inside its edge. */
+	/** The summary's radius in CSS pixels. The ring sits inside its edge. */
 	radius: number
 	/** One arc for each set that the summary holds, in the order of the parts. */
 	arcs: readonly MapDotRingArc[]
-	/** Frame units per device pixel under the plat's zoom; the ring converts through it. */
+	/** Frame units per CSS pixel under the plat's zoom; the ring converts through it. */
 	scale: number
 	/** Whether the ring fades in with the summary that it sits on. */
 	animate: boolean
@@ -249,7 +249,7 @@ type MapDotCountProps = {
 	 * surface text ink (`k.shared.count`) on a shared summary.
 	 */
 	className: string
-	/** Frame units per device pixel; the count counter-scales by it to hold its size. */
+	/** Frame units per CSS pixel; the count counter-scales by it to hold its size. */
 	scale: number
 	/** Whether the count fades in with the dot that it sits in. */
 	animate: boolean
@@ -349,7 +349,7 @@ export function MapDotCount({ at, count, className, scale, animate, delay }: Map
  * the fiber goes.
  *
  * Both reaches are pixel measures, and the shape draws in frame units. `scale`
- * (what one device pixel spans under the plat's zoom) therefore divides both
+ * (what one CSS pixel spans under the plat's zoom) therefore divides both
  * here. The coarse one rides the `r` attribute. The fine one rides a custom
  * property the class reads (`k.hit.radius`), because only CSS can answer the
  * modality. A CSS length on an SVG shape is a user unit like any other.

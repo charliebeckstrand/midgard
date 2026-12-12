@@ -23,7 +23,7 @@ import type { MapPointCluster } from './tree'
 
 /**
  * What a set of dots puts in the pass: its positions, and the gap it asks for in
- * device pixels. `null` turns the grouping of the set off, so a set with `null`
+ * CSS pixels. `null` turns the grouping of the set off, so a set with `null`
  * draws alone and never goes in a shared pass.
  *
  * @internal
@@ -92,7 +92,7 @@ export type MapPointGrouping = {
 	sets: ReadonlyMap<string, { input: MapClusterInput; groups: MapSetCluster[] }>
 	/**
 	 * Every mark of the pass, once each: where it draws in frame units (`null` where the
-	 * projection has no image for it), and its radius in device pixels. A shared summary is one
+	 * projection has no image for it), and its radius in CSS pixels. A shared summary is one
 	 * mark.
 	 */
 	marks: readonly { at: MapPoint2D | null; radius: number }[]
@@ -121,8 +121,8 @@ export type MapClusterSet = {
  *
  * @param sets - The sets, in the order of the ledger.
  * @param project - The live projection.
- * @param getRadius - The radius of a group of each count, in device pixels.
- * @param unitsPerPixel - Frame units per device pixel under the plat's zoom.
+ * @param getRadius - The radius of a group of each count, in CSS pixels.
+ * @param unitsPerPixel - Frame units per CSS pixel under the plat's zoom.
  * @returns The groups of each set, and every drawn mark.
  * @internal
  */
@@ -272,7 +272,7 @@ export type MapClusterStore = {
 	subscribe: (listener: () => void) => () => void
 	/** Gathers the input of the set that `id` names again, after its dots changed. */
 	restake: (id: string) => void
-	/** The radius of a group of each count, in device pixels, that the pass reads. */
+	/** The radius of a group of each count, in CSS pixels, that the pass reads. */
 	getRadius: MapClusterRadius
 }
 
@@ -286,7 +286,7 @@ export type MapClusterStore = {
  * @param entries - The ledger.
  * @param hidden - The ids that the legend has toggled off.
  * @param project - The live projection.
- * @param getRadius - The radius of a group of each count, in device pixels.
+ * @param getRadius - The radius of a group of each count, in CSS pixels.
  * @returns The store.
  * @internal
  */

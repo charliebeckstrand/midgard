@@ -39,7 +39,7 @@ function parseServerMarkup(element: ReactElement, width: number): HTMLElement {
 /**
  * The fit keeps {@link MAP_FIT_INSET} between the geography and each edge of
  * the frame, so a selected dot on an extremum draws whole. The inset is in
- * device pixels, and it holds in the two states of a frame: the server paint,
+ * CSS pixels, and it holds in the two states of a frame: the server paint,
  * which draws the canonical frame before any measurement, and the measured
  * fit. The geography does not move when the measurement lands.
  */

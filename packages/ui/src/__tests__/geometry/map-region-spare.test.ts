@@ -135,8 +135,8 @@ describe('regionSpare', () => {
 		expect(spare({ x: 310, y: 310 }, 1)).toBeNear(getShare(20), SPARE_TOLERANCE)
 	})
 
-	it('reads the claim in device pixels through a zoom', () => {
-		// Under the transform one device pixel spans two frame units, so a region of
+	it('reads the claim in CSS pixels through a zoom', () => {
+		// Under the transform one CSS pixel spans two frame units, so a region of
 		// fixed frame width spares half as many pixels.
 		const spare = spareOver([square('A', 0, 0, 60)])
 
@@ -319,7 +319,7 @@ describe('regionSpare', () => {
 
 /**
  * The one rule that each dot-shaped mark sizes its pointer target by. The claims on the ground under
- * a dot arrive folded into one room, in device pixels. The target is that room, floored at what the
+ * a dot arrive folded into one room, in CSS pixels. The target is that room, floored at what the
  * dot paints and capped at the reach of a finger.
  */
 describe('dotTarget', () => {
