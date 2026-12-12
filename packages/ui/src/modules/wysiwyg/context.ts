@@ -37,10 +37,10 @@ export type WysiwygContextValue = {
 	 */
 	run: (action: WysiwygToggleAction) => void
 	/**
-	 * Whether a toggle action can run on the selection. Before the editor
-	 * loads, each action can run, so a press starts the load.
+	 * Whether an action can run on the selection. Before the editor loads,
+	 * each action can run, so a press starts the load.
 	 */
-	canRun: (action: WysiwygToggleAction) => boolean
+	canRun: (action: WysiwygAction) => boolean
 	/**
 	 * Runs a task now, or, before the editor loads, starts the load and runs
 	 * the task when the editor comes.

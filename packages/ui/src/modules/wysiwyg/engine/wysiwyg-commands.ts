@@ -558,22 +558,37 @@ export function pasteLink(text: string): Command {
 
 		if (state.selection.empty || !/^https?:\/\/\S+$/i.test(href)) return false
 
+		if (!canLink(state)) return false
+
 		const { from, to } = linkRange(state)
-
-		let linkable = false
-
-		state.doc.nodesBetween(from, to, (node, _, parent) => {
-			linkable ||= node.isText && Boolean(parent?.type.allowsMarkType(marks.link))
-
-			return !linkable
-		})
-
-		if (!linkable) return false
 
 		dispatch?.(relink(state.tr, from, to, marks.link.create({ href })).scrollIntoView())
 
 		return true
 	}
+}
+
+/**
+ * Whether a link can go on the range of the link action: on a text of a
+ * range, or at a caret in a block that takes a link. A code block takes no
+ * link.
+ *
+ * @internal
+ */
+export function canLink(state: EditorState): boolean {
+	const { from, to } = linkRange(state)
+
+	if (from === to) return state.doc.resolve(from).parent.type.allowsMarkType(marks.link)
+
+	let linkable = false
+
+	state.doc.nodesBetween(from, to, (node, _, parent) => {
+		linkable ||= node.isText && Boolean(parent?.type.allowsMarkType(marks.link))
+
+		return !linkable
+	})
+
+	return linkable
 }
 
 /** Sets the link of a range, or removes it with no mark. Each other mark stays. @internal */

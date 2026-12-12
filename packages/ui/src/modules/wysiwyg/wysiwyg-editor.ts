@@ -13,6 +13,7 @@ import { isComposing } from '../../utilities/is-composing'
 import { sameFields } from '../../utilities/same-elements'
 import { caretBlock, replaceInBlock } from './engine/wysiwyg-block'
 import {
+	canLink,
 	exitCodeDown,
 	exitCodeOnEmptyLine,
 	headingToParagraph,
@@ -117,8 +118,8 @@ export type WysiwygEditor = {
 	run: (action: WysiwygToggleAction) => boolean
 	/** Whether an action is on at the selection. */
 	isActive: (action: WysiwygAction) => boolean
-	/** Whether a toggle action can run on the selection. */
-	canRun: (action: WysiwygToggleAction) => boolean
+	/** Whether an action can run on the selection. */
+	canRun: (action: WysiwygAction) => boolean
 	/**
 	 * Sets the text and the link of the selection, or of the link at a caret,
 	 * and moves the focus back to the field. An empty URL removes the link.
@@ -212,7 +213,7 @@ export function createWysiwygEditor(
 		if (!shortcut) continue
 
 		actionKeys[keyName(shortcut)] =
-			action === 'link' ? () => props.onLink() : wysiwygCommands[action].run
+			action === 'link' ? (state) => canLink(state) && props.onLink() : wysiwygCommands[action].run
 	}
 
 	actionKeys[keyName(wysiwygParagraphShortcut)] = setHeadingLevel(0)
@@ -395,7 +396,11 @@ export function createWysiwygEditor(
 
 			return wysiwygCommands[action].active(view.state)
 		},
-		canRun: (action) => wysiwygCommands[action].run(view.state),
+		canRun: (action) => {
+			if (action === 'link') return canLink(view.state)
+
+			return wysiwygCommands[action].run(view.state)
+		},
 		link: (href, text) => {
 			setLink(href, text)(view.state, view.dispatch, view)
 

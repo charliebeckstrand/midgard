@@ -821,7 +821,8 @@ describe('WysiwygToolbar', () => {
 
 		await loadEditor()
 
-		// A code block holds text with no marks, and a list item cannot start with it.
+		// A code block holds text with no marks or links, and a list item cannot
+		// start with it.
 		await waitFor(() =>
 			expect(disabled()).toEqual([
 				'Bold',
@@ -829,6 +830,7 @@ describe('WysiwygToolbar', () => {
 				'Strikethrough',
 				'Bulleted list',
 				'Numbered list',
+				'Link',
 				'Code',
 			]),
 		)
@@ -876,6 +878,23 @@ describe('WysiwygToolbar', () => {
 		await waitFor(() => expect(bold).toBePressed())
 
 		expect(screen.getByRole('button', { name: 'Italic' })).toBeUnpressed()
+	})
+
+	it('opens no link dialog from its key in a code block, which takes no link', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue={'```\ncode\n```'}>
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		const linkKey = () => fireEvent.keyDown(field, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		// The browser keeps the key.
+		expect(linkKey()).toBe(true)
+
+		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
 	it('opens the link dialog from the link button', async () => {

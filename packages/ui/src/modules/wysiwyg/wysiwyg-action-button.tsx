@@ -28,8 +28,8 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * on while each text block of the selection is a heading of that level, and a
  * press when it is on makes the blocks paragraphs. An action that the
  * selection cannot take is disabled. Examples are a heading level or a code
- * block in the first block of a list item, a list in a heading, and a mark in
- * a code block. Before the editor loads, the markup of the field gives the state.
+ * block in the first block of a list item, a list in a heading, and a mark or
+ * a link in a code block. Before the editor loads, the markup of the field gives the state.
  * The link button opens a dialog, so it is not a toggle, and the `onClick` of
  * the caller handles the press. Link is on while the selection is in a link.
  *
@@ -60,13 +60,7 @@ export function WysiwygActionButton({ action, onClick, ...props }: WysiwygAction
 
 	const { message, icon, shortcut } = wysiwygActions[action]
 
-	// The link dialog can always open, so only a toggle action reads the
-	// selection.
-	const open = useSyncExternalStore(
-		subscribe,
-		() => action === 'link' || canRun(action),
-		serverOpen,
-	)
+	const open = useSyncExternalStore(subscribe, () => canRun(action), serverOpen)
 
 	const label = intl.formatMessage(message)
 
