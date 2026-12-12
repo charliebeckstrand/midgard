@@ -47,9 +47,10 @@ export type WysiwygContextValue = {
 	 */
 	whenReady: (task: () => void) => void
 	/**
-	 * Adds the opener of a link dialog while its button is mounted. The link
-	 * shortcut calls the opener of the last button that mounted, and goes on
-	 * as a key with no button.
+	 * Adds the opener of a link dialog while its button is mounted. Where a
+	 * link can go, the link shortcut calls the opener of the last button that
+	 * mounted, and goes on as a key with no button. Elsewhere, it goes on as a
+	 * key.
 	 *
 	 * @returns The release of the opener.
 	 */
