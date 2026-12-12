@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { cn } from '../../core'
+import { cn } from '../../core/cn'
 import { ROOT_FOCUS_AURORA_CLASS } from '../../core/focus/root'
 import type { MarkSplit } from '../../primitives/mark/mark-split'
 import { splitInk } from '../../primitives/mark/mark-split'
