@@ -139,55 +139,89 @@ type Dump = Record<string, Record<string, PageDump>>
 
 type DumpOptions = { configs: readonly Config[]; pages?: readonly string[]; full: boolean }
 
+/** The selector of each region that {@link readStyles} does not read. */
+const SKIPPED = EXCLUDED_REGIONS.map((region) => region.selector).join(',')
+
 /**
- * Reads the style of each element of the page. The text is a browser
- * expression, because the TypeScript runner wraps each named function in a
- * helper that the page does not have.
+ * Reads the style of each element of the page, outside the regions of `skip`.
+ * It runs in the page, so it uses no name of this module.
  *
  * A React `useId` value in a `url(#…)` changes from run to run, so the
- * expression replaces it with `_r_`. The hash is cyrb53, a fast 53-bit hash.
+ * function replaces it with `_r_`. The hash is cyrb53, a fast 53-bit hash.
  */
-function readExpression(full: boolean): string {
-	const skip = JSON.stringify(EXCLUDED_REGIONS.map((region) => region.selector).join(','))
+function readStyles({ full, skip }: { full: boolean; skip: string }): PageDump {
+	const hash = (text: string) => {
+		let h1 = 0xdeadbeef
 
-	return `(() => {
-	const hash = (text) => {
-		let h1 = 0xdeadbeef, h2 = 0x41c6ce57
+		let h2 = 0x41c6ce57
+
 		for (let i = 0; i < text.length; i++) {
-			const c = text.charCodeAt(i)
-			h1 = Math.imul(h1 ^ c, 2654435761)
-			h2 = Math.imul(h2 ^ c, 1597334677)
+			const code = text.charCodeAt(i)
+
+			h1 = Math.imul(h1 ^ code, 2654435761)
+			h2 = Math.imul(h2 ^ code, 1597334677)
 		}
+
 		h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
 		h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+
 		return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
 	}
-	const stableIds = (text) => text.replace(/url\\("#[^"]*"\\)/g, (url) => url.replace(/_r_[0-9a-z]+_/g, '_r_'))
-	const read = (element, pseudo) => {
+
+	const stableIds = (text: string) =>
+		text.replace(/url\("#[^"]*"\)/g, (url) => url.replace(/_r_[0-9a-z]+_/g, '_r_'))
+
+	const read = (element: Element, pseudo: string | null) => {
 		const style = getComputedStyle(element, pseudo)
+
 		if (pseudo && (style.content === 'none' || style.content === 'normal')) return ''
+
 		let text = ''
-		for (let i = 0; i < style.length; i++) {
-			const name = style[i]
-			if (name.startsWith('--') || name.startsWith('transition') || name.startsWith('animation')) continue
-			text += name + ':' + style.getPropertyValue(name) + ';'
+
+		for (const name of style) {
+			if (name.startsWith('--') || name.startsWith('transition') || name.startsWith('animation')) {
+				continue
+			}
+
+			text += `${name}:${style.getPropertyValue(name)};`
 		}
+
 		return stableIds(text)
 	}
-	const labels = [], hashes = [], full = [], moving = []
+
+	// Whether an animation runs on `element` itself, not only on an element in it.
+	const isMoving = (element: Element) =>
+		element
+			.getAnimations({ subtree: true })
+			.some(
+				(animation) =>
+					animation.playState === 'running' &&
+					(animation.effect as KeyframeEffect | null)?.target === element,
+			)
+
+	const dump: Required<Omit<PageDump, 'error'>> = { labels: [], hashes: [], full: [], moving: [] }
+
 	for (const element of document.querySelectorAll('body *')) {
-		if (element.closest(${skip})) continue
+		if (element.closest(skip)) continue
+
 		const slot = element.getAttribute('data-slot')
-		const label = element.localName + (slot ? '[data-slot="' + slot + '"]' : '')
-		const state = [read(element, null), read(element, '::before'), read(element, '::after')]
-		labels.push(label)
-		hashes.push(hash(label + '\\n' + state.join('\\n')))
-		if (!${full}) continue
-		full.push(state)
-		if (element.getAnimations({ subtree: true }).some((animation) => animation.playState === 'running' && animation.effect?.target === element)) moving.push(labels.length - 1)
+
+		const label = element.localName + (slot ? `[data-slot="${slot}"]` : '')
+
+		const state: State = [read(element, null), read(element, '::before'), read(element, '::after')]
+
+		dump.labels.push(label)
+
+		dump.hashes.push(hash(`${label}\n${state.join('\n')}`))
+
+		if (!full) continue
+
+		dump.full.push(state)
+
+		if (isMoving(element)) dump.moving.push(dump.labels.length - 1)
 	}
-	return ${full} ? { labels, hashes, full, moving } : { labels, hashes }
-})()`
+
+	return full ? dump : { labels: dump.labels, hashes: dump.hashes }
 }
 
 /** The pages of a build that the script opens in `config`. */
@@ -245,7 +279,7 @@ async function readPage(page: Page, origin: string, route: string, full: boolean
 
 	await page.waitForTimeout(SETTLE)
 
-	return (await page.evaluate(readExpression(full))) as PageDump
+	return page.evaluate(readStyles, { full, skip: SKIPPED })
 }
 
 /** Reads each page in one config, in one browser context. */
