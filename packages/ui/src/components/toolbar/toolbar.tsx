@@ -140,6 +140,11 @@ export function Toolbar({
 	// `null` while it is closed.
 	const [menuFrom, setMenuFrom] = useState<number | null>(null)
 
+	// The Menu unmounts with no close when `moreMenu` goes, such as when a phone
+	// turns. Close it here, so that it does not open again when `moreMenu`
+	// comes back.
+	if (!moreMenu && menuFrom !== null) setMenuFrom(null)
+
 	// Roving and the row marks read `ref`, so a consumer `ref` joins it.
 	const setRoot = useComposedRefs(ref, consumerRef)
 

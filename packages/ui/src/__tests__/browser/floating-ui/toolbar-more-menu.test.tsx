@@ -13,8 +13,8 @@ import { renderUI, screen, waitFor, within } from '../../helpers'
  * engine). A press of the pointer on More or on a row leaves the focus where
  * it is, as in the toolbar of a Wysiwyg, and a key opens the Menu on its first
  * row. The browser suite mocks `@floating-ui/react`, which records no open
- * event and places no panel, so these cases are here. The paging of More is in
- * `browser/toolbar-overflow-more.test.tsx`.
+ * event and places no panel, so these cases are here. The tests of the pages
+ * of More are in `browser/toolbar-overflow-more.test.tsx`.
  *
  * Each group holds two 40 px buttons. At 180 px, the row holds the first
  * group, and the rest waits behind More.

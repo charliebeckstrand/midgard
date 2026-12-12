@@ -64,6 +64,43 @@ describe('a Menu taller than the viewport (real floating engine)', () => {
 		if (cut) expect(edge).toBeCloseTo(cut.top + cut.height / 2, 0)
 	})
 
+	it('cuts a checkbox row at its middle', async () => {
+		renderUI(
+			<div style={{ paddingTop: window.innerHeight / 2 }}>
+				<Menu placement="bottom-start" defaultOpen>
+					<MenuTrigger>
+						<Button>Open</Button>
+					</MenuTrigger>
+
+					<MenuContent>
+						{rows.map((label) => (
+							<MenuItem key={label} checked={false}>
+								{label}
+							</MenuItem>
+						))}
+					</MenuContent>
+				</Menu>
+			</div>,
+		)
+
+		await frames(2)
+
+		const viewport = getSlot(screen.getByRole('menu'), 'menu-viewport')
+
+		await waitFor(() => expect(fadedEdges(viewport)).toEqual({ top: false, bottom: true }))
+
+		const edge = viewport.getBoundingClientRect().bottom
+
+		const cut = screen
+			.getAllByRole('menuitemcheckbox')
+			.map((row) => row.getBoundingClientRect())
+			.find((rect) => rect.top < edge && rect.bottom > edge)
+
+		expect(cut).toBeDefined()
+
+		if (cut) expect(edge).toBeCloseTo(cut.top + cut.height / 2, 0)
+	})
+
 	it('keeps a submenu panel on screen', async () => {
 		renderUI(
 			<Menu placement="bottom-start" defaultOpen>

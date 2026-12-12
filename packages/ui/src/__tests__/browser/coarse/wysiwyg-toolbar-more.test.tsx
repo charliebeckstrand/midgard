@@ -16,14 +16,18 @@ describe('Wysiwyg toolbar on a phone (real browser)', () => {
 	// A phone is narrower than `sm` (`PHONE_QUERY`).
 	beforeAll(() => page.viewport(390, 700))
 
-	function renderField(defaultValue = 'Text') {
-		return renderUI(
+	function field(defaultValue: string, readOnly = false) {
+		return (
 			<div style={{ width: 340 }}>
-				<Wysiwyg aria-label="Notes" defaultValue={defaultValue}>
+				<Wysiwyg aria-label="Notes" defaultValue={defaultValue} readOnly={readOnly}>
 					<WysiwygToolbar />
 				</Wysiwyg>
-			</div>,
+			</div>
 		)
+	}
+
+	function renderField(defaultValue = 'Text') {
+		return renderUI(field(defaultValue))
 	}
 
 	function getRow(): HTMLElement {
@@ -95,5 +99,77 @@ describe('Wysiwyg toolbar on a phone (real browser)', () => {
 		expect(
 			within(await screen.findByRole('menu')).getByRole('menuitemcheckbox', { name: 'Quote' }),
 		).toBeChecked()
+	})
+
+	it('opens the link dialog from the Link row', async () => {
+		renderField()
+
+		await editable()
+
+		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
+
+		await userEvent.click(getMore())
+
+		within(await screen.findByRole('menu'))
+			.getByRole('menuitem', { name: 'Link' })
+			.click()
+
+		expect(await screen.findByRole('dialog', { name: 'Link' })).toBeInTheDocument()
+	})
+
+	it('disables each row that the selection or the field cannot take', async () => {
+		const { rerender } = renderField('- Item')
+
+		const input = await editable()
+
+		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
+
+		// The caret is in the first block of a list item, which holds no heading.
+		await userEvent.click(input.querySelector('li p') as HTMLElement)
+
+		await userEvent.click(getMore())
+
+		const menu = await screen.findByRole('menu')
+
+		expect(within(menu).getByRole('menuitemcheckbox', { name: 'Heading 1' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+
+		expect(within(menu).getByRole('menuitemcheckbox', { name: 'Quote' })).not.toHaveAttribute(
+			'aria-disabled',
+		)
+
+		// A field that turns read-only while the menu is open disables each row.
+		rerender(field('- Item', true))
+
+		await waitFor(() => {
+			for (const row of menu.querySelectorAll('[role^="menuitem"]')) {
+				expect(row).toHaveAttribute('aria-disabled', 'true')
+			}
+		})
+	})
+
+	it('does not open the menu again when the phone turns back', async () => {
+		renderField()
+
+		await editable()
+
+		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
+
+		await userEvent.click(getMore())
+
+		await screen.findByRole('menu')
+
+		// Wider than a phone, More pages, and the menu goes.
+		await page.viewport(700, 390)
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		await page.viewport(390, 700)
+
+		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
+
+		expect(screen.queryByRole('menu')).toBeNull()
 	})
 })

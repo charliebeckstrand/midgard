@@ -62,11 +62,13 @@ export type PopoverPanelProps = Omit<
 	 * Gives the element in the panel that takes the arrival focus. When it gives
 	 * `null`, the panel takes the focus. The panel calls it at each arrival (see
 	 * `autoFocus`), when the rows are in the DOM. Thus it can read the event that
-	 * opened the owner, as a menu does: a key opens it on its first row.
+	 * opened the owner, as a menu does: a key opens it on its first row. When it
+	 * gives `false`, the focus does not move, as in a menu with `keepFocus` that
+	 * a press of the pointer opened.
 	 *
 	 * @defaultValue The selected item, which scrolls into view in the panel.
 	 */
-	arrivalTarget?: (panel: HTMLElement) => HTMLElement | null
+	arrivalTarget?: (panel: HTMLElement) => HTMLElement | null | false
 	/**
 	 * Enable WAI-ARIA type-ahead: jump to the item whose label matches typed keys.
 	 *

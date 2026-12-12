@@ -258,7 +258,8 @@ export function useMenuRoot({
 
 	// Whether a key opened the menu. A key opens the menu on its first row,
 	// as the menu button pattern of the APG tells (`firstMenuRow`). A press of
-	// the pointer opens it with the focus on the panel and no active row. A
+	// the pointer opens it with the focus on the panel and no active row, or
+	// with the focus where it is when `keepFocus` is set. A
 	// dropdown reads the event that opened it, or `defaultOpen` when it starts
 	// open. A context menu has a `triggerRef` only after a keyboard open
 	// (`openAt`).
