@@ -62,14 +62,9 @@ function cursorRow<T>(
 		case 'leaf':
 			return { key, kind: 'data', row: item.leaf.row, parent: item.parent }
 		case 'groupHeader': {
-			const { group } = item
+			const { id } = item
 
-			return { key, kind: 'group', expanded: group.expanded, toggle: () => toggle(group.id) }
-		}
-		case 'manualHeader': {
-			const { info } = item
-
-			return { key, kind: 'group', expanded: item.expanded, toggle: () => toggle(info.key) }
+			return { key, kind: 'group', expanded: item.expanded, toggle: () => toggle(id) }
 		}
 		case 'total':
 			return { key, kind: 'total', parent: item.parent }
@@ -88,7 +83,7 @@ export function keylessCount<T>(items: readonly GridItem<T>[]): number {
 	let count = 0
 
 	for (const item of items) {
-		if (item.kind === 'manualHeader' && !hasLeafKey(item.header)) count += 1
+		if (item.kind === 'groupHeader' && item.header && !hasLeafKey(item.header)) count += 1
 
 		if (item.kind === 'leaf' && item.group === null && !hasLeafKey(item.leaf)) count += 1
 	}

@@ -385,7 +385,7 @@ describe('gridItems, manual groups', () => {
 	})
 
 	it('gives a header of a page no place, because the page holds only some groups', () => {
-		const headers = windowItems(source([], true)).filter((item) => item.kind === 'manualHeader')
+		const headers = windowItems(source([], true)).filter((item) => item.kind === 'groupHeader')
 
 		expect(headers.map((item) => ('place' in item ? item.place : 0))).toEqual([
 			undefined,

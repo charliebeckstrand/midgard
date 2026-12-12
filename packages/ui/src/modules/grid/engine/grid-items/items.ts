@@ -1,4 +1,3 @@
-import type { GridGroupHeaderRow } from '../../grid-data-types'
 import type { GridColumn } from '../../types'
 import { hasAggregation } from '../grid-aggregate'
 import { MANUAL_GROUP_PLACEHOLDER_ROWS } from '../grid-constants'
@@ -59,12 +58,14 @@ type ItemBase = {
  *   `dataIndex` is its index in the rows of the body.
  * - `detail` is the panel of a master-detail row or leaf: `detail:<rowKey>`.
  *   `parent` is the item key of its row.
- * - `groupHeader` is the header of a client group: `group:<group.id>`.
+ * - `groupHeader` is the header of a client or a server group:
+ *   `group:<group.id>`, or `group:<header.id>`. `group` is the client group, and
+ *   `header` is the row of a server group; the other is `null`. `id` is the id
+ *   that toggles the group (see `toggleCursor`).
  * - `leaf` is a row of a client or a server group: `leaf:<leaf.id>`. `group`
  *   is its client group, or `null` under server grouping. `parent` is the item
  *   key of its header, or `undefined` in a leading run with no header.
  * - `total` is the total row of a client group: `total:<group.id>`.
- * - `manualHeader` is the header of a server group: `group:<header.id>`.
  * - `placeholder` is a loading row of an open server group whose leaves did not
  *   arrive: `placeholder:<header.id>:<index>`. Assistive tech does not see it.
  *
@@ -78,7 +79,17 @@ export type GridItem<T> = ItemBase &
 	(
 		| { kind: 'data'; row: T; dataIndex: number }
 		| { kind: 'detail'; row: T; rowKey: string | number; parent: string }
-		| { kind: 'groupHeader'; group: GridGroup<T>; place: number; setSize: number }
+		| {
+				kind: 'groupHeader'
+				id: string | number
+				value: unknown
+				count: number
+				expanded: boolean
+				group: GridGroup<T> | null
+				header: GridLeaf<T> | null
+				place: number | undefined
+				setSize: number | undefined
+		  }
 		| {
 				kind: 'leaf'
 				leaf: GridLeaf<T>
@@ -88,14 +99,6 @@ export type GridItem<T> = ItemBase &
 				setSize: number | undefined
 		  }
 		| { kind: 'total'; group: GridGroup<T>; parent: string }
-		| {
-				kind: 'manualHeader'
-				header: GridLeaf<T>
-				info: GridGroupHeaderRow
-				expanded: boolean
-				place: number | undefined
-				setSize: number | undefined
-		  }
 		| { kind: 'placeholder'; parent: string }
 	)
 
@@ -442,7 +445,13 @@ function pushGroups<T>(
 				kind: 'groupHeader',
 				key: parent,
 				reactKey: parent,
+				id: group.id,
+				value: group.value,
+				// The group size, after the filters, since filtering prunes the leaves.
+				count: group.leaves.length,
+				expanded: group.expanded,
 				group,
+				header: null,
 				place,
 				setSize: groups.length,
 			},
@@ -515,12 +524,15 @@ function pushSegments<T>(
 				{
 					position: -1,
 					phase: 'open',
-					kind: 'manualHeader',
+					kind: 'groupHeader',
 					key,
 					reactKey: key,
-					header,
-					info,
+					id: info.key,
+					value: info.value,
+					count: info.count,
 					expanded: open,
+					group: null,
+					header,
 					// A page holds only some of the groups, so a header of a page gives no place.
 					place: source.paged ? undefined : place,
 					setSize: source.paged ? undefined : headed,

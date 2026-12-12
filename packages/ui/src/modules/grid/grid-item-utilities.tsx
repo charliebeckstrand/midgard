@@ -8,8 +8,7 @@ import { itemAriaRowIndex } from './engine/grid-row/shell'
 import type { GridGroupBy } from './grid-data-types'
 import { GridDetailRow } from './grid-detail-row'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
-import { GridGroupRow } from './grid-group-row'
-import { GridManualGroupPlaceholderRow } from './grid-manual-group-placeholder-row'
+import { GridGroupPlaceholderRow, GridGroupRow } from './grid-group-row'
 import type { GridRowsProps } from './grid-row'
 import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
@@ -32,8 +31,6 @@ export type GridItemRowContext<T> = {
 	totaled: boolean
 	/** The row-manager overlay presentation (per-group color), or `null` when off. */
 	presentation: GridRowGroupPresentation | null
-	/** Opens or closes a client group, by its id. */
-	toggleGroup: (id: string) => void
 	/** Opens or closes a group for the cursor: the toggle of the body's grouping (see `cursorRows`). */
 	toggleCursor: (key: string | number) => void
 	/** The motion of each row of a window, by its React key. A body without a window has none. */
@@ -90,30 +87,34 @@ export function renderItemRow<T>(
 				/>
 			)
 		}
-		case 'groupHeader':
+		case 'groupHeader': {
+			const { group } = item
+
 			return (
-				<GridGroupRow<T, string>
+				<GridGroupRow<T>
 					key={item.reactKey}
-					value={item.group.value}
-					// The group size, after the filters, since filtering prunes the leaves.
-					count={item.group.leaves.length}
-					expanded={item.group.expanded}
-					id={item.group.id}
-					onToggle={context.toggleGroup}
+					value={item.value}
+					count={item.count}
+					expanded={item.expanded}
+					id={item.id}
+					onToggle={context.toggleCursor}
 					navKey={item.reactKey}
-					groupKey={item.group.key}
+					groupKey={group?.key}
 					columns={props.visibleColumns}
 					columnId={context.groupColumnId ?? ''}
 					renderHeader={context.renderHeader}
-					color={context.presentation?.color(getGroupKey(item.group))}
-					rows={item.group.rows}
-					blank={context.totaled && item.group.expanded}
+					color={group ? context.presentation?.color(getGroupKey(group)) : undefined}
+					rows={group?.rows}
+					headerRow={item.header?.row}
+					// A client group with a total row leaves its open figures to that row.
+					blank={context.totaled && group !== null && item.expanded}
 					pinning={props.pinning}
 					place={item.place}
 					setSize={item.setSize}
 					{...row}
 				/>
 			)
+		}
 		case 'total':
 			return (
 				<GridTotalRow<T>
@@ -144,29 +145,9 @@ export function renderItemRow<T>(
 					{...row}
 				/>
 			)
-		case 'manualHeader':
-			return (
-				<GridGroupRow<T, string | number>
-					key={item.reactKey}
-					value={item.info.value}
-					count={item.info.count}
-					expanded={item.expanded}
-					id={item.info.key}
-					onToggle={context.toggleCursor}
-					navKey={item.reactKey}
-					columns={props.visibleColumns}
-					columnId={context.groupColumnId ?? ''}
-					renderHeader={context.renderHeader}
-					headerRow={item.header.row}
-					pinning={props.pinning}
-					place={item.place}
-					setSize={item.setSize}
-					{...row}
-				/>
-			)
 		default:
 			return (
-				<GridManualGroupPlaceholderRow<T>
+				<GridGroupPlaceholderRow<T>
 					key={item.reactKey}
 					columns={props.visibleColumns}
 					pinning={props.pinning}
