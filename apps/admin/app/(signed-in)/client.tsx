@@ -5,6 +5,7 @@ import { ChevronsUpDown, KeyRound, ShieldExclamationPoint, Users } from 'lucide-
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { use } from 'react'
 import { SignOutMenuItem } from 'shared/auth'
 import { Avatar } from 'ui/avatar'
 import { Button } from 'ui/button'
@@ -13,7 +14,7 @@ import { SidebarLayout, StackedLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { NavBar } from 'ui/nav'
-import { useOffcanvasClose } from 'ui/primitives/offcanvas'
+import { OffcanvasContext, useOffcanvasClose } from 'ui/primitives/offcanvas'
 import { AppearanceSettings, AppearanceSidebarField } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import {
@@ -53,6 +54,23 @@ export function SignedInClient({ user, admin, children }: SignedInClientProps) {
 	if (!admin) return <HeaderShell user={user}>{children}</HeaderShell>
 
 	return <SidebarShell user={user}>{children}</SidebarShell>
+}
+
+/**
+ * The tabs of the settings of an admin after the "UI" tab: a "Sidebar" tab
+ * with the variant of the inline sidebar.
+ */
+const settingsTabs = [{ label: 'Sidebar', children: <AppearanceSidebarField label="Variant" /> }]
+
+/**
+ * The settings of an admin in the footer of the sidebar. The variant applies
+ * only to the inline sidebar. Thus the copy of the sidebar in the drawer has no
+ * "Sidebar" tab. An offcanvas surrounds that copy.
+ */
+function SidebarSettings() {
+	const offcanvas = use(OffcanvasContext)
+
+	return <AppearanceSettings tabs={offcanvas ? undefined : settingsTabs} />
 }
 
 /**
@@ -111,9 +129,7 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 										</SidebarItem>
 									</UserMenu>
 								</div>
-								<AppearanceSettings>
-									<AppearanceSidebarField />
-								</AppearanceSettings>
+								<SidebarSettings />
 							</Flex>
 						</SidebarFooter>
 					</Sidebar>
