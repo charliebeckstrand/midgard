@@ -52,6 +52,7 @@ A file that you do not commit is outside the diff when it is new and untracked.
 
 2.1 The script lists the hunks of `git diff -U0` between the base and the change.
 A hunk of a script file with only comments or blank lines is `comment`, a hunk of a Markdown or text file is `doc`, and the script skips both.
+Each other hunk of a file that the change deletes is `deleted`, and its result is `n/a`.
 
 2.2 For each file, a baseline runs `vitest related` on the file, with the projects of the `test` script of its package.
 The baseline fixes the test files of the file, and it leaves out each test that fails on the change.
@@ -68,19 +69,19 @@ To prove one edit of a branch with many commits, give the commit before the edit
 | --- | --- | --- |
 | `crash` | A `ReferenceError`, `SyntaxError`, `TypeError`, or `RangeError`, an export or a module that is not there, or a file that does not load. | No. A half change that no longer fits the code around it can give such an error. |
 | `timeout` | `Test timed out` or `Hook timed out`. | No. |
-| `assertion` | Each other failure, such as a failed `expect` or a query that finds no element. | Yes, when the test fails again on a second run. |
+| `assertion` | Each other failure, such as a failed `expect` or a query that finds no element. | Yes, when the test fails by an assertion again on a second run. |
 
 ## 3. Results
 
 | Result | Meaning |
 | --- | --- |
-| `assertion` | One or more tests fail by an assertion two times without the hunk, and no test crashes. The row names them. |
-| `crash` | One or more crashes. Assertion failures of the same run do not count, because an error boundary or a console guard can turn the crash into an assertion failure in another test. |
+| `assertion` | One or more tests fail by an assertion two times without the hunk, and no test crashes in either run. The row names them. |
+| `crash` | One or more crashes in the first run, or in the second run of a test that passed in the baseline. Assertion failures of the same run do not count, because an error boundary or a console guard can turn the crash into an assertion failure in another test. |
 | `timeout` | Only timeouts. |
 | `flaky` | An assertion failed one time, and passed on the second run. |
 | `survived` | No test fails without the hunk. |
 | `skipped` | A `comment` or `doc` hunk. |
-| `n/a` | The file has no related test, or a run wrote no report or passed the limit of one unit. The note gives the reason. |
+| `n/a` | The file has no related test, the change deletes the file, or a run wrote no report or passed the limit of one unit. The note gives the reason. The script does not put a deleted file back, so prove a hunk of a deleted file by hand. |
 
 The script prints the table, at most 40 lines, and writes `<out>/hunks.tsv` with each row and each test.
 `<out>/runs/` holds the JSON report and the log of each run.
