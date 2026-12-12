@@ -16,7 +16,7 @@ function project([lng, lat]: LngLat): MapPoint2D {
 	return { x: lng, y: lat }
 }
 
-/** The radius each dot of {@link entry} paints at, in device pixels. */
+/** The radius each dot of {@link entry} paints at, in CSS pixels. */
 const RADIUS = 5.5
 
 /** A dot of {@link RADIUS} at a frame position, as the pool holds it under {@link project}. */

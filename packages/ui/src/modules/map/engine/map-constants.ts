@@ -13,7 +13,7 @@ import type { MapPointShape, MapSwatchShape } from './types'
 export const REGION_STROKE_WIDTH = 1
 
 /**
- * The tile edge of a striped region, in device pixels: one band of each color,
+ * The tile edge of a striped region, in CSS pixels: one band of each color,
  * three pixels wide each. The region layer scales the tile by the zoom scale,
  * so the bands keep this width at every zoom. @internal
  */
@@ -59,7 +59,7 @@ export const REGION_PATH_DIGITS = 1
 export const REGION_PATH_ROUNDING = 10 ** REGION_PATH_DIGITS
 
 /**
- * The clear space, in device pixels, a selected overlay's halo shows around the
+ * The clear space, in CSS pixels, a selected overlay's halo shows around the
  * mark it marks. Measured edge to edge like {@link POINT_CLUSTER_GAP}, so one
  * number holds across every mark the halo sits behind. A dot's halo takes the
  * dot's own radius plus this, and a line's takes its stroke plus twice it.
@@ -157,7 +157,7 @@ export const AREA_SPARE_FRACTION = 0.5
  * so one number holds however wide the marks grow. Two dots merge under
  * `POINT_RADIUS * 2 + this`, and two summaries under their own radii plus it.
  *
- * Frame units are device pixels wherever the frame is measured, so this is a
+ * Frame units are CSS pixels wherever the frame is measured, so this is a
  * pixel distance. One round summarizes as the map shrinks, and separates as it
  * grows. That is what makes the grouping a reading of how far out the map sits,
  * rather than of the data.
@@ -176,7 +176,7 @@ export const AREA_SPARE_FRACTION = 0.5
 export const POINT_CLUSTER_GAP = 3
 
 /**
- * The width, in device pixels, of the ring around a shared summary: a summary
+ * The width, in CSS pixels, of the ring around a shared summary: a summary
  * that holds the dots of more than one set. The ring is split into one arc for
  * each set, in the color of that set. It sits inside the edge of the summary, so
  * the summary takes the room that the grouping measured for it. @internal
@@ -198,7 +198,7 @@ export const CLUSTER_RADIUS_STEPS = [
 ] as const
 
 /**
- * The width, in device pixels, a summary's count label takes for each character.
+ * The width, in CSS pixels, a summary's count label takes for each character.
  * The count draws in `text-xs` semibold with tabular figures, so every digit
  * takes one advance. In the ui font, that advance measures 8.2px.
  *
@@ -211,7 +211,7 @@ export const CLUSTER_RADIUS_STEPS = [
 export const CLUSTER_COUNT_CHAR_WIDTH = 8.2
 
 /**
- * The clear space, in device pixels, a summary keeps between each end of its
+ * The clear space, in CSS pixels, a summary keeps between each end of its
  * count label and its own edge. Two pixels keeps every three-digit count inside
  * the top grade of {@link CLUSTER_RADIUS_STEPS}, so a summary grows past its grade
  * only from four characters up. @internal
@@ -372,7 +372,7 @@ export const OVERLAY_SWATCH = {
 } as const satisfies Record<Exclude<MapOverlayKind, 'point'>, MapSwatchShape>
 
 /**
- * The narrowest frame, in device pixels, that a `MapPoints` groups its dots for
+ * The narrowest frame, in CSS pixels, that a `MapPoints` groups its dots for
  * before the box is measured. A narrower frame draws the groups of this width
  * until the box is measured. The merge tree below this width costs the most to
  * build, and no map draws a frame this narrow. @internal

@@ -792,6 +792,50 @@ describe('WysiwygToolbar', () => {
 		expect(within(toolbar).getAllByRole('separator')).toHaveLength(1)
 	})
 
+	it('disables each action that the selection cannot take', async () => {
+		const { rerender } = renderUI(
+			<Wysiwyg key="item" aria-label="Notes" defaultValue="- item">
+				<WysiwygToolbar />
+			</Wysiwyg>,
+		)
+
+		await loadEditor()
+
+		const disabled = () =>
+			screen
+				.getAllByRole('button')
+				.filter((button) => !button.closest('[inert]'))
+				.filter((button) => button.getAttribute('aria-disabled') === 'true')
+				.map((button) => button.ariaLabel)
+
+		// The first block of a list item must be a paragraph.
+		await waitFor(() =>
+			expect(disabled()).toEqual(['Heading 1', 'Heading 2', 'Heading 3', 'Code block']),
+		)
+
+		rerender(
+			<Wysiwyg key="code" aria-label="Notes" defaultValue={'```\ncode\n```'}>
+				<WysiwygToolbar />
+			</Wysiwyg>,
+		)
+
+		await loadEditor()
+
+		// A code block holds text with no marks or links, and a list item cannot
+		// start with it.
+		await waitFor(() =>
+			expect(disabled()).toEqual([
+				'Bold',
+				'Italic',
+				'Strikethrough',
+				'Bulleted list',
+				'Numbered list',
+				'Link',
+				'Code',
+			]),
+		)
+	})
+
 	it('shows the text, headings, lists, references, and code groups by default', () => {
 		renderUI(
 			<Wysiwyg aria-label="Notes">
@@ -834,6 +878,23 @@ describe('WysiwygToolbar', () => {
 		await waitFor(() => expect(bold).toBePressed())
 
 		expect(screen.getByRole('button', { name: 'Italic' })).toBeUnpressed()
+	})
+
+	it('opens no link dialog from its key in a code block, which takes no link', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue={'```\ncode\n```'}>
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		const linkKey = () => fireEvent.keyDown(field, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		// The browser keeps the key.
+		expect(linkKey()).toBe(true)
+
+		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
 	it('opens the link dialog from the link button', async () => {

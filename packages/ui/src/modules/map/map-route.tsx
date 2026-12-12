@@ -46,7 +46,7 @@ const NO_STOPS: LngLat[] = []
  * they name this mark.
  *
  * @remarks Renders only inside {@link MapPlat}. The line's width is stated in
- * device pixels, so a zoom widens the ground the route covers and never the
+ * CSS pixels, so a zoom widens the ground the route covers and never the
  * line. Under the plat's `animate` the route draws itself in along its length,
  * the same draw as the lines of a chart.
  */
@@ -72,11 +72,14 @@ export function MapRoute({ stops, path, ...shared }: MapRouteProps) {
 	const d = useMemo(() => linePath(points, project), [points, project])
 
 	// A route that draws no line (one stop, or fewer than two that project) takes
-	// no stop, so the cursor only stands where the map draws. Keyed on whether it
-	// draws rather than on the path, so a refit keeps the identity.
+	// no stop, so the cursor only stands where the map draws. The stop is a frame
+	// point, so a refit moves it and gives it a new identity.
 	const drawn = d !== ''
 
-	const anchor = useCallback(() => (drawn ? lineAnchor(points) : []), [drawn, points])
+	const anchor = useCallback(
+		() => (drawn ? lineAnchor(points, project) : []),
+		[drawn, points, project],
+	)
 
 	const { slot, hidden, unitsPerPixel, animate, dim, selected, onPointerLeave, hit } =
 		useMapOverlay({

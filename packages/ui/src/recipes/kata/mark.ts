@@ -12,6 +12,12 @@ const { spring, duration } = ugoki
 const ring = ['pointer-events-none absolute', ...focus.carried]
 
 /**
+ * The colors of the focus ring on the copy of a focused label, while the ink of
+ * the label splits (`splitInk`). The split gives the shape of the ring.
+ */
+const ink = focus.copied
+
+/**
  * The outline of a mark, on a box that follows the mark while it travels
  * (`holdOutline`). The mark moves with a scale, which would scale its outline,
  * so the box paints the outline with no scale. The travel gives the style, the
@@ -26,7 +32,7 @@ export const k = defineKata(
 		// The default shape is a rounded box. A host gives its own shape with a class.
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
-		slots: { ring, outline },
+		slots: { ring, ink, outline },
 	},
 	{
 		/**

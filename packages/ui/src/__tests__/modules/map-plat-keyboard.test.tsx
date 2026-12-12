@@ -772,6 +772,30 @@ describe('MapPlat keyboard over marks that move', () => {
 	})
 })
 
+/** One state as the geography of an `albers-usa` plat. */
+const kansas: MapFeatureCollection = {
+	type: 'FeatureCollection',
+	features: [
+		{
+			type: 'Feature',
+			id: 'ks',
+			properties: { name: 'Kansas' },
+			geometry: {
+				type: 'Polygon',
+				coordinates: [
+					[
+						[-102, 37],
+						[-102, 40],
+						[-94.6, 40],
+						[-94.6, 37],
+						[-102, 37],
+					],
+				],
+			},
+		},
+	],
+}
+
 describe('MapPlat keyboard over marks that draw nothing', () => {
 	it('stops nowhere on a one-stop route or a zero-radius zone', () => {
 		const { container, plot } = renderNavigable(
@@ -795,33 +819,25 @@ describe('MapPlat keyboard over marks that draw nothing', () => {
 		}
 	})
 
+	it('stops on a line whose lon/lat middle has no image', () => {
+		// Under albers-usa the lon/lat midpoint of Honolulu and Los Angeles is in the
+		// Pacific, outside each inset. The leg draws from the Hawaii inset to Los
+		// Angeles, so the cursor stands on the middle of that drawn line.
+		const { container, plot } = renderNavigable(
+			<MapPlat aria-label="Test map" geography={kansas} projection="albers-usa" width={400}>
+				<MapMarker id="leg" label="Leg" start={[-157.86, 21.31]} end={[-118.24, 34.05]} />
+			</MapPlat>,
+		)
+
+		fireEvent.keyDown(plot, { key: 'End' })
+
+		expect(readout(container)).toBe('Leg')
+	})
+
 	it('stops nowhere on a marker that draws no pin and no leg', () => {
 		// Under albers-usa the pins in Europe have no image, and only the middle
 		// vertex of the path projects. One vertex draws no leg, so the marker draws
 		// nothing, though the middle of its path is a position the map can place.
-		const kansas: MapFeatureCollection = {
-			type: 'FeatureCollection',
-			features: [
-				{
-					type: 'Feature',
-					id: 'ks',
-					properties: { name: 'Kansas' },
-					geometry: {
-						type: 'Polygon',
-						coordinates: [
-							[
-								[-102, 37],
-								[-102, 40],
-								[-94.6, 40],
-								[-94.6, 37],
-								[-102, 37],
-							],
-						],
-					},
-				},
-			],
-		}
-
 		const { container, plot } = renderNavigable(
 			<MapPlat aria-label="Test map" geography={kansas} projection="albers-usa" width={400}>
 				<MapPoint id="pea" label="Pea" at={[-100, 38.5]} />

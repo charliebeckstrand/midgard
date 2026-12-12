@@ -21,7 +21,7 @@ type MapLineHitSpec = {
 	 * between its ends.
 	 */
 	face?: boolean
-	/** Frame units per device pixel under the plat's zoom; the band's width converts through it. */
+	/** Frame units per CSS pixel under the plat's zoom; the band's width converts through it. */
 	scale: number
 	/** The mark's own hit props: `useMapOverlay`'s `hit()` return. */
 	hit: MapOverlayHit
@@ -34,11 +34,11 @@ type MapLineProps = {
 	/** The path the line traces. */
 	d: string
 	/**
-	 * The stroke's device-pixel width.
+	 * The stroke's CSS-pixel width.
 	 * @defaultValue {@link ROUTE_STROKE_WIDTH}
 	 */
 	width?: number
-	/** Frame units per device pixel under the plat's zoom; the drawn width converts through it. */
+	/** Frame units per CSS pixel under the plat's zoom; the drawn width converts through it. */
 	scale: number
 	/** The resolved currentColor stroke class carrying the mark's slot color. */
 	className: string
@@ -60,7 +60,7 @@ type MapLineProps = {
  * `className` rather than the kata paint object, so this file takes no
  * dependency on the series color vocabulary and stays a shape.
  *
- * @remarks The width is stated in device pixels and converted to frame units
+ * @remarks The width is stated in CSS pixels and converted to frame units
  * here, through {@link MapLineProps.scale}: the multiply `MapDot` takes, and
  * for the reason recorded there. The draw is why a line cares twice over. The
  * draw moves the dash along a `pathLength` of 1 (`k.entry.line.draw`), as a
@@ -119,7 +119,7 @@ export function MapLine({
  * reason its doccomment records: a fiber per hit shape was measured and
  * rejected.
  *
- * The band is {@link ROUTE_HIT_WIDTH} in device pixels, WCAG 2.5.8's minimum.
+ * The band is {@link ROUTE_HIT_WIDTH} in CSS pixels, WCAG 2.5.8's minimum.
  * The constant explains that a line takes it in place of the 44px a dot claims.
  * It converts to frame units the way the drawn line does. A zoom therefore
  * widens the ground the mark covers, and never the target itself. The `hit`

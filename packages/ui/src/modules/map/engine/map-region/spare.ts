@@ -361,7 +361,7 @@ function cellRoom(
 
 /**
  * How much room the rings of a grid leave one dot. The dot and its reach go to
- * the canonical frame, where the grid is. The answer is in device pixels, so it
+ * the canonical frame, where the grid is. The answer is in CSS pixels, so it
  * reads the same from either frame.
  *
  * @internal

@@ -114,9 +114,9 @@ type MapPointsDotsProps = {
 	groups: MapSetCluster[]
 	/** One stable React key per drawn group. */
 	keys: string[]
-	/** Each drawn group's radius, in device pixels. */
+	/** Each drawn group's radius, in CSS pixels. */
 	radii: number[]
-	/** What each dot's fine-pointer target can reach, in device pixels. */
+	/** What each dot's fine-pointer target can reach, in CSS pixels. */
 	targets: number[]
 	/** The ground each dot's target keeps against its neighbors, or `null` where none crowds it. */
 	grounds: (MapGround | null)[]
@@ -130,7 +130,7 @@ type MapPointsDotsProps = {
 	shapes: MapPointShape[]
 	/** Whether the dots pop in, in the entry window of the mark. */
 	animate: boolean
-	/** Frame units per device pixel, which the hit radii and the counts divide by. */
+	/** Frame units per CSS pixel, which the hit radii and the counts divide by. */
 	unitsPerPixel: number
 	/** The mark's hit plumbing, per drawn group. */
 	hit: MapOverlay['hit']
@@ -271,9 +271,9 @@ function groupPaint(
 /** A group that a {@link MapPointsPrepaint} draws, with the widths of the frame where it holds. @internal */
 type MapPrepaintGroup = {
 	node: MapClusterNode
-	/** The narrowest frame width where the group holds, in device pixels, included. `0` for every narrower width. */
+	/** The narrowest frame width where the group holds, in CSS pixels, included. `0` for every narrower width. */
 	from: number
-	/** The widest frame width where the group holds, in device pixels, not included. */
+	/** The widest frame width where the group holds, in CSS pixels, not included. */
 	to: number
 }
 
@@ -348,7 +348,7 @@ type MapPointsPrepaintProps = {
 	/** The width over the height of the canonical frame. */
 	aspect: number
 	points: readonly MapPointDatum[]
-	/** The radius of a group of each count, in device pixels. */
+	/** The radius of a group of each count, in CSS pixels. */
 	radius: (count: number) => number
 	/** The shape of the mark. */
 	shape: MapPointShape
@@ -480,9 +480,9 @@ type MapPointsBaseProps = {
 	count: number
 	/** Where the summary draws, in frame units. */
 	at: MapPoint2D
-	/** The radius of the summary, in device pixels. */
+	/** The radius of the summary, in CSS pixels. */
 	radius: number
-	/** What a fine pointer's target can reach, in device pixels (see `dotHitProps`). */
+	/** What a fine pointer's target can reach, in CSS pixels (see `dotHitProps`). */
 	target: number
 	/** The ground the target keeps against its neighbors, or `null` where none crowds it. */
 	ground: MapGround | null
@@ -711,7 +711,7 @@ function haloGroups(
 /** The options of {@link MapPointsProps.cluster}. */
 export type MapPointsClusterOptions = {
 	/**
-	 * The clear space, in device pixels, that two marks keep between their edges
+	 * The clear space, in CSS pixels, that two marks keep between their edges
 	 * before they merge. It is measured edge to edge, so the one number holds
 	 * however wide a summary grows. `0` lets marks touch but never overlap. A
 	 * negative gap would ask for the overlap that clustering removes, so it
@@ -876,7 +876,7 @@ export function MapPoints({
 
 	const intl = useIntl()
 
-	// What one device pixel spans in the drawn frame. Read here rather than off
+	// What one CSS pixel spans in the drawn frame. Read here rather than off
 	// `useMapOverlay` below for the same reason `project` is: the grouping decides
 	// what this mark registers, so it has to resolve before the registration does.
 	// The merge distance is a pixel distance, so a zoom that spreads the dots on

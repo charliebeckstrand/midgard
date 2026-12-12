@@ -11,6 +11,9 @@
  *                 an arbitrary-color swatch.
  *   - `carried`   the `ring` stroke as the border of a box that a `Mark`
  *                 moves, while it carries the focus ring of its item
+ *   - `copied`    the colors of the `ring` stroke on a copy of a focused
+ *                 label, while the ink of the label splits at the edge of a
+ *                 `Mark` that travels
  *   - `virtual`   the `ring` stroke without its `:focus-visible` gate, for
  *                 virtual-highlight models (the date picker grid) where the
  *                 marked element never holds DOM focus
@@ -174,6 +177,14 @@ export const focus = {
 	 * fallback.
 	 */
 	carried: ['border-solid', ...mode('border-focus-600', 'dark:border-focus-500'), 'focus-hue'],
+	/**
+	 * The colors of the `ring` stroke on the copy of a focused label that the
+	 * ink split of a `Mark` paints (`splitInk`). The copy does not have the
+	 * focus, so the entry has no gate. The split gives the style, the width,
+	 * and the offset of the outline of the label. Under forced colors, no label
+	 * splits, so the entry needs no fallback.
+	 */
+	copied: [...mode('outline-focus-600', 'dark:outline-focus-500'), 'focus-hue'],
 	/**
 	 * A 2 px outline inside the box. An outline paints over the content, and it
 	 * does not move when the content of the box scrolls. It stays inside the box,

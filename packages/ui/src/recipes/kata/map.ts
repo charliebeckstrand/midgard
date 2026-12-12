@@ -67,7 +67,7 @@ export const k = {
 		/**
 		 * The custom property {@link k.hit.fine} reads its radius from: what the ground
 		 * under the dot can spare it. That is divided by the plat's zoom scale, so the
-		 * target holds one device-pixel size at every scale. Named here beside the
+		 * target holds one CSS-pixel size at every scale. Named here beside the
 		 * class that reads it, so the setter and the reader hold one spelling.
 		 */
 		radius: '--map-hit-radius',

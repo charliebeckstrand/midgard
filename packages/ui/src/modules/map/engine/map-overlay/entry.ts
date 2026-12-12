@@ -9,7 +9,7 @@
 import type { ChartPress } from '../../../../plot/press'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
 import type { MapClusterInput } from '../map-cluster/sets'
-import type { LngLat, MapPoint2D, MapSwatchShape } from '../types'
+import type { LngLat, MapPoint2D, MapStopPlace, MapSwatchShape } from '../types'
 import type { MapSpareResolver } from './spare'
 
 /** The overlay kinds that register legend entries. @internal */
@@ -50,7 +50,7 @@ export type MapStopPart = {
 
 /**
  * One dot that a mark draws, as it registers it for the plat's dot pool: where it stands, and how
- * far it paints from its center in device pixels. A dot near it divides ground by both
+ * far it paints from its center in CSS pixels. A dot near it divides ground by both
  * (`ground.ts`).
  *
  * The dot stands in one of two forms, because the pool must hold the place where the mark draws
@@ -101,9 +101,10 @@ export type MapOverlayEntry = {
 	/** A trailing readout: a route's mileage, a point's value. */
 	detail?: string
 	/**
-	 * Every place the keyboard cursor can stand on this mark, in lon/lat. That is
-	 * one for a singular mark, one per dot for a plural one, and none where the
-	 * mark has no geometry yet.
+	 * Every place the keyboard cursor can stand on this mark: a position, or a
+	 * frame point for a line ({@link MapStopPlace}). That is one for a singular
+	 * mark, one per dot for a plural one, and none where the mark has no
+	 * geometry yet.
 	 *
 	 * A getter rather than a value, and stable across renders. A mark that moves
 	 * (a route whose geometry lands from the network) therefore needs no
@@ -115,10 +116,10 @@ export type MapOverlayEntry = {
 	 * answers with the empty list. A stop at `null` keeps its index and takes no
 	 * place under the cursor: a part of a shared summary that another set draws.
 	 */
-	stopsAt: () => (LngLat | null)[]
+	stopsAt: () => (MapStopPlace | null)[]
 	/**
 	 * The dots the mark draws, which the plat's dot pool holds: each one where it stands, with the
-	 * radius it paints at in device pixels. A point's dot is its stop. A `MapMarker` draws two pins
+	 * radius it paints at in CSS pixels. A point's dot is its stop. A `MapMarker` draws two pins
 	 * but has one stop, the middle of its leg. A set gives each dot where it draws it, which is not
 	 * where the keyboard stands on a summary. Absent on the line and area marks: a route's waypoints
 	 * and a zone's ring paint nothing a pointer could be aimed at instead of. Stable like
@@ -158,7 +159,7 @@ export type MapOverlayEntry = {
 	 */
 	menu?: (stop: number) => void
 	/**
-	 * The reach, in device pixels, a dot at this frame position can take before it
+	 * The reach, in CSS pixels, a dot at this frame position can take before it
 	 * starts eating ground this mark needs to stay pointable. It is `Infinity`
 	 * where the dot competes with nothing here, the identity of the minimum the
 	 * plat folds these into. Registered by the area-shaped marks alone, which

@@ -241,7 +241,7 @@ type MapPlatBaseProps = AccessibleName &
 		 * places the regions once and the layer moves what it placed, so a gesture
 		 * costs one attribute write rather than reprojecting every path.
 		 *
-		 * Every mark spec rides device pixels through it, so zooming in shows more
+		 * Every mark spec rides CSS pixels through it, so zooming in shows more
 		 * ground rather than a bigger picture of the same. Region seams and route
 		 * lines stay hairlines. Dots and their hit targets keep their size, and a
 		 * summary's count stays inside the dot it sits in.

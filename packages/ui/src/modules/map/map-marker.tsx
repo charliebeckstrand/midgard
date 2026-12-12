@@ -55,7 +55,7 @@ export type MapMarkerProps = MapOverlayProps & {
  * between the two, and does not go to whichever mark drew last.
  *
  * @remarks Renders only inside {@link MapPlat}. Pins and connector are stated in
- * device pixels, so a zoom widens the ground under them and never the marks
+ * CSS pixels, so a zoom widens the ground under them and never the marks
  * themselves. Under the plat's `animate` the journey plays in travel order. The
  * origin pin pops, the connector draws itself in from it, then the destination
  * pin pops as the line lands. Direction therefore reads from the reveal. A pin
@@ -101,13 +101,16 @@ export function MapMarker({ start, end, path, ...shared }: MapMarkerProps) {
 	const to = useMemo(() => project(pins[1]), [project, pins])
 
 	// A marker that draws no leg and no pin takes no stop, so the cursor only stands where the map
-	// draws. Keyed on whether it draws, so a refit keeps the identity.
+	// draws.
 	const drawn = d !== '' || from !== null || to !== null
 
 	// The keyboard stands on the middle of the leg, and the dot pool holds the two pins. Each is
 	// held on what it reads, because a new identity of `dots` tells the plat's pool that the pins
-	// moved.
-	const stops = useCallback(() => (drawn ? lineAnchor(points) : []), [drawn, points])
+	// moved. The stop is a frame point, so a refit moves it and gives it a new identity.
+	const stops = useCallback(
+		() => (drawn ? lineAnchor(points, project) : []),
+		[drawn, points, project],
+	)
 
 	const dots = useCallback(
 		(): MapEntryDot[] => pins.map((at) => ({ at, radius: PIN_RADIUS })),

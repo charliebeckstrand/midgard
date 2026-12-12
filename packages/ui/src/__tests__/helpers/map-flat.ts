@@ -43,7 +43,7 @@ const englishCount = new Intl.NumberFormat('en-US').format
  * `MapPoints` hands the merge pass with no `LocaleProvider`.
  *
  * @param count - How many dots the group holds.
- * @returns The radius, in device pixels.
+ * @returns The radius, in CSS pixels.
  */
 export function englishRadius(count: number): number {
 	return clusterRadius(count, englishCount)

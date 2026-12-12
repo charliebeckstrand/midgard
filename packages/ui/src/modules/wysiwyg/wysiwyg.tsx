@@ -499,7 +499,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			// when the editor comes.
 			run: (action: WysiwygToggleAction) => whenReady((ready) => ready.run(action)),
 			// Before the editor loads, each action can run, so a press starts the load.
-			canRun: (action: WysiwygToggleAction) => !editor || editor.canRun(action),
+			canRun: (action: WysiwygAction) => !editor || editor.canRun(action),
 			whenReady,
 			registerLink,
 			linkDraft: () => editor?.linkDraft() ?? { text: '', href: '' },

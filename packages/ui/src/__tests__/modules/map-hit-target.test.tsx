@@ -36,7 +36,7 @@ function fine(target: Element | null) {
 	return (target?.getAttribute('class') ?? '').includes(k.hit.fine)
 }
 
-/** What a target budgets a fine pointer, in device pixels, off the property it rides. */
+/** What a target budgets a fine pointer, in CSS pixels, off the property it rides. */
 function budget(target: Element | null, name: string) {
 	return Number.parseFloat(present(target, name).style.getPropertyValue(k.hit.radius))
 }
