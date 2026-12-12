@@ -34,9 +34,9 @@ type MapAnchoredEntry = Pick<MapOverlayEntry, 'id' | 'stopsAt' | 'getIndex'>
 
 /**
  * The cursor's stop list: every region at its centroid, then every registered
- * overlay at its own anchor, each projected to frame coordinates. Regions lead,
- * so Home and End read as the geography's own ends and the marks drawn over it
- * follow.
+ * overlay at its own anchor, each in frame coordinates. A position goes through
+ * the projection, and a frame point stays as it is. Regions lead, so Home and
+ * End read as the geography's own ends and the marks drawn over it follow.
  *
  * Four things keep a stop out. At each, the mark draws nothing of its own:
  *

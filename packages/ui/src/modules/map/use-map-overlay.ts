@@ -151,9 +151,9 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		kind: MapOverlayKind
 		swatch: MapSwatchShape
 		/**
-		 * Where the keyboard cursor can stand on this mark, in lon/lat: a point's
-		 * own position, a route's middle stop, every dot of a plural mark. Empty
-		 * while the mark has no geometry yet.
+		 * Where the keyboard cursor can stand on this mark ({@link MapStopPlace}):
+		 * a point's own position, the frame middle of a drawn line, every dot of a
+		 * plural mark. Empty while the mark has no geometry yet.
 		 *
 		 * A thunk, so a plural mark's O(N) build lands on the one keypress that
 		 * reads it rather than on every render.
