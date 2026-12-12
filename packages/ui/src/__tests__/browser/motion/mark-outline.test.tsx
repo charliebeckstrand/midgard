@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { cn } from '../../../core'
+import { cn } from '../../../core/cn'
 import { Mark, MarkScope } from '../../../primitives/mark'
+import { travel } from '../../../recipes/kiso/kasane/travel'
 import { ring } from '../../../recipes/kiso/sen/ring'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
@@ -17,6 +18,8 @@ type Sample = {
 	edges: number[] | null
 	/** The widths in px of the four sides of the stroke of the box, or `null` with no box. */
 	stroke: number[] | null
+	/** The `z-index` of the box, or `null` with no box. */
+	layer: string | null
 }
 
 function readFrame(): Sample {
@@ -29,6 +32,7 @@ function readFrame(): Sample {
 		outline: mark ? getComputedStyle(mark).outlineStyle : 'none',
 		edges: null,
 		stroke: null,
+		layer: null,
 	}
 
 	if (mark && box) {
@@ -45,6 +49,8 @@ function readFrame(): Sample {
 
 		const style = getComputedStyle(box)
 
+		sample.layer = style.zIndex
+
 		sample.stroke = [
 			style.borderTopWidth,
 			style.borderRightWidth,
@@ -58,7 +64,8 @@ function readFrame(): Sample {
 
 /**
  * Two items of a row, 40 px and 160 px wide. The mark of the current item has
- * the 2 px outline with a 2 px gap of a mark on an image (`sen.ring.gap`).
+ * the 2 px outline with a 2 px gap of a mark on an image (`sen.ring.gap`), and
+ * it goes over the items that it crosses while it travels (`travel.over`).
  */
 function Row() {
 	const [current, setCurrent] = useState(0)
@@ -74,7 +81,7 @@ function Row() {
 						style={{ position: 'relative', width, height: 32 }}
 					>
 						{index === 0 ? 'Short' : 'Long'}
-						{current === index && <Mark className={cn(ring.gap, 'outline-white')} />}
+						{current === index && <Mark className={cn(ring.gap, 'outline-white', travel.over)} />}
 					</button>
 				))}
 			</div>
@@ -111,8 +118,11 @@ describe('Mark outline (real Motion)', () => {
 
 		// In each frame, the outline of the mark hides, and the box paints a 2 px
 		// stroke 4 px past each edge of the mark: the gap and the width.
-		for (const { outline, edges, stroke } of travel) {
+		for (const { outline, edges, stroke, layer } of travel) {
 			expect(outline).toBe('none')
+
+			// The box goes over the items, as the mark does while it travels.
+			expect(layer).toBe('1')
 
 			expect(stroke).toEqual([2, 2, 2, 2])
 
@@ -125,6 +135,7 @@ describe('Mark outline (real Motion)', () => {
 			outline: 'solid',
 			edges: null,
 			stroke: null,
+			layer: null,
 		})
 	})
 })
