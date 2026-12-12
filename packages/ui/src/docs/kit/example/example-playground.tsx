@@ -235,10 +235,10 @@ function assertStart(fields: readonly Field[], start: Start): void {
  * The fields, with the range that `ranges` gives each number field. Each value
  * of a range replaces the value from the tag of the prop. Throws for a range of
  * a prop with no number field, because no field would take the range. A range
- * with no step gives the field the step of the grid of its new values. Throws
- * when the default, the start, the `min`, or the `max` of a number field is off
- * the grid of a step that a range gives, because the steppers could not go back
- * to it.
+ * with no step gives the field the step of the grid of its new values. A range
+ * with a step must keep each value of the field on its grid: the default, the
+ * start, the `min`, and the `max`. Otherwise it throws, because the steppers
+ * could not go back to that value.
  */
 function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
 	for (const name of Object.keys(ranges)) {

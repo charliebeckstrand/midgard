@@ -121,10 +121,10 @@ function getRange({ minimum, maximum }: PropApi): Pick<FreeField, 'min' | 'max'>
  * The free field of a prop, or `undefined` when it gets none. A number prop
  * with a number as its default is a setting of the component, such as `max`
  * or `duration`, so it gets a number field. A number field holds its value
- * between the `@minimum` and the `@maximum` tags of the prop, and steps on a
- * grid that holds each of these values. A prop that
- * `free` names gets a text field or a number field by its type, and starts at
- * the value that `free` gives.
+ * between the `@minimum` and the `@maximum` tags of the prop. It steps on a
+ * grid that holds its default, its start, and these limits. A prop that `free`
+ * names gets a text field or a number field by its type, and starts at the
+ * value that `free` gives.
  */
 function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 	const { name, type, defaultValue } = prop
