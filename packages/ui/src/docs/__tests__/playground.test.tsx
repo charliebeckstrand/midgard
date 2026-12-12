@@ -195,6 +195,64 @@ describe('ExamplePlayground', () => {
 		).toThrow('the prop label has a range but no number field')
 	})
 
+	it('steps a number field on a grid that holds its default, so the steppers go back to it', () => {
+		const api: BarrelApi = {
+			Thing: {
+				name: 'Thing',
+				props: [
+					{
+						name: 'max',
+						type: 'number',
+						default: '1.5',
+						defaultValue: 1.5,
+						minimum: 1,
+						maximum: 4,
+					},
+				],
+				events: [],
+			},
+		}
+
+		render(<ExamplePlayground of={ThingPlayground} api={api} />)
+
+		const max = screen.getByRole('spinbutton', { name: 'Max' })
+
+		expect(max.getAttribute('step')).toBe('0.5')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Increase' }))
+
+		expect(instanceProps()).toEqual({ max: 2 })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Decrease' }))
+
+		// The default renders when the prop is omitted, so the instance gets no prop.
+		expect(instanceProps()).toEqual({})
+	})
+
+	it('steps a number field with a whole default by 1', () => {
+		render(<ExamplePlayground of={ThingPlayground} api={API} />)
+
+		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('1')
+	})
+
+	it('steps a number field on the grid of the start that `free` gives', () => {
+		render(<ExamplePlayground of={ThingPlayground} api={API} free={{ page: 2.5 }} />)
+
+		expect(screen.getByRole('spinbutton', { name: 'Page' }).getAttribute('step')).toBe('0.5')
+	})
+
+	it('steps a number field on the grid of the `min` that a range gives', () => {
+		render(<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { min: 0.5 } }} />)
+
+		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('0.5')
+	})
+
+	it('throws for a range whose step puts a value of the field off its grid', () => {
+		expect(() =>
+			render(<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { step: 30 } }} />),
+		).toThrow('the prop max has a value off the grid of its step 30')
+	})
+
 	it('omits the prop of an empty field, and shows its default as the placeholder', () => {
 		render(<ExamplePlayground of={ThingPlayground} api={API} free={{ label: '' }} />)
 
