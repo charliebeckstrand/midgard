@@ -3,8 +3,8 @@
  * `docs:shoot` output of `main` and of a branch. The `inspect` skill
  * (`.claude/skills/inspect/SKILL.md`) tells how to use it.
  *
- * Chromium decodes and encodes the PNG files, so the script needs no image
- * library. For each file in the two directories, the script prints whether
+ * Chromium decodes the PNG files, compares the pixels, and encodes the image
+ * of a difference, so the script needs no image library. For each file in the two directories, the script prints whether
  * the two images are the same, the count of pixels that differ, and the box
  * of the difference. With `--out`, it writes an image of each difference:
  * the second image, pale, with each pixel that differs in red.
@@ -28,17 +28,35 @@ import { parseArgs } from 'node:util'
 import type { Page } from 'playwright'
 import { chromium } from 'playwright'
 
-/** The RGBA pixels of an image. */
-type Pixels = { width: number; height: number; data: Buffer }
+/** The result of the compare of one pair in the page. */
+type PairResult =
+	| { sizes: [before: string, after: string] }
+	| { pixels: number; box: string; image?: string }
 
-/** Decodes a PNG file in the page. */
-async function decode(page: Page, file: string): Promise<Pixels> {
-	const png = (await readFile(file)).toString('base64')
+/**
+ * Decodes two PNG files and compares their pixels, in the page. Only the
+ * result goes back to Node: the count of pixels that differ, their box, and,
+ * with `image`, a PNG of the difference as base64. That PNG is the second
+ * image, pale, with each pixel that differs in red.
+ *
+ * Node gets no pixels, because the pixels of a screenshot at `--scale 2` go
+ * over the protocol of the browser as text of many megabytes.
+ */
+async function comparePixels({
+	before,
+	after,
+	threshold,
+	image,
+}: {
+	before: string
+	after: string
+	threshold: number
+	image: boolean
+}): Promise<PairResult> {
+	const decode = async (png: string) => {
+		const response = await fetch(`data:image/png;base64,${png}`)
 
-	const result = await page.evaluate(async (png) => {
-		const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0))
-
-		const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+		const bitmap = await createImageBitmap(await response.blob())
 
 		const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
 
@@ -46,80 +64,50 @@ async function decode(page: Page, file: string): Promise<Pixels> {
 
 		context.drawImage(bitmap, 0, 0)
 
-		const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height)
-
-		let binary = ''
-
-		for (const byte of data) binary += String.fromCharCode(byte)
-
-		return { width: bitmap.width, height: bitmap.height, data: btoa(binary) }
-	}, png)
-
-	return { ...result, data: Buffer.from(result.data, 'base64') }
-}
-
-/** Encodes RGBA pixels as a PNG file in the page. */
-async function encode(page: Page, pixels: Pixels): Promise<Buffer> {
-	const png = await page.evaluate(
-		async ({ width, height, data }) => {
-			const bytes = Uint8ClampedArray.from(atob(data), (char) => char.charCodeAt(0))
-
-			const canvas = new OffscreenCanvas(width, height)
-
-			const context = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D
-
-			context.putImageData(new ImageData(bytes, width, height), 0, 0)
-
-			const blob = await canvas.convertToBlob({ type: 'image/png' })
-
-			let binary = ''
-
-			for (const byte of new Uint8Array(await blob.arrayBuffer()))
-				binary += String.fromCharCode(byte)
-
-			return btoa(binary)
-		},
-		{ width: pixels.width, height: pixels.height, data: pixels.data.toString('base64') },
-	)
-
-	return Buffer.from(png, 'base64')
-}
-
-/** Whether a channel of the pixel at `index` differs by more than `threshold`. */
-function differs(a: Buffer, b: Buffer, index: number, threshold: number): boolean {
-	for (let channel = 0; channel < 4; channel++) {
-		if (Math.abs((a[index + channel] ?? 0) - (b[index + channel] ?? 0)) > threshold) return true
+		return context.getImageData(0, 0, bitmap.width, bitmap.height)
 	}
 
-	return false
-}
+	const [first, second] = await Promise.all([decode(before), decode(after)])
 
-/**
- * The difference of two images of one size: the count of pixels that differ,
- * their box, and an image of the difference. The image is `after`, pale, with
- * each pixel that differs in red.
- */
-function diff(before: Pixels, after: Pixels, threshold: number) {
-	const image: Pixels = { ...after, data: Buffer.alloc(after.data.length) }
+	if (first.width !== second.width || first.height !== second.height) {
+		return {
+			sizes: [`${first.width}x${first.height}`, `${second.width}x${second.height}`],
+		}
+	}
+
+	const { width, height, data } = second
+
+	const marked = new Uint8ClampedArray(data.length)
 
 	let pixels = 0
 
-	let [left, top, right, bottom] = [after.width, after.height, -1, -1]
+	let [left, top, right, bottom] = [width, height, -1, -1]
 
-	for (let index = 0; index < after.data.length; index += 4) {
-		if (!differs(before.data, after.data, index, threshold)) {
+	// Whether no channel of the pixel at `index` differs by more than `threshold`.
+	const isSame = (index: number) => {
+		for (let channel = 0; channel < 4; channel++) {
+			if (Math.abs((first.data[index + channel] ?? 0) - (data[index + channel] ?? 0)) > threshold) {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	for (let index = 0; index < data.length; index += 4) {
+		if (isSame(index)) {
 			for (let channel = 0; channel < 3; channel++) {
-				image.data[index + channel] = 255 - (255 - (after.data[index + channel] ?? 0)) / 4
+				marked[index + channel] = 255 - Math.ceil((255 - (data[index + channel] ?? 0)) / 4)
 			}
 
-			image.data[index + 3] = 255
+			marked[index + 3] = 255
 
 			continue
 		}
 
-		const x = (index / 4) % after.width
+		const x = (index / 4) % width
 
-		const y = Math.floor(index / 4 / after.width)
+		const y = Math.floor(index / 4 / width)
 
 		pixels++
 
@@ -128,10 +116,32 @@ function diff(before: Pixels, after: Pixels, threshold: number) {
 		right = Math.max(right, x)
 		bottom = Math.max(bottom, y)
 
-		image.data.set([255, 0, 0, 255], index)
+		marked.set([255, 0, 0, 255], index)
 	}
 
-	return { pixels, box: `x ${left} to ${right}, y ${top} to ${bottom}`, image }
+	const box = `x ${left} to ${right}, y ${top} to ${bottom}`
+
+	if (pixels === 0 || !image) return { pixels, box }
+
+	const canvas = new OffscreenCanvas(width, height)
+
+	const context = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D
+
+	context.putImageData(new ImageData(marked, width, height), 0, 0)
+
+	const blob = await canvas.convertToBlob({ type: 'image/png' })
+
+	const url = await new Promise<string>((resolve, reject) => {
+		const reader = new FileReader()
+
+		reader.onload = () => resolve(reader.result as string)
+
+		reader.onerror = () => reject(reader.error)
+
+		reader.readAsDataURL(blob)
+	})
+
+	return { pixels, box, image: url.slice(url.indexOf(',') + 1) }
 }
 
 /** The PNG files of a directory, by name. */
@@ -156,21 +166,26 @@ async function comparePair(
 		return false
 	}
 
-	const [first, second] = [await decode(page, a), await decode(page, b)]
+	const [first, second] = await Promise.all([readFile(a, 'base64'), readFile(b, 'base64')])
 
-	if (first.width !== second.width || first.height !== second.height) {
-		console.log(`SIZE ${name}: ${first.width}x${first.height} and ${second.width}x${second.height}`)
+	const result = await page.evaluate(comparePixels, {
+		before: first,
+		after: second,
+		threshold,
+		image: out !== undefined,
+	})
+
+	if ('sizes' in result) {
+		console.log(`SIZE ${name}: ${result.sizes[0]} and ${result.sizes[1]}`)
 
 		return false
 	}
-
-	const result = diff(first, second, threshold)
 
 	if (result.pixels === 0) return true
 
 	console.log(`DIFF ${name}: ${result.pixels} pixels, ${result.box}`)
 
-	if (out) await writeFile(path.join(out, name), await encode(page, result.image))
+	if (out && result.image) await writeFile(path.join(out, name), result.image, 'base64')
 
 	return false
 }
