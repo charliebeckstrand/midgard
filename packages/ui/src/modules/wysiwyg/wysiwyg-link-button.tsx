@@ -27,7 +27,9 @@ import { wysiwygActions, wysiwygMessages } from './wysiwyg-actions'
  * The dialog has a text field, a URL field, Cancel, Apply, and Remove link
  * while the selection is in a link. The link shortcut of the field opens the
  * same dialog. Each link button has its own dialog, and with more than one,
- * the shortcut opens the dialog of the last one that mounted.
+ * the shortcut opens the dialog of the last one that mounted. Where no link
+ * can go, such as in a code block, the button is disabled, and the shortcut
+ * goes to the browser.
  *
  * @remarks The button opens a dialog, so it has `aria-haspopup="dialog"` and
  * no `aria-pressed`. It shows the held-down fill while the caret is in a link.

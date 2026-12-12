@@ -80,8 +80,10 @@ export type WysiwygEditorProps = {
 	/** Runs first on each key. A handler that cancels the key stops the editor. */
 	onKeyDown: ((event: KeyboardEvent) => void) | undefined
 	/**
-	 * Runs on the link shortcut, and opens the link dialog. It gives `false`
-	 * when no toolbar has a link button, and the key then goes on.
+	 * Runs on the link shortcut where a link can go, and opens the link
+	 * dialog. It gives `false` when no toolbar has a link button, and the key
+	 * then goes on. Where no link can go, such as in a code block, it does not
+	 * run, and the key goes on too.
 	 */
 	onLink: () => boolean
 }
