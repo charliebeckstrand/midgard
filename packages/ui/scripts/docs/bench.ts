@@ -392,10 +392,10 @@ async function serve(tls: SecureServerOptions): Promise<{ origin: string; close:
 	}
 }
 
-// The code below runs in the page, and it is text: the TypeScript runner of
-// the bench wraps each named function in a helper that the page does not have.
-
-/** Runs before the scripts of the page, and collects the readings in `window.__bench`. */
+/**
+ * Runs before the scripts of the page, and collects the readings in
+ * `window.__bench`. It is text, because it holds the text of {@link HYDRATED}.
+ */
 const OBSERVE = `{
 	const readings = { lcp: 0, longTasks: [] }
 
@@ -419,21 +419,20 @@ const OBSERVE = `{
 
 /**
  * Marks the next event of the type `trigger`, and the frame after it that
- * shows the heading `heading`.
+ * shows the heading `heading`. It runs in the page.
  */
-function watchSwitch(trigger: string, heading: string): string {
-	return `{
+function watchSwitch({ trigger, heading }: { trigger: string; heading: string }): void {
 	const readings = window.__bench
 
 	readings.switchEnd = undefined
 
-	const watch = (time) => {
-		if (document.querySelector('h1')?.textContent?.trim() === ${JSON.stringify(heading)}) readings.switchEnd = time
+	const watch = (time: number) => {
+		if (document.querySelector('h1')?.textContent?.trim() === heading) readings.switchEnd = time
 		else requestAnimationFrame(watch)
 	}
 
 	document.addEventListener(
-		${JSON.stringify(trigger)},
+		trigger,
 		() => {
 			readings.switchStart = performance.now()
 
@@ -441,7 +440,6 @@ function watchSwitch(trigger: string, heading: string): string {
 		},
 		{ capture: true, once: true },
 	)
-}`
 }
 
 /** Reads the load values of the page. */
@@ -544,7 +542,7 @@ async function run(browser: Browser, origin: string): Promise<Sample> {
 
 		await link.waitFor()
 
-		await page.evaluate(watchSwitch('click', 'Accordion'))
+		await page.evaluate(watchSwitch, { trigger: 'click', heading: 'Accordion' })
 
 		await link.click()
 
@@ -556,7 +554,7 @@ async function run(browser: Browser, origin: string): Promise<Sample> {
 
 		await alert.waitFor()
 
-		await page.evaluate(watchSwitch('touchstart', 'Alert'))
+		await page.evaluate(watchSwitch, { trigger: 'touchstart', heading: 'Alert' })
 
 		await tap(page, cdp, alert)
 
@@ -574,7 +572,7 @@ async function run(browser: Browser, origin: string): Promise<Sample> {
 
 		await page.keyboard.press('ArrowDown')
 
-		await page.evaluate(watchSwitch('keydown', 'Loading'))
+		await page.evaluate(watchSwitch, { trigger: 'keydown', heading: 'Loading' })
 
 		await page.keyboard.press('Enter')
 
