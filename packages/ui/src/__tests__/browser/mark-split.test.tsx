@@ -1,9 +1,13 @@
 import type { CSSProperties } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { cn } from '../../core'
+import { ROOT_FOCUS_AURORA_CLASS } from '../../core/focus/root'
 import type { MarkSplit } from '../../primitives/mark/mark-split'
 import { splitInk } from '../../primitives/mark/mark-split'
 import type { Box, MarkCorners } from '../../primitives/mark/mark-springs'
+import { UIProvider } from '../../providers/ui'
+import { focus } from '../../recipes/kiso/sen/focus'
 import { renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 import { screenshotPixels } from './helpers/screenshot-pixels'
@@ -339,6 +343,101 @@ describe('the split of the ink of a label (real browser)', () => {
 		expect(ring(board)).not.toBe('')
 
 		split.rest()
+	})
+
+	it('turns the hue of the ring of a copy with the ring of its label, under the aurora setting', async ({
+		onTestFinished,
+	}) => {
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
+
+		onTestFinished(() => document.documentElement.classList.remove(ROOT_FOCUS_AURORA_CLASS))
+
+		// The root provider puts the turn of each ring in the phase of the document.
+		renderUI(
+			<UIProvider>
+				<span style={{ position: 'relative', display: 'inline-block', padding: 8 }}>
+					<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
+					<button type="button" data-mark-ink={SCOPE} className={cn(focus.ring)}>
+						List
+					</button>
+				</span>
+			</UIProvider>,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		const list = screen.getByRole('button', { name: 'List' })
+
+		expect(list).toHaveFocus()
+
+		const box = measureBox(screen.getByTestId('mark'))
+
+		const split = started(splitInk(screen.getByTestId('mark'), SCOPE, box, box))
+
+		onTestFinished(() => split.rest())
+
+		const copy = list.nextElementSibling as HTMLElement
+
+		const start = getComputedStyle(list).outlineColor
+
+		// The hue of the label turns. A copy with a still color keeps the color
+		// of the start, so its ring would change its hue at rest.
+		await expect.poll(() => getComputedStyle(list).outlineColor).not.toBe(start)
+
+		expect(getComputedStyle(copy).outlineColor).toBe(getComputedStyle(list).outlineColor)
+	})
+
+	it('starts the turn of the hue of each new copy in the phase of the document', async ({
+		onTestFinished,
+	}) => {
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
+
+		onTestFinished(() => document.documentElement.classList.remove(ROOT_FOCUS_AURORA_CLASS))
+
+		// No root provider, so no listener puts a turn in phase a frame later.
+		renderUI(
+			<div style={{ display: 'flex' }}>
+				<span style={{ position: 'relative' }}>
+					<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
+					<button type="button" data-mark-ink={SCOPE} className={cn(focus.ring)}>
+						List
+					</button>
+				</span>
+				<span style={{ position: 'relative' }}>
+					<button type="button" data-mark-ink={SCOPE} className={cn(focus.ring)}>
+						Board
+					</button>
+				</span>
+			</div>,
+		)
+
+		const [list, board] = screen.getAllByRole('button')
+
+		/** The start of the turn of the hue on the copy of the ink at rest of `label`. */
+		const phase = (label: HTMLElement | undefined) =>
+			(label?.nextElementSibling as HTMLElement | null)
+				?.getAnimations()
+				.find(
+					(animation) => 'animationName' in animation && animation.animationName === 'focus-hue',
+				)?.startTime
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(list)
+
+		const box = measureBox(screen.getByTestId('mark'))
+
+		const split = started(splitInk(screen.getByTestId('mark'), SCOPE, box, box))
+
+		onTestFinished(() => split.rest())
+
+		// In the frame of the split, before the browser starts the turn.
+		expect(phase(list)).toBe(0)
+
+		// A focus that moves during the split copies the label again.
+		board?.focus({ focusVisible: true } as FocusOptions)
+
+		expect(phase(board)).toBe(0)
 	})
 
 	it('copies no label outside the reach of the travel', () => {

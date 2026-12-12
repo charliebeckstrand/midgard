@@ -68,7 +68,7 @@ export type MapPointProps = MapOverlayProps & {
  *
  * @remarks Renders only inside {@link MapPlat}, and renders nothing when the
  * projection has no image for its position (the US composite drops points
- * outside its insets). The dot is sized in device pixels, so a zoom widens the
+ * outside its insets). The dot is sized in CSS pixels, so a zoom widens the
  * ground under it and never the dot. Under the plat's `animate` the dot pops
  * in, staggered by its place in the children of the plat, so a cluster of points reveals in
  * sequence.

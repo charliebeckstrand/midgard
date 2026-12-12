@@ -225,7 +225,7 @@ describe('dot hit target by pointer modality', () => {
 	it('keeps both stops reachable the moment a zoom separates a summary', () => {
 		const { container } = renderUI(
 			// Two stops 0.16° apart: merged at rest in a 400px frame, and separated by
-			// the 8× ceiling. Marks merge by a device-pixel distance, so a pair that has
+			// the 8× ceiling. Marks merge by a CSS-pixel distance, so a pair that has
 			// just parted always sits about 14px apart: however far in the view sits.
 			// The zoom buttons are off, so no gutter takes a share of the 400px.
 			<MapPlat

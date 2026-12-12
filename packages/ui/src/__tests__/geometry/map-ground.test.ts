@@ -198,7 +198,7 @@ describe('ownGround beside a wider face', () => {
 		expect(inside(ring, { x: 9.1, y: 0 })).toBe(false)
 	})
 
-	it('measures the faces and the reach in device pixels under a zoom', () => {
+	it('measures the faces and the reach in CSS pixels under a zoom', () => {
 		// At twice the scale, 15 frame units are 30px: the targets overlap, and the cut stays midway.
 		const ring = ownGround(lone({ x: 0, y: 0 }), [lone({ x: 15, y: 0 })], 0.5) ?? []
 

@@ -44,7 +44,7 @@ export type MapGround = MapPoint2D[]
 
 /**
  * One drawn dot that divides ground: where it draws, in frame units, and how far it paints from its
- * center, in device pixels. That radius is a lone dot's, a summary's grade, or a pin's.
+ * center, in CSS pixels. That radius is a lone dot's, a summary's grade, or a pin's.
  *
  * @internal
  */
@@ -54,7 +54,7 @@ export type MapGroundDot = {
 }
 
 /**
- * How far a dot's target reaches, in device pixels: the finger target, or the dot itself where a
+ * How far a dot's target reaches, in CSS pixels: the finger target, or the dot itself where a
  * summary paints past it. The `r` that `dotHitProps` writes.
  *
  * @internal
@@ -137,10 +137,10 @@ function clipToHalf(ring: MapGround, mid: MapPoint2D, nx: number, ny: number): M
 /**
  * The ground a dot keeps, or `null` when no neighbor is close enough to want any of it.
  *
- * @param dot - The dot: its projected frame position, and the radius it paints at in device pixels.
+ * @param dot - The dot: its projected frame position, and the radius it paints at in CSS pixels.
  * @param neighbors - Every other drawn dot. Far ones are filtered here rather than by the caller, so
  * a caller can hand over a whole pool without measuring first.
- * @param unitsPerPixel - Frame units per device pixel under the plat's zoom.
+ * @param unitsPerPixel - Frame units per CSS pixel under the plat's zoom.
  * @returns The convex ring, or `null` to draw the target unclipped.
  *
  * @internal
@@ -166,7 +166,7 @@ export function ownGround(
  * @param dots - The dots of the set, in the order they draw. A dot at `null` draws nothing, divides
  * nothing, and gets `null`.
  * @param others - The drawn dots of every other mark.
- * @param unitsPerPixel - Frame units per device pixel under the plat's zoom.
+ * @param unitsPerPixel - Frame units per CSS pixel under the plat's zoom.
  * @returns The ring of each dot, or `null` where it draws its target unclipped.
  *
  * @internal

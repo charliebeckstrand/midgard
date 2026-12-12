@@ -112,9 +112,9 @@ describe('zoneSpare', () => {
 		expect(zone({ x: 0, y: 0 }, 1)).toBe(zone(middle, 1))
 	})
 
-	it('reads one budget in device pixels through a zoom', () => {
+	it('reads one budget in CSS pixels through a zoom', () => {
 		// The budget is frame units, so one budget answers each scale. Under the
-		// transform one device pixel spans two frame units, so a zone of fixed frame
+		// transform one CSS pixel spans two frame units, so a zone of fixed frame
 		// width spares half as many pixels.
 		const zone = getSpare(60)
 

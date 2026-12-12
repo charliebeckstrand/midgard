@@ -122,7 +122,7 @@ export function zoomByKey(intl: IntlShape, cursor: MapZoomCursor, scale: MapZoom
 export type MapZoom = {
 	/** The view transform the zoom layer draws through. */
 	transform: MapTransform
-	/** Frame units per device pixel: `1 / k`, the marks' one reading of the zoom. */
+	/** Frame units per CSS pixel: `1 / k`, the marks' one reading of the zoom. */
 	unitsPerPixel: number
 	/**
 	 * Whether a view gesture is in flight: a pan, a pinch, or a wheel that has
@@ -199,7 +199,7 @@ type MapWheelStream = {
  * The projection places the geography once and this moves what it placed. A
  * gesture therefore costs one attribute write, where a refit would reproject
  * every region path. The transform scales the strokes too. Each mark keeps its
- * device-pixel size because it multiplies its sizes by the `unitsPerPixel` that
+ * CSS-pixel size because it multiplies its sizes by the `unitsPerPixel` that
  * the plat publishes.
  *
  * Wheel, drag, and pinch drive it. The wheel rides a non-passive listener on the

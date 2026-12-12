@@ -122,7 +122,7 @@ The baseline run (suite as first landed) had the counties mounts at 476–505ms 
     The measured fit is a scale and a translation on the canonical one, so the region layer carries the paths it already drew under one group transform instead of emitting them again and rewriting every `d`.
     In isolation: 3,107 `d` attributes plus forced layout 47.05 ms against 0.15 ms for the transform.
     End to end, a settled county resize 88.96 → 53.95 ms: ~35 ms of that is the two frames the measurement waits out either way, so the work falls ~54 → ~19 ms.
-    Constant-pixel specs in that layer divide by the frame's scale on top of the zoom scale, so a seam stays one device pixel; overlays, chrome and hit targets are untouched, still placed in measured units.
+    Constant-pixel specs in that layer divide by the frame's scale on top of the zoom scale, so a seam stays one CSS pixel; overlays, chrome and hit targets are untouched, still placed in measured units.
 
 	Invisible in the mount and update rows, and this time for a reason worth recording: `mountBenches` tears down inside the same microtask, and the refit rides the plot frame's transition priority, so it never commits before teardown.
 	The rows above read the same either side of this change: measured by stashing it and re-running, not by comparing against a figure from another session, which is how container drift once made this lever look 2× larger than it is.

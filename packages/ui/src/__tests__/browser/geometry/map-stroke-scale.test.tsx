@@ -54,7 +54,7 @@ function marked() {
 }
 
 /**
- * Every mark spec in this module is a device-pixel figure, and the marks draw in
+ * Every mark spec in this module is a CSS-pixel figure, and the marks draw in
  * frame units, so between the two sits one multiply, and this file is what
  * checks the browser agrees with it. `MapDot` records why the module owns that
  * multiply rather than asking the browser for it through a `vector-effect`.
@@ -71,7 +71,7 @@ function marked() {
  * truncated under one.
  */
 describe('map stroke width through the view', () => {
-	it('draws every mark at its device-pixel spec, at every scale the view takes', () => {
+	it('draws every mark at its CSS-pixel spec, at every scale the view takes', () => {
 		const { container } = marked()
 
 		const plot = getSlot(container, 'map-plot')
@@ -114,7 +114,7 @@ describe('map stroke width through the view', () => {
 		})
 	})
 
-	it('holds the region seam at one device pixel, on a width no path states', () => {
+	it('holds the region seam at one CSS pixel, on a width no path states', () => {
 		const { container } = marked()
 
 		const plot = getSlot(container, 'map-plot')
@@ -162,7 +162,7 @@ describe('map stroke width through the view', () => {
 		// Its own stroke geometry is therefore the last word on how big the dot is,
 		// where a radius derived from the stated width would agree with itself even
 		// if the cap disagreed. The probe is in the path's own units, so the
-		// device-pixel radius divides by what one unit spans.
+		// CSS-pixel radius divides by what one unit spans.
 		const center = dot.getPointAtLength(0)
 
 		const radius = POINT_RADIUS / screenScale(dot)

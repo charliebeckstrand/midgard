@@ -46,7 +46,7 @@ const HALF_SPHERE_DEGREES = 180
  * a cluster's span reads on. One map therefore never holds two ideas of how far
  * a meter is. It is not a frame distance: a geofence covers the same ground
  * however far out the map sits. Every other mark in this module holds its size
- * in device pixels.
+ * in CSS pixels.
  *
  * @param at - The circle's center.
  * @param radius - The ground radius, in meters.
@@ -89,7 +89,7 @@ export function circleRing(at: LngLat, radius: number): LngLat[] {
  * A dot takes {@link AREA_SPARE_FRACTION} of the zone's own inscribed room, so
  * the zone keeps at least as much as it gives. That holds at every size, with
  * no threshold anywhere for a reader to land on the wrong side of. The reach is
- * a device-pixel figure, and the room is frame units. The room therefore
+ * a CSS-pixel figure, and the room is frame units. The room therefore
  * divides by the zoom scale on the way out.
  *
  * The competing band is a whole finger target wide, so a dot just outside a
@@ -100,7 +100,7 @@ export function circleRing(at: LngLat, radius: number): LngLat[] {
  *
  * @param rings - The zone's projected rings, from `projectArea`.
  * @returns The resolver: for a dot's frame position and the frame units per
- * device pixel, the reach in device pixels, `Infinity` where this zone claims
+ * CSS pixel, the reach in CSS pixels, `Infinity` where this zone claims
  * nothing.
  *
  * @internal

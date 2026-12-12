@@ -28,6 +28,15 @@ export type MapPoint2D = {
 export type MapProjector = (position: LngLat) => MapPoint2D | null
 
 /**
+ * Where a keyboard stop of an overlay mark stands: a position, which the plat
+ * projects, or a frame point. A mark gives a frame point where it draws on the
+ * frame plane and no position is its middle, such as a line ({@link MapProjector}).
+ *
+ * @internal
+ */
+export type MapStopPlace = LngLat | MapPoint2D
+
+/**
  * An area of several parts, nested polygon → ring → position, with each
  * polygon's outer ring first and its holes after. GeoJSON `MultiPolygon`
  * coordinates exactly, so a dissolved territory passes straight through.

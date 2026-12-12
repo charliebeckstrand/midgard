@@ -155,30 +155,37 @@ export function linePath(points: LngLat[], project: MapProjector): string {
 }
 
 /**
- * The geographic middle of a line of points, as the stop list a line-shaped mark
- * registers. The cursor lands on the mark rather than at one end, where several
- * routes out of one depot would stack on the shared origin. A list, and empty
- * where the line has no points, so a caller passes the result straight through.
+ * The middle of a drawn line, as the stop list a line-shaped mark registers. The
+ * cursor lands on the mark rather than at one end, where several routes out of
+ * one depot would stack on the shared origin. A list, and empty where no point
+ * of the line projects, so a caller passes the result straight through.
  *
- * An odd count takes its middle point. An even one takes the midpoint of the two
- * middle points. The common two-point line therefore anchors between its ends,
- * rather than on one of them. That is a `MapMarker` with no routed path, or a two-stop
- * `MapRoute`. Interpolated in lon/lat rather than on the projected plane: the
- * anchor only has to sit on the mark. This way it needs no projection to
- * compute, and survives every refit.
+ * Of the points that project, an odd count takes its middle point. An even one
+ * takes the midpoint of the two middle points. The common two-point line
+ * therefore anchors between its ends, rather than on one of them. That is a
+ * `MapMarker` with no routed path, or a two-stop `MapRoute`.
+ *
+ * The midpoint is a frame point, on the plane where {@link linePath} draws the
+ * line, and not a lon/lat midpoint. The line is straight in the frame, so a frame
+ * midpoint is on it under each projection. A lon/lat midpoint can be a position
+ * that the projection has no image for. Under `albers-usa`, the midpoint of
+ * Honolulu and Los Angeles is in the Pacific, outside each inset, and the line
+ * got no stop.
  *
  * @internal
  */
-export function lineAnchor(points: LngLat[]): LngLat[] {
+export function lineAnchor(points: LngLat[], project: MapProjector): MapPoint2D[] {
+	const projected = projectRun(points, project)
+
 	// One form for both parities: an odd count reads the same point twice, and
 	// its midpoint with itself is itself.
-	const before = points[Math.floor((points.length - 1) / 2)]
+	const before = projected[Math.floor((projected.length - 1) / 2)]
 
-	const after = points[Math.floor(points.length / 2)]
+	const after = projected[Math.floor(projected.length / 2)]
 
 	if (before === undefined || after === undefined) return []
 
-	return [[(before[0] + after[0]) / 2, (before[1] + after[1]) / 2]]
+	return [{ x: (before.x + after.x) / 2, y: (before.y + after.y) / 2 }]
 }
 
 /**
@@ -506,7 +513,7 @@ export function areaAnchor(polygons: MapPolygons): LngLat[] {
  * A dot's SVG path: a zero-length segment whose round cap paints the circle.
  *
  * Drawn as a stroke (not a `<circle>`) because only a stroke width could ride
- * device pixels through `vector-effect="non-scaling-stroke"`. The marks size
+ * CSS pixels through `vector-effect="non-scaling-stroke"`. The marks size
  * themselves now (`MapDot`), so the two shapes would draw alike. Swapping still
  * moves the pop-in, the halo, and the hit geometry with it.
  *

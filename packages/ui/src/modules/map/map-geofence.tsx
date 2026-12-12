@@ -25,7 +25,7 @@ type MapGeofenceCircle = {
 	 *
 	 * A ground distance, not a frame one. The zone covers the same ground however
 	 * far out the map sits. Every other mark in this module holds its size in
-	 * device pixels. A radius at or below zero draws nothing.
+	 * CSS pixels. A radius at or below zero draws nothing.
 	 */
 	radius: number
 	boundary?: undefined
@@ -126,7 +126,7 @@ export type MapGeofenceProps = MapOverlayProps &
  * legend hands the pixels back too: the dot is alone on its ground again, and
  * takes the full target.
  *
- * The boundary is stated in device pixels, so a zoom widens the ground the zone
+ * The boundary is stated in CSS pixels, so a zoom widens the ground the zone
  * covers and never the outline. Under the plat's `animate` the outline draws
  * itself in along its length, and the wash then settles inside it. The shape
  * therefore reads before the color does.

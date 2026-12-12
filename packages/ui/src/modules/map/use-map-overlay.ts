@@ -25,7 +25,7 @@ import { entryLegendId } from './engine/map-legend/items'
 import type { MapEntryDot, MapOverlayKind, MapStopRow } from './engine/map-overlay/entry'
 import { ownStop, pickedStops } from './engine/map-overlay/selection'
 import type { MapSpareResolver } from './engine/map-overlay/spare'
-import type { LngLat, MapPoint2D, MapProjector, MapSwatchShape } from './engine/types'
+import type { MapPoint2D, MapProjector, MapStopPlace, MapSwatchShape } from './engine/types'
 
 /** The stop a hit shape names, read back off the element the event fired on. @internal */
 function stopFrom(event: { currentTarget: Element }): number {
@@ -151,9 +151,9 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		kind: MapOverlayKind
 		swatch: MapSwatchShape
 		/**
-		 * Where the keyboard cursor can stand on this mark, in lon/lat: a point's
-		 * own position, a route's middle stop, every dot of a plural mark. Empty
-		 * while the mark has no geometry yet.
+		 * Where the keyboard cursor can stand on this mark ({@link MapStopPlace}):
+		 * a point's own position, the frame middle of a drawn line, every dot of a
+		 * plural mark. Empty while the mark has no geometry yet.
 		 *
 		 * A thunk, so a plural mark's O(N) build lands on the one keypress that
 		 * reads it rather than on every render.
@@ -163,7 +163,7 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		 * each render. A stop at `null` takes no place under the cursor (see
 		 * {@link MapOverlayEntry.stopsAt}).
 		 */
-		stops: () => (LngLat | null)[]
+		stops: () => (MapStopPlace | null)[]
 		/**
 		 * The dots the mark draws, for the plat's dot pool (see
 		 * {@link MapOverlayEntry.dotsAt}): each where it stands, with the radius it
@@ -247,7 +247,7 @@ export type MapOverlay = {
 	/** Projects lon/lat to frame coordinates; `null` off the projection. */
 	project: MapProjector
 	/**
-	 * What one device pixel spans in frame units under the plat's zoom: `1` at
+	 * What one CSS pixel spans in frame units under the plat's zoom: `1` at
 	 * rest. Every pixel spec a mark draws multiplies by it: its stroke widths,
 	 * its hit shapes, and a summary's count. Published here so a mark reads the
 	 * rule off the seam it already consumes, rather than each one remembering to

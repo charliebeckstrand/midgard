@@ -5,7 +5,7 @@
  * One rule decides the groups: no two marks draw within `gap` of one another.
  * Where the dots ask for different gaps, a pair keeps the larger of its two.
  * Two marks overlap from one scale up ({@link pairScale}): their distance in
- * frame units over their reach in device pixels. As the frame narrows, the
+ * frame units over their reach in CSS pixels. As the frame narrows, the
  * pair that overlaps first merges first, and a merge only adds to a group. The
  * groups therefore form a tree. Each group holds over one range of scales, and
  * a frame that widens only splits groups.
@@ -53,7 +53,7 @@ export type MapPointCluster = {
  */
 export type MapClusterNode = MapPointCluster & {
 	/**
-	 * The scale from which the node holds, in frame units per device pixel, not
+	 * The scale from which the node holds, in frame units per CSS pixel, not
 	 * included: the scale of the merge that made it. `0` for a dot.
 	 */
 	from: number
@@ -81,9 +81,9 @@ export type MapClusterTree = {
 /** A live node while the tree builds: what the rule reads of it. @internal */
 type MapBuildNode = {
 	at: MapPoint2D
-	/** The largest gap that a member asks for, in device pixels. */
+	/** The largest gap that a member asks for, in CSS pixels. */
 	gap: number
-	/** The radius that the node draws at, in device pixels. */
+	/** The radius that the node draws at, in CSS pixels. */
 	radius: number
 	sumX: number
 	sumY: number
@@ -141,7 +141,7 @@ type MapTreeBuild = {
 
 /**
  * The scale from which two marks overlap: the distance between them in frame
- * units, over their reach in device pixels. The reach is the two radii and the
+ * units, over their reach in CSS pixels. The reach is the two radii and the
  * larger of the two gaps. The marks overlap at each scale above this one, and
  * at no scale up to it.
  *
@@ -239,7 +239,7 @@ function fileNode(state: MapTreeBuild, index: number): void {
 }
 
 /**
- * The largest reach of a pair of `from`, in device pixels: its radius, the
+ * The largest reach of a pair of `from`, in CSS pixels: its radius, the
  * widest radius, and the larger of its gap and the widest gap. No pair of
  * `from` reaches further.
  *
@@ -553,7 +553,7 @@ function findBounds(projected: readonly (MapPoint2D | null)[]): {
  * out (`quad.ts`). Dots at one position cannot part: a pile of them still costs
  * the square of its count, as each search reads the whole pile.
  *
- * @param getGap - The gap that each dot asks for, in device pixels.
+ * @param getGap - The gap that each dot asks for, in CSS pixels.
  * @param widestGap - The largest of the gaps.
  * @param limit - The largest scale that the tree must answer.
  * @internal

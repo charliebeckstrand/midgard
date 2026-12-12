@@ -1,4 +1,6 @@
+import { k } from '../../recipes/kata/mark'
 import { FORCED_COLORS_QUERY, matchesMediaQuery } from '../../utilities/media-query'
+import { alignHue } from '../focus/focus-hue'
 import type { Box, MarkCorners, TravelFrame } from './mark-springs'
 import { isEmpty } from './mark-springs'
 
@@ -137,11 +139,17 @@ function inkCopy(label: HTMLElement, ink: 'rest' | 'mark', opacity: string): HTM
 	copy.removeAttribute('data-marked')
 
 	// The label hides during the split, so the copy of its ink at rest draws
-	// the focus ring of the label.
+	// the focus ring of the label. The copy takes the shape of the ring. It
+	// takes the focus colors from a class (`sen.focus.copied`). Thus with the
+	// `aurora` Focus setting, its hue turns as the hue of the label does.
 	if (label.matches(':focus-visible')) {
 		const ring = getComputedStyle(label)
 
-		copy.style.outline = `${ring.outlineWidth} ${ring.outlineStyle} ${ring.outlineColor}`
+		copy.classList.add(...k().ink.split(' '))
+
+		copy.style.outlineWidth = ring.outlineWidth
+
+		copy.style.outlineStyle = ring.outlineStyle
 
 		copy.style.outlineOffset = ring.outlineOffset
 	}
@@ -264,6 +272,10 @@ function splitLabels(
 
 		label.after(rest, mark)
 
+		// The ring of a copy paints in the frame of the travel, so its hue starts
+		// in phase with each other ring before its first frame (`alignHue`).
+		alignHue(rest)
+
 		const offset = { left: spot.box.left - base.left, top: spot.box.top - base.top }
 
 		return { label, rest, mark, offset, opacity }
@@ -320,6 +332,8 @@ function splitLabels(
 			split.rest.replaceWith(rest)
 
 			split.mark.replaceWith(mark)
+
+			alignHue(rest)
 
 			split.rest = rest
 
