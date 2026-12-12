@@ -7,7 +7,10 @@ import SignedInLayout from '../../app/(signed-in)/layout'
 
 vi.mock('auth', () => ({ requireSession: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/account' }))
+// The pathname of the page. A case can set it before it renders the layout.
+let pathname = '/account'
+
+vi.mock('next/navigation', () => ({ usePathname: () => pathname }))
 
 // The count of the pages that mounted.
 let mounts = 0
@@ -42,6 +45,8 @@ describe('SignedInLayout', () => {
 	// Each case counts the mounts of its own page, in any order of the cases.
 	beforeEach(() => {
 		mounts = 0
+
+		pathname = '/account'
 	})
 
 	it('keeps the page mounted when the admin passes the second step', async () => {
@@ -66,6 +71,7 @@ describe('SignedInLayout', () => {
 
 		expect(skip.getAttribute('href')).toBe(`#${main.id}`)
 	})
+
 	it('shows only the name of the app in the navigation bar of an admin', async () => {
 		render(await layout(true))
 
@@ -75,5 +81,19 @@ describe('SignedInLayout', () => {
 		expect(name.querySelector('img')).toBeNull()
 
 		expect(name.getAttribute('href')).toBe('/')
+
+		expect(name.hasAttribute('aria-current')).toBe(false)
+	})
+
+	it('marks the name of the app in the navigation bar as the current page on the dashboard', async () => {
+		pathname = '/'
+
+		render(await layout(true))
+
+		const navbar = screen.getByRole('region', { name: 'Navigation bar' })
+
+		expect(within(navbar).getByRole('link', { name: 'Admin' }).getAttribute('aria-current')).toBe(
+			'page',
+		)
 	})
 })
