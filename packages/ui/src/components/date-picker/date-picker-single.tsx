@@ -7,6 +7,7 @@ import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { Calendar } from '../calendar'
+import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { DateInput } from '../date-input'
 import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
@@ -15,7 +16,6 @@ import { DatePickerContent } from './date-picker-content'
 import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerTrigger } from './date-picker-trigger'
-import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerInputTab } from './use-date-picker-input-tab'
 import { useDatePickerState } from './use-date-picker-state'
 
@@ -80,7 +80,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 
 	const setInputRefs = useComposedRefs<HTMLInputElement>(inputRef, setConsumerRef)
 
-	const dialog = useDatePickerDialog(props.dialog)
+	const dialog = useControlPickerDialog(props.dialog)
 
 	const { onDialogKeyDown, onReferenceKeyDown } = useDatePickerInputTab({
 		open: open,

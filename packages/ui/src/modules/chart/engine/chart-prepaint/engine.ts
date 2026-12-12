@@ -22,6 +22,7 @@
  */
 
 import { clamp } from '../../../../utilities/clamp'
+import { isRecord } from '../../../../utilities/is-record'
 
 /**
  * A length that is affine in the size of the drawing box: `px` plus `width`
@@ -204,11 +205,6 @@ function sameValue(a: unknown, b: unknown): boolean {
 	}
 
 	return false
-}
-
-/** Whether a value is a record of named values. @internal */
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-	return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 /** Whether two parts are the same part: equal in each key but `at` and `base`. @internal */

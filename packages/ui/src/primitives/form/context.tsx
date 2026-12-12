@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { createContext } from '../../core/create-context'
 import { noopSubscribe } from '../../utilities/noop'
-import { sameElements, sameFields, sameShallow } from '../../utilities/same-elements'
+import { sameElements, sameShallow } from '../../utilities/same-elements'
 import { ControlSubmitLock, useControlLock } from '../control/context'
 import type { FormFieldTarget, FormFieldTargets } from './form-field-targets'
 import { hasFormIssues } from './form-issues'
@@ -195,6 +195,18 @@ type FieldSlice = {
 	dirty: boolean
 }
 
+/** Whether two field slices hold the same content. The issues compare by their items. */
+function sameFieldSlice(prev: FieldSlice | null, next: FieldSlice | null): boolean {
+	if (prev === null || next === null) return prev === next
+
+	return (
+		prev.value === next.value &&
+		prev.touched === next.touched &&
+		prev.dirty === next.dirty &&
+		sameElements(prev.errors, next.errors)
+	)
+}
+
 /** One field's slice of form state plus its bound `setValue`/`setTouched` mutators. */
 export type FormFieldState = {
 	value: unknown
@@ -224,48 +236,21 @@ export type FormFieldState = {
  * {@link useFormActions} still lands.
  */
 export function useFormField(name: string | undefined): FormFieldState | undefined {
-	const store = useFormStoreContext()
 	const actions = useFormActions()
 	const locked = useControlLock()
 
-	// Caches the last slice by content; an unchanged field returns a stable
-	// reference across snapshots.
-	const cacheRef = useRef<FieldSlice | null>(null)
-
-	const select = useCallback(
-		(state: FormStateValue | undefined): FieldSlice | null => {
-			if (!name || !state) return null
-
-			const next: FieldSlice = {
-				value: state.values[name],
-				errors: state.errors[name],
-				touched: state.touchedFields[name] ?? false,
-				dirty: state.dirtyFields[name] ?? false,
-			}
-
-			const prev = cacheRef.current
-
-			if (
-				prev &&
-				prev.value === next.value &&
-				prev.touched === next.touched &&
-				prev.dirty === next.dirty &&
-				sameElements(prev.errors, next.errors)
-			) {
-				return prev
-			}
-
-			cacheRef.current = next
-
-			return next
-		},
-		[name],
-	)
-
-	const slice = useSyncExternalStore(
-		store?.subscribe ?? noopSubscribe,
-		() => select(store?.getState()),
-		() => select(store?.getServerState()),
+	// An unchanged field keeps the reference of its last slice.
+	const slice = useFormSelector(
+		(state): FieldSlice | null =>
+			name
+				? {
+						value: state.values[name],
+						errors: state.errors[name],
+						touched: state.touchedFields[name] ?? false,
+						dirty: state.dirtyFields[name] ?? false,
+					}
+				: null,
+		sameFieldSlice,
 	)
 
 	// A locked field refuses the write, so no control changes a locked field.
@@ -325,31 +310,7 @@ export type FormStatus = {
  * @see {@link useFormActions} for the imperative mutators.
  */
 export function useFormStatus(names?: readonly string[]): FormStatus | undefined {
-	const store = useFormStoreContext()
-
-	const cacheRef = useRef<FormStatus | null>(null)
-
-	const select = (state: FormStateValue | undefined): FormStatus | null => {
-		if (!state) return null
-
-		const next = names ? groupStatus(state, names) : formStatus(state)
-
-		const prev = cacheRef.current
-
-		if (prev && sameFields(prev, next)) return prev
-
-		cacheRef.current = next
-
-		return next
-	}
-
-	const slice = useSyncExternalStore(
-		store?.subscribe ?? noopSubscribe,
-		() => select(store?.getState()),
-		() => select(store?.getServerState()),
-	)
-
-	return slice ?? undefined
+	return useFormSelector((state) => (names ? groupStatus(state, names) : formStatus(state)))
 }
 
 function formStatus(state: FormStateValue): FormStatus {

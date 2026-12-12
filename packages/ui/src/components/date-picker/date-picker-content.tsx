@@ -9,14 +9,15 @@ import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingSurfaceProps } from '../../primitives/floating/floating-surface'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
-import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
+import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/motion/motion-elements'
 import type { scale } from '../../recipes/kata/date-picker'
 import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
-import { Dialog, DialogBody, DialogClose, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
+import { ControlPickerDialog } from '../control/control-picker-dialog'
+import { DialogClose } from '../dialog'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
 
@@ -94,7 +95,7 @@ type DatePickerContentProps = {
 	initialFocusRef?: RefObject<HTMLElement | null>
 	/**
 	 * Render the panel as a Dialog in the middle of the screen in place of the
-	 * popover. The variant gives the result of {@link useDatePickerDialog}.
+	 * popover. The variant gives the result of {@link useControlPickerDialog}.
 	 */
 	dialog?: boolean
 	/**
@@ -210,41 +211,28 @@ export function DatePickerContent({
 		// open focus when no entry day is given, as the dialog of the popover does.
 		// The panel floats in the middle of the screen, as each Dialog does.
 		return (
-			// The panel takes the glass of the popover that it replaces.
-			<PopoverGlassContext value={glass}>
-				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-					<DialogPanel
-						size={size}
-						// The panel is as wide as the calendar, not as a form.
-						width="auto"
-						initialFocus={initialFocusRef}
-						returnFocusTo={returnFocusRef}
-						className={cn(k.content.dialog.panel)}
-						onKeyDown={handleDialogKeyDown}
-						onMouseDown={handleMouseDown}
-						footer={
-							<>
-								<div className={cn(k.content.dialog.actions)}>{footer}</div>
-								<DialogClose />
-							</>
-						}
-					>
-						<DialogHeader>
-							<DialogTitle>{label}</DialogTitle>
-						</DialogHeader>
-
-						<DialogBody>
-							<div
-								id={dialogId}
-								data-slot="datepicker-dialog"
-								className={cn(k.content.dialog.body)}
-							>
-								{children}
-							</div>
-						</DialogBody>
-					</DialogPanel>
-				</Dialog>
-			</PopoverGlassContext>
+			<ControlPickerDialog
+				open={open}
+				onOpenChange={(next) => context.onOpenChange(next)}
+				label={label}
+				bodyId={dialogId}
+				bodySlot="datepicker-dialog"
+				bodyClassName={cn(k.content.dialog.body)}
+				size={size}
+				initialFocus={initialFocusRef}
+				returnFocusTo={returnFocusRef}
+				className={cn(k.content.dialog.panel)}
+				onKeyDown={handleDialogKeyDown}
+				onMouseDown={handleMouseDown}
+				footer={
+					<>
+						<div className={cn(k.content.dialog.actions)}>{footer}</div>
+						<DialogClose />
+					</>
+				}
+			>
+				{children}
+			</ControlPickerDialog>
 		)
 	}
 

@@ -7,14 +7,14 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import type { FloatingSurfaceProps } from '../../primitives/floating/floating-surface'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
-import { PopoverGlassContext, useGlass } from '../../primitives/glass/context'
+import { useGlass } from '../../primitives/glass/context'
 import { useIntl } from '../../primitives/intl/context'
 import * as m from '../../primitives/motion/motion-elements'
 import type { scale } from '../../recipes/kata/color-picker'
 import { k } from '../../recipes/kata/color-picker'
 import { Box } from '../../structure/box'
 import { getTabbableElements } from '../../utilities/tabbable'
-import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from '../dialog'
+import { ControlPickerDialog } from '../control/control-picker-dialog'
 import { colorMessages } from './color-messages'
 
 /** The arrival target of the panel: its first tabbable control. */
@@ -91,22 +91,16 @@ export function ColorPickerContent({
 		// opens the on-screen keyboard, and a script focus shows a focus ring.
 		// The footer is the standard Close button.
 		return (
-			// The panel takes the glass of the popover that it replaces.
-			<PopoverGlassContext value={glass}>
-				<Dialog open={open} onOpenChange={(next) => context.onOpenChange(next)}>
-					<DialogPanel size={size} width="auto">
-						<DialogHeader>
-							<DialogTitle>{label}</DialogTitle>
-						</DialogHeader>
-
-						<DialogBody>
-							<div id={id} data-slot="color-picker-dialog">
-								{children}
-							</div>
-						</DialogBody>
-					</DialogPanel>
-				</Dialog>
-			</PopoverGlassContext>
+			<ControlPickerDialog
+				open={open}
+				onOpenChange={(next) => context.onOpenChange(next)}
+				label={label}
+				bodyId={id}
+				bodySlot="color-picker-dialog"
+				size={size}
+			>
+				{children}
+			</ControlPickerDialog>
 		)
 	}
 
