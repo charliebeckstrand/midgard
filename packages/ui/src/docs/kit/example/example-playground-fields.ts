@@ -34,7 +34,11 @@ export type FreeField = {
 	min?: number
 	/** The highest value of a number field, from the `@maximum` tag of the prop. */
 	max?: number
-	/** The step of a number field. No tag gives it, so only the `ranges` of a playground does. */
+	/**
+	 * The step of a number field. No tag gives it, so it is the largest step of
+	 * 1, 0.5, 0.1, 0.05, and so on, whose grid holds each value of the field
+	 * ({@link getGridStep}). The `ranges` of a playground can replace it.
+	 */
 	step?: number
 	/** See {@link ChoiceField.media}. */
 	media?: Media
@@ -55,6 +59,56 @@ function resolveFreeDefault(
 	return typeof value === 'string' ? value : undefined
 }
 
+/** The values of a number field that the steppers must reach: its default, its start, its `min`, and its `max`. */
+export function getGridValues(field: FreeField): number[] {
+	return [field.default, field.start, field.min, field.max].filter(
+		(value): value is number => typeof value === 'number',
+	)
+}
+
+/** The count of the decimal places of `value`, also in exponent notation such as `1e-7`. */
+function countDecimals(value: number): number {
+	const [mantissa = '', exponent = '0'] = String(value).split('e')
+
+	return Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent))
+}
+
+/**
+ * Tells if each of `values` is a whole multiple of `step`. The steppers of a
+ * number field add the step to the value and round to the decimals of the
+ * step, so a value off this grid is a value that the steppers cannot reach
+ * again. The check scales each number to a whole number, so a float error,
+ * such as `0.3 / 0.1`, does not fail it.
+ */
+export function isOnGrid(values: readonly number[], step: number): boolean {
+	const scale = 10 ** Math.max(countDecimals(step), ...values.map(countDecimals))
+
+	const unit = Math.round(step * scale)
+
+	return values.every((value) => Math.round(value * scale) % unit === 0)
+}
+
+/**
+ * The largest step of 1, 0.5, 0.1, 0.05, and so on, whose grid holds each of
+ * `values`. A whole default gets a step of 1, and a default of 1.5 gets 0.5,
+ * so the steppers can go back to the default.
+ */
+function getGridStep(values: readonly number[]): number {
+	const decimals = Math.max(0, ...values.map(countDecimals))
+
+	for (let place = 0; place < decimals; place++) {
+		const step = 10 ** -place
+
+		if (isOnGrid(values, step)) return step
+
+		const half = 5 * 10 ** -(place + 1)
+
+		if (isOnGrid(values, half)) return half
+	}
+
+	return 10 ** -decimals
+}
+
 /** The `min` and the `max` of a number field: the `@minimum` and the `@maximum` tags of its prop. */
 function getRange({ minimum, maximum }: PropApi): Pick<FreeField, 'min' | 'max'> {
 	return {
@@ -67,7 +121,8 @@ function getRange({ minimum, maximum }: PropApi): Pick<FreeField, 'min' | 'max'>
  * The free field of a prop, or `undefined` when it gets none. A number prop
  * with a number as its default is a setting of the component, such as `max`
  * or `duration`, so it gets a number field. A number field holds its value
- * between the `@minimum` and the `@maximum` tags of the prop. A prop that
+ * between the `@minimum` and the `@maximum` tags of the prop, and steps on a
+ * grid that holds each of these values. A prop that
  * `free` names gets a text field or a number field by its type, and starts at
  * the value that `free` gives.
  */
@@ -90,13 +145,13 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 		// An empty string starts the field empty, which omits the prop.
 		const start = free[name] === '' ? undefined : free[name]
 
-		return {
+		return withStep({
 			kind,
 			name,
 			...(fallback !== undefined && { default: fallback }),
 			...(start !== undefined && { start }),
 			...range,
-		}
+		})
 	}
 
 	if (type !== 'number') return undefined
@@ -105,7 +160,12 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 
 	return fallback === undefined
 		? undefined
-		: { kind: 'number', name, default: fallback, start: fallback, ...range }
+		: withStep({ kind: 'number', name, default: fallback, start: fallback, ...range })
+}
+
+/** A number field with the step of its grid ({@link getGridStep}). A text field takes no step. */
+function withStep(field: FreeField): FreeField {
+	return field.kind === 'number' ? { ...field, step: getGridStep(getGridValues(field)) } : field
 }
 
 /**

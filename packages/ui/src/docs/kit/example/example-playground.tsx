@@ -21,7 +21,12 @@ import { formatLiteral, propLabel, valueLabel } from '../names.ts'
 import type { FrameOptions } from './example.tsx'
 import { ExampleFrame, getMeta } from './example.tsx'
 import type { ChoiceField, Field, FreeField, Value } from './example-playground-fields.ts'
-import { buildFields, readPlaygroundProps } from './example-playground-fields.ts'
+import {
+	buildFields,
+	getGridValues,
+	isOnGrid,
+	readPlaygroundProps,
+} from './example-playground-fields.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
 
 type Values = { readonly [prop: string]: Value | undefined }
@@ -228,7 +233,9 @@ function assertStart(fields: readonly Field[], start: Start): void {
 /**
  * The fields, with the range that `ranges` gives each number field. Each value
  * of a range replaces the value from the tag of the prop. Throws for a range of
- * a prop with no number field, because no field would take the range.
+ * a prop with no number field, because no field would take the range. Throws
+ * too when the default, the start, the `min`, or the `max` of a number field
+ * is off the grid of its step, because the steppers could not go back to it.
  */
 function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
 	for (const name of Object.keys(ranges)) {
@@ -242,7 +249,17 @@ function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[]
 	return fields.map((field) => {
 		const range = ranges[field.name]
 
-		return field.kind === 'number' && range ? { ...field, ...range } : field
+		if (field.kind !== 'number' || !range) return field
+
+		const ranged = { ...field, ...range }
+
+		if (ranged.step !== undefined && !isOnGrid(getGridValues(ranged), ranged.step)) {
+			throw new Error(
+				`docs: the prop ${field.name} has a value off the grid of its step ${ranged.step}`,
+			)
+		}
+
+		return ranged
 	})
 }
 
@@ -563,6 +580,8 @@ export function ExamplePlayground<P extends object>({
 	 * value here replaces the value from the `@minimum` or the `@maximum` tag of
 	 * the prop. Use it for a range that is not a limit of the component, such as
 	 * a step of 100 for a delay, or a minimum that leaves a value to an example.
+	 * A step keeps the default, the start, the `min`, and the `max` of the field
+	 * on its grid.
 	 */
 	ranges?: { readonly [K in keyof P & string]?: Range }
 }) {
