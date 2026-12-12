@@ -9,7 +9,7 @@
 import type { ChartPress } from '../../../../plot/press'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
 import type { MapClusterInput } from '../map-cluster/sets'
-import type { LngLat, MapPoint2D, MapSwatchShape } from '../types'
+import type { LngLat, MapPoint2D, MapStopPlace, MapSwatchShape } from '../types'
 import type { MapSpareResolver } from './spare'
 
 /** The overlay kinds that register legend entries. @internal */
@@ -101,9 +101,10 @@ export type MapOverlayEntry = {
 	/** A trailing readout: a route's mileage, a point's value. */
 	detail?: string
 	/**
-	 * Every place the keyboard cursor can stand on this mark, in lon/lat. That is
-	 * one for a singular mark, one per dot for a plural one, and none where the
-	 * mark has no geometry yet.
+	 * Every place the keyboard cursor can stand on this mark: a position, or a
+	 * frame point for a line ({@link MapStopPlace}). That is one for a singular
+	 * mark, one per dot for a plural one, and none where the mark has no
+	 * geometry yet.
 	 *
 	 * A getter rather than a value, and stable across renders. A mark that moves
 	 * (a route whose geometry lands from the network) therefore needs no
@@ -115,7 +116,7 @@ export type MapOverlayEntry = {
 	 * answers with the empty list. A stop at `null` keeps its index and takes no
 	 * place under the cursor: a part of a shared summary that another set draws.
 	 */
-	stopsAt: () => (LngLat | null)[]
+	stopsAt: () => (MapStopPlace | null)[]
 	/**
 	 * The dots the mark draws, which the plat's dot pool holds: each one where it stands, with the
 	 * radius it paints at in device pixels. A point's dot is its stop. A `MapMarker` draws two pins

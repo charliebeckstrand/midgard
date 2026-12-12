@@ -91,6 +91,14 @@ describe('mapStops', () => {
 		expect(stops.map((stop) => stop.target)).toEqual([{ kind: 'entry', id: 'depots', stop: 1 }])
 	})
 
+	it('places a frame point as it is, without the projection', () => {
+		// A line gives the middle of its drawn line as a frame point, which no
+		// position names. The projection would drop it here.
+		const stops = mapStops([], [{ id: 'leg', stopsAt: () => [{ x: 99, y: 3 }] }], NONE, () => null)
+
+		expect(stops).toEqual([{ target: { kind: 'entry', id: 'leg', stop: 0 }, at: { x: 99, y: 3 } }])
+	})
+
 	it('leaves out an overlay that has registered no stop yet', () => {
 		// A mark whose geometry has not landed answers with the empty list, which is
 		// the one way that state is spelled now `stopsAt` is required of every entry.

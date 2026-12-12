@@ -8,7 +8,7 @@
 import type { ValueStore } from '../../../../utilities/emitter'
 import type { MapHoverTarget } from '../map-hover/target'
 import type { MapOverlayEntry } from '../map-overlay/entry'
-import type { LngLat, MapPoint2D, MapProjector } from '../types'
+import type { LngLat, MapPoint2D, MapProjector, MapStopPlace } from '../types'
 
 /**
  * One place the keyboard cursor can stand, in frame coordinates: a region at its
@@ -84,9 +84,16 @@ export function mapStops(
 	return stops
 }
 
-/** Where a stop draws, or `null` where it has no position or the projection drops it. @internal */
-function placeStop(at: LngLat | null, project: MapProjector): MapPoint2D | null {
-	return at === null ? null : project(at)
+/**
+ * Where a stop draws: a frame point as it is, and a position through the
+ * projection. `null` where it has no place or the projection drops it.
+ *
+ * @internal
+ */
+function placeStop(at: MapStopPlace | null, project: MapProjector): MapPoint2D | null {
+	if (at === null) return null
+
+	return Array.isArray(at) ? project(at) : at
 }
 
 /**

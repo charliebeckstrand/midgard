@@ -25,7 +25,7 @@ import { entryLegendId } from './engine/map-legend/items'
 import type { MapEntryDot, MapOverlayKind, MapStopRow } from './engine/map-overlay/entry'
 import { ownStop, pickedStops } from './engine/map-overlay/selection'
 import type { MapSpareResolver } from './engine/map-overlay/spare'
-import type { LngLat, MapPoint2D, MapProjector, MapSwatchShape } from './engine/types'
+import type { MapPoint2D, MapProjector, MapStopPlace, MapSwatchShape } from './engine/types'
 
 /** The stop a hit shape names, read back off the element the event fired on. @internal */
 function stopFrom(event: { currentTarget: Element }): number {
@@ -163,7 +163,7 @@ type MapOverlayConfig = Omit<MapOverlayProps, 'onContextMenu'> &
 		 * each render. A stop at `null` takes no place under the cursor (see
 		 * {@link MapOverlayEntry.stopsAt}).
 		 */
-		stops: () => (LngLat | null)[]
+		stops: () => (MapStopPlace | null)[]
 		/**
 		 * The dots the mark draws, for the plat's dot pool (see
 		 * {@link MapOverlayEntry.dotsAt}): each where it stands, with the radius it
