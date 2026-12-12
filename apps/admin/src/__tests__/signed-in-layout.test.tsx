@@ -73,6 +73,7 @@ describe('SignedInLayout', () => {
 		const name = within(navbar).getByRole('link', { name: 'Admin' })
 
 		expect(name.querySelector('img')).toBeNull()
+
 		expect(name.getAttribute('href')).toBe('/')
 	})
 })
