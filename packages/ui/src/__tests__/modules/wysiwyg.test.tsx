@@ -792,6 +792,48 @@ describe('WysiwygToolbar', () => {
 		expect(within(toolbar).getAllByRole('separator')).toHaveLength(1)
 	})
 
+	it('disables each action that the selection cannot take', async () => {
+		const { rerender } = renderUI(
+			<Wysiwyg key="item" aria-label="Notes" defaultValue="- item">
+				<WysiwygToolbar />
+			</Wysiwyg>,
+		)
+
+		await loadEditor()
+
+		const disabled = () =>
+			screen
+				.getAllByRole('button')
+				.filter((button) => !button.closest('[inert]'))
+				.filter((button) => button.getAttribute('aria-disabled') === 'true')
+				.map((button) => button.ariaLabel)
+
+		// The first block of a list item must be a paragraph.
+		await waitFor(() =>
+			expect(disabled()).toEqual(['Heading 1', 'Heading 2', 'Heading 3', 'Code block']),
+		)
+
+		rerender(
+			<Wysiwyg key="code" aria-label="Notes" defaultValue={'```\ncode\n```'}>
+				<WysiwygToolbar />
+			</Wysiwyg>,
+		)
+
+		await loadEditor()
+
+		// A code block holds text with no marks, and a list item cannot start with it.
+		await waitFor(() =>
+			expect(disabled()).toEqual([
+				'Bold',
+				'Italic',
+				'Strikethrough',
+				'Bulleted list',
+				'Numbered list',
+				'Code',
+			]),
+		)
+	})
+
 	it('shows the text, headings, lists, references, and code groups by default', () => {
 		renderUI(
 			<Wysiwyg aria-label="Notes">

@@ -96,10 +96,11 @@ function actionGroups(actions: readonly WysiwygAction[]) {
  * between its buttons, and `aria-controls` points at the field. Each run of
  * one group is a `group` with the name of the group, such as "Lists", in the
  * language of the reader. A press on a button does not move the focus, so the
- * selection stays in the field and the virtual keyboard stays open. A heading
- * level that the selection cannot take, such as in the first block of a list
- * item, is disabled. The buttons are ready from the first paint. A press
- * before the editor loads starts the load, and the action runs when the
+ * selection stays in the field and the virtual keyboard stays open. An
+ * action that the selection cannot take is disabled, such as a code block in
+ * the first block of a list item. The buttons are ready from the first
+ * paint. A press before the editor loads starts the load, and the action runs
+ * when the
  * editor comes: a toggle action runs on the selection, and the link dialog
  * opens. While the field is disabled or read-only, the toolbar is `inert`: it
  * has no Tab stop, it takes no press, and it opens no tooltip. The toolbar is
