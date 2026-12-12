@@ -14,6 +14,7 @@ set -euo pipefail
 
 if [ "$#" -eq 0 ]; then
 	echo 'Usage: digest.sh <record folder> [<record folder> ...], such as packages/ui/docs/audits.' >&2
+
 	exit 2
 fi
 
@@ -22,9 +23,12 @@ git fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*'
 for b in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/); do
 	for f in $(git ls-tree -r --name-only "$b" -- "$@" | grep -E -- '-AUDIT\.md$' || true); do
 		[ -n "$(git log -1 --diff-filter=D --format=%h origin/main -- "$f")" ] && continue
-		# grep -c reads the whole blob, so git show never dies of SIGPIPE under pipefail.
+
 		open=0
+
+		# grep -c reads the whole blob, so git show never dies of SIGPIPE under pipefail.
 		git show "$b:$f" | grep -c '| ◯ OPEN' >/dev/null && open=1
+
 		echo "$(git log -1 --format='%ct %cI' "$b" -- "$f") $f $b $open"
 	done
 done | sort -rn | awk '!seen[$3]++ && $5 == 1 { print $2, $3, $4 }'

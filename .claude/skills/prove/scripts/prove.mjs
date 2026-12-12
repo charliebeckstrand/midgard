@@ -81,13 +81,17 @@ export function parseHunks(diff) {
 	for (const line of diff.split('\n')) {
 		if (line.startsWith('diff --git ')) {
 			path = null
+
 			header = true
+
 			gone = false
+
 			hunk = null
 		} else if (header && line.startsWith('--- ')) {
 			if (line !== '--- /dev/null') path = line.slice(6)
 		} else if (header && line.startsWith('+++ ')) {
 			gone = line === '+++ /dev/null'
+
 			if (!gone) path = line.slice(6)
 		} else if (line.startsWith('@@ ') && path) {
 			header = false
@@ -506,7 +510,9 @@ function baseline(state, path) {
 		if (!brun.tests) return { error: `the browser baseline wrote no report (runs/${label}-browser.log)` }
 
 		result.browser = { pkg: bpkg, files: bfiles }
+
 		result.seconds += brun.seconds
+
 		result.failed.push(...[...brun.tests].filter(([, t]) => t.status === 'failed').map(([k]) => k))
 	}
 
@@ -568,6 +574,7 @@ function firstRun(state, h, b) {
 
 	if (!first) {
 		Object.assign(h, { result: 'n/a', note: `${NO_REPORT} (runs/${h.id}*.log)` })
+
 		return
 	}
 
@@ -753,6 +760,7 @@ function main() {
 
 	if (!args.out) {
 		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --cleanup')
+
 		process.exit(1)
 	}
 
@@ -760,6 +768,7 @@ function main() {
 
 	if (args.cleanup && !existsSync(statePath)) {
 		console.error(`prove: ${statePath} does not exist, so no plan started and nothing needs a cleanup.`)
+
 		process.exit(1)
 	}
 
@@ -776,6 +785,7 @@ function main() {
 		}
 	} catch (error) {
 		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
+
 		process.exit(1)
 	}
 
@@ -783,7 +793,9 @@ function main() {
 
 	if (args.cleanup) {
 		finish(state)
+
 		console.log(table(state))
+
 		process.exit(state.clean ? 0 : 1)
 	}
 
@@ -803,6 +815,7 @@ function main() {
 
 			if (units > 0 && Date.now() - started + (known?.seconds ?? 120) * 1000 > budget) {
 				save(state)
+
 				more(state)
 			}
 
@@ -834,11 +847,13 @@ function main() {
 		}
 	} catch (error) {
 		restorePending(state)
+
 		save(state)
 
 		if (error instanceof Interrupt) more(state)
 
 		console.error(`prove: ${error.message}. Run with --cleanup to end the plan.`)
+
 		process.exit(1)
 	}
 
