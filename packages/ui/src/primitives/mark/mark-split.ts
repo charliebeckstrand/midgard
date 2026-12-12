@@ -139,9 +139,9 @@ function inkCopy(label: HTMLElement, ink: 'rest' | 'mark', opacity: string): HTM
 	copy.removeAttribute('data-marked')
 
 	// The label hides during the split, so the copy of its ink at rest draws
-	// the focus ring of the label. The copy takes the shape of the ring, and
-	// the focus colors from a class, so that with the `aurora` Focus setting
-	// its hue turns as the hue of the ring of the label does (`sen.focus.copied`).
+	// the focus ring of the label. The copy takes the shape of the ring. It
+	// takes the focus colors from a class (`sen.focus.copied`). Thus with the
+	// `aurora` Focus setting, its hue turns as the hue of the label does.
 	if (label.matches(':focus-visible')) {
 		const ring = getComputedStyle(label)
 

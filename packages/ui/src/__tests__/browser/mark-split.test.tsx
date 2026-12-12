@@ -387,6 +387,59 @@ describe('the split of the ink of a label (real browser)', () => {
 		expect(getComputedStyle(copy).outlineColor).toBe(getComputedStyle(list).outlineColor)
 	})
 
+	it('starts the turn of the hue of each new copy in the phase of the document', async ({
+		onTestFinished,
+	}) => {
+		document.documentElement.classList.add(ROOT_FOCUS_AURORA_CLASS)
+
+		onTestFinished(() => document.documentElement.classList.remove(ROOT_FOCUS_AURORA_CLASS))
+
+		// No root provider, so no listener puts a turn in phase a frame later.
+		renderUI(
+			<div style={{ display: 'flex' }}>
+				<span style={{ position: 'relative' }}>
+					<span data-testid="mark" style={{ position: 'absolute', inset: 0 }} />
+					<button type="button" data-mark-ink={SCOPE} className={cn(focus.ring)}>
+						List
+					</button>
+				</span>
+				<span style={{ position: 'relative' }}>
+					<button type="button" data-mark-ink={SCOPE} className={cn(focus.ring)}>
+						Board
+					</button>
+				</span>
+			</div>,
+		)
+
+		const [list, board] = screen.getAllByRole('button')
+
+		/** The start of the turn of the hue on the copy of the ink at rest of `label`. */
+		const phase = (label: HTMLElement | undefined) =>
+			(label?.nextElementSibling as HTMLElement | null)
+				?.getAnimations()
+				.find(
+					(animation) => 'animationName' in animation && animation.animationName === 'focus-hue',
+				)?.startTime
+
+		await userEvent.keyboard('{Tab}')
+
+		expect(document.activeElement).toBe(list)
+
+		const box = measureBox(screen.getByTestId('mark'))
+
+		const split = started(splitInk(screen.getByTestId('mark'), SCOPE, box, box))
+
+		onTestFinished(() => split.rest())
+
+		// In the frame of the split, before the browser starts the turn.
+		expect(phase(list)).toBe(0)
+
+		// A focus that moves during the split copies the label again.
+		board?.focus({ focusVisible: true } as FocusOptions)
+
+		expect(phase(board)).toBe(0)
+	})
+
 	it('copies no label outside the reach of the travel', () => {
 		renderUI(<Row far />)
 
