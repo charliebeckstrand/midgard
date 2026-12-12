@@ -31,7 +31,7 @@ export type GridItemRowContext<T> = {
 	totaled: boolean
 	/** The row-manager overlay presentation (per-group color), or `null` when off. */
 	presentation: GridRowGroupPresentation | null
-	/** Opens or closes a group for the cursor: the toggle of the body's grouping (see `cursorRows`). */
+	/** Opens or closes a group by its id: the toggle of the body's grouping, for a header press and for the cursor (see `cursorRows`). */
 	toggleCursor: (key: string | number) => void
 	/** The motion of each row of a window, by its React key. A body without a window has none. */
 	motions: ReadonlyMap<string, GridItemMotion>

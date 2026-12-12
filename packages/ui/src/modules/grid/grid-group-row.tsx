@@ -158,18 +158,9 @@ function GridGroupRowImpl<T>({
 export const GridGroupRow = memo(GridGroupRowImpl) as typeof GridGroupRowImpl
 
 /**
- * A placeholder skeleton row for an expanded server group whose children are
- * still loading. The group opened the instant its header was toggled, and while
- * the consumer's {@link GridGroupBy.onGroupExpand} fetch is in flight the
- * placeholders fill the gap. Each is one item of the body (see
- * `gridItems`), `min(count, cap)` deep (see
- * `MANUAL_GROUP_PLACEHOLDER_ROWS`), so an enormous group shows a brief
- * affordance rather than thousands of rows. Its cells are
- * {@link GridSkeletonCells}, the same silhouette the whole-grid loading body
- * draws, so the children arrive in the shape they load into. It is
- * `aria-hidden` as a transient filler, like the infinite-scroll pending row.
- * The leading cell carries the group rail, so the loading row sits under the
- * group as its children will.
+ * The loading row of an open server group whose leaves did not arrive (see
+ * `MANUAL_GROUP_PLACEHOLDER_ROWS`). Its cells are {@link GridSkeletonCells},
+ * and its first cell carries the group rail. Assistive tech does not see it.
  *
  * @internal
  */
