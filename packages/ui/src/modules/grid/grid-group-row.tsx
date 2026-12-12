@@ -15,11 +15,12 @@ import { GridAggregateCells } from './grid-aggregate-cells'
 import type { GridGroupBy } from './grid-data-types'
 import { GridGroupDisclosure } from './grid-group-disclosure'
 import { GridNavCell } from './grid-nav-cell'
+import { GridSkeletonCells } from './grid-skeleton-cells'
 import type { GridColumn } from './types'
 import { useGridNavStopProps } from './use-grid-nav-stop-props'
 
 /** Props for {@link GridGroupRow}. @internal */
-type GridGroupRowProps<T, K extends string | number> = {
+type GridGroupRowProps<T> = {
 	/** The value that the rows of the group share. */
 	value: unknown
 	/** The count of rows that the label shows. */
@@ -27,9 +28,9 @@ type GridGroupRowProps<T, K extends string | number> = {
 	/** Whether the group is open. */
 	expanded: boolean
 	/** The id that {@link GridGroupRowProps.onToggle} receives. */
-	id: K
+	id: string | number
 	/** Opens or closes a group, by its id. */
-	onToggle: (id: K) => void
+	onToggle: (id: string | number) => void
 	/** The key of the header in the order of the cursor (see `cursorRows`). */
 	navKey: string
 	/** The text key of a client group, which the group-header context menu reads. */
@@ -74,7 +75,7 @@ type GridGroupRowProps<T, K extends string | number> = {
  *
  * @internal
  */
-function GridGroupRowImpl<T, K extends string | number>({
+function GridGroupRowImpl<T>({
 	value,
 	count,
 	expanded,
@@ -93,7 +94,7 @@ function GridGroupRowImpl<T, K extends string | number>({
 	place,
 	setSize,
 	...windowRow
-}: GridGroupRowProps<T, K>) {
+}: GridGroupRowProps<T>) {
 	const aggregated = hasAggregation(columns)
 
 	const span = aggregated ? aggregateLabelSpan(columns, pinning) : columns.length
@@ -155,3 +156,31 @@ function GridGroupRowImpl<T, K extends string | number>({
  * Memoized {@link GridGroupRowImpl}. A body render that leaves the header's props as they were does not render it again. @internal
  */
 export const GridGroupRow = memo(GridGroupRowImpl) as typeof GridGroupRowImpl
+
+/**
+ * The loading row of an open server group whose leaves did not arrive (see
+ * `MANUAL_GROUP_PLACEHOLDER_ROWS`). Its cells are {@link GridSkeletonCells},
+ * and its first cell carries the group rail. Assistive tech does not see it.
+ *
+ * @internal
+ */
+export function GridGroupPlaceholderRow<T>({
+	columns,
+	pinning,
+	...windowRow
+}: {
+	/** The visible columns; each takes one skeleton cell. */
+	columns: GridColumn<T>[]
+	/** Frozen-column controls, so a pinned column's placeholder sticks like its data cells. `null` when none. */
+	pinning: GridColumnPinning | null
+} & Pick<GridWindowRowProps, 'ref' | 'data-index'>) {
+	return (
+		<TableRow {...windowRow} data-group-placeholder aria-hidden="true">
+			<GridSkeletonCells
+				columns={columns}
+				pinning={pinning}
+				leadingClassName={k.row.group.rail.neutral}
+			/>
+		</TableRow>
+	)
+}
