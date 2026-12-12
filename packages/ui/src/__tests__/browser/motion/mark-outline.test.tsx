@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { cn } from '../../../core'
 import { Mark, MarkScope } from '../../../primitives/mark'
+import { ring } from '../../../recipes/kiso/sen/ring'
 import { renderUI, screen } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
@@ -56,7 +58,7 @@ function readFrame(): Sample {
 
 /**
  * Two items of a row, 40 px and 160 px wide. The mark of the current item has
- * a 2 px outline with a 2 px gap.
+ * the 2 px outline with a 2 px gap of a mark on an image (`sen.ring.gap`).
  */
 function Row() {
 	const [current, setCurrent] = useState(0)
@@ -72,9 +74,7 @@ function Row() {
 						style={{ position: 'relative', width, height: 32 }}
 					>
 						{index === 0 ? 'Short' : 'Long'}
-						{current === index && (
-							<Mark style={{ outline: '2px solid rgb(255, 0, 0)', outlineOffset: 2 }} />
-						)}
+						{current === index && <Mark className={cn(ring.gap, 'outline-white')} />}
 					</button>
 				))}
 			</div>
