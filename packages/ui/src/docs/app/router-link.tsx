@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { use, useState } from 'react'
-import { PrefetchPageLinks, UNSAFE_NavigationContext } from 'react-router'
+import { UNSAFE_NavigationContext } from 'react-router'
 import { composeEventHandlers } from 'ui/core'
 import { useTimeout } from 'ui/hooks'
 import type { LinkProps } from 'ui/primitives/link'
@@ -8,6 +8,8 @@ import { hasBrowserModifier } from '../../utilities/modifier-keys.ts'
 import { isPrimaryPress } from '../../utilities/primary-press.ts'
 import { keepDebug } from '../debug/debug.ts'
 import { useShellNavigate } from './context.ts'
+import { PagePreload } from './page-preload.tsx'
+import { usePageOpen } from './use-page-open.ts'
 
 /**
  * The time in ms that the reader points at a link or focuses it before the
@@ -36,6 +38,11 @@ function isNativeClick(event: MouseEvent<HTMLAnchorElement>, target: string | un
  * focus and the click come only when the finger lifts. Thus the code of the
  * page loads during the tap, and the click does not wait for the network. A
  * press that becomes a scroll removes the preload, as a hover that ends does.
+ * A preload that fails does nothing (`use-page-code.ts`).
+ *
+ * A click on a page loads the route modules of the page before the router goes
+ * to it. When a module fails to load, the click loads the document of the page
+ * (`usePageOpen`).
  *
  * A hash alone, such as `#disabled`, also goes through the router, to an
  * element of the current page.
@@ -68,6 +75,8 @@ export function RouterLink({
 	...props
 }: LinkProps) {
 	const navigate = useShellNavigate()
+
+	const open = usePageOpen()
 
 	const { basename } = use(UNSAFE_NavigationContext)
 
@@ -128,9 +137,13 @@ export function RouterLink({
 					const current = href.startsWith('#') ? hash : pathname + search + addressHash
 
 					// A page keeps `?debug` while the address holds it (`debug/debug.ts`).
-					navigate(keepDebug(href, search), {
-						replace: current === (href.startsWith('#') ? url : keepDebug(url, search)),
-					})
+					const go = () =>
+						navigate(keepDebug(href, search), {
+							replace: current === (href.startsWith('#') ? url : keepDebug(url, search)),
+						})
+
+					if (isPage) open(keepDebug(url, search), go)
+					else go()
 				})}
 				onMouseEnter={composeEventHandlers(onMouseEnter, start)}
 				onMouseLeave={composeEventHandlers(onMouseLeave, cancel)}
@@ -139,7 +152,7 @@ export function RouterLink({
 				onPointerDown={composeEventHandlers(onPointerDown, press)}
 				onPointerCancel={composeEventHandlers(onPointerCancel, cancel)}
 			/>
-			{isPage && prefetch && <PrefetchPageLinks page={url} />}
+			{isPage && prefetch && <PagePreload page={url} />}
 		</>
 	)
 }
