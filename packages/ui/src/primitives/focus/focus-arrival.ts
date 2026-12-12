@@ -15,15 +15,18 @@ import { focusFromInput } from './focus-from-input'
  *
  * @param node - The panel, or the element that takes the focus.
  * @param target - Gives the element in `node` that takes the focus, such as the
- * selected option. When it gives `null`, `node` takes the focus.
+ * selected option. When it gives `null`, `node` takes the focus. When it gives
+ * `false`, the focus does not move.
  *
  * @internal
  */
 export function focusArrival(
 	node: HTMLElement | null,
-	target?: (node: HTMLElement) => HTMLElement | null,
+	target?: (node: HTMLElement) => HTMLElement | null | false,
 ): void {
 	if (!node || node.contains(node.ownerDocument.activeElement)) return
 
-	focusFromInput(target?.(node) ?? node, { preventScroll: true })
+	const to = target?.(node) ?? node
+
+	if (to) focusFromInput(to, { preventScroll: true })
 }

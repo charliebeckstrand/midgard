@@ -62,11 +62,13 @@ export type PopoverPanelProps = Omit<
 	 * Gives the element in the panel that takes the arrival focus. When it gives
 	 * `null`, the panel takes the focus. The panel calls it at each arrival (see
 	 * `autoFocus`), when the rows are in the DOM. Thus it can read the event that
-	 * opened the owner, as a menu does: a key opens it on its first row.
+	 * opened the owner, as a menu does: a key opens it on its first row. When it
+	 * gives `false`, the focus does not move, as in a menu with `keepFocus` that
+	 * a press of the pointer opened.
 	 *
 	 * @defaultValue The selected item, which scrolls into view in the panel.
 	 */
-	arrivalTarget?: (panel: HTMLElement) => HTMLElement | null
+	arrivalTarget?: (panel: HTMLElement) => HTMLElement | null | false
 	/**
 	 * Enable WAI-ARIA type-ahead: jump to the item whose label matches typed keys.
 	 *
@@ -127,7 +129,8 @@ export type PopoverPanelProps = Omit<
  * Menu). Wires up roving keyboard navigation, optional type-ahead and Tab
  * containment, and autofocus on open. Autofocus lands on the `arrivalTarget`,
  * by default the selected item, or on the panel itself when there is no
- * target. The arrival focus follows the one rule of floating surfaces
+ * target. When `arrivalTarget` gives `false`, the focus does not move. The
+ * arrival focus follows the one rule of floating surfaces
  * (`focusArrival`), as the `initialFocus` of `FloatingSurface` does: a focus
  * that is already in the panel stays. Autofocus runs at the mount and again when a
  * panel that opens during its exit becomes present, so that reopen takes the

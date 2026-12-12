@@ -140,9 +140,17 @@ export const k = defineKata(
 			 * The row holds the toolbar in one grid column. The column has no floor,
 			 * so the toolbar is never wider than the field, and More stays in the
 			 * frame.
+			 *
+			 * On a coarse pointer, each button of the toolbar is 44 px square, the
+			 * size of a touch target, at each density step. The room that the toolbar
+			 * keeps for More (`--ui-toolbar-more`) grows with it.
 			 */
 			toolbar: {
-				base: 'grid grid-cols-[minmax(0,1fr)] items-center',
+				base: [
+					'grid grid-cols-[minmax(0,1fr)] items-center',
+					'pointer-coarse:[&_[data-slot=toolbar]_button]:size-11',
+					'pointer-coarse:[&_[data-slot=toolbar]]:[--ui-toolbar-more:calc(var(--spacing)*11+var(--ui-toolbar-gap))]',
+				],
 				variant: { ...framed(dan.space.control.toolbar.x), bare: dan.space.control.toolbar.bare },
 				compound: FRAMED.map((variant) => ({
 					variant,

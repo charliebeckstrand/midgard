@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
@@ -16,6 +17,22 @@ import { MENUITEM_SELECTOR, firstMenuRow } from './use-menu-root'
 
 /** The slots of a menu panel. */
 const panel = k()
+
+/**
+ * Gives the element that takes the focus when the floating panel opens. A key
+ * opens the menu on its first row. A press of the pointer gives the focus to
+ * the panel, or leaves it where it is with `keepFocus`. The panel calls it in
+ * an effect, so it can read the event that opened the menu.
+ *
+ * @internal
+ */
+function arrivalFor(keepFocus: boolean, openedByKey: () => boolean) {
+	return (node: HTMLElement) => {
+		if (openedByKey()) return firstMenuRow(node)
+
+		return keepFocus ? false : null
+	}
+}
 
 /** Props for {@link MenuContent}: an optional accessible name for the menu. */
 export type MenuContentProps = {
@@ -92,6 +109,7 @@ export function MenuContent({
 		dismissToTab,
 		openedByKey,
 		static: isStatic,
+		keepFocus,
 		setFloating,
 		getReference,
 		triggerRef,
@@ -208,9 +226,10 @@ export function MenuContent({
 				// Focus goes into the panel on open. The menu keeps it until a row
 				// runs, Escape closes the menu, or Tab leaves it. A key opens the
 				// menu on its first row. A press of the pointer leaves the focus on
-				// the panel.
-				autoFocus
-				arrivalTarget={(node) => (openedByKey() ? firstMenuRow(node) : null)}
+				// the panel, or where it is with `keepFocus`.
+				// With `keepFocus`, a press on a row keeps the focus out of the panel.
+				arrivalTarget={arrivalFor(keepFocus, openedByKey)}
+				onMouseDown={keepFocus ? keepFocusOnPress : undefined}
 				// A context menu holds Tab inside the panel: it has no trigger for Tab
 				// to go on from. In a dropdown, Tab closes the menu and goes on from
 				// the trigger (below).

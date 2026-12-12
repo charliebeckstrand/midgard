@@ -27,7 +27,7 @@ type MockContext = {
 		domReference?: Element | null
 	}
 	// The real context keeps the event of the last open in `dataRef`. The mock
-	// passes no event to `onOpenChange`, so the record stays empty.
+	// keeps it too, when the caller gives an event, as `useClick` does.
 	dataRef?: RefObject<{ openEvent?: Event }>
 	// The event emitter of the real context. The mock emits only `openchange`,
 	// from `onOpenChange`, as the real context does.
@@ -68,7 +68,13 @@ function createMockEvents(): MockEvents {
 function useMockContext(options: MockContext, domReference: Element | null = null): MockContext {
 	const [events] = useState(createMockEvents)
 
+	const dataRef = useRef<{ openEvent?: Event }>({})
+
 	const onOpenChange = useStableEvent((open: boolean, ...rest: unknown[]) => {
+		const [event] = rest
+
+		dataRef.current.openEvent = open && event instanceof Event ? event : undefined
+
 		events.emit('openchange', { open })
 
 		options?.onOpenChange?.(open, ...rest)
@@ -78,7 +84,7 @@ function useMockContext(options: MockContext, domReference: Element | null = nul
 		open: options?.open,
 		onOpenChange,
 		elements: { reference: null, floating: null, domReference },
-		dataRef: useRef({}),
+		dataRef,
 		events,
 	}
 }
@@ -255,14 +261,14 @@ const floatingUIMock = {
 
 		return {
 			reference: {
-				onClick: () => {
+				onClick: (event: { nativeEvent: Event }) => {
 					if (context?.open && !openedByClick.current) return
 
 					const next = !context?.open
 
 					openedByClick.current = next
 
-					context?.onOpenChange?.(next)
+					context?.onOpenChange?.(next, event.nativeEvent)
 				},
 			},
 		}

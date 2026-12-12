@@ -48,6 +48,11 @@ type MenuActionsValue = {
 	 */
 	openedByKey: () => boolean
 	static: boolean
+	/**
+	 * Whether a press of the pointer leaves the focus where it is: on the open,
+	 * and on a row. {@link MenuContent} reads it (`Menu` `keepFocus`).
+	 */
+	keepFocus: boolean
 	triggerRef: RefObject<HTMLElement | null>
 	setReference: (node: HTMLElement | null) => void
 	setFloating: (node: HTMLElement | null) => void

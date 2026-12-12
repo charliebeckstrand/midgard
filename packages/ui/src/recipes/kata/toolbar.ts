@@ -117,7 +117,11 @@ export const k = defineKata({
 		 * the end of the first row, in the room that the toolbar keeps for it.
 		 */
 		more: {
-			base: ['flex w-0 -ms-(--ui-toolbar-gap)', '*:absolute *:end-0 *:-translate-y-full'],
+			// The button can be in the `contents` root of a Menu (`moreMenu`).
+			base: [
+				'flex w-0 -ms-(--ui-toolbar-gap)',
+				'[&_button]:absolute [&_button]:end-0 [&_button]:-translate-y-full',
+			],
 		},
 	},
 	defaults: { orientation: 'horizontal', variant: 'plain', overflow: 'wrap' },

@@ -2,12 +2,13 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
-import type { ComponentProps, KeyboardEvent, MouseEvent } from 'react'
+import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useA11yRoving } from '../../hooks/a11y/use-a11y-roving'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import type { ToolbarVariants } from '../../recipes/kata/toolbar'
 import { k } from '../../recipes/kata/toolbar'
@@ -15,6 +16,7 @@ import type { AccessibleName } from '../../types/accessible-name'
 import { noop } from '../../utilities/noop'
 import { observeResizePausing } from '../../utilities/observe-resize-before-paint'
 import { IconButton } from '../icon-button'
+import { Menu, MenuContent, MenuTrigger } from '../menu'
 import { TooltipGroup } from '../tooltip'
 import type { ToolbarContextValue } from './context'
 import { ToolbarContext } from './context'
@@ -38,11 +40,21 @@ export type ToolbarProps = AccessibleName &
 				 * @defaultValue 'wrap'
 				 */
 				overflow?: 'wrap'
+				moreMenu?: never
 		  })
 		| {
 				orientation?: 'horizontal'
 				variant?: 'plain'
 				overflow: 'more'
+				/**
+				 * The rows of a Menu that More opens in place of the next page. It
+				 * gets the index of the first child of the toolbar that the row
+				 * cannot hold, so it gives the rows of that child and of each child
+				 * after it. A press of the pointer on More or on a row leaves the
+				 * focus where it is (`Menu` `keepFocus`), so a field keeps its caret.
+				 * Leave it out, and More pages.
+				 */
+				moreMenu?: (first: number) => ReactNode
 		  }
 	)
 
@@ -92,6 +104,9 @@ type ToolbarPage = { paged: number; back: readonly number[]; focus: 'page' | 'mo
  * Back are a right and a left chevron, so they read as a pair. CSS
  * fits the row, so the server paints the fit and the toolbar keeps the height
  * of one row on each page. Give the items one height, as icon buttons have.
+ * With `moreMenu`, More opens a Menu of the items that left the row, in place
+ * of the next page, and a press of the pointer on it leaves the focus where it
+ * is.
  *
  * @remarks With `overflow="more"`, the toolbar sets `inert` on each item that is
  * not on the row, so the arrow keys and the Tab key skip it, and a screen
@@ -109,6 +124,7 @@ export function Toolbar({
 	children,
 	ref: consumerRef,
 	onKeyDown,
+	moreMenu,
 	...labelProps
 }: ToolbarProps) {
 	const ref = useRef<HTMLDivElement>(null)
@@ -119,6 +135,15 @@ export function Toolbar({
 
 	// A new page is a new object, so the focus moves once for each page change.
 	const [view, setView] = useState<ToolbarPage>({ paged: 0, back: [], focus: null })
+
+	// The first child that the row cannot hold while the More Menu is open, or
+	// `null` while it is closed.
+	const [menuFrom, setMenuFrom] = useState<number | null>(null)
+
+	// The Menu unmounts with no close when `moreMenu` goes, such as when a phone
+	// turns. Close it here, so that it does not open again when `moreMenu`
+	// comes back.
+	if (!moreMenu && menuFrom !== null) setMenuFrom(null)
 
 	// Roving and the row marks read `ref`, so a consumer `ref` joins it.
 	const setRoot = useComposedRefs(ref, consumerRef)
@@ -225,6 +250,25 @@ export function Toolbar({
 
 	const styles = k({ orientation, variant, overflow: more ? 'more' : 'wrap' })
 
+	/**
+	 * The More button, which pages on `onClick`, or opens the Menu of
+	 * `moreMenu` with no `onClick`. A press that opens the Menu leaves the focus
+	 * where it is, as the Menu does (`keepFocus`).
+	 */
+	function moreButtonElement(onClick: ((event: MouseEvent<HTMLElement>) => void) | null) {
+		return (
+			<IconButton
+				lockable={false}
+				tooltip
+				aria-label={intl.formatMessage(toolbarMessages.more)}
+				icon={ChevronRight}
+				mirror
+				onClick={onClick ?? undefined}
+				onMouseDown={onClick ? undefined : keepFocusOnPress}
+			/>
+		)
+	}
+
 	return (
 		<ToolbarContext value={context}>
 			<div
@@ -263,14 +307,24 @@ export function Toolbar({
 						// the row, so the server markup and a toolbar that fits have no
 						// More in the arrow order or the tree.
 						<span data-slot="toolbar-more" inert className={styles.more}>
-							<IconButton
-								lockable={false}
-								tooltip
-								aria-label={intl.formatMessage(toolbarMessages.more)}
-								icon={ChevronRight}
-								mirror
-								onClick={showMore}
-							/>
+							{moreMenu ? (
+								<Menu
+									placement="bottom-end"
+									sheet={false}
+									keepFocus
+									open={menuFrom !== null}
+									onOpenChange={(open) => {
+										const toolbar = ref.current
+
+										setMenuFrom(open && toolbar ? Math.max(nextPage(toolbar), 0) : null)
+									}}
+								>
+									<MenuTrigger>{moreButtonElement(null)}</MenuTrigger>
+									<MenuContent>{menuFrom !== null && moreMenu(menuFrom)}</MenuContent>
+								</Menu>
+							) : (
+								moreButtonElement(showMore)
+							)}
 						</span>
 					)}
 				</TooltipGroup>
@@ -281,7 +335,7 @@ export function Toolbar({
 
 /** The More button of a toolbar with More. @internal */
 function moreButton(toolbar: HTMLElement | null): HTMLElement | null {
-	return toolbar?.querySelector<HTMLElement>(':scope > [data-slot="toolbar-more"] > button') ?? null
+	return toolbar?.querySelector<HTMLElement>(':scope > [data-slot="toolbar-more"] button') ?? null
 }
 
 /**

@@ -76,6 +76,18 @@ export type MenuProps = {
 	 */
 	sheet?: boolean
 	/**
+	 * Leaves the focus where it is on a press of the pointer: the press that
+	 * opens a dropdown, and the press on a row. A field next to the trigger
+	 * then keeps its caret, and a virtual keyboard stays open. A key still
+	 * opens the menu on its first row. When a row took the focus, as the hover
+	 * of a mouse does, the close gives the focus back to the element that had
+	 * it as the menu opened, and not to the trigger. Give it with
+	 * `sheet={false}`, because a sheet is a modal dialog, and a dialog takes
+	 * the focus.
+	 * @defaultValue false
+	 */
+	keepFocus?: boolean
+	/**
 	 * Turn off a context menu, but keep its wrapper. The content under the
 	 * wrapper keeps its state, and a right-click or a long press opens the native
 	 * menu of the browser. A menu that is open closes. `ContextMenu` sets it. A
@@ -120,6 +132,7 @@ export function Menu({
 	capped = false,
 	sheet = true,
 	disabled = false,
+	keepFocus = false,
 	className,
 	children,
 }: MenuProps) {
@@ -138,6 +151,7 @@ export function Menu({
 		size,
 		sheet,
 		disabled,
+		keepFocus,
 	})
 
 	const touchContextMenu = useMenuTouchHold()

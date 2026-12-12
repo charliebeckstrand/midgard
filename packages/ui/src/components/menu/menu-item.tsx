@@ -1,10 +1,12 @@
 'use client'
 
+import { Check } from 'lucide-react'
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { Glyph } from '../../primitives/glyph/glyph'
 import { inertLinkProps } from '../../primitives/link/link-inert'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
@@ -31,6 +33,13 @@ type MenuItemBaseProps = {
 	 */
 	onAction?: () => void
 	/**
+	 * Makes the row a toggle: a `menuitemcheckbox` whose `aria-checked` is
+	 * this value. A check mark at the end of the row shows the checked state.
+	 * Leave it out for a plain action row.
+	 * @defaultValue No toggle: a plain `menuitem`.
+	 */
+	checked?: boolean
+	/**
 	 * Closes the menu after `onAction`. Set `false` for a row that toggles
 	 * state the reader keeps adjusting.
 	 * @defaultValue true
@@ -46,7 +55,7 @@ type MenuItemBaseProps = {
 export type MenuItemProps = MenuItemBaseProps & PolymorphicProps<'button', keyof MenuItemBaseProps>
 
 /**
- * Selectable `role="menuitem"`. Renders an anchor when `href` is set (keeping
+ * Selectable `role="menuitem"`, or `menuitemcheckbox` with `checked`. Renders an anchor when `href` is set (keeping
  * middle-click and open-in-new-tab working), a `<button>` otherwise. A disabled
  * link degrades to an inert `<span>`; a disabled button stays a `<button>` with
  * `aria-disabled`. Fires `onAction` and closes the menu on click or Enter/Space.
@@ -55,7 +64,7 @@ export type MenuItemProps = MenuItemBaseProps & PolymorphicProps<'button', keyof
 export function MenuItem(props: MenuItemProps) {
 	const { close } = useMenuActions()
 
-	const { disabled, className, children, onAction, closeOnAction = true } = props
+	const { disabled, className, children, onAction, closeOnAction = true, checked } = props
 
 	// The row needs no id of its own: it takes real focus, and no
 	// `aria-activedescendant` points at it.
@@ -85,6 +94,7 @@ export function MenuItem(props: MenuItemProps) {
 		children: _children,
 		onAction: _onAction,
 		closeOnAction: _closeOnAction,
+		checked: _checked,
 		onClick: consumerOnClick,
 		onKeyDown: consumerOnKeyDown,
 		onPointerMove: consumerOnPointerMove,
@@ -124,7 +134,8 @@ export function MenuItem(props: MenuItemProps) {
 			// disabled state. The type of an anchor names a MIME type, so a link
 			// keeps the type of the caller.
 			{...(!link && { type: 'button' as const })}
-			role="menuitem"
+			role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+			aria-checked={checked}
 			tabIndex={-1}
 			aria-disabled={ariaAttr(disabled)}
 			data-disabled={dataAttr(disabled)}
@@ -146,6 +157,7 @@ export function MenuItem(props: MenuItemProps) {
 			onPointerMove={composeEventHandlers(consumerOnPointerMove, handlePointerMove)}
 		>
 			{children}
+			{checked && <Glyph icon={Check} data-slot="menu-item-check" className="ms-auto" />}
 		</Polymorphic>
 	)
 }

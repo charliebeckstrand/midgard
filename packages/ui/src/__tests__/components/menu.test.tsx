@@ -401,7 +401,7 @@ describe('MenuContent', () => {
 
 		trigger.focus()
 
-		fireEvent.click(trigger)
+		fireEvent.click(trigger, { detail: 1 })
 
 		// Real focus moves into the `menu`, so a screen reader switches to focus mode
 		// and the arrow keys reach the rows (APG menu button). A press opens the
@@ -742,7 +742,74 @@ describe('MenuContent', () => {
 	})
 })
 
+describe('Menu keepFocus', () => {
+	function renderKeepFocus() {
+		renderUI(
+			<>
+				<input aria-label="Field" />
+				{dropdown({ keepFocus: true, sheet: false })}
+			</>,
+		)
+
+		const field = screen.getByRole('textbox', { name: 'Field' })
+
+		field.focus()
+
+		return { field, trigger: screen.getByRole('button', { name: 'Open' }) }
+	}
+
+	it('leaves the focus where it is on a press of the pointer, and runs a row', async () => {
+		const { field, trigger } = renderKeepFocus()
+
+		fireEvent.click(trigger, { detail: 1 })
+
+		await waitFor(() => expect(screen.getByRole('menu')).toBeInTheDocument())
+
+		expect(field).toHaveFocus()
+
+		const row = screen.getByRole('menuitem', { name: 'Edit' })
+
+		// A press on a row does not take the focus from the field.
+		expect(fireEvent.mouseDown(row)).toBe(false)
+
+		fireEvent.click(row, { detail: 1 })
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		expect(field).toHaveFocus()
+	})
+
+	it('opens on its first row from a key', async () => {
+		const { trigger } = renderKeepFocus()
+
+		// A click with no detail is the click of Enter or Space on a button.
+		fireEvent.click(trigger, { detail: 0 })
+
+		await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus())
+	})
+})
+
 describe('MenuItem', () => {
+	it('is a checked menuitemcheckbox with a check mark while `checked`', () => {
+		const { container } = renderUI(
+			<Menu defaultOpen>
+				<MenuContent>
+					<MenuItem checked>On</MenuItem>
+					<MenuItem checked={false}>Off</MenuItem>
+					<MenuItem>Plain</MenuItem>
+				</MenuContent>
+			</Menu>,
+		)
+
+		expect(screen.getByRole('menuitemcheckbox', { name: 'On' })).toBeChecked()
+
+		expect(screen.getByRole('menuitemcheckbox', { name: 'Off' })).toBeUnchecked()
+
+		expect(screen.getByRole('menuitem', { name: 'Plain' })).not.toHaveAttribute('aria-checked')
+
+		expect(container.querySelectorAll('[data-slot="menu-item-check"]')).toHaveLength(1)
+	})
+
 	it('renders as a button by default with data-slot="menu-item"', () => {
 		const { container } = renderUI(
 			<Menu defaultOpen>
