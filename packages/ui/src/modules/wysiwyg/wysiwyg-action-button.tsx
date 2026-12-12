@@ -1,17 +1,14 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useSyncExternalStore } from 'react'
 import { IconButton } from '../../components/icon-button'
 import { useApplePlatform } from '../../hooks/use-apple-platform'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
+import { useWysiwygActionState } from './use-wysiwyg-action-state'
 import { shortcutAria, wysiwygActions } from './wysiwyg-actions'
-
-/** The server render has no editor, so each action can run. @internal */
-const serverOpen = () => true
 
 /** Props for {@link WysiwygActionButton}. @internal */
 type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
@@ -43,24 +40,16 @@ type WysiwygActionButtonProps = { action: WysiwygAction } & Omit<
  * @internal
  */
 export function WysiwygActionButton({ action, onClick, ...props }: WysiwygActionButtonProps) {
-	const { locked, subscribe, isActive, run, canRun } = useWysiwyg()
+	const { locked, run } = useWysiwyg()
 
 	const intl = useIntl()
 
 	// The server render and the hydration render name the keys of an Apple platform.
 	const apple = useApplePlatform()
 
-	// The server render and the hydration render read the same state: the
-	// start of the doc, where the editor puts its caret.
-	const active = useSyncExternalStore(
-		subscribe,
-		() => isActive(action),
-		() => isActive(action),
-	)
+	const { active, open } = useWysiwygActionState(action)
 
 	const { message, icon, shortcut } = wysiwygActions[action]
-
-	const open = useSyncExternalStore(subscribe, () => canRun(action), serverOpen)
 
 	const label = intl.formatMessage(message)
 

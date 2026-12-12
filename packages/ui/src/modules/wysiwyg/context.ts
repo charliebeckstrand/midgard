@@ -55,6 +55,12 @@ export type WysiwygContextValue = {
 	 * @returns The release of the opener.
 	 */
 	registerLink: (open: () => void) => () => void
+	/**
+	 * Opens the link dialog of the last link button that mounted, as the link
+	 * shortcut does. Before the editor loads, it starts the load, and the
+	 * dialog opens when the editor comes.
+	 */
+	openLink: () => void
 	/** The text and the URL of the selection, or of the link at a caret. */
 	linkDraft: () => { text: string; href: string }
 	/**

@@ -7183,6 +7183,10 @@
 		"defaultMessage": "Start",
 		"description": "An option of the Justify field of a playground in the docs. It sets the prop justify to 'start' on Flex, Stack."
 	},
+	"docs.prop.keepFocus": {
+		"defaultMessage": "Keep focus",
+		"description": "The label of a field of a playground in the docs. The field sets the prop keepFocus of Menu."
+	},
 	"docs.prop.layout": {
 		"defaultMessage": "Layout",
 		"description": "The label of a field of a playground in the docs. The field sets the prop layout of FormFilters, SheetPanel."

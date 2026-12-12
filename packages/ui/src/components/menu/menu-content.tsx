@@ -5,6 +5,7 @@ import { useId, useLayoutEffect, useState } from 'react'
 import { cn } from '../../core/cn'
 import { FloatingSurface } from '../../primitives/floating/floating-surface'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
+import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useResolvedGlass } from '../../primitives/glass/context'
 import { PopoverPanel } from '../../primitives/popover/popover-panel'
 import { k } from '../../recipes/kata/menu'
@@ -16,6 +17,19 @@ import { MENUITEM_SELECTOR, firstMenuRow } from './use-menu-root'
 
 /** The slots of a menu panel. */
 const panel = k()
+
+/**
+ * How the floating panel takes the focus. It takes the focus at the open,
+ * unless a press of the pointer opened a menu with `keepFocus`. With
+ * `keepFocus`, a press on a row keeps the focus out of the panel.
+ *
+ * @internal
+ */
+function panelFocus(keepFocus: boolean, openedByKey: () => boolean) {
+	if (!keepFocus) return { autoFocus: true }
+
+	return { autoFocus: openedByKey(), onMouseDown: keepFocusOnPress }
+}
 
 /** Props for {@link MenuContent}: an optional accessible name for the menu. */
 export type MenuContentProps = {
@@ -92,6 +106,7 @@ export function MenuContent({
 		dismissToTab,
 		openedByKey,
 		static: isStatic,
+		keepFocus,
 		setFloating,
 		getReference,
 		triggerRef,
@@ -208,8 +223,8 @@ export function MenuContent({
 				// Focus goes into the panel on open. The menu keeps it until a row
 				// runs, Escape closes the menu, or Tab leaves it. A key opens the
 				// menu on its first row. A press of the pointer leaves the focus on
-				// the panel.
-				autoFocus
+				// the panel, or where it is with `keepFocus`.
+				{...panelFocus(keepFocus, openedByKey)}
 				arrivalTarget={(node) => (openedByKey() ? firstMenuRow(node) : null)}
 				// A context menu holds Tab inside the panel: it has no trigger for Tab
 				// to go on from. In a dropdown, Tab closes the menu and goes on from

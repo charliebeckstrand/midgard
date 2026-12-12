@@ -502,6 +502,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			canRun: (action: WysiwygAction) => !editor || editor.canRun(action),
 			whenReady,
 			registerLink,
+			openLink: () => whenReady(openLink),
 			linkDraft: () => editor?.linkDraft() ?? { text: '', href: '' },
 			setLink: (href: string, text: string) => editor?.link(href, text),
 			holdSelection: (held: boolean) => editor?.hold(held),
@@ -517,6 +518,7 @@ export function Wysiwyg<R extends MarkdownRange = MarkdownRange>({
 			startActive,
 			whenReady,
 			registerLink,
+			openLink,
 			focusField,
 		],
 	)

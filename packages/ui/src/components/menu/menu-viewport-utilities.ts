@@ -1,5 +1,8 @@
 import type { FloatingHeightSnap } from '../../primitives/floating/floating-middleware'
 
+/** The rows of a menu: `role="menuitem"` and `menuitemcheckbox`. @internal */
+export const MENU_ROW_SELECTOR = ':is([role="menuitem"], [role="menuitemcheckbox"])'
+
 /**
  * Lowers the height of a floating menu panel that does not fit, so that the
  * last visible row is cut at its middle. A clipped row shows that more rows
@@ -29,7 +32,7 @@ export const snapMenuHeight: FloatingHeightSnap = (available, floating) => {
 
 	let cut = 0
 
-	for (const row of viewport.querySelectorAll('[role="menuitem"]')) {
+	for (const row of viewport.querySelectorAll(MENU_ROW_SELECTOR)) {
 		const rect = row.getBoundingClientRect()
 
 		const middle = rect.top - origin + rect.height / 2

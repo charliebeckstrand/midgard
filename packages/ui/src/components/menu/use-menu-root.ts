@@ -11,10 +11,10 @@ import { useFloatingDisclosure } from '../../primitives/floating/use-floating-di
 import { PHONE_QUERY } from '../../utilities/media-query'
 import { isNativeContextMenuRequest } from '../../utilities/native-context-menu'
 import type { MenuProps } from './menu'
-import { snapMenuHeight } from './menu-viewport-utilities'
+import { MENU_ROW_SELECTOR, snapMenuHeight } from './menu-viewport-utilities'
 
-/** Navigable menu items: `role="menuitem"`, excluding disabled rows. @internal */
-export const MENUITEM_SELECTOR = '[role="menuitem"]:not([data-disabled])'
+/** Navigable menu items: each row, excluding disabled rows. @internal */
+export const MENUITEM_SELECTOR = `${MENU_ROW_SELECTOR}:not([data-disabled])`
 
 /**
  * The first row of a menu panel. A key opens a menu on its first row, as the
@@ -31,7 +31,14 @@ export function firstMenuRow(panel: HTMLElement): HTMLElement | null {
 
 type MenuStateOptions = Pick<
 	MenuProps,
-	'open' | 'defaultOpen' | 'onOpenChange' | 'placement' | 'size' | 'sheet' | 'disabled'
+	| 'open'
+	| 'defaultOpen'
+	| 'onOpenChange'
+	| 'placement'
+	| 'size'
+	| 'sheet'
+	| 'disabled'
+	| 'keepFocus'
 >
 
 /**
@@ -131,6 +138,7 @@ export function useMenuRoot({
 	size,
 	sheet = true,
 	disabled = false,
+	keepFocus = false,
 }: MenuStateOptions) {
 	const isDropdown = placement !== undefined
 
@@ -164,11 +172,24 @@ export function useMenuRoot({
 
 	const triggerRef = useRef<HTMLElement | null>(null)
 
+	// With `keepFocus`, the element that had the focus as the menu opened, such
+	// as a field. A close gives the focus back to it, and not to the trigger,
+	// when a row took the focus, as the hover of a mouse does.
+	const focusOrigin = useRef<HTMLElement | null>(null)
+
+	// A layout effect, so the focus return of the disclosure, a passive effect,
+	// reads the element at the open.
+	useLayoutEffect(() => {
+		if (open && keepFocus && document.activeElement instanceof HTMLElement) {
+			focusOrigin.current = document.activeElement
+		}
+	}, [open, keepFocus])
+
 	const { setOpen, close, refs, floatingStyles, context, getReference, dismiss } =
 		useFloatingDisclosure({
 			open,
 			onOpenChange: setOpenFlag,
-			returnFocusTo: triggerRef,
+			returnFocusTo: keepFocus ? focusOrigin : triggerRef,
 			placement: placement ?? 'bottom-start',
 			matchReferenceWidth: isDropdown,
 			// A menu taller than the space on its side of the trigger shrinks into
@@ -343,6 +364,7 @@ export function useMenuRoot({
 			dismissToTab,
 			openedByKey,
 			static: isStatic,
+			keepFocus,
 			triggerRef,
 			setReference: refs.setReference,
 			setFloating: refs.setFloating,
@@ -355,6 +377,7 @@ export function useMenuRoot({
 			dismissToTab,
 			openedByKey,
 			isStatic,
+			keepFocus,
 			refs.setReference,
 			refs.setFloating,
 			getReference,

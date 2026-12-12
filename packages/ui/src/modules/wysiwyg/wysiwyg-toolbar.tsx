@@ -4,8 +4,10 @@ import type { ComponentProps } from 'react'
 import { Fragment, memo } from 'react'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from '../../components/toolbar'
 import { cn } from '../../core/cn'
+import { useMediaQuery } from '../../hooks/use-media-query'
 import { keepFocusOnPress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
+import { PHONE_QUERY } from '../../utilities/media-query'
 import { useWysiwyg } from './context'
 import type { WysiwygAction } from './types'
 import { WysiwygActionButton } from './wysiwyg-action-button'
@@ -17,6 +19,7 @@ import {
 	wysiwygMessages,
 } from './wysiwyg-actions'
 import { WysiwygLinkButton } from './wysiwyg-link-button'
+import { WysiwygMoreMenu } from './wysiwyg-more-menu'
 
 /**
  * Props for {@link WysiwygToolbar}. The native props go to the row of the
@@ -68,6 +71,16 @@ function actionGroups(actions: readonly WysiwygAction[]) {
 }
 
 /**
+ * The group of a child of the toolbar. The children are each group, with a
+ * separator between two groups, so group `n` is child `2n`.
+ *
+ * @internal
+ */
+function groupIndex(child: number) {
+	return Math.ceil(child / 2)
+}
+
+/**
  * The formatting toolbar of a {@link Wysiwyg}. Give it as a child of the
  * Wysiwyg, and it renders in the row above the field, or above the frame with
  * `separated` on the Wysiwyg. `actions` sets which buttons it shows.
@@ -91,6 +104,14 @@ function actionGroups(actions: readonly WysiwygAction[]) {
  * and keeps that page. Back and Escape show the page before. With
  * `collapse={false}`, the groups wrap onto more rows (`overflow="wrap"`), so
  * each button shows, and the field moves down by the height of each new row.
+ *
+ * On a coarse pointer, each button is 44 px square, the size of a touch
+ * target. On a phone, More opens a menu in place of the next page, because
+ * few 44 px buttons fit on the row. The menu lists each action that the row
+ * cannot hold, with its glyph and its name. A toggle action is a checkbox row,
+ * checked while the action is on, and an action that the selection cannot
+ * take is disabled. A press of More or of a row keeps the focus in the field,
+ * so the virtual keyboard stays open.
  *
  * @remarks The toolbar has `role="toolbar"`, one Tab stop, and arrow keys
  * between its buttons, and `aria-controls` points at the field. Each run of
@@ -119,9 +140,26 @@ export const WysiwygToolbar = memo(function WysiwygToolbar({
 
 	const intl = useIntl()
 
+	// More pages on a wide screen or a fine pointer. On a phone it opens a menu,
+	// because a 44 px button leaves room for few actions on the row.
+	const phone = useMediaQuery(PHONE_QUERY)
+
+	const groups = actionGroups(actions)
+
 	// The Toolbar takes `more` only on a plain horizontal toolbar, so each value
 	// is its own type.
-	const overflow = collapse ? ({ overflow: 'more' } as const) : ({ overflow: 'wrap' } as const)
+	const overflow = collapse
+		? ({
+				overflow: 'more',
+				moreMenu: phone
+					? (first: number) => (
+							<WysiwygMoreMenu
+								groups={groups.slice(groupIndex(first)).map((group) => group.actions)}
+							/>
+						)
+					: undefined,
+			} as const)
+		: ({ overflow: 'wrap' } as const)
 
 	return (
 		<div
@@ -139,7 +177,7 @@ export const WysiwygToolbar = memo(function WysiwygToolbar({
 				inert={locked}
 				onMouseDown={keepFocusOnPress}
 			>
-				{actionGroups(actions).map((group, index) => (
+				{groups.map((group, index) => (
 					<Fragment key={group.actions.join(' ')}>
 						{index > 0 && <ToolbarSeparator />}
 						<ToolbarGroup aria-label={intl.formatMessage(wysiwygGroupMessages[group.group])}>
