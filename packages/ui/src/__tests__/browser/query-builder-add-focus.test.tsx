@@ -81,10 +81,7 @@ describe('QueryBuilder add focus (real browser)', () => {
 
 		const item = await screen.findByRole('menuitem', { name: 'Add rule' })
 
-		await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menu')))
-
-		await userEvent.keyboard('{ArrowDown}')
-
+		// A key opens the menu on its first row.
 		await waitFor(() => expect(document.activeElement).toBe(item))
 
 		await userEvent.keyboard('{Enter}')
