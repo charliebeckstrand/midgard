@@ -1,6 +1,6 @@
-import { use } from 'react'
+import { use, useCallback, useRef } from 'react'
 import { preloadModule } from 'react-dom'
-import { UNSAFE_FrameworkContext } from 'react-router'
+import { UNSAFE_DataRouterContext, UNSAFE_FrameworkContext } from 'react-router'
 import { usePageCode } from './use-page-code.ts'
 
 /**
@@ -13,27 +13,54 @@ import { usePageCode } from './use-page-code.ts'
  * load. The router then finds the modules in the module map of the browser.
  * When an import fails, the function loads the document of `page` in place of
  * `go`, so the reader gets the new build and the page that the reader chose.
+ *
+ * A later open, or a navigation such as the back button, cancels an open that
+ * waits for its modules, so the last choice of the reader wins.
+ *
+ * The shell calls the hook one time and gives the function to the links
+ * (`PageOpenContext` in `context.ts`). The function does not change on a
+ * navigation, so a link that reads it does not render again.
  */
 export function usePageOpen(): (page: string, go: () => void) => void {
 	const code = usePageCode()
 
+	const router = use(UNSAFE_DataRouterContext)?.router
+
 	const routeModules = use(UNSAFE_FrameworkContext)?.routeModules
 
-	return (page, go) => {
-		const { routes, files } = code(page)
+	// The count of the opens, so an open knows when a later open started.
+	const opens = useRef(0)
 
-		const pending = routes.filter((route) => !routeModules?.[route.id])
+	return useCallback(
+		(page: string, go: () => void) => {
+			const open = ++opens.current
 
-		if (pending.length === 0) {
-			go()
+			const { routes, files } = code(page)
 
-			return
-		}
+			const pending = routes.filter((route) => !routeModules?.[route.id])
 
-		for (const href of files) preloadModule(href)
+			if (pending.length === 0) {
+				go()
 
-		Promise.all(pending.map((route) => import(/* @vite-ignore */ route.module))).then(go, () =>
-			window.location.assign(page),
-		)
-	}
+				return
+			}
+
+			for (const href of files) preloadModule(href)
+
+			const from = router?.state.location
+
+			// An open is current while no later open started and the router has not moved.
+			const current = () => open === opens.current && router?.state.location === from
+
+			Promise.all(pending.map((route) => import(/* @vite-ignore */ route.module))).then(
+				() => {
+					if (current()) go()
+				},
+				() => {
+					if (current()) window.location.assign(page)
+				},
+			)
+		},
+		[code, router, routeModules],
+	)
 }

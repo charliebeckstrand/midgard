@@ -5,8 +5,8 @@ import { useHref, useLocation, useNavigate, useOutlet, useResolvedPath } from 'r
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
+import { useShellOpen } from '../app/context.ts'
 import { PagePreload } from '../app/page-preload.tsx'
-import { usePageOpen } from '../app/use-page-open.ts'
 import { keepDebug } from '../debug/debug.ts'
 import { tabName, toSlug } from './names.ts'
 import { PageTitle } from './page-title.tsx'
@@ -48,7 +48,7 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 	// The URL of the page with the basename, for the load of the code of a tab.
 	const pageUrl = trimSlash(useHref('.'))
 
-	const open = usePageOpen()
+	const open = useShellOpen()
 
 	const { pathname } = useLocation()
 

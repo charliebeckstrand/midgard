@@ -7,9 +7,8 @@ import type { LinkProps } from 'ui/primitives/link'
 import { hasBrowserModifier } from '../../utilities/modifier-keys.ts'
 import { isPrimaryPress } from '../../utilities/primary-press.ts'
 import { keepDebug } from '../debug/debug.ts'
-import { useShellNavigate } from './context.ts'
+import { useShellNavigate, useShellOpen } from './context.ts'
 import { PagePreload } from './page-preload.tsx'
-import { usePageOpen } from './use-page-open.ts'
 
 /**
  * The time in ms that the reader points at a link or focuses it before the
@@ -50,8 +49,8 @@ function isNativeClick(event: MouseEvent<HTMLAnchorElement>, target: string | un
  * The `Link` of React Router reads the location and the route, so each item
  * of the sidebar renders again on each change of the router state, and a
  * navigation then spends a long time on those renders at 4x CPU.
- * This link reads only the `navigate` of the shell and the basename of the
- * router, which do not change on a navigation. It reads the location at the
+ * This link reads only the `navigate` and the open of the shell and the
+ * basename of the router, which do not change on a navigation. It reads the location at the
  * click.
  *
  * The `href` of a page does not hold the basename of the docs build
@@ -76,7 +75,7 @@ export function RouterLink({
 }: LinkProps) {
 	const navigate = useShellNavigate()
 
-	const open = usePageOpen()
+	const open = useShellOpen()
 
 	const { basename } = use(UNSAFE_NavigationContext)
 

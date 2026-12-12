@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter, createRoutesStub, useNavigate } from 'react-router'
 import { describe, expect, onTestFinished, vi } from 'vitest'
 import { it } from '../../__tests__/helpers/fake-clock'
-import { NavigateContext } from '../app/context.ts'
+import { NavigateContext, PageOpenContext } from '../app/context.ts'
 import { RouterLink } from '../app/router-link.tsx'
 
 // The docs link reads only the `navigate` of the shell, so a page switch does
@@ -23,7 +23,11 @@ function Shell() {
 	)
 }
 
-function renderShell(path: string, basename?: string) {
+function renderShell(
+	path: string,
+	basename?: string,
+	open: (page: string, go: () => void) => void = (_page, go) => go(),
+) {
 	const router = createMemoryRouter(
 		[
 			{ path: '/button', Component: Shell },
@@ -35,7 +39,11 @@ function renderShell(path: string, basename?: string) {
 	// The router adds a window "pagehide" listener, and its disposal removes it.
 	onTestFinished(() => router.dispose())
 
-	render(<RouterProvider router={router} />)
+	render(
+		<PageOpenContext value={open}>
+			<RouterProvider router={router} />
+		</PageOpenContext>,
+	)
 
 	return router
 }
@@ -178,6 +186,34 @@ describe('RouterLink under a basename', () => {
 		expect(router.state.historyAction).toBe('PUSH')
 	})
 
+	// The open of the shell loads the route modules before the router goes to
+	// the page (`app/use-page-open.ts`).
+	it('opens a page through the shell with the basename and `?debug`', async () => {
+		const { href } = window.location
+
+		window.history.replaceState(null, '', '/docs/button?debug')
+
+		onTestFinished(() => window.history.replaceState(null, '', href))
+
+		const open = vi.fn<(page: string, go: () => void) => void>()
+
+		const router = renderShell('/docs/button?debug', '/docs/', open)
+
+		expect(click('Menu')).toBe(true)
+
+		expect(open).toHaveBeenCalledExactlyOnceWith('/docs/menu?debug', expect.any(Function))
+
+		expect(router.state.location.pathname).toBe('/docs/button')
+
+		await act(async () => open.mock.calls[0]?.[1]())
+
+		expect(router.state.location).toMatchObject({ pathname: '/docs/menu', search: '?debug' })
+
+		expect(click('Disabled')).toBe(true)
+
+		expect(open).toHaveBeenCalledOnce()
+	})
+
 	it('replaces the entry for a click on the current page', () => {
 		const { href } = window.location
 
@@ -195,8 +231,9 @@ describe('RouterLink under a basename', () => {
 	})
 })
 
-// The prefetch of React Router needs the context of the framework, which the
-// routes stub gives. The stub names one module for each route.
+// The prefetch of the link reads the manifest of the framework
+// (`app/use-page-code.ts`), which the routes stub gives. The stub names one
+// module for each route.
 describe('RouterLink prefetch', () => {
 	function renderStub() {
 		// The stub gives no handle to dispose its router, so the test removes the
@@ -222,7 +259,7 @@ describe('RouterLink prefetch', () => {
 	 * gives each route the module `build/stub-path-to-module.js`. The count
 	 * ignores the resource hints that other files of the worker leave in the
 	 * head. React keeps each hint of `preload` and `preloadModule` for the life of
-	 * the page. The patch of React Router adds the preloads of a navigation.
+	 * the page.
 	 */
 	function preloads(): number {
 		return document.querySelectorAll(

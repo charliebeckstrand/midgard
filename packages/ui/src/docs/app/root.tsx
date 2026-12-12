@@ -19,7 +19,7 @@ import { SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 import appCss from './app.css?url'
 import { catalogs } from './catalogs.ts'
-import { NavigateContext, useDocumentLocale } from './context.ts'
+import { NavigateContext, PageOpenContext, useDocumentLocale } from './context.ts'
 import { LOCALES } from './language.ts'
 import { PageError } from './page-error.tsx'
 import { RouterLink } from './router-link.tsx'
@@ -29,6 +29,7 @@ import { SidebarToggle } from './sidebar-toggle.tsx'
 import { StaleBuildScript } from './stale-build.tsx'
 import { useMatchedPage } from './use-matched-page.ts'
 import { useNavigationScroll } from './use-navigation-scroll.ts'
+import { usePageOpen } from './use-page-open.ts'
 
 /**
  * The document of each page. The root element has the
@@ -112,11 +113,15 @@ const LOCALE_CHOICES = LOCALES.length > 1 ? LOCALES : undefined
 export default function App() {
 	const navigate = useNavigate()
 
+	const open = usePageOpen()
+
 	return (
 		<NavigateContext value={navigate}>
-			<LocaleProvider locale={useDocumentLocale()} locales={LOCALE_CHOICES} catalogs={catalogs}>
-				<Shell />
-			</LocaleProvider>
+			<PageOpenContext value={open}>
+				<LocaleProvider locale={useDocumentLocale()} locales={LOCALE_CHOICES} catalogs={catalogs}>
+					<Shell />
+				</LocaleProvider>
+			</PageOpenContext>
 		</NavigateContext>
 	)
 }

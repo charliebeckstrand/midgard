@@ -15,6 +15,9 @@ import { usePageOpen } from '../app/use-page-open.ts'
 /** A route module that a deploy deleted: its import always fails. */
 const STALE = 'data:text/javascript,throw new Error()'
 
+/** A route module that the browser has not loaded yet: its import works. */
+const FRESH = 'data:text/javascript,export default null'
+
 type EntryRoute = NonNullable<UNSAFE_AssetsManifest['routes'][string]>
 
 /** A route of the manifest, with the fields that the tests do not use set to none. */
@@ -51,13 +54,16 @@ function preloads(href: string): number {
 }
 
 /**
- * The manifest of a test: a home page whose module is loaded, and a page whose
- * module a deploy deleted. The module of the page imports two chunks. React
- * keeps each hint of `preloadModule` for the life of the document, so the files
- * of each test have names of their own.
+ * The manifest of a test: a home page whose module is loaded, a page whose
+ * module a deploy deleted, and a next page whose module is not loaded yet. The
+ * module of the page imports two chunks. React keeps each hint of
+ * `preloadModule` for the life of the document, and the browser keeps each
+ * module, so the files of each test have names of their own.
  */
 function buildManifest(name: string) {
 	const stale = `${STALE}//${name}`
+
+	const fresh = `${FRESH}//${name}`
 
 	const chunks = [`/${name}-chunk.js`, `/${name}-shared.js`]
 
@@ -67,15 +73,30 @@ function buildManifest(name: string) {
 			root: entry({ id: 'root', path: '/', module: '/load-root.js' }),
 			home: entry({ id: 'home', parentId: 'root', index: true, module: '/load-home.js' }),
 			page: entry({ id: 'page', parentId: 'root', path: 'page', module: stale, imports: chunks }),
+			next: entry({ id: 'next', parentId: 'root', path: 'next', module: fresh }),
 		},
 		url: '',
 		version: '',
 	}
 
-	return { manifest, files: [stale, ...chunks] }
+	return { manifest, files: [stale, ...chunks], stale, fresh }
 }
 
-/** Renders `children` in a router at `/docs/` and in the framework of `manifest`. */
+/**
+ * Waits until the import of `module` settles, and then until each callback of
+ * an earlier import of it has run. The browser imports a module one time, so
+ * each import of it settles together.
+ */
+async function settle(module: string) {
+	await import(/* @vite-ignore */ module).catch(() => {})
+
+	await new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+/**
+ * Renders `children` in a router at `/docs/` and in the framework of
+ * `manifest`, and gives the router.
+ */
 function renderInFramework(manifest: UNSAFE_AssetsManifest, children: ReactNode) {
 	const routeModules: UNSAFE_RouteModules = {
 		root: { default: Outlet },
@@ -91,6 +112,7 @@ function renderInFramework(manifest: UNSAFE_AssetsManifest, children: ReactNode)
 				children: [
 					{ id: 'home', index: true, Component: () => null },
 					{ id: 'page', path: 'page', Component: () => null },
+					{ id: 'next', path: 'next', Component: () => null },
 				],
 			},
 		],
@@ -113,16 +135,26 @@ function renderInFramework(manifest: UNSAFE_AssetsManifest, children: ReactNode)
 			<RouterProvider router={router} />
 		</UNSAFE_FrameworkContext>,
 	)
+
+	return router
 }
 
 describe('PagePreload', () => {
 	// A preload does not run the module, so a stale module cannot reload the page.
-	it('preloads each file of a page whose module fails', () => {
-		const { manifest, files } = buildManifest('preload')
+	it('preloads each file of a page whose module fails, and does not reload the page', async () => {
+		const { assign, reload } = stubLocation()
+
+		const { manifest, files, stale } = buildManifest('preload')
 
 		renderInFramework(manifest, <PagePreload page="/docs/page" />)
 
 		for (const file of files) expect(preloads(file)).toBe(1)
+
+		await settle(stale)
+
+		expect(reload).not.toHaveBeenCalled()
+
+		expect(assign).not.toHaveBeenCalled()
 	})
 
 	it('preloads nothing for a URL outside the basename', () => {
@@ -145,15 +177,15 @@ describe('usePageOpen', () => {
 			return null
 		}
 
-		renderInFramework(manifest, <Probe />)
+		const router = renderInFramework(manifest, <Probe />)
 
 		if (!open) throw new Error('The probe did not render')
 
-		return open
+		return { open, router }
 	}
 
 	it('goes at once to a page whose route modules are loaded', () => {
-		const open = renderOpen(buildManifest('loaded').manifest)
+		const { open } = renderOpen(buildManifest('loaded').manifest)
 
 		const go = vi.fn<() => void>()
 
@@ -167,7 +199,7 @@ describe('usePageOpen', () => {
 
 		const { manifest, files } = buildManifest('open')
 
-		const open = renderOpen(manifest)
+		const { open } = renderOpen(manifest)
 
 		const go = vi.fn<() => void>()
 
@@ -181,5 +213,45 @@ describe('usePageOpen', () => {
 		expect(go).not.toHaveBeenCalled()
 
 		expect(reload).not.toHaveBeenCalled()
+	})
+
+	it('does not go to a page after a later open', async () => {
+		const { manifest, fresh } = buildManifest('later')
+
+		const { open } = renderOpen(manifest)
+
+		const next = vi.fn<() => void>()
+
+		const home = vi.fn<() => void>()
+
+		act(() => open('/docs/next', next))
+
+		act(() => open('/docs/', home))
+
+		expect(home).toHaveBeenCalledOnce()
+
+		await settle(fresh)
+
+		expect(next).not.toHaveBeenCalled()
+	})
+
+	it('does not load the document of a page after a navigation', async () => {
+		const { assign } = stubLocation()
+
+		const { manifest, stale } = buildManifest('moved')
+
+		const { open, router } = renderOpen(manifest)
+
+		const go = vi.fn<() => void>()
+
+		act(() => open('/docs/page', go))
+
+		await act(() => router.navigate('/next'))
+
+		await settle(stale)
+
+		expect(assign).not.toHaveBeenCalled()
+
+		expect(go).not.toHaveBeenCalled()
 	})
 })

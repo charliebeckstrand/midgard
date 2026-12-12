@@ -849,7 +849,7 @@ importers:
         specifier: ^3.5.21
         version: 3.5.23
       '@react-router/dev':
-        specifier: 8.5.4
+        specifier: ^8.5.4
         version: 8.5.4(react-router@8.5.4)(supports-color@10.2.2)(typescript@7.0.2)(vite@8.4.1)
       '@rolldown/plugin-babel':
         specifier: ^0.3.0
@@ -960,7 +960,7 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1(patch_hash=b608c7382c3acf3ca97ce0ab0ef03f306b2ab0629c7b2b150eb276aa0168280e)(react@19.3.1)
       react-router:
-        specifier: 8.5.4
+        specifier: ^8.5.4
         version: 8.5.4(@types/react-dom@19.3.0)(@types/react@19.3.3)(react-dom@19.3.1)(react@19.3.1)
       subset-font:
         specifier: ^2.9.0
