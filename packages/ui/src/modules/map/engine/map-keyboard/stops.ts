@@ -8,7 +8,7 @@
 import type { ValueStore } from '../../../../utilities/emitter'
 import type { MapHoverTarget } from '../map-hover/target'
 import type { MapOverlayEntry } from '../map-overlay/entry'
-import type { LngLat, MapPoint2D, MapProjector } from '../types'
+import type { LngLat, MapPoint2D, MapProjector, MapStopPlace } from '../types'
 
 /**
  * One place the keyboard cursor can stand, in frame coordinates: a region at its
@@ -34,9 +34,9 @@ type MapAnchoredEntry = Pick<MapOverlayEntry, 'id' | 'stopsAt' | 'getIndex'>
 
 /**
  * The cursor's stop list: every region at its centroid, then every registered
- * overlay at its own anchor, each projected to frame coordinates. Regions lead,
- * so Home and End read as the geography's own ends and the marks drawn over it
- * follow.
+ * overlay at its own anchor, each in frame coordinates. A position goes through
+ * the projection, and a frame point stays as it is. Regions lead, so Home and
+ * End read as the geography's own ends and the marks drawn over it follow.
  *
  * Four things keep a stop out. At each, the mark draws nothing of its own:
  *
@@ -84,9 +84,16 @@ export function mapStops(
 	return stops
 }
 
-/** Where a stop draws, or `null` where it has no position or the projection drops it. @internal */
-function placeStop(at: LngLat | null, project: MapProjector): MapPoint2D | null {
-	return at === null ? null : project(at)
+/**
+ * Where a stop draws: a frame point as it is, and a position through the
+ * projection. `null` where it has no place or the projection drops it.
+ *
+ * @internal
+ */
+function placeStop(at: MapStopPlace | null, project: MapProjector): MapPoint2D | null {
+	if (at === null) return null
+
+	return Array.isArray(at) ? project(at) : at
 }
 
 /**

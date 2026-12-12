@@ -2,7 +2,7 @@
 
 import { fc, test } from '@fast-check/vitest'
 import type { GeoProjection } from 'd3-geo'
-import { geoArea, geoProjection } from 'd3-geo'
+import { geoAlbersUsa, geoArea, geoProjection } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { GEOFENCE_CIRCLE_STEPS } from '../../modules/map/engine/map-constants'
 import {
@@ -478,28 +478,82 @@ describe('featureRings', () => {
 })
 
 describe('lineAnchor', () => {
+	/** A frame equal to lon/lat, so the expected anchors read as the inputs. */
+	const flat = ([x, y]: [number, number]) => ({ x, y })
+
 	it('takes the middle point of an odd count', () => {
 		expect(
-			lineAnchor([
-				[0, 0],
-				[4, 2],
-				[10, 10],
-			]),
-		).toEqual([[4, 2]])
+			lineAnchor(
+				[
+					[0, 0],
+					[4, 2],
+					[10, 10],
+				],
+				flat,
+			),
+		).toEqual([{ x: 4, y: 2 }])
 	})
 
 	it('takes the midpoint of the two middle points of an even count', () => {
 		// A two-stop line anchors between its ends, not on the shared origin.
 		expect(
-			lineAnchor([
-				[0, 0],
-				[10, 4],
-			]),
-		).toEqual([[5, 2]])
+			lineAnchor(
+				[
+					[0, 0],
+					[10, 4],
+				],
+				flat,
+			),
+		).toEqual([{ x: 5, y: 2 }])
 	})
 
-	it('is empty for a line with no points', () => {
-		expect(lineAnchor([])).toEqual([])
+	it('counts only the points that project, as the drawn line does', () => {
+		// The line draws from 0 to 10, so its middle is 5 and not the dropped point.
+		expect(
+			lineAnchor(
+				[
+					[0, 0],
+					[99, 0],
+					[10, 0],
+				],
+				(at) => (at[0] > 50 ? null : flat(at)),
+			),
+		).toEqual([{ x: 5, y: 0 }])
+	})
+
+	it('stands on a line whose lon/lat middle the projection drops', () => {
+		// Under albers-usa, the lon/lat midpoint of Honolulu and Los Angeles is in
+		// the Pacific, outside each inset. The drawn line runs from the Hawaii
+		// inset to Los Angeles, and its frame middle is on it.
+		const albers = geoAlbersUsa()
+
+		const project = ([lon, lat]: [number, number]) => {
+			const at = albers([lon, lat])
+
+			return at === null ? null : { x: at[0], y: at[1] }
+		}
+
+		const honolulu: [number, number] = [-157.86, 21.31]
+
+		const losAngeles: [number, number] = [-118.24, 34.05]
+
+		expect(
+			project([(honolulu[0] + losAngeles[0]) / 2, (honolulu[1] + losAngeles[1]) / 2]),
+		).toBeNull()
+
+		const from = project(honolulu)
+
+		const to = project(losAngeles)
+
+		expect(lineAnchor([honolulu, losAngeles], project)).toEqual([
+			{ x: ((from?.x ?? 0) + (to?.x ?? 0)) / 2, y: ((from?.y ?? 0) + (to?.y ?? 0)) / 2 },
+		])
+	})
+
+	it('is empty for a line with no point that projects', () => {
+		expect(lineAnchor([], flat)).toEqual([])
+
+		expect(lineAnchor([[99, 0]], () => null)).toEqual([])
 	})
 })
 
