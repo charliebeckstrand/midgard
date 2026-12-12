@@ -41,3 +41,20 @@ export function toFractionRect(
 		height: rect.height / heightInInches,
 	}
 }
+
+/**
+ * The position of a box of the page on a layer that is the twin of the page
+ * image, in percentages of the layer. The browser then rescales the box on a
+ * zoom change with no React work. A highlight region and a search match both
+ * take it.
+ *
+ * @internal
+ */
+export function rectStyle({ x, y, width, height }: PdfViewerHighlightRect) {
+	return {
+		left: `${x * 100}%`,
+		top: `${y * 100}%`,
+		width: `${width * 100}%`,
+		height: `${height * 100}%`,
+	}
+}

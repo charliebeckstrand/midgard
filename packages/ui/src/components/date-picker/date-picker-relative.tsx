@@ -9,6 +9,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { Badge } from '../badge'
 import { Button } from '../button'
+import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { DateInputResetContext, useDateInputResetScope } from '../date-input/context'
 import { DateTimePending } from '../date-time/date-time-pending'
 import { Field, Label } from '../fieldset'
@@ -21,7 +22,6 @@ import { datePickerMessages } from './date-picker-messages'
 import { relativeListRows } from './date-picker-relative-utilities'
 import { DatePickerSingle } from './date-picker-single'
 import { DatePickerTrigger } from './date-picker-trigger'
-import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerRelativeState } from './use-date-picker-relative-state'
 
 /**
@@ -51,7 +51,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 
 	const state = useDatePickerRelativeState({ ...props, onReset })
 
-	const dialog = useDatePickerDialog(props.dialog)
+	const dialog = useControlPickerDialog(props.dialog)
 
 	const intl = useIntl()
 

@@ -2,12 +2,12 @@
 
 import { useIntl } from '../../primitives/intl/context'
 import { CalendarRange } from '../calendar'
+import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { DatePickerContent } from './date-picker-content'
 import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerTrigger } from './date-picker-trigger'
-import { useDatePickerDialog } from './use-date-picker-dialog'
 import { useDatePickerRangeState } from './use-date-picker-range-state'
 
 /**
@@ -35,7 +35,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 		...state
 	} = useDatePickerRangeState(props)
 
-	const dialog = useDatePickerDialog(props.dialog)
+	const dialog = useControlPickerDialog(props.dialog)
 
 	const intl = useIntl()
 

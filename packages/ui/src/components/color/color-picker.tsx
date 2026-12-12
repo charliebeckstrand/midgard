@@ -2,10 +2,9 @@
 
 import type { Ref } from 'react'
 import type { ScaleStep } from '../../core/density/scale'
-import { useMediaQuery } from '../../hooks/use-media-query'
 import type { FloatingPlacement } from '../../primitives/floating/floating-middleware'
 import type { scale } from '../../recipes/kata/color-picker'
-import { PHONE_QUERY } from '../../utilities/media-query'
+import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import type { ColorPanel } from './color-panel'
 import { ColorPanelView } from './color-panel'
 import { ColorPickerContent } from './color-picker-content'
@@ -197,7 +196,7 @@ export function ColorPicker(props: ColorPickerProps) {
 		invalid: props.invalid,
 	})
 
-	const phone = useMediaQuery(PHONE_QUERY)
+	const phoneDialog = useControlPickerDialog(dialog)
 
 	// `display: contents` wrapper: while open, floating-ui's modal focus manager
 	// inserts a hidden return-focus span as the reference's next sibling
@@ -226,7 +225,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				getFloatingProps={state.getFloatingProps}
 				context={state.context}
 				size={size}
-				dialog={dialog && phone}
+				dialog={phoneDialog}
 			>
 				{/* The picker owns the color, and the panel reads and writes its HSVA
 				    with no wire round trip. A read-only picker writes no color, so a

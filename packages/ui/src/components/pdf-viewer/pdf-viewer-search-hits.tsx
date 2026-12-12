@@ -4,17 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { usePdfViewerContext, usePdfViewerSearchContext } from './context'
-import type { PdfViewerHighlightRect } from './types'
-
-/** Percentages of the layer, which is the twin of the page image, as a highlight region is. @internal */
-function hitStyle({ x, y, width, height }: PdfViewerHighlightRect) {
-	return {
-		left: `${x * 100}%`,
-		top: `${y * 100}%`,
-		width: `${width * 100}%`,
-		height: `${height * 100}%`,
-	}
-}
+import { rectStyle } from './pdf-viewer-highlight-geometry'
 
 /**
  * Gates the layer of search matches: it renders only when the page is measured and a match
@@ -71,7 +61,7 @@ function PdfViewerSearchHitLayer() {
 					key={hit.key}
 					data-current={dataAttr(hit.current)}
 					className={k({ color, current: hit.current }).viewport.page.search.hit}
-					style={hitStyle(hit.rect)}
+					style={rectStyle(hit.rect)}
 				/>
 			))}
 		</div>

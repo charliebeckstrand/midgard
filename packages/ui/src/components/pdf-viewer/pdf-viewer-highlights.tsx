@@ -18,20 +18,10 @@ import { k } from '../../recipes/kata/pdf-viewer'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
 import { usePdfViewerContext, usePdfViewerHighlightsContext } from './context'
+import { rectStyle } from './pdf-viewer-highlight-geometry'
 import { PdfViewerHighlightLabel } from './pdf-viewer-highlight-label'
 import { pdfViewerMessages } from './pdf-viewer-messages'
-import type { PdfViewerHighlightRect } from './types'
 import { HIGHLIGHT_ID_ATTR, HIGHLIGHT_SELECTOR } from './use-pdf-viewer-highlights'
-
-/** Percentages of the layer, which is the page image's twin, so the browser rescales every region on a zoom change with no React work. @internal */
-function regionStyle({ x, y, width, height }: PdfViewerHighlightRect) {
-	return {
-		left: `${x * 100}%`,
-		top: `${y * 100}%`,
-		width: `${width * 100}%`,
-		height: `${height * 100}%`,
-	}
-}
 
 /**
  * The region a pointer event landed in, or null for the layer's own background.
@@ -494,7 +484,7 @@ function PdfViewerHighlightLayer() {
 						k({ color: region.color, active: region.active, dimmed: anyActive && !region.active })
 							.viewport.page.highlights.region
 					}
-					style={regionStyle(region.rect)}
+					style={rectStyle(region.rect)}
 				/>
 			))}
 			{/*
