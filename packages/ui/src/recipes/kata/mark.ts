@@ -11,12 +11,21 @@ const { spring, duration } = ugoki
  */
 const ring = ['pointer-events-none absolute', ...focus.carried]
 
+/**
+ * The outline of a mark, on a box that follows the mark while it travels
+ * (`holdOutline`). The mark moves with a scale, which would scale its outline,
+ * so the box paints the outline with no scale. The travel gives the box, the
+ * stroke, and the color of the outline in each frame. Under forced colors, the
+ * color is the system color of the outline, so the box keeps it as it is.
+ */
+const outline = 'pointer-events-none absolute forced-color-adjust-none'
+
 export const k = defineKata(
 	{
 		// The default shape is a rounded box. A host gives its own shape with a class.
 		// Forced colors remove the fill, so an outline then marks the current item.
 		base: [rounded.lg, ...mode('bg-zinc-200', 'dark:bg-zinc-700'), forced.outline],
-		slots: { ring },
+		slots: { ring, outline },
 	},
 	{
 		/**

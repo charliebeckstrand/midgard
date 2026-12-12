@@ -1,6 +1,6 @@
 import { dissolveMark, shownColor } from './mark-dissolve'
 import { takeInput } from './mark-input'
-import { carriesRing, rideRing } from './mark-ring'
+import { carriesRing, holdOutline, rideRing } from './mark-ring'
 import { splitInk } from './mark-split'
 import type { Box, MarkCorners, MarkMotion, TravelFrame } from './mark-springs'
 import { isEmpty, measureCorners, runTravel, sameBox } from './mark-springs'
@@ -228,7 +228,8 @@ function scaledRadius(corners: MarkCorners, sx: number, sy: number): string {
  * scope with an `ink` id, the ink of each label of the scope splits at the
  * edge of the mark in the same frame (`splitInk`). When the key that moves the
  * mark also moves the focus to its item, the mark carries the focus ring of
- * the item in the same frame (`rideRing`).
+ * the item in the same frame (`rideRing`). An outline of the mark paints on a
+ * box with no scale, so it keeps its width (`holdOutline`).
  */
 function travelMark(
 	marker: HTMLElement,
@@ -237,6 +238,11 @@ function travelMark(
 	speed: number,
 ): () => void {
 	const toCorners = measureCorners(marker, to)
+
+	marker.dataset.traveling = ''
+
+	// The outline of the mark takes the stacking of the mark while it travels.
+	const outline = holdOutline(marker, to, toCorners)
 
 	// The ring hides the outline of the focused label before the split copies
 	// the label, so no copy draws a second ring.
@@ -260,6 +266,8 @@ function travelMark(
 		split?.paint(frame)
 
 		ring?.paint(frame)
+
+		outline?.paint(frame)
 	}
 
 	let stop = () => {}
@@ -271,6 +279,8 @@ function travelMark(
 
 		ring?.rest()
 
+		outline?.rest()
+
 		travelCorners.delete(marker)
 
 		marker.style.removeProperty('transform')
@@ -281,8 +291,6 @@ function travelMark(
 
 		delete marker.dataset.traveling
 	}
-
-	marker.dataset.traveling = ''
 
 	marker.style.transformOrigin = '0 0'
 

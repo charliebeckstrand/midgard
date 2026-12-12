@@ -6,8 +6,9 @@ import type { Box, MarkCorners, TravelFrame } from './mark-springs'
 import { measureCorners } from './mark-springs'
 
 /**
- * The focus ring that one travel carries. The travel gives each frame to
- * `paint`, and calls `rest` when the mark rests or stops.
+ * A box that follows one travel: the focus ring that the mark carries
+ * (`rideRing`), or the outline of the mark (`holdOutline`). The travel gives
+ * each frame to `paint`, and calls `rest` when the mark rests or stops.
  *
  * @internal
  */
@@ -25,7 +26,7 @@ export function carriesRing(marker: Element): boolean {
 	return carriers.has(marker)
 }
 
-/** The distance in px from each edge of the box of a mark at rest to the outer edge of the ring. */
+/** The distance in px from each edge of the box of a mark at rest to the outer edge of the box that follows it. */
 type Edges = { left: number; top: number; right: number; bottom: number }
 
 /** The handoff that a mark travels from, as `rideRing` reads it. */
@@ -60,6 +61,73 @@ function findOutlined(item: Element): HTMLElement | null {
 	return style.outlineStyle === 'solid' && Number.parseFloat(style.outlineWidth) > 0
 		? focused
 		: null
+}
+
+/**
+ * The shape of a ring around the box `to` of a mark at rest: the distance of
+ * each edge of the ring, and the difference of each corner from the corner of
+ * the mark.
+ */
+type RingShape = { edges: Edges; shift: number[] }
+
+/**
+ * The shape of the outline of `element`. The outer edge of an outline is its
+ * offset and its width past the box of the element. An outline follows the
+ * radius of its box, grown to its outer edge, and a square box keeps a square
+ * ring.
+ */
+function outlineShape(element: HTMLElement, to: Box, toCorners: MarkCorners): RingShape {
+	const style = getComputedStyle(element)
+
+	const grow = (Number.parseFloat(style.outlineOffset) || 0) + Number.parseFloat(style.outlineWidth)
+
+	const box = element.getBoundingClientRect()
+
+	return {
+		edges: {
+			left: to.left - box.left + grow,
+			top: to.top - box.top + grow,
+			right: box.right + grow - to.left - to.width,
+			bottom: box.bottom + grow - to.top - to.height,
+		},
+		shift: measureCorners(element, box).map(
+			(corner, index) => (corner > 0 ? corner + grow : 0) - (toCorners[index] ?? 0),
+		),
+	}
+}
+
+/**
+ * Puts `box` after `marker`, and gives the function that puts it around each
+ * frame of the travel of the mark, in its shape. The box takes the
+ * frame with no scale, so its stroke keeps its width on the screen. Each
+ * corner of the box is the corner of the mark in the frame, and the
+ * difference at rest.
+ */
+function followFrame(
+	marker: HTMLElement,
+	box: HTMLElement,
+	to: Box,
+	{ edges, shift }: RingShape,
+): (frame: TravelFrame) => void {
+	// The mark and the box share their containing block, the item. The layout
+	// box of the mark leaves out the transform of the travel.
+	const origin = { left: marker.offsetLeft - to.left, top: marker.offsetTop - to.top }
+
+	marker.after(box)
+
+	return ({ box: frame, corners }) => {
+		box.style.left = `${origin.left + frame.left - edges.left}px`
+
+		box.style.top = `${origin.top + frame.top - edges.top}px`
+
+		box.style.width = `${frame.width + edges.left + edges.right}px`
+
+		box.style.height = `${frame.height + edges.top + edges.bottom}px`
+
+		box.style.borderRadius = corners
+			.map((corner, index) => `${Math.max(corner + (shift[index] ?? 0), 0)}px`)
+			.join(' ')
+	}
 }
 
 /**
@@ -103,66 +171,25 @@ export function rideRing(
 
 	if (focused === null) return undefined
 
-	const style = getComputedStyle(focused)
-
-	const width = Number.parseFloat(style.outlineWidth)
-
-	// The outer edge of an outline is its offset and its width past the box.
-	const grow = (Number.parseFloat(style.outlineOffset) || 0) + width
-
-	const box = focused.getBoundingClientRect()
-
-	const edges: Edges = {
-		left: to.left - box.left + grow,
-		top: to.top - box.top + grow,
-		right: box.right + grow - to.left - to.width,
-		bottom: box.bottom + grow - to.top - to.height,
-	}
-
-	// An outline follows the radius of its box, grown to its outer edge, and a
-	// square box keeps a square ring. Each corner of the ring is the corner of
-	// the mark in the frame, and the difference at rest.
-	const shift = measureCorners(focused, box).map(
-		(corner, index) => (corner > 0 ? corner + grow : 0) - (toCorners[index] ?? 0),
-	)
-
-	// The mark and the box share their containing block, the item. The layout
-	// box of the mark leaves out the transform of the travel.
-	const origin = { left: marker.offsetLeft - to.left, top: marker.offsetTop - to.top }
-
 	const ring = marker.ownerDocument.createElement('span')
 
 	ring.dataset.slot = 'mark-ring'
 
 	ring.className = k().ring
 
-	ring.style.borderWidth = `${width}px`
+	ring.style.borderWidth = getComputedStyle(focused).outlineWidth
 
-	marker.after(ring)
-
-	carriers.add(marker)
+	const paint = followFrame(marker, ring, to, outlineShape(focused, to, toCorners))
 
 	const outline = focused.style.outlineStyle
 
 	focused.style.outlineStyle = 'none'
 
+	carriers.add(marker)
+
 	// The ring paints in the frame of the travel, so its hue starts in phase
 	// with each other ring before its first frame (`alignHue`).
 	alignHue(ring)
-
-	const paint = ({ box: frame, corners }: TravelFrame) => {
-		ring.style.left = `${origin.left + frame.left - edges.left}px`
-
-		ring.style.top = `${origin.top + frame.top - edges.top}px`
-
-		ring.style.width = `${frame.width + edges.left + edges.right}px`
-
-		ring.style.height = `${frame.height + edges.top + edges.bottom}px`
-
-		ring.style.borderRadius = corners
-			.map((corner, index) => `${Math.max(corner + (shift[index] ?? 0), 0)}px`)
-			.join(' ')
-	}
 
 	const rest = () => {
 		focused.removeEventListener('blur', rest)
@@ -178,4 +205,70 @@ export function rideRing(
 	focused.addEventListener('blur', rest)
 
 	return { paint, rest }
+}
+
+/**
+ * Paints the outline of `marker` on a box that follows the mark while it
+ * travels, so that the outline keeps its width and its gap on the screen. The
+ * mark moves with a scale, and a scale changes the width of an outline on
+ * each axis by its own factor, which no counter-scale of the outline can undo.
+ * A mark that marks its item with an outline, such as the ring of the current
+ * thumbnail of a Lightbox, and each mark under forced colors
+ * (`sen.forced.outline`), has one.
+ *
+ * The outline of the mark hides while the box shows. The box takes the
+ * style, the width, the color, and the stacking of the outline, and the
+ * shape of the outline around the mark in each frame. When the mark rests,
+ * the box goes away and the outline shows again, at the same place.
+ *
+ * Call it after the mark gets `data-traveling`, so the box takes the stacking
+ * of the mark while it travels.
+ *
+ * @param marker - The mark that travels.
+ * @param to - The box of the mark at rest.
+ * @param toCorners - The corners of the mark at rest.
+ * @returns The outline, or `undefined` when the mark has no outline.
+ * @internal
+ */
+export function holdOutline(
+	marker: HTMLElement,
+	to: Box,
+	toCorners: MarkCorners,
+): MarkRing | undefined {
+	if (marker.parentElement === null) return undefined
+
+	const style = getComputedStyle(marker)
+
+	const width = Number.parseFloat(style.outlineWidth)
+
+	if (style.outlineStyle === 'none' || !(width > 0)) return undefined
+
+	const box = marker.ownerDocument.createElement('span')
+
+	box.dataset.slot = 'mark-outline'
+
+	box.className = k().outline
+
+	box.style.borderWidth = style.outlineWidth
+
+	box.style.borderStyle = style.outlineStyle
+
+	box.style.borderColor = style.outlineColor
+
+	box.style.zIndex = style.zIndex
+
+	const paint = followFrame(marker, box, to, outlineShape(marker, to, toCorners))
+
+	const outline = marker.style.outlineStyle
+
+	marker.style.outlineStyle = 'none'
+
+	return {
+		paint,
+		rest() {
+			box.remove()
+
+			marker.style.outlineStyle = outline
+		},
+	}
 }
