@@ -64,8 +64,8 @@ const settingsTabs = [{ label: 'Sidebar', children: <AppearanceSidebarField labe
 
 /**
  * The settings of an admin in the footer of the sidebar. The variant applies
- * only to the inline sidebar, so the copy of the sidebar in the drawer, where
- * an offcanvas surrounds the footer, has no "Sidebar" tab.
+ * only to the inline sidebar. Thus the copy of the sidebar in the drawer has no
+ * "Sidebar" tab. An offcanvas surrounds that copy.
  */
 function SidebarSettings() {
 	const offcanvas = use(OffcanvasContext)

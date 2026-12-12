@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { AppearanceProvider } from 'ui/providers/appearance'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SignedInClient } from '../../app/(signed-in)/client'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/users' }))
@@ -37,10 +37,6 @@ function stubWideViewport() {
 		removeEventListener: () => {},
 	}))
 }
-
-afterEach(() => {
-	vi.unstubAllGlobals()
-})
 
 /**
  * The settings of an admin show the Sidebar picker in a "Sidebar" tab, not at
