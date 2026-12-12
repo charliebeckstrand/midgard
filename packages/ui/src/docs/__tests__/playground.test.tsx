@@ -235,6 +235,12 @@ describe('ExamplePlayground', () => {
 		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('1')
 	})
 
+	it('steps a number field on the grid of the `min` that a range gives', () => {
+		render(<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { min: 0.5 } }} />)
+
+		expect(screen.getByRole('spinbutton', { name: 'Max' }).getAttribute('step')).toBe('0.5')
+	})
+
 	it('throws for a range whose step puts a value of the field off its grid', () => {
 		expect(() =>
 			render(<ExamplePlayground of={ThingPlayground} api={API} ranges={{ max: { step: 30 } }} />),

@@ -26,6 +26,7 @@ import {
 	getGridValues,
 	isOnGrid,
 	readPlaygroundProps,
+	withStep,
 } from './example-playground-fields.ts'
 import { FieldLabel } from './use-demo-controls.tsx'
 
@@ -233,9 +234,11 @@ function assertStart(fields: readonly Field[], start: Start): void {
 /**
  * The fields, with the range that `ranges` gives each number field. Each value
  * of a range replaces the value from the tag of the prop. Throws for a range of
- * a prop with no number field, because no field would take the range. Throws
- * too when the default, the start, the `min`, or the `max` of a number field
- * is off the grid of its step, because the steppers could not go back to it.
+ * a prop with no number field, because no field would take the range. A range
+ * with no step gives the field the step of the grid of its new values. Throws
+ * when the default, the start, the `min`, or the `max` of a number field is off
+ * the grid of a step that a range gives, because the steppers could not go back
+ * to it.
  */
 function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[] {
 	for (const name of Object.keys(ranges)) {
@@ -253,9 +256,12 @@ function applyRanges(fields: readonly Field[], ranges: Ranges): readonly Field[]
 
 		const ranged = { ...field, ...range }
 
-		if (ranged.step !== undefined && !isOnGrid(getGridValues(ranged), ranged.step)) {
+		// A range with no step takes the step of the grid of its new values.
+		if (range.step === undefined) return withStep(ranged)
+
+		if (!isOnGrid(getGridValues(ranged), range.step)) {
 			throw new Error(
-				`docs: the prop ${field.name} has a value off the grid of its step ${ranged.step}`,
+				`docs: the prop ${field.name} has a value off the grid of its step ${range.step}`,
 			)
 		}
 

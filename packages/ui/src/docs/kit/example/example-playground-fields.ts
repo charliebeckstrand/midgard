@@ -35,8 +35,8 @@ export type FreeField = {
 	/** The highest value of a number field, from the `@maximum` tag of the prop. */
 	max?: number
 	/**
-	 * The step of a number field. No tag gives it, so it is the largest step of
-	 * 1, 0.5, 0.1, 0.05, and so on, whose grid holds each value of the field
+	 * The step of a number field. No tag gives it. It is the largest step of 1,
+	 * 0.5, 0.1, 0.05, and so on, whose grid holds each value of the field
 	 * ({@link getGridStep}). The `ranges` of a playground can replace it.
 	 */
 	step?: number
@@ -75,10 +75,10 @@ function countDecimals(value: number): number {
 
 /**
  * Tells if each of `values` is a whole multiple of `step`. The steppers of a
- * number field add the step to the value and round to the decimals of the
- * step, so a value off this grid is a value that the steppers cannot reach
- * again. The check scales each number to a whole number, so a float error,
- * such as `0.3 / 0.1`, does not fail it.
+ * number field add the step to the value, and round to the decimals of the
+ * step. So the steppers cannot go back to a value off this grid. The check
+ * scales each number to a whole number, so a float error, such as
+ * `0.3 / 0.1`, does not fail it.
  */
 export function isOnGrid(values: readonly number[], step: number): boolean {
 	const scale = 10 ** Math.max(countDecimals(step), ...values.map(countDecimals))
@@ -164,7 +164,7 @@ function buildFreeField(prop: PropApi, free: Free): FreeField | undefined {
 }
 
 /** A number field with the step of its grid ({@link getGridStep}). A text field takes no step. */
-function withStep(field: FreeField): FreeField {
+export function withStep(field: FreeField): FreeField {
 	return field.kind === 'number' ? { ...field, step: getGridStep(getGridValues(field)) } : field
 }
 
