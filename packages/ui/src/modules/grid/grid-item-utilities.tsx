@@ -9,7 +9,7 @@ import type { GridGroupBy } from './grid-data-types'
 import { GridDetailRow } from './grid-detail-row'
 import { GridGroupLeafRow, leafRowProps } from './grid-group-leaf-row'
 import { GridGroupRow } from './grid-group-row'
-import { GridManualGroupPlaceholderRow, GridManualGroupRow } from './grid-manual-group-row'
+import { GridManualGroupPlaceholderRow } from './grid-manual-group-placeholder-row'
 import type { GridRowsProps } from './grid-row'
 import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
@@ -92,15 +92,22 @@ export function renderItemRow<T>(
 		}
 		case 'groupHeader':
 			return (
-				<GridGroupRow<T>
+				<GridGroupRow<T, string>
 					key={item.reactKey}
-					group={item.group}
+					value={item.group.value}
+					// The group size, after the filters, since filtering prunes the leaves.
+					count={item.group.leaves.length}
+					expanded={item.group.expanded}
+					id={item.group.id}
 					onToggle={context.toggleGroup}
+					navKey={item.reactKey}
+					groupKey={item.group.key}
 					columns={props.visibleColumns}
 					columnId={context.groupColumnId ?? ''}
 					renderHeader={context.renderHeader}
 					color={context.presentation?.color(getGroupKey(item.group))}
-					totaled={context.totaled}
+					rows={item.group.rows}
+					blank={context.totaled && item.group.expanded}
 					pinning={props.pinning}
 					place={item.place}
 					setSize={item.setSize}
@@ -139,17 +146,19 @@ export function renderItemRow<T>(
 			)
 		case 'manualHeader':
 			return (
-				<GridManualGroupRow<T>
+				<GridGroupRow<T, string | number>
 					key={item.reactKey}
-					row={item.header.row}
-					info={item.info}
+					value={item.info.value}
+					count={item.info.count}
+					expanded={item.expanded}
+					id={item.info.key}
+					onToggle={context.toggleCursor}
+					navKey={item.reactKey}
 					columns={props.visibleColumns}
 					columnId={context.groupColumnId ?? ''}
 					renderHeader={context.renderHeader}
-					expanded={item.expanded}
-					toggle={context.toggleCursor}
+					headerRow={item.header.row}
 					pinning={props.pinning}
-					navKey={item.reactKey}
 					place={item.place}
 					setSize={item.setSize}
 					{...row}
