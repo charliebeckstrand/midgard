@@ -129,7 +129,8 @@ export type PopoverPanelProps = Omit<
  * Menu). Wires up roving keyboard navigation, optional type-ahead and Tab
  * containment, and autofocus on open. Autofocus lands on the `arrivalTarget`,
  * by default the selected item, or on the panel itself when there is no
- * target. The arrival focus follows the one rule of floating surfaces
+ * target. When `arrivalTarget` gives `false`, the focus does not move. The
+ * arrival focus follows the one rule of floating surfaces
  * (`focusArrival`), as the `initialFocus` of `FloatingSurface` does: a focus
  * that is already in the panel stays. Autofocus runs at the mount and again when a
  * panel that opens during its exit becomes present, so that reopen takes the

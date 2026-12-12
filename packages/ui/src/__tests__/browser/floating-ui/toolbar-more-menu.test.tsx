@@ -19,7 +19,7 @@ import { renderUI, screen, waitFor, within } from '../../helpers'
  * Each group holds two 40 px buttons. At 180 px, the row holds the first
  * group, and the rest waits behind More.
  */
-function Probe() {
+function Probe({ menu = true }: { menu?: boolean }) {
 	return (
 		<>
 			<input aria-label="Field" />
@@ -27,12 +27,16 @@ function Probe() {
 				<Toolbar
 					aria-label="Editor"
 					overflow="more"
-					moreMenu={(first) => (
-						<>
-							<MenuItem checked={false}>{`From ${first}`}</MenuItem>
-							<MenuItem>Next</MenuItem>
-						</>
-					)}
+					moreMenu={
+						menu
+							? (first) => (
+									<>
+										<MenuItem checked={false}>{`From ${first}`}</MenuItem>
+										<MenuItem>Next</MenuItem>
+									</>
+								)
+							: undefined
+					}
 				>
 					{(['a', 'b', 'c'] as const).flatMap((group, index) => [
 						...(index > 0 ? [<ToolbarSeparator key={`separator-${group}`} />] : []),
@@ -54,7 +58,7 @@ function Probe() {
 }
 
 async function renderProbe() {
-	renderUI(<Probe />)
+	const { rerender } = renderUI(<Probe />)
 
 	const field = screen.getByRole('textbox', { name: 'Field' })
 
@@ -62,7 +66,7 @@ async function renderProbe() {
 
 	await waitFor(() => expect(more.closest('[inert]')).toBeNull())
 
-	return { field, more }
+	return { field, more, rerender }
 }
 
 describe('Toolbar More menu (real floating engine)', () => {
@@ -110,5 +114,26 @@ describe('Toolbar More menu (real floating engine)', () => {
 		await userEvent.keyboard('{ArrowDown}')
 
 		expect(within(menu).getByRole('menuitem', { name: 'Next' })).toHaveFocus()
+	})
+
+	it('does not open the Menu again when `moreMenu` goes and comes back', async () => {
+		const { more, rerender } = await renderProbe()
+
+		await userEvent.click(more)
+
+		await screen.findByRole('menu')
+
+		// As on a phone that turns: More pages, and the Menu goes.
+		rerender(<Probe menu={false} />)
+
+		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+		rerender(<Probe />)
+
+		await waitFor(() =>
+			expect(screen.getByRole('button', { name: 'More' }).closest('[inert]')).toBeNull(),
+		)
+
+		expect(screen.queryByRole('menu')).toBeNull()
 	})
 })

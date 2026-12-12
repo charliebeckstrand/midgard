@@ -81,9 +81,10 @@ export type MenuTriggerProps = ComponentProps<'button'>
  * Enter, Space, or ArrowDown opens the menu with the focus on its first row.
  * A press of the pointer opens the menu with the focus on the panel and no
  * active row. Focus goes back to the trigger when the menu closes. With
- * `keepFocus` on the Menu, a press of the pointer leaves the focus where it
- * is, and the close gives it back to the element that had it at the open. Tab in the
- * menu closes it, and the focus goes on to the tabbable after the trigger.
+ * `keepFocus` on the Menu, a press of the pointer does not move the focus.
+ * Then the close gives the focus back to the element that had it at the open.
+ * Tab in the menu closes it, and the focus goes on to the tabbable after the
+ * trigger.
  *
  * The trigger stamps `data-open` while the menu is open, and `data-disabled`
  * while it is disabled.

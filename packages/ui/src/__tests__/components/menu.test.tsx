@@ -401,7 +401,7 @@ describe('MenuContent', () => {
 
 		trigger.focus()
 
-		fireEvent.click(trigger)
+		fireEvent.click(trigger, { detail: 1 })
 
 		// Real focus moves into the `menu`, so a screen reader switches to focus mode
 		// and the arrow keys reach the rows (APG menu button). A press opens the
@@ -777,6 +777,15 @@ describe('Menu keepFocus', () => {
 		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
 		expect(field).toHaveFocus()
+	})
+
+	it('opens on its first row from a key', async () => {
+		const { trigger } = renderKeepFocus()
+
+		// A click with no detail is the click of Enter or Space on a button.
+		fireEvent.click(trigger, { detail: 0 })
+
+		await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus())
 	})
 })
 

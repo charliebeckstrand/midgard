@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Wysiwyg, WysiwygToolbar } from '../../../modules/wysiwyg'
-import { fireEvent, renderUI, screen, waitFor, within } from '../../helpers'
+import { fireEvent, present, renderUI, screen, waitFor, within } from '../../helpers'
 import { editable } from '../helpers/wysiwyg'
 
 /**
@@ -125,7 +125,7 @@ describe('Wysiwyg toolbar on a phone (real browser)', () => {
 		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
 
 		// The caret is in the first block of a list item, which holds no heading.
-		await userEvent.click(input.querySelector('li p') as HTMLElement)
+		await userEvent.click(present(input.querySelector('li p'), 'the paragraph of the list item'))
 
 		await userEvent.click(getMore())
 
@@ -148,28 +148,5 @@ describe('Wysiwyg toolbar on a phone (real browser)', () => {
 				expect(row).toHaveAttribute('aria-disabled', 'true')
 			}
 		})
-	})
-
-	it('does not open the menu again when the phone turns back', async () => {
-		renderField()
-
-		await editable()
-
-		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
-
-		await userEvent.click(getMore())
-
-		await screen.findByRole('menu')
-
-		// Wider than a phone, More pages, and the menu goes.
-		await page.viewport(700, 390)
-
-		await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-
-		await page.viewport(390, 700)
-
-		await waitFor(() => expect(getMore().closest('[inert]')).toBeNull())
-
-		expect(screen.queryByRole('menu')).toBeNull()
 	})
 })
