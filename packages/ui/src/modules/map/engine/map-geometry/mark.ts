@@ -506,7 +506,7 @@ export function areaAnchor(polygons: MapPolygons): LngLat[] {
  * A dot's SVG path: a zero-length segment whose round cap paints the circle.
  *
  * Drawn as a stroke (not a `<circle>`) because only a stroke width could ride
- * device pixels through `vector-effect="non-scaling-stroke"`. The marks size
+ * CSS pixels through `vector-effect="non-scaling-stroke"`. The marks size
  * themselves now (`MapDot`), so the two shapes would draw alike. Swapping still
  * moves the pop-in, the halo, and the hit geometry with it.
  *

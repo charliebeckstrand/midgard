@@ -476,7 +476,7 @@ describe('clientToFrame', () => {
 describe('clusterPoints under a zoom', () => {
 	const GAP = 9
 
-	/** Two dots merge under their own widths plus the gap, in device pixels. */
+	/** Two dots merge under their own widths plus the gap, in CSS pixels. */
 	const REACH = POINT_RADIUS * 2 + GAP
 
 	// A pair a shade closer than the merge distance: one mark at rest, and the
@@ -491,7 +491,7 @@ describe('clusterPoints under a zoom', () => {
 	})
 
 	it('separates it once the zoom spreads the dots past the merge distance', () => {
-		// At k=2 one device pixel spans half a frame unit, so the reach halves and
+		// At k=2 one CSS pixel spans half a frame unit, so the reach halves and
 		// the pair (unmoved in frame units) no longer meets it.
 		expect(clusterPoints(pair, flatProjector, GAP, englishRadius, 0.5)).toHaveLength(2)
 	})

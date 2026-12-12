@@ -247,7 +247,7 @@ export type MapOverlay = {
 	/** Projects lon/lat to frame coordinates; `null` off the projection. */
 	project: MapProjector
 	/**
-	 * What one device pixel spans in frame units under the plat's zoom: `1` at
+	 * What one CSS pixel spans in frame units under the plat's zoom: `1` at
 	 * rest. Every pixel spec a mark draws multiplies by it: its stroke widths,
 	 * its hit shapes, and a summary's count. Published here so a mark reads the
 	 * rule off the seam it already consumes, rather than each one remembering to

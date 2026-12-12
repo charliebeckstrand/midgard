@@ -15,7 +15,7 @@ import type { MapPointCluster } from './tree'
 import { clusterTree, cutTree } from './tree'
 
 /**
- * The edge-to-edge gap that the resolved `cluster` options ask for, in device
+ * The edge-to-edge gap that the resolved `cluster` options ask for, in CSS
  * pixels; `null` where clustering is off. A negative gap reads as `0`.
  *
  * @internal
@@ -66,18 +66,18 @@ function clusterGaps(gap: number | readonly number[]): {
 /**
  * Groups the dots a frame draws too close together to tell apart.
  *
- * `gap` is the clear space two marks keep between their edges, in device
+ * `gap` is the clear space two marks keep between their edges, in CSS
  * pixels. Measured edge to edge, so the one number holds however wide a mark
  * grows.
  *
- * `unitsPerPixel` is what one device pixel spans in frame units: `1` at rest,
+ * `unitsPerPixel` is what one CSS pixel spans in frame units: `1` at rest,
  * and `1 / k` under the zoom layer's transform. That transform scales the drawn
  * frame without refitting the projection. The gap and the marks' own radii are
  * both pixel measures, as every mark spec in the module is. The rule measures
  * the distance in frame units over the reach in pixels, so a zoom that spreads
  * the dots apart on screen separates them at once.
  *
- * `getRadius` is how wide a group of each count draws, in device pixels: the
+ * `getRadius` is how wide a group of each count draws, in CSS pixels: the
  * drawn mark's own `clusterRadius`, bound to the count label it holds. The rule
  * measures each mark at the size it draws. Thus a summary that grows to hold a
  * wide count also takes the room it grows into.

@@ -1,5 +1,8 @@
-import { geoBounds, geoContains } from 'd3-geo'
 import type { LngLat } from 'ui/modules/map'
+import {
+	buildRegionIndex,
+	regionAt,
+} from '../../../../../modules/map/engine/map-geometry/locate.ts'
 import { cities } from '../../../../data/places.ts'
 import { stateName, states } from '../data.ts'
 
@@ -40,28 +43,16 @@ const stops: { city: string; at: LngLat; parcels?: number }[] = [
 	{ city: cities.savannah, at: [-81.1, 32.08], parcels: 11 },
 ]
 
-/** Whether a position is in a `geoBounds` box. A box across the antimeridian has its west edge east of its east edge. */
-function withinBox([[west, south], [east, north]]: [LngLat, LngLat], [lon, lat]: LngLat): boolean {
-	const inLongitude = west <= east ? lon >= west && lon <= east : lon >= west || lon <= east
-
-	return inLongitude && lat >= south && lat <= north
-}
-
-const bounds = states.features.flatMap((state) =>
-	state.geometry === null
-		? []
-		: [{ name: stateName(state), box: geoBounds(state.geometry), shape: state.geometry }],
-)
+const index = buildRegionIndex(states.features)
 
 /**
  * The state that holds a position. The atlas gives the state, so no row of the
- * data names it. The box test goes first, because `geoContains` reads each
- * vertex of a state.
+ * data names it.
  */
 function stateAt(at: LngLat): string | null {
-	return (
-		bounds.find((state) => withinBox(state.box, at) && geoContains(state.shape, at))?.name ?? null
-	)
+	const state = states.features[regionAt(index, states.features, at)]
+
+	return state === undefined ? null : stateName(state)
 }
 
 /**
