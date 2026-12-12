@@ -78,15 +78,13 @@ function SidebarShell({ user, children }: { user: User; children: ReactNode }) {
 			<SidebarLayout
 				navbar={
 					<NavBar variant="plain" className="px-0 py-0">
-						<Link href="/" className="flex">
-							<Brand />
-						</Link>
+						<AppName current={pathname === '/'} />
 					</NavBar>
 				}
 				sidebar={
 					<Sidebar>
 						<SidebarHeader>
-							<SidebarBrand current={pathname === '/'} />
+							<AppName current={pathname === '/'} />
 						</SidebarHeader>
 						<SidebarBody>
 							<SidebarSection>
@@ -166,15 +164,15 @@ function HeaderShell({ user, children }: { user: User; children: ReactNode }) {
 }
 
 /**
- * The name of the app at the top of the sidebar, a link to the dashboard. The
- * name has the size of a heading. It is solid on the dashboard and muted on
- * each other page.
+ * The name of the app at the top of the sidebar and in the mobile navbar, a
+ * link to the dashboard. The name has the size of a heading. It is solid on
+ * the dashboard and muted on each other page.
  *
  * @internal
  * @remarks The link is not a `SidebarItem`, so it closes the drawer itself,
- * with the rule of an item.
+ * with the rule of an item. Outside the drawer, the close does nothing.
  */
-function SidebarBrand({ current }: { current: boolean }) {
+function AppName({ current }: { current: boolean }) {
 	const closeOffcanvas = useOffcanvasClose()
 
 	return (

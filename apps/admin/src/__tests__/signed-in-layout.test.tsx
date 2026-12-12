@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { Session } from 'auth'
 import { requireSession } from 'auth'
 import { useState } from 'react'
@@ -65,5 +65,14 @@ describe('SignedInLayout', () => {
 		const skip = screen.getByRole('link', { name: 'Skip to content' })
 
 		expect(skip.getAttribute('href')).toBe(`#${main.id}`)
+	})
+	it('shows only the name of the app in the navigation bar of an admin', async () => {
+		render(await layout(true))
+
+		const navbar = screen.getByRole('region', { name: 'Navigation bar' })
+		const name = within(navbar).getByRole('link', { name: 'Admin' })
+
+		expect(name.querySelector('img')).toBeNull()
+		expect(name.getAttribute('href')).toBe('/')
 	})
 })
