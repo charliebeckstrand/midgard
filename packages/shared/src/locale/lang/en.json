@@ -217,11 +217,11 @@
 	},
 	"shared.auth.verifyMenuFailed": {
 		"defaultMessage": "Link not sent, try again later",
-		"description": "The user menu item after the link to verify the email did not send."
+		"description": "The user menu item or the button after the link to verify the email did not send."
 	},
 	"shared.auth.verifyMenuSent": {
 		"defaultMessage": "Link sent, check your email",
-		"description": "The user menu item after it sent the link to verify the email."
+		"description": "The user menu item or the button after it sent the link to verify the email."
 	},
 	"shared.auth.verifyTitle": {
 		"defaultMessage": "Verify your email",
