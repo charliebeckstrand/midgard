@@ -79,6 +79,11 @@ The ruleset of `main` does not require a branch that is up to date with its base
 The `Deploy` workflow (`deploy.yml`) runs CI on each push to `main`, then deploys ([`README.md`](../../README.md) §6).
 Only its deploy job waits for the deploy before it, so the CI of a push starts at once.
 
+The `Preview` workflow (`preview.yml`) runs a preview of a pull request for 60 minutes when the pull request gets the `preview` label ([`README.md`](../../README.md) §6).
+A push to the pull request starts the preview again on the new commit.
+The removal of the label, or the close of the pull request, stops it.
+A pull request from a fork gets no preview.
+
 The `Workflow lint` workflow (`workflow-lint.yml`) runs actionlint and zizmor when a pull request changes a file in `.github/`, and a merge does not require it.
 
 The `Browser stress` workflow (`browser-stress.yml`) runs the browser suite under CPU load each week ([`CONVENTIONS.md`](../../CONVENTIONS.md) §10.11).
