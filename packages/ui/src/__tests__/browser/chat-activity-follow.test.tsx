@@ -81,6 +81,38 @@ describe.each([
 		expect(container).toHaveTextContent(`did step ${count + 2}`)
 	})
 
+	it('follows the end when the newest row grows during the glide', async () => {
+		const { container, rerender } = renderUI(frame(makeEvents(count)))
+
+		const region = getRegion(container)
+
+		await waitFor(async () => {
+			region.scrollTop = region.scrollHeight
+
+			await frames()
+
+			expect(fromEnd(region)).toBeLessThanOrEqual(1)
+		})
+
+		const next = makeEvents(count + 1)
+
+		rerender(frame(next))
+
+		await frames(2)
+
+		// The glide runs. The newest row gets a quote of several lines.
+		rerender(
+			frame([
+				...next.slice(0, -1),
+				{ ...(next.at(-1) as ChatActivityEvent), quote: { text: 'A long note. '.repeat(30) } },
+			]),
+		)
+
+		await waitFor(() => expect(fromEnd(region)).toBeLessThanOrEqual(1))
+
+		expect(container).toHaveTextContent('A long note.')
+	})
+
 	it('stops when the reader scrolls toward the start, and follows again at the end', async () => {
 		const { container, rerender } = renderUI(frame(makeEvents(count)))
 

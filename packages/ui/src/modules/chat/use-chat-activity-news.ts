@@ -13,8 +13,10 @@ import { describeActivity } from './engine/chat-announcements'
  * announcement for each commit.
  *
  * @remarks
- * The hook baselines at the mount, so a log that mounts with its history says
- * nothing, as a transcript does. It calls `announce` itself and not
+ * The hook baselines at the first commit that has events, so a log that
+ * mounts with its history says nothing, and neither does a log whose history
+ * loads after the mount. A history can hold many steps that ended, and a
+ * reader who opens a log needs none of them read out. It calls `announce` itself and not
  * `useA11yAnnouncements`, because that hook drops a text that equals the last
  * one, and two shards of a run can end with the same line.
  *
@@ -24,10 +26,12 @@ import { describeActivity } from './engine/chat-announcements'
 export function useChatActivityNews(events: readonly ChatActivityEvent[]): void {
 	const intl = useIntl()
 
-	// Null until the first commit, which records the baseline.
+	// Null until the first commit with events, which records the baseline.
 	const seen = useRef<ChatActivitySeen | null>(null)
 
 	useEffect(() => {
+		if (seen.current === null && events.length === 0) return
+
 		const next = activityNews(seen.current ?? new Map(), events)
 
 		const baseline = seen.current === null

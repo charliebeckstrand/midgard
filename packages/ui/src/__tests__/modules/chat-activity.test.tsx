@@ -548,6 +548,14 @@ describe('a live ChatActivity', () => {
 		expect(liveRegion()).toBeNull()
 	})
 
+	it('says nothing when its history loads after the mount', () => {
+		const { rerender } = renderUI(<ChatActivity events={[]} />)
+
+		rerender(<ChatActivity events={[makeEvent({ id: 'a', status: 'done' })]} />)
+
+		expect(liveRegion()).toBeNull()
+	})
+
 	it('says each step that ends, and not a step that starts', async () => {
 		const { rerender } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
 

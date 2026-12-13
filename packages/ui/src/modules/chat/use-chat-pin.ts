@@ -15,7 +15,7 @@ import { INITIAL_PIN, transitionPin } from './engine/chat-pin'
 const END_THRESHOLD = 1
 
 /** Whether the scroll of `element` is at its end. A missing element counts as at its end. @internal */
-function isAtEnd(element: HTMLElement | null): boolean {
+export function isAtEnd(element: HTMLElement | null): boolean {
 	if (!element) return true
 
 	return element.scrollHeight - element.clientHeight - element.scrollTop <= END_THRESHOLD
@@ -46,7 +46,8 @@ type ChatPinOptions = {
  * the scroller of the region, which holds other content too.
  *
  * @returns `pinned`; `open`, to call once when the scroller first has rows,
- *   with the distance of the reader from the end at the mount; `arrive`, to
+ *   with the distance of the reader from the end at the mount, or with none
+ *   to open where the reader is; `arrive`, to
  *   call when new rows come at the end; and `goToNewest`, for the button that
  *   goes to the newest message.
  * @internal
@@ -128,12 +129,15 @@ export function useChatPin({ containerRef, contentRef, goToEnd }: ChatPinOptions
 	}, [containerRef, contentRef, send])
 
 	// The browser reports the first move at the next frame. A scroll of the
-	// reader before then is measured from here, not from the top.
-	const open = useStableEvent((fromEnd: number) => {
+	// reader before then is measured from here, not from the top. With no
+	// `fromEnd`, the pin opens where the reader is, and moves nothing.
+	const open = useStableEvent((fromEnd?: number) => {
 		const element = containerRef.current
 
-		if (fromEnd <= END_THRESHOLD) scrollToEnd()
-		else if (element) element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd
+		if (fromEnd !== undefined && fromEnd <= END_THRESHOLD) scrollToEnd()
+		else if (fromEnd !== undefined && element) {
+			element.scrollTop = element.scrollHeight - element.clientHeight - fromEnd
+		}
 
 		send({ type: 'open', top: element?.scrollTop ?? 0, atEnd: isAtEnd(element) })
 	})

@@ -1,10 +1,50 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
 import type { ChatActivityEvent } from './engine/chat-activity'
-import { useChatPin } from './use-chat-pin'
+import { isAtEnd, useChatPin } from './use-chat-pin'
+
+/** The events of the reader that end a glide: a wheel, a touch, a key, or a press. @internal */
+const READER_INPUT = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+
+/**
+ * Glides the scroller to its end, and moves the glide with the end while it
+ * runs: a resize of `content` aims it at the new end. The pin of the chat
+ * expects this, as the virtualizer of a transcript moves its glide. The glide
+ * ends when the scroller reaches its end, or at an input of the reader.
+ *
+ * @returns The call that ends the glide.
+ * @internal
+ */
+function glideToEnd(scroller: HTMLElement, content: HTMLElement): () => void {
+	const aim = () => scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
+
+	const observer = new ResizeObserver(aim)
+
+	const end = () => {
+		observer.disconnect()
+
+		scroller.removeEventListener('scroll', landed)
+
+		for (const type of READER_INPUT) scroller.removeEventListener(type, end)
+	}
+
+	function landed() {
+		if (isAtEnd(scroller)) end()
+	}
+
+	observer.observe(content)
+
+	scroller.addEventListener('scroll', landed, { passive: true })
+
+	for (const type of READER_INPUT) scroller.addEventListener(type, end, { passive: true })
+
+	aim()
+
+	return end
+}
 
 /**
  * Keeps the newest event of a live `ChatActivity` in view while the reader
@@ -15,6 +55,9 @@ import { useChatPin } from './use-chat-pin'
  * sheet (`findRegionScroller`). The log does not own it, because the content
  * above the log scrolls with it, so the end of the scroller is the end that
  * the pin holds. A log outside a scroll region never scrolls the page.
+ *
+ * A glide to the end follows the end while it runs, so a row that grows
+ * during the glide does not leave the log short of its end.
  *
  * At the mount, the pin opens where the reader is, and moves nothing: a
  * reader who opens a sheet at its start stays there. The pin follows a new
@@ -39,15 +82,29 @@ export function useChatActivityFollow({
 }): void {
 	const scrollerRef = useRef<HTMLElement | null>(null)
 
+	// Ends the glide that runs, if one runs.
+	const endGlide = useRef<(() => void) | null>(null)
+
 	const pin = useChatPin({
 		containerRef: scrollerRef,
 		contentRef: logRef,
 		goToEnd: (behavior) => {
 			const scroller = scrollerRef.current
 
-			scroller?.scrollTo({ top: scroller.scrollHeight, behavior })
+			const content = logRef.current
+
+			endGlide.current?.()
+
+			endGlide.current = null
+
+			if (!scroller || !content) return
+
+			if (behavior === 'smooth') endGlide.current = glideToEnd(scroller, content)
+			else scroller.scrollTo({ top: scroller.scrollHeight, behavior })
 		},
 	})
+
+	useEffect(() => () => endGlide.current?.(), [])
 
 	const last = events.at(-1)?.id
 
@@ -72,6 +129,6 @@ export function useChatActivityFollow({
 
 		shown.current = last
 
-		pin.open(scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop)
+		pin.open()
 	})
 }
