@@ -79,7 +79,7 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'chat-message-failure')?.className).not.toContain('mt-3')
 	})
 
-	it('starts the failure line with a Retry icon button in place of the dot', () => {
+	it('starts the failure line with a flush Retry icon button in place of the dot', () => {
 		const onRetry = vi.fn()
 
 		const { container } = renderUI(
@@ -93,6 +93,9 @@ describe('ChatMessage', () => {
 		const retry = within(failure).getByRole('button', { name: 'Retry' })
 
 		expect(failure.firstElementChild).toBe(retry)
+
+		// A flush button takes only the room of its glyph, so the line keeps the height of its text.
+		expect(retry).toHaveAttribute('data-variant', 'flush')
 
 		expect(bySlot(failure, 'status-dot')).toBeNull()
 

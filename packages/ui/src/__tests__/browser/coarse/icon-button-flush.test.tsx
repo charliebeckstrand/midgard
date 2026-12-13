@@ -7,51 +7,30 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * A flush icon button in a line of text, on a coarse pointer. Its negative
- * margin cancels the padding of a bare button, so in layout it takes only the
- * room of its glyph. The hit area centers on the box of the button, so it keeps
- * the 44px floor, and it spreads into the gap and the text around it.
+ * margin cancels its padding in layout, but the hit area centers on the box of
+ * the button, so it keeps the 44px floor and goes into the gap and the text
+ * around it. `geometry/icon-button-flush.test.tsx` holds the layout of the line
+ * and the 24px floor of a fine pointer.
  */
 describe('a flush IconButton in a line of text (real browser, coarse pointer)', () => {
-	/** The gap of the line, in px. */
-	const GAP = 8
+	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)('keeps the 44px hit area at size %s', (size) => {
+		renderUI(
+			<div style={{ padding: 64 }}>
+				<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+					<IconButton variant="flush" size={size} icon={RotateCcw} aria-label="Retry" />
+					<span>Failed</span>
+				</div>
+			</div>,
+		)
 
-	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)(
-		'takes the room of its glyph at size %s, and keeps the 44px hit area',
-		(size) => {
-			renderUI(
-				<div style={{ padding: 64 }}>
-					<div data-testid="line" style={{ display: 'flex', alignItems: 'center', gap: GAP }}>
-						<IconButton variant="flush" size={size} icon={RotateCcw} aria-label="Retry" />
-						<span data-testid="text" style={{ lineHeight: '12px', fontSize: 10 }}>
-							Failed
-						</span>
-					</div>
-				</div>,
-			)
+		const button = screen.getByRole('button', { name: 'Retry' })
 
-			const button = screen.getByRole('button', { name: 'Retry' })
+		const area = getSlot(button, 'touch-target').getBoundingClientRect()
 
-			const glyph = getSlot(button, 'icon').getBoundingClientRect()
+		expect(area.width).toBeNear(44, HALF_PIXEL)
 
-			const line = screen.getByTestId('line').getBoundingClientRect()
+		expect(area.height).toBeNear(44, HALF_PIXEL)
 
-			const text = screen.getByTestId('text').getBoundingClientRect()
-
-			// The line starts at the glyph and is as tall as the glyph, not as the box.
-			expect(glyph.left).toBeNear(line.left, HALF_PIXEL)
-
-			expect(line.height).toBeNear(glyph.height, HALF_PIXEL)
-
-			// The text follows the glyph after the gap of the line.
-			expect(text.left - glyph.right).toBeNear(GAP, HALF_PIXEL)
-
-			const area = getSlot(button, 'touch-target').getBoundingClientRect()
-
-			expect(area.width).toBeNear(44, HALF_PIXEL)
-
-			expect(area.height).toBeNear(44, HALF_PIXEL)
-
-			expect(getCenter(area)).toEqual(getCenter(button.getBoundingClientRect()))
-		},
-	)
+		expect(getCenter(area)).toEqual(getCenter(button.getBoundingClientRect()))
+	})
 })

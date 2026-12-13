@@ -49,7 +49,7 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  * non-submitting actions and `type="reset"` to reset.
  *
  * `tooltip` adds a tooltip. A tooltip of `true` shows the `aria-label`, so
- * IconButton and CopyButton take the prop from here.
+ * CopyButton takes the prop from here, and IconButton takes the same prop.
  *
  * A button with no text label and no accessible name, such as a button that
  * holds only an icon, takes a fallback `aria-label` (WCAG 4.1.2). A text
