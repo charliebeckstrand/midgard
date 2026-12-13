@@ -151,7 +151,7 @@ describe('useNavigationScroll', () => {
 		expect(scroll.mock.contexts).toEqual([document.getElementById('disabled')])
 	})
 
-	// The hook keeps the scroll of each entry, so the browser must not move the
+	// The hook keeps the scroll of each entry. Thus the browser must not move the
 	// page on a move through the history before the shell shows the entry.
 	it('takes the scroll restoration of the history from the browser', () => {
 		history.scrollRestoration = 'auto'

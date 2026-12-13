@@ -3,8 +3,8 @@ import { STYLED } from '../../../scripts/docs/probes'
 import { launchChromium } from './helpers/chromium'
 
 // A page of the docs scrolls as a page. In print, the panel of `SidebarLayout`
-// does not stick, and the layout has the height of its content, so the whole
-// page prints, and not only the part that is in view.
+// does not stick. The layout has the height of its content, so the whole page
+// prints, and not only the part that is in view.
 
 /** A page that is much taller than the viewport, on screen and on paper. */
 const PAGES = ['/menu', '/accordion']
