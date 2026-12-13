@@ -363,9 +363,9 @@ export function ChatTranscript({
 	// because `useChatSend` ignores a submit then.
 	const actionSubmit = streaming === true || !onActionSubmit ? undefined : submitAction
 
-	// A retry removes the failed reply with its button, so the focus goes to the
-	// bubble above it, the message that the retry answers again, and does not
-	// fall to the body. The newest rows stay mounted, so that bubble is in the DOM.
+	// A retry removes the failed reply with its button. The focus thus goes to
+	// the bubble above the reply, and does not fall to the body. The newest rows
+	// stay mounted, so that bubble is in the DOM.
 	const retry = useStableEvent(() => {
 		const bubbles = containerRef.current?.querySelectorAll<HTMLElement>(
 			'[data-slot="chat-message-bubble"]',

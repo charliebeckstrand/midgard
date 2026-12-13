@@ -233,8 +233,8 @@ export type ChatMessageProps = ChatMessageVariants &
 		 * With it, the failure line ends with that button, so a reader on each
 		 * device sees the way out. Without it, the line has no button.
 		 * {@link ChatTranscript} binds it to the last message when that message
-		 * is a failed reply, and moves the focus to the message above it on a
-		 * press, because the retry removes the button.
+		 * is a failed reply. The retry removes the button, so the transcript then
+		 * moves the focus to the message above it.
 		 */
 		onRetry?: () => void
 		/**
