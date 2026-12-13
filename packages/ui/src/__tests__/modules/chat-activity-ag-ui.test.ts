@@ -187,20 +187,35 @@ describe('readAgUiActivity', () => {
 	})
 
 	it('starts each run with no step, no subagent, and no interrupt', () => {
-		const log = fold([
+		const asked = fold([
 			step('STEP_STARTED', 'Search'),
 			{ type: 'SUBAGENT_STARTED', subagentRunId: 'r1', name: 'Tester' },
 			{
 				type: 'RUN_FINISHED',
 				outcome: { type: 'interrupt', interrupts: [{ id: 'i1', reason: 'confirm' }] },
 			},
-			{ type: 'RUN_STARTED', threadId: 't', runId: 'run-2' },
-			start('a', 'one'),
 		])
 
-		expect(log.events.at(-1)).toEqual({ id: 'a', text: 'one', status: 'running' })
+		const resumed = [
+			{ type: 'RUN_STARTED', threadId: 't', runId: 'run-2' },
+			{ type: 'SUBAGENT_STARTED', subagentRunId: 'r2', name: 'Linter' },
+			start('a', 'lint', { subagentRunId: 'r2' }),
+		].reduce(
+			(log, event) => readAgUiActivity(log, event),
+			decideAgUiActivity(asked, 'i1', 'approved'),
+		)
 
-		expect(toAgUiResume(log)).toBeUndefined()
+		// The answered interrupt of the last run gives no entry to the run after.
+		expect(toAgUiResume(resumed)).toBeUndefined()
+
+		// The subagent of the last run frees its lane, and the step its phase.
+		expect(resumed.events.at(-1)).toEqual({
+			id: 'a',
+			actor: 'Linter',
+			lane: 1,
+			text: 'lint',
+			status: 'running',
+		})
 	})
 
 	it('names the subagent of an interrupt after the subagent ends', () => {

@@ -41,7 +41,10 @@ export type ChatAgUiActivity = {
 	 * keeps its name, because an interrupt can name it at the end of the run.
 	 */
 	subagents: Record<string, { lane: number; name: string; open: boolean }>
-	/** The id of the interrupt that each pending quote answers, by the id of its event. */
+	/**
+	 * The id of each interrupt of the last run, by the id of the event whose
+	 * quote asks it. An answered interrupt stays until the next run starts.
+	 */
 	interrupts: Record<string, string>
 }
 
@@ -459,8 +462,9 @@ export function decideAgUiActivity(
 
 /**
  * The `resume` of the next `RunAgentInput`: one entry for each interrupt of
- * the last run, once the reader has answered each one. Undefined while an
- * interrupt waits, because AG-UI rejects a resume that leaves one out.
+ * the last run. The function gives the entries only when the reader answered
+ * each interrupt, because AG-UI rejects a resume that leaves one out. While
+ * an interrupt waits, it gives `undefined`.
  *
  * @remarks
  * Each entry is `resolved`, and its payload is `{ approved }`, as
