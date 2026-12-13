@@ -469,7 +469,6 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 			className={cn(
 				'inline-grid shrink-0 justify-items-end text-end leading-tight tabular-nums',
 				k.legend.exact,
-				k.legend.off.detail,
 			)}
 		>
 			<span className="col-start-1 row-start-1">{text}</span>
@@ -532,12 +531,7 @@ function ChartLegendOverflowSwitch({
 			</Text>
 
 			{item.detail && (
-				<Text
-					as="span"
-					tone="muted"
-					size="sm"
-					className={cn('ms-auto leading-tight tabular-nums', k.legend.off.detail)}
-				>
+				<Text as="span" tone="muted" size="sm" className="ms-auto leading-tight tabular-nums">
 					{item.detail}
 				</Text>
 			)}
@@ -565,8 +559,8 @@ type ChartLegendReferenceSwitchProps = ChartLegendReference & {
  * @remarks
  * A click toggles the rule. A pointer or a keyboard focus on a chip that is on
  * recedes the marks to its rule, through the shared reference emphasis. A chip
- * that is off strikes its label and dims its swatch and its value, as a series
- * entry does. Its rule is gone, so it recedes nothing.
+ * that is off strikes its label and dims its swatch, as a series entry does.
+ * Its value keeps its ink. Its rule is gone, so it recedes nothing.
  *
  * The chip takes the fields of its rule as props, so a new rule with the same
  * content renders nothing, as a series entry does.
@@ -593,8 +587,8 @@ const ChartLegendReferenceSwitch = memo(function ChartLegendReferenceSwitch({
 
 /**
  * The value or the category of a rule after its label, one weight lighter
- * than the label. It dims with the label when the rule is off, but does not
- * strike through.
+ * than the label. It keeps its ink when the rule is off, and does not strike
+ * through.
  *
  * @internal
  */
@@ -607,7 +601,7 @@ function ChartLegendReferenceValue({ value }: { value?: string }) {
 			tone="muted"
 			size="sm"
 			data-slot="chart-legend-reference-value"
-			className={cn('leading-tight font-normal tabular-nums', k.legend.off.detail)}
+			className="leading-tight font-normal tabular-nums"
 		>
 			{value}
 		</Text>
@@ -972,12 +966,7 @@ const ChartLegendNote = memo(function ChartLegendNote({
 				</span>
 
 				{reference.description && (
-					<Text
-						as="span"
-						tone="muted"
-						size="xs"
-						className={cn('col-start-2 min-w-0', k.legend.off.detail)}
-					>
+					<Text as="span" tone="muted" size="xs" className="col-start-2 min-w-0">
 						{reference.description}
 					</Text>
 				)}
