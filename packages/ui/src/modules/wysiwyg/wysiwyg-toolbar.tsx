@@ -93,7 +93,7 @@ function groupIndex(child: number) {
  * do the same as the buttons, and `$mod+Alt+0` makes paragraphs. Link opens a
  * dialog with a text field and a URL field. The text field holds the selected
  * text, and Apply links it, or puts the text and the link in at the caret.
- * A URL with no scheme gets `https://`, or `mailto:` for an email address.
+ * A new URL with no scheme gets `https://`, or `mailto:` for an email address.
  * Each button has a tooltip with its name, and its shortcut is in
  * `aria-keyshortcuts`.
  *
