@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ChatActivity } from '../../modules/chat'
-import { renderUI } from '../helpers'
+import { present, renderUI } from '../helpers'
 
 /**
  * The icon of a thing that the work touched stays on the line of its name.
@@ -31,12 +31,12 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 			</div>,
 		)
 
-		const host = container.firstElementChild as HTMLElement
+		const host = present(container.firstElementChild as HTMLElement | null, 'the host')
 
-		const icon = container.querySelector('svg') as SVGElement
+		const icon = present(container.querySelector('svg'), 'the icon of the ref')
 
 		// The text of the name, as one range, so the check does not read the markup
-		// around it.
+		// around it. The name has no break, so its box is one line.
 		const name = document.createRange()
 
 		const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
@@ -48,7 +48,7 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 		for (let width = 160; width <= 360; width += 2) {
 			host.style.width = `${width}px`
 
-			const line = name.getClientRects()[0] as DOMRect
+			const line = name.getBoundingClientRect()
 
 			const mark = icon.getBoundingClientRect()
 
@@ -71,9 +71,9 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 			/>,
 		)
 
-		const icon = container.querySelector('svg') as SVGElement
+		const icon = present(container.querySelector('svg'), 'the icon of the ref')
 
-		const name = icon.nextElementSibling as Element
+		const name = present(icon.nextElementSibling, 'the name of the ref')
 
 		expect(getComputedStyle(icon).color).toBe(getComputedStyle(name).color)
 	})
@@ -105,11 +105,12 @@ describe('the result of a step in a chat activity (real browser)', () => {
 			</div>,
 		)
 
-		const host = container.firstElementChild as HTMLElement
+		const host = present(container.firstElementChild as HTMLElement | null, 'the host')
 
-		const result = [...container.querySelectorAll('span')].find(
-			(span) => span.textContent === '3 of 40 failed',
-		) as HTMLElement
+		const result = present(
+			[...container.querySelectorAll('span')].find((span) => span.textContent === '3 of 40 failed'),
+			'the result',
+		)
 
 		for (let width = 200; width <= 400; width += 2) {
 			host.style.width = `${width}px`
