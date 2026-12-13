@@ -1,0 +1,187 @@
+name: Preview
+
+# The `preview` label of a pull request starts a preview of the branch for 60
+# minutes. Each job builds one app with the same image as production, runs it
+# on the runner, and makes it public through a Cloudflare quick tunnel. A
+# quick tunnel needs no account and gives a temporary trycloudflare.com
+# address. The job writes the address in a comment on the pull request. When
+# the time ends, the job removes the label and the address stops.
+#
+# The preview has no sign-in. Bifrost trusts only the origins of production,
+# so the apps get a gateway address that refuses each connection and a random
+# signing key. The pages that need no session work: the docs site, elections,
+# and numbers signed out. A preview reads and writes no production data, and
+# the workflow uses no secret.
+#
+# Each event of a pull request that has the label cancels the preview that
+# runs, through the concurrency group:
+#
+# - A push starts the preview again on the new commit.
+# - The removal of the label, or the close of the pull request, only stops it.
+#
+# An event that is not about the label, such as a push to a pull request
+# without the label, gets a group of its own, so it stops no preview.
+on:
+  pull_request:
+    types: [labeled, unlabeled, synchronize, closed]
+
+concurrency:
+  group: >-
+    ${{
+      (github.event.label.name == 'preview'
+        || (github.event.action != 'labeled' && github.event.action != 'unlabeled'
+          && contains(github.event.pull_request.labels.*.name, 'preview')))
+      && format('preview-{0}', github.event.pull_request.number)
+      || format('preview-skip-{0}', github.run_id)
+    }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Preview ${{ matrix.app }}
+    # A pull request from a fork gets no preview: its code is not trusted, and
+    # its token cannot write a comment.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && (github.event.action == 'labeled' && github.event.label.name == 'preview'
+        || github.event.action == 'synchronize'
+          && contains(github.event.pull_request.labels.*.name, 'preview'))
+    runs-on: ubuntu-latest
+    # The build, 60 minutes of preview, and a margin.
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pull-requests: write
+    strategy:
+      # The failure of one app does not stop the preview of the others.
+      fail-fast: false
+      matrix:
+        include:
+          - app: docs
+            dockerfile: Dockerfile.docs
+            port: 8080
+          - app: elections
+            dockerfile: Dockerfile
+            port: 3000
+          - app: numbers
+            dockerfile: Dockerfile
+            port: 3000
+    env:
+      APP: ${{ matrix.app }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
+      PORT: ${{ matrix.port }}
+      # Nothing listens on this port, so each call to the gateway fails at
+      # once, and no request reaches production.
+      BIFROST_URL: http://127.0.0.1:9
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ github.token }}
+      MINUTES: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      # cloudflared is one binary from a GitHub release, and the checksum below
+      # locks it to one build.
+      - name: Install cloudflared
+        env:
+          CLOUDFLARED_VERSION: 2026.12.0
+          CLOUDFLARED_SHA256: 55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/bin/cloudflared" \
+            "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64"
+          echo "$CLOUDFLARED_SHA256  $RUNNER_TEMP/bin/cloudflared" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/bin/cloudflared"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      # The same image as production (README.md §6). The docs image takes no
+      # build argument, and ignores the two that it gets.
+      - name: Build
+        run: |
+          docker build --file "$DOCKERFILE" --tag preview \
+            --build-arg "APP=$APP" --build-arg "BIFROST_URL=$BIFROST_URL" .
+
+      # The signing key is random, because the gateway refuses each request
+      # anyway. In production, the proxy of an app with sign-in fails each
+      # request when the key is not set (`packages/auth/src/proxy.ts`).
+      - name: Start
+        run: |
+          docker run --detach --name preview --network host \
+            --env "PORT=$PORT" --env "BIFROST_URL=$BIFROST_URL" \
+            --env "APP_SIGNING_KEY=$(openssl rand -hex 32)" preview
+
+          # Any HTTP status means that the server is up, also the redirect of `/`
+          # in numbers.
+          for _ in $(seq 60); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:$PORT/" || true)
+            [ "$status" != 000 ] && exit 0
+            sleep 2
+          done
+          docker logs preview
+          echo "::error::The app did not start in 2 minutes."
+          exit 1
+
+      - name: Open the tunnel
+        id: tunnel
+        run: |
+          log="$RUNNER_TEMP/cloudflared.log"
+          cloudflared tunnel --no-autoupdate --url "http://localhost:$PORT" > "$log" 2>&1 &
+
+          url=""
+          for _ in $(seq 60); do
+            # The API of cloudflared is also on trycloudflare.com, and an error
+            # of cloudflared can name it.
+            url=$(grep --only-matching 'https://[a-z0-9-]*\.trycloudflare\.com' "$log" \
+              | grep --invert-match --max-count 1 '^https://api\.' || true)
+            [ -n "$url" ] && break
+            sleep 2
+          done
+          if [ -z "$url" ]; then
+            cat "$log"
+            echo "::error::cloudflared gave no address in 2 minutes."
+            exit 1
+          fi
+
+          # The DNS record of a new tunnel can come some seconds after the address.
+          for _ in $(seq 60); do
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$url/" || true)
+            case "$status" in 000 | 502 | 503 | 530) sleep 2 ;; *) break ;; esac
+          done
+
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment
+        id: comment
+        env:
+          URL: ${{ steps.tunnel.outputs.url }}
+        run: |
+          body="**Preview of $APP** at $URL, commit ${SHA:0:7}. It stops $MINUTES minutes after this comment, or when the \`preview\` label goes."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --field "body=$body" --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Serve
+        run: sleep "$((MINUTES * 60))"
+
+      # The label goes when the time of an app ends, so a later push starts no
+      # preview. When each app fails, the label stays, and a push tries again.
+      # When one app fails and another serves its time, the label goes, and the
+      # failed app needs the label again. A removal with the job token starts no
+      # workflow run. Each job of the matrix tries it, and only the first finds
+      # the label.
+      - name: Remove the label
+        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/preview" || true
+
+      # Also on a cancel, so that the comment does not keep a dead address.
+      - name: Mark the comment as ended
+        if: always() && steps.comment.outputs.id
+        env:
+          ID: ${{ steps.comment.outputs.id }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" \
+            --field "body=~~Preview of $APP~~ ended (commit ${SHA:0:7})."
