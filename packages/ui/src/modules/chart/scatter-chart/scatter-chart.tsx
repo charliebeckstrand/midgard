@@ -127,9 +127,11 @@ export type ScatterChartProps<T = never> = AccessibleName &
 		 * full strength, and each other disc recedes with the dim of a legend
 		 * hover. A hover never re-lights a disc while a selection is held. Pair it
 		 * with `onPointClick` to hold a selection. An empty list, or no list,
-		 * selects nothing. A point that draws no disc selects nothing either. Such
-		 * a point is a row that does not parse, a value at or below zero on a log
-		 * axis, or a point of a series toggled off.
+		 * selects nothing. A point that draws no disc selects nothing either:
+		 *
+		 * - a row that does not parse;
+		 * - a value at or below zero on a log axis;
+		 * - a point of a series toggled off.
 		 *
 		 * The keyboard cursor says "selected" on a step onto a selected point.
 		 * After Enter or Space, a change of the selection for the point under the
