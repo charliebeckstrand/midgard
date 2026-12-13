@@ -103,6 +103,14 @@ export type HeatmapChartAxis = {
 	 * renders, for example with `useMemo`.
 	 */
 	format?: (value: unknown) => string
+	/**
+	 * A short title along the axis, naming what its labels enumerate, such as
+	 * "Hour" or "Day". The column title sits under the column labels, and the
+	 * row title runs up the left edge, past the row labels. A title shows only
+	 * while the labels of its axis show, and only where the plot is at least
+	 * 512 px wide and 224 px tall, as on the other charts.
+	 */
+	title?: string
 }
 
 /**
@@ -114,6 +122,18 @@ export type HeatmapChartAxesOptions = {
 	x?: HeatmapChartAxis
 	/** The row axis, in the gutter at the left of the plot. */
 	y?: HeatmapChartAxis
+	/**
+	 * The axis that keeps its labels when the plot has no room for the labels
+	 * of both axes. Both axes show their labels wherever both fit. The other
+	 * axis then draws no labels, and its room goes to the plot. The tooltip and
+	 * the data table still name each cell.
+	 *
+	 * Absent, the axis whose labels are in order (numbers or dates) keeps its
+	 * labels where the other axis holds names, and else the rows keep them.
+	 * With `false`, no axis gives way: each axis shows the labels that fit.
+	 * @defaultValue the ordered axis, else `'y'`
+	 */
+	priority?: 'x' | 'y' | false
 }
 
 /**

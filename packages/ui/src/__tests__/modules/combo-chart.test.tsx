@@ -350,3 +350,36 @@ describe('ComboChart reference labels', () => {
 		expect(Number(label?.getAttribute('y'))).toBeLessThan(Number(peak?.getAttribute('cy')))
 	})
 })
+
+describe('ComboChart bar value labels', () => {
+	it('draws the value of each bar under `labels.values`, and none without it', () => {
+		const { container } = renderUI(chart({ labels: { values: true } }))
+
+		const labels = allBySlot(container, 'chart-bar-label')
+
+		expect(labels.map((label) => label.textContent)).toEqual(['40', '80', '65'])
+
+		// The labels draw with the marks, so they recede and replay with them.
+		expect(labels[0]?.closest('[data-slot=chart-marks]')).not.toBeNull()
+
+		expect(bySlot(renderUI(chart()).container, 'chart-bar-label')).toBeNull()
+	})
+
+	it('keeps room past the data for an outside value, so the axis holds when the values move', () => {
+		const ticks = (container: HTMLElement) =>
+			allBySlot(container, 'chart-axis-y').flatMap((axis) =>
+				[...axis.querySelectorAll('text')].map((text) => Number(text.textContent)),
+			)
+
+		const plain = Math.max(...ticks(renderUI(chart()).container))
+
+		const { container } = renderUI(chart({ labels: { values: true } }))
+
+		expect(Math.max(...ticks(container))).toBeGreaterThanOrEqual(plain)
+
+		// The label of the tallest bar stays inside the plot.
+		const label = allBySlot(container, 'chart-bar-label').find((node) => node.textContent === '80')
+
+		expect(Number(label?.getAttribute('y'))).toBeGreaterThan(0)
+	})
+})

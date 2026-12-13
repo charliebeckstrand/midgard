@@ -4,14 +4,16 @@ import type { CSSProperties } from 'react'
 import type { PlotPaint } from '../../../../plot/color/paint'
 import { paintSlot, rawColor } from '../../../../plot/color/paint'
 import { BAR_END_RADIUS, SEGMENT_GAP_LIMIT } from '../chart-constants'
-import type { BarEnds, BarMark } from '../chart-geometry/bar'
-import { barClass } from '../chart-marks/bar'
+import type { BarEnds, BarMark, BarValueLabels } from '../chart-geometry/bar'
+import { barClass, barLabelInk } from '../chart-marks/bar'
 import type { ChartOrientation } from '../chart-orientation'
 import { textureStyle } from '../chart-texture-defs'
 import { useChartMarkEmphasis } from '../context'
 import type { ChartTexture } from '../use-chart-texture'
 import type { FittedPart } from './engine'
 import { between, cssLength } from './engine'
+import type { LabelPart } from './label'
+import { labelPart } from './label'
 
 /**
  * One bar of the prepaint: its full span, as the hit span of the measured bar,
@@ -154,4 +156,33 @@ export function BarView({ part, texture }: { part: FittedPart<BarPart>; texture:
 			{rounded && <rect style={box(capStart, r)} />}
 		</g>
 	)
+}
+
+/**
+ * The value labels of the bars as prepaint labels, in the ink that the
+ * measured labels take ({@link barLabelInk}). A bar chart and a combo chart
+ * share it.
+ *
+ * @param paints - The paint of each bar series, aligned with the series of `values`.
+ * @param indices - The own index of each bar series, aligned the same way.
+ * @internal
+ */
+export function barValueParts(
+	values: BarValueLabels,
+	{ paints, indices }: { paints: PlotPaint[]; indices: number[] },
+): LabelPart[] {
+	const outside = values.placement === 'outside'
+
+	return values.labels.map((label) => {
+		const ink = barLabelInk(paints[label.series], outside)
+
+		return labelPart(label, {
+			slot: 'chart-bar-label',
+			className: ink.className,
+			color: ink.fill,
+			anchor: 'middle',
+			text: label.text,
+			mark: { series: indices[label.series] ?? label.series, datum: label.datum },
+		})
+	})
 }

@@ -9,7 +9,15 @@
  */
 
 import type { ChartAxisTick } from '../chart-axes/axis'
-import { GUTTER_GAP, GUTTER_MAX, MARK_GAP, PLOT_TOP_PAD, X_AXIS_HEIGHT } from '../chart-constants'
+import {
+	AXIS_TITLE_BAND,
+	AXIS_TITLE_GAP,
+	GUTTER_GAP,
+	GUTTER_MAX,
+	MARK_GAP,
+	PLOT_TOP_PAD,
+	X_AXIS_HEIGHT,
+} from '../chart-constants'
 import type {
 	ChartLabelAxes,
 	ChartLabelFit,
@@ -24,11 +32,13 @@ import {
 	rowLabels,
 	showsLabels,
 } from '../chart-label-fit'
-import { categoryTicks } from '../chart-layout'
+import type { ChartAxisTitlePlacement } from '../chart-layout'
+import { axisTitles, categoryTicks } from '../chart-layout'
 import type { PlotRect } from '../chart-orientation'
 import type { BandScale } from '../chart-scale'
 import { bandIndexAt, bandScale } from '../chart-scale'
 import type { ChartTextCut } from '../chart-text-width'
+import { AXIS_TITLE_HEIGHT, AXIS_TITLE_WIDTH } from '../chart-tier'
 
 /**
  * Cell corner radius; reads as a tile, not a pill. Clamped per cell below. A
@@ -146,6 +156,10 @@ export type HeatmapBox = {
 	 * ladder of the chart widths. Absent, the fits read the box itself.
 	 */
 	fit?: { width: number; height: number }
+	/** The axis that keeps its labels where both do not fit ({@link labelLayout}). */
+	priority?: ChartLabelPlan['priority']
+	/** The title of each axis, or none. */
+	titles?: { x?: string; y?: string }
 }
 
 /**
@@ -162,12 +176,15 @@ export type HeatmapPlane = {
 	ticks: { x: ChartAxisTick[]; y: ChartAxisTick[] }
 	/** The fit of the labels of each axis: `undefined` where the axis shows none. */
 	fits: Record<'x' | 'y', ChartLabelFit | undefined>
+	/** The placed axis titles; empty where no title shows. */
+	titles: ChartAxisTitlePlacement[]
 }
 
 /**
  * The plane of a heatmap in a box. The labels of both axes draw where both
  * fit ({@link labelFit}). Else the {@link labelSurvivor} shows its labels
- * alone: an ordered axis, else the rows. The axis that shows no labels gives
+ * alone: the `priority` axis, else an ordered axis, else the rows. The axis
+ * that shows no labels gives
  * its room to the plot. The measured chart calls it with the measured box,
  * and the prepaint calls it with each box of its step search, so the two draw
  * from one rule.
@@ -179,10 +196,30 @@ export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapB
 	if (!box.axes) return labeledPlane(grid, text, box, 'none')
 
 	return labelLayout(
-		{ kinds: grid.kinds },
+		{ kinds: grid.kinds, priority: box.priority },
 		(labeled) => labeledPlane(grid, text, box, labeled),
 		({ fits }) => ({ x: fits.x !== undefined, y: fits.y !== undefined }),
 	)
+}
+
+/**
+ * The titles that show in a box: the title of each axis that shows labels,
+ * where the box has room for titles, as on the other charts. The rule reads
+ * the box of the fit, so a title shows or drops only at a step of the ladder.
+ *
+ * @internal
+ */
+function shownTitles(
+	titles: HeatmapBox['titles'],
+	fit: { width: number; height: number },
+	labeled: ChartLabelAxes,
+): { x?: string; y?: string } {
+	if (!titles || fit.width < AXIS_TITLE_WIDTH || fit.height < AXIS_TITLE_HEIGHT) return {}
+
+	return {
+		x: showsLabels(labeled, 'x') ? titles.x : undefined,
+		y: showsLabels(labeled, 'y') ? titles.y : undefined,
+	}
 }
 
 /**
@@ -195,7 +232,7 @@ export function heatmapPlane(grid: HeatmapGrid, text: HeatmapText, box: HeatmapB
 function labeledPlane(
 	grid: HeatmapGrid,
 	text: HeatmapText,
-	{ width, height, fit = { width, height } }: Pick<HeatmapBox, 'width' | 'height' | 'fit'>,
+	{ width, height, fit = { width, height }, titles }: Omit<HeatmapBox, 'axes' | 'priority'>,
 	labeled: ChartLabelAxes,
 ): HeatmapPlane {
 	// The labels fit the box of the fit, so they change only at a step of the
@@ -206,7 +243,11 @@ function labeledPlane(
 
 	const showY = showsLabels(labeled, 'y')
 
-	const plotHeight = Math.max(0, height - PLOT_TOP_PAD - (showX ? X_AXIS_HEIGHT : 0))
+	const { x: xTitle, y: yTitle } = shownTitles(titles, fit, labeled)
+
+	const xBandHeight = showX ? X_AXIS_HEIGHT + (xTitle ? AXIS_TITLE_BAND : 0) : 0
+
+	const plotHeight = Math.max(0, height - PLOT_TOP_PAD - xBandHeight)
 
 	const yBand = bandScale({
 		count: grid.rows.length,
@@ -232,7 +273,13 @@ function labeledPlane(
 	// The gutter holds the width of the fit: the widest label, or the room of a
 	// cut label. The room is a share of the box, so the gutter stays affine in
 	// the width between two decisions, as the prepaint fits it.
-	const gutter = yFit && y.length > 0 ? Math.min(GUTTER_MAX, yFit.width + GUTTER_GAP) : 0
+	const rowTitle = y.length > 0 ? yTitle : undefined
+
+	const gutter =
+		yFit && y.length > 0
+			? Math.min(GUTTER_MAX, yFit.width + GUTTER_GAP) +
+				(rowTitle ? AXIS_TITLE_BAND + AXIS_TITLE_GAP : 0)
+			: 0
 
 	const plot: PlotRect = {
 		x: gutter,
@@ -278,7 +325,21 @@ function labeledPlane(
 
 	const x = row ? cutTicks(row.ticks, row.fit, text.columns) : []
 
-	return { plot, xBand, yBand, ticks: { x, y }, fits: { x: xFit, y: yFit } }
+	return {
+		plot,
+		xBand,
+		yBand,
+		ticks: { x, y },
+		fits: { x: xFit, y: yFit },
+		titles: axisTitles(
+			[
+				['left', rowTitle],
+				['bottom', xTitle],
+			],
+			plot,
+			width,
+		),
+	}
 }
 
 /**

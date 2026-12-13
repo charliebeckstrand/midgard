@@ -694,6 +694,111 @@ describe('HeatmapChart cell clicks', () => {
 	})
 })
 
+describe('HeatmapChart axis titles', () => {
+	const titled = { x: { title: 'Hour' }, y: { title: 'Day' } }
+
+	it('draws the title of each axis past its labels in a box with room for titles', () => {
+		const { container } = renderUI(
+			<HeatmapChart
+				aria-label="Commits"
+				data={ROWS}
+				series={SERIES}
+				width={600}
+				height={300}
+				axes={titled}
+			/>,
+		)
+
+		const titles = [...(bySlot(container, 'chart-axis-titles')?.querySelectorAll('text') ?? [])]
+
+		expect(titles.map((title) => title.textContent)).toEqual(['Day', 'Hour'])
+
+		// The row title rotates along the gutter, left of the row labels.
+		const rowLabel = container.querySelector('[data-slot="chart-axis-y"] text')
+
+		const [day, hour] = titles
+
+		expect(day?.getAttribute('transform')).toContain('rotate(-90')
+
+		expect(Number(day?.getAttribute('x'))).toBeLessThan(
+			Number(rowLabel?.getAttribute('x')) - (textExtent('Mon', 'sm')?.width ?? 0),
+		)
+
+		// The column title sits below the column labels.
+		const columnLabel = container.querySelector('[data-slot="chart-axis-x"] text')
+
+		expect(Number(hour?.getAttribute('y'))).toBeGreaterThan(Number(columnLabel?.getAttribute('y')))
+	})
+
+	it('drops the titles in a box with no room for them, and the plot takes their bands', () => {
+		const render = (axes?: typeof titled) =>
+			renderUI(
+				<HeatmapChart
+					aria-label="Commits"
+					data={ROWS}
+					series={SERIES}
+					width={400}
+					height={200}
+					axes={axes}
+				/>,
+			).container
+
+		const withTitles = render(titled)
+
+		expect(bySlot(withTitles, 'chart-axis-titles')).toBeNull()
+
+		expect(cellRects(withTitles)[0]?.getAttribute('x')).toBe(
+			cellRects(render())[0]?.getAttribute('x'),
+		)
+	})
+
+	it('shows the priority axis labels where both axes do not fit', () => {
+		// The months fit the width alone, but not beside the gutter of the rows.
+		const months = [
+			'January',
+			'February',
+			'March',
+			'April',
+			'May',
+			'June',
+			'July',
+			'August',
+			'September',
+		]
+
+		const channels = ['Email newsletters', 'Organic search', 'Paid social', 'Direct traffic']
+
+		const data = channels.flatMap((day) => months.map((hour) => ({ day, hour, commits: 1 })))
+
+		const render = (priority?: 'x' | 'y') =>
+			renderUI(
+				<HeatmapChart
+					aria-label="Commits"
+					data={data}
+					series={SERIES}
+					width={576}
+					height={240}
+					axes={priority ? { priority } : undefined}
+				/>,
+			).container
+
+		const labels = (container: HTMLElement, axis: 'x' | 'y') =>
+			container.querySelectorAll(`[data-slot="chart-axis-${axis}"] text`).length
+
+		const rows = render()
+
+		expect(labels(rows, 'y')).toBeGreaterThan(0)
+
+		expect(labels(rows, 'x')).toBe(0)
+
+		const columns = render('x')
+
+		expect(labels(columns, 'x')).toBeGreaterThan(0)
+
+		expect(labels(columns, 'y')).toBe(0)
+	})
+})
+
 describe('HeatmapChart cell rings', () => {
 	/** The ring of a mark, as the rect attributes it draws at. The halo draws first, under it. */
 	const ring = (container: HTMLElement, slot: string) => {
