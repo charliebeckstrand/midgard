@@ -326,6 +326,48 @@ describe('ScatterChart', () => {
 		expect(spots).toEqual([1, 0])
 	})
 
+	it('recedes a selected point whose series a legend entry does not light', () => {
+		const { container } = renderUI(
+			scatter({
+				'aria-label': 'Two series',
+				series: [...DWELL_WEIGHT],
+				selectedPoints: [{ series: 0, datum: 0 }],
+			}),
+		)
+
+		fireEvent.pointerEnter(allBySlot(container, 'chart-legend-item')[1] as Element)
+
+		const spots = allBySlot(container, 'chart-scatter-series').map(
+			(series) => series.querySelectorAll('[data-slot="chart-scatter-point"]').length,
+		)
+
+		// The Weight entry lights no selected point, so the Dwell point recedes too.
+		expect(spots).toEqual([0, 0])
+	})
+
+	it('lights no pointed disc while a selection is held', () => {
+		const { container } = renderUI(
+			scatter({
+				'aria-label': 'Two series',
+				series: [...DWELL_WEIGHT],
+				selectedPoints: [{ series: 1, datum: 0 }],
+			}),
+		)
+
+		const hit = getSlot(container, 'chart-hit')
+
+		// The first Dwell disc opens at its inline-start edge, a radius left of its center.
+		const [left, y] = (discsPath(container).match(/M([\d.]+) ([\d.]+)/) ?? []).slice(1).map(Number)
+
+		fireEvent.pointerOver(hit, { ...clientAt(hit, (left ?? 0) + 3, y ?? 0), pointerType: 'mouse' })
+
+		const spots = allBySlot(container, 'chart-scatter-series').map(
+			(series) => series.querySelectorAll('[data-slot="chart-scatter-point"]').length,
+		)
+
+		expect(spots).toEqual([0, 1])
+	})
+
 	it('lights the selected animated disc alone, keyed on its series and row', () => {
 		const { container } = renderUI(
 			scatter({
