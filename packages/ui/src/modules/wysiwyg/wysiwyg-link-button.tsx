@@ -52,10 +52,11 @@ function withScheme(href: string): string {
  * stays selected. At a caret outside a link, the text goes in at the caret.
  * With no text, the URL is the text. A URL with no scheme, such as
  * `example.com`, gets `https://`, and the browser does not check the URL
- * field, so Apply takes each value that the reader types. Apply and Remove link move the focus back
- * to the field. Escape, Cancel, and a press on the backdrop give the focus
- * back where it was as the dialog opened: in the field after the link
- * shortcut or a press of the button, and on the button after a key on it.
+ * field, so Apply takes each value that the reader types. Apply and Remove
+ * link move the focus back to the field. Escape, Cancel, and a press on the
+ * backdrop give the focus back where it was as the dialog opened: in the
+ * field after the link shortcut or a press of the button, and on the button
+ * after a key on it.
  * @internal
  */
 export function WysiwygLinkButton() {
