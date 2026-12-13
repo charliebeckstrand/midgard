@@ -5,6 +5,7 @@ import { use } from 'react'
 import { createContext } from '../../core/create-context'
 import { PortalScopeContext, usePortalScope } from '../../primitives/portal/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
+import type { ButtonBaseProps } from './button-utilities'
 
 /**
  * The `variant` and the `color` that a {@link Button} takes when it gives none
@@ -13,7 +14,7 @@ import type { ButtonVariants } from '../../recipes/kata/button'
  *
  * @internal
  */
-export type ButtonDefaults = Pick<ButtonVariants, 'variant' | 'color'>
+export type ButtonDefaults = Pick<ButtonBaseProps, 'variant' | 'color'>
 
 /** The defaults of a surface, and the portal scope of the place that sets them. @internal */
 type SurfaceDefaults = ButtonDefaults & { scope: string | null }
@@ -53,7 +54,10 @@ export function ButtonDefaultsProvider({
  * @returns The `variant` and the `color` to give the recipe.
  * @internal
  */
-export function useButtonDefaults({ variant, color }: ButtonDefaults): ButtonDefaults {
+export function useButtonDefaults({
+	variant,
+	color,
+}: Pick<ButtonVariants, 'variant' | 'color'>): Pick<ButtonVariants, 'variant' | 'color'> {
 	const surface = useSurfaceDefaults()
 
 	// `use` can run in a condition, so a button outside each surface reads no

@@ -1047,6 +1047,10 @@
 		"defaultMessage": "The new search ships with **filters** and *saved queries*.",
 		"description": "A word of the demo data in the docs: the word for \"summary\" in the domain \"wysiwyg-draft\", in modules/wysiwyg/drafts.ts."
 	},
+	"docs.demo.00508392d7fc": {
+		"defaultMessage": "ran the route tests ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.005d0b7e5c26": {
 		"defaultMessage": "pnpm install",
 		"description": "Text of a demo in the docs, in components/code/inline-with-text.tsx, components/code/playground.tsx."
@@ -1062,6 +1066,10 @@
 	"docs.demo.00a990c1638a": {
 		"defaultMessage": "Last result:",
 		"description": "Text of a demo in the docs, in components/confirm/ask-with-a-hook.tsx, components/confirm/cancel-or-close.tsx."
+	},
+	"docs.demo.00aa1d75adf9": {
+		"defaultMessage": "opened ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx, modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.00d60e31a4e6": {
 		"defaultMessage": "Run",
@@ -1478,6 +1486,10 @@
 	"docs.demo.197aee787794": {
 		"defaultMessage": "Leave grid",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/index.tsx."
+	},
+	"docs.demo.19839e081bac": {
+		"defaultMessage": "3 of 40 failed",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.1a41b27792f0": {
 		"defaultMessage": "⌘R",
@@ -2443,6 +2455,10 @@
 		"defaultMessage": "Customer support",
 		"description": "Text of a demo in the docs as title, in components/accordion/items.ts."
 	},
+	"docs.demo.4c4bf367a408": {
+		"defaultMessage": "Fix the late-stop alerts",
+		"description": "Text of a demo in the docs as title, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.4c595c832032": {
 		"defaultMessage": "Cost cap",
 		"description": "Text of a demo in the docs as label, in components/swatch/orientation.tsx, modules/chart/line/reference-legend.tsx, modules/chart/line/reference-notes.tsx and 1 more."
@@ -2543,6 +2559,10 @@
 		"defaultMessage": "Delivery",
 		"description": "Text of a demo in the docs as aria-label, in components/popover/controlled.tsx, components/popover/playground.tsx, primitives/mark/components.tsx and 1 more."
 	},
+	"docs.demo.52eb4672f9a1": {
+		"defaultMessage": "moved the alert rule into ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.52f6df848af9": {
 		"defaultMessage": "An archived project keeps its history.",
 		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
@@ -2590,6 +2610,10 @@
 	"docs.demo.54fd0713384a": {
 		"defaultMessage": "Last cell click",
 		"description": "Text of a demo in the docs as aria-label, in modules/grid/events/cell-click.tsx."
+	},
+	"docs.demo.553d4fb58c70": {
+		"defaultMessage": "late-stop-alerts",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.556ddb005272": {
 		"defaultMessage": "Add the new team plan",
@@ -2658,6 +2682,10 @@
 	"docs.demo.589e766be2bb": {
 		"defaultMessage": "With chrome",
 		"description": "Text of a demo in the docs, in providers/headless/button.tsx, providers/headless/input.tsx."
+	},
+	"docs.demo.58aad68a96c4": {
+		"defaultMessage": "ran the tests ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.58b424d36f2d": {
 		"defaultMessage": "Estimate (days)",
@@ -2991,6 +3019,10 @@
 		"defaultMessage": "Fast",
 		"description": "Text of a demo in the docs, in components/hold-button/durations.tsx."
 	},
+	"docs.demo.6c786fab187c": {
+		"defaultMessage": "asks to merge ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.6cad6def356f": {
 		"defaultMessage": "Minimum rating",
 		"description": "Text of a demo in the docs, in modules/form/filters/custom-control.tsx."
@@ -3134,6 +3166,10 @@
 	"docs.demo.73194761249a": {
 		"defaultMessage": "Export to CSV",
 		"description": "Text of a demo in the docs, in components/menu/submenus.tsx."
+	},
+	"docs.demo.73212af8c622": {
+		"defaultMessage": "merged both checks into ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.735beee2e390": {
 		"defaultMessage": "Minimum",
@@ -3415,6 +3451,10 @@
 		"defaultMessage": "Generating your report",
 		"description": "Text of a demo in the docs, in components/shiny-text/playground.tsx."
 	},
+	"docs.demo.7fdbdd2a1abb": {
+		"defaultMessage": "is sending the build to the north routes",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.8061bfb29ce8": {
 		"defaultMessage": "Date range",
 		"description": "Text of a demo in the docs, in modules/form/filters/with-date-picker.tsx."
@@ -3530,6 +3570,10 @@
 	"docs.demo.862b26e54df4": {
 		"defaultMessage": "Texas Triangle corridor",
 		"description": "Text of a demo in the docs as aria-label, in modules/map/geofence/polygon.tsx."
+	},
+	"docs.demo.865239e8d6cd": {
+		"defaultMessage": "40 of 40 passed",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.866a5a57287a": {
 		"defaultMessage": "Add up to five keywords.",
@@ -4115,6 +4159,14 @@
 		"defaultMessage": ", zoom",
 		"description": "Text of a demo in the docs, in components/pdf-viewer/magnifier-settings.tsx."
 	},
+	"docs.demo.a05f8096faf6": {
+		"defaultMessage": "Every test passes. Merge into **main** now?",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+	},
+	"docs.demo.a083d5029cb8": {
+		"defaultMessage": "Deployed to the north routes",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.a08f38514fad": {
 		"defaultMessage": "useAuth.ts",
 		"description": "Text of a demo in the docs as label, in components/tree/nested.tsx."
@@ -4263,6 +4315,10 @@
 		"defaultMessage": "Enter a valid card number.",
 		"description": "Text of a demo in the docs, in components/credit-card-input/validation.tsx."
 	},
+	"docs.demo.a6a29a5cb52f": {
+		"defaultMessage": "alerts.ts",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx, modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.a6a32dbc5618": {
 		"defaultMessage": "Link",
 		"description": "Text of a demo in the docs as label, in modules/wysiwyg/keyboard-shortcuts.tsx."
@@ -4378,6 +4434,10 @@
 	"docs.demo.abd29118631e": {
 		"defaultMessage": "Update your payment method and download your invoices.",
 		"description": "Text of a demo in the docs as text, in components/tabs/settings.ts."
+	},
+	"docs.demo.ac2ba0900dc8": {
+		"defaultMessage": "window.ts",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.ac2eb48819cf": {
 		"defaultMessage": "The privacy policy tells you what data the service collects and why. The service does not sell your data to other companies.",
@@ -4759,6 +4819,10 @@
 		"defaultMessage": "You own the files that you upload. You give the service permission to store them, copy them for backups, and show them to the people that you share them with.",
 		"description": "Text of a demo in the docs as text, in components/dialog/long-content.tsx."
 	},
+	"docs.demo.c07fd66b1872": {
+		"defaultMessage": "ran the alert tests",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.c0a6cc829cd0": {
 		"defaultMessage": "Wednesday",
 		"description": "Text of a demo in the docs, in components/timeline/progress.tsx."
@@ -4778,6 +4842,10 @@
 	"docs.demo.c14628bf83a8": {
 		"defaultMessage": "Your order ships in one business day. You get a tracking link by email.",
 		"description": "Text of a demo in the docs, in components/collapse/controlled.tsx, components/collapse/playground.tsx."
+	},
+	"docs.demo.c1d4586f0ea3": {
+		"defaultMessage": "checked ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.c1f88e9d6c41": {
 		"defaultMessage": "In progress",
@@ -4903,6 +4971,10 @@
 		"defaultMessage": "Success",
 		"description": "Text of a demo in the docs, in components/toast/severity.tsx."
 	},
+	"docs.demo.c8ca898f616d": {
+		"defaultMessage": "sorted the imports of ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.c8d42d35253b": {
 		"defaultMessage": "Bulk edit help",
 		"description": "Text of a demo in the docs as label, in modules/grid/editing/bulk-edit.tsx."
@@ -4983,6 +5055,10 @@
 		"defaultMessage": "Type in the field, and then select another step.",
 		"description": "Text of a demo in the docs, in primitives/mount-hold/mount-policy.tsx."
 	},
+	"docs.demo.cc0bd5bd0fdb": {
+		"defaultMessage": "The last sync failed.",
+		"description": "Text of a demo in the docs, in components/icon-button/flush.tsx."
+	},
 	"docs.demo.cc0e38da9c41": {
 		"defaultMessage": "Subscribe",
 		"description": "Text of a demo in the docs, in modules/form/success-and-failure.tsx."
@@ -5010,6 +5086,10 @@
 	"docs.demo.cd30ad780807": {
 		"defaultMessage": "Build passed",
 		"description": "Text of a demo in the docs, in components/timeline/item-status.tsx."
+	},
+	"docs.demo.cd6d33f3792b": {
+		"defaultMessage": "112 of 112 passed",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.cd97faa984d9": {
 		"defaultMessage": ", and press",
@@ -5227,6 +5307,10 @@
 		"defaultMessage": "Account notices go to this address.",
 		"description": "Text of a demo in the docs, in components/fieldset/playground.tsx."
 	},
+	"docs.demo.d7cf31fb37b5": {
+		"defaultMessage": "2 problems",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.d7d87ea8da96": {
 		"defaultMessage": "LA → CHI",
 		"description": "Text of a demo in the docs as label, in modules/map/marker/basic.tsx."
@@ -5391,6 +5475,10 @@
 		"defaultMessage": "Senior engineer",
 		"description": "Text of a demo in the docs, in primitives/skeleton/profile-card.tsx."
 	},
+	"docs.demo.de77f8c0974f": {
+		"defaultMessage": "Check PR 218",
+		"description": "Text of a demo in the docs as title, in modules/chat/activity/parallel-work.tsx."
+	},
 	"docs.demo.de838855e4a6": {
 		"defaultMessage": "Stage",
 		"description": "Text of a demo in the docs as aria-label, in components/select/controlled.tsx, components/select/disabled-option.tsx, components/select/in-a-field.tsx and 2 more."
@@ -5398,6 +5486,10 @@
 	"docs.demo.df4fe8dd42cb": {
 		"defaultMessage": "One second",
 		"description": "Text of a demo in the docs, in components/tooltip/delay.tsx."
+	},
+	"docs.demo.df94e8cd5e2a": {
+		"defaultMessage": "PR 218",
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx, modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.dfa5673a1ab2": {
 		"defaultMessage": "Spice level",
@@ -5466,6 +5558,10 @@
 	"docs.demo.e2e825d63dd9": {
 		"defaultMessage": "Thursday morning",
 		"description": "Text of a demo in the docs as label, in modules/chat/actions/book-a-pickup.tsx."
+	},
+	"docs.demo.e353f7f080ca": {
+		"defaultMessage": "Sync again",
+		"description": "Text of a demo in the docs as aria-label, in components/icon-button/flush.tsx."
 	},
 	"docs.demo.e35ca189c399": {
 		"defaultMessage": "Add dark mode",
@@ -5835,6 +5931,10 @@
 		"defaultMessage": "Shipments",
 		"description": "Text of a demo in the docs as title, yName, in modules/chart/combo/dual-axis.tsx."
 	},
+	"docs.demo.f47435774ba6": {
+		"defaultMessage": "A stop is late when its window closes before the truck reaches it.",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+	},
 	"docs.demo.f4db1e48476f": {
 		"defaultMessage": "End",
 		"description": "Text of a demo in the docs as labels, in components/slider/clamped-range.tsx, structure/flex/align-and-justify.tsx."
@@ -5886,6 +5986,10 @@
 	"docs.demo.f72c5664d899": {
 		"defaultMessage": "Needs a liftgate",
 		"description": "Text of a demo in the docs as label, in modules/chat/actions/book-a-pickup.tsx."
+	},
+	"docs.demo.f768e02a8806": {
+		"defaultMessage": "ran the tests again ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.f7e0b8036cbe": {
 		"defaultMessage": "Revenue by product",
@@ -6042,6 +6146,10 @@
 	"docs.demo.fee576afa011": {
 		"defaultMessage": "Get an email when someone comments on your post.",
 		"description": "Text of a demo in the docs, in components/checkbox/group.tsx."
+	},
+	"docs.demo.fef4e98eb173": {
+		"defaultMessage": "fixed the time zone of the window in ",
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.fefe2d25d3a4": {
 		"defaultMessage": "Last change:",
@@ -8011,6 +8119,10 @@
 		"defaultMessage": "Default",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'default' on Control, CreditCardInput, CurrencyInput, DateInput, Input, MaskInput, NumberInput, PasswordInput, SearchInput, TagInput, Textarea, Wysiwyg."
 	},
+	"docs.prop.variant.flush": {
+		"defaultMessage": "Flush",
+		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'flush' on IconButton."
+	},
 	"docs.prop.variant.outline": {
 		"defaultMessage": "Outline",
 		"description": "An option of the Variant field of a playground in the docs. It sets the prop variant to 'outline' on Accordion, Alert, Avatar, Badge, Banner, Button, Control, CreditCardInput, CurrencyInput, DateInput, HoldButton, IconButton, Input, List, MaskInput, NumberInput, PasswordInput, SearchInput, StatusDot, Swatch, TagInput, Textarea, Timeline, Toolbar, Wysiwyg."
@@ -8181,6 +8293,10 @@
 	},
 	"docs.tab.actions": {
 		"defaultMessage": "Actions",
+		"description": "The name of a tab on the Chat page of the docs. The tab shows one part of the page."
+	},
+	"docs.tab.activity": {
+		"defaultMessage": "Activity",
 		"description": "The name of a tab on the Chat page of the docs. The tab shows one part of the page."
 	},
 	"docs.tab.area": {
@@ -8390,6 +8506,10 @@
 	"docs.tabs.sections": {
 		"defaultMessage": "Sections",
 		"description": "The name of the list of tabs at the top of a page of the docs. Each tab shows one part of the page."
+	},
+	"docs.title.a-run-of-work": {
+		"defaultMessage": "A run of work",
+		"description": "The title of an example on a page of the docs. It comes from the file name a-run-of-work.tsx."
 	},
 	"docs.title.a-step-behind-the-answer": {
 		"defaultMessage": "A step behind the answer",
@@ -8939,6 +9059,10 @@
 		"defaultMessage": "Fit to width",
 		"description": "The title of an example on a page of the docs. It comes from the file name fit-to-width.tsx."
 	},
+	"docs.title.flush": {
+		"defaultMessage": "Flush",
+		"description": "The title of an example on a page of the docs. It comes from the file name flush.tsx."
+	},
 	"docs.title.footer-buttons": {
 		"defaultMessage": "Footer buttons",
 		"description": "The title of an example on a page of the docs. It comes from the file name footer-buttons.tsx."
@@ -9310,6 +9434,10 @@
 	"docs.title.page-shell": {
 		"defaultMessage": "Page shell",
 		"description": "The title of an example on a page of the docs. It comes from the file name page-shell.tsx."
+	},
+	"docs.title.parallel-work": {
+		"defaultMessage": "Parallel work",
+		"description": "The title of an example on a page of the docs. It comes from the file name parallel-work.tsx."
 	},
 	"docs.title.past": {
 		"defaultMessage": "Past",

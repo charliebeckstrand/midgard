@@ -232,7 +232,7 @@ export const k = defineKata({
 			forced.outline,
 		],
 		// The line of a failed reply. It inherits the foreground of the bubble, as
-		// the step line does, and the red dot beside it marks the failure. The gap
+		// the step line does, and a red dot or a retry button starts it. The gap
 		// above it is the `part` gap when the reply landed content first.
 		failure: [flex.row, dan.gap.scale.sm, size.sm],
 		// A bubble of parts stacks one block per part, and each block collapses

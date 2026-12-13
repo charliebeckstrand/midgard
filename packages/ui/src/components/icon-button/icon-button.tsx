@@ -7,9 +7,11 @@ import { dataAttr } from '../../core/data-attr'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import type { LinkProps } from '../../primitives/link/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
-import { Button } from '../button'
+import type { ButtonElementProps } from '../button/button-element'
+import { ButtonElement } from '../button/button-element'
 import type { IconProps } from '../icon'
 import { Icon } from '../icon'
+import { Tooltip } from '../tooltip'
 import type { TooltipProp } from '../tooltip/tooltip-prop'
 import { IconButtonSwap } from './icon-button-swap'
 
@@ -68,8 +70,11 @@ type IconButtonOwnProps = {
 }
 
 /**
- * The fill style of the button. `bare` is the only variant with the square
- * icon floor, so it suits a button in a field, a row, or a bar.
+ * The fill style of the button. `bare` and `flush` have the square icon
+ * floor, so they suit a button in a field, a row, or a bar. `flush` is a
+ * `bare` button whose padding takes no room, so its glyph lines up with the
+ * text around it, as in a line of text. Its hit area keeps the floor. A
+ * field affix pads its slot for a `bare` button, so an affix takes `bare`.
  * @defaultValue 'bare'
  */
 type IconButtonVariant = ButtonVariants['variant']
@@ -77,14 +82,15 @@ type IconButtonVariant = ButtonVariants['variant']
 /**
  * How a toggle shows its pressed state. With `pressedIcon`, the icon shows it,
  * so each variant is available. Without it, the held-down wash shows it. Only
- * `bare` and `plain` have a wash, so the type takes only these two.
+ * `bare`, `flush`, and `plain` have a wash, so the type takes only these.
  */
 type IconButtonToggleLook =
 	| {
 			/**
 			 * The icon of the pressed state. Without it, the button shows the pressed
-			 * state with the held-down wash of its variant: `data-active` on `bare`,
-			 * and the `soft` fill on `plain`. Only these two variants have a wash.
+			 * state with the held-down wash of its variant: `data-active` on `bare`
+			 * and `flush`, and the `soft` fill on `plain`. Only these variants have a
+			 * wash.
 			 */
 			pressedIcon: IconProps['icon']
 			icon: IconProps['icon']
@@ -101,10 +107,11 @@ type IconButtonToggleLook =
 			animate?: never
 			/**
 			 * The fill style of the button. A toggle with no `pressedIcon` shows its
-			 * state with the held-down wash, which only `bare` and `plain` have.
+			 * state with the held-down wash, which only `bare`, `flush`, and `plain`
+			 * have.
 			 * @defaultValue 'bare'
 			 */
-			variant?: 'bare' | 'plain'
+			variant?: 'bare' | 'flush' | 'plain'
 	  }
 
 /** The props of a toggle: the pressed state and the icon of that state. */
@@ -135,7 +142,8 @@ type IconButtonToggleProps = IconButtonToggleLook & {
 
 /**
  * How an action shows that its target is on. An action has no pressed state,
- * but `active` gives it the held-down wash, which only `bare` and `plain` have.
+ * but `active` gives it the held-down wash, which only `bare`, `flush`, and
+ * `plain` have.
  */
 type IconButtonActionLook =
 	| {
@@ -153,10 +161,10 @@ type IconButtonActionLook =
 			active: boolean
 			/**
 			 * The fill style of the button. An `active` action shows its state with
-			 * the held-down wash, which only `bare` and `plain` have.
+			 * the held-down wash, which only `bare`, `flush`, and `plain` have.
 			 * @defaultValue 'bare'
 			 */
-			variant?: 'bare' | 'plain'
+			variant?: 'bare' | 'flush' | 'plain'
 	  }
 
 /** The props of an action: a button, or a link with `href`. An action has no pressed state. */
@@ -308,7 +316,7 @@ function isIconList(icon: IconButtonOwnProps['icon']): icon is readonly ReactEle
  * cancel the toggle, because the toggle is the activation of the button
  * (CONVENTIONS.md §3.9).
  *
- * Rest props reach the `Button` before the wiring that this component owns, so
+ * Rest props reach the button before the wiring that this component owns, so
  * a caller can stamp the state of its own control, such as `aria-expanded` on a
  * control that discloses a panel. A wrapper, such as `CopyButton`, can give its
  * own `data-slot`.
@@ -327,6 +335,7 @@ export function IconButton(props: IconButtonProps) {
 		lockable,
 		active = false,
 		onClick: onClickProp,
+		tooltip,
 		...rest
 	} = props as IconButtonOwnProps &
 		Omit<IconButtonToggleProps, 'href' | keyof IconButtonToggleLook> & {
@@ -353,24 +362,28 @@ export function IconButton(props: IconButtonProps) {
 
 	const { prefix, children } = iconButtonContent(icon, swapIcon, pressed, animate, mirror)
 
+	// An icon button always has a name, so the tooltip wraps the element of the
+	// button with no fallback name, as `Button` does for a named button.
 	return (
-		<Button
-			lockable={lockable ?? !toggle}
-			data-slot="icon-button"
-			{...(rest as ComponentProps<typeof Button>)}
-			type={rest.href === undefined ? 'button' : undefined}
-			variant={held && variant === 'plain' ? 'soft' : variant}
-			data-active={dataAttr(held && variant === 'bare')}
-			aria-pressed={toggle ? pressed : undefined}
-			// A disabled button keeps the focus that it has, but Tab goes past it, as
-			// it goes past a native disabled button. Only `disabled` writes these
-			// props, so the props of a lock that the caller spreads stay.
-			{...(disabled && disabledProps)}
-			// One handler serves the button and the link.
-			onClick={onClick as MouseEventHandler<HTMLElement> | undefined}
-			prefix={prefix}
-		>
-			{children}
-		</Button>
+		<Tooltip content={tooltip}>
+			<ButtonElement
+				lockable={lockable ?? !toggle}
+				data-slot="icon-button"
+				{...(rest as ButtonElementProps)}
+				type={rest.href === undefined ? 'button' : undefined}
+				variant={held && variant === 'plain' ? 'soft' : variant}
+				data-active={dataAttr(held && (variant === 'bare' || variant === 'flush'))}
+				aria-pressed={toggle ? pressed : undefined}
+				// A disabled button keeps the focus that it has, but Tab goes past it, as
+				// it goes past a native disabled button. Only `disabled` writes these
+				// props, so the props of a lock that the caller spreads stay.
+				{...(disabled && disabledProps)}
+				// One handler serves the button and the link.
+				onClick={onClick as MouseEventHandler<HTMLElement> | undefined}
+				prefix={prefix}
+			>
+				{children}
+			</ButtonElement>
+		</Tooltip>
 	)
 }

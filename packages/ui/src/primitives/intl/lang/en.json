@@ -151,6 +151,26 @@
 		"defaultMessage": "Yes",
 		"description": "The value of a checked checkbox in the review of an answered ask."
 	},
+	"ui.chat.activity.approved": {
+		"defaultMessage": "You approved",
+		"description": "The record that the reader said yes to a request of an agent."
+	},
+	"ui.chat.activity.count": {
+		"defaultMessage": "{count, plural, one {# event} other {# events}}",
+		"description": "The number of events in the log of what an agent did."
+	},
+	"ui.chat.activity.declined": {
+		"defaultMessage": "You declined",
+		"description": "The record that the reader said no to a request of an agent."
+	},
+	"ui.chat.activity.diff": {
+		"defaultMessage": "{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}",
+		"description": "The lines that a change added and removed, for a screen reader."
+	},
+	"ui.chat.activity.label": {
+		"defaultMessage": "Activity",
+		"description": "The name of the log of what an agent did."
+	},
 	"ui.chat.assistant": {
 		"defaultMessage": "Assistant said",
 		"description": "The hidden label before a chat message from the assistant. A screen reader reads it before the message."
@@ -241,7 +261,7 @@
 	},
 	"ui.chat.retry": {
 		"defaultMessage": "Retry",
-		"description": "The button at the end of a failed reply of the assistant. A press asks the assistant for the reply again."
+		"description": "The name of the icon button at the start of the line of a failed reply of the assistant. A press asks the assistant for the reply again."
 	},
 	"ui.chat.revised": {
 		"defaultMessage": "(revised)",

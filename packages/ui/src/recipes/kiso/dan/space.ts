@@ -292,6 +292,13 @@ export const space = {
 		/** The padding of a bare icon button. */
 		bare: 'not-data-has-label:density-p-[0.75,1,1.25,1.5,1.75]',
 		/**
+		 * The negative margin of a flush icon button. It cancels the padding of a
+		 * bare icon button (`bare`) at each step, so the button takes only the room
+		 * of its glyph, and its wash and ring paint over the space around it.
+		 */
+		flush:
+			'not-data-has-label:density-mx-[-0.75,-1,-1.25,-1.5,-1.75] not-data-has-label:density-my-[-0.75,-1,-1.25,-1.5,-1.75]',
+		/**
 		 * The block padding of a button with a label in a row that has the height of
 		 * a bare icon button. The button then has that height too, so the row does
 		 * not grow when the button shows.

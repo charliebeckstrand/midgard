@@ -9,7 +9,13 @@ import { Icon } from '../icon'
  *
  * @internal
  */
-export type ButtonBaseProps = ButtonVariants & {
+export type ButtonBaseProps = Omit<ButtonVariants, 'variant'> & {
+	/**
+	 * The fill style of the button. `flush` is not one, because it cancels the
+	 * padding of an icon-only button: an `IconButton` takes it.
+	 * @defaultValue 'solid'
+	 */
+	variant?: Exclude<ButtonVariants['variant'], 'flush'>
 	/**
 	 * Swaps the leading content for a spinner, or the icon of an icon-only
 	 * button, and gates activation. The button keeps its focus.

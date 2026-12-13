@@ -10,6 +10,7 @@ import { useMarkLabel } from '../../primitives/mark/context'
 import type { ButtonVariants } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/calendar'
 import { formatInteger } from '../../utilities/format-number'
+import type { ButtonProps } from '../button'
 import { Button } from '../button'
 import { formatDayName } from './calendar-utilities'
 
@@ -30,7 +31,7 @@ type DayCellProps = {
 	 * plain, and a `Mark` paints its fill, so the fill travels to the next day.
 	 */
 	marked: boolean
-	variant?: ButtonVariants['variant']
+	variant?: ButtonProps['variant']
 	color?: ButtonVariants['color']
 	className?: string
 	/** The id of the day, so a parent's `aria-activedescendant` can reference it. */
@@ -55,7 +56,7 @@ function dayFill(
 	selected: boolean,
 	isToday: boolean,
 	marked: boolean,
-): Pick<ButtonVariants, 'variant' | 'color'> {
+): Pick<ButtonProps, 'variant' | 'color'> {
 	if (marked) return { variant: 'plain' }
 
 	if (selected) return { variant: 'solid', color: 'blue' }

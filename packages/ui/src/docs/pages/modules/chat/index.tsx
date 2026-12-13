@@ -20,6 +20,7 @@ const TABS = [
 	'Scope',
 	'Steps',
 	'Actions',
+	'Activity',
 	'List',
 	'Prompt',
 ]
