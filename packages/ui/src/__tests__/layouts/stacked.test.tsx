@@ -57,14 +57,4 @@ describe('StackedLayout', () => {
 
 		expect(bySlot(container, 'body')?.textContent).toBe('Page')
 	})
-
-	it('gives scrollRef the body', () => {
-		const ref = createRef<HTMLElement>()
-
-		const { container } = renderUI(<StackedLayout scrollRef={ref}>content</StackedLayout>)
-
-		expect(ref.current).toBeInstanceOf(HTMLElement)
-
-		expect(ref.current).toBe(bySlot(container, 'body'))
-	})
 })

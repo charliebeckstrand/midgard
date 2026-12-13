@@ -1,10 +1,9 @@
-import type { ComponentProps, ReactNode, Ref } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
 import { defineMessages } from '../../primitives/intl/intl-messages'
-import { Landmark } from '../../primitives/landmark/landmark'
 import { LayoutBar } from '../../primitives/layout/layout-bar'
+import { LayoutBarsScope } from '../../primitives/layout/layout-bars-scope'
 import { LayoutOffcanvas, LayoutOffcanvasDrawer } from '../../primitives/layout/layout-offcanvas'
-import { LayoutScroller } from '../../primitives/layout/layout-scroller'
 import { k } from '../../recipes/kata/sidebar-layout'
 import { Flex } from '../../structure/flex'
 import { hasContent } from '../../utilities/children'
@@ -58,8 +57,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	header?: ReactNode
 	/**
 	 * A panel on the end edge in the inline layout. It has the height of the
-	 * layout, and its content scrolls on its own, as the inline
-	 * sidebar does. The content column narrows to give it room. While it
+	 * viewport, it sticks to its top, and its content scrolls on its own, as the
+	 * inline sidebar does. The content column narrows to give it room. While it
 	 * scrolls, it is a Tab stop, so a keyboard can scroll content that has no
 	 * control in it. In the drawer layout it does not show.
 	 *
@@ -75,14 +74,8 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
 	 * sits at the bottom of a short page. The footer scrolls with the content.
 	 */
 	footer?: ReactNode
-	/** Keeps the `header` at the top of the content region in the inline layout. @defaultValue false */
+	/** Keeps the `header` at the top of the viewport in the inline layout. @defaultValue false */
 	stickyHeader?: boolean
-	/**
-	 * The ref of the scroller of the layout: the content column, which holds the
-	 * header, the body, and the footer. Give it to code that reads or sets the
-	 * scroll of the content, such as a scroll restoration.
-	 */
-	scrollRef?: Ref<HTMLDivElement>
 	/**
 	 * Where the sidebar is: in a `drawer` that a navbar button opens, or
 	 * `inline` beside the content. A per-breakpoint map sets the layout from
@@ -121,33 +114,31 @@ export type SidebarLayoutProps = ComponentProps<'div'> & {
  * the main landmark, as a skip does, so the next Tab does not start at the top
  * of the page.
  *
- * @remarks The layout has the height of the viewport, and the content column
- * scrolls in it at each width. The document does not scroll. The column
- * is a Tab stop only while it scrolls and holds no control, so a keyboard can
- * scroll content that has no control in it. Thus the scroll
- * restoration of a router, which sets the scroll of the document, does not
- * apply: give `scrollRef` to the code that restores the scroll. In the drawer
- * layout, the navbar is above the scroller, so the scroll bar starts below it.
- * The navbar is a region named "Navigation bar", which holds the menu button,
- * `navbar`, and `actions`. Inside the main landmark of another layout, the
- * navbar is not a region. The header scrolls with the content. In the inline
- * layout, the panel has the height of the layout and scrolls on its own. A
- * scroll that reaches the end of the panel stops there, and the content does
- * not move. There, `stickyHeader` keeps the header at the top of the scroller.
- * An absolute element in the scroller, the panel, or the aside that has no
- * positioned ancestor there takes that part as its containing block. Thus the
- * part clips it and scrolls it, and it does not make the page taller.
- * In print, the layout has the height of its content and does not scroll.
+ * @remarks The layout is at least as tall as the viewport, and the page
+ * scrolls at each width: the layout has no box that scrolls. The scroll
+ * restoration of a router and of the browser thus applies, and a phone
+ * collapses its toolbars while the page scrolls. In the drawer layout, the
+ * navbar sticks to the top of the page. The navbar is a region named
+ * "Navigation bar", which holds the menu button, `navbar`, and `actions`.
+ * Inside the main landmark of another layout, the navbar is not a region. The
+ * header scrolls with the content. In the inline layout, the panel and the
+ * aside stick to the top, have the height of the viewport, and scroll on their
+ * own. A scroll that reaches the end of the panel stops there, and the page
+ * does not move. There, `stickyHeader` keeps the header at the top of the page.
+ * An absolute element in the content column, the panel, or the aside that has
+ * no positioned ancestor there takes that part as its containing block.
+ * In print, the panel and the aside do not stick.
  *
- * The layout sets the top `scroll-padding` of its scroller to the height of the
- * header and its bottom margin while the header sticks. A scroll into view, a
- * jump to an anchor, and the flight of a `Lightbox` photo then keep clear of the
- * header. The header paints no fill in its 4 px bottom margin, so the outset
- * focus ring of an element below it shows.
+ * The layout sets the top `scroll-padding` of the page to the height of the bar
+ * that sticks: the navbar, or the header and its bottom margin while it sticks.
+ * A scroll into view, a jump to an anchor, and the flight of a `Lightbox` photo
+ * then keep clear of the bar. The header paints no fill in its 4 px bottom
+ * margin, so the outset focus ring of an element below it shows.
  *
- * To show the layout inside another page, put it in a box that has a height.
- * Make the box a size container (`@container-size`). The layout then fills the
- * box and scrolls in it. The breakpoints of
+ * To show the layout inside another page, put it in a box that has a height
+ * and scrolls (`overflow-y-auto`). Make the box a size container
+ * (`@container-size`). The layout then fills the box, the box scrolls, and the
+ * bars stick to the top of the box. The breakpoints of
  * `layout` follow the width of the viewport, not the width of the box. Thus a
  * narrow box on a wide screen still shows the inline panel. In a breakpoint
  * frame, such as an example of the docs, they follow the width of the frame.
@@ -190,7 +181,6 @@ export function SidebarLayout({
 	header,
 	footer,
 	stickyHeader = false,
-	scrollRef,
 	layout: layoutProp = OFFCANVAS_LAYOUT,
 	onOpenChange,
 	className,
@@ -202,71 +192,70 @@ export function SidebarLayout({
 	return (
 		<LayoutOffcanvas layout={layoutProp} onOpenChange={onOpenChange}>
 			<SidebarLayoutScope {...props} className={cn(slots.base, className)}>
-				{/* The hot zone, the floating sheet, and its buffer. The hot zone takes no
+				<LayoutBarsScope stickyBars={stickyHeader}>
+					{/* The hot zone, the floating sheet, and its buffer. The hot zone takes no
 				    focus, so the skip link after it is first in the tab order. */}
-				<SidebarLayoutFloating>{sidebar}</SidebarLayoutFloating>
+					<SidebarLayoutFloating>{sidebar}</SidebarLayoutFloating>
 
-				<SidebarLayoutSkipLink />
+					<SidebarLayoutSkipLink />
 
-				{/* Inline sidebar when locked. It hides while offcanvas. */}
-				<SidebarLayoutPanel>{sidebar}</SidebarLayoutPanel>
+					{/* Inline sidebar when locked. It hides while offcanvas. */}
+					<SidebarLayoutPanel>{sidebar}</SidebarLayoutPanel>
 
-				{/* Drawer sidebar. The root holds the drawer and its trigger in the navbar. */}
-				<LayoutOffcanvasDrawer>
-					<SidebarLayoutDrawerPanel>{sidebar}</SidebarLayoutDrawerPanel>
+					{/* Drawer sidebar. The root holds the drawer and its trigger in the navbar. */}
+					<LayoutOffcanvasDrawer>
+						<SidebarLayoutDrawerPanel>{sidebar}</SidebarLayoutDrawerPanel>
 
-					{/* Navbar of the drawer layout. A named section, so the menu button, the
+						{/* Navbar of the drawer layout. A named section, so the menu button, the
 					    navbar, and the actions are in a landmark. Inside the main landmark of
 					    another layout, they are in that landmark, and the section is not a
-					    region (`Landmark`). The bar is above the scroller, so it does
-					    not cover the content and is not a sticky bar. */}
-					<Landmark as="section" label={messages.navigationBar} className={slots.navbar}>
-						<Flex align="center">
-							<SidebarLayoutMenuButton />
-							{hasContent(navbar) && <div className="min-w-0 flex-1">{navbar}</div>}
-							{hasContent(actions) && <div className={cn(slots.actions, 'ms-auto')}>{actions}</div>}
-						</Flex>
-					</Landmark>
-				</LayoutOffcanvasDrawer>
+					    region (`Landmark`). It sticks to the top of the page, so it joins the
+					    sticky bars of the layout. */}
+						<LayoutBar region={messages.navigationBar} className={slots.navbar}>
+							<Flex align="center">
+								<SidebarLayoutMenuButton />
+								{hasContent(navbar) && <div className="min-w-0 flex-1">{navbar}</div>}
+								{hasContent(actions) && (
+									<div className={cn(slots.actions, 'ms-auto')}>{actions}</div>
+								)}
+							</Flex>
+						</LayoutBar>
+					</LayoutOffcanvasDrawer>
 
-				{/* The scroller of the layout. It holds the content: the main landmark of
-				    the page, so the header with the title of the page is in it, and the
-				    target of the skip link. Inside the main slot of another layout, the
-				    content is a `<div>` (`Landmark`). */}
-				<LayoutScroller
-					as="div"
-					stickyBars={stickyHeader}
-					ref={scrollRef}
-					className={slots.content.wrapper}
-				>
-					<SidebarLayoutMain data-slot="sidebar-content" className={slots.content.base}>
-						{/* The header joins the sticky bars of the scroller, as it sticks in the
+					{/* The content column. It holds the main landmark of the page, so the
+				    header with the title of the page is in it, and the target of the skip
+				    link. Inside the main slot of another layout, the content is a `<div>`
+				    (`Landmark`). */}
+					<div className={slots.content.wrapper}>
+						<SidebarLayoutMain data-slot="sidebar-content" className={slots.content.base}>
+							{/* The header joins the sticky bars of the layout, as it sticks in the
 						    inline layout with `stickyHeader`. */}
-						{hasContent(header) && (
-							<LayoutBar data-slot="header" className={slots.header.base}>
-								<div className="flex-1 min-w-0">{header}</div>
-								{hasContent(actions) && <div className={slots.header.actions}>{actions}</div>}
-							</LayoutBar>
-						)}
-						{/* The body grows into the free height of the content region, so the
+							{hasContent(header) && (
+								<LayoutBar data-slot="header" className={slots.header.base}>
+									<div className="flex-1 min-w-0">{header}</div>
+									{hasContent(actions) && <div className={slots.header.actions}>{actions}</div>}
+								</LayoutBar>
+							)}
+							{/* The body grows into the free height of the content region, so the
 						    footer sits at the bottom of a short page. */}
-						<div data-slot="body" className={slots.body}>
-							{children}
-						</div>
-						{hasContent(footer) && (
-							<footer data-slot="footer" className={slots.footer}>
-								{footer}
-							</footer>
-						)}
-					</SidebarLayoutMain>
-				</LayoutScroller>
+							<div data-slot="body" className={slots.body}>
+								{children}
+							</div>
+							{hasContent(footer) && (
+								<footer data-slot="footer" className={slots.footer}>
+									{footer}
+								</footer>
+							)}
+						</SidebarLayoutMain>
+					</div>
 
-				{/* Inline aside: on the end edge, after the content. */}
-				{hasContent(aside) && (
-					<SidebarLayoutAsideColumn data-slot="sidebar-aside" className={slots.aside.base}>
-						{aside}
-					</SidebarLayoutAsideColumn>
-				)}
+					{/* Inline aside: on the end edge, after the content. */}
+					{hasContent(aside) && (
+						<SidebarLayoutAsideColumn data-slot="sidebar-aside" className={slots.aside.base}>
+							{aside}
+						</SidebarLayoutAsideColumn>
+					)}
+				</LayoutBarsScope>
 			</SidebarLayoutScope>
 		</LayoutOffcanvas>
 	)

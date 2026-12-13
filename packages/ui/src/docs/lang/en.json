@@ -1081,7 +1081,7 @@
 	},
 	"docs.demo.011cc6c477e4": {
 		"defaultMessage": "A report prints on one page for each section.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.013b174b7690": {
 		"defaultMessage": "Monthly recurring revenue",
@@ -1337,7 +1337,7 @@
 	},
 	"docs.demo.1254829bd999": {
 		"defaultMessage": "Release notes",
-		"description": "Text of a demo in the docs as label, title, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx, modules/wysiwyg/separated.tsx and 3 more."
+		"description": "Text of a demo in the docs as label, title, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx, modules/wysiwyg/separated.tsx and 3 more."
 	},
 	"docs.demo.125926006a27": {
 		"defaultMessage": "Security code",
@@ -1457,7 +1457,7 @@
 	},
 	"docs.demo.1706a91b20da": {
 		"defaultMessage": "A comment can mention a team.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.1709305c9fa9": {
 		"defaultMessage": "Level",
@@ -2565,7 +2565,7 @@
 	},
 	"docs.demo.52f6df848af9": {
 		"defaultMessage": "An archived project keeps its history.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.52f878edb34f": {
 		"defaultMessage": "Esc",
@@ -2725,7 +2725,7 @@
 	},
 	"docs.demo.5ad3dbd1242a": {
 		"defaultMessage": "Got it",
-		"description": "Text of a demo in the docs, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.5b70db36c8ff": {
 		"defaultMessage": "{formatNumber} times normal speed",
@@ -3269,7 +3269,7 @@
 	},
 	"docs.demo.7721ed03fef6": {
 		"defaultMessage": "A task can send a reminder a day before it is due.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.77a283d69258": {
 		"defaultMessage": "Density",
@@ -3873,7 +3873,7 @@
 	},
 	"docs.demo.9468ddd3d8b6": {
 		"defaultMessage": "The calendar shows the holidays of your region.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.94835ea2fcf7": {
 		"defaultMessage": "Inbox",
@@ -4205,7 +4205,7 @@
 	},
 	"docs.demo.a238c3e91ed9": {
 		"defaultMessage": "An invoice can hold a note for the client.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.a27b4181eb69": {
 		"defaultMessage": "Tidy",
@@ -4377,11 +4377,11 @@
 	},
 	"docs.demo.a93c266d7344": {
 		"defaultMessage": "The export now keeps the order of the columns.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.a9950e38a174": {
 		"defaultMessage": "A team can have a photo of its own.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.a9a9bcc0bb8b": {
 		"defaultMessage": "Value: {join}",
@@ -4457,7 +4457,7 @@
 	},
 	"docs.demo.ad0343fe39b8": {
 		"defaultMessage": "A shared view opens with the filters of its owner.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.ad100a707ee9": {
 		"defaultMessage": "You have no new messages.",
@@ -4573,7 +4573,7 @@
 	},
 	"docs.demo.b3bb4a79104b": {
 		"defaultMessage": "The search finds a project by its code.",
-		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in components/banner/sticky.tsx, layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.b3dd9c8fd0ef": {
 		"defaultMessage": "Shipping details",
@@ -4745,7 +4745,7 @@
 	},
 	"docs.demo.bbdc9565da5e": {
 		"defaultMessage": "The audit log shows who changed each setting.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.bc7b631a689b": {
 		"defaultMessage": "Zoom out",
@@ -5157,7 +5157,7 @@
 	},
 	"docs.demo.d09030db8a7f": {
 		"defaultMessage": "The import reads a file of up to ten thousand rows.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.d0db8b5e364b": {
 		"defaultMessage": "Options",
@@ -6057,7 +6057,7 @@
 	},
 	"docs.demo.fa9487dc96d1": {
 		"defaultMessage": "The dark theme follows the setting of your system.",
-		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/scrolling-body.tsx."
+		"description": "Text of a demo in the docs as text, in layouts/stacked-layout/page-shell.tsx."
 	},
 	"docs.demo.faaf7868a28a": {
 		"defaultMessage": "to undo the save.",
@@ -9431,6 +9431,10 @@
 		"defaultMessage": "Page header menu",
 		"description": "The title of an example on a page of the docs. It comes from the file name page-header-menu.tsx."
 	},
+	"docs.title.page-shell": {
+		"defaultMessage": "Page shell",
+		"description": "The title of an example on a page of the docs. It comes from the file name page-shell.tsx."
+	},
 	"docs.title.parallel-work": {
 		"defaultMessage": "Parallel work",
 		"description": "The title of an example on a page of the docs. It comes from the file name parallel-work.tsx."
@@ -9638,10 +9642,6 @@
 	"docs.title.save-in-the-address": {
 		"defaultMessage": "Save in the address",
 		"description": "The title of an example on a page of the docs. It comes from the file name save-in-the-address.tsx."
-	},
-	"docs.title.scrolling-body": {
-		"defaultMessage": "Scrolling body",
-		"description": "The title of an example on a page of the docs. It comes from the file name scrolling-body.tsx."
 	},
 	"docs.title.search": {
 		"defaultMessage": "Search",

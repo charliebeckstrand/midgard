@@ -1,18 +1,19 @@
 import { act, render, screen } from '@testing-library/react'
 import { RouterProvider, createMemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { noop } from '../../utilities/noop.ts'
 import { useNavigationScroll } from '../app/use-navigation-scroll.ts'
 
 // A pick in the search closes the palette, and the palette gives the focus
 // back to its opener, such as a button in the header. When the pick goes to
 // an anchor, the focus goes to the anchor, so that the next Tab starts there
-// and does not scroll the box back to the opener.
+// and does not scroll the page back to the opener.
 
 function Page() {
-	const scroller = useNavigationScroll('/button')
+	useNavigationScroll('/button')
 
 	return (
-		<div ref={scroller}>
+		<div>
 			<button type="button">Search</button>
 			<h2 id="disabled">
 				<a href="#disabled">Disabled</a>
@@ -25,6 +26,9 @@ function Page() {
 }
 
 function renderPage(path: string) {
+	// jsdom does not scroll the window, and a move back restores the scroll.
+	vi.spyOn(window, 'scrollTo').mockImplementation(noop)
+
 	const router = createMemoryRouter([{ path: '/button', Component: Page }], {
 		initialEntries: [path],
 	})
@@ -117,7 +121,7 @@ describe('useNavigationScroll', () => {
 	})
 
 	// At a load of the server HTML, the browser and the initial scroll target
-	// of the content (`root.tsx`) scroll the box to the hash. Here, jsdom
+	// of the content (`root.tsx`) scroll the page to the hash. Here, jsdom
 	// matches no element with `:target`, so the test gives the match.
 	it('does not scroll at the load to the element that the browser targets', () => {
 		loadHash('/button#disabled')
@@ -147,28 +151,42 @@ describe('useNavigationScroll', () => {
 		expect(scroll.mock.contexts).toEqual([document.getElementById('disabled')])
 	})
 
+	// The hook keeps the scroll of each entry. Thus the browser must not move the
+	// page on a move through the history before the shell shows the entry.
+	it('takes the scroll restoration of the history from the browser', () => {
+		history.scrollRestoration = 'auto'
+
+		onTestFinished(() => {
+			history.scrollRestoration = 'auto'
+		})
+
+		renderShell('/button')
+
+		expect(history.scrollRestoration).toBe('manual')
+	})
+
 	it('restores the scroll of a page on a move back and forward through the history', async () => {
-		const { box, router, scroll } = renderShell('/button')
+		const { page, router, scroll } = renderShell('/button')
 
 		scroll(300)
 
 		await act(() => router.navigate('/dialog'))
 
-		expect(box.scrollTop).toBe(0)
+		expect(page.top).toBe(0)
 
 		scroll(120)
 
 		await act(() => router.navigate(-1))
 
-		expect(box.scrollTop).toBe(300)
+		expect(page.top).toBe(300)
 
 		await act(() => router.navigate(1))
 
-		expect(box.scrollTop).toBe(120)
+		expect(page.top).toBe(120)
 	})
 
 	it('restores the scroll of an entry with a hash, not the element of the hash', async () => {
-		const { box, intoView, router, scroll } = renderShell('/dialog')
+		const { page, intoView, router, scroll } = renderShell('/dialog')
 
 		await act(() => router.navigate('/button#api-Button'))
 
@@ -180,13 +198,13 @@ describe('useNavigationScroll', () => {
 
 		await act(() => router.navigate(-1))
 
-		expect(box.scrollTop).toBe(900)
+		expect(page.top).toBe(900)
 
 		expect(intoView).toHaveBeenCalledOnce()
 	})
 
 	it('restores the scroll of an entry of the same page', async () => {
-		const { box, router, scroll } = renderShell('/button')
+		const { page, router, scroll } = renderShell('/button')
 
 		scroll(200)
 
@@ -196,22 +214,22 @@ describe('useNavigationScroll', () => {
 
 		await act(() => router.navigate(-1))
 
-		expect(box.scrollTop).toBe(200)
+		expect(page.top).toBe(200)
 	})
 
 	it('restores the scroll of an entry that the reader did not scroll', async () => {
-		const { box, router, scroll } = renderShell('/button')
+		const { page, router, scroll } = renderShell('/button')
 
 		scroll(500)
 
-		// A tab of the same page keeps the scroll, so the box gives no scroll event.
+		// A tab of the same page keeps the scroll, so the page gives no scroll event.
 		await act(() => router.navigate('/button/examples'))
 
 		await act(() => router.navigate('/dialog'))
 
 		await act(() => router.navigate(-1))
 
-		expect(box.scrollTop).toBe(500)
+		expect(page.top).toBe(500)
 	})
 
 	it('goes to the element of the hash on a move back to an entry before the load', async () => {
@@ -231,19 +249,28 @@ describe('useNavigationScroll', () => {
 	})
 })
 
-// The shell keeps one box for all pages, and the page is the path without its
+// The shell keeps one page for all pages, and the page is the path without its
 // tab.
 function Shell() {
-	const scroller = useNavigationScroll(useLocation().pathname.split('/').slice(0, 2).join('/'))
+	useNavigationScroll(useLocation().pathname.split('/').slice(0, 2).join('/'))
 
 	return (
-		<div ref={scroller} data-testid="box">
+		<div>
 			<span id="api-Button">{'<Button />'}</span>
 		</div>
 	)
 }
 
 function renderShell(path: string) {
+	// jsdom does no layout, so a scroll of the page only sets its scroll.
+	const page = { top: 0 }
+
+	vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => page.top)
+
+	vi.spyOn(window, 'scrollTo').mockImplementation(((_x: number, top: number) => {
+		page.top = top
+	}) as typeof window.scrollTo)
+
 	const router = createMemoryRouter([{ path: '*', Component: Shell }], {
 		initialEntries: [path],
 	})
@@ -252,20 +279,13 @@ function renderShell(path: string) {
 
 	render(<RouterProvider router={router} />)
 
-	const box = screen.getByTestId('box')
-
-	// jsdom does no layout, so a scroll of the box only sets its scroll.
-	box.scrollTo = ((_x: number, top: number) => {
-		box.scrollTop = top
-	}) as typeof box.scrollTo
-
 	const intoView = vi.spyOn(screen.getByText('<Button />'), 'scrollIntoView')
 
 	const scroll = (top: number) => {
-		box.scrollTop = top
+		page.top = top
 
-		box.dispatchEvent(new Event('scroll'))
+		window.dispatchEvent(new Event('scroll'))
 	}
 
-	return { box, intoView, router, scroll }
+	return { page, intoView, router, scroll }
 }

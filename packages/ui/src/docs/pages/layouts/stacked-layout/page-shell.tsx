@@ -21,14 +21,14 @@ const updates = [
 	{ id: 'audit', text: 'The audit log shows who changed each setting.' },
 ]
 
-// The layout has the height of the area, as a page shell has `h-dvh`. The
-// body then scrolls between the header and the footer, which stay in place.
-// The regions have no gap, so the content of each region has its own padding.
-// While the body overflows, it is a Tab stop, so a keyboard can scroll it.
-export default function ScrollingBody() {
+// The layout is at least as tall as the area, as a page shell has
+// `min-h-dvh`. The area scrolls as the page does, and the footer sits at the
+// bottom of a short page. The regions have no gap, so the content of each
+// region has its own padding.
+export default function PageShell() {
 	return (
 		<StackedLayout
-			className="h-[100cqh]"
+			className="min-h-[100cqh]"
 			header={
 				<div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
 					<Heading level={2}>Release notes</Heading>

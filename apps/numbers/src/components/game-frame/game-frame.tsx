@@ -23,8 +23,8 @@ export type GameFrameProps = {
 /**
  * The page of a run: the header, and the game in the body, under the settings
  * of the request. The column has the
- * height of the viewport, and the body scrolls under the header, so the
- * document is never taller than the screen (see `StackedLayout`). Share
+ * height of the viewport, and the board fills the body under the header, so
+ * the game fills the screen (see `GameBoard`). Share
  * screenshot draws this box ({@link FRAME_ID}). The header preloads the run of
  * a new seed in the other mode, which its links go to (`RunPreloadProvider`).
  * A link of the header to the mode of the page goes through the Reset of the

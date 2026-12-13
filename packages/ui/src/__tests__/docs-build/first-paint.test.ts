@@ -144,8 +144,7 @@ const READ_TAB_ROW = `(() => {
 	return {
 		scrollLeft: scroller.scrollLeft,
 		overflows: scroller.scrollWidth > scroller.clientWidth,
-		// The page scrolls in the content column of the layout, around the main landmark.
-		pageY: document.querySelector('[data-slot="sidebar-content"]').parentElement.scrollTop,
+		pageY: window.scrollY,
 	}
 })()`
 
@@ -166,23 +165,18 @@ describe.concurrent('the tab row of the docs build', () => {
 	})
 })
 
-/** The scroll of the box of the docs, and the top of the element of the hash in the box. */
+/** The scroll of the page, and the top of the element of the hash in the viewport. */
 type HashState = { scrollTop: number; top: number }
 
 /** Reads the {@link HashState} of the page. */
 const READ_HASH = `(() => {
-	const box = document.querySelector('[data-slot="sidebar-content"]').parentElement
 	const target = document.getElementById(location.hash.slice(1))
-	return {
-		scrollTop: box.scrollTop,
-		top: target.getBoundingClientRect().top - box.getBoundingClientRect().top,
-	}
+	return { scrollTop: window.scrollY, top: target.getBoundingClientRect().top }
 })()`
 
-// A reload in Chromium keeps the old scroll of the window and goes to no hash.
-// The element of the hash is the initial scroll target of the box of the docs
-// (`root.tsx`). Thus the server markup of a reload paints at the hash, and no
-// script scrolls the box (`useNavigationScroll`).
+// The element of the hash is the initial scroll target of the page of the
+// docs (`root.tsx`). Thus the server markup of a load and of a reload paints at
+// the hash, and no script scrolls the page (`useNavigationScroll`).
 describe('the hash of the docs build', () => {
 	it('paints at its element on a reload as on a load, before hydration', async (context) => {
 		const { expect } = context
@@ -202,32 +196,6 @@ describe('the hash of the docs build', () => {
 		expect(loaded.scrollTop).toBeGreaterThan(0)
 
 		expect(await tab.evaluate<HashState>(READ_HASH)).toEqual(loaded)
-	})
-})
-
-/** The height of the document and of the viewport. */
-type DocumentState = { height: number; viewport: number }
-
-/** Reads the {@link DocumentState} of the page. */
-const READ_DOCUMENT = `(() => ({
-	height: document.documentElement.scrollHeight,
-	viewport: window.innerHeight,
-}))()`
-
-// Chrome on iOS collapses its toolbars only on a document that is taller than
-// the screen. On a load of such a document, it draws the old page under the
-// toolbar for a frame. The page scrolls in the content column of the layout,
-// so the document is never taller than the viewport, from the first paint on.
-describe.concurrent('the document of the docs build', () => {
-	it.for(TABS)('%s is as tall as the viewport', async (path, context) => {
-		const { expect } = context
-
-		// The width of a phone. The page is much taller than the viewport.
-		const { painted, hydrated } = await readBoth<DocumentState>(context, path, 390, READ_DOCUMENT)
-
-		expect(painted.height).toBe(painted.viewport)
-
-		expect(hydrated).toEqual(painted)
 	})
 })
 

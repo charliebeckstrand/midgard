@@ -1,11 +1,11 @@
 import api from 'virtual:docs/api/layouts/stacked'
 import { ApiTable, Example } from '../../../kit/index.ts'
-import ScrollingBody from './scrolling-body.tsx'
+import PageShell from './page-shell.tsx'
 
 export default function StackedLayoutPage() {
 	return (
 		<>
-			<Example of={ScrollingBody} viewport page />
+			<Example of={PageShell} viewport page />
 			<ApiTable api={api} />
 		</>
 	)

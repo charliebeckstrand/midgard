@@ -24,37 +24,23 @@ export type PageFrameProps = PageBodyProps & {
 	search?: ReactNode
 }
 
-/** The content and the footer of a page, in a column at least as tall as the body. */
-function PageContent({ status, children }: PageBodyProps) {
+/**
+ * The content and the footer of a page, in a column that fills the body of the
+ * column of the page. The layout of an election puts each view in one under
+ * its header, which stays in place from page to page. The header, the body,
+ * and the footer share one container width, so their edges line up.
+ */
+export function PageBody({ status, children }: PageBodyProps) {
 	return (
-		// At least as tall as the body, so the footer is at the bottom of a short page.
-		<div className="flex min-h-full flex-col">
+		// The column grows into the free height of the body, so the footer is at the
+		// bottom of a short page.
+		<div className="flex grow flex-col">
 			<Container size="lg" padding="lg" className="py-6">
 				<Stack gap="xl">{children}</Stack>
 			</Container>
 
 			{status === undefined ? null : <ElectionsFooter {...status} />}
 		</div>
-	)
-}
-
-/**
- * The body and the footer of a view: the box that scrolls under the header. The
- * layout of an election puts each view under its header, which stays in place
- * from page to page. The header, the body, and the footer share one container
- * width, so their edges line up.
- *
- * Each view has a layout of its own that fills the body of the column. Thus
- * each view has its own box that scrolls, and the body of the column does not
- * scroll. A view does not keep its scroll position from switch to switch:
- * `Activity` hides each other view with `display: none`, which drops the
- * scroll position of its box.
- */
-export function PageBody(props: PageBodyProps) {
-	return (
-		<StackedLayout className="h-full print:h-auto">
-			<PageContent {...props} />
-		</StackedLayout>
 	)
 }
 
@@ -67,13 +53,12 @@ export type PageColumnProps = {
 
 /**
  * The column of a page: the header on top, and the body under it. The column
- * has the height of the viewport, and the body scrolls in it, so the document
- * is never taller than the screen (see `StackedLayout`). In print, the column
- * has the height of its content, so each page prints whole.
+ * is at least as tall as the viewport, and the page scrolls (see
+ * `StackedLayout`).
  */
 export function PageColumn({ header, children }: PageColumnProps) {
 	return (
-		<StackedLayout className="h-dvh print:h-auto" header={header}>
+		<StackedLayout className="min-h-dvh" header={header}>
 			{children}
 		</StackedLayout>
 	)
@@ -83,7 +68,7 @@ export function PageColumn({ header, children }: PageColumnProps) {
 export function PageFrame({ crumbs, search, ...body }: PageFrameProps) {
 	return (
 		<PageColumn header={<ElectionsHeader crumbs={crumbs} search={search} />}>
-			<PageContent {...body} />
+			<PageBody {...body} />
 		</PageColumn>
 	)
 }

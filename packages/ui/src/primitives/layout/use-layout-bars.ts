@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { getScroller } from '../../utilities/get-scroller'
 import { markStickyBar } from '../../utilities/sticky-cover'
 
-/** The ref callbacks that {@link useLayoutBars} gives. @internal */
+/** The ref callback and the measure that {@link useLayoutBars} gives. @internal */
 export type LayoutBars = {
-	/** The ref of the scroller of the layout, which takes the scroll padding. */
-	scroller: (node: HTMLElement | null) => (() => void) | undefined
 	/** The ref of a bar that sticks at some widths. */
 	bar: (node: HTMLElement | null) => (() => void) | undefined
 	/**
@@ -34,72 +33,65 @@ function measureCover(bar: HTMLElement): number {
 	return top + bar.getBoundingClientRect().height + Number.parseFloat(style.marginBottom)
 }
 
+/**
+ * The scroller of `bar`: the nearest box around it that scrolls, or the root
+ * of the document, whose `scroll-padding` is the `scroll-padding` of the page.
+ */
+function findBarScroller(bar: HTMLElement): HTMLElement {
+	return getScroller(bar.parentElement) ?? bar.ownerDocument.documentElement
+}
+
 function createBars(): LayoutBars {
 	const bars = new Set<HTMLElement>()
 
-	let scroller: HTMLElement | null = null
-
+	// A bar shows, hides, or sticks at a breakpoint, and each of those changes
+	// its size.
 	let observer: ResizeObserver | undefined
 
-	// Whether the padding of the scroller is the cover of the bars. The scroller
-	// clears only a padding that it wrote, so a scroller with no bar that sticks
-	// keeps the `scroll-padding` of its consumer.
-	let padded = false
+	// The scroller whose padding is the cover of the bars. The scroller clears
+	// only a padding that it wrote, so a scroller with no bar that sticks keeps
+	// the `scroll-padding` of its consumer.
+	let padded: HTMLElement | null = null
+
+	const clear = () => {
+		if (padded) padded.style.scrollPaddingTop = ''
+
+		padded = null
+	}
 
 	const measure = () => {
-		if (!scroller) return
-
 		let cover = 0
+
+		let scroller: HTMLElement | null = null
 
 		for (const bar of bars) {
 			const covers = measureCover(bar)
 
 			markStickyBar(bar, covers > 0)
 
-			cover = Math.max(cover, covers)
+			if (covers > cover) {
+				cover = covers
+
+				scroller = findBarScroller(bar)
+			}
 		}
 
-		if (cover > 0) {
-			scroller.style.scrollPaddingTop = `${cover}px`
+		if (scroller !== padded) clear()
 
-			padded = true
-		} else if (padded) {
-			scroller.style.scrollPaddingTop = ''
+		if (!scroller) return
 
-			padded = false
-		}
+		scroller.style.scrollPaddingTop = `${cover}px`
+
+		padded = scroller
 	}
 
 	return {
-		scroller: (node) => {
-			if (!node) return
-
-			scroller = node
-
-			// A bar shows, hides, or sticks at a breakpoint, and each of those
-			// changes its size.
-			observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-
-			for (const bar of bars) observer?.observe(bar)
-
-			measure()
-
-			return () => {
-				observer?.disconnect()
-
-				observer = undefined
-
-				if (padded) node.style.scrollPaddingTop = ''
-
-				padded = false
-
-				scroller = null
-			}
-		},
 		bar: (node) => {
 			if (!node) return
 
 			bars.add(node)
+
+			observer ??= typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
 
 			observer?.observe(node)
 
@@ -121,12 +113,13 @@ function createBars(): LayoutBars {
 
 /**
  * Names the edge that the sticky bars of a layout cover, as the top
- * `scroll-padding` of the scroller of the layout. A scroll into view, a jump to
+ * `scroll-padding` of their scroller: the page, or the nearest box around the
+ * layout that scrolls. A scroll into view, a jump to
  * an anchor, and the flight of a `Lightbox` photo then keep clear of the bars.
  * It also marks each bar that sticks with `markStickyBar`, so a floating panel
  * whose reference is under a bar hides.
  * The padding follows the bar that sticks at the current width, and it clears
- * when the layout unmounts.
+ * when the last bar unmounts.
  *
  * @internal
  */
