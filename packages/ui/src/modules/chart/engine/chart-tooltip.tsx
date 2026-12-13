@@ -316,6 +316,7 @@ export function ChartTooltip({
 										shape={row.swatch}
 										className={row.swatches?.[index]?.swatchClass ?? row.swatchClass}
 										color={row.swatches?.[index]?.swatchColor ?? row.swatchColor}
+										inked={row.inked}
 									/>
 								}
 								value={row.values[index]}

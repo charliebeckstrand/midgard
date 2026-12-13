@@ -47,6 +47,13 @@ type ReadoutSwatchProps = Pick<SwatchProps, 'data-slot'> & {
 	/** A raw color of the mark, inked inline on `currentColor`. */
 	color?: string
 	/**
+	 * Whether the mark keeps its hue under forced colors, as a disc does. The
+	 * swatch then keeps the hue too. A line, a dot, and a raw color keep it with
+	 * no flag.
+	 * @defaultValue false
+	 */
+	inked?: boolean
+	/**
 	 * Dash a line swatch, to key a dashed reference rule.
 	 * @defaultValue false
 	 */
@@ -64,6 +71,7 @@ export function ReadoutSwatch({
 	className,
 	color,
 	dashed = false,
+	inked = false,
 	orientation,
 	'data-slot': slot,
 }: ReadoutSwatchProps) {
@@ -77,9 +85,12 @@ export function ReadoutSwatch({
 			orientation={orientation}
 			size="sm"
 			style={color ? { color } : undefined}
-			// A line, a dot, and a mark in a raw color keep their hue under forced
-			// colors, so their key does too.
-			className={cn(className, (shape !== 'rect' || color !== undefined) && keptInk(variant))}
+			// A line, a dot, a disc, and a mark in a raw color keep their hue under
+			// forced colors, so their key does too.
+			className={cn(
+				className,
+				(shape !== 'rect' || color !== undefined || inked) && keptInk(variant),
+			)}
 		/>
 	)
 }

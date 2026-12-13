@@ -229,6 +229,11 @@ describe('SeatChart', () => {
 		expect(row.textContent).toContain('47')
 
 		expect(row.getAttribute('class')).not.toContain(CHART_RECEDE)
+
+		// A seat is a disc, which keeps its hue under forced colors, so its key does too.
+		expect(row.querySelector('[data-slot="swatch"]')?.getAttribute('class')).toContain(
+			'forced-color-adjust-none',
+		)
 	})
 
 	it('draws an empty chamber with no seats and no hit layer', () => {

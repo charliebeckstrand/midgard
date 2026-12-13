@@ -596,6 +596,12 @@ type ChartReadoutRow = {
 	swatches?: Pick<ChartReadoutRow, 'swatchClass' | 'swatchColor'>[]
 	/** Swatch shape, mirroring the mark. */
 	swatch: 'rect' | 'line'
+	/**
+	 * Whether the mark keeps its hue under forced colors, as a seat disc does,
+	 * so the swatch keeps it too.
+	 * @defaultValue false
+	 */
+	inked?: boolean
 	/** Formatted value per category index. */
 	values: string[]
 }

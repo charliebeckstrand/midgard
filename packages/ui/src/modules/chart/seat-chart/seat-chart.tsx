@@ -273,12 +273,16 @@ export function SeatChart(props: SeatChartProps) {
 				? once(
 						(): ChartReadout => ({
 							categories: stableGroups.map((group) => group.label),
+							// A seat is a disc, which keeps its hue under forced colors, so its key does too.
 							rows: [
-								readoutRow(
-									seatsLabel,
-									stableGroups.map((group) => readoutCell(seatCount(group), format)),
-									paints,
-								),
+								{
+									...readoutRow(
+										seatsLabel,
+										stableGroups.map((group) => readoutCell(seatCount(group), format)),
+										paints,
+									),
+									inked: true,
+								},
 							],
 						}),
 					)
