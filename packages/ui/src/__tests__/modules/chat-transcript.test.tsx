@@ -154,6 +154,28 @@ describe('ChatTranscript', () => {
 		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
 	})
 
+	it('moves the focus to the message above a failed reply when its Retry button leaves', () => {
+		const failed: ChatMessageData[] = [
+			{ id: '1', sender: 'user', content: 'Hi there' },
+			{ id: '2', sender: 'assistant', content: 'Hel', failed: true },
+		]
+
+		const { container, rerender } = renderUI(
+			<ChatTranscript messages={failed} onRetry={() => {}} />,
+		)
+
+		const button = screen.getByRole('button', { name: 'Retry' })
+
+		button.focus()
+
+		fireEvent.click(button)
+
+		// The retry hides the failed reply until the new reply opens.
+		rerender(<ChatTranscript messages={failed.slice(0, 1)} onRetry={() => {}} streaming />)
+
+		expect(document.activeElement).toBe(allBySlot(container, 'chat-message-bubble')[0])
+	})
+
 	it('names the log "Conversation", and takes a name of the consumer in its place', () => {
 		const { unmount } = renderUI(<ChatTranscript messages={messages} />)
 

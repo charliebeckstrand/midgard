@@ -66,7 +66,6 @@ export default function Conversation() {
 					contextMenu={contextMenu}
 					branches={chat.branches}
 					onBranchChange={chat.showBranch}
-					onRetry={chat.retry}
 				/>
 				<ChatPrompt
 					value={draft.value}

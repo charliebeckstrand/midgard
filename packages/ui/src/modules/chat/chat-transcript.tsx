@@ -256,7 +256,8 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  *
  * `onRetry` gives the last message the Retry button of {@link ChatMessage}
  * when that message is a failed reply. The button does not show while
- * `streaming`.
+ * `streaming`. A press moves the focus to the bubble of the message above the
+ * failed reply, because the retry removes the reply and its button.
  *
  * `branches` gives a message the switcher of {@link ChatMessage}. The row of a
  * message with branches takes the key of its oldest branch, so a switch keeps
@@ -362,7 +363,18 @@ export function ChatTranscript({
 	// because `useChatSend` ignores a submit then.
 	const actionSubmit = streaming === true || !onActionSubmit ? undefined : submitAction
 
-	const retry = useStableEvent(() => onRetry?.())
+	// A retry removes the failed reply with its button, so the focus goes to the
+	// bubble above it, the message that the retry answers again, and does not
+	// fall to the body. The newest rows stay mounted, so that bubble is in the DOM.
+	const retry = useStableEvent(() => {
+		const bubbles = containerRef.current?.querySelectorAll<HTMLElement>(
+			'[data-slot="chat-message-bubble"]',
+		)
+
+		focusFromInput(bubbles?.[bubbles.length - 2] ?? containerRef.current, { preventScroll: true })
+
+		onRetry?.()
+	})
 
 	// Only the last message can retry, because `retry` of `useChatSend` asks
 	// again for the reply to the last message of the reader. The button does not
