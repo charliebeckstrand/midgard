@@ -78,3 +78,43 @@ describe('the icon of a ref in a chat activity (real browser)', () => {
 		expect(getComputedStyle(icon).color).toBe(getComputedStyle(name).color)
 	})
 })
+
+/**
+ * The result of a step, such as `3 of 40 failed`, goes to the next line as one
+ * piece. The words of a result wrapped one by one, so a result started on one
+ * line and ended on the next. The test sweeps the width of the log, and checks
+ * that the result holds one line box at each width.
+ */
+describe('the result of a step in a chat activity (real browser)', () => {
+	it('wraps as one piece', () => {
+		const { container } = renderUI(
+			<div>
+				<ChatActivity
+					events={[
+						{
+							id: 'test',
+							actor: 'Builder',
+							text: [
+								'ran the tests ',
+								{ kind: 'result', status: 'failed', label: '3 of 40 failed' },
+							],
+							timestamp: '9:08 AM',
+						},
+					]}
+				/>
+			</div>,
+		)
+
+		const host = container.firstElementChild as HTMLElement
+
+		const result = [...container.querySelectorAll('span')].find(
+			(span) => span.textContent === '3 of 40 failed',
+		) as HTMLElement
+
+		for (let width = 200; width <= 400; width += 2) {
+			host.style.width = `${width}px`
+
+			expect(result.getClientRects(), `at ${width}px`).toHaveLength(1)
+		}
+	})
+})

@@ -130,9 +130,12 @@ export const k = defineKata({
 		diff: ['font-mono tabular-nums whitespace-nowrap', size.xs],
 		added: text.success,
 		removed: text.error,
-		/** How a step ended, in the hue of its status. */
+		/**
+		 * How a step ended, in the hue of its status. It does not wrap, so it
+		 * goes to the next line as one piece, as a diff does.
+		 */
 		result: {
-			base: 'font-medium',
+			base: 'font-medium whitespace-nowrap',
 			status: {
 				done: text.success,
 				failed: text.error,
