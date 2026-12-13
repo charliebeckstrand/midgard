@@ -136,17 +136,25 @@ export type ChatActivityRow = {
 
 /**
  * A run of events with the same phase. `id` is the id of its first event,
- * which names the group, because a group holds at least one event. `through`
- * gives, for each lane, whether its rail runs through the name of the phase.
- * `start` is the index of the first item of the group in the items of the
- * log (see {@link activityItemKeys}).
+ * which names the group, because a group holds at least one event. `name`
+ * gives what each lane draws beside the name of the phase. `start` is the
+ * index of the first item of the group in the items of the log (see
+ * {@link activityItemKeys}).
+ *
+ * @remarks
+ * A group is `finished` when no step of it runs and no quote of it waits for
+ * the reader. Only a finished group with a phase can be `collapsed`. The
+ * rows of a collapsed group are not items of the log, and the name of its
+ * phase shows where each lane goes.
  *
  * @internal
  */
 export type ChatActivityGroup = {
 	id: string
 	phase: string | undefined
-	through: boolean[]
+	name: ChatActivityLane[]
+	finished: boolean
+	collapsed: boolean
 	start: number
 	rows: ChatActivityRow[]
 }
@@ -208,10 +216,46 @@ function toLane(
 }
 
 /**
+ * What the lane `column` draws beside the name of a phase. `through` and
+ * `out` give, for each lane, whether its rail comes into the group and goes
+ * on past it.
+ *
+ * @remarks
+ * Beside the name of an open group, each rail that comes into the group runs
+ * through. A collapsed group hides its rows, so its name shows what the rows
+ * did to each lane: a rail that ends in the group stops at the name, and a
+ * rail that starts in the group starts there. A branch that starts in the
+ * group forks from the main rail, and a branch that ends in the group merges
+ * into it.
+ */
+function toNameLane(
+	column: number,
+	through: readonly boolean[],
+	out: readonly boolean[],
+	collapsed: boolean,
+): ChatActivityLane {
+	const enters = through[column] === true
+
+	if (!collapsed) return { above: enters ? 'rail' : 'none', node: false, below: enters }
+
+	const leaves = out[column] === true
+
+	// A turn starts on the main rail at the top of the name. The main rail
+	// comes into each group that a branch comes into, so only a fork can lack
+	// it, in a group where the main rail starts too.
+	if (column > 0 && enters !== leaves && through[0] === true) {
+		return { above: enters ? 'merge' : 'fork', node: false, below: leaves }
+	}
+
+	return { above: enters ? 'rail' : 'none', node: false, below: leaves }
+}
+
+/**
  * Splits the events into runs of the same phase, in order, and gives each
  * row what each lane draws. A phase that comes back after another phase
  * starts a new group, because the log tells the work in the order that it
- * happened.
+ * happened. `collapsed` holds the ids of the groups that the reader
+ * collapsed. A group in it that is not finished draws open.
  *
  * @remarks
  * Each row has one entry for each lane of the whole log, so each row is as
@@ -220,61 +264,84 @@ function toLane(
  *
  * @internal
  */
-export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActivityGroup[] {
+export function toActivityGroups(
+	events: readonly ChatActivityEvent[],
+	collapsed: ReadonlySet<string> = new Set(),
+): ChatActivityGroup[] {
 	const columns = toColumns(events)
 
 	const count = columns.reduce((most, column) => Math.max(most, column), 0) + 1
 
-	const groups: ChatActivityGroup[] = []
+	// The runs of the same phase, with the lanes that come into each and go
+	// on past it.
+	const runs: {
+		id: string
+		phase: string | undefined
+		through: boolean[]
+		out: boolean[]
+		rows: ChatActivityRow[]
+	}[] = []
 
 	// For each lane, whether its rail comes down into the next row.
 	let into: boolean[] = Array.from({ length: count }, () => false)
-
-	// The count of the items before the next row: the names and the rows.
-	let items = 0
 
 	for (const [index, event] of events.entries()) {
 		const last = index === events.length - 1
 
 		const lanes = into.map((_, column) => toLane(column, columns[index] ?? 0, into, last))
 
-		const group = groups.at(-1)
+		let run = runs.at(-1)
 
-		if (group !== undefined && group.phase === event.phase) {
-			group.rows.push({ event, lanes })
-		} else {
-			groups.push({
-				id: event.id,
-				phase: event.phase,
-				through: into,
-				start: items,
-				rows: [{ event, lanes }],
-			})
+		if (run === undefined || run.phase !== event.phase) {
+			run = { id: event.id, phase: event.phase, through: into, out: into, rows: [] }
 
-			if (event.phase !== undefined) items++
+			runs.push(run)
 		}
 
-		items++
+		run.rows.push({ event, lanes })
 
 		into = lanes.map((each) => each.below)
+
+		run.out = into
 	}
 
-	return groups
+	// The count of the items before the next group: the names and the rows.
+	let items = 0
+
+	return runs.map(({ id, phase, through, out, rows }) => {
+		const finished = rows.every(({ event }) => event.status !== 'running' && !activityAsks(event))
+
+		const shut = phase !== undefined && finished && collapsed.has(id)
+
+		const start = items
+
+		items += (phase === undefined ? 0 : 1) + (shut ? 0 : rows.length)
+
+		return {
+			id,
+			phase,
+			name: through.map((_, column) => toNameLane(column, through, out, shut)),
+			finished,
+			collapsed: shut,
+			start,
+			rows,
+		}
+	})
 }
 
 /**
  * The key of each item of the log, in order: the name of the phase of a
  * group, if it has one, and then each row of the group. A window of the log
- * counts these items, and keeps the height of each item under its key. A row
- * takes the id of its event, and a name takes the id of its group after a
- * prefix.
+ * counts these items, and keeps the height of each item under its key. The
+ * rows of a collapsed group are not items. A row takes the id of its event,
+ * and a name takes the id of its group after a prefix.
  *
  * @internal
  */
 export function activityItemKeys(groups: readonly ChatActivityGroup[]): string[] {
 	return groups.flatMap((group) => [
 		...(group.phase === undefined ? [] : [`phase:${group.id}`]),
-		...group.rows.map((row) => row.event.id),
+		...(group.collapsed ? [] : group.rows.map((row) => row.event.id)),
 	])
 }
 
