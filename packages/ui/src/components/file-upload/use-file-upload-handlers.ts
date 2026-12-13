@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, DragEvent, RefCallback } from 'react'
+import type { ChangeEvent, ClipboardEvent, DragEvent, RefCallback } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useReportedChange } from '../../hooks/use-reported-change'
@@ -65,9 +65,12 @@ type FileHandlersOptions = Pick<
  * @param options - The value binding (`name`, `value`, `defaultValue`,
  * `onValueChange`), constraints (`accept`, `maxSize`, `maxCount`), the
  * `disabled` and `readOnly` flags, and the `onAccept`/`onReject`/`onDragOverChange` callbacks.
+ * A paste of files alone takes them as a drop does, through `handlePaste`. A
+ * paste that holds plain text goes on to the field, also when it holds a file.
+ *
  * @returns The hidden input `ref`, the current `dragOver` flag, the selected
- * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, and the
- * drag/drop event handlers to spread onto the trigger and dropzone.
+ * `files`, and the `invalid` flag of a bound field. It also returns `openPicker`, `handleChange`, `clearFiles`, the
+ * drag/drop event handlers to spread onto the trigger and dropzone, and `handlePaste`.
  *
  * @internal
  */
@@ -272,6 +275,24 @@ export function useFileUploadHandlers({
 		[inert, handleFiles],
 	)
 
+	// A paste of files alone takes them, and its `preventDefault` keeps the field
+	// from also pasting them. A paste that holds plain text goes on to the field,
+	// also with a file, such as the cells of a spreadsheet with their picture.
+	// A copied web image holds its `<img>` markup and no plain text, so the hook
+	// takes its file.
+	const handlePaste = useCallback(
+		(event: ClipboardEvent) => {
+			const data = event.clipboardData
+
+			if (inert || data.files.length === 0 || data.types.includes('text/plain')) return
+
+			event.preventDefault()
+
+			handleFiles(event.clipboardData.files)
+		},
+		[inert, handleFiles],
+	)
+
 	return {
 		inputRef: setInputRef,
 		dragOver,
@@ -284,5 +305,6 @@ export function useFileUploadHandlers({
 		handleDragOver,
 		handleDragLeave,
 		handleDrop,
+		handlePaste,
 	}
 }

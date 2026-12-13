@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowUp, Paperclip, Square } from 'lucide-react'
-import type { ReactNode, Ref } from 'react'
+import type { ChangeEvent, ReactNode, Ref } from 'react'
 import { memo, useCallback, useLayoutEffect, useRef } from 'react'
 import { BadgeRemovable } from '../../components/badge/badge-removable'
 import { Control } from '../../components/control'
@@ -10,6 +10,7 @@ import { useFileUploadHandlers } from '../../components/file-upload/use-file-upl
 import { IconButton } from '../../components/icon-button'
 import { Textarea } from '../../components/textarea'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
@@ -193,11 +194,17 @@ export type ChatPromptProps = {
 	 */
 	disabled?: boolean
 	/**
-	 * Fires when the user selects attachments, with the selected files. The
-	 * paperclip button renders only when this is provided.
+	 * Fires when the user attaches files: by the paperclip button, by a paste
+	 * in the field, or by a drop on the composer. It gets the files that match
+	 * `accept`. The paperclip button renders, and a paste or a drop takes
+	 * files, only when this is provided.
 	 */
 	onAttach?: (files: File[]) => void
-	/** Accepted attachment types (e.g. `".pdf,.csv"`); forwarded to the file picker. */
+	/**
+	 * Accepted attachment types (e.g. `".pdf,.csv"`). The file picker shows
+	 * them, and a pick, a paste, or a drop gives only the files that match to
+	 * `onAttach`. A live region names each refused file.
+	 */
 	accept?: string
 	/**
 	 * Selected attachments to surface as chips below the field. Each chip gains a
@@ -249,7 +256,10 @@ export type ChatPromptProps = {
  * presses Enter asks to send, so the key does not stop a reply that the
  * reader cannot get back. Only the stop button calls `onStop`. It offers a
  * paperclip file picker when `onAttach` is provided, and surfaces
- * `attachments` as removable chips below the field. The action row (extra
+ * `attachments` as removable chips below the field. With `onAttach`, a paste
+ * of files in the field and a drop of files on the composer also attach them.
+ * While files are dragged over the composer, its frame takes the edge and the
+ * fill of a drop target, as `FileUpload` does. The action row (extra
  * `actions`, the paperclip, and send or stop) sits below the textarea, at the
  * inline end of the row.
  *
@@ -293,6 +303,11 @@ export function ChatPrompt({
 	const canSubmit = !disabled && canSubmitDraft(value, attachments)
 
 	const attach = useStableEvent((files: File[]) => onAttach?.(files))
+
+	// The paperclip, a paste, and a drop take files through one path, and each
+	// one checks them against `accept`. Without `onAttach`, the composer takes no
+	// file, and a drop or a paste of a file does what the browser does.
+	const upload = useFileUploadHandlers({ accept, onAccept: attach, disabled: !onAttach })
 
 	const submit = useStableEvent(() => onSubmit())
 
@@ -339,7 +354,14 @@ export function ChatPrompt({
 	const actionRow = (
 		<>
 			{actions}
-			{onAttach && <ChatPromptAttach accept={accept} onAttach={attach} />}
+			{onAttach && (
+				<ChatPromptAttach
+					accept={accept}
+					inputRef={upload.inputRef}
+					openPicker={upload.openPicker}
+					onChange={upload.handleChange}
+				/>
+			)}
 			<ChatPromptSend streaming={streaming} canSubmit={canSubmit} onSubmit={submit} onStop={stop} />
 		</>
 	)
@@ -356,82 +378,102 @@ export function ChatPrompt({
 		actions: actionRow,
 	}
 
+	// A drag and a paste are pointer and clipboard routes. The paperclip is the
+	// route of the keyboard, so the drop target is no control. FileUpload wires
+	// its zone the same way.
+	const dropProps = {
+		'data-drag-over': dataAttr(upload.dragOver),
+		onDragEnter: upload.handleDragEnter,
+		onDragOver: upload.handleDragOver,
+		onDragLeave: upload.handleDragLeave,
+		onDrop: upload.handleDrop,
+		onPasteCapture: upload.handlePaste,
+	}
+
 	return (
-		// Control supplies the stable id the field resolves through useControlProps.
-		<Control className={className}>
-			{/* `editing && …` gives `false`, which renders nothing, so it is no toolbar. */}
-			{hasContent(toolbar) && (
-				<ChatPromptToolbar onUnmountWithFocus={focusField}>{toolbar}</ChatPromptToolbar>
-			)}
-			{wysiwygOptions ? (
-				<Wysiwyg {...fieldProps} {...field.wysiwyg} enterKeyHint="send">
-					<WysiwygToolbar actions={wysiwygOptions.actions} />
-				</Wysiwyg>
-			) : (
-				<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} autoResize />
-			)}
-			{attachments && attachments.length > 0 && (
-				// The row wraps. The remove buttons of two rows are the `gap-1` of the
-				// row and the `py-ring-1` pad of two chips apart, so the row caps the
-				// height of each hit area (`TouchTarget`) at that 10px.
-				// A list, so assistive tech reads the count of the attachments.
-				<ul
-					data-slot="chat-prompt-attachments"
-					className="mt-2 flex list-none flex-wrap gap-1 [--touch-target-gap-y:--spacing(2.5)]"
-				>
-					{/* The consumer owns the list, and it can hold one file two times, such
+		// The drop target wraps the Control, so the parts of the Control keep their
+		// gaps. A paste in the field reaches it in the capture phase, before the
+		// field pastes.
+		<div data-slot="chat-prompt-drop" {...dropProps} className={cn(k().drop, className)}>
+			{/* Control supplies the stable id the field resolves through useControlProps. */}
+			<Control>
+				{/* `editing && …` gives `false`, which renders nothing, so it is no toolbar. */}
+				{hasContent(toolbar) && (
+					<ChatPromptToolbar onUnmountWithFocus={focusField}>{toolbar}</ChatPromptToolbar>
+				)}
+				{wysiwygOptions ? (
+					<Wysiwyg {...fieldProps} {...field.wysiwyg} enterKeyHint="send">
+						<WysiwygToolbar actions={wysiwygOptions.actions} />
+					</Wysiwyg>
+				) : (
+					<Textarea data-slot="chat-prompt" {...fieldProps} {...field.textarea} autoResize />
+				)}
+				{attachments && attachments.length > 0 && (
+					// The row wraps. The remove buttons of two rows are the `gap-1` of the
+					// row and the `py-ring-1` pad of two chips apart, so the row caps the
+					// height of each hit area (`TouchTarget`) at that 10px.
+					// A list, so assistive tech reads the count of the attachments.
+					<ul
+						data-slot="chat-prompt-attachments"
+						className="mt-2 flex list-none flex-wrap gap-1 [--touch-target-gap-y:--spacing(2.5)]"
+					>
+						{/* The consumer owns the list, and it can hold one file two times, such
 					    as when the user picks the same file again. The name, the date, and
 					    the size do not make a unique key, so a repeat gets its occurrence. */}
-					{keyByOccurrence(
-						attachments.map((file) => `${file.name}-${file.lastModified}-${file.size}`),
-					).map(({ key }, index) => {
-						const file = attachments[index]
+						{keyByOccurrence(
+							attachments.map((file) => `${file.name}-${file.lastModified}-${file.size}`),
+						).map(({ key }, index) => {
+							const file = attachments[index]
 
-						if (file === undefined) return null
+							if (file === undefined) return null
 
-						return (
-							// `flex` keeps the line box of the item off the height of the chip, and
-							// `max-w-full` holds a long name to the row, so the chip truncates it.
-							<li key={key} className="flex max-w-full">
-								<BadgeRemovable
-									label={file.name}
-									onRemove={
-										onRemoveAttachment &&
-										(() => {
-											onRemoveAttachment(index)
+							return (
+								// `flex` keeps the line box of the item off the height of the chip, and
+								// `max-w-full` holds a long name to the row, so the chip truncates it.
+								<li key={key} className="flex max-w-full">
+									<BadgeRemovable
+										label={file.name}
+										onRemove={
+											onRemoveAttachment &&
+											(() => {
+												onRemoveAttachment(index)
 
-											// Returns focus to the field after chip removal (WCAG 2.4.3).
-											focusField()
-										})
-									}
-								/>
-							</li>
-						)
-					})}
-				</ul>
-			)}
-			{sources && (
-				<ChatPromptPicker
-					open={picker.open}
-					listId={picker.listId}
-					listRef={picker.listRef}
-					source={picker.source}
-					items={picker.items}
-					status={picker.status}
-					statusText={picker.statusText}
-					elementRef={picker.elementRef}
-					onDismiss={picker.dismiss}
-					onChoose={picker.choose}
-				/>
-			)}
-		</Control>
+												// Returns focus to the field after chip removal (WCAG 2.4.3).
+												focusField()
+											})
+										}
+									/>
+								</li>
+							)
+						})}
+					</ul>
+				)}
+				{sources && (
+					<ChatPromptPicker
+						open={picker.open}
+						listId={picker.listId}
+						listRef={picker.listRef}
+						source={picker.source}
+						items={picker.items}
+						status={picker.status}
+						statusText={picker.statusText}
+						elementRef={picker.elementRef}
+						onDismiss={picker.dismiss}
+						onChoose={picker.choose}
+					/>
+				)}
+			</Control>
+		</div>
 	)
 }
 
 /** Props for {@link ChatPromptAttach}. @internal */
 type ChatPromptAttachProps = {
 	accept: string | undefined
-	onAttach: (files: File[]) => void
+	/** The ref of the file input, from the upload handlers of the composer. */
+	inputRef: Ref<HTMLInputElement>
+	openPicker: () => void
+	onChange: (event: ChangeEvent<HTMLInputElement>) => void
 }
 
 /**
@@ -442,11 +484,11 @@ type ChatPromptAttachProps = {
  */
 const ChatPromptAttach = memo(function ChatPromptAttach({
 	accept,
-	onAttach,
+	inputRef,
+	openPicker,
+	onChange,
 }: ChatPromptAttachProps) {
 	const intl = useIntl()
-
-	const { inputRef, openPicker, handleChange } = useFileUploadHandlers({ onAccept: onAttach })
 
 	return (
 		<>
@@ -455,7 +497,7 @@ const ChatPromptAttach = memo(function ChatPromptAttach({
 			    nested-interactive markup. The Button is the one control.
 			    The input is `hidden`, so browse mode does not read a
 			    second "Add attachment", and `click()` still opens the picker. */}
-			<input ref={inputRef} type="file" accept={accept} multiple onChange={handleChange} hidden />
+			<input ref={inputRef} type="file" accept={accept} multiple onChange={onChange} hidden />
 			<IconButton
 				variant="plain"
 				aria-label={intl.formatMessage(messages.attach)}
