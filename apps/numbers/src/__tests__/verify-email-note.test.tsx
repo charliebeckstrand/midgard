@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { VerifyEmailNote } from '../components/verify-email-note'
 
 /** Renders the note with its line. */
@@ -12,12 +12,6 @@ function renderNote() {
 		</UIProvider>,
 	)
 }
-
-afterEach(() => {
-	cleanup()
-
-	vi.unstubAllGlobals()
-})
 
 describe('VerifyEmailNote', () => {
 	it('sends one link for two presses, and shows that it sent it', async () => {
