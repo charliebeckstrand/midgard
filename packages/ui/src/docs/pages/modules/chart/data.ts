@@ -24,7 +24,7 @@ export const swings: { month: string; delta: number }[] = [
 
 // The sources of the visits to a site. A row holds the word, because a pie
 // or a donut reads it as the name of a slice.
-const sourceNames = words('traffic-source', {
+export const sourceNames = words('traffic-source', {
 	search: 'Search',
 	direct: 'Direct',
 	referral: 'Referral',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import type { SlotPaint } from '../../../plot/color/paint'
+import type { PlotPaint } from '../../../plot/color/paint'
 import { MARK_GAP } from '../engine/chart-constants'
 import { pieSlices } from '../engine/chart-geometry/pie'
 import { SectorChartMarks } from './sector-chart-marks'
@@ -21,7 +21,7 @@ type SectorChartPrepaintProps = {
 	values: (number | null)[]
 	/** Hole radius as a fraction of the outer radius. */
 	innerRatio: number
-	paints: SlotPaint[]
+	paints: PlotPaint[]
 	/** The held selection, or `null`. */
 	selected: ReadonlySet<number> | null
 }

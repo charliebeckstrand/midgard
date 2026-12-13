@@ -262,6 +262,57 @@ describe('PieChart', () => {
 		expect(tooltip === null || /Search|Direct/.test(tooltip.textContent ?? '')).toBe(true)
 	})
 
+	it('colors a slice by its label from colors, and keeps the palette for the rest', () => {
+		const { container } = renderUI(
+			chart({ colors: { Search: '#e11d48' }, legend: true, labels: { segment: true } }),
+		)
+
+		const [search, direct] = allBySlot(container, 'chart-slice')
+
+		// A raw color fills inline and takes no slot fill class.
+		expect(search).toHaveAttribute('fill', '#e11d48')
+
+		expect(search?.getAttribute('class') ?? '').not.toContain('fill-')
+
+		expect(direct).not.toHaveAttribute('fill')
+
+		expect(direct?.getAttribute('class')).toBe(
+			allBySlot(renderUI(chart()).container, 'chart-slice')[1]?.getAttribute('class'),
+		)
+
+		// The legend key and the segment label follow the slice.
+		const [key] = allBySlot(container, 'chart-legend-item').map((item) =>
+			item.querySelector('[data-slot="swatch"]'),
+		)
+
+		expect(key).toHaveStyle({ color: '#e11d48' })
+
+		expect(allBySlot(container, 'chart-segment-label')[0]).toHaveAttribute('fill', 'white')
+
+		fireEvent.pointerEnter(search as Element)
+
+		const swatches = allBySlot(container, 'chart-tooltip-row').map((row) =>
+			row.querySelector('[data-slot="swatch"]'),
+		)
+
+		expect(swatches[0]).toHaveStyle({ color: '#e11d48' })
+
+		// The raw slice keeps its hue under forced colors, so its key keeps it too.
+		expect(swatches[0]?.getAttribute('class')).toContain('forced-color-adjust-none')
+	})
+
+	it('takes the palette color for a label that names a member of the object prototype', () => {
+		const { container } = renderUI(
+			chart({ data: [{ source: 'constructor', visits: 10 }], colors: {} }),
+		)
+
+		const [slice] = allBySlot(container, 'chart-slice')
+
+		expect(slice).not.toHaveAttribute('fill')
+
+		expect(slice?.getAttribute('class')).toContain('fill-')
+	})
+
 	it('names the pointed slice in the tooltip', () => {
 		const { container } = renderUI(chart())
 

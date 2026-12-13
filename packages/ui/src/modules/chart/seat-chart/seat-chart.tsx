@@ -2,14 +2,13 @@
 
 import type { ReactNode } from 'react'
 import { useCallback, useMemo } from 'react'
-import { cn } from '../../../core/cn'
 import { useStableValue } from '../../../hooks/use-stable-value'
+import { resolvePaint } from '../../../plot/color/paint'
+import type { ChartSeriesColor } from '../../../plot/color/palette'
 import { legendVisible, resolveLegend } from '../../../plot/legend/schema'
 import { useIntl } from '../../../primitives/intl/context'
 import { defineMessages } from '../../../primitives/intl/intl-messages'
 import { useLocale } from '../../../providers/locale/context'
-import type { ChartColorSlot } from '../../../recipes/kata/chart'
-import { k } from '../../../recipes/kata/chart'
 import type { AccessibleName } from '../../../types/accessible-name'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
@@ -45,8 +44,12 @@ import { useSeatChartMajority } from './use-seat-chart-majority'
 export type SeatChartGroup = {
 	/** The number of seats in the group. */
 	seats: number
-	/** The palette slot of the seats. */
-	color: ChartColorSlot
+	/**
+	 * The color of the seats: a palette slot, or a raw CSS color such as the
+	 * hex of a party, as the `color` of a cartesian series takes. A raw color
+	 * opts the group out of the categorical palette.
+	 */
+	color: ChartSeriesColor
 	/** The name of the group, unique in its chart: the legend, the tooltip, and the data table read it. */
 	label: string
 	/**
@@ -238,9 +241,10 @@ export function SeatChart(props: SeatChartProps) {
 
 	const labels = stableGroups.map((group) => group.label)
 
-	const colors = stableGroups.map((group) => group.color)
-
-	const paints = colors.map((color) => k.series[color])
+	const paints = useMemo(
+		() => stableGroups.map((group) => resolvePaint(group.color)),
+		[stableGroups],
+	)
 
 	const {
 		fit,
@@ -273,22 +277,24 @@ export function SeatChart(props: SeatChartProps) {
 								readoutRow(
 									seatsLabel,
 									stableGroups.map((group) => readoutCell(seatCount(group), format)),
-									stableGroups.map((group) => cn(k.series[group.color].text)),
+									paints,
 								),
 							],
 						}),
 					)
 				: null,
-		[stableGroups, seatsLabel, format],
+		[stableGroups, paints, seatsLabel, format],
 	)
 
 	const shares = sliceShares(counts)
 
-	// A hollow group draws rings, so its legend key is a frame, not a fill.
+	// A hollow group draws rings, so its legend key is a frame, not a fill. A
+	// seat is a disc, which keeps its hue under forced colors, so its key does too.
 	const legendItems = hasLegend
-		? sectorLegendItems(labels, paints, colors, shares, aside, percent).map((item) => ({
+		? sectorLegendItems(labels, paints, shares, aside, percent).map((item) => ({
 				...item,
 				hollow: stableGroups[item.index]?.hollow === true,
+				inked: true,
 			}))
 		: null
 
