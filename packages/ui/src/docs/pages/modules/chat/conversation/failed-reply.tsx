@@ -1,6 +1,3 @@
-import { RotateCcw } from 'lucide-react'
-import { useCallback } from 'react'
-import type { ContextMenuOptions } from 'ui/context-menu'
 import type { ChatMessageData } from 'ui/modules/chat'
 import { ChatCitationProvider, ChatTranscript, useChatSend } from 'ui/modules/chat'
 import { transport } from './reply.ts'
@@ -19,27 +16,15 @@ const initialMessages: ChatMessageData[] = [
 export default function FailedReply() {
 	const chat = useChatSend({ transport, initialMessages })
 
-	const { retry, streaming } = chat
-
-	// The menu of each message holds Copy by default. The failed reply adds Retry.
-	const contextMenu = useCallback(
-		(message: ChatMessageData): ContextMenuOptions | undefined =>
-			message.failed && !streaming
-				? {
-						items: [
-							{ key: 'retry', label: 'Retry', icon: <RotateCcw />, onAction: () => void retry() },
-						],
-					}
-				: undefined,
-		[retry, streaming],
-	)
-
+	// The failed reply ends with a Retry button. The old reply stays as a branch.
 	return (
 		<ChatCitationProvider targets={targets}>
 			<ChatTranscript
 				messages={chat.messages}
-				streaming={streaming}
-				contextMenu={contextMenu}
+				streaming={chat.streaming}
+				branches={chat.branches}
+				onBranchChange={chat.showBranch}
+				onRetry={chat.retry}
 				className="h-72"
 			/>
 		</ChatCitationProvider>

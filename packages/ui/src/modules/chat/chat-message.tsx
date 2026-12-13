@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { memo, useId } from 'react'
+import { Button } from '../../components/button'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
 import { LoadingDots } from '../../components/loading'
 import { Markdown } from '../../components/markdown'
@@ -54,6 +55,16 @@ const AUTHOR = defineMessages({
 			'The hidden label before a status line of a chat, which no person said. A screen reader reads it before the line.',
 	},
 } satisfies Record<ChatMessageData['sender'], unknown>)
+
+/** The button at the end of the failure line of a reply. @internal */
+const FAILURE = defineMessages({
+	retry: {
+		id: 'ui.chat.retry',
+		defaultMessage: 'Retry',
+		description:
+			'The button at the end of a failed reply of the assistant. A press asks the assistant for the reply again.',
+	},
+})
 
 /** The labels at the end of the bubble of a message that changed after it was sent. @internal */
 const CHANGED = defineMessages({
@@ -218,6 +229,14 @@ export type ChatMessageProps = ChatMessageVariants &
 		 */
 		failed?: boolean
 		/**
+		 * Fires when the reader presses the Retry button of a `failed` reply.
+		 * With it, the failure line ends with that button, so a reader on each
+		 * device sees the way out. Without it, the line has no button.
+		 * {@link ChatTranscript} binds it to the last message when that message
+		 * is a failed reply.
+		 */
+		onRetry?: () => void
+		/**
 		 * The menu of the message, which holds each action of the message. On a
 		 * device that hovers, the toolbar over the corner of the bubble shows the
 		 * first three as icon buttons, and an ellipsis button opens the rest. On a
@@ -310,7 +329,8 @@ export type ChatMessageProps = ChatMessageVariants &
  * composer points to.
  *
  * A `failed` reply ends with a line that says so, after what it landed. The
- * line inherits the foreground of the bubble, and a red dot marks it.
+ * line inherits the foreground of the bubble, and a red dot marks it. With
+ * `onRetry`, a Retry button ends the line.
  *
  * An `edited` message shows a quiet "(edited)" label in its bubble, on a line
  * of its own after the content, at the start of the line, for each sender.
@@ -376,6 +396,7 @@ export const ChatMessage = memo(function ChatMessage({
 	revised,
 	onActionSubmit,
 	failed,
+	onRetry,
 	contextMenu = true,
 	trigger = 'hover',
 	branch,
@@ -441,6 +462,18 @@ export const ChatMessage = memo(function ChatMessage({
 				<p data-slot="chat-message-failure" className={cn(slots.failure, !empty && slots.part)}>
 					<StatusDot size="sm" status="error" />
 					<IntlMessage message={replyFailed} />
+					{onRetry && (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							// A retry writes no field, so a locked scope leaves it live.
+							lockable={false}
+							onClick={onRetry}
+						>
+							<IntlMessage message={FAILURE.retry} />
+						</Button>
+					)}
 				</p>
 			)}
 			<ChatMessageChanged edited={edited} revised={revised} className={slots.edited} />

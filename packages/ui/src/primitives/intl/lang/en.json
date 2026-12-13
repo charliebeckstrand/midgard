@@ -239,6 +239,10 @@
 		"defaultMessage": "Assistant is replying",
 		"description": "Spoken while a reply of the assistant arrives in a chat."
 	},
+	"ui.chat.retry": {
+		"defaultMessage": "Retry",
+		"description": "The button at the end of a failed reply of the assistant. A press asks the assistant for the reply again."
+	},
 	"ui.chat.revised": {
 		"defaultMessage": "(revised)",
 		"description": "The quiet label at the end of a chat message that the assistant revised in place after it sent the message, such as after the reader answered a question in it."

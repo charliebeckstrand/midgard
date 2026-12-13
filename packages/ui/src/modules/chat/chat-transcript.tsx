@@ -116,12 +116,18 @@ export type ChatTranscriptProps = Omit<ComponentProps<'div'>, 'children' | 'cont
 	 * draws read-only.
 	 */
 	onActionSubmit?: (messageId: string, partId: string, result: ChatActionResult) => void
+	/**
+	 * Fires when the reader presses the Retry button of the last message, a
+	 * failed reply, as the `retry` of `useChatSend` takes it. Without it, and
+	 * while `streaming`, the failed reply shows no button.
+	 */
+	onRetry?: () => void
 }
 
 /** Props for {@link ChatTranscriptRow}. @internal */
 type ChatTranscriptRowProps = Pick<
 	ChatTranscriptProps,
-	'contextMenu' | 'onBranchChange' | 'onActionSubmit'
+	'contextMenu' | 'onBranchChange' | 'onActionSubmit' | 'onRetry'
 > & {
 	message: ChatMessageData
 	/** The position of the message, which the window reads from `data-index`. */
@@ -155,6 +161,7 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
 	branch,
 	onBranchChange,
 	onActionSubmit,
+	onRetry,
 }: ChatTranscriptRowProps) {
 	const { id } = message
 
@@ -180,6 +187,7 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
 			revised={message.revised}
 			onActionSubmit={actionSubmit}
 			failed={message.failed}
+			onRetry={onRetry}
 			timestamp={message.timestamp}
 			contextMenu={contextMenu === false ? false : contextMenu?.(message)}
 			branch={branch}
@@ -246,6 +254,10 @@ const ChatTranscriptRow = memo(function ChatTranscriptRow({
  * with `useCallback`, so a streamed chunk does not render the settled rows
  * again.
  *
+ * `onRetry` gives the last message the Retry button of {@link ChatMessage}
+ * when that message is a failed reply. The button does not show while
+ * `streaming`.
+ *
  * `branches` gives a message the switcher of {@link ChatMessage}. The row of a
  * message with branches takes the key of its oldest branch, so a switch keeps
  * the row, and the focus in the switcher. The rows below it take the keys of
@@ -301,6 +313,7 @@ export function ChatTranscript({
 	branches,
 	onBranchChange,
 	onActionSubmit,
+	onRetry,
 	className,
 	ref,
 	onScroll,
@@ -348,6 +361,18 @@ export function ChatTranscript({
 	// The asks are read-only while a reply streams, as the switchers are off,
 	// because `useChatSend` ignores a submit then.
 	const actionSubmit = streaming === true || !onActionSubmit ? undefined : submitAction
+
+	const retry = useStableEvent(() => onRetry?.())
+
+	// Only the last message can retry, because `retry` of `useChatSend` asks
+	// again for the reply to the last message of the reader. The button does not
+	// show while a reply streams, because `useChatSend` ignores a retry then.
+	const last = messages[count - 1]
+
+	const lastRetry =
+		streaming === true || !onRetry || last?.sender !== 'assistant' || !last.failed
+			? undefined
+			: retry
 
 	const getScrollElement = useCallback(() => containerRef.current, [])
 
@@ -471,6 +496,7 @@ export function ChatTranscript({
 					branch={branch}
 					onBranchChange={branch && branchChange}
 					onActionSubmit={actionSubmit}
+					onRetry={index === count - 1 ? lastRetry : undefined}
 				/>
 			</ChatRowContext>
 		)

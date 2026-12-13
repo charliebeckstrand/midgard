@@ -121,6 +121,39 @@ describe('ChatTranscript', () => {
 		expect(present(streaming[0], 'streaming bubble')).toHaveTextContent('Hello!')
 	})
 
+	it('gives the Retry button only to a failed reply that is the last message, and not while streaming', () => {
+		const onRetry = vi.fn()
+
+		const failed: ChatMessageData[] = [
+			{ id: '1', sender: 'user', content: 'Hi there' },
+			{ id: '2', sender: 'assistant', content: 'Hel', failed: true },
+			{ id: '3', sender: 'user', content: 'Again' },
+			{ id: '4', sender: 'assistant', content: 'Hel', failed: true },
+		]
+
+		const { rerender } = renderUI(<ChatTranscript messages={failed} onRetry={onRetry} />)
+
+		const buttons = screen.getAllByRole('button', { name: 'Retry' })
+
+		expect(buttons).toHaveLength(1)
+
+		const rows = allBySlot(document.body, 'chat-message')
+
+		expect(rows[3]).toContainElement(buttons[0] ?? null)
+
+		fireEvent.click(present(buttons[0], 'retry button'))
+
+		expect(onRetry).toHaveBeenCalledOnce()
+
+		rerender(<ChatTranscript messages={failed} onRetry={onRetry} streaming />)
+
+		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+		rerender(<ChatTranscript messages={failed.slice(0, 3)} onRetry={onRetry} />)
+
+		expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+	})
+
 	it('names the log "Conversation", and takes a name of the consumer in its place', () => {
 		const { unmount } = renderUI(<ChatTranscript messages={messages} />)
 
