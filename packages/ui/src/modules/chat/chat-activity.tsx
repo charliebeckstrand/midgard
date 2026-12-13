@@ -78,7 +78,8 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * the answer of the reader to it.
  *
  * The rail is part of each row, and the data gives each part of it: the
- * first event has no rail above its node, and the last event has none below.
+ * first event has no rail above its node. A rail stops below the last event
+ * only when no branch is open there.
  * An event with a `lane` sits on a branch beside the main rail. The branch
  * turns out of the main rail at its first event, and turns back into the node
  * of the next event on the main rail. The server markup thus draws the final

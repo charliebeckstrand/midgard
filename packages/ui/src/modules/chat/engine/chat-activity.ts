@@ -54,11 +54,11 @@ export type ChatActivityEvent = {
 	 */
 	phase?: string
 	/**
-	 * The lane of the event, a whole number from `0`. `0`, the default, is the main
-	 * rail. A higher lane is a branch of work that runs beside it, such as one
-	 * of two test shards. A branch turns out of the main rail at its first event, and
-	 * each open branch turns back into the main rail at the next event on lane
-	 * `0`. A branch that is still open at the end of the log runs to the bottom.
+	 * The lane of the event, a whole number from `0`. `0`, the default, is the
+	 * main rail. A higher lane is a branch of work beside it, such as a test
+	 * shard. A branch turns out of the main rail at its first event. Each open
+	 * branch turns back into the main rail at the next event on lane `0`. A
+	 * branch that is still open at the end of the log runs to the bottom.
 	 */
 	lane?: number
 	/**
@@ -74,8 +74,8 @@ export type ChatActivityEvent = {
  * bottom.
  *
  * - `above` is how the lane comes in from the top of the row to the level of
- *   the node: not at all, straight down, as a turn out of the main rail to the
- *   node (`fork`), or as a turn into the node on the main rail (`merge`).
+ *   the node. It is `none`, a straight `rail`, a `fork` out of the main rail
+ *   to the node, or a `merge` into the node on the main rail.
  * - `node` is true on the lane of the event of the row.
  * - `below` is true when the lane goes on from the level of the node to the
  *   next row.

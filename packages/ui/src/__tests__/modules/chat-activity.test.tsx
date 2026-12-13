@@ -200,6 +200,40 @@ describe('ChatActivity', () => {
 		expect(container.querySelectorAll('[style]')).toHaveLength(2)
 	})
 
+	it('draws the main rail past the node of a branch, and each open lane down to the next row', () => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[
+					makeEvent({ id: 'a' }),
+					makeEvent({ id: 'b', lane: 1 }),
+					makeEvent({ id: 'c', lane: 2 }),
+				]}
+			/>,
+		)
+
+		const last = allBySlot(container, 'chat-activity-item').at(-1)
+
+		const segments = (lane: number) =>
+			[
+				...(last?.querySelectorAll(
+					`:scope > span > span:nth-child(${lane + 1}) > [aria-hidden]:not([style])`,
+				) ?? []),
+			].map((segment) => segment.className)
+
+		expect(segments(0)).toEqual([
+			k({ edge: 'above', shown: true }).segment,
+			k({ edge: 'past', shown: true }).segment,
+			k({ edge: 'below', shown: true }).segment,
+		])
+
+		expect(segments(1)).toEqual(segments(0))
+
+		expect(segments(2)).toEqual([
+			k({ edge: 'above', shown: false }).segment,
+			k({ edge: 'below', shown: true }).segment,
+		])
+	})
+
 	it('draws the rail through a phase that follows an event, and none through the first phase', () => {
 		const { container } = renderUI(
 			<ChatActivity
