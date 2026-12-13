@@ -82,9 +82,9 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * The server markup thus draws the final rail, and hydration moves nothing.
  *
  * The node of an event with a `status` shows a check, a cross, or a pulse on
- * the soft fill of its hue, and carries the name of the status, as the dot of
- * a tool step does. The node of an event with no status is a small neutral
- * dot with no name.
+ * the soft fill of its hue. It carries the name of the status, as the dot of a
+ * tool step does. The node of an event with no status is a small neutral dot
+ * with no name.
  *
  * Each group is a list, named by its phase. The section is named by the
  * name of the log and the title.
@@ -213,8 +213,8 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 
 /**
  * The mark in the node of an event: the icon of how a step ended, a pulse for
- * a step that runs, or a small dot for an event with no status. A mark of a
- * status carries the word as its name, because color alone does not say it.
+ * a step that runs, or a small dot for an event with no status. Color alone
+ * does not say a status, so the mark of a status carries the word as its name.
  *
  * @internal
  */
@@ -226,7 +226,7 @@ function ChatActivityNode({ status }: { status: ChatActivityEvent['status'] }) {
 	const label = intl.formatMessage(TOOL_STATUS[status].label)
 
 	if (status === 'running') {
-		return <StatusDot status="info" pulse label={label} className={k().point} />
+		return <StatusDot status="info" pulse label={label} className={k().pulse} />
 	}
 
 	return <Icon icon={END_ICON[status]} size={12} label={label} />

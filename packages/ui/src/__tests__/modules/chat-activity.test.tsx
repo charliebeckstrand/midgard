@@ -193,6 +193,21 @@ describe('ChatActivity', () => {
 	)
 
 	it.each([
+		['pull-request', false],
+		['branch', true],
+		['commit', true],
+		['file', true],
+	] as const)('sets a %s ref in the type of code when it is a name from code', (icon, code) => {
+		renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', text: [{ kind: 'ref', icon, label: 'main' }] })]}
+			/>,
+		)
+
+		expect(screen.getByText('main').className).toBe(k({ code }).ref)
+	})
+
+	it.each([
 		['pull-request', 'git-pull-request'],
 		['branch', 'git-branch'],
 		['commit', 'git-commit-horizontal'],
@@ -228,14 +243,15 @@ describe('ChatActivity', () => {
 		expect(told).not.toHaveTextContent('You')
 	})
 
-	it('records a declined request', () => {
+	it.each([
+		['approved', 'You approved', 'check'],
+		['declined', 'You declined', 'x'],
+	] as const)('records an %s request with its icon', (decision, words, icon) => {
 		renderUI(
-			<ChatActivity
-				events={[makeEvent({ id: 'a', quote: { text: 'Deploy?', decision: 'declined' } })]}
-			/>,
+			<ChatActivity events={[makeEvent({ id: 'a', quote: { text: 'Deploy?', decision } })]} />,
 		)
 
-		expect(screen.getByText('You declined')).toBeInTheDocument()
+		expect(screen.getByText(words).querySelector('svg')).toHaveClass(`lucide-${icon}`)
 	})
 
 	it('shows the time of an event as the caller gives it', () => {

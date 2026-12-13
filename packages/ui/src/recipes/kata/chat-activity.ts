@@ -64,18 +64,22 @@ export const k = defineKata({
 		},
 		/**
 		 * The node on the rail. An event with a status shows its icon on the soft
-		 * fill of its hue. A plain event shows a small dot.
+		 * fill of its hue. Forced colors remove the fill, so the node of a status
+		 * keeps a ring, and a plain dot stays apart from a dot that runs. A plain
+		 * event shows a small dot.
 		 */
 		node: {
 			base: [flex.row, 'size-5 shrink-0 items-center justify-center rounded-full'],
 			tone: {
 				plain: '',
-				done: palette.soft.green,
-				failed: palette.soft.red,
-				running: palette.soft.blue,
+				done: [palette.soft.green, forced.outline],
+				failed: [palette.soft.red, forced.outline],
+				running: [palette.soft.blue, forced.outline],
 			},
 		},
 		point: ['size-1.5 rounded-full', ...mode('bg-zinc-400', 'dark:bg-zinc-500'), forced.shape],
+		/** The dot of a step that runs. The dot takes its hue from its status. */
+		pulse: 'size-1.5',
 		body: 'py-2',
 		/**
 		 * The prose of a line is muted, and the actor and the things that the
@@ -88,7 +92,7 @@ export const k = defineKata({
 			base: ['font-medium', ...text.default],
 			code: {
 				// A branch, a commit, or a file is a name from code.
-				true: 'font-mono font-normal text-[0.92em]',
+				true: 'font-mono font-normal',
 				false: '',
 			},
 		},
