@@ -344,9 +344,15 @@ describe('ElectionDrawer', () => {
 	it('shows an error with a Retry when the race does not load, and the race after a Retry', async () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
+		let answer: (race: typeof georgia.data) => void = () => {}
+
 		vi.mocked(fetchRace)
 			.mockRejectedValueOnce(new Error('The race did not load. Try again.'))
-			.mockResolvedValueOnce(georgia.data)
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+			)
 
 		// The race of a click is not seeded, so it loads in the Drawer.
 		render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
@@ -356,6 +362,15 @@ describe('ElectionDrawer', () => {
 		expect(alert.textContent).toContain('The details of this race did not load.')
 
 		fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+		// The alert stays in place while the race loads again, and its button shows the read.
+		await waitFor(() =>
+			expect(screen.getByRole('alert').querySelector('button')?.getAttribute('aria-busy')).toBe(
+				'true',
+			),
+		)
+
+		act(() => answer(georgia.data))
 
 		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 

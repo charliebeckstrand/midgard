@@ -384,11 +384,12 @@ function drawerView(
 
 /**
  * The error of the read of a race, or `null` when the Drawer has the race or
- * the read did not fail. A failed read keeps its error through a read again,
- * so the alert stays in place and its button shows the read.
+ * no read of it failed. A read again of a query with no data clears its error
+ * until the read ends, so the count of errors holds the alert in place, and its
+ * button shows the read.
  */
 function raceError(read: ReturnType<typeof useRace>, race: Race | undefined): RaceError | null {
-	if (race !== undefined || !read.isError) return null
+	if (race !== undefined || read.errorUpdateCount === 0) return null
 
 	return { onRetry: () => void read.refetch(), retrying: read.isFetching }
 }
