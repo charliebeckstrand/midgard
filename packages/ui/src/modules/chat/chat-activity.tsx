@@ -1,8 +1,17 @@
 'use client'
 
-import { Check, File, GitBranch, GitCommitHorizontal, GitPullRequest, X } from 'lucide-react'
+import {
+	Check,
+	ChevronDown,
+	File,
+	GitBranch,
+	GitCommitHorizontal,
+	GitPullRequest,
+	X,
+} from 'lucide-react'
 import type { CSSProperties, ComponentProps, ReactNode } from 'react'
-import { useId, useMemo, useRef } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { Collapse, CollapsePanel, CollapseTrigger } from '../../components/collapse'
 import { Icon } from '../../components/icon'
 import { Link } from '../../components/link'
 import { Markdown } from '../../components/markdown'
@@ -16,7 +25,12 @@ import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-activity'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
 import type { ChatActivityEvent, ChatActivityLane, ChatActivityRun } from './engine/chat-activity'
-import { activityDiff, activityItemKeys, toActivityGroups } from './engine/chat-activity'
+import {
+	activityDiff,
+	activityItemKeys,
+	formatActivityDuration,
+	toActivityGroups,
+} from './engine/chat-activity'
 import { TOOL_STATUS } from './engine/chat-tool-status'
 import { useChatActivityFollow } from './use-chat-activity-follow'
 import { useChatActivityNews } from './use-chat-activity-news'
@@ -27,6 +41,7 @@ const messages = defineMessages<{
 	count: { count: number }
 	approved: Record<never, never>
 	declined: Record<never, never>
+	details: Record<never, never>
 }>({
 	label: {
 		id: 'ui.chat.activity.label',
@@ -42,6 +57,12 @@ const messages = defineMessages<{
 		id: 'ui.chat.activity.approved',
 		defaultMessage: 'You approved',
 		description: 'The record that the reader said yes to a request of an agent.',
+	},
+	details: {
+		id: 'ui.chat.activity.details',
+		defaultMessage: 'Details',
+		description:
+			'The button that shows what lies behind a line of the log of an agent, such as the names of the tests that failed.',
 	},
 	declined: {
 		id: 'ui.chat.activity.declined',
@@ -117,6 +138,22 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 	const keys = useMemo(() => activityItemKeys(groups), [groups])
 
 	const logRef = useRef<HTMLDivElement>(null)
+
+	// The ids of the events whose detail is open. The log holds them, and not
+	// the row, so a detail that the window unmounts comes back open.
+	const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set())
+
+	const setDetailOpen = (id: string, open: boolean) =>
+		setOpenDetails((prev) => {
+			if (prev.has(id) === open) return prev
+
+			const next = new Set(prev)
+
+			if (open) next.add(id)
+			else next.delete(id)
+
+			return next
+		})
 
 	const inScrollRegion = useInScrollRegion()
 
@@ -202,6 +239,8 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 												ref={view.measureRef}
 												event={event}
 												lanes={lanes}
+												detailOpen={openDetails.has(event.id)}
+												onDetailOpenChange={(open) => setDetailOpen(event.id, open)}
 												style={view.itemStyle(rowStart + at)}
 												windowRow={
 													inScrollRegion
@@ -227,6 +266,9 @@ type ChatActivityItemProps = {
 	event: ChatActivityEvent
 	/** What each lane draws beside the event. */
 	lanes: ChatActivityLane[]
+	/** Whether the detail of the event is open. The log holds it. */
+	detailOpen: boolean
+	onDetailOpenChange: (open: boolean) => void
 	/** The room above a row that the window keeps out of view (`gaps`). */
 	style?: CSSProperties | undefined
 	/**
@@ -241,13 +283,69 @@ type ChatActivityItemProps = {
 /** The icon of the node of an event that ended. @internal */
 const END_ICON = { done: Check, failed: X } as const
 
-/** One row of a {@link ChatActivity}: the node on the rail, the line, the quote, and the time. @internal */
-function ChatActivityItem({ ref, event, lanes, style, windowRow }: ChatActivityItemProps) {
+/**
+ * One row of a {@link ChatActivity}: the node on the rail, the line, the
+ * detail, the quote, the time, and the duration.
+ *
+ * @remarks
+ * A row with a `detail` is a disclosure over {@link Collapse}, closed to
+ * start, with a lazy panel, as a tool step is. The line can hold a link, so
+ * the line is not the trigger: a small button at its end is. The panel is
+ * under the line, above the quote.
+ *
+ * @internal
+ */
+function ChatActivityItem({
+	ref,
+	event,
+	lanes,
+	detailOpen,
+	onDetailOpenChange,
+	style,
+	windowRow,
+}: ChatActivityItemProps) {
 	const intl = useIntl()
 
 	const slots = k()
 
 	const runs = typeof event.text === 'string' ? [event.text] : event.text
+
+	const line = (
+		<p className={slots.line}>
+			{event.actor !== undefined && (
+				<>
+					<span className={slots.actor}>{event.actor}</span>{' '}
+				</>
+			)}
+			{runs.map((run, runIndex) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: the runs of a line are fixed in order, and a run has no id.
+				<ChatActivityRunView key={runIndex} run={run} />
+			))}
+			{event.detail !== undefined && (
+				<>
+					{' '}
+					<CollapseTrigger className={slots.detailTrigger}>
+						{intl.formatMessage(messages.details)}
+						<Icon icon={ChevronDown} size={14} className={slots.detailChevron} />
+					</CollapseTrigger>
+				</>
+			)}
+		</p>
+	)
+
+	const quote = event.quote !== undefined && (
+		<>
+			<div data-slot="chat-activity-quote" className={slots.quote}>
+				<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
+			</div>
+			{event.quote.decision !== undefined && (
+				<p className={slots.decision}>
+					<Icon icon={event.quote.decision === 'approved' ? Check : X} size={14} />
+					{intl.formatMessage(messages[event.quote.decision])}
+				</p>
+			)}
+		</>
+	)
 
 	return (
 		<li
@@ -270,33 +368,40 @@ function ChatActivityItem({ ref, event, lanes, style, windowRow }: ChatActivityI
 					</ChatActivityLaneView>
 				))}
 			</span>
-			<div className={slots.body}>
-				<p className={slots.line}>
-					{event.actor !== undefined && (
-						<>
-							<span className={slots.actor}>{event.actor}</span>{' '}
-						</>
-					)}
-					{runs.map((run, runIndex) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: the runs of a line are fixed in order, and a run has no id.
-						<ChatActivityRunView key={runIndex} run={run} />
-					))}
-				</p>
-				{event.quote !== undefined && (
-					<>
-						<div data-slot="chat-activity-quote" className={slots.quote}>
-							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
+			{event.detail === undefined ? (
+				<div className={slots.body}>
+					{line}
+					{quote}
+				</div>
+			) : (
+				<Collapse
+					open={detailOpen}
+					onOpenChange={onDetailOpenChange}
+					mount="lazy"
+					className={slots.body}
+				>
+					{line}
+					<CollapsePanel>
+						<div data-slot="chat-activity-detail" className={slots.detail}>
+							<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.detail}</Markdown>
 						</div>
-						{event.quote.decision !== undefined && (
-							<p className={slots.decision}>
-								<Icon icon={event.quote.decision === 'approved' ? Check : X} size={14} />
-								{intl.formatMessage(messages[event.quote.decision])}
-							</p>
-						)}
-					</>
-				)}
-			</div>
-			{event.timestamp !== undefined && <span className={slots.timestamp}>{event.timestamp}</span>}
+					</CollapsePanel>
+					{quote}
+				</Collapse>
+			)}
+			{(event.timestamp !== undefined || event.duration !== undefined) && (
+				<span className={slots.timestamp}>
+					{event.timestamp}
+					{event.duration !== undefined && (
+						<span className={slots.duration}>
+							<span aria-hidden>{formatActivityDuration(intl, event.duration, 'narrow')}</span>
+							<span className="sr-only">
+								{formatActivityDuration(intl, event.duration, 'long')}
+							</span>
+						</span>
+					)}
+				</span>
+			)}
 		</li>
 	)
 }

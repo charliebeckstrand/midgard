@@ -163,6 +163,10 @@
 		"defaultMessage": "You declined",
 		"description": "The record that the reader said no to a request of an agent."
 	},
+	"ui.chat.activity.details": {
+		"defaultMessage": "Details",
+		"description": "The button that shows what lies behind a line of the log of an agent, such as the names of the tests that failed."
+	},
 	"ui.chat.activity.diff": {
 		"defaultMessage": "{added, plural, one {# line added} other {# lines added}}, {removed, plural, one {# line removed} other {# lines removed}}",
 		"description": "The lines that a change added and removed, for a screen reader."
