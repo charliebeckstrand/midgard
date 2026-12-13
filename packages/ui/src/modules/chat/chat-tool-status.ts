@@ -1,5 +1,5 @@
 import type { StatusDotProps } from '../../components/status'
-import type { Color } from '../../core/recipe'
+import type { Color } from '../../core/recipe/colors'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { MessageDescriptor } from '../../primitives/intl/types'
 import type { ChatToolStatus } from './engine/chat-content/types'
