@@ -234,6 +234,24 @@ describe('readAgUiActivity', () => {
 		expect(log.events[0]).toMatchObject({ actor: 'Tester', lane: 1 })
 	})
 
+	it('adds a line for an interrupt whose tool call has no line in the log', () => {
+		const log = fold([
+			{
+				type: 'RUN_FINISHED',
+				outcome: {
+					type: 'interrupt',
+					interrupts: [{ id: 'i1', reason: 'confirm', toolCallId: 'unknown' }],
+				},
+			},
+		])
+
+		expect(log.events.map((event) => event.id)).toEqual(['i1'])
+
+		expect(toAgUiResume(decideAgUiActivity(log, 'i1', 'approved'))).toEqual([
+			{ interruptId: 'i1', status: 'resolved', payload: { approved: true } },
+		])
+	})
+
 	it('adds a line for an interrupt with no tool call', () => {
 		const log = fold([
 			{
