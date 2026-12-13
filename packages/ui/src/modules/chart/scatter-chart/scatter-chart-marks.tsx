@@ -28,6 +28,12 @@ export type ScatterChartMarksProps = {
 	 */
 	hidden?: ReadonlySet<number>
 	/**
+	 * The held selection: the drawn points of each series that it holds, by the
+	 * index of the series, or `null`. The plain discs draw each one again over
+	 * the receded series. The animated discs read it through the mark emphasis.
+	 */
+	selected?: ReadonlyMap<number, readonly number[]> | null
+	/**
 	 * Fires with the series of the layer (the index of each entry of `list`)
 	 * when the exit of each hidden series has played. The plain discs play no
 	 * exit and never call it.
@@ -70,7 +76,7 @@ export function ScatterChartMarks(props: ScatterChartMarksProps) {
  *
  * @internal
  */
-function PlainScatterChartMarks({ list }: ScatterChartMarksProps) {
+function PlainScatterChartMarks({ list, selected = null }: ScatterChartMarksProps) {
 	const { marks: emphasized, lit } = useChartMarkEmphasis()
 
 	// Stable across emphasis changes: the chart body holds `list` steady while
@@ -114,14 +120,19 @@ function PlainScatterChartMarks({ list }: ScatterChartMarksProps) {
 
 		const pointed = emphasized?.find((mark) => mark.series === index && mark.datum !== null)
 
-		const spot = pointed?.datum != null ? (marks[pointed.datum] ?? null) : null
+		// A held selection recedes every series, and draws again each of its
+		// points that the emphasis lights. The pointer does not light a disc
+		// while a selection is held.
+		const spots = selected
+			? (selected.get(index) ?? []).filter((datum) => lit(index, datum))
+			: [pointed?.datum].filter((datum) => datum != null)
 
 		return (
 			<ScatterDiscSeries
 				key={index}
 				layers={layers[seriesIndex] ?? []}
-				spot={spot}
-				dimmed={emphasized !== null && !seriesLit}
+				spots={spots.flatMap((datum) => marks[datum] ?? [])}
+				dimmed={selected !== null || (emphasized !== null && !seriesLit)}
 				paint={paint}
 			/>
 		)
@@ -132,20 +143,20 @@ function PlainScatterChartMarks({ list }: ScatterChartMarksProps) {
 type ScatterDiscSeriesProps = {
 	/** The disc layers of the series ({@link scatterDiscLayers}). */
 	layers: string[]
-	/** The pointed disc that draws over the receded series, or `null`. */
-	spot: ScatterMark | null
+	/** The pointed or selected discs that draw over the receded series. */
+	spots: ScatterMark[]
 	/** Whether the series layers recede. */
 	dimmed: boolean
 	paint: PlotPaint
 }
 
 /**
- * One plain scatter series: its disc layers and the spot of its pointed disc.
- * The spot draws the pointed disc again at full strength over the receded
- * series, and only while the series recedes. @internal
+ * One plain scatter series: its disc layers and the spots of its pointed or
+ * selected discs. A spot draws its disc again at full strength over the
+ * receded series, and only while the series recedes. @internal
  */
-function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesProps) {
-	const lit = dimmed ? spot : null
+function ScatterDiscSeries({ layers, spots, dimmed, paint }: ScatterDiscSeriesProps) {
+	const lit = dimmed ? spots : []
 
 	const props = discProps(paint, false)
 
@@ -161,7 +172,16 @@ function ScatterDiscSeries({ layers, spot, dimmed, paint }: ScatterDiscSeriesPro
 				/>
 			))}
 
-			{lit && <circle data-slot="chart-scatter-point" cx={lit.x} cy={lit.y} r={lit.r} {...props} />}
+			{rangeKeys(lit.length, 'spot').map((key, at) => (
+				<circle
+					key={key}
+					data-slot="chart-scatter-point"
+					cx={lit[at]?.x}
+					cy={lit[at]?.y}
+					r={lit[at]?.r}
+					{...props}
+				/>
+			))}
 		</g>
 	)
 }

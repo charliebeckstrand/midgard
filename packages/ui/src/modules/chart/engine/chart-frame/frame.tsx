@@ -30,7 +30,13 @@ import type { ChartSnap } from '../chart-snap'
 import { ChartTable } from '../chart-table'
 import type { ChartTier } from '../chart-tier'
 import { ChartTooltip, describeReadout } from '../chart-tooltip'
-import type { ChartActions, ChartEmphasis, ChartHoverState, ChartTarget } from '../context'
+import type {
+	ChartActions,
+	ChartEmphasis,
+	ChartHoverState,
+	ChartSelectionKey,
+	ChartTarget,
+} from '../context'
 import {
 	ChartActionsContext,
 	ChartEmphasisContext,
@@ -586,14 +592,21 @@ export type ChartFrameProps = AccessibleName & {
 	 */
 	onActivate?: (index: number, press: ChartPress, stop: number) => void
 	/**
-	 * The hover indices of the held selection, or `null`. Marks that read the mark
-	 * emphasis keep full strength on these and recede elsewhere, until a hover
-	 * takes the emphasis. The keyboard cursor says "selected" on a stop at one of
-	 * these, and speaks the new state after Enter or Space picks it. Where the
+	 * The keys of the held selection, or `null`: hover indices, or the keys
+	 * that {@link selectionKey} gives. Marks that read the mark emphasis keep full
+	 * strength on these and recede elsewhere. A hover does not take the emphasis
+	 * while a selection is held. The keyboard cursor says "selected" on a stop at
+	 * one of these, and speaks the new state after Enter or Space picks it. Where the
 	 * stops index {@link readout}'s categories (no {@link describePoint}), the
 	 * data table also names the row of each one "selected".
 	 */
 	selected?: ReadonlySet<number> | null
+	/**
+	 * The keys of {@link selected}, for a chart whose selection names data points
+	 * by another key than the hover index, such as a scatter. Absent, a mark keys
+	 * on its datum and a keyboard stop on its hover index.
+	 */
+	selectionKey?: ChartSelectionKey
 	/**
 	 * Which way a cartesian chart faces, so the snapped tooltip anchor transposes.
 	 * @defaultValue 'vertical'
@@ -662,7 +675,7 @@ export type ChartFrameProps = AccessibleName & {
  */
 function pointText(
 	intl: IntlShape,
-	selected: ReadonlySet<number> | null,
+	isSelected: StopSelected,
 	describePoint: ChartFrameProps['describePoint'],
 	readout: ChartReadoutSource | null,
 	order: number[] | undefined,
@@ -672,7 +685,29 @@ function pointText(
 			? describePoint(index, series, stop)
 			: readout && describeReadout(readout(), index, series, order)
 
-		return text && selectedText(intl, text, selected?.has(index) === true)
+		return text && selectedText(intl, text, isSelected(index, series, stop))
+	}
+}
+
+/** Whether the held selection holds the point at a keyboard stop. @internal */
+type StopSelected = (index: number, series: number | null, stop: number) => boolean
+
+/**
+ * Whether the held selection holds the point at a keyboard stop: its hover
+ * index, or the key that `key` gives for it.
+ *
+ * @internal
+ */
+function stopSelected(
+	selected: ReadonlySet<number> | null,
+	key: ChartSelectionKey | undefined,
+): StopSelected {
+	return (index, series, stop) => {
+		if (selected === null) return false
+
+		const at = key ? key.stop(index, series, stop) : index
+
+		return at !== null && selected.has(at)
 	}
 }
 
@@ -718,19 +753,19 @@ function tableSelection(
  * `selected` in a later render. That render speaks the new state of the point.
  *
  * @param point - The data point under the keyboard cursor, or `null` off a point.
- * @param selected - The hover indices of the held selection, or `null`.
+ * @param isSelected - Whether the held selection holds the point at a stop.
  * @param describe - The text of the point at a stop, with its selected state.
  * @returns `arm`, which the frame calls just before it fires the click callback.
  * @internal
  */
 function useChartPickSpeech(
 	point: ChartCursorPoint | null,
-	selected: ReadonlySet<number> | null,
+	isSelected: StopSelected,
 	describe: (index: number, series: number | null, stop: number) => string | null,
 ): () => void {
 	return usePlotPickSpeech(
 		point && `${point.index}:${point.series}:${point.stop}`,
-		point !== null && selected?.has(point.index) === true,
+		point !== null && isSelected(point.index, point.series, point.stop),
 		() => point && describe(point.index, point.series, point.stop),
 	)
 }
@@ -774,6 +809,7 @@ export function ChartFrame({
 	keyboardEmphasis = false,
 	onActivate,
 	selected = null,
+	selectionKey,
 	orientation,
 	className,
 	overlay,
@@ -851,7 +887,9 @@ export function ChartFrame({
 	// keeps the caller's `tooltip`.
 	const tooltipShown = tooltip && !spark
 
-	const describeRead = pointText(intl, selected, describePoint, readout, readoutOrder)
+	const isSelected = stopSelected(selected, selectionKey)
+
+	const describeRead = pointText(intl, isSelected, describePoint, readout, readoutOrder)
 
 	// The tooltip is `aria-hidden`, so a key that moves the cursor onto a point
 	// also speaks the text of that point through the shared polite live region. A
@@ -892,7 +930,7 @@ export function ChartFrame({
 		activatePick,
 	)
 
-	const armPick = useChartPickSpeech(cursorPoint, selected, describeRead)
+	const armPick = useChartPickSpeech(cursorPoint, isSelected, describeRead)
 
 	// The rules recede to an emphasis: the rules that the pointer emphasizes (none
 	// for a pointer on the data alone), else the rule of a pointed legend chip,
@@ -918,7 +956,7 @@ export function ChartFrame({
 
 	// The mark emphasis the marks and tooltip both read: the pointed marks, else
 	// the series the legend or keyboard emphasizes, lifted to a whole-series
-	// reference. The held category selection lights only its own data under either.
+	// reference. The held selection lights only its own data under either.
 	const markSeries = emphasizeMarks ? seriesEmphasis : null
 
 	// A pointer on rules alone emphasizes no mark: the marks recede as a whole.
@@ -932,8 +970,8 @@ export function ChartFrame({
 	)
 
 	const markEmphasis = useMemo(
-		() => chartMarkEmphasis(pointedMarks, markSeries, selected),
-		[pointedMarks, markSeries, selected],
+		() => chartMarkEmphasis(pointedMarks, markSeries, selected, selectionKey?.mark),
+		[pointedMarks, markSeries, selected, selectionKey],
 	)
 
 	// The same emphasis as a store, for the readers of one mark. It publishes after

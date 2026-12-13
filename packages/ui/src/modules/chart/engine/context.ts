@@ -194,20 +194,41 @@ export function useChartMarkLit(series: number, datum: number): boolean {
 }
 
 /**
- * Whether a datum sits in the held category selection. A group-level query
- * passes no `datum`, and a selection by category never dims a whole series. An
- * empty selection holds nothing, so each datum reads lit. @internal
+ * The keys of a held selection, for a chart whose selection does not key on the
+ * hover index. An example is a scatter, whose points share an x column. A key
+ * names one data point. Absent, a mark keys on its datum, and a keyboard stop on
+ * its hover index.
+ *
+ * @internal
+ */
+export type ChartSelectionKey = {
+	/** The key of the mark at `datum` of `series`, or `null` for a mark that no selection holds. */
+	mark: (series: number, datum: number) => number | null
+	/** The key of the point at a keyboard stop, or `null` for a stop on no point. */
+	stop: (index: number, series: number | null, stop: number) => number | null
+}
+
+/**
+ * Whether a datum sits in the held selection. A group-level query passes no
+ * `datum`, and a selection never dims a whole series. An empty selection holds
+ * nothing, so each datum reads lit. @internal
  */
 function selectionLights(
 	selected: ReadonlySet<number> | null,
+	series: number,
 	datum: number | null | undefined,
+	key: ChartSelectionKey['mark'] | undefined,
 ): boolean {
-	return selected === null || selected.size === 0 || datum == null || selected.has(datum)
+	if (selected === null || selected.size === 0 || datum == null) return true
+
+	const at = key ? key(series, datum) : datum
+
+	return at !== null && selected.has(at)
 }
 
 /**
  * Resolves the shared {@link ChartMarkEmphasis}. The pointed marks take the
- * emphasis, unless a category selection is held. The legend or keyboard series
+ * emphasis, unless a selection is held. The legend or keyboard series
  * lifts to a whole-series reference, and the held selection lights only its own
  * data. Else nothing is emphasized, and every mark reads lit. The frame builds
  * it from its own pointer state and the emphasis and selection that its chart
@@ -215,13 +236,16 @@ function selectionLights(
  *
  * @param pointed - The marks that the pointer emphasizes, or `null` where it
  * emphasizes no mark.
- * @param selected - The data indices of the held category selection, or `null`.
+ * @param selected - The keys of the held selection, or `null`: the data
+ * indices of a category selection, or the keys that `key` gives.
+ * @param key - The key of a mark in `selected`. Absent, a mark keys on its datum.
  * @internal
  */
 export function chartMarkEmphasis(
 	pointed: readonly ChartMarkRef[] | null,
 	legendSeries: number | null,
 	selected: ReadonlySet<number> | null = null,
+	key?: ChartSelectionKey['mark'],
 ): ChartMarkEmphasis {
 	const held = legendSeries !== null ? [{ series: legendSeries, datum: null }] : null
 
@@ -239,7 +263,7 @@ export function chartMarkEmphasis(
 
 		if (held !== null && !lights(held, series, datum)) return false
 
-		return selectionLights(selected, datum)
+		return selectionLights(selected, series, datum, key)
 	}
 
 	return { marks, lit }
