@@ -1,12 +1,14 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import { TimeAgo } from 'ui/time-ago'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import { districtName } from '../../utilities/elections-url'
+import { districtName, drawerHref } from '../../utilities/elections-url'
+import { inPlaceClick } from '../../utilities/in-place-click'
 import { surname } from '../../utilities/race-math'
 import type { RaceCall, RaceEntry } from '../../utilities/results'
 import { entryKey, entryStep } from '../../utilities/results'
@@ -23,7 +25,8 @@ function raceName(entry: RaceEntry): string {
 
 /**
  * The newest calls, newest first, as a plain List: the winner, the race with
- * its office under it, and how long ago. Each row opens the race in the Drawer.
+ * its office under it, and how long ago. Each row is a link to the race, and a
+ * plain click opens the race in the Drawer in place.
  */
 export function LatestCalls({
 	election,
@@ -33,6 +36,8 @@ export function LatestCalls({
 	calls: readonly RaceCall[]
 }) {
 	const go = useDrawerGo(election)
+
+	const pathname = usePathname()
 
 	if (calls.length === 0) {
 		return (
@@ -51,7 +56,8 @@ export function LatestCalls({
 		>
 			{(call) => (
 				<ListItem
-					onClick={() => go(entryStep(call.entry))}
+					href={drawerHref(pathname, entryStep(call.entry))}
+					onClick={inPlaceClick(() => go(entryStep(call.entry)))}
 					prefix={<Swatch color={call.winner.slot} label={call.winner.party} />}
 					suffix={<TimeAgo value={call.at} className="text-zinc-500 dark:text-zinc-400" />}
 				>

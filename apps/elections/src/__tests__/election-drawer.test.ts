@@ -280,6 +280,13 @@ describe('ElectionDrawer', () => {
 		expect(href('Georgia')).toBe('/2026/us/midterms?region=ga')
 
 		expect(href('Senate')).toBe('/2026/us/midterms?region=ga&office=senate')
+
+		// A click with a modifier is for the browser, such as a new tab, so the Drawer stays.
+		expect(fireEvent.click(screen.getByRole('link', { name: 'Georgia' }), { metaKey: true })).toBe(
+			true,
+		)
+
+		expect(window.location.search).toBe('?region=ga&office=senate&county=13001')
 	})
 
 	it('gives the last crumb no link when the race has no county of the address', () => {
@@ -338,5 +345,35 @@ describe('ElectionDrawer', () => {
 
 		// A general election has no line of its kind.
 		expect(screen.queryByText('General election')).toBeNull()
+	})
+
+	it('gives each office card of a state the address of the office, and moves in place on a plain click', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
+
+		render(drawer(new QueryClient()))
+
+		const senateCard = screen
+			.getAllByRole('link')
+			.find((link) => link.textContent?.startsWith('Senate'))
+
+		expect(senateCard?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=senate')
+
+		act(() => {
+			if (senateCard !== undefined) fireEvent.click(senateCard)
+		})
+
+		expect(window.location.search).toBe('?region=ga&office=senate')
+	})
+
+	it('gives each district card of the House the address of its district', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=house')
+
+		render(drawer(new QueryClient()))
+
+		const sixth = screen
+			.getAllByRole('link')
+			.find((link) => link.textContent?.startsWith('Georgia 6th District'))
+
+		expect(sixth?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=house&district=06')
 	})
 })

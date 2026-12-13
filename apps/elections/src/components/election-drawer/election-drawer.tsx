@@ -138,6 +138,11 @@ function drawerTrail(
 	return trail
 }
 
+/** The step of an office of the state of a step, on the overview of the office. */
+function officeStep(step: DrawerStep, office: string): DrawerStep {
+	return { region: step.region, office, district: null, view: 'overview', county: null }
+}
+
 /**
  * The overview of a state: a card of each office with a race in the state,
  * which leads to the office. Under the cards, a link leads to the page of the
@@ -167,15 +172,8 @@ function StateOverview({
 					key={contest.slug}
 					contest={contest}
 					entries={entries}
-					onPick={() =>
-						go({
-							region: step.region,
-							office: contest.slug,
-							district: null,
-							view: 'overview',
-							county: null,
-						})
-					}
+					href={drawerHref(pathname, officeStep(step, contest.slug))}
+					onPick={() => go(officeStep(step, contest.slug))}
 				/>
 			))}
 
@@ -204,6 +202,8 @@ function StateDelegation({
 	go: Go
 	search: Search
 }) {
+	const pathname = usePathname()
+
 	const searchable = office.entries.length > SEARCH_ABOVE
 
 	const query = searchable ? search.query : ''
@@ -236,13 +236,18 @@ function StateDelegation({
 				</p>
 			) : null}
 
-			{districts.map((district) => (
-				<RaceCard
-					key={entryKey(district)}
-					entry={district}
-					onPick={() => go({ ...step, district: district.district, county: null })}
-				/>
-			))}
+			{districts.map((district) => {
+				const target = { ...step, district: district.district, county: null }
+
+				return (
+					<RaceCard
+						key={entryKey(district)}
+						entry={district}
+						href={drawerHref(pathname, target)}
+						onPick={() => go(target)}
+					/>
+				)
+			})}
 		</Stack>
 	)
 }

@@ -50,7 +50,7 @@ const entry: RaceEntry = { ...race, candidates, called: false, reporting: 99.9 }
 // A race card and its summary in the Drawer show the same share of each candidate.
 describe('share digits', () => {
 	it('shows the shares to two decimals on the race card', () => {
-		const view = render(h(RaceCard, { entry, onPick: () => {} }))
+		const view = render(h(RaceCard, { entry, href: '/', onPick: () => {} }))
 
 		expect(view.container).toHaveTextContent('49.99%')
 

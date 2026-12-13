@@ -1,9 +1,11 @@
 'use client'
 
+import { usePathname } from 'next/navigation'
 import { Heading } from 'ui/heading'
 import { Stack } from 'ui/structure/stack'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { drawerHref } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { entryKey, entryStep } from '../../utilities/results'
 import { RaceCard, RaceCardGrid } from '../race-card'
@@ -31,6 +33,8 @@ export function ClosestRaces({
 }) {
 	const go = useDrawerGo(election)
 
+	const pathname = usePathname()
+
 	if (entries.length === 0) return null
 
 	return (
@@ -44,6 +48,7 @@ export function ClosestRaces({
 							key={entryKey(entry)}
 							entry={entry}
 							office={office}
+							href={drawerHref(pathname, entryStep(entry))}
 							onPick={() => go(entryStep(entry))}
 						/>
 					))}

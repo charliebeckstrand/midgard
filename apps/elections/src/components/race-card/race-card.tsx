@@ -11,7 +11,7 @@ import type { Candidate } from '../../types'
 import { SHARE_DIGITS, barColor, leaders } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName } from '../../utilities/results'
-import { CardButton } from '../card-button'
+import { LinkCard } from '../link-card'
 import { PercentOdometer } from '../percent-odometer'
 import { ReportingRow, WinnerMark } from '../race-summary'
 
@@ -20,7 +20,9 @@ export type RaceCardProps = {
 	entry: RaceEntry
 	/** Shows the office under the name, for a list of races of many offices. */
 	office?: boolean
-	/** Fires when the card is picked. It opens the race in the Drawer. */
+	/** The address of the page with the race open in the Drawer, for a new tab or a copied link. */
+	href: string
+	/** Fires on a plain click of the card. It opens the race in the Drawer in place. */
 	onPick: () => void
 }
 
@@ -70,13 +72,14 @@ function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candida
  * A card of one race: the race, with its office under it in a list of many
  * offices, the two leaders to `SHARE_DIGITS` decimals, a head-to-head bar with a mark at
  * 50% when the race has a runner-up, and the percent reporting with the call
- * dot.
+ * dot. The card is a link to the race, and a plain click opens the race in the
+ * Drawer in place ({@link LinkCard}).
  */
-export function RaceCard({ entry, office = false, onPick }: RaceCardProps) {
+export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps) {
 	const { leader, runnerUp } = leaders(entry.candidates)
 
 	return (
-		<CardButton onPick={onPick}>
+		<LinkCard href={href} onPick={onPick}>
 			<Stack gap="md" className="h-full">
 				<div>
 					<div className="font-semibold">{entryName(entry)}</div>
@@ -102,7 +105,7 @@ export function RaceCard({ entry, office = false, onPick }: RaceCardProps) {
 					<ReportingRow reporting={entry.reporting} called={entry.called} />
 				</div>
 			</Stack>
-		</CardButton>
+		</LinkCard>
 	)
 }
 

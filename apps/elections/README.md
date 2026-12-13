@@ -81,6 +81,8 @@ The Drawer shows a state, its offices, its districts, and its counties over each
 Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, `&district=06` a district of the House, and `&county=13121` a county.
 `&view=counties` opens a race on its map (By county), so a reload opens the same view.
 A switch of view writes over the history entry, so Back walks the trail and not the switches.
+A race card, a row of the latest calls, an office card of the Drawer, and a crumb of its trail are links to the address of their step, so a new tab or a copied link opens the same step.
+A plain click moves the Drawer in place, with no navigation.
 A county keeps the view of its race.
 On a reload on the map, the page reads the county shapes on the server, so the first paint draws the map.
 

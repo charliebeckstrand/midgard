@@ -37,7 +37,7 @@ if (winner === undefined || runnerUp === undefined)
 // The color of a swatch is the party, so a screen reader hears the party by name.
 describe('party swatch', () => {
 	it('names the party of each leader of a race card', () => {
-		const view = render(h(RaceCard, { entry, onPick: () => {} }))
+		const view = render(h(RaceCard, { entry, href: '/', onPick: () => {} }))
 
 		expect(view.getByRole('img', { name: winner.party })).toBeInTheDocument()
 
