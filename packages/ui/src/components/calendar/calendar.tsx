@@ -16,6 +16,7 @@ import type { ButtonVariants } from '../../recipes/kata/button'
 import { k, scale } from '../../recipes/kata/calendar'
 import { Box } from '../../structure/box'
 import { resolveLocale } from '../../utilities/resolve-locale'
+import type { ButtonProps } from '../button'
 import { useControlProps } from '../control/use-control-props'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
@@ -84,7 +85,7 @@ export type CalendarDayContextValue = {
 /** Per-day overrides returned from {@link CalendarProps.getDayProps}: selection, button variant/color, hover and focus handlers, and classes. */
 export type CalendarDayProps = {
 	selected?: boolean
-	variant?: ButtonVariants['variant']
+	variant?: ButtonProps['variant']
 	color?: ButtonVariants['color']
 	className?: string
 	onMouseEnter?: () => void

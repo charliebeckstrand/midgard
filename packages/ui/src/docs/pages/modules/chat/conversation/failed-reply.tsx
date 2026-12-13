@@ -16,7 +16,7 @@ const initialMessages: ChatMessageData[] = [
 export default function FailedReply() {
 	const chat = useChatSend({ transport, initialMessages })
 
-	// The failed reply ends with a Retry button. The old reply stays as a branch.
+	// A Retry icon button starts the line of the failed reply. The old reply stays as a branch.
 	return (
 		<ChatCitationProvider targets={targets}>
 			<ChatTranscript

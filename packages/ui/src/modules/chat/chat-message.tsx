@@ -1,15 +1,17 @@
 'use client'
 
+import { RotateCcw } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 import { memo, useId } from 'react'
-import { Button } from '../../components/button'
 import type { ContextMenuOptions } from '../../components/context-menu/types'
+import { IconButton } from '../../components/icon-button'
 import { LoadingDots } from '../../components/loading'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { IntlMessage } from '../../primitives/intl'
+import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import type { ChatMessageVariants } from '../../recipes/kata/chat-message'
 import { k } from '../../recipes/kata/chat-message'
@@ -56,13 +58,13 @@ const AUTHOR = defineMessages({
 	},
 } satisfies Record<ChatMessageData['sender'], unknown>)
 
-/** The button at the end of the failure line of a reply. @internal */
+/** The name of the retry button at the start of the failure line of a reply. @internal */
 const FAILURE = defineMessages({
 	retry: {
 		id: 'ui.chat.retry',
 		defaultMessage: 'Retry',
 		description:
-			'The button at the end of a failed reply of the assistant. A press asks the assistant for the reply again.',
+			'The name of the icon button at the start of the line of a failed reply of the assistant. A press asks the assistant for the reply again.',
 	},
 })
 
@@ -230,8 +232,9 @@ export type ChatMessageProps = ChatMessageVariants &
 		failed?: boolean
 		/**
 		 * Fires when the reader presses the Retry button of a `failed` reply.
-		 * With it, the failure line ends with that button, so a reader on each
-		 * device sees the way out. Without it, the line has no button.
+		 * With it, that icon button starts the failure line in place of the red
+		 * dot, so a reader on each device sees the way out. Without it, the line
+		 * has no button.
 		 * {@link ChatTranscript} binds it to the last message when that message
 		 * is a failed reply. The retry removes the button, so the transcript then
 		 * moves the focus to the message above it.
@@ -331,7 +334,7 @@ export type ChatMessageProps = ChatMessageVariants &
  *
  * A `failed` reply ends with a line that says so, after what it landed. The
  * line inherits the foreground of the bubble, and a red dot marks it. With
- * `onRetry`, a Retry button ends the line.
+ * `onRetry`, a Retry icon button takes the place of the dot.
  *
  * An `edited` message shows a quiet "(edited)" label in its bubble, on a line
  * of its own after the content, at the start of the line, for each sender.
@@ -420,6 +423,8 @@ export const ChatMessage = memo(function ChatMessage({
 
 	const slots = k({ sender, streaming, editing, menu: toolbar })
 
+	const intl = useIntl()
+
 	// The id of the bubble. The Copy item moves the focus to the bubble.
 	const bubbleId = useId()
 
@@ -460,22 +465,25 @@ export const ChatMessage = memo(function ChatMessage({
 			{pending && empty ? null : content}
 			{pending && <LoadingDots aria-hidden="true" className={empty ? undefined : slots.part} />}
 			{failed && (
-				<p data-slot="chat-message-failure" className={cn(slots.failure, !empty && slots.part)}>
-					<StatusDot size="sm" status="error" />
-					<IntlMessage message={replyFailed} />
-					{onRetry && (
-						<Button
-							type="button"
-							variant="outline"
+				// A div and not a p: the tooltip of the retry button renders in place,
+				// and a div in a p is not valid HTML.
+				<div data-slot="chat-message-failure" className={cn(slots.failure, !empty && slots.part)}>
+					{onRetry ? (
+						<IconButton
+							variant="flush"
 							size="sm"
+							aria-label={intl.formatMessage(FAILURE.retry)}
+							icon={RotateCcw}
+							tooltip
 							// A retry writes no field, so a locked scope leaves it live.
 							lockable={false}
 							onClick={onRetry}
-						>
-							<IntlMessage message={FAILURE.retry} />
-						</Button>
+						/>
+					) : (
+						<StatusDot size="sm" status="error" />
 					)}
-				</p>
+					<IntlMessage message={replyFailed} />
+				</div>
 			)}
 			<ChatMessageChanged edited={edited} revised={revised} className={slots.edited} />
 		</div>

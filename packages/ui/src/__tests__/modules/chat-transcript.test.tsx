@@ -4,6 +4,7 @@ import type { ChatMessageData } from '../../modules/chat'
 import { ChatTranscript, ChatTranscriptSkeleton } from '../../modules/chat'
 import { NO_HOVER_QUERY } from '../../utilities/media-query'
 import {
+	act,
 	allBySlot,
 	attach,
 	bySlot,
@@ -166,7 +167,8 @@ describe('ChatTranscript', () => {
 
 		const button = screen.getByRole('button', { name: 'Retry' })
 
-		button.focus()
+		// The focus opens the tooltip of the icon button.
+		act(() => button.focus())
 
 		fireEvent.click(button)
 
