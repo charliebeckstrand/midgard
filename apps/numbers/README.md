@@ -194,6 +194,7 @@ Stats in the header menu, above Sign out, opens a dialog with the stats of a sig
 The first number always has an empty slot, so no run scores 0.
 A switch of tab slides to the next mode.
 Mimir, in asgard, keeps the stats (`/api/games/numbers/*`, `src/api/stats-api.ts`).
+A reader with no verified email gets a line that asks for the verification, with the Send link button of the Leaderboard dialog.
 The dialog and its bar chart load in idle time after the page, and only for a signed-in reader, so the chart is not in the first code of a run page.
 
 Vs CPU also shows Win %, the share of the vs CPU runs that beat the CPU (`winRate`).
@@ -236,6 +237,7 @@ Mimir keeps the name that each run sends.
 A reader with no name sees a line that tells them how they show.
 A reader with no session sees the boards, and a line that asks them to sign in.
 A reader with no verified email sees the boards, and a line that asks for the verification, because only the runs of a verified user count.
+A Send link button under the line sends the link to verify the email, as Verify email in the menu does (`VerifyEmailNote`).
 The boards need no session, so the names on them are public.
 A run that counts makes its board read again.
 

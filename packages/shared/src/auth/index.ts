@@ -23,5 +23,6 @@ export {
 	ensureSecondStep,
 	secondFactorMethods,
 } from './second-step-request'
+export { useSendVerification } from './use-send-verification'
 export { SignOutMenuItem, VerifyEmailMenuItem } from './user-menu-items'
 export { VerifyEmailPage } from './verify-email-page'

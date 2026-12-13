@@ -13,6 +13,7 @@ import { Text } from 'ui/text'
 import type { Mode, ModeStats } from '../../api/stats-api'
 import { useStats } from '../../queries/stats-queries'
 import { ROUTE_LABELS } from '../../utilities/seed'
+import { VerifyEmailNote } from '../verify-email-note'
 
 /** Props for {@link StatsDialog}. */
 export type StatsDialogProps = {
@@ -103,7 +104,7 @@ function SignedInStats() {
 /** What the dialog shows: the stats, or why the reader has none. */
 function StatsContent({ user }: { user: User }) {
 	if (!user.is_verified) {
-		return <Text>Verify your email to keep the stats of your runs. The menu sends the link.</Text>
+		return <VerifyEmailNote>Verify your email to keep the stats of your runs.</VerifyEmailNote>
 	}
 
 	return <SignedInStats />
@@ -112,7 +113,8 @@ function StatsContent({ user }: { user: User }) {
 /**
  * The stats of a signed-in reader, from the Stats item of the header menu. A
  * reader with no verified email gets a line that asks for the verification,
- * and the dialog sends no request for the stats.
+ * with a button that sends the link, and the dialog sends no request for the
+ * stats.
  */
 export function StatsDialog({ open, onOpenChange, user }: StatsDialogProps) {
 	return (
