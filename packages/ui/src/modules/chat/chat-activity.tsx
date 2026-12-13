@@ -122,11 +122,9 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 
 	// A long log in a scroll region renders the items in view. A print renders
 	// each item.
-	const windowed = inScrollRegion && events.length > WINDOW_ABOVE && !printing
+	const whole = events.length <= WINDOW_ABOVE || printing
 
-	const view = useChatActivityWindow({ enabled: windowed, keys, logRef })
-
-	const shown = (index: number) => index >= view.first && index <= view.last
+	const view = useChatActivityWindow({ enabled: inScrollRegion, whole, keys, logRef })
 
 	return (
 		<section
@@ -150,8 +148,11 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 			</header>
 			<div
 				ref={logRef}
+				className={k({ region: inScrollRegion }).log}
 				style={
-					windowed ? { paddingTop: view.paddingTop, paddingBottom: view.paddingBottom } : undefined
+					inScrollRegion
+						? { paddingTop: view.paddingTop, paddingBottom: view.paddingBottom }
+						: undefined
 				}
 			>
 				{groups.map((group) => {
@@ -160,16 +161,18 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 					// The index of the first row of the group in the items of the log.
 					const rowStart = group.start + (named ? 1 : 0)
 
-					const end = rowStart + group.rows.length - 1
+					const end = rowStart + group.rows.length
 
-					if (end < view.first || group.start > view.last) return null
+					// A group renders while one of its items renders.
+					if (!view.reaches(group.start, end)) return null
 
 					return (
 						<div key={group.id}>
-							{named && shown(group.start) && (
+							{named && view.shown(group.start) && (
 								<div
 									ref={view.measureRef}
-									data-index={windowed ? group.start : undefined}
+									data-index={inScrollRegion ? group.start : undefined}
+									style={view.itemStyle(group.start)}
 									data-slot="chat-activity-phase"
 									className={slots.phase}
 								>
@@ -187,14 +190,15 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 							<ol aria-label={group.phase} className={slots.list}>
 								{group.rows.map(
 									({ event, lanes }, at) =>
-										shown(rowStart + at) && (
+										view.shown(rowStart + at) && (
 											<ChatActivityItem
 												key={event.id}
 												ref={view.measureRef}
 												event={event}
 												lanes={lanes}
+												style={view.itemStyle(rowStart + at)}
 												windowRow={
-													windowed
+													inScrollRegion
 														? { index: rowStart + at, posInSet: at + 1, setSize: group.rows.length }
 														: undefined
 												}
@@ -212,15 +216,18 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 
 /** Props for {@link ChatActivityItem}. @internal */
 type ChatActivityItemProps = {
-	/** The measure ref of the window, while the log windows its items. */
+	/** The measure ref of the window, in a scroll region. */
 	ref?: ((node: Element | null) => void) | undefined
 	event: ChatActivityEvent
 	/** What each lane draws beside the event. */
 	lanes: ChatActivityLane[]
+	/** The room above a row that the window keeps out of view (`gaps`). */
+	style?: CSSProperties | undefined
 	/**
-	 * The place of the row while the log windows its items: its index in the
-	 * items of the log, and its position in its group. A screen reader thus
-	 * reads "n of m" when the window does not render each row of the group.
+	 * The place of the row in a scroll region, where the log can window its
+	 * items: its index in the items of the log, and its position in its group.
+	 * A screen reader thus reads "n of m" when the window does not render each
+	 * row of the group.
 	 */
 	windowRow?: { index: number; posInSet: number; setSize: number } | undefined
 }
@@ -229,7 +236,7 @@ type ChatActivityItemProps = {
 const END_ICON = { done: Check, failed: X } as const
 
 /** One row of a {@link ChatActivity}: the node on the rail, the line, the quote, and the time. @internal */
-function ChatActivityItem({ ref, event, lanes, windowRow }: ChatActivityItemProps) {
+function ChatActivityItem({ ref, event, lanes, style, windowRow }: ChatActivityItemProps) {
 	const intl = useIntl()
 
 	const slots = k()
@@ -242,6 +249,7 @@ function ChatActivityItem({ ref, event, lanes, windowRow }: ChatActivityItemProp
 			data-index={windowRow?.index}
 			aria-posinset={windowRow?.posInSet}
 			aria-setsize={windowRow?.setSize}
+			style={style}
 			data-slot="chat-activity-item"
 			data-status={event.status}
 			className={slots.item}

@@ -27,6 +27,19 @@ export const k = defineKata({
 		label: 'font-medium',
 		title: ['min-w-0 truncate', ...text.muted],
 		count: ['ms-auto shrink-0 tabular-nums', size.xs, ...text.muted],
+		/**
+		 * The items of the log. In a scroll region, the window of the log is the
+		 * only correction of the scroll offset when an item above the view
+		 * changes height, so the native scroll anchor of the browser skips the
+		 * items, as for a windowed grid body.
+		 */
+		log: {
+			base: '',
+			region: {
+				true: '[overflow-anchor:none]',
+				false: '',
+			},
+		},
 		list: 'list-none p-0 m-0',
 		/**
 		 * The name of a group sits on the text column, with the rail beside it.
@@ -153,5 +166,6 @@ export const k = defineKata({
 		tone: 'plain',
 		code: false,
 		status: 'done',
+		region: false,
 	},
 })

@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
 import type { ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
-import { frames, present, renderUI, waitFor } from '../helpers'
+import { act, frames, present, renderUI, waitFor } from '../helpers'
 
 /**
  * The window of a long ChatActivity in a scroll region, in a real browser.
@@ -122,5 +123,86 @@ describe('a long chat activity', () => {
 
 			expect(before - (after ?? 0)).toBeCloseTo(step, 0)
 		}
+	})
+
+	it('keeps the row that holds the focus when a scroll moves it out of view', async () => {
+		const linked = events.map((event, index) =>
+			index === 2
+				? {
+						...event,
+						text: [
+							'opened ',
+							{ kind: 'ref' as const, icon: 'file' as const, label: 'alerts.ts', href: '#alerts' },
+						],
+					}
+				: event,
+		)
+
+		const { container } = renderUI(
+			<DrawerBody style={{ height: 400, width: 360 }}>
+				<ChatActivity events={linked} />
+			</DrawerBody>,
+		)
+
+		const region = getRegion(container)
+
+		const link = await waitFor(() =>
+			present(container.querySelector('a[href="#alerts"]'), 'the link'),
+		)
+
+		link.focus()
+
+		await scrollTo(region, region.scrollHeight / 2)
+
+		expect(getRows(container)[0]).not.toHaveTextContent('did step 0')
+
+		expect(document.activeElement).toBe(link)
+
+		expect(link.isConnected).toBe(true)
+	})
+
+	it('holds the row in view still when the log grows past 100 events', async () => {
+		let append: () => void = () => {}
+
+		function Growing() {
+			const [count, setCount] = useState(100)
+
+			append = () => setCount((prev) => prev + 1)
+
+			return (
+				<DrawerBody style={{ height: 400, width: 360 }}>
+					<ChatActivity events={events.slice(0, count)} />
+				</DrawerBody>
+			)
+		}
+
+		const { container } = renderUI(<Growing />)
+
+		const region = getRegion(container)
+
+		await waitFor(() => expect(getRows(container)).toHaveLength(100))
+
+		await scrollTo(region, 1600)
+
+		const box = region.getBoundingClientRect()
+
+		const tracked = present(
+			getRows(container).find((row) => row.getBoundingClientRect().top >= box.top),
+			'a row in view',
+		)
+
+		const name = tracked.textContent
+
+		const before = tracked.getBoundingClientRect().top
+
+		act(() => append())
+
+		await frames()
+
+		expect(getRows(container).length).toBeLessThan(101)
+
+		const after = getRows(container).find((row) => row.textContent === name)
+
+		expect(after?.getBoundingClientRect().top).toBeCloseTo(before, 0)
 	})
 })

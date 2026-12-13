@@ -5,7 +5,7 @@ import { ChatActivity } from '../../modules/chat'
 import { activityItemKeys, toActivityGroups } from '../../modules/chat/engine/chat-activity'
 import { k } from '../../recipes/kata/chat-activity'
 import { k as statusKata } from '../../recipes/kata/status'
-import { allBySlot, bySlot, present, renderUI, screen, within } from '../helpers'
+import { allBySlot, bySlot, present, renderUI, screen, stubMatchMedia, within } from '../helpers'
 
 function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEvent, 'id'>) {
 	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
@@ -462,5 +462,17 @@ describe('ChatActivity window', () => {
 		expect(rows[1]).toHaveAttribute('aria-setsize', '30')
 
 		expect(screen.getByRole('list', { name: 'Phase 0' })).toBeInTheDocument()
+	})
+
+	it('renders each row of a long log in a scroll region while it prints', () => {
+		stubMatchMedia((query) => query === 'print')
+
+		const { container } = renderUI(
+			<DrawerBody>
+				<ChatActivity events={makeLog(150)} />
+			</DrawerBody>,
+		)
+
+		expect(allBySlot(container, 'chat-activity-item')).toHaveLength(150)
 	})
 })

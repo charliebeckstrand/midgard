@@ -1,8 +1,9 @@
 'use client'
 
-import type { RefObject } from 'react'
-import { useCallback, useLayoutEffect, useState } from 'react'
+import type { CSSProperties, RefObject } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { findRegionScroller } from '../../primitives/virtual/context'
+import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
 import { FIRST_ROW_ESTIMATE, OVERSCAN } from '../../primitives/virtual/virtual-policy'
 import { observeAncestors, readScrollMargin } from '../../utilities/scroll-margin'
@@ -22,25 +23,50 @@ const UNMEASURED_ITEMS = 12
 
 /** What {@link useChatActivityWindow} hands back to `ChatActivity`. @internal */
 export type ChatActivityWindow = {
-	/** The index of the first item that renders. */
-	first: number
-	/** The index of the last item that renders. */
-	last: number
+	/** Whether the item at `index` renders. */
+	shown: (index: number) => boolean
+	/** Whether an item from `start` up to, not including, `end` renders. */
+	reaches: (start: number, end: number) => boolean
+	/**
+	 * The style of the item at `index`. An item that the window keeps out of
+	 * view, such as the row that holds the focus, adds the height of the items
+	 * that do not render between it and the item before it above itself.
+	 */
+	itemStyle: (index: number) => CSSProperties | undefined
 	/** The height of the items above the window, which the log pads its top with. */
 	paddingTop: number
 	/** The height of the items below the window, which the log pads its bottom with. */
 	paddingBottom: number
 	/**
 	 * The ref of each item that renders. The item carries its index in
-	 * `data-index`. It is `undefined` when every item renders.
+	 * `data-index`. It is `undefined` outside a scroll region.
 	 */
 	measureRef: ((node: Element | null) => void) | undefined
 }
 
-/** The window of a log that renders each item. @internal */
+/**
+ * The reads of a window from its rendered items: the index of each, with the
+ * height of the items that do not render between it and the item before it.
+ * @internal
+ */
+function toWindowReads(gaps: ReadonlyMap<number, number>) {
+	return {
+		shown: (index: number) => gaps.has(index),
+		reaches: (start: number, end: number) =>
+			[...gaps.keys()].some((index) => index >= start && index < end),
+		itemStyle: (index: number) => {
+			const gap = gaps.get(index) ?? 0
+
+			return gap > 0 ? { marginTop: gap } : undefined
+		},
+	}
+}
+
+/** The window of a log outside a scroll region, which renders each item. @internal */
 const FULL: ChatActivityWindow = {
-	first: 0,
-	last: Number.POSITIVE_INFINITY,
+	shown: () => true,
+	reaches: () => true,
+	itemStyle: () => undefined,
 	paddingTop: 0,
 	paddingBottom: 0,
 	measureRef: undefined,
@@ -61,21 +87,31 @@ const FULL: ChatActivityWindow = {
  * measures its height. Each item keeps its height under its key, so a new
  * event holds the first item in view still (`useVirtualWindow`).
  *
+ * In a scroll region, a log that renders `whole` keeps each item in the
+ * window, so each item measures. A log that grows past 100 events then has
+ * the height of each item, and the first window holds the item in view still.
+ * The window also keeps the row that holds the focus (`useVirtualFocusKeep`),
+ * so a scroll does not take the focus out of the log.
+ *
  * The padding of the log stands in for the items outside the window, so the
  * log keeps its full height.
  *
- * @param enabled - Whether the log windows its items. When it is false, every
- * item renders.
+ * @param enabled - Whether the log is in a scroll region. When it is false,
+ * every item renders, and no item measures.
+ * @param whole - Whether every item renders in the region, as for a log of
+ * at most 100 events, or a print.
  * @param keys - The key of each item, in order.
  * @param logRef - The element that holds the items.
  * @internal
  */
 export function useChatActivityWindow({
 	enabled,
+	whole,
 	keys,
 	logRef,
 }: {
 	enabled: boolean
+	whole: boolean
 	keys: readonly string[]
 	logRef: RefObject<HTMLElement | null>
 }): ChatActivityWindow {
@@ -115,34 +151,45 @@ export function useChatActivityWindow({
 
 	const getItemKey = useCallback((index: number) => keys[index] ?? index, [keys])
 
+	const findIndex = useCallback((key: string | number) => keys.indexOf(String(key)), [keys])
+
+	const { keep: focusKeep } = useVirtualFocusKeep(logRef, { getItemKey, findIndex })
+
 	const count = keys.length
 
-	const { virtualItems, topSpacer, bottomSpacer, measureRef } = useVirtualWindow({
+	const every = useMemo(() => Array.from({ length: count }, (_, index) => index), [count])
+
+	const { virtualItems, topSpacer, bottomSpacer, gaps, measureRef } = useVirtualWindow({
 		count: enabled ? count : 0,
 		getScrollElement,
 		estimateSize: FIRST_ROW_ESTIMATE,
 		overscan: OVERSCAN,
 		scrollMargin,
 		getItemKey,
+		keep: whole ? every : focusKeep,
 	})
 
 	if (!enabled) return FULL
 
-	// The window is a range of indexes. An empty window draws the first items,
-	// and pads the bottom for the rest at the estimate, so a scroller that only
-	// a maximum height bounds is at its cap when the virtualizer first measures it.
-	const first = virtualItems[0]?.index ?? 0
+	if (virtualItems.length === 0) {
+		// The window holds no item until the scroller measures. A whole log draws
+		// each item. A long log draws the first items, and pads the bottom for the
+		// rest at the estimate, so a scroller that only a maximum height bounds is
+		// at its cap when the virtualizer first measures it.
+		const drawn = whole ? count : Math.min(count, UNMEASURED_ITEMS)
 
-	const last = virtualItems.at(-1)?.index ?? Math.min(count, UNMEASURED_ITEMS) - 1
-
-	const paddingBottom =
-		virtualItems.length === 0 ? Math.max(0, count - last - 1) * FIRST_ROW_ESTIMATE : bottomSpacer
+		return {
+			...toWindowReads(new Map(Array.from({ length: drawn }, (_, index) => [index, 0]))),
+			paddingTop: 0,
+			paddingBottom: (count - drawn) * FIRST_ROW_ESTIMATE,
+			measureRef,
+		}
+	}
 
 	return {
-		first,
-		last,
-		paddingTop: virtualItems.length === 0 ? 0 : topSpacer,
-		paddingBottom,
+		...toWindowReads(new Map(virtualItems.map((item, at) => [item.index, gaps[at] ?? 0]))),
+		paddingTop: topSpacer,
+		paddingBottom: bottomSpacer,
 		measureRef,
 	}
 }

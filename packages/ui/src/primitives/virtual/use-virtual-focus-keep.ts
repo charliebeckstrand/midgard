@@ -23,26 +23,32 @@ export type VirtualFocusKeepOptions = {
 }
 
 /**
- * The index of the row of `list` that holds `target`, else `null`. A row is a
- * child of `list`, and it carries the index of its item in `data-index`. A row
- * of a nested list is not a row of this list.
+ * The index of the row of `list` that holds `target`, else `null`. A row is
+ * the outermost element below `list` that carries the index of its item in
+ * `data-index`. It can be a child of `list`, or sit in a group inside it. A
+ * row of a nested list, or a control with a `data-index` of its own, is inside
+ * a row of this list, so it is not a row of this list.
  *
  * @internal
  */
 export function readRowIndex(target: EventTarget | null, list: Element): number | null {
-	let node = target instanceof Element ? target : null
+	let index: string | null = null
 
-	while (node && node.parentElement !== list) node = node.parentElement
+	for (
+		let node = target instanceof Element ? target : null;
+		node && node !== list;
+		node = node.parentElement
+	) {
+		index = node.getAttribute('data-index') ?? index
+	}
 
-	const index = node?.getAttribute('data-index')
-
-	return index == null ? null : Number(index)
+	return index === null ? null : Number(index)
 }
 
 /**
  * The items that a windowed list keeps mounted out of view: the item whose row
  * holds the focus, and the active item (`activeKey`). The list passes `keep`
- * to `useVirtualWindow`. Each row is a child of `listRef`, and it carries the
+ * to `useVirtualWindow`. Each row is below `listRef`, and it carries the
  * index of its item in `data-index` (see {@link readRowIndex}).
  *
  * A scroll by the wheel or the scrollbar moves the window, and does not move
