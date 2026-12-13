@@ -465,6 +465,8 @@ export const ChatMessage = memo(function ChatMessage({
 			{pending && empty ? null : content}
 			{pending && <LoadingDots aria-hidden="true" className={empty ? undefined : slots.part} />}
 			{failed && (
+				// A div and not a p: the tooltip of the retry button renders in place,
+				// and a div in a p is not valid HTML.
 				<div data-slot="chat-message-failure" className={cn(slots.failure, !empty && slots.part)}>
 					{onRetry ? (
 						<IconButton
