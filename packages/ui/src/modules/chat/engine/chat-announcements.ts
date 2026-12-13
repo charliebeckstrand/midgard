@@ -17,7 +17,7 @@
 import { defineMessage, defineMessages } from '../../../primitives/intl/intl-messages'
 import type { IntlShape } from '../../../primitives/intl/types'
 import type { ChatActivityEvent, ChatActivityRun } from './chat-activity'
-import { activityDiff } from './chat-activity'
+import { activityAsks, activityDiff } from './chat-activity'
 import { toChatParts } from './chat-content/normalize'
 import { BLOCK_SEPARATOR, chatContentText } from './chat-content/text'
 import type { ChatPart } from './chat-content/types'
@@ -141,8 +141,8 @@ function runText(intl: IntlShape, run: ChatActivityRun): string {
 
 /**
  * The announcement for the events of an activity log that a reader needs to
- * hear about (`activityNews`): for each, the line as it reads, and the word
- * of its status.
+ * hear about (`activityNews`): for each, the line as it reads, the word of its
+ * status, and the quote that waits for the answer of the reader.
  *
  * @internal
  */
@@ -155,9 +155,12 @@ export function describeActivity(intl: IntlShape, events: readonly ChatActivityE
 				.filter((part) => part !== undefined)
 				.join(' ')
 
-			if (event.status === undefined) return line
+			const status =
+				event.status === undefined ? [] : [intl.formatMessage(TOOL_STATUS[event.status].label)]
 
-			return `${line}${BLOCK_SEPARATOR}${intl.formatMessage(TOOL_STATUS[event.status].label)}`
+			const ask = event.quote !== undefined && activityAsks(event) ? [event.quote.text] : []
+
+			return [line, ...status, ...ask].join(BLOCK_SEPARATOR)
 		})
 		.join(BLOCK_SEPARATOR)
 }

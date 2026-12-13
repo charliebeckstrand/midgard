@@ -2697,7 +2697,7 @@
 	},
 	"docs.demo.58aad68a96c4": {
 		"defaultMessage": "ran the tests ",
-		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-request.tsx, modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.58b424d36f2d": {
 		"defaultMessage": "Estimate (days)",
@@ -3033,7 +3033,7 @@
 	},
 	"docs.demo.6c786fab187c": {
 		"defaultMessage": "asks to merge ",
-		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-request.tsx, modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.6cad6def356f": {
 		"defaultMessage": "Minimum rating",
@@ -3589,7 +3589,7 @@
 	},
 	"docs.demo.865239e8d6cd": {
 		"defaultMessage": "40 of 40 passed",
-		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-request.tsx, modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.866a5a57287a": {
 		"defaultMessage": "Add up to five keywords.",
@@ -4181,7 +4181,7 @@
 	},
 	"docs.demo.a05f8096faf6": {
 		"defaultMessage": "Every test passes. Merge into **main** now?",
-		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-run-of-work.tsx."
+		"description": "Text of a demo in the docs as text, in modules/chat/activity/a-request.tsx, modules/chat/activity/a-run-of-work.tsx."
 	},
 	"docs.demo.a083d5029cb8": {
 		"defaultMessage": "Deployed to the north routes",
@@ -5529,7 +5529,7 @@
 	},
 	"docs.demo.df94e8cd5e2a": {
 		"defaultMessage": "PR 218",
-		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-run-of-work.tsx, modules/chat/activity/parallel-work.tsx."
+		"description": "Text of a demo in the docs as label, in modules/chat/activity/a-request.tsx, modules/chat/activity/a-run-of-work.tsx, modules/chat/activity/parallel-work.tsx."
 	},
 	"docs.demo.dfa5673a1ab2": {
 		"defaultMessage": "Spice level",
@@ -5742,6 +5742,10 @@
 	"docs.demo.ea713ecd8537": {
 		"defaultMessage": "Favorite",
 		"description": "Text of a demo in the docs as aria-label, in components/icon-button/playground.tsx."
+	},
+	"docs.demo.eab7e646cac6": {
+		"defaultMessage": "Merge the alert fix",
+		"description": "Text of a demo in the docs as title, in modules/chat/activity/a-request.tsx."
 	},
 	"docs.demo.eac0f9c3da59": {
 		"defaultMessage": "Align left",
@@ -8558,6 +8562,10 @@
 	"docs.title.a-long-run": {
 		"defaultMessage": "A long run",
 		"description": "The title of an example on a page of the docs. It comes from the file name a-long-run.tsx."
+	},
+	"docs.title.a-request": {
+		"defaultMessage": "A request",
+		"description": "The title of an example on a page of the docs. It comes from the file name a-request.tsx."
 	},
 	"docs.title.a-run-of-work": {
 		"defaultMessage": "A run of work",

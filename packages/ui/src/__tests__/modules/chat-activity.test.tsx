@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
-import type { ChatActivityEvent } from '../../modules/chat'
+import type { ChatActivityDecision, ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import {
 	activityItemKeys,
@@ -543,6 +543,78 @@ describe('activityNews', () => {
 
 		expect(activityNews(next.seen, [makeEvent({ id: 'b', status: 'failed' })]).news).toEqual([])
 	})
+
+	it('gives a quote that starts to wait for the reader, once', () => {
+		const asks = makeEvent({ id: 'a', quote: { text: 'Merge now?', decision: 'pending' } })
+
+		const first = activityNews(new Map([['a', { status: undefined, asks: false }]]), [asks])
+
+		expect(first.news).toEqual([asks])
+
+		expect(activityNews(first.seen, [asks]).news).toEqual([])
+	})
+})
+
+describe('a quote that waits for the reader', () => {
+	const asks = (decision: ChatActivityDecision) =>
+		makeEvent({ id: 'merge', text: 'asks to merge', quote: { text: 'Merge now?', decision } })
+
+	it('gives the answer of the reader to onDecide, and focuses the record that the owner writes', async () => {
+		const user = setupUser()
+
+		const answers: string[] = []
+
+		const onDecide = (id: string, decision: string) => answers.push(`${id} ${decision}`)
+
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={onDecide} />)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		expect(answers).toEqual(['merge approved'])
+
+		rerender(<ChatActivity events={[asks('approved')]} onDecide={onDecide} />)
+
+		expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+
+		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
+	})
+
+	it('gives a decline to onDecide', async () => {
+		const user = setupUser()
+
+		const answers: string[] = []
+
+		renderUI(
+			<ChatActivity
+				events={[asks('pending')]}
+				onDecide={(id, decision) => answers.push(`${id} ${decision}`)}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Decline' }))
+
+		expect(answers).toEqual(['merge declined'])
+	})
+
+	it('moves no focus to a record that a reader did not answer here', () => {
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={() => {}} />)
+
+		rerender(<ChatActivity events={[asks('declined')]} onDecide={() => {}} />)
+
+		expect(screen.getByText('You declined').closest('p')).not.toHaveFocus()
+	})
+
+	it('draws the buttons read-only with no onDecide', async () => {
+		const user = setupUser()
+
+		renderUI(<ChatActivity events={[asks('pending')]} />)
+
+		const approve = screen.getByRole('button', { name: 'Approve' })
+
+		await user.click(approve)
+
+		expect(approve).toHaveAttribute('aria-disabled', 'true')
+	})
 })
 
 describe('a live ChatActivity', () => {
@@ -576,6 +648,27 @@ describe('a live ChatActivity', () => {
 		await expectAnnouncement('Builder ran the tests')
 
 		expect(liveRegion()).toHaveTextContent('Done')
+	})
+
+	it('says a quote that starts to wait for the reader', async () => {
+		const { rerender } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
+
+		rerender(
+			<ChatActivity
+				events={[
+					makeEvent({ id: 'a' }),
+					makeEvent({
+						id: 'b',
+						text: 'asks to merge',
+						quote: { text: 'Merge now?', decision: 'pending' },
+					}),
+				]}
+			/>,
+		)
+
+		await expectAnnouncement('Builder asks to merge')
+
+		expect(liveRegion()).toHaveTextContent('Merge now?')
 	})
 })
 

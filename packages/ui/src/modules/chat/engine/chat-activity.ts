@@ -40,6 +40,12 @@ export type ChatActivityRun =
 	| { kind: 'result'; status: ChatToolStatus; label: string }
 
 /**
+ * The answer of the reader to a quote of an agent: `pending` while the agent
+ * waits for it, then `approved` or `declined`.
+ */
+export type ChatActivityDecision = 'pending' | 'approved' | 'declined'
+
+/**
  * One thing that an agent did, as a line of an activity log: who did it, what
  * they did, and when.
  *
@@ -95,10 +101,12 @@ export type ChatActivityEvent = {
 	detail?: string
 	/**
 	 * A message of the agent under the line, as GitHub-flavored Markdown, such
-	 * as the question that it asked before a deploy. `decision` records the
-	 * answer of the reader to it.
+	 * as the question that it asked before a deploy. `decision` is the answer
+	 * of the reader to it. `pending` asks the reader now: the row shows
+	 * Approve and Decline, and the `onDecide` of the log gets the answer. The
+	 * owner writes the answer on the event, and the row records it.
 	 */
-	quote?: { text: string; decision?: 'approved' | 'declined' }
+	quote?: { text: string; decision?: ChatActivityDecision }
 }
 
 /**
@@ -271,12 +279,21 @@ export function activityItemKeys(groups: readonly ChatActivityGroup[]): string[]
 }
 
 /**
- * What a log last showed for each event, by its id: the status of the event.
- * {@link activityNews} reads it and gives the next one.
+ * What a log last showed for each event, by its id: the status of the event,
+ * and whether its quote waited for the reader. {@link activityNews} reads it
+ * and gives the next one.
  *
  * @internal
  */
-export type ChatActivitySeen = ReadonlyMap<string, ChatToolStatus | undefined>
+export type ChatActivitySeen = ReadonlyMap<
+	string,
+	{ status: ChatToolStatus | undefined; asks: boolean }
+>
+
+/** Whether the quote of `event` waits for the answer of the reader. @internal */
+export function activityAsks(event: ChatActivityEvent): boolean {
+	return event.quote?.decision === 'pending'
+}
 
 /**
  * The events that a reader needs to hear about since `seen`, in the order of
@@ -284,10 +301,10 @@ export type ChatActivitySeen = ReadonlyMap<string, ChatToolStatus | undefined>
  *
  * @remarks
  * An event is news when it shows an end (`done` or `failed`) that `seen` does
- * not hold for it: a step that ended, or a new event that came in ended. A
- * plain event and a running step are not news, because a log of a busy agent
- * gets many of them a second, and a live region that read each one would
- * drown the ends.
+ * not hold for it, as a step that ended, or when its quote starts to wait for
+ * the reader. A plain event and a running step are not news, because a log of
+ * a busy agent gets many of them a second, and a live region that read each
+ * one would drown the ends and the asks.
  *
  * @internal
  */
@@ -295,12 +312,20 @@ export function activityNews(
 	seen: ChatActivitySeen,
 	events: readonly ChatActivityEvent[],
 ): { news: ChatActivityEvent[]; seen: ChatActivitySeen } {
-	const news = events.filter(
-		(event) =>
-			(event.status === 'done' || event.status === 'failed') && seen.get(event.id) !== event.status,
-	)
+	const news = events.filter((event) => {
+		const last = seen.get(event.id)
 
-	return { news, seen: new Map(events.map((event) => [event.id, event.status])) }
+		const ended = event.status === 'done' || event.status === 'failed'
+
+		return (ended && last?.status !== event.status) || (activityAsks(event) && last?.asks !== true)
+	})
+
+	return {
+		news,
+		seen: new Map(
+			events.map((event) => [event.id, { status: event.status, asks: activityAsks(event) }]),
+		),
+	}
 }
 
 /** The units of a duration, from the largest, with their length in milliseconds. @internal */

@@ -149,4 +149,16 @@ describe('describeActivity', () => {
 			'Builder changed alerts.ts 1 line added, 2 lines removed\n\nDone\n\nran the tests 3 of 40 failed\n\nFailed',
 		)
 	})
+
+	it('speaks the quote of an event that waits for the reader', () => {
+		expect(
+			describeActivity(intlEn, [
+				activity({
+					id: 'a',
+					text: 'asks to merge',
+					quote: { text: 'Merge now?', decision: 'pending' },
+				}),
+			]),
+		).toBe('Builder asks to merge\n\nMerge now?')
+	})
 })

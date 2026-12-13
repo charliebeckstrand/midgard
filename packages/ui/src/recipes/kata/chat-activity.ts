@@ -175,7 +175,19 @@ export const k = defineKata({
 		detailChevron: [css.transform, css.collapse, 'group-aria-expanded/detail:rotate-180'],
 		detail: ['mt-1.5', size.sm],
 		quote: ['mt-1.5 border-s-2 ps-3', ...border.color.subtle],
-		decision: [flex.row, 'mt-1.5 items-center gap-1', size.xs, ...text.muted],
+		/** The buttons that answer a quote while the agent waits. */
+		ask: [flex.row, 'mt-2 flex-wrap gap-2'],
+		/**
+		 * The record of the answer. It takes the focus from the button that
+		 * answered, so it shows the ring of the package while it holds it.
+		 */
+		decision: [
+			flex.row,
+			'mt-1.5 w-fit items-center gap-1 rounded-sm',
+			size.xs,
+			...text.muted,
+			focus.ring,
+		],
 		/**
 		 * The time of the event, and under it the time that its step took. The
 		 * column stays as wide as a time, so a duration does not take room from
