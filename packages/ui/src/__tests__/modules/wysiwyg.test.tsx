@@ -922,6 +922,35 @@ describe('WysiwygToolbar', () => {
 		expect(within(dialog).getByRole('textbox', { name: 'URL' })).toHaveValue('')
 	})
 
+	it.each([
+		['example.com', 'https://example.com'],
+		['example.com:8080/a', 'https://example.com:8080/a'],
+		['http://example.com', 'http://example.com'],
+		['mailto:a@example.com', 'mailto:a@example.com'],
+		['/docs', '/docs'],
+		['#notes', '#notes'],
+	])('links the URL %s as %s from the link dialog', async (url, href) => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="Text">
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		fireEvent.change(within(dialog).getByRole('textbox', { name: 'URL' }), {
+			target: { value: url },
+		})
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
+	})
+
 	// The link dialog is a portal. It is in the field, but not in the DOM of the
 	// field.
 	it('does not touch the field when the focus moves into its link dialog', async () => {
