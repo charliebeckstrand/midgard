@@ -58,7 +58,7 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
 	closeOnClick?: boolean
 	/**
 	 * Trailing controls, such as a delete button. They are a sibling of the
-	 * select button, so no control nests inside another.
+	 * select region, so no control nests inside another.
 	 */
 	actions?: ReactNode
 }
@@ -83,9 +83,9 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * Meta, or Alt click on a link is for the browser, so the drawer stays open.
  *
  * While the title truncates, a hover of the row and a keyboard focus of the
- * select button show the full title in a tooltip (WCAG 1.4.10). The select
- * region triggers it, because the overlay of the button takes the pointer off
- * the title. The title is in the name of the button, so the tooltip adds no
+ * select region show the full title in a tooltip (WCAG 1.4.10). The select
+ * region triggers it, because the overlay of the select region takes the pointer off
+ * the title. The title is in the name of the link or the button, so the tooltip adds no
  * description. The preview has no tooltip: the conversation shows the message.
  *
  * The open conversation (`current`) gets `aria-current` and a `Mark` that

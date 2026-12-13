@@ -31,14 +31,14 @@ export const k = defineKata({
 			// a link when `href` is set, a `<button>` when `onSelect` is set, and a
 			// plain `<span>` otherwise.
 			// `actions` sit beside it so a focusable control never nests inside the
-			// select button. Its ring is suppressed: the row draws it. The pointer
+			// select region. Its ring is suppressed: the row draws it. The pointer
 			// cursor is restated here: a `<button>` resets it over its own box.
 			// `z-10` alone (no `relative`) lifts it above the mark: flex
 			// items get a stacking context from `z-index` even while
 			// `position: static`, and staying static leaves the row as the sole
-			// positioned ancestor for the overlay `::after` below. Giving the button
+			// positioned ancestor for the overlay `::after` below. Giving the region
 			// `relative` here would make it that pseudo-element's containing block
-			// instead, shrinking the overlay down to the button's own `flex-1` box.
+			// instead, shrinking the overlay down to the region's own `flex-1` box.
 			// `items-stretch` restates the default over the `items-center` of the
 			// tooltip trigger (the truncation reveal), so each line keeps the width of
 			// the column and truncates.
@@ -51,10 +51,10 @@ export const k = defineKata({
 				'z-10',
 				...cursor,
 			],
-			// `overlay` stretches the hit area of the select button over the whole
+			// `overlay` stretches the hit area of the select region over the whole
 			// `relative` row through a pointer-capturing `::after`. It is the inverse
 			// of the overlay in `kasane.layers`, which adds `pointer-events-none` to
-			// *stop* this. The button only spans `flex-1`, so without this a press on
+			// *stop* this. The region only spans `flex-1`, so without this a press on
 			// the padding, the gap, or the actions chrome would not select. Only the
 			// link and the `<button>` branch take it: a static `<span>` has nothing
 			// to trigger.
