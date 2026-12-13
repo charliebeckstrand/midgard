@@ -55,6 +55,7 @@ The page reads the session in a private cache, so the prefetch has the menu of a
 A prefetch is stale after 5 minutes, and a switch after that time gets the page from the server.
 
 A Reset starts the run of a new seed in place, in the same mode, and adds its address to the history.
+The item of the mode of the page in the menu, such as Standard on a solo run, is the same Reset (`RunResetProvider`).
 While the run goes on and has a placed number, Reset asks the reader to confirm (`useConfirm` of `ui`).
 After a bust or a win, or before the first placement, Reset does not ask.
 A link, Back, and Forward start the run of the seed of the address again, from its start.
@@ -203,7 +204,8 @@ Until the first such run, Win % shows a dash.
 Standard has no Win %, because a run that fills all 20 slots is rare.
 
 A run counts when it ends in a bust or a win, and when a Reset ends it after its first placement, with its score at that step (`isUnfinished`).
-A link, Back, or Forward leaves the run, and the run does not count.
+A link to the other mode, Back, or Forward leaves the run, and the run does not count.
+The item of the mode of the page in the menu is a Reset, so it counts the run as Reset does.
 `useGame` gives an ended run to its `onEnd` in the action, not in an effect, so a held route that shows again does not count its run a second time.
 A run counts only for a user with a verified email.
 Only the first run of each seed counts in each mode (Charlie, 2026-11-18): a seed always draws the same numbers in the same order, so a later run of it changes no stat and no board.

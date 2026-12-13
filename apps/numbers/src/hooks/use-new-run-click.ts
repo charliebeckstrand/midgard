@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import type { MouseEvent } from 'react'
 import { useTakePreloaded } from '../components/run-preload'
+import { useRunReset } from '../components/run-reset'
 import { createSeed, runPath } from '../utilities/seed'
 
 /**
@@ -11,6 +12,10 @@ import { createSeed, runPath } from '../utilities/seed'
  * as `/vs/k3x9q2`, in one request. The seed of the other mode is preloaded
  * (`RunPreloadProvider`), so a switch of mode needs no request. Else the click
  * makes the seed.
+ *
+ * A click to the mode of the page is a Reset of the board (`useRunReset`).
+ * Thus it asks the reader to confirm while the run goes on with a placed
+ * number, and it counts that run, as the Reset button does.
  *
  * Through the address of the link, the navigation needs three requests in a
  * row. `proxy.ts` sends a redirect to a new seed. The redirect drops the `_rsc`
@@ -25,10 +30,14 @@ export function useNewRunClick(vsCpu: boolean) {
 
 	const takePreloaded = useTakePreloaded()
 
+	const resetRun = useRunReset()
+
 	return (event: MouseEvent<HTMLAnchorElement>) => {
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
 		event.preventDefault()
+
+		if (resetRun(vsCpu)) return
 
 		router.push(runPath(takePreloaded(vsCpu) ?? createSeed(), vsCpu))
 	}

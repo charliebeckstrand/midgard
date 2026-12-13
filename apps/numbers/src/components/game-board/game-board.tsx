@@ -22,6 +22,7 @@ import {
 	playCpu,
 } from '../../utilities/game'
 import { createSeed, isSeed, runPath } from '../../utilities/seed'
+import { useProvideRunReset } from '../run-reset'
 import { describeStatus } from './describe-status'
 import { GameBoardFooter } from './game-board-footer'
 import { GameBoardSlots } from './game-board-slots'
@@ -51,8 +52,9 @@ export type GameBoardProps = {
  * address of the seed to the history, so the reader can send the run. While
  * the run goes on and has a placed number, Reset asks the reader to confirm,
  * because the reset discards the run. After a bust or a win, Reset does not
- * ask. A link, Back, and Forward go to the run of the seed of the address, from
- * its start.
+ * ask. The item of the mode of the page in the menu is the same Reset
+ * (`useProvideRunReset`). A link, Back, and Forward go to the run of the seed of
+ * the address, from its start.
  *
  * @remarks
  * An action can turn off the control that the reader pressed: Draw is off
@@ -134,8 +136,8 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 	/** Starts the run of a new seed, and writes its address. */
 	const restart = () => {
 		// A bust or a win counted when it ended. A Reset after the first placement
-		// counts the run with its score. A link, Back, or Forward leaves the run, and
-		// the run does not count.
+		// counts the run with its score. A link to the other mode, Back, or Forward
+		// leaves the run, and the run does not count.
 		if (isUnfinished(game)) recordRun(game)
 
 		const next = createSeed()
@@ -183,6 +185,8 @@ export function GameBoard({ seed, user, vsCpu = false }: GameBoardProps) {
 
 		restart()
 	}
+
+	useProvideRunReset(vsCpu, resetRun)
 
 	// The address of the page. Next gives each change of it: a link, Back,
 	// Forward, and the `pushState` of a Reset.
