@@ -120,6 +120,16 @@ describe('toActivityGroups', () => {
 		])
 	})
 
+	it('puts an event whose lane is not a whole number from 0 on the main rail', () => {
+		expect(
+			draw([
+				makeEvent({ id: 'a', lane: -1 }),
+				makeEvent({ id: 'b', lane: 0.5 }),
+				makeEvent({ id: 'c', lane: Number.NaN }),
+			]),
+		).toEqual(['.o|', '|o|', '|o.'])
+	})
+
 	it('runs each open rail through the name of a phase', () => {
 		const groups = toActivityGroups([
 			makeEvent({ id: 'a', phase: 'Test' }),

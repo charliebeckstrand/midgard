@@ -59,6 +59,7 @@ export type ChatActivityEvent = {
 	 * shard. A branch turns out of the main rail at its first event. Each open
 	 * branch turns back into the main rail at the next event on lane `0`. A
 	 * branch that is still open at the end of the log runs to the bottom.
+	 * A value that is not a whole number from `0` is the main rail.
 	 */
 	lane?: number
 	/**
@@ -111,6 +112,18 @@ export type ChatActivityGroup = {
 	rows: ChatActivityRow[]
 }
 
+/**
+ * The lane of an event. The event comes from the wire, so a `lane` that is
+ * not a whole number from `0` reads as the main rail.
+ *
+ * @internal
+ */
+function readLane(event: ChatActivityEvent): number {
+	const { lane } = event
+
+	return lane !== undefined && Number.isInteger(lane) && lane > 0 ? lane : 0
+}
+
 const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
 
 /**
@@ -161,7 +174,7 @@ function toLane(
  * @internal
  */
 export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActivityGroup[] {
-	const count = events.reduce((most, event) => Math.max(most, event.lane ?? 0), 0) + 1
+	const count = events.reduce((most, event) => Math.max(most, readLane(event)), 0) + 1
 
 	const groups: ChatActivityGroup[] = []
 
@@ -174,7 +187,7 @@ export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActi
 	for (const [index, event] of events.entries()) {
 		const last = index === events.length - 1
 
-		const lanes = into.map((_, column) => toLane(column, event.lane ?? 0, into, last))
+		const lanes = into.map((_, column) => toLane(column, readLane(event), into, last))
 
 		const group = groups.at(-1)
 
