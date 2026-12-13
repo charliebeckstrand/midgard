@@ -466,7 +466,7 @@ export const ChatMessage = memo(function ChatMessage({
 					{onRetry && (
 						<Button
 							type="button"
-							variant="outline"
+							variant="soft"
 							size="sm"
 							// A retry writes no field, so a locked scope leaves it live.
 							lockable={false}

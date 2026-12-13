@@ -79,7 +79,7 @@ describe('ChatMessage', () => {
 		expect(bySlot(container, 'chat-message-failure')?.className).not.toContain('mt-3')
 	})
 
-	it('ends the failure line with a Retry button that calls onRetry', () => {
+	it('ends the failure line with a soft Retry button that calls onRetry', () => {
 		const onRetry = vi.fn()
 
 		const { container } = renderUI(
@@ -91,6 +91,8 @@ describe('ChatMessage', () => {
 		const retry = within(getSlot(container, 'chat-message-failure')).getByRole('button', {
 			name: 'Retry',
 		})
+
+		expect(retry).toHaveAttribute('data-variant', 'soft')
 
 		fireEvent.click(retry)
 
