@@ -558,9 +558,13 @@ describe('the name of a finished phase', () => {
 
 		expect(toggle).toBeExpanded()
 
+		expect(toggle).toHaveAttribute('data-open')
+
 		await user.click(toggle)
 
 		expect(toggle).toBeCollapsed()
+
+		expect(toggle).not.toHaveAttribute('data-open')
 
 		expect(screen.queryByRole('list', { name: 'Test' })).toBeNull()
 
@@ -585,6 +589,10 @@ describe('the name of a finished phase', () => {
 		expect(toggle).toHaveFocus()
 
 		expect(toggle).toHaveAttribute('aria-disabled', 'true')
+
+		expect(toggle).toHaveAttribute('tabindex', '-1')
+
+		expect(toggle).toHaveAttribute('data-disabled')
 
 		await user.click(toggle)
 
