@@ -59,7 +59,9 @@ export type ChatActivityEvent = {
 	 * shard. A branch turns out of the main rail at its first event. Each open
 	 * branch turns back into the main rail at the next event on lane `0`. A
 	 * branch that is still open at the end of the log runs to the bottom.
-	 * A value that is not a whole number from `0` is the main rail.
+	 * The log draws one column for each lane that its events use, in the order
+	 * of the numbers, so a gap between two numbers draws no column. A value
+	 * that is not a whole number from `0` is the main rail.
 	 */
 	lane?: number
 	/**
@@ -113,15 +115,23 @@ export type ChatActivityGroup = {
 }
 
 /**
- * The lane of an event. The event comes from the wire, so a `lane` that is
- * not a whole number from `0` reads as the main rail.
+ * The column of each event, in the order of `events`. The event comes from
+ * the wire, so a `lane` that is not a whole number from `0` reads as the main
+ * rail. The other lanes take the columns from `1`, in the order of their
+ * numbers, so a lane number does not set the width of the log.
  *
  * @internal
  */
-function readLane(event: ChatActivityEvent): number {
-	const { lane } = event
+function toColumns(events: readonly ChatActivityEvent[]): number[] {
+	const lanes = events.map(({ lane }) =>
+		lane !== undefined && Number.isInteger(lane) && lane > 0 ? lane : 0,
+	)
 
-	return lane !== undefined && Number.isInteger(lane) && lane > 0 ? lane : 0
+	const order = [...new Set(lanes)].filter((lane) => lane > 0).sort((a, b) => a - b)
+
+	const columns = new Map(order.map((lane, at) => [lane, at + 1]))
+
+	return lanes.map((lane) => columns.get(lane) ?? 0)
 }
 
 const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
@@ -174,7 +184,9 @@ function toLane(
  * @internal
  */
 export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActivityGroup[] {
-	const count = events.reduce((most, event) => Math.max(most, readLane(event)), 0) + 1
+	const columns = toColumns(events)
+
+	const count = columns.reduce((most, column) => Math.max(most, column), 0) + 1
 
 	const groups: ChatActivityGroup[] = []
 
@@ -187,7 +199,7 @@ export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActi
 	for (const [index, event] of events.entries()) {
 		const last = index === events.length - 1
 
-		const lanes = into.map((_, column) => toLane(column, readLane(event), into, last))
+		const lanes = into.map((_, column) => toLane(column, columns[index] ?? 0, into, last))
 
 		const group = groups.at(-1)
 

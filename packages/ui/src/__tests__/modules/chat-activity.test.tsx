@@ -130,6 +130,17 @@ describe('toActivityGroups', () => {
 		).toEqual(['.o|', '|o|', '|o.'])
 	})
 
+	it('draws one column for each lane that the log uses, in the order of the numbers', () => {
+		expect(
+			draw([
+				makeEvent({ id: 'a' }),
+				makeEvent({ id: 'b', lane: 2 ** 40 }),
+				makeEvent({ id: 'c', lane: 7 }),
+				makeEvent({ id: 'd' }),
+			]),
+		).toEqual(['.o| ... ...', '||| ... /o|', '||| /o| |||', '|o. \\.. \\..'])
+	})
+
 	it('runs each open rail through the name of a phase', () => {
 		const groups = toActivityGroups([
 			makeEvent({ id: 'a', phase: 'Test' }),
@@ -199,7 +210,12 @@ describe('ChatActivity', () => {
 	it('draws a lane for each lane of the log in each row, and a turn where a branch forks and merges', () => {
 		const { container } = renderUI(
 			<ChatActivity
-				events={[makeEvent({ id: 'a' }), makeEvent({ id: 'b', lane: 2 }), makeEvent({ id: 'c' })]}
+				events={[
+					makeEvent({ id: 'a' }),
+					makeEvent({ id: 'b', lane: 1 }),
+					makeEvent({ id: 'c', lane: 2 }),
+					makeEvent({ id: 'd' }),
+				]}
 			/>,
 		)
 
@@ -207,7 +223,7 @@ describe('ChatActivity', () => {
 			item.querySelectorAll(':scope > span > span'),
 		)
 
-		expect(rows.map((lanes) => lanes.length)).toEqual([3, 3, 3])
+		expect(rows.map((lanes) => lanes.length)).toEqual([3, 3, 3, 3])
 
 		const turn = (row: number, lane: number) => {
 			const element = rows[row]?.[lane]?.querySelector(':scope > [style]')
@@ -215,11 +231,11 @@ describe('ChatActivity', () => {
 			return [element?.className, element?.getAttribute('style')]
 		}
 
-		expect(turn(1, 2)).toEqual([k({ above: 'fork' }).turn, '--lane: 2;'])
+		expect(turn(2, 2)).toEqual([k({ above: 'fork' }).turn, '--lane: 2;'])
 
-		expect(turn(2, 2)).toEqual([k({ above: 'merge' }).turn, '--lane: 2;'])
+		expect(turn(3, 2)).toEqual([k({ above: 'merge' }).turn, '--lane: 2;'])
 
-		expect(container.querySelectorAll('[style]')).toHaveLength(2)
+		expect(container.querySelectorAll('[style]')).toHaveLength(4)
 	})
 
 	it('draws the main rail past the node of a branch, and each open lane down to the next row', () => {
