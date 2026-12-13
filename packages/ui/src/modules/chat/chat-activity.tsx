@@ -102,7 +102,7 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 			aria-labelledby={title === undefined ? `${id}-label` : `${id}-label ${id}-title`}
 			{...props}
 			data-slot="chat-activity"
-			className={cn(k().base, className)}
+			className={cn(slots.base, className)}
 		>
 			<header className={slots.header}>
 				<span id={`${id}-label`} className={slots.label}>
