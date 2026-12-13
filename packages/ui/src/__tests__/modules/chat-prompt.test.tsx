@@ -327,6 +327,20 @@ describe('ChatPrompt', () => {
 		expect(onSubmit).not.toHaveBeenCalled()
 	})
 
+	it('sends an attachment with no text', async () => {
+		const onSubmit = vi.fn()
+
+		renderUI(<ChatPrompt value="" onValueChange={noop} onSubmit={onSubmit} attachments={[FIRST]} />)
+
+		const send = screen.getByRole('button', { name: 'Send message' })
+
+		expect(send).not.toHaveAttribute('aria-disabled')
+
+		await setupUser().click(send)
+
+		expect(onSubmit).toHaveBeenCalledOnce()
+	})
+
 	it('makes send aria-disabled while disabled', () => {
 		renderUI(<ChatPrompt value="hello" onValueChange={noop} onSubmit={noop} disabled />)
 

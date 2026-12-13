@@ -18,13 +18,15 @@ export function draftContent(value: string): string {
 }
 
 /**
- * Whether a draft holds something to send: {@link draftContent} as the boolean
- * a send control reads.
+ * Whether a draft holds something to send: text after {@link draftContent}, or
+ * one or more attachments. A send control reads this boolean.
  *
  * @internal
+ * @param value - The text of the draft.
+ * @param attachments - The files that the draft holds.
  */
-export function canSubmitDraft(value: string): boolean {
-	return draftContent(value) !== ''
+export function canSubmitDraft(value: string, attachments: readonly File[] = []): boolean {
+	return attachments.length > 0 || draftContent(value) !== ''
 }
 
 /**

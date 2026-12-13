@@ -253,6 +253,9 @@ export type ChatPromptProps = {
  * A `toolbar` renders above the field. Escape in the textarea calls
  * `onEscape`, unless an open picker takes the key first.
  *
+ * The draft can send when it holds text or an attachment, so a file with no
+ * text sends.
+ *
  * A send button that cannot send, such as for an empty draft, is
  * `aria-disabled` and ignores the press. It is not natively disabled, so it
  * keeps the focus when a send or a stop empties the draft.
@@ -284,7 +287,7 @@ export function ChatPrompt({
 }: ChatPromptProps) {
 	const intl = useIntl()
 
-	const canSubmit = !disabled && canSubmitDraft(value)
+	const canSubmit = !disabled && canSubmitDraft(value, attachments)
 
 	const attach = useStableEvent((files: File[]) => onAttach?.(files))
 
