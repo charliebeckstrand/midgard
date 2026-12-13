@@ -29,7 +29,7 @@ const faint = { line: 'none', opacity: '0.4' }
 
 /**
  * A legend entry that is toggled off strikes its label and dims its key. Its
- * readout and its description keep their look. The chart kata keys that look on the `aria-pressed` of the switch that
+ * readout and its description keep their look. The legend kata keys that look on the `aria-pressed` of the switch that
  * holds each part, so the file reads the paint in a real browser. jsdom loads no
  * stylesheet.
  */

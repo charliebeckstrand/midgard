@@ -32,7 +32,7 @@ export const LEGEND_TOUCH_ROWS = 'pointer-coarse:touch-gap-y-3'
 export type LegendSwitchProps = {
 	/** The `data-slot` of the switch, which the roving and the emphasis select. */
 	slot: string
-	/** The entry is toggled off: the label strikes through and dims. */
+	/** The entry is toggled off: the label strikes through, and the key dims. */
 	off: boolean
 	/** The name of the entry. It truncates to one line. */
 	label: string

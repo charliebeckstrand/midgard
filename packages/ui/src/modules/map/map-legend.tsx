@@ -90,9 +90,7 @@ const MapLegendEntry = memo(function MapLegendEntry({
 						size="xs"
 						data-slot="map-legend-detail"
 						tone="muted"
-						className={cn(
-							'shrink-0 text-end leading-tight whitespace-nowrap tabular-nums font-normal',
-						)}
+						className="shrink-0 text-end leading-tight whitespace-nowrap tabular-nums font-normal"
 					>
 						{item.detail}
 					</Text>
