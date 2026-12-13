@@ -476,7 +476,7 @@ function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
 					<Button size="sm" onClick={() => answer('approved')}>
 						{intl.formatMessage(messages.approve)}
 					</Button>
-					<Button size="sm" variant="soft" onClick={() => answer('declined')}>
+					<Button size="sm" variant="plain" onClick={() => answer('declined')}>
 						{intl.formatMessage(messages.decline)}
 					</Button>
 				</div>
