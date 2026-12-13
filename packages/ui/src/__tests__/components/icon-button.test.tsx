@@ -197,6 +197,7 @@ describe('IconButton', () => {
 	// the size of the button, so a bar does not reflow.
 	it.each([
 		['bare', 'bare', true],
+		['flush', 'flush', true],
 		['plain', 'soft', false],
 	] as const)(
 		'gives a pressed %s toggle with no pressedIcon the held-down wash',
@@ -213,14 +214,14 @@ describe('IconButton', () => {
 		},
 	)
 
-	// Only `bare` and `plain` have a wash. A toggle with no `pressedIcon` on another
+	// Only `bare`, `flush`, and `plain` have a wash. A toggle with no `pressedIcon` on another
 	// variant would look the same pressed and unpressed, so the type refuses it.
 	it('takes another variant on a toggle only with a pressedIcon', () => {
 		const { container } = renderUI(
 			<>
-				{/* @ts-expect-error A held toggle takes only `bare` or `plain`. */}
+				{/* @ts-expect-error A held toggle takes only `bare`, `flush`, or `plain`. */}
 				<IconButton defaultPressed icon={icon} aria-label="A" variant="outline" />
-				{/* @ts-expect-error An active action takes only `bare` or `plain`. */}
+				{/* @ts-expect-error An active action takes only `bare`, `flush`, or `plain`. */}
 				<IconButton active icon={icon} aria-label="D" variant="outline" />
 				<IconButton
 					defaultPressed
@@ -240,6 +241,7 @@ describe('IconButton', () => {
 	// the wash with no `aria-pressed`, because a press of it is not a toggle.
 	it.each([
 		['bare', 'bare', true],
+		['flush', 'flush', true],
 		['plain', 'soft', false],
 	] as const)(
 		'gives an active %s action the held-down wash, with no aria-pressed',

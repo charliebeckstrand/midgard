@@ -10,8 +10,24 @@ const { button } = kokkaku
 const { flex } = narabi
 const { focus, forced, ring } = sen
 
+/**
+ * The bare variant. Icon-only floor: a square pad per step keeps an icon-only
+ * bare button even-sided. `not-data-has-label` yields to the base padding once
+ * a label is present. A held-down bare button (`data-active`) takes a wash of
+ * its text, as the fill of a soft zinc button, and keeps its size.
+ */
+const bare = [
+	focus.inset,
+	dan.space.button.bare,
+	'data-active:bg-current/15',
+	'forced-colors:data-active:outline-solid forced-colors:data-active:outline-1',
+]
+
 /** The `inherit` entry of a variant that does not fill the button: the text around it, with a wash of that text on hover. */
 const inherit = 'text-inherit not-disabled:not-data-disabled:hover:bg-current/15'
+
+/** The colors of a flush button: those of a bare button, at rest and on hover. */
+const flush = [{ flush: { ...palette.bare, ...extended.bare } }, { flush: hover.bare }] as const
 
 export const k = defineKata(
 	{
@@ -50,27 +66,24 @@ export const k = defineKata(
 			soft: [focus.inset, forced.outline],
 			outline: [...ring.line[1].inset, focus.inset],
 			plain: focus.inset,
-			// Icon-only floor: a square pad per step keeps an icon-only bare button
-			// even-sided. `not-data-has-label` yields to the base padding once a
-			// label is present. A held-down bare button (`data-active`) takes a wash
-			// of its text, as the fill of a soft zinc button, and keeps its size.
-			bare: [
-				focus.inset,
-				dan.space.button.bare,
-				'data-active:bg-current/15',
-				'forced-colors:data-active:outline-solid forced-colors:data-active:outline-1',
-			],
+			bare,
+			// A bare button whose padding takes no room: a negative margin cancels
+			// it, so the glyph lines up with the content around the button. The hit
+			// area centers on the box, so it keeps its floor (`TouchTarget`).
+			flush: [...bare, dan.space.button.flush],
 		},
 		// The colors at rest in the standard and the extended hues, and the hover,
-		// from the palette of iro. `inherit` takes the text color around the button.
-		// A text color cannot fill a button, so a solid or a soft button with
-		// `inherit` paints the fill of zinc, the default color.
-		palette: definePalette(palette, extended, hover, {
+		// from the palette of iro. A flush button takes the colors of a bare one.
+		// `inherit` takes the text color around the button. A text color cannot
+		// fill a button, so a solid or a soft button with `inherit` paints the
+		// fill of zinc, the default color.
+		palette: definePalette(palette, extended, hover, ...flush, {
 			solid: { inherit: [palette.solid.zinc, hover.solid.zinc] },
 			soft: { inherit: [palette.soft.zinc, hover.soft.zinc] },
 			outline: { inherit },
 			plain: { inherit },
 			bare: { inherit },
+			flush: { inherit },
 		}),
 		defaults: { variant: 'solid', color: 'zinc' },
 	},

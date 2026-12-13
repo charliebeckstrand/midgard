@@ -470,6 +470,7 @@ export const ChatMessage = memo(function ChatMessage({
 				<div data-slot="chat-message-failure" className={cn(slots.failure, !empty && slots.part)}>
 					{onRetry ? (
 						<IconButton
+							variant="flush"
 							size="sm"
 							aria-label={intl.formatMessage(FAILURE.retry)}
 							icon={RotateCcw}

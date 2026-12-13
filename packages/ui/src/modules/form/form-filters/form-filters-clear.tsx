@@ -2,6 +2,7 @@
 
 import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from 'react'
 import { isValidElement } from 'react'
+import type { ButtonProps } from '../../../components/button'
 import { Button } from '../../../components/button'
 import { cn } from '../../../core/cn'
 import { composeEventHandlers } from '../../../core/compose-event-handlers'
@@ -38,7 +39,7 @@ export type FormFiltersClearProps = Omit<ComponentProps<'button'>, 'color' | 'ch
 	 *
 	 * @defaultValue `'solid'`, or the button variant of the surface around it, such as an Alert.
 	 */
-	variant?: ButtonVariants['variant']
+	variant?: ButtonProps['variant']
 	/**
 	 * The button color of the fallback trigger. It defaults to the color of
 	 * {@link Button}. An element child ignores it, as it ignores `variant`.
