@@ -79,6 +79,19 @@ describe('ChatList', () => {
 		expect(links[1]).toHaveFocus()
 	})
 
+	it('rests the Tab stop on the current link row', () => {
+		renderUI(
+			<ChatList aria-label="Conversations">
+				<ChatListItem title="One" href="#one" />
+				<ChatListItem title="Two" href="#two" current />
+			</ChatList>,
+		)
+
+		expect(screen.getByRole('link', { name: 'Two' }).tabIndex).toBe(0)
+
+		expect(screen.getByRole('link', { name: 'One' }).tabIndex).toBe(-1)
+	})
+
 	it('roves between items with Up/Down arrows', () => {
 		const { container } = renderList()
 
