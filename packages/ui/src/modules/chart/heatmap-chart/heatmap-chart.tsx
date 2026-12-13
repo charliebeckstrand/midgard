@@ -7,7 +7,7 @@ import { useStableEvent } from '../../../hooks/use-stable-event'
 import { rangeLegendBeside, resolveRangeLegend } from '../../../plot/legend/range'
 import type { ChartPress } from '../../../plot/press'
 import { resolveOption } from '../../../utilities/resolve-option'
-import { ChartAxis } from '../engine/chart-axes/axis'
+import { ChartAxis, ChartAxisTitles } from '../engine/chart-axes/axis'
 import { ChartFrame } from '../engine/chart-frame/frame'
 import { cellIndex } from '../engine/chart-geometry/heatmap'
 import { ChartHitArea } from '../engine/chart-hit-area'
@@ -127,6 +127,7 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 		thresholds,
 		domain,
 		ticks,
+		titles,
 		readout,
 		format,
 		focus,
@@ -249,6 +250,8 @@ export function HeatmapChart<T>(props: HeatmapChartProps<T>) {
 						<ChartAxis axis="y" plot={plot} ticks={ticks.y} />
 
 						<ChartAxis axis="x" plot={plot} ticks={ticks.x} line={false} />
+
+						<ChartAxisTitles titles={titles} />
 					</>
 				)}
 

@@ -7,7 +7,7 @@ import { resolveLegend } from '../../../plot/legend/schema'
 import type { ChartPress } from '../../../plot/press'
 import { useLocale } from '../../../providers/locale/context'
 import type { AccessibleName } from '../../../types/accessible-name'
-import { sameFieldElements, sameFields } from '../../../utilities/same-elements'
+import { sameElements, sameFieldElements, sameFields } from '../../../utilities/same-elements'
 import type { ChartValueAxis, ScatterChartAxesOptions } from '../engine/chart-axes/schema'
 import { resolveAxes } from '../engine/chart-axes/schema'
 import { SCATTER_HIT_SLACK } from '../engine/chart-constants'
@@ -35,7 +35,7 @@ import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { snapTargets } from '../engine/chart-snap'
 import type { ChartTooltipTrigger } from '../engine/chart-tooltip'
 import { resolveTooltip } from '../engine/chart-tooltip'
-import type { ChartMarkRef } from '../engine/context'
+import type { ChartMarkRef, ChartSelectionKey } from '../engine/context'
 import type { ChartBaseProps, ScatterChartSeries } from '../engine/types'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { cartesianFocus } from '../engine/use-chart-keyboard'
@@ -121,6 +121,23 @@ export type ScatterChartProps<T = never> = AccessibleName &
 		 * is the nearest to the click in that column. It can sit far from the click.
 		 */
 		onPointClick?: (at: { series: number; datum: number }, press: ChartPress) => void
+		/**
+		 * The points that read as selected, each by its series index and the index
+		 * of its row in `data`, as `onPointClick` reports them. Their discs keep
+		 * full strength, and each other disc recedes with the dim of a legend
+		 * hover. A hover never re-lights a disc while a selection is held. Pair it
+		 * with `onPointClick` to hold a selection. An empty list, or no list,
+		 * selects nothing. A point that draws no disc selects nothing either:
+		 *
+		 * - a row that does not parse;
+		 * - a value at or below zero on a log axis;
+		 * - a point of a series toggled off.
+		 *
+		 * The keyboard cursor says "selected" on a step onto a selected point.
+		 * After Enter or Space, a change of the selection for the point under the
+		 * cursor speaks its new state.
+		 */
+		selectedPoints?: readonly { series: number; datum: number }[]
 	}
 
 /**
@@ -268,6 +285,7 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 		animate = false,
 		formatValue,
 		onPointClick,
+		selectedPoints,
 		className,
 		...label
 	} = props
@@ -446,6 +464,36 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			if (hit) reportPoint({ series: indices[hit.series] ?? hit.series, datum: hit.datum }, press)
 		})
 
+	// The held selection, as the drawn points of each series. A point that draws
+	// no disc lights nothing. A selection of such points alone would recede every
+	// disc, so it keeps only the drawn points. It is held while its members stay
+	// the same.
+	const selection = useStableValue(
+		drawnSelection(metas, hidden, selectedPoints),
+		sameDrawnSelection,
+	)
+
+	const rowCount = data.length
+
+	// A selected point keys on its series and its row in `data`, because the
+	// points of one x column share the hover index.
+	const selected = useMemo(
+		() => selectionKeys(selection, metas, rowCount),
+		[selection, metas, rowCount],
+	)
+
+	const selectionKey = useMemo<ChartSelectionKey>(
+		() => ({
+			mark: (series, datum) => pointKey(metas[series], datum, rowCount),
+			stop: (column, _series, stop) => {
+				const hit = snapStops[column]?.[stop]
+
+				return hit ? pointKey(visible[hit.series], hit.datum, rowCount) : null
+			},
+		}),
+		[metas, visible, snapStops, rowCount],
+	)
+
 	const readout = useScatterChartReadout(visible, uniqueXs, format, formatX, formatSize)
 
 	// A keyboard stop speaks its one point: the x, the series, and the value with
@@ -502,6 +550,8 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			describePoint={describePoint}
 			keyboardEmphasis
 			onActivate={activatePoint}
+			selected={selected}
+			selectionKey={selectionKey}
 			className={className}
 		>
 			<ScatterChartChrome
@@ -528,7 +578,13 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 			)}
 
 			<ChartMarksLayer animate={animate}>
-				<ScatterChartMarks list={list} animate={animate} hidden={hidden} onExitComplete={land} />
+				<ScatterChartMarks
+					list={list}
+					animate={animate}
+					hidden={hidden}
+					selected={selection}
+					onExitComplete={land}
+				/>
 			</ChartMarksLayer>
 
 			<ScatterHitLayer
@@ -543,5 +599,66 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 				onPointClick={reportPoint}
 			/>
 		</ChartFrame>
+	)
+}
+
+/**
+ * The key of a drawn point in the held selection: its series and its row in
+ * `data`, as one number. `null` for a datum that draws no disc.
+ */
+function pointKey(meta: ScatterMeta | undefined, datum: number, rows: number): number | null {
+	const row = meta?.drawn[datum]?.row
+
+	return meta && row !== undefined ? meta.index * rows + row : null
+}
+
+/**
+ * The drawn points of `selectedPoints`, as the index of each in the `drawn`
+ * points of its series, by series. `null` where no point draws a disc. A
+ * hidden series draws no disc.
+ */
+function drawnSelection(
+	metas: ScatterMeta[],
+	hidden: ReadonlySet<number>,
+	points: readonly { series: number; datum: number }[] | undefined,
+): ReadonlyMap<number, readonly number[]> | null {
+	const drawn = new Map<number, number[]>()
+
+	for (const point of points ?? []) {
+		const meta = metas[point.series]
+
+		const at =
+			meta && !hidden.has(meta.index) ? meta.drawn.findIndex((d) => d.row === point.datum) : -1
+
+		if (meta && at >= 0) drawn.set(meta.index, [...(drawn.get(meta.index) ?? []), at])
+	}
+
+	return drawn.size > 0 ? drawn : null
+}
+
+/** Whether two drawn selections hold the same points in the same order. */
+function sameDrawnSelection(
+	a: ReadonlyMap<number, readonly number[]> | null,
+	b: ReadonlyMap<number, readonly number[]> | null,
+): boolean {
+	if (a === b) return true
+
+	if (a === null || b === null || a.size !== b.size) return false
+
+	return [...a].every(([series, points]) => sameElements(points, b.get(series) ?? []))
+}
+
+/** The keys ({@link pointKey}) of a drawn selection, or `null` for none. */
+function selectionKeys(
+	selection: ReadonlyMap<number, readonly number[]> | null,
+	metas: ScatterMeta[],
+	rows: number,
+): ReadonlySet<number> | null {
+	if (selection === null) return null
+
+	return new Set(
+		[...selection].flatMap(([series, points]) =>
+			points.flatMap((datum) => pointKey(metas[series], datum, rows) ?? []),
+		),
 	)
 }

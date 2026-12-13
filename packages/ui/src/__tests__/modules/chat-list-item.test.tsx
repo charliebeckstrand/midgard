@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ChatListItem } from '../../modules/chat'
-import { bySlot, renderUI, screen, setupUser } from '../helpers'
+import { OffcanvasContext } from '../../primitives/offcanvas'
+import { UIProvider } from '../../providers/ui'
+import { bySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
 
 describe('ChatListItem', () => {
 	it('renders the title and preview', () => {
@@ -17,6 +19,99 @@ describe('ChatListItem', () => {
 		renderUI(<ChatListItem title="Bug investigation" onSelect={onSelect} />)
 
 		await setupUser().click(screen.getByRole('button', { name: 'Bug investigation' }))
+
+		expect(onSelect).toHaveBeenCalledOnce()
+	})
+
+	it('renders a select link with href, which marks the current page with aria-current="page"', () => {
+		const { container } = renderUI(
+			<ChatListItem title="Bug investigation" href="/chat/1" current />,
+		)
+
+		const link = screen.getByRole('link', { name: 'Bug investigation' })
+
+		expect(link).toHaveAttribute('href', '/chat/1')
+
+		expect(link).toHaveAttribute('aria-current', 'page')
+
+		// The link takes the overlay, so a press on the row chrome follows it.
+		expect(link).toHaveClass('after:absolute')
+
+		expect(bySlot(container, 'chat-list-item')).toHaveAttribute('data-current')
+	})
+
+	it('reads the current state of a link from the pathname of UIProvider', () => {
+		renderUI(
+			<UIProvider pathname="/chat/2">
+				<ChatListItem title="One" href="/chat/1" />
+				<ChatListItem title="Two" href="/chat/2" />
+			</UIProvider>,
+		)
+
+		expect(screen.getByRole('link', { name: 'One' })).not.toHaveAttribute('aria-current')
+
+		expect(screen.getByRole('link', { name: 'Two' })).toHaveAttribute('aria-current', 'page')
+	})
+
+	it.each([
+		['link', { href: '#one' }],
+		['button', { onSelect: () => {} }],
+	] as const)('closes an enclosing drawer once on a click of the select %s', (role, props) => {
+		const close = vi.fn()
+
+		renderUI(
+			<OffcanvasContext value={{ close }}>
+				<ChatListItem title="One" {...props} />
+			</OffcanvasContext>,
+		)
+
+		fireEvent.click(screen.getByRole(role, { name: 'One' }))
+
+		expect(close).toHaveBeenCalledOnce()
+	})
+
+	it('keeps an enclosing drawer open when closeOnClick is false', () => {
+		const close = vi.fn()
+
+		renderUI(
+			<OffcanvasContext value={{ close }}>
+				<ChatListItem title="One" onSelect={() => {}} closeOnClick={false} />
+			</OffcanvasContext>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'One' }))
+
+		expect(close).not.toHaveBeenCalled()
+	})
+
+	// A Ctrl or Meta click opens the link in a new tab, so the page keeps its selection and its drawer.
+	it.each([['Ctrl', { ctrlKey: true }] as const, ['Meta', { metaKey: true }] as const])(
+		'neither selects nor closes the drawer on a %s click on a link',
+		(_name, modifier) => {
+			const close = vi.fn()
+
+			const onSelect = vi.fn()
+
+			renderUI(
+				<OffcanvasContext value={{ close }}>
+					<ChatListItem title="One" href="#one" onSelect={onSelect} />
+				</OffcanvasContext>,
+			)
+
+			fireEvent.click(screen.getByRole('link', { name: 'One' }), modifier)
+
+			expect(onSelect).not.toHaveBeenCalled()
+
+			expect(close).not.toHaveBeenCalled()
+		},
+	)
+
+	it('calls onSelect on a plain click of a link', () => {
+		const onSelect = vi.fn()
+
+		renderUI(<ChatListItem title="One" href="#one" onSelect={onSelect} />)
+
+		fireEvent.click(screen.getByRole('link', { name: 'One' }))
 
 		expect(onSelect).toHaveBeenCalledOnce()
 	})

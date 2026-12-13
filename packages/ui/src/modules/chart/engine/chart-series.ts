@@ -74,16 +74,25 @@ export type SeriesMeta = {
 /**
  * One row of a readout that is not a series of the band axis: a `label`, its
  * text `cells`, and a rect swatch. A chart that colors each category, as a
- * slice or a seat group does, gives `swatchClasses`, one class for each cell.
+ * slice or a seat group does, gives `paints`, one paint for each cell.
  *
  * @internal
  */
 export function readoutRow(
 	label: string,
 	cells: string[],
-	swatchClasses?: string[],
+	paints?: PlotPaint[],
 ): ChartReadout['rows'][number] {
-	return { label, swatchClass: '', swatchClasses, swatch: 'rect', values: cells }
+	return {
+		label,
+		swatchClass: '',
+		swatches: paints?.map((paint) => ({
+			swatchClass: textClass(paint) ?? '',
+			swatchColor: rawColor(paint),
+		})),
+		swatch: 'rect',
+		values: cells,
+	}
 }
 
 /**

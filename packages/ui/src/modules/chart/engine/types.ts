@@ -105,7 +105,8 @@ export type ComboChartSeries<T> = ChartSeries<T> & {
 /**
  * The one series a pie or donut sweeps: `xKey` names each slice, `yKey` holds
  * its positive share. There is no color override, because slice colors follow
- * the categories rather than the series. There is no axis binding, since a pie
+ * the categories rather than the series: the `colors` of the chart maps a
+ * category to its color. There is no axis binding, since a pie
  * has none. There is no dashed stroke either, since a slice is a filled wedge
  * with no connecting line.
  */
@@ -587,10 +588,20 @@ type ChartReadoutRow = {
 	swatchClass: string
 	/** A raw series color inked inline on the swatch's `currentColor`; unset for a palette slot. */
 	swatchColor?: string
-	/** Per-category swatch overrides: pie slices, where the color follows the category. */
-	swatchClasses?: string[]
+	/**
+	 * The swatch of each category, where the color follows the category, as on
+	 * a pie slice or a seat group. Each entry overrides `swatchClass` and
+	 * `swatchColor` for its cell.
+	 */
+	swatches?: Pick<ChartReadoutRow, 'swatchClass' | 'swatchColor'>[]
 	/** Swatch shape, mirroring the mark. */
 	swatch: 'rect' | 'line'
+	/**
+	 * Whether the mark keeps its hue under forced colors, as a seat disc does,
+	 * so the swatch keeps it too.
+	 * @defaultValue false
+	 */
+	inked?: boolean
 	/** Formatted value per category index. */
 	values: string[]
 }

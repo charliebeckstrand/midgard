@@ -4,6 +4,7 @@ import { BarChart } from '../../modules/chart/bar-chart'
 import type { HeatmapChartSeries } from '../../modules/chart/heatmap-chart'
 import { HeatmapChart } from '../../modules/chart/heatmap-chart'
 import { PieChart } from '../../modules/chart/pie-chart'
+import { ScatterChart } from '../../modules/chart/scatter-chart'
 import { expectAnnouncement, fireEvent, getSlot, renderUI } from '../helpers'
 import { it, onFakeClock } from '../helpers/fake-clock'
 
@@ -53,6 +54,36 @@ function PiePicker() {
 			width={400}
 			selectedCategories={selected}
 			onCategoryClick={(id) => setSelected((ids) => (ids.includes(id) ? [] : [id]))}
+		/>
+	)
+}
+
+const TRIPS = [
+	{ km: 12, dwell: 34, load: 4 },
+	{ km: 48, dwell: 18, load: 16 },
+]
+
+/** A scatter chart whose two series share each x column, and which toggles the point of each pick. */
+function ScatterPicker() {
+	const [selected, setSelected] = useState<{ series: number; datum: number }[]>([])
+
+	return (
+		<ScatterChart
+			aria-label="Dwell and load against distance"
+			data={TRIPS}
+			series={[
+				{ xKey: 'km', yKey: 'dwell', yName: 'Dwell' },
+				{ xKey: 'km', yKey: 'load', yName: 'Load' },
+			]}
+			width={400}
+			selectedPoints={selected}
+			onPointClick={(at) =>
+				setSelected((held) =>
+					held.some((point) => point.series === at.series && point.datum === at.datum)
+						? held.filter((point) => point.series !== at.series || point.datum !== at.datum)
+						: [...held, at],
+				)
+			}
 		/>
 	)
 }
@@ -184,6 +215,29 @@ describe('chart keyboard selection', () => {
 		fireEvent.keyDown(plot, { key: 'Enter' })
 
 		await expectAnnouncement(/^North.*, not selected$/)
+	})
+
+	it('speaks a pick on a scatter point, and not on the point of another series in its column', async () => {
+		const { container } = renderUI(<ScatterPicker />)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		await expectAnnouncement('12, Dwell: 34')
+
+		fireEvent.keyDown(plot, { key: 'Enter' })
+
+		await expectAnnouncement('12, Dwell: 34, selected')
+
+		// The Load point shares the column and the row, and it is not selected.
+		fireEvent.keyDown(plot, { key: 'ArrowDown' })
+
+		await expectAnnouncement('12, Load: 4')
+
+		fireEvent.keyDown(plot, { key: 'ArrowUp' })
+
+		await expectAnnouncement('12, Dwell: 34, selected')
 	})
 
 	it('speaks a pick on a heatmap cell', async () => {

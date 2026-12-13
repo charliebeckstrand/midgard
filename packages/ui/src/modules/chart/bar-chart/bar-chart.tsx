@@ -7,13 +7,12 @@ import type { DrawnSeries } from '../engine/chart-cartesian/series'
 import { barProjection } from '../engine/chart-cartesian/series'
 import { MARK_GAP } from '../engine/chart-constants'
 import { ChartCartesianFrame } from '../engine/chart-frame/cartesian'
-import type { BarMark, BarValueLabels } from '../engine/chart-geometry/bar'
+import type { BarMark } from '../engine/chart-geometry/bar'
 import {
 	barBoxes,
 	barMarks,
 	barTracks,
 	barValueHeadroom,
-	barValueLabels,
 	groupSlots,
 	stackedBarMarks,
 	stackedBarSnaps,
@@ -34,13 +33,12 @@ import {
 	ChartBarMarks,
 	ChartBarTrack,
 	ChartBarValueLabels,
-	barLabelInk,
 } from '../engine/chart-marks/bar'
 import type { ChartOrientation } from '../engine/chart-orientation'
-import { annotationFrame } from '../engine/chart-plot-text'
-import { barParts } from '../engine/chart-prepaint/bar'
+import type { BarValueOptions } from '../engine/chart-plot-text'
+import { barValues } from '../engine/chart-plot-text'
+import { barParts, barValueParts } from '../engine/chart-prepaint/bar'
 import type { PrepaintMarks } from '../engine/chart-prepaint/cartesian'
-import { labelPart } from '../engine/chart-prepaint/label'
 import type { BandScale, ValueScale } from '../engine/chart-scale'
 import type { ChartValueLabelOptions } from '../engine/chart-value-labels'
 import type { CartesianChartProps } from '../engine/types'
@@ -151,9 +149,6 @@ export type BarChartProps<T = never> = CartesianChartProps<T> & {
 			  }
 	}
 }
-
-/** No value labels: the labels of a chart with `labels.values` off. @internal */
-const NO_VALUES: BarValueLabels = { placement: null, labels: [] }
 
 /** Every bar series takes a rect swatch. One function, so the series memo of the chart holds. @internal */
 const RECT_SWATCH = () => 'rect' as const
@@ -282,50 +277,6 @@ function markGeometry(drawing: CartesianDrawing, options: GeometryOptions) {
 	}
 }
 
-/** What the value labels of a bar chart read, apart from the drawing. @internal */
-type ValueOptions = {
-	/** The `labels.values` prop. */
-	values: NonNullable<BarChartProps<unknown>['labels']>['values']
-	stacked: boolean
-	formatAxisValue: CartesianChart['formatAxisValue']
-	hidden: ReadonlySet<number>
-}
-
-/**
- * The value labels of the bars of a drawing, in the format of the axis of each
- * series. The spark tier draws none. The measured marks and the prepaint read
- * the same labels.
- *
- * @internal
- */
-function barValues(
-	marks: (BarMark | null)[][],
-	drawing: CartesianDrawing,
-	{ values, stacked, formatAxisValue, hidden }: ValueOptions,
-): BarValueLabels {
-	if (!values || drawing.tier === 'spark') return NO_VALUES
-
-	const { drawn, orientation } = drawing
-
-	return barValueLabels(
-		marks,
-		// A hidden series stays drawn while its bars shrink, and its labels go at once,
-		// as the point labels of the frame do.
-		drawn.map(({ meta }) =>
-			hidden.has(meta.index)
-				? []
-				: meta.values.map((value) => (value === null ? null : formatAxisValue(value, meta.axis))),
-		),
-		{
-			orientation,
-			position: typeof values === 'object' ? values.position : undefined,
-			stacked,
-			// The box that an outside value stays in.
-			frame: annotationFrame(drawing.plot, drawing, orientation),
-		},
-	)
-}
-
 /**
  * The bars of a bar chart and their value labels as prepaint marks, with the
  * boxes that the frame places its text against.
@@ -335,30 +286,17 @@ function barValues(
 function prepaintMarks(
 	{ marks }: ReturnType<typeof markGeometry>,
 	drawing: CartesianDrawing,
-	options: ValueOptions,
+	options: BarValueOptions,
 ): PrepaintMarks {
 	const paints = drawing.drawn.map((entry) => entry.meta.paint)
 
 	const indices = drawing.drawn.map((entry) => entry.meta.index)
 
-	const values = barValues(marks, drawing, options)
-
-	const outside = values.placement === 'outside'
+	const values = barValues(marks, drawing.drawn, drawing, options)
 
 	return {
 		parts: barParts(marks, { paints, indices }, drawing.orientation),
-		text: values.labels.map((label) => {
-			const ink = barLabelInk(paints[label.series], outside)
-
-			return labelPart(label, {
-				slot: 'chart-bar-label',
-				className: ink.className,
-				color: ink.fill,
-				anchor: 'middle',
-				text: label.text,
-				mark: { series: indices[label.series] ?? label.series, datum: label.datum },
-			})
-		}),
+		text: barValueParts(values, { paints, indices }),
 		occupants: [...barBoxes(marks, indices, options.hidden), ...valueLabelBoxes(values)],
 		// The callouts keep off the top of each stack, as the measured frame reads
 		// the stops of `barSnaps`.
@@ -499,8 +437,8 @@ export function BarChart<T>(props: BarChartProps<T>) {
 	)
 
 	const valueLabels = useMemo(
-		() => barValues(marks, chart.drawing, valueOptions),
-		[marks, chart.drawing, valueOptions],
+		() => barValues(marks, drawn, chart.drawing, valueOptions),
+		[marks, drawn, chart.drawing, valueOptions],
 	)
 
 	const marksNode = (

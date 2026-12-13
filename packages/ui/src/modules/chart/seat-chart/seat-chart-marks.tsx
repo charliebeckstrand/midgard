@@ -1,9 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { cn } from '../../../core/cn'
+import { fillClass, rawColor, resolvePaint, strokeClass } from '../../../plot/color/paint'
 import { discsPath } from '../../../plot/coords'
-import { k } from '../../../recipes/kata/chart'
 import type { Seat, SeatFit } from '../engine/chart-geometry/seat'
 import { seriesGroupClass } from '../engine/chart-series'
 import { useChartMarkEmphasis } from '../engine/context'
@@ -56,15 +55,16 @@ export function SeatChartMarks({ seats, owners, groups, dot, fit }: SeatChartMar
 	return (
 		<g data-slot="chart-seats">
 			{groups.map((group, index) => {
-				const paint = k.series[group.color]
+				const paint = resolvePaint(group.color)
 
 				return (
 					<g key={group.label} className={seriesGroupClass(!lit(index))}>
 						<path
 							data-slot="chart-seat-group"
 							d={paths[index]}
-							className={cn(group.hollow ? paint.stroke : paint.fill)}
-							fill={group.hollow ? 'none' : undefined}
+							className={group.hollow ? strokeClass(paint) : fillClass(paint)}
+							fill={group.hollow ? 'none' : rawColor(paint)}
+							stroke={group.hollow ? rawColor(paint) : undefined}
 							strokeWidth={group.hollow ? dot * fit.scale * RING_STROKE : undefined}
 						/>
 					</g>

@@ -10,7 +10,7 @@
 import type { ChartAxisTick } from '../chart-axes/axis'
 import type { HeatmapGrid, HeatmapPlane } from '../chart-geometry/heatmap'
 import { heatmapCells } from '../chart-geometry/heatmap'
-import { xAxisParts, yAxisParts } from './cartesian'
+import { titleParts, xAxisParts, yAxisParts } from './cartesian'
 import { cellPart } from './cell'
 import type { PrepaintSource } from './engine'
 import type { ScenePart } from './prepaint'
@@ -46,8 +46,13 @@ function ticksKey(ticks: ChartAxisTick[]): string {
  *
  * @internal
  */
-function cellsKey({ ticks }: HeatmapPlane): string {
-	return `${ticks.x.length > 0}:${ticks.y.length > 0}`
+function cellsKey({ ticks, titles }: HeatmapPlane): string {
+	return `${ticks.x.length > 0}:${ticks.y.length > 0}:${titlesKey(titles)}`
+}
+
+/** The texts of the axis titles, as the key of a scene: a title takes a band of the plot. @internal */
+function titlesKey(titles: HeatmapPlane['titles']): string {
+	return JSON.stringify(titles.map((title) => [title.text, title.rotate]))
 }
 
 /** Where the axes of a heatmap draw: the near side, with no axis line. @internal */
@@ -76,9 +81,10 @@ function labelScene(
 
 /**
  * The scenes of a heatmap at each size, for the step search, one for each
- * layer of the measured drawing: the row labels, the column labels, and the
- * cells. The labels of each axis fit at their own widths. The cells take a
- * decision only where an axis shows or drops its labels. Thus a scene for
+ * layer of the measured drawing: the row labels, the column labels, the axis
+ * titles, and the cells. The labels of each axis fit at their own widths. The
+ * cells take a decision only where an axis shows or drops its labels or its
+ * title. Thus a scene for
  * each layer keeps the steps of each one few.
  *
  * @param source - The plane at each size, as the hook lays it out.
@@ -119,5 +125,15 @@ export function heatmapScenes(
 		scene: xAxisParts(plot, ticks.x, { ...PLACE, line: false }),
 	}))
 
-	return [rows, columns, cells]
+	const titles: PrepaintSource<ScenePart> = {
+		heightAt: source.heightAt,
+		keyAt: (width) => titlesKey(source.planeAt(width, source.heightAt(width)).titles),
+		sceneAt: (width, height) => {
+			const plane = source.planeAt(width, height)
+
+			return { key: titlesKey(plane.titles), scene: titleParts(plane.titles) }
+		},
+	}
+
+	return [rows, columns, titles, cells]
 }

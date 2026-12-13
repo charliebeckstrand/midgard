@@ -314,8 +314,9 @@ export function ChartTooltip({
 								swatch={
 									<ReadoutSwatch
 										shape={row.swatch}
-										className={row.swatchClasses?.[index] ?? row.swatchClass}
-										color={row.swatchColor}
+										className={row.swatches?.[index]?.swatchClass ?? row.swatchClass}
+										color={row.swatches?.[index]?.swatchColor ?? row.swatchColor}
+										inked={row.inked}
 									/>
 								}
 								value={row.values[index]}

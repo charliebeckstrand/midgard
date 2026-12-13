@@ -1,22 +1,25 @@
 'use client'
 
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { HTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { useRef } from 'react'
+import { useNavItem } from '../../components/nav/use-nav-item'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../components/tooltip'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useTruncation } from '../../hooks/use-truncation'
+import { useLink } from '../../primitives/link/context'
 import { Mark } from '../../primitives/mark'
 import { useMarkLabel } from '../../primitives/mark/context'
 import { k } from '../../recipes/kata/chat-list-item'
 import { hasContent } from '../../utilities/children'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { useInChatList } from './context'
 
 /**
  * Props for {@link ChatListItem}. The row takes the rest: an `<li>` in a
- * {@link ChatList}, or else a `<div>`. `title` is the content of the row, and
- * `onSelect` selects the conversation.
+ * {@link ChatList}, or else a `<div>`. `title` is the content of the row.
+ * `href` links the conversation, and `onSelect` selects it.
  */
 export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onSelect'> & {
 	/**
@@ -28,18 +31,34 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
 	/** Secondary line under the title (e.g. the last message), truncated. */
 	preview?: ReactNode
 	/**
-	 * Marks this row as the open conversation (`aria-current="true"`, and the `Mark` that travels between rows).
-	 * @defaultValue false
+	 * Marks this row as the open conversation: the select region takes
+	 * `aria-current`, and the row shows the `Mark` that travels between rows.
+	 * Omit it to let a row with an `href` read the state from the `pathname` of
+	 * `UIProvider`.
+	 * @defaultValue `false`, or `true` when the `href` matches the `pathname` of `UIProvider`.
 	 */
 	current?: boolean
 	/**
-	 * Fires when the user selects this conversation. When set, the title/preview
-	 * region is a button.
+	 * The link of the conversation. When set, the title/preview region is a
+	 * link, through the link component of the app.
+	 */
+	href?: string
+	/**
+	 * Fires when the user selects this conversation. Without `href`, the
+	 * title/preview region is then a button. With `href`, it fires on a plain
+	 * click of the link, and not on a Ctrl, Meta, or Alt click, which is for the
+	 * browser.
 	 */
 	onSelect?: () => void
 	/**
+	 * Closes an enclosing offcanvas drawer when the user selects the row. Set
+	 * `false` to keep the drawer open.
+	 * @defaultValue true
+	 */
+	closeOnClick?: boolean
+	/**
 	 * Trailing controls, such as a delete button. They are a sibling of the
-	 * select button, so no control nests inside another.
+	 * select region, so no control nests inside another.
 	 */
 	actions?: ReactNode
 }
@@ -49,18 +68,24 @@ export type ChatListItemProps = Omit<HTMLAttributes<HTMLElement>, 'title' | 'onS
  * optional `preview`, and trailing `actions`.
  *
  * @remarks
- * The title and preview region is a `<button>` that calls `onSelect` when it is
- * provided, otherwise a static `<span>`. Either one carries `aria-current`. The
- * hit area of the button stretches across the whole row through a
+ * The title and preview region is a link with `href`, through the link
+ * component of the app. Without `href`, it is a `<button>` that calls
+ * `onSelect` when it is provided, otherwise a static `<span>`. Each one carries
+ * `aria-current`: `"page"` on a link, and `"true"` on a button or a span. The
+ * hit area of the link or the button stretches across the whole row through a
  * pointer-capturing `::after`. A click on the padding or the gap of the row
- * thus also selects. `actions` render beside the button, not in it, and sit
- * above the overlay to stay clickable. A control such as a delete button
- * therefore never nests inside the select button (nested-interactive markup).
+ * thus also selects. `actions` render beside the select region, not in it, and
+ * sit above the overlay to stay clickable. A control such as a delete button
+ * therefore never nests inside the select control (nested-interactive markup).
+ *
+ * A select closes an enclosing offcanvas drawer, such as the sidebar of a
+ * layout on a phone, as `SidebarItem` and `NavItem` do (`closeOnClick`). A Ctrl,
+ * Meta, or Alt click on a link is for the browser, so the drawer stays open.
  *
  * While the title truncates, a hover of the row and a keyboard focus of the
- * select button show the full title in a tooltip (WCAG 1.4.10). The select
- * region triggers it, because the overlay of the button takes the pointer off
- * the title. The title is in the name of the button, so the tooltip adds no
+ * select region show the full title in a tooltip (WCAG 1.4.10). The select
+ * region triggers it, because the overlay of the select region takes the pointer off
+ * the title. The title is in the name of the link or the button, so the tooltip adds no
  * description. The preview has no tooltip: the conversation shows the message.
  *
  * The open conversation (`current`) gets `aria-current` and a `Mark` that
@@ -81,17 +106,37 @@ export function ChatListItem({
 	title,
 	preview,
 	current,
+	href,
 	onSelect,
+	closeOnClick,
 	actions,
 	className,
 	...props
 }: ChatListItemProps) {
+	const { component: LinkComponent } = useLink()
+
+	// A chord on a link is for the browser, such as a new tab, so the row does
+	// not select in this page.
+	const select = onSelect
+		? (event: MouseEvent<HTMLElement>) => {
+				if (href && hasBrowserModifier(event)) return
+
+				onSelect()
+			}
+		: undefined
+
+	const {
+		current: isCurrent,
+		ariaCurrent,
+		handleClick,
+	} = useNavItem({ current, href, closeOnClick, onClick: select })
+
 	// Inside a ChatList the row is a list item; standalone it is a plain row.
 	const inList = useInChatList()
 
 	const Wrapper = inList ? 'li' : 'div'
 
-	const slots = k({ overlay: onSelect !== undefined })
+	const slots = k({ overlay: href !== undefined || onSelect !== undefined })
 
 	// The select region triggers the reveal, so its contact, not the contact of the title, arms the measure.
 	const selectRef = useRef<HTMLElement>(null)
@@ -99,7 +144,7 @@ export function ChatListItem({
 	const [titleRef, truncated] = useTruncation<HTMLSpanElement>({ armRef: selectRef })
 
 	// The preview changes its ink on the mark, so it is a label of the mark.
-	const markLabel = useMarkLabel(current)
+	const markLabel = useMarkLabel(isCurrent)
 
 	const body = (
 		<>
@@ -114,36 +159,55 @@ export function ChatListItem({
 		</>
 	)
 
+	// A link with `href`, a button with `onSelect`, and a static span otherwise.
+	let selectRegion: ReactNode
+
+	if (href !== undefined) {
+		selectRegion = (
+			<LinkComponent
+				href={href}
+				data-slot="chat-list-item-select"
+				aria-current={ariaCurrent}
+				onClick={handleClick}
+				className={slots.select}
+			>
+				{body}
+			</LinkComponent>
+		)
+	} else if (onSelect) {
+		selectRegion = (
+			<button
+				type="button"
+				data-slot="chat-list-item-select"
+				aria-current={ariaCurrent}
+				onClick={handleClick}
+				className={slots.select}
+			>
+				{body}
+			</button>
+		)
+	} else {
+		selectRegion = (
+			<span
+				data-slot="chat-list-item-select"
+				aria-current={ariaAttr(isCurrent)}
+				className={slots.select}
+			>
+				{body}
+			</span>
+		)
+	}
+
 	return (
 		<Wrapper
 			{...props}
 			// The keyboard navigation of ChatList selects the anchor, so it comes after the spread.
 			data-slot="chat-list-item"
-			data-current={dataAttr(current)}
+			data-current={dataAttr(isCurrent)}
 			className={cn(slots.base, className)}
 		>
 			<Tooltip echo disabled={!truncated}>
-				<TooltipTrigger ref={selectRef}>
-					{onSelect ? (
-						<button
-							type="button"
-							data-slot="chat-list-item-select"
-							aria-current={ariaAttr(current)}
-							onClick={onSelect}
-							className={slots.select}
-						>
-							{body}
-						</button>
-					) : (
-						<span
-							data-slot="chat-list-item-select"
-							aria-current={ariaAttr(current)}
-							className={slots.select}
-						>
-							{body}
-						</span>
-					)}
-				</TooltipTrigger>
+				<TooltipTrigger ref={selectRef}>{selectRegion}</TooltipTrigger>
 
 				<TooltipContent>{title}</TooltipContent>
 			</Tooltip>
@@ -154,7 +218,7 @@ export function ChatListItem({
 				</div>
 			)}
 
-			{current && <Mark className={slots.indicator} />}
+			{isCurrent && <Mark className={slots.indicator} />}
 		</Wrapper>
 	)
 }

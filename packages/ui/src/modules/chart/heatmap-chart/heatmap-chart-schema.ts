@@ -103,6 +103,14 @@ export type HeatmapChartAxis = {
 	 * renders, for example with `useMemo`.
 	 */
 	format?: (value: unknown) => string
+	/**
+	 * A short title along the axis that names what its labels count, such as
+	 * "Hour" or "Day". The column title sits under the column labels, and the
+	 * row title runs up the left edge, past the row labels. A title shows only
+	 * while the labels of its axis show, and only where the chart is at least
+	 * 512 px wide and 224 px tall, as on the other charts.
+	 */
+	title?: string
 }
 
 /**
@@ -114,6 +122,18 @@ export type HeatmapChartAxesOptions = {
 	x?: HeatmapChartAxis
 	/** The row axis, in the gutter at the left of the plot. */
 	y?: HeatmapChartAxis
+	/**
+	 * The axis that keeps its labels when the plot has no room for the labels
+	 * of both axes. Both axes show their labels wherever both fit. The other
+	 * axis then draws no labels, and its room goes to the plot. The tooltip and
+	 * the data table still name each cell.
+	 *
+	 * Absent, the axis whose labels are in order (numbers or dates) keeps its
+	 * labels where the other axis holds names, and else the rows keep them.
+	 * With `false`, no axis gives way: each axis shows the labels that fit.
+	 * @defaultValue the ordered axis, else `'y'`
+	 */
+	priority?: 'x' | 'y' | false
 }
 
 /**
@@ -159,14 +179,14 @@ export type HeatmapChartProps<T = never> = AccessibleName &
 		/**
 		 * The labels of the columns and the rows. `true` (the default) draws both
 		 * at their defaults; `false` drops them, and the cells fill the frame. The
-		 * object form formats each axis under its own key
-		 * ({@link HeatmapChartAxesOptions}).
+		 * object form sets the format and the title of each axis under its own
+		 * key, and the axis that keeps its labels ({@link HeatmapChartAxesOptions}).
 		 *
 		 * Both axes show their labels where both fit. Else one axis shows its
-		 * labels, and the other gives its room to the cells: the ordered labels
-		 * before the names, as ordered labels thin and names only cut, else the
-		 * rows. The other axis takes the labels only where that axis has no
-		 * room. The tooltip and the data table name each cell.
+		 * labels, and the other gives its room to the cells: the `priority` axis,
+		 * else the ordered labels before the names, as ordered labels thin and
+		 * names only cut, else the rows. The other axis takes the labels only
+		 * where that axis has no room. The tooltip and the data table name each cell.
 		 * @defaultValue true
 		 */
 		axes?: boolean | HeatmapChartAxesOptions

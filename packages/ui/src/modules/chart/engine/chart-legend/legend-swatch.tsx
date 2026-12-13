@@ -108,7 +108,7 @@ export function ChartLegendSwatch({
 				style={swatchColor ? { color: swatchColor } : undefined}
 				className={cn(
 					swatchClass,
-					(swatch === 'line' || inked) && keptInk(variant),
+					(swatch === 'line' || inked || swatchColor !== undefined) && keptInk(variant),
 					k.legend.off.key,
 				)}
 			/>

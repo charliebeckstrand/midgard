@@ -4,11 +4,12 @@ import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useStableValue } from '../../../hooks/use-stable-value'
+import { paintSlot, resolvePaint } from '../../../plot/color/paint'
+import type { ChartSeriesColor } from '../../../plot/color/palette'
 import { categorySlots } from '../../../plot/color/palette'
 import { legendAside, legendVisible, resolveLegend } from '../../../plot/legend/schema'
 import type { ChartItemClick } from '../../../plot/press'
 import { useLocale } from '../../../providers/locale/context'
-import { k } from '../../../recipes/kata/chart'
 import { percentFormat, readoutFormat } from '../../../utilities/format-number'
 import { once } from '../../../utilities/once'
 import { sameElements } from '../../../utilities/same-elements'
@@ -148,6 +149,15 @@ export type SectorBaseProps<T> = ChartBaseProps<T> & {
 	 * takes the color of its row position.
 	 */
 	categories?: readonly string[]
+	/**
+	 * The color of a slice, by its `xKey` label: a palette slot or a raw CSS
+	 * color, as the `color` of a cartesian series takes. Use it where a category
+	 * has a color of its own, such as a party or a brand. A slice whose label is
+	 * not in the map keeps its palette color from `categories` or its row
+	 * position. A raw color opts the slice out of the categorical palette, so it
+	 * takes no texture tile.
+	 */
+	colors?: Readonly<Record<string, ChartSeriesColor>>
 }
 
 /** Props for {@link SectorChart}: the shared pie base plus the hole size and center content. @internal */
@@ -187,6 +197,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		onCategoryClick,
 		selectedCategories,
 		categories,
+		colors,
 		formatValue,
 		className,
 		children,
@@ -296,13 +307,15 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 
 	const calloutSpec = resolveCallouts(parts, sliceValues, nameWidth, shareWidth.width)
 
-	const colors = categorySlots(sliceLabels, categories)
+	const sliceColors = sliceColorList(sliceLabels, categories, colors)
 
-	const paints = colors.map((color) => k.series[color])
+	const paints = sliceColors.map(resolvePaint)
 
-	const tex = useChartTexture(texture, colors)
+	const slots = paints.map(paintSlot)
 
-	const sliceFills = colors.map((color) => tex.fillFor(color))
+	const tex = useChartTexture(texture, slots)
+
+	const sliceFills = slots.map((slot) => tex.fillFor(slot))
 
 	// Callouts need a wide horizontal band; below CALLOUT_MIN_WIDTH, or where that
 	// band would starve the pie to the spark floor, drop them and draw a bare pie.
@@ -361,7 +374,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 		{
 			data,
 			entry,
-			categories,
+			colors: sliceColors,
 			format,
 			locale,
 			percent,
@@ -374,7 +387,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			prev.entry.xKey === next.entry.xKey &&
 			prev.entry.yKey === next.entry.yKey &&
 			prev.entry.yName === next.entry.yName &&
-			prev.categories === next.categories &&
+			sameElements(prev.colors, next.colors) &&
 			prev.format === next.format &&
 			prev.locale === next.locale,
 	)
@@ -399,7 +412,7 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 	)
 
 	const legendItems = hasLegend
-		? sectorLegendItems(sliceLabels, paints, colors, shares, aside, percent)
+		? sectorLegendItems(sliceLabels, paints, shares, aside, percent)
 		: null
 
 	// Each share of a side panel holds the width of the widest share it can
@@ -547,4 +560,23 @@ export function SectorChart<T>(props: SectorChartProps<T>) {
 			</ChartMarksLayer>
 		</ChartFrame>
 	)
+}
+
+/**
+ * The color of each slice: its entry in `colors` where the map names its
+ * label, else its palette slot from `categories` ({@link categorySlots}).
+ * `Object.hasOwn` keeps a label such as `'constructor'` off the prototype.
+ */
+function sliceColorList(
+	labels: readonly string[],
+	categories: readonly string[] | undefined,
+	colors: Readonly<Record<string, ChartSeriesColor>> | undefined,
+): ChartSeriesColor[] {
+	return categorySlots(labels, categories).map((slot, index) => {
+		const label = labels[index]
+
+		const named = colors !== undefined && label !== undefined && Object.hasOwn(colors, label)
+
+		return (named ? colors[label] : undefined) ?? slot
+	})
 }
