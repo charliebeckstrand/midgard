@@ -952,6 +952,32 @@ describe('WysiwygToolbar', () => {
 		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
 	})
 
+	it('keeps the relative URL of a link that the link dialog does not change', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="[guide](guide.md)">
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		expect(within(dialog).getByRole('textbox', { name: 'URL' })).toHaveValue('guide.md')
+
+		fireEvent.change(within(dialog).getByRole('textbox', { name: 'Text' }), {
+			target: { value: 'the guide' },
+		})
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(field).toHaveTextContent('the guide'))
+
+		expect(field.querySelector('a')).toHaveAttribute('href', 'guide.md')
+	})
+
 	// The link dialog is a portal. It is in the field, but not in the DOM of the
 	// field.
 	it('does not touch the field when the focus moves into its link dialog', async () => {

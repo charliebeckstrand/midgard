@@ -53,13 +53,13 @@ function withScheme(href: string): string {
  * the field marks that text, or the caret, as the focus is in the dialog. The
  * mark goes at the close. Apply sets the text and the link, and a selection
  * stays selected. At a caret outside a link, the text goes in at the caret.
- * With no text, the URL is the text. A URL with no scheme gets `https://`,
- * or `mailto:` for an email address, and the browser does not check the URL
- * field, so Apply takes each value that the reader types. Apply and Remove
- * link move the focus back to the field. Escape, Cancel, and a press on the
- * backdrop give the focus back where it was as the dialog opened: in the
- * field after the link shortcut or a press of the button, and on the button
- * after a key on it.
+ * With no text, the URL is the text. A new URL with no scheme gets
+ * `https://`, or `mailto:` for an email address. The browser does not check
+ * the URL field, so Apply takes each value that the reader types. Apply and
+ * Remove link move the focus back to the field. Escape, Cancel, and a press
+ * on the backdrop give the focus back where it was as the dialog opened: in
+ * the field after the link shortcut or a press of the button, and on the
+ * button after a key on it.
  * @internal
  */
 export function WysiwygLinkButton() {
@@ -148,7 +148,10 @@ export function WysiwygLinkButton() {
 
 		const data = new FormData(event.currentTarget)
 
-		const href = withScheme(String(data.get('href') ?? '').trim())
+		const typed = String(data.get('href') ?? '').trim()
+
+		// The URL of the link stays as it is, so a relative URL keeps no scheme.
+		const href = typed === draft.href ? typed : withScheme(typed)
 
 		// An empty URL on a selection with no link changes nothing.
 		if (href !== '' || draft.href !== '') change(href, String(data.get('text') ?? ''))
