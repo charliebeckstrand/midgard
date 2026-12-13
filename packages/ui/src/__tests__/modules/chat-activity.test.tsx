@@ -230,6 +230,12 @@ describe('a collapsed group', () => {
 			names([done('a', 'Plan'), done('b', 'Plan', 1), done('c', 'Test'), done('d', 'Ship')], 'c'),
 		).toEqual(['... ...', '||| \\..', '||| ...'])
 
+		// A branch merges into the main rail where both end.
+		expect(names([done('a', 'Plan'), done('b', 'Plan', 1), done('c', 'Test')], 'c')).toEqual([
+			'... ...',
+			'|.. \\..',
+		])
+
 		// The rail of the last group ends at its name.
 		expect(names([done('a', 'Plan'), done('b', 'Test')], 'b')).toEqual(['...', '|..'])
 
@@ -565,12 +571,80 @@ describe('the name of a finished phase', () => {
 		).toHaveLength(2)
 	})
 
-	it('is plain text while a step of its group runs', () => {
-		renderUI(<ChatActivity events={run('running')} />)
+	it('does nothing while a step of its group runs, and keeps the focus that it has', async () => {
+		const user = setupUser()
 
-		expect(screen.queryByRole('button', { name: /Test/ })).toBeNull()
+		const { rerender } = renderUI(<ChatActivity events={run('done')} />)
 
-		expect(screen.queryByRole('button', { name: /Ship/ })).toBeNull()
+		const toggle = screen.getByRole('button', { name: 'Test (2)' })
+
+		toggle.focus()
+
+		rerender(<ChatActivity events={run('running')} />)
+
+		expect(toggle).toHaveFocus()
+
+		expect(toggle).toHaveAttribute('aria-disabled', 'true')
+
+		await user.click(toggle)
+
+		expect(toggle).toBeExpanded()
+
+		expect(screen.getByRole('list', { name: 'Test' })).toBeInTheDocument()
+	})
+
+	it('shows the turns of a collapsed name: a branch merges into the main rail', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<ChatActivity
+				events={[
+					makeEvent({ id: 'a', phase: 'Plan' }),
+					makeEvent({ id: 'b', phase: 'Plan', lane: 1 }),
+					makeEvent({ id: 'c', phase: 'Test' }),
+				]}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Test (1)' }))
+
+		const turn = present(
+			container.querySelector<HTMLElement>(`[class="${k({ above: 'merge' }).nameTurn}"]`),
+			'the merge beside the name of Test',
+		)
+
+		expect(turn.style.getPropertyValue('--lane')).toBe('1')
+
+		// The branch stops at the turn, so its rail shows above and below no part.
+		const segments = Array.from(present(turn.parentElement, 'the lane').children).slice(1)
+
+		expect(segments.map((segment) => segment.className)).toEqual([
+			k({ edge: 'through', shown: false }).segment,
+			k({ edge: 'through', shown: false }).segment,
+		])
+	})
+
+	it('stays open when a group that ran again ends, and focuses the answer to its quote', async () => {
+		const user = setupUser()
+
+		const asking = (decision: ChatActivityDecision) => [
+			...run('done').slice(0, 2),
+			makeEvent({ id: 'q', phase: 'Test', quote: { text: 'Merge now?', decision } }),
+		]
+
+		const { rerender } = renderUI(<ChatActivity events={run('done')} onDecide={() => {}} />)
+
+		await user.click(screen.getByRole('button', { name: 'Test (2)' }))
+
+		rerender(<ChatActivity events={asking('pending')} onDecide={() => {}} />)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		rerender(<ChatActivity events={asking('approved')} onDecide={() => {}} />)
+
+		expect(screen.getByRole('button', { name: 'Test (3)' })).toBeExpanded()
+
+		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
 	})
 
 	it('draws a collapsed group open when a step of it runs again', async () => {

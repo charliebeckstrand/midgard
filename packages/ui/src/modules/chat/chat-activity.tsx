@@ -18,7 +18,9 @@ import { Icon } from '../../components/icon'
 import { Link } from '../../components/link'
 import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
+import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { ControlScope } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
@@ -30,6 +32,7 @@ import { MESSAGE_HEADING_OFFSET } from './chat-constants'
 import type {
 	ChatActivityDecision,
 	ChatActivityEvent,
+	ChatActivityGroup,
 	ChatActivityLane,
 	ChatActivityRun,
 } from './engine/chat-activity'
@@ -139,9 +142,9 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * with no name.
  *
  * Each group is a list, named by its phase. The section is named by the
- * name of the log and the title. When no step of a group runs and no quote of
- * it waits, the name of its phase is a disclosure that collapses its rows.
- * The name then shows where each rail goes.
+ * name of the log and the title. The name of a phase is a disclosure that
+ * collapses the rows of its group when no step of it runs and no quote of it
+ * waits. The name then shows where each rail goes.
  *
  * The log can be live: the owner gives it new events as the agent works.
  * Each step that ends, and each quote that starts to wait for the reader, is
@@ -172,6 +175,16 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 	const [openDetails, setOpenDetails] = useState<ReadonlySet<string>>(() => new Set())
 
 	const groups = useMemo(() => toActivityGroups(events, collapsed), [events, collapsed])
+
+	// A collapsed group that runs again, or whose quote waits, draws open and
+	// leaves the set. It thus stays open when it ends again, and only the reader
+	// shuts a group. The update runs in the render, as React adjusts a state to
+	// new props, so no commit draws the group shut.
+	const reopened = groups.filter((group) => !group.finished && collapsed.has(group.id))
+
+	if (reopened.length > 0) {
+		setCollapsed(reopened.reduce((set, group) => withMember(set, group.id, false), collapsed))
+	}
 
 	const keys = useMemo(() => activityItemKeys(groups), [groups])
 
@@ -226,7 +239,7 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 					// The index of the first row of the group in the items of the log.
 					const rowStart = group.start + (named ? 1 : 0)
 
-					const end = rowStart + group.rows.length
+					const end = rowStart + (group.collapsed ? 0 : group.rows.length)
 
 					// A group renders while one of its items renders.
 					if (!view.reaches(group.start, end)) return null
@@ -234,37 +247,15 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 					return (
 						<div key={group.id}>
 							{named && view.shown(group.start) && (
-								<div
+								<ChatActivityPhase
 									ref={view.measureRef}
-									data-index={inScrollRegion ? group.start : undefined}
+									group={group}
+									index={inScrollRegion ? group.start : undefined}
 									style={view.itemStyle(group.start)}
-									data-slot="chat-activity-phase"
-									className={slots.phase}
-								>
-									<span aria-hidden className={slots.marker}>
-										{group.name.map((lane, column) => (
-											// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
-											<ChatActivityNameLane key={column} lane={lane} column={column} />
-										))}
-									</span>
-									<span className={slots.phaseName}>
-										{group.finished ? (
-											<button
-												type="button"
-												aria-expanded={!group.collapsed}
-												onClick={() =>
-													setCollapsed((prev) => withMember(prev, group.id, !group.collapsed))
-												}
-												className={slots.phaseToggle}
-											>
-												{group.phase} ({intl.formatNumber(group.rows.length)})
-												<Icon icon={group.collapsed ? ChevronRight : ChevronDown} size={12} />
-											</button>
-										) : (
-											group.phase
-										)}
-									</span>
-								</div>
+									onCollapsedChange={(shut) =>
+										setCollapsed((prev) => withMember(prev, group.id, shut))
+									}
+								/>
 							)}
 							{!group.collapsed && (
 								<ol aria-label={group.phase} className={slots.list}>
@@ -301,6 +292,76 @@ export function ChatActivity({ events, title, onDecide, className, ...props }: C
 				})}
 			</div>
 		</section>
+	)
+}
+
+/** Props for {@link ChatActivityPhase}. @internal */
+type ChatActivityPhaseProps = {
+	/** The measure ref of the window, in a scroll region. */
+	ref?: ((node: Element | null) => void) | undefined
+	group: ChatActivityGroup
+	/** The index of the name in the items of the log, in a scroll region. */
+	index: number | undefined
+	style: CSSProperties | undefined
+	onCollapsedChange: (collapsed: boolean) => void
+}
+
+/**
+ * The name of the phase of a group: the rail of each lane, and a disclosure
+ * button that collapses the rows of the group. Its label is the name and the
+ * count of the rows, as the group row of `Grid`.
+ *
+ * @remarks
+ * A group collapses when it is finished. While a step of it runs, the name
+ * stays a button, so it keeps the focus that it has, but it is
+ * `aria-disabled`, leaves the tab order, and does nothing.
+ *
+ * @internal
+ */
+function ChatActivityPhase({
+	ref,
+	group,
+	index,
+	style,
+	onCollapsedChange,
+}: ChatActivityPhaseProps) {
+	const intl = useIntl()
+
+	const slots = k()
+
+	const { finished, collapsed } = group
+
+	return (
+		<div
+			ref={ref}
+			data-index={index}
+			style={style}
+			data-slot="chat-activity-phase"
+			className={slots.phase}
+		>
+			<span aria-hidden className={slots.marker}>
+				{group.name.map((lane, column) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
+					<ChatActivityNameLane key={column} lane={lane} column={column} />
+				))}
+			</span>
+			<span className={slots.phaseName}>
+				<button
+					type="button"
+					aria-expanded={!collapsed}
+					aria-disabled={ariaAttr(!finished)}
+					data-disabled={dataAttr(!finished)}
+					tabIndex={finished ? undefined : -1}
+					onClick={() => {
+						if (finished) onCollapsedChange(!collapsed)
+					}}
+					className={slots.phaseToggle}
+				>
+					{group.phase} ({intl.formatNumber(group.rows.length)})
+					<Icon icon={collapsed ? ChevronRight : ChevronDown} size={12} />
+				</button>
+			</span>
+		</div>
 	)
 }
 
