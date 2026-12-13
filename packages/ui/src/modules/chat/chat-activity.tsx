@@ -228,8 +228,8 @@ type ChatActivityLaneViewProps = {
 /**
  * Draws one lane of a row: the rail above the level of the node, the node or
  * the rail past it, and the rail below. A turn out of the main rail or into
- * it goes from the top of the row to the side of the node, and its style
- * gives it the column of the lane.
+ * it goes from the top of the row to the side of the node. Its style gives
+ * it the column of the lane.
  *
  * @internal
  */
