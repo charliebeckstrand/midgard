@@ -1,6 +1,6 @@
 import entries from 'virtual:docs/search'
-import { useEffect, useMemo, useState } from 'react'
-import { PrefetchPageLinks } from 'react-router'
+import { use, useEffect, useMemo, useState } from 'react'
+import { UNSAFE_NavigationContext } from 'react-router'
 import {
 	CommandPalette,
 	CommandPaletteItems,
@@ -10,6 +10,7 @@ import { useTimeout } from 'ui/hooks'
 import type { IntlShape } from 'ui/primitives/intl'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
+import { PagePreload } from '../../app/page-preload.tsx'
 import { componentOfHash, toApiId } from '../../kit/anchors.ts'
 import type { SearchIndex } from '../engine/index.ts'
 import { createSearchIndex, findMember } from '../engine/index.ts'
@@ -45,14 +46,17 @@ const PREFETCH_COUNT = 3
  * The time in ms that the query must stay the same before the load starts, so
  * that each keystroke does not start a load.
  */
-const PREFETCH_SETTLE = 300
+export const PREFETCH_SETTLE = 300
 
 /**
  * Loads the code of the pages of the first results, as a `RouterLink` does on
  * a hover. A pick then does not wait for the network. An empty query has no
- * results, so it loads nothing.
+ * results, so it loads nothing. The `href` of a result does not hold the
+ * basename of the docs build, so the load adds it, as `RouterLink` does.
  */
 function PrefetchResults({ matches }: { matches: readonly SearchOption[] }) {
+	const basename = use(UNSAFE_NavigationContext)?.basename ?? '/'
+
 	const [pages, setPages] = useState<readonly string[]>([])
 
 	const timeout = useTimeout()
@@ -67,7 +71,9 @@ function PrefetchResults({ matches }: { matches: readonly SearchOption[] }) {
 		timeout.set(() => setPages(next), PREFETCH_SETTLE)
 	}, [matches, timeout])
 
-	return pages.map((page) => <PrefetchPageLinks key={page} page={page} />)
+	return pages.map((page) => (
+		<PagePreload key={page} page={`${basename.replace(/\/+$/, '')}${page}`} />
+	))
 }
 
 /**

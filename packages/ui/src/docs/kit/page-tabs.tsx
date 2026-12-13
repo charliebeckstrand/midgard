@@ -1,16 +1,12 @@
 import pages from 'virtual:docs/pages'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import {
-	PrefetchPageLinks,
-	useLocation,
-	useNavigate,
-	useOutlet,
-	useResolvedPath,
-} from 'react-router'
+import { useHref, useLocation, useNavigate, useOutlet, useResolvedPath } from 'react-router'
 import { defineMessage, useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
+import { useShellOpen } from '../app/context.ts'
+import { PagePreload } from '../app/page-preload.tsx'
 import { keepDebug } from '../debug/debug.ts'
 import { tabName, toSlug } from './names.ts'
 import { PageTitle } from './page-title.tsx'
@@ -39,7 +35,8 @@ function trimSlash(path: string): string {
  * folder of its slug, such as `sorting/index.tsx` for `/grid/sorting`. So a
  * reload, a link, and the back button keep the tab, and the build renders each
  * tab to its own HTML file. The code of a tab loads when the reader points at
- * the tab or focuses it.
+ * the tab or focuses it. A tab opens as a link of the docs does: its route
+ * modules load before the router goes to it (`usePageOpen`).
  */
 export function PageTabs({ tabs, children }: { tabs: readonly string[]; children: ReactNode }) {
 	const outlet = useOutlet()
@@ -47,6 +44,11 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 	const navigate = useNavigate()
 
 	const page = trimSlash(useResolvedPath('.').pathname)
+
+	// The URL of the page with the basename, for the load of the code of a tab.
+	const pageUrl = trimSlash(useHref('.'))
+
+	const open = useShellOpen()
 
 	const { pathname } = useLocation()
 
@@ -83,7 +85,11 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 				if (tab === null) return
 
 				// A tab keeps `?debug` while the address holds it (`debug/debug.ts`).
-				navigate(keepDebug(tab === home ? '.' : tab, window.location.search))
+				const { search } = window.location
+
+				open(keepDebug(tab === home ? pageUrl : `${pageUrl}/${tab}`, search), () =>
+					navigate(keepDebug(tab === home ? '.' : tab, search)),
+				)
 			}}
 		>
 			<PageTitle page={link?.name ?? page} tab={tabName(intl, current, currentName)} />
@@ -98,7 +104,7 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 					)
 				})}
 			</TabList>
-			{intent && intent !== home && <PrefetchPageLinks page={`${page}/${intent}`} />}
+			{intent && intent !== home && <PagePreload page={`${pageUrl}/${intent}`} />}
 			<TabContents animate={false}>
 				<TabContent value={current}>
 					<Stack gap="xl">{outlet ?? children}</Stack>

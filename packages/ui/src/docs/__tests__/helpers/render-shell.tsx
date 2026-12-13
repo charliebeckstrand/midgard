@@ -9,7 +9,8 @@ import { restoreRootAfterCase } from './restore-root.ts'
 
 /**
  * Renders the shell of the docs (`app/root.tsx`) at `path`, with `children`
- * as the routes under the root route. The root route takes the error boundary
+ * as the routes under the root route, and under `basename` when a case gives
+ * one. The root route takes the error boundary
  * of the module, as in the app. The shell reads the matched routes, so
  * it needs a data router, as the app has. The viewport is a desktop, so the
  * sidebar is the inline panel, as on a desktop. In the drawer layout, the
@@ -19,7 +20,7 @@ import { restoreRootAfterCase } from './restore-root.ts'
  */
 export function renderShell(
 	path: string,
-	{ children }: { children: RouteObject[] },
+	{ children, basename }: { children: RouteObject[]; basename?: string },
 ): ReturnType<typeof createMemoryRouter> {
 	restoreRootAfterCase()
 
@@ -27,6 +28,7 @@ export function renderShell(
 
 	const router = createMemoryRouter([{ path: '/', Component: App, ErrorBoundary, children }], {
 		initialEntries: [path],
+		basename,
 	})
 
 	// The router adds a window "pagehide" listener, and its disposal removes it.

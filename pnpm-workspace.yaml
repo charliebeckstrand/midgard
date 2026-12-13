@@ -105,45 +105,6 @@ minimumReleaseAgeExclude:
 # the frames while it presses Tab two times, and fails without the patch. Remove this part
 # when upstream moves the focus of a guard at once.
 #
-# React Router reloads the page when a route module fails to import. Thus a tab that a deploy
-# left on deleted chunks gets the new build. It also reloaded the page for a failed prefetch.
-# `prefetch="intent"` starts on `touchstart`, so a scroll that started on a link reloaded the
-# page and closed an open menu. The patch makes a failed prefetch give no links.
-#
-# A failed navigation still reloads, but the patch makes it load the page of the navigation.
-# React Router reloaded the current page, so a pick in the menu of a stale tab stayed on the
-# page that it left.
-#
-# The patch also makes a navigation preload each chunk of its route, from the `imports` of the
-# manifest. React Router imported only the route module, so the browser found each level of
-# chunks after the level above it loaded. The Grid page waited for about 10 rounds of
-# requests, and the Dashboard page waited for about 20.
-#
-# The preload also takes the route module, at the start of the navigation. Vite wraps the
-# import of React Router in its preload helper, which starts the import one microtask later.
-# A render that the click queued first, such as the close of the mobile sidebar, then ran
-# before the request started.
-#
-# `route-module-load.test.tsx` fails without each of these three changes to React Router.
-#
-# The patch also gives `caseSensitive` to each client route. `createClientRoutes` built a
-# route from the `id`, the `index`, and the `path` of the manifest only, so the client matched
-# a path in any case. `/Button` showed the Button page, and `/Modules/Grid` failed to render,
-# although the docs routes are case sensitive. `page-lookup.test.tsx` fails without this change.
-#
-# Remove the patch when upstream stops the reload for a prefetch, preloads the chunks of a
-# navigation, and copies `caseSensitive` to the client route.
-#
-# Under `isolate: false`, Vitest runs each setup file again for each test file. It finds the
-# module to run again by its URL, but the module keeps the URL of the first request for it. A
-# `--changed` run (`test:changed`) first reads each setup file by its absolute path, and the
-# fs module cache keeps that URL for later runs. The worker then asks for `/src/...`, finds no
-# module, and does not run the setup again.
-#
-# Thus the `afterEach` cleanup of the setup runs only for the first file of a worker. Each later
-# file finds the DOM and the stubs of the files before it. The patch also finds the module by
-# its id. Remove the patch when upstream finds the module by its id.
-#
 # React listens for each event on the container of its root. React Router and the Next.js App
 # Router hydrate the document, so that container is the document. On iOS, WebKit joins two
 # quick taps into one double-click when a node at the tap listens for `dblclick` and allows a
@@ -195,5 +156,3 @@ patchedDependencies:
   next@16.4.6: patches/next@16.4.6.patch
   prosemirror-view@1.43.0: patches/prosemirror-view@1.43.0.patch
   react-dom@19.3.1: patches/react-dom@19.3.1.patch
-  react-router@8.5.2: patches/react-router@8.5.2.patch
-  vitest@5.1.1: patches/vitest@5.1.1.patch
