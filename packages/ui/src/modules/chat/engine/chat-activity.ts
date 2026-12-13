@@ -54,6 +54,14 @@ export type ChatActivityEvent = {
 	 */
 	phase?: string
 	/**
+	 * The lane of the event, a whole number from `0`. `0`, the default, is the
+	 * main rail. A higher lane is a branch of work beside it, such as a test
+	 * shard. A branch turns out of the main rail at its first event. Each open
+	 * branch turns back into the main rail at the next event on lane `0`. A
+	 * branch that is still open at the end of the log runs to the bottom.
+	 */
+	lane?: number
+	/**
 	 * A message of the agent under the line, as GitHub-flavored Markdown, such
 	 * as the question that it asked before a deploy. `decision` records the
 	 * answer of the reader to it.
@@ -62,35 +70,115 @@ export type ChatActivityEvent = {
 }
 
 /**
+ * What one lane draws in a row of the log, from the top of the row to its
+ * bottom.
+ *
+ * - `above` is how the lane comes in from the top of the row to the level of
+ *   the node. It is `none`, a straight `rail`, a `fork` out of the main
+ *   rail, or a `merge` into the main rail.
+ * - `node` is true on the lane of the event of the row.
+ * - `below` is true when the lane goes on from the level of the node to the
+ *   next row.
+ *
+ * @internal
+ */
+export type ChatActivityLane = {
+	above: 'none' | 'rail' | 'fork' | 'merge'
+	node: boolean
+	below: boolean
+}
+
+/** One row of the log: an event, and what each lane draws beside it. @internal */
+export type ChatActivityRow = {
+	event: ChatActivityEvent
+	lanes: ChatActivityLane[]
+}
+
+/**
  * A run of events with the same phase. `id` is the id of its first event,
- * which names the group, because a group holds at least one event.
+ * which names the group, because a group holds at least one event. `through`
+ * gives, for each lane, whether its rail runs through the name of the phase.
  *
  * @internal
  */
 export type ChatActivityGroup = {
 	id: string
 	phase: string | undefined
-	events: ChatActivityEvent[]
+	through: boolean[]
+	rows: ChatActivityRow[]
+}
+
+const NONE: ChatActivityLane = { above: 'none', node: false, below: false }
+
+/**
+ * What the lane `column` draws in the row of an event on `lane`. `into` gives,
+ * for each lane, whether its rail comes down into the row, and `last` is true
+ * for the last row of the log.
+ *
+ * @remarks
+ * The lane of the event draws the node. When no rail comes into it, it turns
+ * out of the main rail, or starts at the node when the main rail is not there
+ * yet. On the main rail, each open branch turns into the node. On a branch,
+ * the main rail and each open branch run through the row.
+ */
+function toLane(
+	column: number,
+	lane: number,
+	into: readonly boolean[],
+	last: boolean,
+): ChatActivityLane {
+	const enters = into[column] === true
+
+	if (column === lane) {
+		const below = lane > 0 || !last
+
+		if (enters) return { above: 'rail', node: true, below }
+
+		return { above: column > 0 && into[0] === true ? 'fork' : 'none', node: true, below }
+	}
+
+	if (lane === 0) return enters ? { above: 'merge', node: false, below: false } : NONE
+
+	if (column > 0 && !enters) return NONE
+
+	return { above: enters ? 'rail' : 'none', node: false, below: true }
 }
 
 /**
- * Splits the events into runs of the same phase, in order. A phase that
- * comes back after another phase starts a new group, because the log tells
- * the work in the order that it happened.
+ * Splits the events into runs of the same phase, in order, and gives each
+ * row what each lane draws. A phase that comes back after another phase
+ * starts a new group, because the log tells the work in the order that it
+ * happened.
+ *
+ * @remarks
+ * Each row has one entry for each lane of the whole log, so each row is as
+ * wide as the others. The main rail runs while a branch is open. Each row
+ * holds all of its rail, so the rows need no shared layer to draw it.
  *
  * @internal
  */
 export function toActivityGroups(events: readonly ChatActivityEvent[]): ChatActivityGroup[] {
+	const count = events.reduce((most, event) => Math.max(most, event.lane ?? 0), 0) + 1
+
 	const groups: ChatActivityGroup[] = []
 
-	for (const event of events) {
-		const last = groups.at(-1)
+	// For each lane, whether its rail comes down into the next row.
+	let into: boolean[] = Array.from({ length: count }, () => false)
 
-		if (last !== undefined && last.phase === event.phase) {
-			last.events.push(event)
+	for (const [index, event] of events.entries()) {
+		const last = index === events.length - 1
+
+		const lanes = into.map((_, column) => toLane(column, event.lane ?? 0, into, last))
+
+		const group = groups.at(-1)
+
+		if (group !== undefined && group.phase === event.phase) {
+			group.rows.push({ event, lanes })
 		} else {
-			groups.push({ id: event.id, phase: event.phase, events: [event] })
+			groups.push({ id: event.id, phase: event.phase, through: into, rows: [{ event, lanes }] })
 		}
+
+		into = lanes.map((each) => each.below)
 	}
 
 	return groups

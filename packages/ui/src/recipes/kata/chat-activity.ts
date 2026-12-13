@@ -1,9 +1,9 @@
 /**
  * ChatActivity kata: the log of what an agent did. The root holds the
  * `header` and the groups of rows. A row is a grid of three columns: the
- * `marker` with its rail and its `node`, the `body` with the line and the
- * quote, and the `timestamp`. A `phase` row names a group, and keeps the rail
- * in its first column.
+ * `marker` with a `lane` for each lane of the log, the `body` with the line
+ * and the quote, and the `timestamp`. The lane of the event holds its `node`.
+ * A `phase` row names a group, and keeps the rails in its first column.
  */
 import { defineKata, mode } from '../../core/recipe'
 import { iro, ji, narabi, sen } from '../kiso'
@@ -14,10 +14,11 @@ const { flex } = narabi
 const { border, forced } = sen
 
 /**
- * The columns of each row. Each row sets the same columns, so the rail, the
- * text, and the times line up from row to row with no shared grid.
+ * The columns of each row. Each row sets the same columns, and has a lane for
+ * each lane of the log, so the rails, the text, and the times line up from
+ * row to row with no shared grid.
  */
-const columns = 'grid grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3'
+const columns = 'grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3'
 
 export const k = defineKata({
 	base: [flex.col, size.sm, ...text.default],
@@ -36,18 +37,21 @@ export const k = defineKata({
 		phaseName: ['pt-5 pb-1 font-medium uppercase tracking-wide', size['2xs']],
 		/** The text and the time share the baseline of the first line. */
 		item: [columns, 'items-baseline leading-6'],
+		/** The lanes of a row, side by side. */
+		marker: 'flex self-stretch',
 		/**
-		 * The rail runs through the row, and the node sits on the middle of the
+		 * A rail runs through the lane, and the node sits on the middle of the
 		 * first line of the text. The segment above the node is as tall as the
-		 * room above the text and half of the rest of the line (`1lh`). The
-		 * segment below the node fills the rest of the row, so the segments of
-		 * two rows meet.
+		 * room above the text and half of the rest of the line (`1lh`). A lane
+		 * with no node keeps its room with a segment `past` it. The segment below
+		 * the node fills the rest of the row, so the segments of two rows meet.
 		 */
-		marker: [flex.col, 'items-center self-stretch'],
+		lane: [flex.col, 'relative w-5 items-center'],
 		segment: {
 			base: 'w-px',
 			edge: {
 				above: 'h-[calc(0.5rem+(1lh-1.25rem)/2)] shrink-0',
+				past: 'h-5 shrink-0',
 				below: 'flex-1',
 				through: 'flex-1',
 			},
@@ -60,6 +64,26 @@ export const k = defineKata({
 					forced.shape,
 				],
 				false: '',
+			},
+		},
+		/**
+		 * A turn between the main rail and a branch, drawn by the lane of the
+		 * branch. It goes from the top of the row to the middle of the node, and
+		 * its style sets `--lane`, the column of the branch. A `fork`
+		 * goes down the main rail and turns to the side of the node on the
+		 * branch. A `merge` goes down the branch and turns to the side of the
+		 * node on the main rail. The half pixels put each line on the middle of
+		 * the rails. Forced colors keep a border, so the turn needs no fallback.
+		 */
+		turn: {
+			base: [
+				'absolute top-0 h-[calc(0.5rem+0.5lh+0.5px)] border-b',
+				...mode('border-zinc-200', 'dark:border-zinc-700'),
+			],
+			above: {
+				fork: 'end-full w-[calc(var(--lane)*1.25rem-0.625rem+0.5px)] rounded-es-[0.625rem] border-s',
+				merge:
+					'end-[calc(50%-0.5px)] w-[calc((var(--lane)-1)*1.25rem+0.625rem+0.5px)] rounded-ee-[0.625rem] border-e',
 			},
 		},
 		/**
@@ -113,5 +137,12 @@ export const k = defineKata({
 		decision: [flex.row, 'mt-1.5 items-center gap-1', size.xs, ...text.muted],
 		timestamp: ['tabular-nums whitespace-nowrap', size.xs, ...text.muted],
 	},
-	defaults: { edge: 'below', shown: true, tone: 'plain', code: false, status: 'done' },
+	defaults: {
+		edge: 'below',
+		shown: true,
+		above: 'fork',
+		tone: 'plain',
+		code: false,
+		status: 'done',
+	},
 })
