@@ -62,6 +62,23 @@ describe('ChatList', () => {
 		expect(screen.getByRole('button', { name: 'Delete One' }).tabIndex).toBe(-1)
 	})
 
+	it('roves between link items with Up/Down arrows', () => {
+		const { container } = renderUI(
+			<ChatList aria-label="Conversations">
+				<ChatListItem title="One" href="#one" />
+				<ChatListItem title="Two" href="#two" />
+			</ChatList>,
+		)
+
+		const links = screen.getAllByRole('link')
+
+		act(() => present(links[0], 'first link').focus())
+
+		fireEvent.keyDown(getSlot(container, 'chat-list'), { key: 'ArrowDown' })
+
+		expect(links[1]).toHaveFocus()
+	})
+
 	it('roves between items with Up/Down arrows', () => {
 		const { container } = renderList()
 

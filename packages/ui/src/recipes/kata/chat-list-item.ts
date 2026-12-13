@@ -28,7 +28,8 @@ export const k = defineKata({
 	slots: {
 		select: {
 			// The selectable region (title over preview); the component renders it as
-			// a `<button>` when `onSelect` is set, a plain `<span>` otherwise.
+			// a link when `href` is set, a `<button>` when `onSelect` is set, and a
+			// plain `<span>` otherwise.
 			// `actions` sit beside it so a focusable control never nests inside the
 			// select button. Its ring is suppressed: the row draws it. The pointer
 			// cursor is restated here: a `<button>` resets it over its own box.
@@ -55,7 +56,8 @@ export const k = defineKata({
 			// of the overlay in `kasane.layers`, which adds `pointer-events-none` to
 			// *stop* this. The button only spans `flex-1`, so without this a press on
 			// the padding, the gap, or the actions chrome would not select. Only the
-			// `<button>` branch takes it: a static `<span>` has nothing to trigger.
+			// link and the `<button>` branch take it: a static `<span>` has nothing
+			// to trigger.
 			overlay: {
 				true: 'after:absolute after:inset-0',
 				false: '',
