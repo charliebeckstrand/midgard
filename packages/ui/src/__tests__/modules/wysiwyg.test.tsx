@@ -927,6 +927,7 @@ describe('WysiwygToolbar', () => {
 		['example.com:8080/a', 'https://example.com:8080/a'],
 		['http://example.com', 'http://example.com'],
 		['mailto:a@example.com', 'mailto:a@example.com'],
+		['a@example.com', 'mailto:a@example.com'],
 		['/docs', '/docs'],
 		['#notes', '#notes'],
 	])('links the URL %s as %s from the link dialog', async (url, href) => {
