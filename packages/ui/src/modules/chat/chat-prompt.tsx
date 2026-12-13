@@ -202,6 +202,9 @@ export type ChatPromptProps = {
 	/**
 	 * Selected attachments to surface as chips below the field. Each chip gains a
 	 * remove button when {@link ChatPromptProps.onRemoveAttachment} is provided.
+	 * An attachment makes the draft sendable with no text. With
+	 * {@link useChatDraft}, give the same list to its `attachments` option, or
+	 * its `submit` ignores a draft with no text.
 	 */
 	attachments?: readonly File[]
 	/**

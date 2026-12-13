@@ -3,13 +3,15 @@ import type { ChatCitation, ChatPart } from '../chat-content/types'
 
 /**
  * The one rule for what a composer holds to send. `ChatPrompt` and
- * `useChatDraft` both read it, so the two cannot disagree about the same draft.
- * The component adds only its own `disabled` test above it.
+ * `useChatDraft` both read it, so the two cannot disagree about the same draft
+ * when they get the same text and the same attachments. The component adds
+ * only its own `disabled` test above it.
  */
 
 /**
- * The content a draft sends: the value without its surrounding whitespace. An
- * empty result states that the draft holds nothing to send.
+ * The text a draft sends: the value without its surrounding whitespace. An
+ * empty result states that the draft holds no text. The draft can still send
+ * its attachments ({@link canSubmitDraft}).
  *
  * @internal
  */
