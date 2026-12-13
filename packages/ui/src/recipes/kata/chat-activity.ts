@@ -71,7 +71,7 @@ export const k = defineKata({
 		body: 'py-1.5',
 		/**
 		 * The prose of a line is muted, and the actor and the chips carry the
-		 * ink, so a reader finds who acted and what they touched first.
+		 * ink. A reader thus finds who acted and what they touched first.
 		 */
 		line: [...text.muted],
 		actor: ['font-medium', ...text.default],
