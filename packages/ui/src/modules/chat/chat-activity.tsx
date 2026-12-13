@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, File, GitBranch, GitCommitHorizontal, GitPullRequest, X } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import type { CSSProperties, ComponentProps, ReactNode } from 'react'
 import { useId } from 'react'
 import { Icon } from '../../components/icon'
 import { Link } from '../../components/link'
@@ -13,7 +13,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { k } from '../../recipes/kata/chat-activity'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
 import { TOOL_STATUS } from './chat-tool-status'
-import type { ChatActivityEvent, ChatActivityRun } from './engine/chat-activity'
+import type { ChatActivityEvent, ChatActivityLane, ChatActivityRun } from './engine/chat-activity'
 import { toActivityGroups } from './engine/chat-activity'
 
 const messages = defineMessages<{
@@ -79,7 +79,10 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  *
  * The rail is part of each row, and the data gives each part of it: the
  * first event has no rail above its node, and the last event has none below.
- * The server markup thus draws the final rail, and hydration moves nothing.
+ * An event with a `lane` sits on a branch beside the main rail. The branch
+ * turns out of the main rail at its first event, and turns back into the node
+ * of the next event on the main rail. The server markup thus draws the final
+ * rail, and hydration moves nothing.
  *
  * The node of an event with a `status` shows a check, a cross, or a pulse on
  * the soft fill of its hue. It carries the name of the status, as the dot of a
@@ -126,7 +129,12 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 						{group.phase !== undefined && (
 							<div id={phaseId} data-slot="chat-activity-phase" className={slots.phase}>
 								<span aria-hidden className={slots.marker}>
-									<span className={k({ edge: 'through', shown: groupIndex > 0 }).segment} />
+									{group.through.map((shown, column) => (
+										// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
+										<span key={column} className={slots.lane}>
+											<span className={k({ edge: 'through', shown }).segment} />
+										</span>
+									))}
 								</span>
 								<span className={slots.phaseName}>{group.phase}</span>
 							</div>
@@ -135,13 +143,8 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 							aria-labelledby={group.phase === undefined ? undefined : phaseId}
 							className={slots.list}
 						>
-							{group.events.map((event) => (
-								<ChatActivityItem
-									key={event.id}
-									event={event}
-									first={event === events[0]}
-									last={event === events.at(-1)}
-								/>
+							{group.rows.map(({ event, lanes }) => (
+								<ChatActivityItem key={event.id} event={event} lanes={lanes} />
 							))}
 						</ol>
 					</div>
@@ -154,17 +157,15 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 /** Props for {@link ChatActivityItem}. @internal */
 type ChatActivityItemProps = {
 	event: ChatActivityEvent
-	/** Whether the event is the first of the log, which has no rail above its node. */
-	first: boolean
-	/** Whether the event is the last of the log, which has no rail below its node. */
-	last: boolean
+	/** What each lane draws beside the event. */
+	lanes: ChatActivityLane[]
 }
 
 /** The icon of the node of an event that ended. @internal */
 const END_ICON = { done: Check, failed: X } as const
 
 /** One row of a {@link ChatActivity}: the node on the rail, the line, the quote, and the time. @internal */
-function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
+function ChatActivityItem({ event, lanes }: ChatActivityItemProps) {
 	const intl = useIntl()
 
 	const slots = k()
@@ -174,11 +175,14 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 	return (
 		<li data-slot="chat-activity-item" data-status={event.status} className={slots.item}>
 			<span className={slots.marker}>
-				<span aria-hidden className={k({ edge: 'above', shown: !first }).segment} />
-				<span className={k({ tone: event.status ?? 'plain' }).node}>
-					<ChatActivityNode status={event.status} />
-				</span>
-				<span aria-hidden className={k({ edge: 'below', shown: !last }).segment} />
+				{lanes.map((lane, column) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: a lane is its column, and has no other id.
+					<ChatActivityLaneView key={column} lane={lane} column={column}>
+						<span className={k({ tone: event.status ?? 'plain' }).node}>
+							<ChatActivityNode status={event.status} />
+						</span>
+					</ChatActivityLaneView>
+				))}
 			</span>
 			<div className={slots.body}>
 				<p className={slots.line}>
@@ -208,6 +212,46 @@ function ChatActivityItem({ event, first, last }: ChatActivityItemProps) {
 			</div>
 			{event.timestamp !== undefined && <span className={slots.timestamp}>{event.timestamp}</span>}
 		</li>
+	)
+}
+
+/** Props for {@link ChatActivityLaneView}. @internal */
+type ChatActivityLaneViewProps = {
+	lane: ChatActivityLane
+	/** The place of the lane from the main rail, which sets how far a turn goes. */
+	column: number
+	/** The node of the event, which the lane of the event draws. */
+	children: ReactNode
+}
+
+/**
+ * Draws one lane of a row: the rail above the level of the node, the node or
+ * the rail past it, and the rail below. A turn out of the main rail or into
+ * it goes from the top of the row to the side of the node, and its style
+ * gives it the column of the lane.
+ *
+ * @internal
+ */
+function ChatActivityLaneView({ lane, column, children }: ChatActivityLaneViewProps) {
+	const slots = k()
+
+	return (
+		<span className={slots.lane}>
+			{(lane.above === 'fork' || lane.above === 'merge') && (
+				<span
+					aria-hidden
+					className={k({ above: lane.above }).turn}
+					style={{ '--lane': column } as CSSProperties}
+				/>
+			)}
+			<span aria-hidden className={k({ edge: 'above', shown: lane.above === 'rail' }).segment} />
+			{lane.node ? (
+				children
+			) : (
+				<span aria-hidden className={k({ edge: 'past', shown: lane.below }).segment} />
+			)}
+			<span aria-hidden className={k({ edge: 'below', shown: lane.below }).segment} />
+		</span>
 	)
 }
 

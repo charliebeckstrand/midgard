@@ -10,9 +10,28 @@ function makeEvent(overrides: Partial<ChatActivityEvent> & Pick<ChatActivityEven
 	return { actor: 'Builder', text: 'ran the tests', ...overrides } satisfies ChatActivityEvent
 }
 
-/** The two segments of the rail of a row: the one above its node, and the one below. */
+/** The two segments of the main rail of a row: the one above its node, and the one below. */
 function rails(item: Element) {
-	return item.querySelectorAll(':scope > span > [aria-hidden]')
+	return item.querySelectorAll(':scope > span > span:first-child > [aria-hidden]')
+}
+
+/** What each lane of each row draws, in a short form: `-` none, `|` rail, `/` fork, `\\` merge, `o` node, `.` nothing. */
+function draw(events: ChatActivityEvent[]) {
+	return toActivityGroups(events).flatMap((group) =>
+		group.rows.map(({ lanes }) =>
+			lanes
+				.map(({ above, node, below }) => {
+					const edge = below ? '|' : '.'
+
+					return [
+						{ none: '.', rail: '|', fork: '/', merge: '\\' }[above],
+						node ? 'o' : edge,
+						edge,
+					].join('')
+				})
+				.join(' '),
+		),
+	)
 }
 
 describe('toActivityGroups', () => {
@@ -23,7 +42,7 @@ describe('toActivityGroups', () => {
 			makeEvent({ id: 'c', phase: 'Test' }),
 		])
 
-		expect(groups.map((group) => [group.id, group.phase, group.events.length])).toEqual([
+		expect(groups.map((group) => [group.id, group.phase, group.rows.length])).toEqual([
 			['a', 'Build', 2],
 			['c', 'Test', 1],
 		])
@@ -45,6 +64,57 @@ describe('toActivityGroups', () => {
 		expect(groups).toHaveLength(1)
 
 		expect(groups[0]?.phase).toBeUndefined()
+	})
+
+	it('gives each row one lane when no event has a lane', () => {
+		expect(draw([makeEvent({ id: 'a' }), makeEvent({ id: 'b' })])).toEqual(['.o|', '|o.'])
+	})
+
+	it('turns a branch out of the main rail at its first event, and into the next event on the main rail', () => {
+		expect(
+			draw([
+				makeEvent({ id: 'a' }),
+				makeEvent({ id: 'b', lane: 1 }),
+				makeEvent({ id: 'c', lane: 2 }),
+				makeEvent({ id: 'd', lane: 1 }),
+				makeEvent({ id: 'e' }),
+				makeEvent({ id: 'f' }),
+			]),
+		).toEqual([
+			'.o| ... ...',
+			'||| /o| ...',
+			'||| ||| /o|',
+			'||| |o| |||',
+			'|o| \\.. \\..',
+			'|o. ... ...',
+		])
+	})
+
+	it('runs a branch that is still open at the end of the log, and the main rail beside it, to the bottom', () => {
+		expect(draw([makeEvent({ id: 'a' }), makeEvent({ id: 'b', lane: 1 })])).toEqual([
+			'.o| ...',
+			'||| /o|',
+		])
+	})
+
+	it('starts a branch with no turn when the log starts on it', () => {
+		expect(draw([makeEvent({ id: 'a', lane: 1 }), makeEvent({ id: 'b' })])).toEqual([
+			'.|| .o|',
+			'|o. \\..',
+		])
+	})
+
+	it('runs each open rail through the name of a phase', () => {
+		const groups = toActivityGroups([
+			makeEvent({ id: 'a', phase: 'Test' }),
+			makeEvent({ id: 'b', phase: 'Test', lane: 1 }),
+			makeEvent({ id: 'c', phase: 'Ship' }),
+		])
+
+		expect(groups.map((group) => group.through)).toEqual([
+			[false, false],
+			[true, true],
+		])
 	})
 })
 
@@ -104,6 +174,32 @@ describe('ChatActivity', () => {
 		expect([last?.[0]?.className, last?.[1]?.className]).toEqual([shown('above'), hidden('below')])
 	})
 
+	it('draws a lane for each lane of the log in each row, and a turn where a branch forks and merges', () => {
+		const { container } = renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a' }), makeEvent({ id: 'b', lane: 2 }), makeEvent({ id: 'c' })]}
+			/>,
+		)
+
+		const rows = allBySlot(container, 'chat-activity-item').map((item) =>
+			item.querySelectorAll(':scope > span > span'),
+		)
+
+		expect(rows.map((lanes) => lanes.length)).toEqual([3, 3, 3])
+
+		const turn = (row: number, lane: number) => {
+			const element = rows[row]?.[lane]?.querySelector(':scope > [style]')
+
+			return [element?.className, element?.getAttribute('style')]
+		}
+
+		expect(turn(1, 2)).toEqual([k({ above: 'fork' }).turn, '--lane: 2;'])
+
+		expect(turn(2, 2)).toEqual([k({ above: 'merge' }).turn, '--lane: 2;'])
+
+		expect(container.querySelectorAll('[style]')).toHaveLength(2)
+	})
+
 	it('draws the rail through a phase that follows an event, and none through the first phase', () => {
 		const { container } = renderUI(
 			<ChatActivity
@@ -112,7 +208,7 @@ describe('ChatActivity', () => {
 		)
 
 		const [first, second] = allBySlot(container, 'chat-activity-phase').map(
-			(phase) => phase.querySelector('[aria-hidden] > span')?.className,
+			(phase) => phase.querySelector('[aria-hidden] > span > span')?.className,
 		)
 
 		expect(first).toBe(k({ edge: 'through', shown: false }).segment)
@@ -132,7 +228,8 @@ describe('ChatActivity', () => {
 			expect(screen.getByRole('img', { name: label })).toBeInTheDocument()
 
 			expect(
-				present(container.querySelector('li > span > span:nth-child(2)'), 'the node').className,
+				present(container.querySelector('li > span > span > span:nth-child(2)'), 'the node')
+					.className,
 			).toBe(k({ tone: status }).node)
 		},
 	)
@@ -157,7 +254,8 @@ describe('ChatActivity', () => {
 		expect(screen.queryByRole('img')).not.toBeInTheDocument()
 
 		expect(
-			present(container.querySelector('li > span > span:nth-child(2)'), 'the node').className,
+			present(container.querySelector('li > span > span > span:nth-child(2)'), 'the node')
+				.className,
 		).toBe(k({ tone: 'plain' }).node)
 	})
 
