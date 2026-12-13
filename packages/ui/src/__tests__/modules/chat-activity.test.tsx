@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DrawerBody } from '../../components/drawer'
-import type { ChatActivityEvent } from '../../modules/chat'
+import type { ChatActivityDecision, ChatActivityEvent } from '../../modules/chat'
 import { ChatActivity } from '../../modules/chat'
 import {
 	activityItemKeys,
@@ -543,6 +543,102 @@ describe('activityNews', () => {
 
 		expect(activityNews(next.seen, [makeEvent({ id: 'b', status: 'failed' })]).news).toEqual([])
 	})
+
+	it('gives a quote that starts to wait for the reader, once', () => {
+		const asks = makeEvent({ id: 'a', quote: { text: 'Merge now?', decision: 'pending' } })
+
+		const first = activityNews(new Map([['a', { status: undefined, asks: false }]]), [asks])
+
+		expect(first.news).toEqual([asks])
+
+		expect(activityNews(first.seen, [asks]).news).toEqual([])
+	})
+})
+
+describe('a quote that waits for the reader', () => {
+	const asks = (decision: ChatActivityDecision) =>
+		makeEvent({ id: 'merge', text: 'asks to merge', quote: { text: 'Merge now?', decision } })
+
+	it('gives the answer of the reader to onDecide, and focuses the record that the owner writes', async () => {
+		const user = setupUser()
+
+		const answers: string[] = []
+
+		const onDecide = (id: string, decision: string) => answers.push(`${id} ${decision}`)
+
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={onDecide} />)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		expect(answers).toEqual(['merge approved'])
+
+		rerender(<ChatActivity events={[asks('approved')]} onDecide={onDecide} />)
+
+		expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+
+		expect(screen.getByText('You approved').closest('p')).toHaveFocus()
+	})
+
+	it('leaves the focus where the reader moved it before the owner writes the answer', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(
+			<>
+				<ChatActivity events={[asks('pending')]} onDecide={() => {}} />
+				<input aria-label="Prompt" />
+			</>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Approve' }))
+
+		await user.click(screen.getByRole('textbox', { name: 'Prompt' }))
+
+		rerender(
+			<>
+				<ChatActivity events={[asks('approved')]} onDecide={() => {}} />
+				<input aria-label="Prompt" />
+			</>,
+		)
+
+		expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus()
+	})
+
+	it('gives a decline to onDecide', async () => {
+		const user = setupUser()
+
+		const answers: string[] = []
+
+		renderUI(
+			<ChatActivity
+				events={[asks('pending')]}
+				onDecide={(id, decision) => answers.push(`${id} ${decision}`)}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Decline' }))
+
+		expect(answers).toEqual(['merge declined'])
+	})
+
+	it('moves no focus to a record that a reader did not answer here', () => {
+		const { rerender } = renderUI(<ChatActivity events={[asks('pending')]} onDecide={() => {}} />)
+
+		rerender(<ChatActivity events={[asks('declined')]} onDecide={() => {}} />)
+
+		expect(screen.getByText('You declined').closest('p')).not.toHaveFocus()
+	})
+
+	it('draws the buttons read-only with no onDecide', async () => {
+		const user = setupUser()
+
+		renderUI(<ChatActivity events={[asks('pending')]} />)
+
+		const approve = screen.getByRole('button', { name: 'Approve' })
+
+		await user.click(approve)
+
+		expect(approve).toHaveAttribute('aria-disabled', 'true')
+	})
 })
 
 describe('a live ChatActivity', () => {
@@ -576,6 +672,109 @@ describe('a live ChatActivity', () => {
 		await expectAnnouncement('Builder ran the tests')
 
 		expect(liveRegion()).toHaveTextContent('Done')
+	})
+
+	it('says a quote that starts to wait for the reader', async () => {
+		const { rerender } = renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
+
+		rerender(
+			<ChatActivity
+				events={[
+					makeEvent({ id: 'a' }),
+					makeEvent({
+						id: 'b',
+						text: 'asks to merge',
+						quote: { text: 'Merge now?', decision: 'pending' },
+					}),
+				]}
+			/>,
+		)
+
+		await expectAnnouncement('Builder asks to merge')
+
+		expect(liveRegion()).toHaveTextContent('Merge now?')
+	})
+})
+
+describe('formatActivityDuration', () => {
+	it.each([
+		[450, '450ms', '450 milliseconds'],
+		[14_000, '14s', '14 seconds'],
+		[134_000, '2m 14s', '2 minutes, 14 seconds'],
+		[120_000, '2m', '2 minutes'],
+		[3_725_000, '1h 2m', '1 hour, 2 minutes'],
+		[3_605_000, '1h', '1 hour'],
+		[59_600, '1m', '1 minute'],
+		[999.6, '1s', '1 second'],
+		[1499.6, '1s', '1 second'],
+		[3_719_000, '1h 2m', '1 hour, 2 minutes'],
+		[3_599_600, '1h', '1 hour'],
+	])('words %d ms as %s, and in full as %s', (ms, narrow, long) => {
+		expect(formatActivityDuration(intlEn, ms, 'narrow')).toBe(narrow)
+
+		expect(formatActivityDuration(intlEn, ms, 'long')).toBe(long)
+	})
+})
+
+describe('the detail and the duration of a ChatActivity row', () => {
+	it('shows the duration after the time, with the full words for a screen reader', () => {
+		renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', timestamp: '9:12 AM', status: 'done', duration: 134_000 })]}
+			/>,
+		)
+
+		const time = screen.getByText('9:12 AM')
+
+		expect(time).toHaveTextContent('9:12 AM2m 14s2 minutes, 14 seconds')
+
+		expect(within(time).getByText('2m 14s')).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	it('draws no detail button for a row with no detail', () => {
+		renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
+
+		expect(screen.queryByRole('button', { name: 'Details' })).toBeNull()
+	})
+
+	it('opens the detail under the line on a press of Details, closed to start', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<ChatActivity
+				events={[
+					makeEvent({
+						id: 'a',
+						text: ['ran the tests ', { kind: 'ref', icon: 'file', label: 'a.ts', href: '/a' }],
+						detail: '- `stops.test.ts` failed',
+						quote: { text: 'Three tests fail.' },
+					}),
+				]}
+			/>,
+		)
+
+		const trigger = screen.getByRole('button', { name: 'Details' })
+
+		expect(trigger).toBeCollapsed()
+
+		expect(screen.queryByText('stops.test.ts')).toBeNull()
+
+		// The link of the line stays a link, outside the button.
+		expect(screen.getByRole('link', { name: 'a.ts' })).not.toContainElement(trigger)
+
+		await user.click(trigger)
+
+		expect(trigger).toBeExpanded()
+
+		const detail = getSlot(document.body, 'chat-activity-detail')
+
+		expect(detail).toHaveTextContent('stops.test.ts failed')
+
+		// The detail is under the line and above the quote.
+		expect(
+			detail.compareDocumentPosition(screen.getByText('Three tests fail.')) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
 	})
 })
 

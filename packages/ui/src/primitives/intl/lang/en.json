@@ -151,6 +151,10 @@
 		"defaultMessage": "Yes",
 		"description": "The value of a checked checkbox in the review of an answered ask."
 	},
+	"ui.chat.activity.approve": {
+		"defaultMessage": "Approve",
+		"description": "The button that says yes to a request of an agent in its log, such as a merge."
+	},
 	"ui.chat.activity.approved": {
 		"defaultMessage": "You approved",
 		"description": "The record that the reader said yes to a request of an agent."
@@ -158,6 +162,10 @@
 	"ui.chat.activity.count": {
 		"defaultMessage": "{count, plural, one {# event} other {# events}}",
 		"description": "The number of events in the log of what an agent did."
+	},
+	"ui.chat.activity.decline": {
+		"defaultMessage": "Decline",
+		"description": "The button that says no to a request of an agent in its log, such as a merge."
 	},
 	"ui.chat.activity.declined": {
 		"defaultMessage": "You declined",

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { CSSProperties, ComponentProps, ReactNode } from 'react'
 import { useId, useMemo, useRef, useState } from 'react'
+import { Button } from '../../components/button'
 import { Collapse, CollapsePanel, CollapseTrigger } from '../../components/collapse'
 import { Icon } from '../../components/icon'
 import { Link } from '../../components/link'
@@ -18,13 +19,19 @@ import { Markdown } from '../../components/markdown'
 import { StatusDot } from '../../components/status'
 import { cn } from '../../core/cn'
 import { useMediaQuery } from '../../hooks/use-media-query'
+import { ControlScope } from '../../primitives/control/context'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { useInScrollRegion } from '../../primitives/virtual/context'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/chat-activity'
 import { MESSAGE_HEADING_OFFSET } from './chat-constants'
-import type { ChatActivityEvent, ChatActivityLane, ChatActivityRun } from './engine/chat-activity'
+import type {
+	ChatActivityDecision,
+	ChatActivityEvent,
+	ChatActivityLane,
+	ChatActivityRun,
+} from './engine/chat-activity'
 import {
 	activityDiff,
 	activityItemKeys,
@@ -35,6 +42,7 @@ import { TOOL_STATUS } from './engine/chat-tool-status'
 import { useChatActivityFollow } from './use-chat-activity-follow'
 import { useChatActivityNews } from './use-chat-activity-news'
 import { useChatActivityWindow } from './use-chat-activity-window'
+import { useChatAnswerFocus } from './use-chat-answer-focus'
 
 const messages = defineMessages<{
 	label: Record<never, never>
@@ -42,6 +50,8 @@ const messages = defineMessages<{
 	approved: Record<never, never>
 	declined: Record<never, never>
 	details: Record<never, never>
+	approve: Record<never, never>
+	decline: Record<never, never>
 }>({
 	label: {
 		id: 'ui.chat.activity.label',
@@ -57,6 +67,16 @@ const messages = defineMessages<{
 		id: 'ui.chat.activity.approved',
 		defaultMessage: 'You approved',
 		description: 'The record that the reader said yes to a request of an agent.',
+	},
+	approve: {
+		id: 'ui.chat.activity.approve',
+		defaultMessage: 'Approve',
+		description: 'The button that says yes to a request of an agent in its log, such as a merge.',
+	},
+	decline: {
+		id: 'ui.chat.activity.decline',
+		defaultMessage: 'Decline',
+		description: 'The button that says no to a request of an agent in its log, such as a merge.',
 	},
 	details: {
 		id: 'ui.chat.activity.details',
@@ -85,6 +105,13 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
 	events: ChatActivityEvent[]
 	/** What the work was for, such as `Ship the pricing page`. The header shows it beside the name of the log. */
 	title?: string
+	/**
+	 * Fires when the reader answers a quote that waits for an answer
+	 * (`decision: 'pending'`). Write the answer on the event as the `decision` of its
+	 * quote, and the row records it. With no `onDecide`, the buttons of a
+	 * pending quote are read-only, as an ask is where a message takes no answer.
+	 */
+	onDecide?: (eventId: string, decision: Exclude<ChatActivityDecision, 'pending'>) => void
 }
 
 /**
@@ -114,10 +141,11 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * name of the log and the title.
  *
  * The log can be live: the owner gives it new events as the agent works.
- * Each step that ends is spoken through the shared live region, and the
- * history that a log first gets, at the mount or later, says nothing. In a
- * scroll region, such as the body of a sheet, the region follows the newest
- * event while the reader is at its end, as a transcript does. A scroll of the reader toward the start
+ * Each step that ends, and each quote that starts to wait for the reader, is
+ * spoken through the shared live region. The history that a log first gets,
+ * at the mount or later, says nothing. In a scroll region, such as the
+ * body of a sheet, the region follows the newest event while the reader is at
+ * its end, as a transcript does. A scroll of the reader toward the start
  * stops it, and a scroll back to the end starts it again.
  *
  * A log of more than 100 events in a scroll region, such as the body of a
@@ -126,7 +154,7 @@ export type ChatActivityProps = Omit<ComponentProps<'section'>, 'title' | 'child
  * renders. A row keeps its position in its group for a screen reader. A print
  * renders each row.
  */
-export function ChatActivity({ events, title, className, ...props }: ChatActivityProps) {
+export function ChatActivity({ events, title, onDecide, className, ...props }: ChatActivityProps) {
 	const intl = useIntl()
 
 	const id = useId()
@@ -241,6 +269,7 @@ export function ChatActivity({ events, title, className, ...props }: ChatActivit
 												lanes={lanes}
 												detailOpen={openDetails.has(event.id)}
 												onDetailOpenChange={(open) => setDetailOpen(event.id, open)}
+												onDecide={onDecide}
 												style={view.itemStyle(rowStart + at)}
 												windowRow={
 													inScrollRegion
@@ -269,6 +298,7 @@ type ChatActivityItemProps = {
 	/** Whether the detail of the event is open. The log holds it. */
 	detailOpen: boolean
 	onDetailOpenChange: (open: boolean) => void
+	onDecide: ChatActivityProps['onDecide']
 	/** The room above a row that the window keeps out of view (`gaps`). */
 	style?: CSSProperties | undefined
 	/**
@@ -301,6 +331,7 @@ function ChatActivityItem({
 	lanes,
 	detailOpen,
 	onDetailOpenChange,
+	onDecide,
 	style,
 	windowRow,
 }: ChatActivityItemProps) {
@@ -339,10 +370,10 @@ function ChatActivityItem({
 				<Markdown headingOffset={MESSAGE_HEADING_OFFSET}>{event.quote.text}</Markdown>
 			</div>
 			{event.quote.decision !== undefined && (
-				<p className={slots.decision}>
-					<Icon icon={event.quote.decision === 'approved' ? Check : X} size={14} />
-					{intl.formatMessage(messages[event.quote.decision])}
-				</p>
+				<ChatActivityAnswer
+					decision={event.quote.decision}
+					onDecide={onDecide && ((decision) => onDecide(event.id, decision))}
+				/>
 			)}
 		</>
 	)
@@ -403,6 +434,61 @@ function ChatActivityItem({
 				</span>
 			)}
 		</li>
+	)
+}
+
+/** Props for {@link ChatActivityAnswer}. @internal */
+type ChatActivityAnswerProps = {
+	decision: ChatActivityDecision
+	onDecide: ((decision: Exclude<ChatActivityDecision, 'pending'>) => void) | undefined
+}
+
+/**
+ * The answer of the reader to a quote: Approve and Decline while the agent
+ * waits, then the record of the answer.
+ *
+ * @remarks
+ * The owner writes the answer on the event, so the record replaces the
+ * buttons in a later render. The record takes the focus from a button, as
+ * the alert of an answered ask takes it in a message
+ * ({@link useChatAnswerFocus}). With no `onDecide`, the buttons draw in a
+ * locked scope, read-only.
+ *
+ * @internal
+ */
+function ChatActivityAnswer({ decision, onDecide }: ChatActivityAnswerProps) {
+	const intl = useIntl()
+
+	const slots = k()
+
+	const { askRef, answered, answerRef } = useChatAnswerFocus()
+
+	const answer = (next: Exclude<ChatActivityDecision, 'pending'>) => {
+		answered()
+
+		onDecide?.(next)
+	}
+
+	if (decision === 'pending') {
+		return (
+			<ControlScope locked={onDecide === undefined}>
+				<div ref={askRef} data-slot="chat-activity-ask" className={slots.ask}>
+					<Button size="sm" onClick={() => answer('approved')}>
+						{intl.formatMessage(messages.approve)}
+					</Button>
+					<Button size="sm" variant="plain" onClick={() => answer('declined')}>
+						{intl.formatMessage(messages.decline)}
+					</Button>
+				</div>
+			</ControlScope>
+		)
+	}
+
+	return (
+		<p ref={answerRef} tabIndex={-1} className={slots.decision}>
+			<Icon icon={decision === 'approved' ? Check : X} size={14} />
+			{intl.formatMessage(messages[decision])}
+		</p>
 	)
 }
 

@@ -22,7 +22,11 @@ export {
 	type ChatTranscriptSkeletonProps,
 } from './chat-transcript-skeleton'
 export { chatActionParameters } from './engine/chat-action-parameters'
-export type { ChatActivityEvent, ChatActivityRun } from './engine/chat-activity'
+export type {
+	ChatActivityDecision,
+	ChatActivityEvent,
+	ChatActivityRun,
+} from './engine/chat-activity'
 export {
 	type ChatAgUiEvent,
 	type ChatAgUiOptions,

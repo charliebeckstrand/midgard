@@ -106,6 +106,31 @@ describe('ChatAction', () => {
 		expect(screen.getByRole('button', { name: 'Review details' })).toHaveFocus()
 	})
 
+	it('leaves the focus where the reader moved it before the owner writes the answer', async () => {
+		const user = setupUser()
+
+		const message = (part: typeof choice) => (
+			<>
+				<ChatMessage contextMenu={false} onActionSubmit={vi.fn()}>
+					{[part]}
+				</ChatMessage>
+				<input aria-label="Prompt" />
+			</>
+		)
+
+		const { rerender } = renderUI(message(choice))
+
+		await user.click(screen.getByRole('radio', { name: 'Atlas Haulage' }))
+
+		await user.click(screen.getByRole('button', { name: 'Submit' }))
+
+		await user.click(screen.getByRole('textbox', { name: 'Prompt' }))
+
+		rerender(message({ ...choice, result: { carrier: 'atlas' } }))
+
+		expect(screen.getByRole('textbox', { name: 'Prompt' })).toHaveFocus()
+	})
+
 	it('opens a form in a panel, refuses an empty required field, and submits the values', async () => {
 		const user = setupUser()
 
