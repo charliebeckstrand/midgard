@@ -351,7 +351,7 @@ describe('ChatActivity', () => {
 			/>,
 		)
 
-		expect(screen.getByText('main').className).toBe(k({ code }).ref)
+		expect(screen.getByText('main').parentElement?.className).toBe(k({ code }).ref)
 	})
 
 	it.each([
@@ -366,7 +366,7 @@ describe('ChatActivity', () => {
 			/>,
 		)
 
-		expect(screen.getByText('main').querySelector('svg')).toHaveClass(`lucide-${name}`)
+		expect(screen.getByText('main').previousElementSibling).toHaveClass(`lucide-${name}`)
 	})
 
 	it('draws a quote under the line, with the answer of the reader under it', () => {

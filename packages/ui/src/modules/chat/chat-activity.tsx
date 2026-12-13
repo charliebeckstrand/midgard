@@ -290,7 +290,7 @@ function ChatActivityRunView({ run }: { run: ChatActivityRun }) {
 			const name = (
 				<span className={k({ code: run.icon !== 'pull-request' }).ref}>
 					<Icon icon={REF_ICON[run.icon]} size={14} className={slots.refIcon} />
-					{run.label}
+					<span className={slots.refLabel}>{run.label}</span>
 				</span>
 			)
 
