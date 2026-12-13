@@ -777,3 +777,85 @@ describe('the detail and the duration of a ChatActivity row', () => {
 		).toBeTruthy()
 	})
 })
+
+describe('formatActivityDuration', () => {
+	it.each([
+		[450, '450ms', '450 milliseconds'],
+		[14_000, '14s', '14 seconds'],
+		[134_000, '2m 14s', '2 minutes, 14 seconds'],
+		[120_000, '2m', '2 minutes'],
+		[3_725_000, '1h 2m', '1 hour, 2 minutes'],
+		[3_605_000, '1h', '1 hour'],
+		[59_600, '1m', '1 minute'],
+		[999.6, '1s', '1 second'],
+		[1499.6, '1s', '1 second'],
+		[3_719_000, '1h 2m', '1 hour, 2 minutes'],
+		[3_599_600, '1h', '1 hour'],
+	])('words %d ms as %s, and in full as %s', (ms, narrow, long) => {
+		expect(formatActivityDuration(intlEn, ms, 'narrow')).toBe(narrow)
+
+		expect(formatActivityDuration(intlEn, ms, 'long')).toBe(long)
+	})
+})
+
+describe('the detail and the duration of a ChatActivity row', () => {
+	it('shows the duration after the time, with the full words for a screen reader', () => {
+		renderUI(
+			<ChatActivity
+				events={[makeEvent({ id: 'a', timestamp: '9:12 AM', status: 'done', duration: 134_000 })]}
+			/>,
+		)
+
+		const time = screen.getByText('9:12 AM')
+
+		expect(time).toHaveTextContent('9:12 AM2m 14s2 minutes, 14 seconds')
+
+		expect(within(time).getByText('2m 14s')).toHaveAttribute('aria-hidden', 'true')
+	})
+
+	it('draws no detail button for a row with no detail', () => {
+		renderUI(<ChatActivity events={[makeEvent({ id: 'a' })]} />)
+
+		expect(screen.queryByRole('button', { name: 'Details' })).toBeNull()
+	})
+
+	it('opens the detail under the line on a press of Details, closed to start', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<ChatActivity
+				events={[
+					makeEvent({
+						id: 'a',
+						text: ['ran the tests ', { kind: 'ref', icon: 'file', label: 'a.ts', href: '/a' }],
+						detail: '- `stops.test.ts` failed',
+						quote: { text: 'Three tests fail.' },
+					}),
+				]}
+			/>,
+		)
+
+		const trigger = screen.getByRole('button', { name: 'Details' })
+
+		expect(trigger).toBeCollapsed()
+
+		expect(screen.queryByText('stops.test.ts')).toBeNull()
+
+		// The link of the line stays a link, outside the button.
+		expect(screen.getByRole('link', { name: 'a.ts' })).not.toContainElement(trigger)
+
+		await user.click(trigger)
+
+		expect(trigger).toBeExpanded()
+
+		const detail = getSlot(document.body, 'chat-activity-detail')
+
+		expect(detail).toHaveTextContent('stops.test.ts failed')
+
+		// The detail is under the line and above the quote.
+		expect(
+			detail.compareDocumentPosition(screen.getByText('Three tests fail.')) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+	})
+})
