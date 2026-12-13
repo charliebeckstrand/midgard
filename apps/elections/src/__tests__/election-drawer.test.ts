@@ -364,4 +364,16 @@ describe('ElectionDrawer', () => {
 
 		expect(window.location.search).toBe('?region=ga&office=senate')
 	})
+
+	it('gives each district card of the House the address of its district', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=house')
+
+		render(drawer(new QueryClient()))
+
+		const sixth = screen
+			.getAllByRole('link')
+			.find((link) => link.textContent?.startsWith('Georgia 6th District'))
+
+		expect(sixth?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=house&district=06')
+	})
 })

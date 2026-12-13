@@ -44,7 +44,7 @@ describe('RaceCard', () => {
 		const link = screen.getByRole('link')
 
 		for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { button: 1 }]) {
-			// The event is not cancelled, so the browser follows the link.
+			// The event is not canceled, so the browser follows the link.
 			expect(fireEvent.click(link, init)).toBe(true)
 		}
 
