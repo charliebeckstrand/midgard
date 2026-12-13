@@ -7,6 +7,7 @@ import {
 	FrameDefaults,
 	PageTabs,
 } from '../../../kit/index.ts'
+import AxisPriority from './axis-priority.tsx'
 import Callouts from './callouts.tsx'
 import Cells from './cells.tsx'
 import ContextMenuItems from './context-menu-items.tsx'
@@ -47,6 +48,7 @@ export default function ChartPage() {
 					<Example of={Callouts} />
 					<Example of={Cells} />
 					<Example of={ValuesInBars} />
+					<Example of={AxisPriority} />
 					<Example
 						of={LegendPlacement}
 						controls={{ placement: { label: 'Legend', start: 'right', options: legendPlacements } }}
