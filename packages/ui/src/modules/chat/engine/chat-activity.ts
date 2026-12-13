@@ -240,11 +240,10 @@ function toNameLane(
 
 	const leaves = out[column] === true
 
-	// A fork leaves the main rail at the top of the name. A merge meets it at
-	// the middle, where the main rail can also end or start.
-	const main = enters ? through[0] === true || out[0] === true : through[0] === true
-
-	if (column > 0 && enters !== leaves && main) {
+	// A turn starts on the main rail at the top of the name. The main rail
+	// comes into each group that a branch comes into, so only a fork can lack
+	// it, in a group where the main rail starts too.
+	if (column > 0 && enters !== leaves && through[0] === true) {
 		return { above: enters ? 'merge' : 'fork', node: false, below: leaves }
 	}
 

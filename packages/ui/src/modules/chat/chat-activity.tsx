@@ -350,6 +350,7 @@ function ChatActivityPhase({
 					type="button"
 					aria-expanded={!collapsed}
 					aria-disabled={ariaAttr(!finished)}
+					data-open={dataAttr(!collapsed)}
 					data-disabled={dataAttr(!finished)}
 					tabIndex={finished ? undefined : -1}
 					onClick={() => {
