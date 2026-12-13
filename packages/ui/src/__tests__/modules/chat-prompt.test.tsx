@@ -659,6 +659,21 @@ describe('ChatPrompt', () => {
 				/>,
 			)
 
+		it('attaches the picked files that match accept', () => {
+			const onAttach = vi.fn()
+
+			const { container } = renderAttach(onAttach)
+
+			const input = present<HTMLInputElement>(
+				container.querySelector('input[type="file"]'),
+				'input[type="file"]',
+			)
+
+			fireEvent.change(input, { target: { files: makeFileList([PDF, PNG]) } })
+
+			expect(onAttach).toHaveBeenCalledExactlyOnceWith([PDF])
+		})
+
 		it('attaches the dropped files that match accept', () => {
 			const onAttach = vi.fn()
 
