@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowLeft } from 'lucide-react'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Fragment, useState } from 'react'
 import {
 	Breadcrumb,
@@ -15,6 +15,7 @@ import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/d
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
+import { inPlaceClick } from '../../utilities/in-place-click'
 import { MenuCrumb } from '../menu-crumb'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
@@ -78,15 +79,7 @@ function CrumbLink({ crumb, current }: { crumb: TrailCrumb; current: boolean }) 
 			current={current}
 			href={onPick === undefined ? undefined : crumb.href}
 			className="font-semibold"
-			onClick={
-				onPick === undefined
-					? undefined
-					: (event: MouseEvent) => {
-							event.preventDefault()
-
-							onPick()
-						}
-			}
+			onClick={onPick === undefined ? undefined : inPlaceClick(onPick)}
 		>
 			{crumb.label}
 		</BreadcrumbLink>

@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createElement as h } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { RaceCard } from '../components/race-card'
+import { findContest, findElection } from '../elections/registry'
+import { readNationalRace } from '../server/civic-race'
+import { readEntries } from '../utilities/results'
+import senate from './fixtures/senate.json'
+
+const election = findElection('2026', 'us', 'midterms')
+
+const contest = election && findContest(election, 'senate')
+
+if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+const [entry] = readEntries(contest, readNationalRace(87528, senate))
+
+if (entry === undefined) throw new Error('The fixture has no race.')
+
+const href = '/2026/us/midterms?region=ga&office=senate'
+
+describe('RaceCard', () => {
+	it('is a link to the race, and a plain click opens the race in place', () => {
+		const onPick = vi.fn()
+
+		render(h(RaceCard, { entry, href, onPick }))
+
+		const link = screen.getByRole('link')
+
+		expect(link.getAttribute('href')).toBe(href)
+
+		// A plain click moves the Drawer, and the link does not navigate.
+		expect(fireEvent.click(link)).toBe(false)
+
+		expect(onPick).toHaveBeenCalledTimes(1)
+	})
+
+	it('leaves a click with a modifier or a middle click to the browser, such as for a new tab', () => {
+		const onPick = vi.fn()
+
+		render(h(RaceCard, { entry, href, onPick }))
+
+		const link = screen.getByRole('link')
+
+		for (const init of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { button: 1 }]) {
+			// The event is not cancelled, so the browser follows the link.
+			expect(fireEvent.click(link, init)).toBe(true)
+		}
+
+		expect(onPick).not.toHaveBeenCalled()
+	})
+})
