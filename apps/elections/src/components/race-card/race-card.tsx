@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Card } from 'ui/card'
 import { ProgressBar } from 'ui/progress'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
@@ -9,10 +8,10 @@ import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
-import { inPlaceClick } from '../../utilities/in-place-click'
 import { SHARE_DIGITS, barColor, leaders } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName } from '../../utilities/results'
+import { LinkCard } from '../link-card'
 import { PercentOdometer } from '../percent-odometer'
 import { ReportingRow, WinnerMark } from '../race-summary'
 
@@ -74,18 +73,13 @@ function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candida
  * offices, the two leaders to `SHARE_DIGITS` decimals, a head-to-head bar with a mark at
  * 50% when the race has a runner-up, and the percent reporting with the call
  * dot. The card is a link to the race, and a plain click opens the race in the
- * Drawer in place (`inPlaceClick`). The card fills the height of its cell, so
- * the cards of a row line up.
+ * Drawer in place ({@link LinkCard}).
  */
 export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps) {
 	const { leader, runnerUp } = leaders(entry.candidates)
 
 	return (
-		<Card
-			href={href}
-			onClick={inPlaceClick(onPick)}
-			className="h-full transition-shadow hover:shadow-md"
-		>
+		<LinkCard href={href} onPick={onPick}>
 			<Stack gap="md" className="h-full">
 				<div>
 					<div className="font-semibold">{entryName(entry)}</div>
@@ -111,7 +105,7 @@ export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps)
 					<ReportingRow reporting={entry.reporting} called={entry.called} />
 				</div>
 			</Stack>
-		</Card>
+		</LinkCard>
 	)
 }
 

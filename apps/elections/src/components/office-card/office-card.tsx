@@ -1,10 +1,8 @@
-import { Card } from 'ui/card'
-import { Link } from 'ui/link'
 import { Stack } from 'ui/structure/stack'
 import type { Contest } from '../../elections/registry'
-import { inPlaceClick } from '../../utilities/in-place-click'
 import { delegation } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
+import { LinkCard } from '../link-card'
 import { DelegationSummary, RaceSummary } from '../race-summary'
 
 /** Props for {@link OfficeCard}: the office, its races in the state, and where a pick goes. */
@@ -36,25 +34,21 @@ export function OfficeCard({ contest, entries, onPick, href }: OfficeCardProps) 
 
 	// The gap under the title is the inset of the card, as in a race card, so the
 	// title stands as far from the body as from the top edge.
-	const body = (
-		<Stack gap="md">
-			<span className="text-base/6 font-semibold">{contest.label}</span>
-
-			{contest.depth === 'district' ? (
-				<DelegationSummary delegation={delegation(entries.map((race) => race.candidates))} />
-			) : (
-				<RaceSummary candidates={only.candidates} reporting={only.reporting} called={only.called} />
-			)}
-		</Stack>
-	)
-
-	// A link of the Drawer moves it in place, so it takes no router link and no prefetch.
-	const link =
-		onPick === undefined ? { render: <Link href={href} /> } : { onClick: inPlaceClick(onPick) }
-
 	return (
-		<Card href={href} {...link} className="h-full transition-shadow hover:shadow-md">
-			{body}
-		</Card>
+		<LinkCard href={href} onPick={onPick}>
+			<Stack gap="md">
+				<span className="text-base/6 font-semibold">{contest.label}</span>
+
+				{contest.depth === 'district' ? (
+					<DelegationSummary delegation={delegation(entries.map((race) => race.candidates))} />
+				) : (
+					<RaceSummary
+						candidates={only.candidates}
+						reporting={only.reporting}
+						called={only.called}
+					/>
+				)}
+			</Stack>
+		</LinkCard>
 	)
 }
